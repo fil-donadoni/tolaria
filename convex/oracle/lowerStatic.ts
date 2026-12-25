@@ -653,11 +653,17 @@ export function lowerStaticClause(
                             ...(clause.onlyOutsideAnnouncersHand === true
                                 ? { onlyOutsideAnnouncersHand: true as const }
                                 : {}),
+                            ...(clause.onlyAnnouncersNthSpellThisTurn !==
+                            undefined
+                                ? {
+                                      onlyAnnouncersNthSpellThisTurn:
+                                          clause.onlyAnnouncersNthSpellThisTurn,
+                                  }
+                                : {}),
                             // CR 118.7a — a generic reduction affects ONLY the
-                            // generic component of a cost, which is why both
-                            // directions carry a bare number and the
-                            // descriptor turns it into mana (CR 601.2f
-                            // applies it).
+                            // generic component of a cost: a bare number, which
+                            // the descriptor turns into mana (CR 601.2f applies
+                            // it). A coloured one is carried as mana.
                             ...(clause.direction === "more"
                                 ? { increase: clause.amount }
                                 : { reduction: clause.amount }),
@@ -666,6 +672,14 @@ export function lowerStaticClause(
                                 ? {
                                       count: {
                                           kind: "controller-speed" as const,
+                                      },
+                                  }
+                                : {}),
+                            ...(clause.perControlled !== undefined
+                                ? {
+                                      count: {
+                                          kind: "controlled-permanents" as const,
+                                          filter: clause.perControlled,
                                       },
                                   }
                                 : {}),
@@ -1506,6 +1520,16 @@ export function lowerStaticClause(
                     selfCostReduction: {
                         costReduction: { X: clause.generic },
                         ifControls: clause.ifControls,
+                    },
+                },
+            };
+        case "targets-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: clause.reduction,
+                        ifTargets: clause.ifTargets,
                     },
                 },
             };

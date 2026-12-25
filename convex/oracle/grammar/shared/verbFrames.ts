@@ -187,7 +187,7 @@ import {
     superlativeFromClause,
     zoneChoiceFilterFromDescriptor,
 } from "./targetFilter";
-import { CREATURE_SUBTYPES } from "./subtypes";
+import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
 import { readSubtypeList } from "./subtypeList";
 import {
     readBecomeSubtypesFrame,
@@ -876,11 +876,14 @@ export type FrameIR =
            * <Subtype> …": one creature type added to one object, keeping the
            * object's own (layer 4). No printed duration, so it never ends
            * (CR 611.2a) — a timed or type-line-rewriting form is another
-           * clause and is not read.
+           * clause and is not read. `whileCounter` (CR 611.2b): "It's an
+           * Island in addition to its other types for as long as it has a
+           * flood counter on it", a basic LAND type kept by a counter.
            */
           readonly frame: "addSubtype";
           readonly subject: SubjectIR;
           readonly subtype: string;
+          readonly whileCounter?: string;
       }
     | {
           /**
@@ -1580,7 +1583,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "addSubtype",
-        opens: /^(?:.+? (?:becomes|is)|it's) an? \S+ in addition to its other types$/i,
+        opens: /^(?:.+? (?:becomes|is)|it's) an? \S+ in addition to its other types(?: for as long as it has an? \S+ counter on it)?$/i,
     },
     {
         name: "playerCounters",
@@ -2978,6 +2981,11 @@ function readAddCardTypeFrame(
     };
 }
 
+/** CR 611.2b + CR 122.1 — the basic land type a land has besides its own while a
+ *  counter stays on it, said of the land the sentence before it targeted. */
+const LAND_TYPE_WHILE_COUNTER =
+    /^(?:it's|that land is) an? (\S+) in addition to its other types for as long as it has an? ([a-z]+) counter on it$/i;
+
 const ADD_SUBTYPE =
     /^(?:(.+?) (becomes|is)|(it)'s) an? (\S+) in addition to its other types$/i;
 
@@ -2999,7 +3007,26 @@ function readAddSubtypeFrame(
 ):
     | Extract<FrameIR, { frame: "addSubtype" }>
     | { readonly refused: string; readonly failure?: RuleResult<never> } {
-    const [, named, verb, contraction, subtype] = lower.match(ADD_SUBTYPE)!;
+    const landType = lower.match(LAND_TYPE_WHILE_COUNTER);
+    if (landType !== null) {
+        const [, type, counterKind] = landType;
+        // CR 205.3i — a basic land type, so a creature type ("a green
+        // Dinosaur … for as long as") stays another clause.
+        if (!BASIC_LAND_SUBTYPE_ORDER.includes(type!))
+            return {
+                refused: `"${type}" is not a basic land type (CR 205.3i)`,
+            };
+        return {
+            frame: "addSubtype",
+            subject: { kind: "announced-pronoun" },
+            subtype: type!,
+            whileCounter: counterKind!,
+        };
+    }
+    const parts = lower.match(ADD_SUBTYPE);
+    if (parts === null)
+        return { refused: `"${lower}" keeps no basic land type by a counter` };
+    const [, named, verb, contraction, subtype] = parts;
     if (!CREATURE_SUBTYPES.has(subtype!))
         return { refused: `"${subtype}" is not a creature type (CR 205.3m)` };
     if (contraction !== undefined || named === "it")
@@ -4200,21 +4227,38 @@ export const TRAILING_GATE = "trailing gate";
 const OPPONENT_CAST_SPELL_THIS_TURN =
     /^(.+) if an opponent has cast an? (white|blue|black|red|green)(?: or (white|blue|black|red|green))? spell this turn$/;
 
+/** CR 608.2c + CR 109.5 — "<effect> if you control <a descriptor>". */
+const TRAILING_IF_YOU_CONTROL =
+    /^(?!If |You may )(.+)(?<! instead) if (you control an? [^,]+)$/;
+
 /**
  * CR 608.2c — the trailing-gate Composition Rule: "Draw a card if an opponent
  * has cast a blue or black spell this turn." The head is read by `inner` like
  * any sentence and the condition gates it as the spell resolves, so the gate
  * is a frame of its own (`gate`) around whatever the head reads.
  *
- * Only the cast condition reads here (CR 601.2i + CR 202.2): an opponent's
- * spells of the named colours this turn. Fail-closed: a span that does not end
- * on exactly that condition goes to `inner` whole, and a head `inner` cannot
- * read fails the span.
+ * Two conditions read here: an opponent's spells of the named colours this turn
+ * (CR 601.2i + CR 202.2), and the controls clause the leading gate reads ("You
+ * gain 3 life if you control a Bat", CR 109.5). Fail-closed: a span that ends on
+ * neither goes to `inner` whole, as does an option ("You may … if you control
+ * …"), and a head `inner` cannot read fails the span.
  */
 export function trailingGateSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
     return rule(TRAILING_GATE, (span, ctx): RuleResult<SentenceIR> => {
+        const controls = span.match(TRAILING_IF_YOU_CONTROL);
+        if (controls !== null) {
+            const read = controlsRule.run(controls[2]!, ctx);
+            if (!read.ok) return read;
+            return gatedBody(
+                { kind: "you-control", condition: read.value },
+                controls[1]!,
+                inner,
+                span,
+                ctx
+            );
+        }
         const gated = span.match(OPPONENT_CAST_SPELL_THIS_TURN);
         if (gated === null) return inner.run(span, ctx);
         const parsed = inner.run(gated[1]!, ctx);

@@ -887,9 +887,11 @@ export type TargetCountQuantity = EffectCount | EffectKickerCountValue;
  *  announcement (`TargetRequirement.divideAsChosen.total`). */
 export type DivideTotal = number | "X" | "X+1" | TargetCountQuantity;
 
-/** A live combat role a target filter can name (CR 508.1 attacking, CR 509.1
- *  blocking, CR 509.1h blocked). */
-export type CombatRole = "attacking" | "blocking" | "blocked";
+/** A live state a combat-role filter can name (CR 508.1 attacking, CR 509.1
+ *  blocking, CR 509.1h blocked). `"tapped"` (CR 110.5) is a member because
+ *  Oracle prints it INSIDE the role disjunction ("target attacking, blocking,
+ *  or tapped creature"), which the ANDed `tappedFilter` cannot say. */
+export type CombatRole = "attacking" | "blocking" | "blocked" | "tapped";
 
 /** CR 508.4 / 110.5 — how the effect putting a permanent onto the battlefield
  *  says it enters: "tapped and attacking". Read as it enters, ahead of the entry
@@ -2412,7 +2414,7 @@ export interface ActivatedAbility {
          *  Endures has a mana ability alongside its channel ability).
          *
          *  Carries the shared {@link CostReductionAmount} union and is resolved
-         *  by the SAME `resolveCostReductionGeneric` the battlefield scan and
+         *  by the SAME `resolveCostReduction` the battlefield scan and
          *  the spell self-host arm use (`getCostModifiers`, `gre/state.ts`), so
          *  a spell reduction and an ability reduction can never disagree about
          *  what a reduction may touch: generic-only (coloured pips survive any
@@ -5781,12 +5783,17 @@ export interface SpellContext {
      *  an `"Aura"` subtype grant — "it becomes an Aura with enchant creature".
      *  It is stamped on the instance (`grantedEnchantRestriction`) and is
      *  written even when the subtype itself is already present (the
-     *  idempotency above is about the subtype, not the restriction). */
+     *  idempotency above is about the subtype, not the restriction).
+     *
+     *  `whileCounter` (CR 611.2b / 122.1) bounds the add instead: it lasts for
+     *  as long as the target has a counter of that kind on it, and the last
+     *  one leaving ends it for good. */
     addSubtype: (
         target: TargetSelection,
         subtype: string,
         enchantRestriction?: EnchantRestriction,
-        duration?: DurationSpec
+        duration?: DurationSpec,
+        whileCounter?: string
     ) => void;
     /** SETS a target permanent's card types INDEFINITELY, replacing every type
      *  it currently has (CR 205.1a: "Some effects set an object's card type.
@@ -7740,7 +7747,7 @@ export interface SpellContext {
      *  battlefield, and ends at CLEANUP (CR 514.2). `filter` narrows it to the
      *  matching spells (omitted = every spell); `costReduction` takes the same
      *  {@link CostReductionAmount} every other 601.2f site carries, resolved by
-     *  the shared `resolveCostReductionGeneric`. Additive, NOT idempotent —
+     *  the shared `resolveCostReduction`. Additive, NOT idempotent —
      *  two resolutions give two reductions (CR 601.2f "minus all cost
      *  reductions"). Spell-only: an activated ability's cost never sees it.
      *
@@ -11974,12 +11981,13 @@ export interface StaticCostModifier {
     ) => boolean;
     /** Mana added to the base cost (CR 601.2f). Defaults to nothing. */
     costIncrease?: ManaCost;
-    /** Mana removed from the base cost (CR 601.2f reductions). Only the generic
-     *  portion is reduced — colored pips can't be reduced by a generic
-     *  reduction. Defaults to nothing.
+    /** Mana removed from the base cost (CR 601.2f reductions). A generic amount
+     *  takes generic mana only (CR 118.7a); a coloured one takes mana of that
+     *  colour, and what the cost has none left of becomes generic (CR
+     *  118.7b/c). Defaults to nothing.
      *
      *  See {@link CostReductionAmount} for the three accepted shapes. All are
-     *  resolved by the single `resolveCostReductionGeneric` helper in
+     *  resolved by the single `resolveCostReduction` helper in
      *  `gre/state.ts` so fixed, count-driven and Domain-driven consumers can
      *  never drift apart. */
     costReduction?: CostReductionAmount;
@@ -12022,9 +12030,20 @@ export interface StaticCostModifier {
      *  the spell being priced is counted, so the first spell owes nothing. A
      *  field because `appliesToSpell` sees no game state. */
     perOtherSpellCastByAnnouncerThisTurn?: true;
+    /** CR 601.2i — the modifier applies only to the announcer's Nth spell of
+     *  the turn: "The first instant or sorcery spell you cast each turn costs
+     *  …" is `{ nth: 1, types: ["Instant", "Sorcery"] }`, "The second spell
+     *  you cast each turn costs …" is `{ nth: 2 }`. Read from the announcer's
+     *  tallies BEFORE the spell being priced is counted. With several `types`
+     *  only `nth: 1` is exact: a spell with two of them counts under each. A
+     *  field because `appliesToSpell` sees no game state. */
+    onlyAnnouncersNthSpellThisTurn?: {
+        readonly nth: number;
+        readonly types?: readonly CardType[];
+    };
 }
 
-/** Count-driven CR 601.2f cost-reduction amount: `perCount`'s generic portion
+/** Count-driven CR 601.2f cost-reduction amount: `perCount`
  *  is subtracted once per `countFilter`-matching permanent, evaluated at cast
  *  announcement against the reduction's own player's battlefield (Emry,
  *  Lurker of the Loch, ADR 0063). Reuses `PermanentFilter` — the existing
@@ -12034,8 +12053,8 @@ export interface StaticCostModifier {
  *  future "costs {N} less per creature you control" needs no new field, just
  *  a different filter. */
 export interface CountDrivenCostReduction {
-    /** Mana subtracted PER matching permanent (generic-only, CR 601.2f — a
-     *  count-driven reduction can't touch colored pips either). */
+    /** Mana subtracted PER matching permanent (coloured amounts per CR
+     *  118.7b/c). */
     perCount: ManaCost;
     /** What counts as one matching unit, matched against the reduction's own
      *  player's OWN battlefield only (never the opponent's board — CR 601.2f
@@ -12043,7 +12062,7 @@ export interface CountDrivenCostReduction {
     countFilter: PermanentFilter;
 }
 
-/** Census-driven CR 601.2f cost-reduction amount: `perCount`'s generic portion
+/** Census-driven CR 601.2f cost-reduction amount: `perCount`
  *  is subtracted once per unit of a census of the reduction's own player,
  *  evaluated at cast announcement. `countMode` picks the census.
  *
@@ -12095,8 +12114,8 @@ export interface CountDrivenCostReduction {
  *  onto the instance (`beginApplyingStaticEffects`, `gre/state.ts`) — so a land
  *  whose type was added or changed counts correctly, CR 613.1d. */
 export interface CensusDrivenCostReduction {
-    /** Mana subtracted PER unit of the census (generic-only, CR 601.2f — a
-     *  census-driven reduction can't touch colored pips either). Draco:
+    /** Mana subtracted PER unit of the census (coloured amounts per CR
+     *  118.7b/c). Draco:
      *  `{ X: 2 }`; Stratadon and undaunted: `{ X: 1 }`. */
     perCount: ManaCost;
     /** Discriminant, and what the reduction's own player counts:
@@ -12122,9 +12141,8 @@ export interface CensusDrivenCostReduction {
     zones?: ("graveyard" | "exile")[];
 }
 
-/** The amount a CR 601.2f cost reduction takes off the GENERIC portion of a
- *  cost. Three shapes, one resolver (`resolveCostReductionGeneric`,
- *  `gre/state.ts`):
+/** The amount a CR 601.2f cost reduction takes off a cost. Three shapes, one
+ *  resolver (`resolveCostReduction`, `gre/state.ts`):
  *
  *   - a fixed literal `ManaCost` — Stone Calendar, Power Artifact, Mana
  *     Matrix, Planar Gate;
@@ -12147,18 +12165,18 @@ export type CostReductionAmount =
  *  `"until-your-next-turn"` as the effect controller's next turn begins. */
 export type SpellCostReductionDuration = "this-turn" | "until-your-next-turn";
 
-/** The fixed-literal {@link CostReductionAmount} narrowed to what a CR 601.2f
- *  reduction can actually apply (issue #3340): GENERIC mana only, and no
+/** The fixed-literal {@link CostReductionAmount} narrowed to what a FLOATING CR
+ *  601.2f reduction prints (issue #3340): GENERIC mana only, and no
  *  variable `{X}` marker.
  *
  *  A structural subset of {@link ManaCost} rather than a brand, so it is
  *  assignable to `ManaCost` wherever the engine wants one (it feeds
- *  `resolveCostReductionGeneric` unchanged) while making the two shapes that
+ *  `resolveCostReduction` unchanged) while making the two shapes that
  *  would reduce less than they read a COMPILE error at the card, not a runtime
  *  validator error at the gate:
  *
- *   - a coloured pip (`{ U: 1 }`, or a mixed `{ generic: 1, U: 1 }`) — 601.2f
- *     reductions never touch coloured pips, so the pip is silently dropped;
+ *   - a coloured pip (`{ U: 1 }`, or a mixed `{ generic: 1, U: 1 }`) — no
+ *     floating reduction prints one;
  *   - `X: "X"` — a reduction installed at resolution has no cast in progress
  *     and so no chosen X to read.
  *
@@ -12189,15 +12207,19 @@ export type FixedGenericReduction = {
 export interface SelfCostReduction {
     costReduction: CostReductionAmount;
     minTotalMana?: number;
-    /** CR 601.2c / 601.2f — the reduction applies only if the spell targets a
-     *  SPELL matching this filter: "This spell costs {2} less to cast if it
-     *  targets a blue spell" (Mystical Dispute). Targets are chosen before the
-     *  total cost is determined (CR 601.2c precedes 601.2f), so the commit
-     *  prices against the announced targets. A pricing probe that runs before
-     *  any target exists (the castability gate, the Bot's enumerator) gives the
-     *  reduction whenever a matching spell is on the stack, since the caster
-     *  can then choose it. */
-    ifTargetsSpell?: SpellFilter;
+    /** CR 601.2c / 601.2f — the reduction applies only if the spell targets an
+     *  object meeting this requirement: "This spell costs {2} less to cast if
+     *  it targets a blue spell" (Mystical Dispute), "… an attacking or tapped
+     *  creature" (Dire Downdraft). A `TargetRequirement` because the phrase
+     *  is one: any object a "target <phrase>" could name, on any zone, read by
+     *  the same `getLegalTargets`; its `count` is not read. "You" is the
+     *  caster. Targets are chosen before the total cost is determined (CR
+     *  601.2c precedes 601.2f), so the commit prices against the announced
+     *  targets. A pricing probe that runs before any target exists (the
+     *  castability gate, the Bot's enumerator) gives the reduction whenever
+     *  one of the spell's own target requirements lets the caster choose such
+     *  an object. */
+    ifTargets?: TargetRequirement;
     /** CR 601.2f — the reduction applies only while the CASTER controls a
      *  permanent matching this filter: "This spell costs {1} less to cast if
      *  you control an Otter" (Pearl of Wisdom). Read at every pricing site
@@ -19807,7 +19829,7 @@ export type EffectOp =
      *
      *  `amount` is the FIXED-literal member of {@link CostReductionAmount},
      *  which is what the state entry and the primitive carry, so the floating
-     *  site and the static site share `resolveCostReductionGeneric` and can
+     *  site and the static site share `resolveCostReduction` and can
      *  never disagree about what a reduction may touch (generic mana only —
      *  coloured pips are never reduced, CR 601.2f).
      *
@@ -21505,6 +21527,11 @@ export type EffectOp =
            *  shape). OMITTED is INDEFINITE, as before. Not valid beside
            *  `enchantRestriction` (an Aura grant is permanent). */
           duration?: DurationSpec;
+          /** CR 611.2b — "It's an Island in addition to its other types for as
+           *  long as it has a flood counter on it": the kind of counter on the
+           *  target that keeps the added subtype. Exclusive with `duration`
+           *  and `enchantRestriction`. */
+          whileCounter?: string;
           /** CR 303.4 — the enchant restriction the target gains TOGETHER with
            *  the subtype ("it becomes an Aura with enchant creature"). Only
            *  valid when `subtype` is `"Aura"` — the validator rejects it

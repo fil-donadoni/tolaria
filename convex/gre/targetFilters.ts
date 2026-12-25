@@ -1053,6 +1053,8 @@ const combatRoleFilterDescriptor = defineFilter<CombatRole | CombatRole[]>({
                 (r) =>
                     (r === "attacking" && card.isAttacking) ||
                     (r === "blocking" && card.isBlocking) ||
+                    // CR 110.5 — the tap state printed inside the disjunction.
+                    (r === "tapped" && card.isTapped) ||
                     (r === "blocked" &&
                         card.isAttacking &&
                         ctx.state.combat?.blockedAttackerIds?.includes(

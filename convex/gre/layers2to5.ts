@@ -946,6 +946,14 @@ function finishEffectsFor(
         ) {
             continue;
         }
+        // CR 611.2b / 122.1 — "for as long as it has a <kind> counter on it"
+        // applies only while the bearer has one.
+        if (
+            stored.expiry.kind === "counter" &&
+            !bearsCounter(state, stored.expiry)
+        ) {
+            continue;
+        }
         entries.push(stored);
     }
 
@@ -964,6 +972,16 @@ function finishEffectsFor(
         }),
         templates,
     };
+}
+
+/** CR 122.1 — the permanent a `counter` expiry names still has at least one
+ *  counter of that kind. */
+function bearsCounter(
+    state: LayerStateView,
+    expiry: { permanentId: string; counterType: string }
+): boolean {
+    const bearer = findPermanent(state, expiry.permanentId);
+    return (bearer?.counters?.[expiry.counterType] ?? 0) > 0;
 }
 
 /** The live source and `StaticEffect` behind a template entry, for the CR 613.8

@@ -90,11 +90,10 @@ export const emryLurkerOfTheLoch = defineCard(() => ({
 // authoritative (ADR 0004).
 //
 // CR 601.2f — the "costs {2} less if it targets a blue spell" clause is a
-// self-host reduction gated on the announced targets (`ifTargetsSpell`):
+// self-host reduction gated on the announced targets (`ifTargets`):
 // targets are chosen before the total cost is determined (CR 601.2c precedes
 // 601.2f), so the commit prices against them. The counter-unless-pay body is
 // the shipped punisher template (Metallic Rebuke, aer/blue.cards.ts).
-// hand-tail: This spell costs {2} less to cast if it targets a blue spell. (#8627)
 export const mysticalDispute = defineCard(() => ({
     id: "fbe04cb8-a8b9-4241-baae-b398a2509a3a",
     name: "Mystical Dispute",
@@ -105,7 +104,7 @@ export const mysticalDispute = defineCard(() => ({
     types: ["Instant"],
     selfCostReduction: {
         costReduction: { X: 2 },
-        ifTargetsSpell: { colors: "U" },
+        ifTargets: { type: "spell", count: 1, colorFilter: "U" },
     },
     targetRequirement: { type: "spell", count: 1 },
     effects: [

@@ -150,6 +150,47 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10514: the enumerator priced the tap plan without targets and then dropped every target that did not earn the reduction, even when no matching spell was on the stack and the plan already paid the full cost, so Mystical Dispute was never offered against a non-blue spell (`bot:reach` read it `frozen`, `no-legal-move`). `targetConditionalCostPricings` prices each answer to the condition separately.",
     },
     {
+        // CR 601.2f — "costs {3} less to cast if it targets a tapped creature":
+        // two Plains pay Seized from Slumber only for the creature that earns
+        // the reduction. The opponent's Craw Wurm attacked last turn and stays
+        // tapped until its controller's untap step, so this turn is the only
+        // one in which the bot can afford to destroy it.
+        label: "Target-conditional reduction: destroys the tapped creature at the reduced cost",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Plains", owner: "me", zone: "battlefield" },
+                { name: "Plains", owner: "me", zone: "battlefield" },
+                { name: "Seized from Slumber", owner: "me", zone: "hand" },
+                {
+                    name: "Craw Wurm",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            turn: 5,
+            priority: "me",
+            landsPlayed: { me: 1 },
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Seized from Slumber" }],
+        },
+        note: "Issue #14045: the reduction reads the target requirement the clause names, a permanent as well as a spell, so the enumerator offers the spell at two mana for the tapped Craw Wurm and not at all for the untapped Grizzly Bears.",
+    },
+    {
         // Overlapping duals (CR 601.2h, issue #10325). The bot's postcombat
         // main, its land drop spent, Psychic Frog ({U}{B}) in hand and two
         // untapped duals that each make {U}: Undercity Sewers (Island Swamp)

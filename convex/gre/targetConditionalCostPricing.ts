@@ -6,10 +6,10 @@
  * At the real commit targets are announced (CR 601.2c) before the total cost
  * is determined, but the enumerator prices a cast BEFORE it picks targets,
  * so a target-conditional reduction has two possible totals. Priced
- * once, without targets, the reduction is granted whenever ANY matching spell
- * is on the stack — and then neither answer alone is right: the reduced plan
+ * once, without targets, the reduction is granted whenever ANY such object can
+ * be targeted — and then neither answer alone is right: the reduced plan
  * is short for a target that does not earn the reduction, and a plan priced
- * without the reduction (no matching spell anywhere) used to be filtered as if
+ * without the reduction (no such object anywhere) used to be filtered as if
  * it had been reduced, so the cast was never offered at all (issue #10514).
  *
  * Each pricing names the answer its plan was priced for; the enumerator keeps
@@ -17,11 +17,13 @@
  * at exactly the total the commit charges for it.
  */
 
-import type { CardDefinition, SpellFilter } from "../cards/types";
+import type { CardDefinition, TargetSelection } from "../cards/types";
 import type { CostModifiers } from "./state/declarations";
 import {
+    anyTargetAmong,
     getCostModifiers,
-    targetsMatchingSpellExist,
+    objectsMeetingTargetCondition,
+    targetConditionMet,
     type CardInstanceState,
     type GameState,
 } from "./state";
@@ -33,8 +35,10 @@ export interface CostPricing {
     /** Set when this pricing assumed an answer to the reduction's target
      *  condition: only a target tuple giving the same answer may ride it. */
     readonly earnsReduction?: {
-        readonly filter: SpellFilter;
         readonly earned: boolean;
+        /** Does a target tuple meet the condition? The same objects the commit
+         *  prices the cast against. */
+        readonly earnedBy: (targets: ReadonlyArray<TargetSelection>) => boolean;
     };
 }
 
@@ -45,26 +49,44 @@ export function targetConditionalCostPricings(
     def: CardDefinition | null | undefined,
     costModifiers: CostModifiers | undefined
 ): readonly CostPricing[] {
-    const filter = def?.selfCostReduction?.ifTargetsSpell;
-    if (filter === undefined || costModifiers === undefined)
+    const condition = def?.selfCostReduction?.ifTargets;
+    if (condition === undefined || costModifiers === undefined)
         return [{ modifiers: costModifiers }];
-    // Priced without targets, the reduction is granted iff a matching spell
-    // is on the stack at all (`targetsMatchingSpellExist` with no announced
-    // targets). Not granted: every tuple pays the full cost, and that is the
-    // plan the modifiers already price.
-    if (!targetsMatchingSpellExist(state, filter, undefined))
+    const objects = objectsMeetingTargetCondition(
+        state,
+        condition,
+        announcerId
+    );
+    const earnedBy = (targets: ReadonlyArray<TargetSelection>) =>
+        anyTargetAmong(targets, objects);
+    // Priced without targets, the reduction is granted iff the caster can
+    // choose such an object for this spell. Not granted: every tuple pays the full
+    // cost, and that is the plan the modifiers already price.
+    if (
+        !targetConditionMet(
+            state,
+            card,
+            def!,
+            condition,
+            announcerId,
+            undefined
+        )
+    )
         return [
             {
                 modifiers: costModifiers,
-                earnsReduction: { filter, earned: false },
+                earnsReduction: { earned: false, earnedBy },
             },
         ];
     // Granted: the reduced plan for the tuples that earn it, and the full
     // plan — the modifiers recomputed against an announcement naming no
-    // matching spell — for the ones that do not. Reduced first, so the
+    // such object — for the ones that do not. Reduced first, so the
     // combination cap truncates the dearer line.
     return [
-        { modifiers: costModifiers, earnsReduction: { filter, earned: true } },
+        {
+            modifiers: costModifiers,
+            earnsReduction: { earned: true, earnedBy },
+        },
         {
             modifiers: getCostModifiers(
                 state,
@@ -74,7 +96,7 @@ export function targetConditionalCostPricings(
                 announcerId,
                 []
             ),
-            earnsReduction: { filter, earned: false },
+            earnsReduction: { earned: false, earnedBy },
         },
     ];
 }
