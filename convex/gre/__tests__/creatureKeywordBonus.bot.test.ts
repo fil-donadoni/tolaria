@@ -77,6 +77,7 @@ const SCRIPT_PRICED: Record<
  *  Cast-time / cost keywords are priced by the cast route and the script;
  *  the rest are not a standing creature quality. */
 const NOT_A_BODY_KEYWORD = new Set([
+    "spree",
     ...Object.keys(SCRIPT_PRICED),
     // cast-time / cost / zone-route keywords
     "cipher",

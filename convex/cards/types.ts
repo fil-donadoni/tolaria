@@ -9399,11 +9399,14 @@ export interface SpellContext {
     /** ADR 0037 / CR 700.2 — the modes of a card in `casterId`'s hand, read
      *  from the registry (CR 108.1), or `[]` for a non-modal card. Lets a
      *  controlled cast (Word of Command) prompt the Acting Player to choose a
-     *  mode (CR 700.2c) and then drive targeting/resolution from it. */
+     *  mode (CR 700.2c) and then drive targeting/resolution from it. A spree
+     *  spell (CR 702.172a) lists only the modes `payment` leaves payable and
+     *  targetable; omitted = the printed mana cost is paid. */
     getCardModes: (
         casterId: string,
         cardInstanceId: string,
-        alternativeCostId?: string
+        alternativeCostId?: string,
+        payment?: { free?: boolean; alternativeCost?: ManaCost }
     ) => { id: string; label: string }[];
     /** ADR 0037 / CR 107.3 — true when a card in `casterId`'s hand has a
      *  variable {X} in its mana cost (a string-valued `X`). Lets a controlled

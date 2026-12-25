@@ -684,7 +684,7 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
     },
     spree: {
         source: "702.172a",
-        text: "Choose one or more modes. Pay the cost listed before each mode you choose as an additional cost.",
+        text: "Choose one or more modes as you cast this spell, and pay the cost listed before each one as an additional cost.",
     },
     gift: {
         source: "702.174a",

@@ -378,6 +378,7 @@ import {
     modeInstanceTargetGroups,
     soleChosenModeId,
 } from "./modeSelection";
+import { modeHasLegalTargets } from "./modeAnnouncement";
 // ADR 0079 — the may-pay PERMANENT leg's `action: "return"` terminal step runs
 // through the unified permanent-cost layer, the same one Gush / Thwart / Daze
 // pay through, so a return-to-hand cost has ONE execution path in the engine.
@@ -24798,29 +24799,22 @@ export function buildSpellContext(
             const def = getHandCardDef(state, playerId, cardInstanceId);
             // CR 702.172a — a spree spell owes a chosen mode's cost on top, so
             // even a waived mana cost leaves something to pay.
-            const owesMode = owesChosenModeCost(def);
-            const modeManas = owesMode
-                ? (def?.modes ?? []).map((m) =>
-                      modeDerivedManaCost(def!, [m.id])
-                  )
-                : [undefined];
+            const paidCost =
+                opts?.free === true
+                    ? {}
+                    : (opts?.alternativeCost ?? def?.manaCost ?? {});
             if (
-                (opts?.free !== true || owesMode) &&
-                modeManas.every(
-                    (modeMana) =>
-                        planResolutionCastPayment(
-                            state,
-                            payer,
-                            castSubjectView(found, undefined),
-                            opts?.free === true
-                                ? {}
-                                : (opts?.alternativeCost ??
-                                      def?.manaCost ??
-                                      {}),
-                            0,
-                            modeMana
-                        ) === null
-                )
+                def && owesChosenModeCost(def)
+                    ? castableSpreeModes(state, payer, found, def, paidCost)
+                          .length === 0
+                    : opts?.free !== true &&
+                      planResolutionCastPayment(
+                          state,
+                          payer,
+                          castSubjectView(found, undefined),
+                          paidCost,
+                          0
+                      ) === null
             ) {
                 return "cost";
             }
@@ -25032,7 +25026,7 @@ export function buildSpellContext(
             const def = cardId ? tryGetDefinition(cardId) : undefined;
             return !!def && (def.types ?? []).includes("Land");
         },
-        getCardModes(casterId, cardInstanceId, alternativeCostId) {
+        getCardModes(casterId, cardInstanceId, alternativeCostId, payment) {
             // CR 700.2 / 108.1 — the modes of a chosen card, read from the
             // registry so a controlled cast (Word of Command) can prompt the
             // Acting Player to choose one (CR 700.2c). Empty for a non-modal
@@ -25049,34 +25043,26 @@ export function buildSpellContext(
             // `castDuringResolution` Op) must not take it a second time at
             // announcement.
             if (declaresAsEntersMode(def)) return [];
-            // CR 702.172a / 601.2h — a spree mode whose cost can't be paid
-            // can't be chosen, free cast or not. The waived-cost price is the
-            // least the cast can owe; `castChosenSpell` prices the real total.
-            const payable = (modeId: string) => {
-                if (!owesChosenModeCost(def)) return true;
-                const source = findCastSource(
-                    state,
-                    getPlayer(state, casterId),
-                    cardInstanceId
-                );
-                return (
-                    source !== undefined &&
-                    planResolutionCastPayment(
-                        state,
-                        getPlayer(state, casterId),
-                        castSubjectView(source.card, alternativeCostId),
-                        {},
-                        undefined,
-                        modeDerivedManaCost(def!, [modeId])
-                    ) !== null
-                );
-            };
-            return (def?.modes ?? [])
-                .filter((m) => payable(m.id))
-                .map((m) => ({
-                    id: m.id,
-                    label: m.label,
-                }));
+            let modes = def?.modes ?? [];
+            if (def && owesChosenModeCost(def)) {
+                const caster = getPlayer(state, casterId);
+                const source = findCastSource(state, caster, cardInstanceId);
+                modes = source
+                    ? castableSpreeModes(
+                          state,
+                          caster,
+                          source.card,
+                          def,
+                          payment?.free === true
+                              ? {}
+                              : (payment?.alternativeCost ??
+                                    def.manaCost ??
+                                    {}),
+                          alternativeCostId
+                      )
+                    : [];
+            }
+            return modes.map((m) => ({ id: m.id, label: m.label }));
         },
         cardHasXCost(casterId, cardInstanceId, alternativeCostId) {
             // CR 107.3 — a variable {X} is a string-valued X in the cost.
@@ -25558,6 +25544,34 @@ const PRINTED_CAST_ROW = "printed";
  *  which keeps the card known to one player only — deliberately bypasses this
  *  mover via `exileFaceDownCard` rather than gating it.) */
 const PUBLIC_ZONES = new Set<Zone>(["battlefield", "graveyard", "exile"]);
+
+/** CR 702.172a / 700.2a / 601.2h — the modes a spree spell cast during a
+ *  resolution can take: each with its targets available and its own cost
+ *  payable on top of `cost`, the mana this cast pays (`{}` when waived, CR
+ *  118.9d). X is priced at 0, the least a cast can announce. */
+function castableSpreeModes(
+    state: GameState,
+    caster: PlayerState,
+    card: CardInstanceState,
+    def: CardDefinition,
+    cost: ManaCost,
+    alternativeCostId?: string
+): NonNullable<CardDefinition["modes"]> {
+    const subject = castSubjectView(card, alternativeCostId);
+    const source = targetingSourceFromCard(subject, true);
+    return (def.modes ?? []).filter(
+        (mode) =>
+            modeHasLegalTargets(state, mode, source, caster.id, undefined) &&
+            planResolutionCastPayment(
+                state,
+                caster,
+                subject,
+                cost,
+                0,
+                modeDerivedManaCost(def, [mode.id])
+            ) !== null
+    );
+}
 
 /** The mana payment of a cast made DURING RESOLUTION (CR 608.2g) —
  *  `castChosenSpell`'s pay path, and the one authority anything asking "could

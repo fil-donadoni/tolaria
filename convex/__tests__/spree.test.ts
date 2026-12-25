@@ -237,22 +237,27 @@ describe("Spree — announcement through the real cast path", () => {
 });
 
 describe("Spree — a cast during resolution (CR 608.2g / 118.9d)", () => {
-    const FREE_TOP_CAST = "test-spree-free-top-cast";
-    registerTokenDefinition({
-        id: FREE_TOP_CAST,
-        name: FREE_TOP_CAST,
-        rarity: "common",
-        manaCost: { R: 1 },
-        types: ["Sorcery"],
-        effects: [
-            {
-                op: "castDuringResolution",
-                fromTopOfLibrary: true,
-                player: "controller",
-                free: true,
-            },
-        ] as EffectOp[],
-    });
+    const topCast = (free: boolean) => {
+        const id = `test-spree-top-cast-${free ? "free" : "paid"}`;
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { R: 1 },
+            types: ["Sorcery"],
+            effects: [
+                {
+                    op: "castDuringResolution",
+                    fromTopOfLibrary: true,
+                    player: "controller",
+                    ...(free ? { free: true } : {}),
+                },
+            ] as EffectOp[],
+        });
+        return id;
+    };
+    const FREE_TOP_CAST = topCast(true);
+    const PAID_TOP_CAST = topCast(false);
 
     function submit(state: GameState, id: string): void {
         const head = state.pendingChoices![0];
@@ -265,26 +270,62 @@ describe("Spree — a cast during resolution (CR 608.2g / 118.9d)", () => {
         });
     }
 
-    function offer(islands: number): GameState {
-        const state = board({ islands, zone: "library" });
-        pushSpell(state, FREE_TOP_CAST, "p1");
+    function offer(
+        islands: number,
+        {
+            spell = FREE_TOP_CAST,
+            top = "Three Steps Ahead",
+            bear = false,
+        }: { spell?: string; top?: string; bear?: boolean } = {}
+    ): GameState {
+        const state = board({ islands, bear, zone: "library" });
+        getPlayer(state, "p1").library[0] = makeInstance(
+            getCardByName(top).id,
+            {
+                id: SPELL,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "library",
+            }
+        );
+        pushSpell(state, spell, "p1");
         resolveTopOfStack(state);
         return state;
     }
 
     const optionIds = (state: GameState) =>
-        state.pendingChoices?.[0]?.options?.map((o) => o.id);
+        (state.pendingChoices?.[0]?.options ?? []).map((o) => o.id);
 
     it("a waived mana cost still owes the chosen mode's cost", () => {
-        const state = offer(2);
+        const state = offer(2, { bear: true });
         submit(state, "cast");
-        // {2} is payable, {3} is not.
+        // {3} can't be paid. The resolving spell is still on the stack (CR
+        // 608.2n), so there is a spell to counter.
         expect(optionIds(state)).toEqual([mode(1), mode(3)]);
         submit(state, mode(3));
         const cast = state.stack.find((s) => s.id === SPELL);
         expect(cast?.unkickedCostPayments).toEqual({ "spree-3": 1 });
         const lands = getPlayer(state, "p1").battlefield;
         expect(lands.filter((c) => c.isTapped)).toHaveLength(2);
+    });
+
+    it("a paid cast lists only the modes the whole price leaves payable", () => {
+        // {U} + {1}{U} and {U} + {2} are payable with three Islands, {U} + {3}
+        // is not.
+        const state = offer(3, { spell: PAID_TOP_CAST, bear: true });
+        submit(state, "cast");
+        expect(optionIds(state)).toEqual([mode(1), mode(3)]);
+    });
+
+    it("a payable mode with no legal target is not offered", () => {
+        // {3} is payable, but there is no artifact or creature to copy.
+        const state = offer(3);
+        submit(state, "cast");
+        expect(optionIds(state)).toEqual([mode(1), mode(3)]);
+        // Explosive Derailment: a creature or an artifact target, {2} each.
+        const top = "Explosive Derailment";
+        expect(optionIds(offer(2, { top }))).not.toContain("cast");
+        expect(optionIds(offer(2, { top, bear: true }))).toContain("cast");
     });
 
     it("with no mode payable the cast is not offered", () => {
