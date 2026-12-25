@@ -41,12 +41,11 @@ import {
 } from "../draftEngine";
 import {
     archetypeCommitment,
-    candidateQuality,
     capabilityFitTerm,
     chooseBotPick,
-    heuristicAsRating,
     poolProfiles,
     type GetCardEvalMeta,
+    type GetPickRating,
 } from "../botDrafter";
 import {
     buildEmptySeats,
@@ -386,16 +385,20 @@ function profileLookup(profiles: Record<string, CardProfile>): GetCardProfile {
  *  maindecks Flash for free as the only 2-drop and the test proves nothing.
  *
  *  The filler must beat Flash on standalone quality by LESS than a full-weight
- *  Capability match is worth, or the design guarantee the two tests below
- *  assert is simply not true of this pair and they fail for a reason that has
- *  nothing to do with Capabilities. It is Wall of Air no longer (issue #3292):
- *  Flash's Effect Script stopped being read as a +120 edict — its trailing
- *  `if (not $paid) -> sacrifice($picked)` sacrifices the CASTER's own creature
- *  — so `cardValueById` now floors it at `base + MV` and the Wall's gap grew
- *  from a fraction of the match to roughly twelve times it. Jump keeps every
- *  property the fixture needs (blue like Flash, a plain one-shot spell, no
- *  Capability rows of its own) with a gap the match can still close; the
- *  relation, not the number, is what the second test re-derives every run. */
+ *  Capability match is worth, and by MORE than a half-weight one, or the
+ *  design guarantee the tests below assert is simply not true of this pair
+ *  and they fail for a reason that has nothing to do with Capabilities. Both
+ *  base values are therefore PINNED through the `getPickRating` seam rather
+ *  than read from `cardValueById`: an unrated card's base value moves with
+ *  every refit of the fitted evaluation weights, and a refit that moved
+ *  Jump's quality alone pushed the gap past a full match. Jump still supplies
+ *  every property the meta needs (blue like Flash, a plain one-shot spell, no
+ *  Capability rows of its own); the Wurm stays unrated, its quality far above
+ *  any slot it competes for. */
+const FLASH_PICK_RATING = 2;
+/** Between a half-weight (0.075) and a full-weight (0.15) Capability match. */
+const FILLER_PICK_RATING_LEAD = 0.11;
+
 function flashFixture() {
     const flash = metaOf("Flash");
     // The Wurm is exempt from the land drop: an eleven-drop is castable on
@@ -431,11 +434,25 @@ function flashFixture() {
         entries[`f${i}`] = meta;
         pool.push(poolCard(`f${i}`, meta));
     }
-    return { pool, getMeta: metaLookup(entries), flash, wurm, filler };
+    const getPickRating: GetPickRating = (cardId) =>
+        cardId === flash.cardId
+            ? FLASH_PICK_RATING
+            : cardId === filler.cardId
+              ? FLASH_PICK_RATING + FILLER_PICK_RATING_LEAD
+              : null;
+    return {
+        pool,
+        getMeta: metaLookup(entries),
+        getPickRating,
+        flash,
+        wurm,
+        filler,
+    };
 }
 
 describe("Capability-aware spell selection (issue #1615)", () => {
-    const { pool, getMeta, flash, wurm, filler } = flashFixture();
+    const { pool, getMeta, getPickRating, flash, wurm, filler } =
+        flashFixture();
     const inMaindeck = (built: { cards: { cardId: string }[] }, id: string) =>
         built.cards.some((c) => c.cardId === id);
 
@@ -445,7 +462,10 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // failure the issue names. This is the mutation-guard for the test
         // below: if Flash were maindecked here too, the positive test would
         // pass for free.
-        const built = autoBuildDeck(pool, getMeta, resolveBasicLand);
+        const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+            getPickRating,
+            getPickRating,
+        });
         expect(inMaindeck(built, wurm.cardId)).toBe(true);
         expect(inMaindeck(built, flash.cardId)).toBe(false);
     });
@@ -459,8 +479,12 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // build, and exactly one filler copy (identified by its unique
         // `cardName`, since every filler copy shares the same `cardId`)
         // present in the no-profile build is gone from this one.
-        const withoutProfile = autoBuildDeck(pool, getMeta, resolveBasicLand);
+        const withoutProfile = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+            getPickRating,
+            getPickRating,
+        });
         const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+            getPickRating,
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
@@ -498,12 +522,11 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // Flash's standalone-quality gap to the filler, while a full-weight
         // (reviewed) match — proven by the FIX test above — does. Deriving
         // both sides from the actual metas (rather than a comment asserting
-        // "0.075 < 0.1106 < 0.150") means a future `cardValueById` retune that
-        // shrinks or grows the gap can't leave this test silently passing (or
-        // failing) for the wrong reason — it re-derives the gap from
-        // `flash`/`filler` every run.
-        const flashBase = heuristicAsRating(candidateQuality(flash));
-        const fillerBase = heuristicAsRating(candidateQuality(filler));
+        // "0.075 < 0.11 < 0.150") means a retune of the Capability weights
+        // can't leave this test silently passing (or failing) for the wrong
+        // reason — it re-derives both fits against the fixture's pinned gap.
+        const flashBase = getPickRating(flash.cardId)!;
+        const fillerBase = getPickRating(filler.cardId)!;
         const gap = fillerBase - flashBase;
         expect(gap).toBeGreaterThan(0);
 
@@ -572,6 +595,7 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         expect(fullWeightFit).toBeGreaterThan(gap);
 
         const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+            getPickRating,
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
@@ -597,6 +621,7 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // which the Wurm does not provide (it shuffles itself out of the
         // graveyard). Profiled, matched against nothing, scores nothing.
         const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+            getPickRating,
             getCardProfile: profileLookup({
                 [flash.cardId]: {
                     archetypes: [],
@@ -638,6 +663,7 @@ describe("Capability-aware spell selection (issue #1615)", () => {
             }),
         ]) {
             const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
+                getPickRating,
                 getCardProfile,
             });
             const fromPool = [...built.cards, ...built.sideboard].filter((c) =>
