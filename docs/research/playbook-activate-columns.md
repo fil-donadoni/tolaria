@@ -422,6 +422,59 @@ triage's scripts were not kept, so what stopped its half stays unknown.
 **Eval Pairs** and the Weight Fit rebuild positions through the same builder
 and still read filler libraries. Not changed here.
 
+## The probe reads past the cost's triggers (issue #14556)
+
+> **Dated:** 2026-12-25, Rome. Tolaria `1f0e635536`, once as it is and once with
+> the `convex/gre/search.ts` change of `afe368c09b` reversed. The store of the
+> section above (4,992 entries) rebuilt with each, no entry refused; private
+> `ffc0c38` for the picks. Seeds 12505–12509, fingerprints `store-13542`.
+
+**The rule, written before the reading:** keep the rebuild if no entry is
+refused and agreement over every read decision does not fall below the lowest
+seed of "before" (67.4%). It reads 67.8%, so the rebuild is kept.
+
+**The row "suspended in the probe", by cause.** It held 21 decisions on
+2026-12-21. The same count on the store before the real library gives 20, and
+the real library added 6. All 26 are suspended on every right activation.
+
+| What stops the probe | before | after |
+| --- | ---: | ---: |
+| The activation triggers something (the fix) | 10 | 0 |
+| A pick of permanents, on the seat's own turn | 6 | 6 |
+| A search of the library, in response | 4 | 4 |
+| Another choice, in response | 5 | 5 |
+| Naming a card | 1 | 1 |
+| **all** | **26** | **16** |
+
+- **Half of the old row had this cause**: 10 of its 20. No decision is newly
+  suspended.
+- **9 of the 16 left are activations in response**, which the probe leaves on
+  their own choice by design.
+
+**Before and after**, mean of 5 seeds (range per seed):
+
+| Decisions | count | before | after |
+| --- | ---: | ---: | ---: |
+| every read decision | 4,355 | 67.7% (67.4–67.9) | 67.8% (67.3–68.0) |
+| `mulligan` | 1,153 | 50.5% (49.1–51.1) | 50.8% (49.7–52.9) |
+| `pass` | 1,125 | 88.8% (88.5–89.0) | 88.9% (88.5–89.2) |
+| `land-drop` | 816 | 76.0% (74.6–77.3) | 76.0% (75.5–76.7) |
+| `cast` | 546 | 55.5% (52.9–57.7) | 55.7% (53.7–59.2) |
+| `declare-attackers` | 524 | 79.5% (78.8–80.0) | 78.2% (77.5–78.6) |
+| `activate` | 191 | 14.8% (13.6–17.3) | 16.4% (14.7–18.8) |
+| the 10 the fix resolves | 10 | 16.0% (10.0–20.0) | 24.0% (20.0–30.0) |
+
+- **Overall agreement does not move, and `activate` rises inside the seeds'
+  spread.** The fix changes the vectors of 49 entries, 12 of them `activate`.
+- **The 10 resolved are still mostly missed.** The effect is now in their
+  vectors, and the Policy is right on one read in four.
+- **`declare-attackers` falls by 1.3 points, and the two ranges do not
+  overlap.** No attack entry changed its vector, so the change can only reach
+  it through the fit. The section above read 79.2% (77.9–80.2) on almost the
+  same store. Whether it is more than noise is not measured.
+
+No game, `must` tier or exam was read here.
+
 ## Reproducing
 
 ```bash
