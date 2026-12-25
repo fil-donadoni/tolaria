@@ -22890,4 +22890,161 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 118.12 + CR 701.21a + CR 122.6 — "you may sacrifice three other
+    // nonland permanents. If you do, return a creature card from your
+    // graveyard to the battlefield with a finality counter on it": the
+    // sacrifice is a `mayPay` permanent leg paid in full or not at all, and
+    // the picked card enters with its counter. Exhibits a `moveZone` of a
+    // picked graveyard card with entry counters, which the canned smoke
+    // scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "aefea339-8a0d-4531-8a62-afaecc88d078",
+            name: "Scavenger's Talent",
+            manaCost: "{B}",
+            typeLine: "Enchantment — Class",
+            oracleText:
+                "(Gain the next level as a sorcery to add its ability.)\nWhenever one or more creatures you control die, create a Food token. This ability triggers only once each turn.\n{1}{B}: Level 2\nWhenever you sacrifice a permanent, target player mills two cards.\n{2}{B}: Level 3\nAt the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.",
+            layout: "class",
+        },
+        expected: {
+            name: "Scavenger's Talent",
+            types: ["Enchantment"],
+            subtypes: ["Class"],
+            manaCost: { B: 1 },
+            oracleText:
+                "(Gain the next level as a sorcery to add its ability.)\nWhenever one or more creatures you control die, create a Food token. This ability triggers only once each turn.\n{1}{B}: Level 2\nWhenever you sacrifice a permanent, target player mills two cards.\n{2}{B}: Level 3\nAt the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.",
+            triggerDescriptors: [
+                {
+                    id: "scavenger-s-talent-trigger",
+                    oracleText:
+                        "Whenever one or more creatures you control die, create a Food token. This ability triggers only once each turn.",
+                    head: {
+                        kind: "died",
+                        scope: "yours",
+                        oncePerEventBatch: true,
+                    },
+                    maxTriggersPerTurn: 1,
+                    effects: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Food",
+                                types: ["Artifact"],
+                                subtypes: ["Food"],
+                                activatedAbilities: [
+                                    {
+                                        id: "food-token-sacrifice-gain-life",
+                                        oracleText:
+                                            "{2}, {T}, Sacrifice this token: You gain 3 life.",
+                                        cost: {
+                                            mana: { generic: 2 },
+                                            tap: true,
+                                            sacrifice: true,
+                                        },
+                                        useStack: true,
+                                        effects: [
+                                            {
+                                                op: "gainLife",
+                                                player: "controller",
+                                                amount: 3,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+            classLevelBars: [
+                {
+                    level: 2,
+                    cost: { X: 1, B: 1 },
+                    costLabel: "{1}{B}",
+                    triggerDescriptors: [
+                        {
+                            id: "scavenger-s-talent-trigger-level-2",
+                            oracleText:
+                                "Whenever you sacrifice a permanent, target player mills two cards.",
+                            head: { kind: "sacrificed", scope: "yours" },
+                            targetRequirement: { type: "player", count: 1 },
+                            effects: [
+                                { op: "mill", player: { target: 0 }, count: 2 },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    level: 3,
+                    cost: { X: 2, B: 1 },
+                    costLabel: "{2}{B}",
+                    triggerDescriptors: [
+                        {
+                            id: "scavenger-s-talent-trigger-level-3",
+                            oracleText:
+                                "At the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.",
+                            head: {
+                                kind: "phase",
+                                phase: "END_STEP",
+                                scope: "your",
+                            },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    cost: {
+                                        permanent: {
+                                            action: "sacrifice",
+                                            filter: {
+                                                types: [
+                                                    "Artifact",
+                                                    "Battle",
+                                                    "Creature",
+                                                    "Enchantment",
+                                                    "Land",
+                                                    "Planeswalker",
+                                                ],
+                                                excludeTypes: "Land",
+                                                excludeSource: true,
+                                            },
+                                            count: 3,
+                                        },
+                                    },
+                                    prompt: "Sacrifice three other nonland permanents?",
+                                    bind: "$paid3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$paid3" },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "choose-graveyard-card",
+                                            player: "controller",
+                                            zone: "graveyard",
+                                            filter: { type: "Creature" },
+                                            count: 1,
+                                            prompt: "Return a creature card from your graveyard to the battlefield with a finality counter on it.",
+                                            bind: "$picked2",
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$picked2" },
+                                            player: "controller",
+                                            from: "graveyard",
+                                            to: "battlefield",
+                                            entersWithCounters: { finality: 1 },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

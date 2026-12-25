@@ -193,6 +193,10 @@ export type TriggerHeadIR =
           readonly kind: "leaves-without-dying";
           readonly scope: SubjectScope;
           readonly orSelf?: true;
+          /** CR 603.2c — "ONE OR MORE <creatures> leave the battlefield
+           *  without dying": one firing per event batch. Lowers to the
+           *  compiled head's `oncePerEventBatch`. */
+          readonly oneOrMore?: true;
       }
     /**
      * CR 603.2 + CR 603.6a + CR 701.21a — "when this artifact enters and when
@@ -1234,6 +1238,16 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever an opponent casts a spell",
         { kind: "spell-cast", scope: "opponent" },
+    ],
+    // CR 601.2i — the same tally, kept by whichever player casts: each
+    // caster's own second spell fires it.
+    [
+        "whenever a player casts their second spell each turn",
+        { kind: "spell-cast", scope: "any", nthSpellThisTurn: 2 },
+    ],
+    [
+        "whenever an opponent casts their second spell each turn",
+        { kind: "spell-cast", scope: "opponent", nthSpellThisTurn: 2 },
     ],
     // CR 601.2i + CR 205.2b — "their first noncreature spell each turn": the
     // ordinal counts the caster's spells WITHOUT the creature type, so the

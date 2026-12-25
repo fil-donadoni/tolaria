@@ -75,6 +75,11 @@ export interface DiedTriggerArgs {
      *  `TriggeredAbility`, where `gre/triggers.ts` enforces it, mirroring
      *  `EnteredTriggerArgs.oncePerEventBatch`. */
     oncePerEventBatch?: boolean;
+    /** CR 603.2 per-turn TRIGGER cap — "This ability triggers only once each
+     *  turn". Forwarded verbatim onto the built `TriggeredAbility`, where
+     *  `gre/triggers.ts` counts the firings on the source permanent, as
+     *  `EnteredTriggerArgs.maxTriggersPerTurn` does. */
+    maxTriggersPerTurn?: number;
     /** CR 603.2 + CR 120.1 — "whenever a creature dealt damage by THIS
      *  creature this turn dies": only a death whose damage record this turn
      *  (`CreatureDiedEvent.damagedBySources`, CR 603.10a — read as the
@@ -227,6 +232,9 @@ export function diedTrigger(args: DiedTriggerArgs): TriggeredAbility {
     }
     if (args.oncePerEventBatch) {
         ability.oncePerEventBatch = true;
+    }
+    if (args.maxTriggersPerTurn !== undefined) {
+        ability.maxTriggersPerTurn = args.maxTriggersPerTurn;
     }
     return withTriggerGate(ability, args);
 }

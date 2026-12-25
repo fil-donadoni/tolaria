@@ -929,6 +929,10 @@ export type TriggerHead =
            *  the ability's controller controls the spell or ability that
            *  caused it. */
           readonly destroyedBy?: "opponent";
+          /** CR 603.2c — "whenever ONE OR MORE <permanents> leave the
+           *  battlefield …": one firing per event batch (`leftTrigger`'s
+           *  `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
       }
     /**
      * CR 603.2 / 603.6a / 603.6c — "when this permanent enters or leaves the
@@ -2603,6 +2607,7 @@ function resolveTriggerHead(
         descriptor.maxTriggersPerTurn !== undefined &&
         head.kind !== "phase" &&
         head.kind !== "entered" &&
+        head.kind !== "died" &&
         head.kind !== "attacks" &&
         head.kind !== "became-target" &&
         head.kind !== "life-gained" &&
@@ -2611,7 +2616,7 @@ function resolveTriggerHead(
         head.kind !== "spell-cast"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target, life-change, cards-exiled or spell-cast head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, died, attacks, became-target, life-change, cards-exiled or spell-cast head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -2729,6 +2734,9 @@ function resolveTriggerHead(
                 ...(head.damagedBySourceThisTurn === true
                     ? { damagedBySourceThisTurn: true }
                     : {}),
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
             });
         }
         case "left":
@@ -2739,6 +2747,9 @@ function resolveTriggerHead(
                 ...(head.toZone !== undefined ? { toZone: head.toZone } : {}),
                 ...(head.destroyedBy !== undefined
                     ? { destroyedBy: head.destroyedBy }
+                    : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
                     : {}),
             });
         case "enters-or-leaves":
