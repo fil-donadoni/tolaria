@@ -111125,6 +111125,16 @@
         "firstPrintSet": "blb"
     },
     {
+        "name": "Sunspine Lynx",
+        "scryfallId": "8995ceaf-b7e0-423c-8f3e-25212d522502",
+        "oracleId": "479adf64-f42c-4cb6-bf25-648c044bca8b",
+        "firstSet": "blb",
+        "firstPrintId": "8995ceaf-b7e0-423c-8f3e-25212d522502",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sunspire Gatekeepers",
         "scryfallId": "0a3bc6b9-475b-4257-a3bc-1a0b70d45f79",
         "oracleId": "df2cc4ba-70b8-4875-8f84-9c268ab8d5f6",
@@ -129585,6 +129595,16 @@
         "firstSet": "msh",
         "firstPrintId": "5d27ddec-716d-47e5-ac48-365e91b88ff1",
         "firstPrintSet": "msh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wick's Patrol",
+        "scryfallId": "5fa0c53d-fe7b-4b8b-ad81-7967ca318ff7",
+        "oracleId": "29423a9a-31a6-4605-8b49-a75895038a3a",
+        "firstSet": "blb",
+        "firstPrintId": "5fa0c53d-fe7b-4b8b-ad81-7967ca318ff7",
+        "firstPrintSet": "blb",
         "rarity": "uncommon",
         "source": "compiled"
     },

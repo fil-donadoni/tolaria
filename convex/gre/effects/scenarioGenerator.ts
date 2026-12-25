@@ -2298,6 +2298,18 @@ function analyseValue(
         );
         return;
     }
+    // greatestManaValue (CR 202.3): the amount reads the largest mana value in
+    // a player's graveyard, which the canned board does not stock to size the
+    // declared outcome — skip-with-reason, the value member's own interpreter
+    // test is the behavioural guarantor (new-construct regime).
+    if ("greatestManaValue" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads the greatest mana value among the cards in a player's graveyard — the canned generator stocks no graveyard to size it`
+        );
+        return;
+    }
     // totalPower (CR 208.1): the same set, summed — same reason.
     if ("totalPower" in value) {
         skipBecause(
@@ -11698,6 +11710,7 @@ function predictAmount(
     if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
     if ("greatestPower" in value) return null; // skipped earlier
     if ("totalPower" in value) return null; // skipped earlier
+    if ("greatestManaValue" in value) return null; // skipped earlier
     if ("opponentsAttackedThisCombat" in value) return null; // skipped earlier
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;

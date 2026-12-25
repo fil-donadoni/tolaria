@@ -358,6 +358,13 @@ export type AmountIR =
      */
     | { readonly kind: "greatest-power"; readonly set: CountedSetIR }
     /**
+     * CR 202.3 + CR 404.1 — "the greatest mana value among cards in your
+     * graveyard": the largest mana value among the cards in the controller's
+     * own graveyard, read as the effect resolves (CR 608.2h). Defined by a
+     * "where X is …" tail; only a pump's X binds it.
+     */
+    | { readonly kind: "greatest-graveyard-mana-value" }
+    /**
      * CR 122.1 + CR 608.2h — "the number of <kind> counters on this
      * <permanent>": the tally of one counter kind on the ability's own
      * source, read as the effect resolves — its last known information when
@@ -1229,6 +1236,11 @@ export type EffectSentenceIR =
           readonly kind: "deal-damage-each-player-count";
           readonly times: number;
           readonly set: CountedSetIR;
+          /**
+           * CR 608.2h — the sentence named its dealer "it"; the lowering
+           * refuses it unless the site's pronoun names the ability's source.
+           */
+          readonly sourceIsPronoun?: true;
       }
     | {
           readonly kind: "deal-damage";
@@ -8121,7 +8133,10 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power)$/;
+    /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard)$/;
+/** CR 202.3 + CR 404.1 — the largest mana value in the controller's graveyard. */
+const GREATEST_GRAVEYARD_MANA_VALUE =
+    "the greatest mana value among cards in your graveyard";
 const SOURCE_POWER = /^this creature(?:'|’)s power$/;
 /** CR 400.7d — the pronoun is the card itself, the object that entered. */
 const MANA_SPENT_ON_SOURCE = "the amount of mana spent to cast her";
@@ -11521,6 +11536,10 @@ export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
         return ok({ kind: "mana-spent-on-source" as const });
     // CR 207.2c + CR 305.6 — the controller's Domain, read as it resolves.
     if (tail === YOUR_DOMAIN) return ok({ kind: "domain" as const });
+    // CR 202.3 + CR 404.1 — the greatest mana value in the controller's own
+    // graveyard, read as it resolves.
+    if (tail === GREATEST_GRAVEYARD_MANA_VALUE)
+        return ok({ kind: "greatest-graveyard-mana-value" as const });
     // CR 202.3 — the card the activation cost exiled; the site binds it.
     if (EXILED_CARD_MANA_VALUE.test(tail))
         return ok({
@@ -12580,7 +12599,10 @@ function effectSentence(
     // ── damage to each player equal to THEIR count (CR 120.1, CR 107.1) ────
     const damageEachPlayer = span.match(DAMAGE_EACH_PLAYER_COUNT);
     if (damageEachPlayer !== null) {
-        if (!isSelfPhrase(uncapitalise(damageEachPlayer[1]!)))
+        const dealer = uncapitalise(damageEachPlayer[1]!);
+        // CR 608.2h — "it" may name the source; the lowering checks whom.
+        const dealerIsPronoun = dealer === PRONOUN_MARKER;
+        if (!dealerIsPronoun && !isSelfPhrase(dealer))
             return fail(
                 `"${damageEachPlayer[1]}" is not a damage source this grammar knows`,
                 span
@@ -12595,6 +12617,7 @@ function effectSentence(
             kind: "deal-damage-each-player-count" as const,
             times: damageEachPlayer[2] === undefined ? 1 : 2,
             set: set.value,
+            ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
 
