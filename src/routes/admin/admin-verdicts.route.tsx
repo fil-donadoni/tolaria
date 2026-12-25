@@ -1,7 +1,7 @@
 // `/admin/verdicts` — three sections, one tab each (issue #13801): a Playbook
-// owner sample read on the board and ruled (issue #11779), each exam Verdict a
-// language model answered differently (PRD issue #11330, ADR 0187), and the
-// contested positions between testers (issue #3582, PRD #3574, ADR 0128 §6).
+// owner sample read on the board and ruled, each exam Verdict a language model
+// answered differently (ADR 0187), and the contested positions between
+// testers (ADR 0128 §6).
 //
 // A tool page, not a reading one: it fills the shell's `<main>` edge to edge,
 // so the review's board takes the whole height left under the header and the

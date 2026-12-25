@@ -347,10 +347,10 @@ const adminTestersRoute = createRoute({
     ),
 });
 
-// Verdict review (issue #3582, PRD #3574, ADR 0128 §6): `?tab=` names the
-// section (issue #13801), the Playbook review when absent.
-// A layout: the disagreement review's loaded judge file is held above the
-// page and each disagreement it opens at `$verdictId` (PRD issue #11330).
+// Verdict review (ADR 0128 §6): `?tab=` names the section, the Playbook
+// review when absent (issue #13801). A layout: the disagreement review's
+// loaded judge file is held above the page and each disagreement it opens at
+// `$verdictId`.
 const adminVerdictsRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: "verdicts",
