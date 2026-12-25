@@ -101,6 +101,34 @@ carry them all.
 | `declare-blockers` | 2 | 1 | 3 |
 | other | 5 | 0 | 5 |
 
+## The 69 other games and the third file (2026-12-25)
+
+> Measured on Tolaria `a93faab55c`, same MacBook, 100 iterations.
+
+The 69 games left were played: 52 ended within 900 CPU seconds, the other 17
+within 3600. **The limit was the only thing losing games**, and it lost the long
+ones, so a round that keeps 900 seconds samples short games.
+
+With the 12 earlier ones they hold 206 positions the phase rule accepts, from 46
+games, once the turns already ruled are left out. The third file took 30, one a
+game. The owner's right move was `activate` 15 times, `pass` 10, `land-drop` 5:
+one in two, against 4 in 13 in the second file and 36% on the Playbook side.
+
+**One ruling was left out.** The owner's best move, a pair of cards to discard,
+was not among the offered moves: the enumerator names one pair for a cost that
+discards two. All 115 positions of these games with such a cost offer a single
+pair. The other 29 were submitted and sealed: 113 Verdicts.
+
+| Class of the right move | Sealed before | Third file | Sealed |
+| --- | --- | --- | --- |
+| `pass` | 30 | 10 | 40 |
+| `activate` | 12 | 14 | 26 |
+| `land-drop` | 15 | 5 | 20 |
+| `cast` | 11 | 0 | 11 |
+| `declare-attackers` | 8 | 0 | 8 |
+| `declare-blockers` | 3 | 0 | 3 |
+| other | 5 | 0 | 5 |
+
 ## How many rulings make a class worth reading
 
 From the rows of issue #14280 (177 Verdicts, five seeds, three fits): the
