@@ -314,6 +314,22 @@ export type LifeChangedThisTurnIR = {
     readonly player: "you" | "opponent";
     readonly directions: readonly LifeChangeDirectionIR[];
     readonly combine: "any" | "all";
+    /** "3 or more life": absent is any change at all. */
+    readonly atLeast?: number;
+};
+
+const YOU_GAINED_LIFE: LifeChangedThisTurnIR = {
+    kind: "life-changed-this-turn",
+    player: "you",
+    directions: ["gained"],
+    combine: "any",
+};
+
+const OPPONENT_LOST_LIFE: LifeChangedThisTurnIR = {
+    kind: "life-changed-this-turn",
+    player: "opponent",
+    directions: ["lost"],
+    combine: "any",
 };
 
 /**
@@ -343,16 +359,56 @@ const LIFE_CHANGED_THIS_TURN: ReadonlyMap<string, LifeChangedThisTurnIR> =
                 combine: "all",
             },
         ],
-        [
-            "an opponent lost life this turn",
-            {
-                kind: "life-changed-this-turn",
-                player: "opponent",
-                directions: ["lost"],
-                combine: "any",
-            },
-        ],
+        ["you gained life this turn", YOU_GAINED_LIFE],
+        ["an opponent lost life this turn", OPPONENT_LOST_LIFE],
     ]);
+
+const LIFE_AMOUNT_THIS_TURN =
+    /^(you gained|an opponent lost) (\d+) or more life this turn$/;
+
+/**
+ * CR 119.3 — the intervening-if over a life tally: one phrase of the table, or
+ * "you gained 3 or more life this turn" / "an opponent lost 3 or more life
+ * this turn", an amount the total gained or lost must reach. The corpus
+ * prints the amount as a numeral from two up. `null` when the clause is
+ * neither.
+ */
+function readLifeChangedThisTurn(clause: string): LifeChangedThisTurnIR | null {
+    const phrase = LIFE_CHANGED_THIS_TURN.get(clause);
+    if (phrase !== undefined) return phrase;
+    const match = clause.match(LIFE_AMOUNT_THIS_TURN);
+    if (match === null) return null;
+    const atLeast = Number(match[2]);
+    if (atLeast < 2) return null;
+    return {
+        ...(match[1] === "you gained" ? YOU_GAINED_LIFE : OPPONENT_LOST_LIFE),
+        atLeast,
+    };
+}
+
+/** CR 119.3 — the life-tally phrases behind a static's "as long as". The
+ *  tense follows the ability: "you've lost life", but "you gained life" and
+ *  "an opponent lost life". Exact, like the table above. */
+const LIFE_CHANGED_AS_LONG_AS: ReadonlyMap<string, LifeChangedThisTurnIR> =
+    new Map<string, LifeChangedThisTurnIR>([
+        ["you gained life this turn", YOU_GAINED_LIFE],
+        ["you've gained life this turn", YOU_GAINED_LIFE],
+        [
+            "you've lost life this turn",
+            { ...YOU_GAINED_LIFE, directions: ["lost"] },
+        ],
+        ["an opponent lost life this turn", OPPONENT_LOST_LIFE],
+    ]);
+
+export const lifeChangedAsLongAsRule: Rule<LifeChangedThisTurnIR> = rule(
+    "life changed this turn",
+    (span) => {
+        const condition = LIFE_CHANGED_AS_LONG_AS.get(span);
+        return condition === undefined
+            ? fail("not a life-this-turn condition", span)
+            : ok(condition);
+    }
+);
 
 /**
  * CR 109.5 + CR 603.4 — "an opponent controls more lands than you": a strict
@@ -564,8 +620,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
                   );
         const onlyBy = clause.match(ATTACKER_BLOCKED_ONLY_BY);
         if (onlyBy !== null) return readAttackerBlockedOnlyBy(onlyBy[1]!, ctx);
-        const lifeChanged = LIFE_CHANGED_THIS_TURN.get(clause);
-        if (lifeChanged !== undefined) return ok(lifeChanged);
+        const lifeChanged = readLifeChangedThisTurn(clause);
+        if (lifeChanged !== null) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);
         if (domain !== null) return readBasicLandTypes(domain[1]!, span);
         const handAtMost = clause.match(THAT_PLAYER_HAND_AT_MOST);
@@ -611,7 +667,8 @@ export type OpponentControlsIR = {
 export type StaticConditionIR =
     | ConditionIR
     | GraveyardCountIR
-    | OpponentControlsIR;
+    | OpponentControlsIR
+    | LifeChangedThisTurnIR;
 
 const GRAVEYARD_COUNT = /^there are (\S+) or more cards in your graveyard$/;
 

@@ -47,7 +47,41 @@ export type LayerPlayersInput = ReadonlyArray<{
     speed?: number;
     enduringStory?: boolean;
     equipActivationsThisTurn?: number;
+    lifeGainedThisTurn?: number;
+    lifeLostThisTurn?: number;
 }>;
+
+/**
+ * CR 119.3 — the wire players, each carrying its own entry of the two per-turn
+ * life tallies `GameState` keeps by player id. Every client reader of layered
+ * power and toughness holds a player list, not the state, so the board hands
+ * them this one: an "as long as you gained life this turn" buff (CR 611.3a) is
+ * then drawn as the server counts it. Players with no entry are passed through
+ * as they are.
+ */
+export function playersWithLifeTallies<P extends { id: string }>(
+    players: P[],
+    gained: Readonly<Record<string, number>> | undefined,
+    lost: Readonly<Record<string, number>> | undefined
+): (P & { lifeGainedThisTurn?: number; lifeLostThisTurn?: number })[] {
+    if (gained === undefined && lost === undefined) return players;
+    return players.map((p) => {
+        const lifeGainedThisTurn = gained?.[p.id];
+        const lifeLostThisTurn = lost?.[p.id];
+        if (lifeGainedThisTurn === undefined && lifeLostThisTurn === undefined)
+            return p;
+        return { ...p, lifeGainedThisTurn, lifeLostThisTurn };
+    });
+}
+
+/** One tally of `playersWithLifeTallies` back as the record the layer view
+ *  reads, by player id. */
+function tallyRecord(
+    players: LayerPlayersInput,
+    key: "lifeGainedThisTurn" | "lifeLostThisTurn"
+): Record<string, number> {
+    return Object.fromEntries(players.map((p) => [p.id, p[key] ?? 0]));
+}
 
 export function toLayerState(
     players: LayerPlayersInput,
@@ -128,6 +162,11 @@ export function toLayerState(
         // board shows 0/0 while the server counts 3/4 (issue #12194). REQUIRED
         // at every call site so `tsc` forces the caller to supply it.
         activePlayerId,
+        // CR 119.3 / 611.3a — an "as long as you gained life this turn" static
+        // reads the tallies; dropped here, the client would draw the creature
+        // without the buff the server applies.
+        lifeGainedThisTurn: tallyRecord(players, "lifeGainedThisTurn"),
+        lifeLostThisTurn: tallyRecord(players, "lifeLostThisTurn"),
     };
 }
 

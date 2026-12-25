@@ -31,6 +31,10 @@
 
 import { isStrictlyMostCommonColor } from "./colorPlurality";
 import { countControlledMatching } from "./controlledCount";
+import {
+    lifeChangedThisTurn,
+    type LifeChangedThisTurnCondition,
+} from "./lifeChangedThisTurn";
 import { readEffectivePT } from "./effectivePT";
 import type {
     DamageSourceFilter,
@@ -132,10 +136,7 @@ import {
 } from "./abilities/triggers/cardMilledTrigger";
 import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
 import { counterRemovedTrigger } from "./abilities/triggers/counterRemovedTrigger";
-import {
-    type LifeChangeDirection,
-    lifeChangedTrigger,
-} from "./abilities/triggers/lifeChangedTrigger";
+import { lifeChangedTrigger } from "./abilities/triggers/lifeChangedTrigger";
 import { graveyardEntryTrigger } from "./abilities/triggers/graveyardEntryTrigger";
 import { libraryToGraveyardTrigger } from "./abilities/triggers/libraryToGraveyardTrigger";
 import { selfGraveyardEntryTrigger } from "./abilities/triggers/selfGraveyardEntryTrigger";
@@ -727,15 +728,11 @@ export type TriggerCondition =
      * the per-turn life tallies (`TriggerStateView.lifeGainedThisTurn` /
      * `lifeLostThisTurn`) of `player` — the controller, or any one of the
      * controller's opponents. `directions` are the tallies read; `all` is
-     * "and" (every listed tally above 0), `any` is "or". A tally of 0 is no
-     * change (CR 119.9), and an absent view fails closed.
+     * "and" (every listed tally above 0), `any` is "or". `atLeast` is "3 or
+     * more life". A tally of 0 is no change (CR 119.9), and an absent view
+     * fails closed.
      */
-    | {
-          readonly kind: "life-changed-this-turn";
-          readonly player: "you" | "opponent";
-          readonly directions: readonly LifeChangeDirection[];
-          readonly combine: "any" | "all";
-      }
+    | LifeChangedThisTurnCondition
     /**
      * CR 603.4 — "if this artifact is untapped" / "if this artifact is
      * tapped": the source's CURRENT tapped state, checked as the trigger would
@@ -1653,36 +1650,6 @@ export type AuthoredTriggerDescriptor =
     | HeadlessTriggerDescriptor;
 
 /**
- * CR 119.3 + CR 603.4 — whether `condition.player` gained / lost life this
- * turn, off the per-turn tallies the engine keeps at its life choke points.
- * "An opponent" holds when ANY opponent of the controller meets it.
- */
-function lifeChangedThisTurn(
-    condition: Extract<TriggerCondition, { kind: "life-changed-this-turn" }>,
-    self: PermanentView,
-    state: TriggerStateView
-): boolean {
-    const tallies: Record<
-        LifeChangeDirection,
-        Readonly<Record<string, number>> | undefined
-    > = { gained: state.lifeGainedThisTurn, lost: state.lifeLostThisTurn };
-    const players = state.players
-        .map((p) => p.id)
-        .filter((id) =>
-            condition.player === "you"
-                ? id === self.controllerId
-                : id !== self.controllerId
-        );
-    const changed = (playerId: string, direction: LifeChangeDirection) =>
-        (tallies[direction]?.[playerId] ?? 0) > 0;
-    return players.some((playerId) =>
-        condition.combine === "all"
-            ? condition.directions.every((d) => changed(playerId, d))
-            : condition.directions.some((d) => changed(playerId, d))
-    );
-}
-
-/**
  * CR 603.4 — whether every creature blocking the firing pair's attacker
  * matches `condition.filter`, with at least `othersAtLeast` of them other than
  * the source.
@@ -1927,7 +1894,7 @@ function conditionHolds(
                 ?.drawnThisTurn?.length ?? 0) >= condition.atLeast
         );
     if (condition.kind === "life-changed-this-turn")
-        return lifeChangedThisTurn(condition, self, state);
+        return lifeChangedThisTurn(condition, self.controllerId, state);
     if (condition.kind === "lands-played-this-turn") {
         const controller = state.players.find(
             (p) => p.id === self.controllerId

@@ -10383,6 +10383,13 @@ export interface StaticEffectStateView {
             readonly types?: readonly CardType[];
         }>;
     }>;
+    /** CR 119.3 — life gained / lost this turn, by player id: read by an "as
+     *  long as you've lost life this turn" `condition` (CR 611.3a) and by a
+     *  count over opponents who lost life. The server view is the `GameState`
+     *  itself; the client's `toLayerState` rebuilds them from its players
+     *  (`playersWithLifeTallies`). Absent reads as no change. */
+    lifeGainedThisTurn?: Readonly<Record<string, number>>;
+    lifeLostThisTurn?: Readonly<Record<string, number>>;
     /** The player whose turn it currently is (CR 102.1). Optional because the
      *  layer system reads it best-effort: it is a top-level `GameState` field
      *  that survives the wire projection (`PublicGameState` keeps every
@@ -11314,6 +11321,42 @@ export interface StaticEntersUntappedReplacement {
      *  `entering.controllerId`) enters untapped because of `source`. */
     forcesUntapped: (
         entering: PermanentView,
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
+    /** Oracle text, surfaced for debugging / UI tooltips. */
+    oracleText: string;
+}
+
+/** Battlefield-scanned "<permanents> enter with an additional <kind> counter
+ *  on them" (CR 614.1c) — Gev, Scaled Scorch's "Other creatures you control
+ *  enter with an additional +1/+1 counter on them for each opponent who lost
+ *  life this turn". A replacement effect of a permanent already on the
+ *  battlefield (CR 614.12), so the source never applies to its own entry nor
+ *  to what enters at the same time.
+ *
+ *  Read at every entry site by the one applier of entry counters
+ *  (`applyEntersWithCounters`, `gre/state.ts`) through
+ *  `additionalEntryCounters` (`entersWith.ts`): the counters are put on as the
+ *  permanent enters (CR 122.6), before any trigger or state-based action sees
+ *  it. */
+export interface StaticAdditionalEntryCounters {
+    kind: "additional-entry-counters";
+    id: string;
+    counterType: string;
+    /** Whether `entering`, about to enter under `entering.controllerId`, is
+     *  one of the permanents the effect names. */
+    applies: (
+        entering: PermanentView,
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
+    /** How many counters, read as the permanent enters. */
+    countFor: (source: PermanentView, state: StaticEffectStateView) => number;
+    /** CR 611.3a — the effect exists only while this holds. */
+    condition?: (
         source: PermanentView,
         state: StaticEffectStateView,
         ctx: StaticEffectContext
@@ -13187,6 +13230,7 @@ export type StaticEffect =
         | StaticLandwalkNegation
         | StaticEntersTappedRestriction
         | StaticEntersUntappedReplacement
+        | StaticAdditionalEntryCounters
         | StaticAttackRequirement
         | StaticBlockRequirement
         | StaticTargetChoiceRequirement

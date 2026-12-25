@@ -138,6 +138,7 @@ export const STATIC_EFFECT_READS: Record<
     "landwalk-negation": [],
     "enters-tapped-restriction": [],
     "enters-untapped-replacement": [],
+    "additional-entry-counters": [],
     "untap-restriction": [],
     "hand-size-override": [],
     "loyalty-activation-allowance": [],

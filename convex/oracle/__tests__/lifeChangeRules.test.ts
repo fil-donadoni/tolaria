@@ -256,7 +256,7 @@ describe("life-changed-this-turn condition (CR 119.3, CR 603.4)", () => {
             "if an opponent gained life this turn",
             "if an opponent lost life last turn",
             "if no opponent lost life this turn",
-            "if an opponent lost 2 or more life this turn",
+            "if a player lost 2 or more life this turn",
         ])
             expect(readCondition(span).ok, span).toBe(false);
     });
@@ -357,10 +357,6 @@ describe("refused neighbours stay unparsed (ADR 0105 § 2)", () => {
         // The entry rider reads a printed count only, and only "an opponent".
         "This creature enters with X +1/+1 counters on it if an opponent lost life this turn.",
         "This creature enters with a +1/+1 counter on it if you lost life this turn.",
-        // A per-opponent count and a conditional keyword grant need engine
-        // surfaces this cluster does not build.
-        "Other creatures you control enter with an additional +1/+1 counter on them for each opponent who lost life this turn.",
-        "As long as you've lost life this turn, this creature has flying and vigilance.",
         "{1}{R}: Put a +1/+1 counter on this creature. Activate only if you lost life this turn.",
     ])("refuses %s", (text) => {
         expect(refusal(text)).not.toBeNull();

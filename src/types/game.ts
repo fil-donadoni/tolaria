@@ -129,6 +129,12 @@ export interface Player {
      *  absent means none. Rides the public projection via the `...player`
      *  spread, like `speed`. */
     equipActivationsThisTurn?: number;
+    /** CR 119.3 — this player's own entry of the wire's per-turn life tallies
+     *  (`GameState.lifeGainedThisTurn` / `lifeLostThisTurn`), put here by the
+     *  board (`playersWithLifeTallies`) for the layered P/T reads; absent
+     *  means no change this turn. */
+    lifeGainedThisTurn?: number;
+    lifeLostThisTurn?: number;
     /** Energy counters on this player (CR 122.1 — a player-owned resource).
      *  Absent means zero. Rides the public projection via the `...player`
      *  spread, like `poisonCounters` (issue #697). */

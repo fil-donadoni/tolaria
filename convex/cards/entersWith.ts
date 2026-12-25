@@ -51,6 +51,9 @@
 // `TokenSpec.copiableEntersWithCounters`. A planeswalker face's
 // CR 306.5b starting loyalty is placed beside it, so "an additional loyalty
 // counter" lands on top of the printed loyalty.
+// Every call but a second one for the same entry also adds what OTHER
+// permanents put on as this one enters ("Other creatures you control enter with
+// an additional +1/+1 counter on them", `additionalEntryCounters` below).
 // Two sites deliberately do NOT run the applier: `finalizeLandEntry`'s
 // effect-entry branch (the permanent already got its counters when
 // `stageReanimatedOnBattlefield` staged it) and `returnExiledForSource`'s
@@ -64,6 +67,7 @@
 import { MANA_COLORS } from "../gre/manaColors";
 import { tryGetDefinition } from ".";
 import { ATTACK_RESTRICTION_CTX } from "./attackRestrictions";
+import { liveStaticEffectsOf } from "./liveStatics";
 import type {
     CardDefinition,
     CardType,
@@ -395,4 +399,41 @@ export function entryAbilitiesSuppressed(
         }
     }
     return false;
+}
+
+/** CR 614.1c / 614.12 — the counters OTHER permanents' "<permanents> enter with
+ *  an additional <kind> counter on them" effects give `entering`, whose
+ *  `controllerId` is already the player it enters under. The source must be on
+ *  the battlefield before the event: `entering` itself never counts, and
+ *  `enteringTogether` names the members of a simultaneous entry the caller has
+ *  already put there. */
+export function additionalEntryCounters(
+    entering: PermanentView,
+    state: StaticEffectStateView,
+    enteringTogether: ReadonlySet<string> | undefined
+): Record<string, number> {
+    const delta: Record<string, number> = {};
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const sourceList = playerList[i].battlefield;
+        for (let j = 0; j < sourceList.length; j++) {
+            const source = sourceList[j];
+            if (source.id === entering.id) continue;
+            if (enteringTogether?.has(source.id)) continue;
+            const effectList = liveStaticEffectsOf(source);
+            for (let k = 0; k < effectList.length; k++) {
+                const effect = effectList[k];
+                if (effect.kind !== "additional-entry-counters") continue;
+                const ctx = ATTACK_RESTRICTION_CTX;
+                if (effect.condition && !effect.condition(source, state, ctx))
+                    continue;
+                if (!effect.applies(entering, source, state, ctx)) continue;
+                const n = effect.countFor(source, state);
+                if (n <= 0) continue;
+                delta[effect.counterType] =
+                    (delta[effect.counterType] ?? 0) + n;
+            }
+        }
+    }
+    return delta;
 }
