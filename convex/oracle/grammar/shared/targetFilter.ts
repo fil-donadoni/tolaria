@@ -1960,6 +1960,8 @@ export function sacrificeFilterFromDescriptor(
                 "colors",
                 "multicolored",
                 "nontoken",
+                "excludeTypes",
+                "excludeSource",
             ].includes(field)
         )
             return fail(
@@ -1997,6 +1999,15 @@ export function sacrificeFilterFromDescriptor(
     // CR 111.1 — "a nontoken permanent": one represented by a card
     // (`EffectCardFilter.isToken`, the permanent filter's own encoding).
     if (descriptor.nontoken === true) filter.isToken = false;
+    // "a nonland permanent": the type the pool goes without
+    // (`EffectCardFilter.excludeType`, ANDed with `type`).
+    const excluded = descriptor.excludeTypes;
+    if (excluded !== undefined)
+        filter.excludeType =
+            excluded.length === 1 ? excluded[0]! : [...excluded];
+    // "other <permanents>": the chooser's pool less the source
+    // (`excludeSource`, resolved against the resolving ability's source).
+    if (descriptor.excludeSource === true) filter.excludeSource = true;
     const role = descriptor.combatRole;
     if (role !== undefined) {
         if (role.length !== 1 || role[0] !== "attacking")

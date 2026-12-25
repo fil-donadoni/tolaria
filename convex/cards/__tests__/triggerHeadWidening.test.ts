@@ -714,6 +714,56 @@ const CASES: readonly Case[] = [
         answers: [[[died("a"), died("b")], 2]],
     },
     {
+        name: "died: a per-turn cap stops it at the cap (CR 603.2)",
+        head: { kind: "died", scope: "opponents", oncePerEventBatch: true },
+        extra: { maxTriggersPerTurn: 1 },
+        source: { triggersThisTurn: { [ABILITY_ID]: 1 } },
+        answers: [[[died("a")], 0]],
+    },
+    {
+        name: "died: under the cap it fires (CR 603.2)",
+        head: { kind: "died", scope: "opponents", oncePerEventBatch: true },
+        extra: { maxTriggersPerTurn: 2 },
+        source: { triggersThisTurn: { [ABILITY_ID]: 1 } },
+        answers: [[[died("a")], 1]],
+    },
+    {
+        name: "left: one or more leave is one firing per batch (CR 603.2c)",
+        head: {
+            kind: "left",
+            scope: "opponents",
+            toZone: ["exile", "hand", "library"],
+            oncePerEventBatch: true,
+        },
+        answers: [
+            [
+                [
+                    { ...left("p2", "exile"), instanceId: "gone-a" },
+                    { ...left("p2", "hand"), instanceId: "gone-b" },
+                ],
+                1,
+            ],
+            [[left("p2", "graveyard")], 0],
+        ],
+    },
+    {
+        name: "left: without the batch flag each departure fires (CR 603.2c)",
+        head: {
+            kind: "left",
+            scope: "opponents",
+            toZone: ["exile", "hand", "library"],
+        },
+        answers: [
+            [
+                [
+                    { ...left("p2", "exile"), instanceId: "gone-a" },
+                    { ...left("p2", "hand"), instanceId: "gone-b" },
+                ],
+                2,
+            ],
+        ],
+    },
+    {
         name: "blocks-or-becomes-blocked: by one or more creatures is one firing per batch (CR 603.2c)",
         head: {
             kind: "blocks-or-becomes-blocked",

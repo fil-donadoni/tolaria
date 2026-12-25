@@ -394,6 +394,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
         orSelf: { head: "orSelf" },
         oncePerEventBatch: { head: "oncePerEventBatch" },
         damagedBySourceThisTurn: { head: "damagedBySourceThisTurn" },
+        maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
         targetRequirement: TARGET,
         condition: CONDITION,
         interveningIf: CONDITION,

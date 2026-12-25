@@ -3084,7 +3084,34 @@ function resolveMayPayCost(
         // empty (never absent) mana leg rather than a cost-free "you may".
         return { mana: amount > 0 ? { generic: amount } : {} };
     }
-    return cost;
+    return withSourceExcluded(ctx, cost);
+}
+
+/** CR 701.21a + CR 118.3 — "you may sacrifice three OTHER nonland
+ *  permanents": a permanent leg whose filter says `excludeSource` names the
+ *  resolving ability's source, known only now. Baked into the concrete
+ *  `excludeInstanceIds` the pending choice carries, so every reader of the
+ *  leg downstream (affordability, the candidate scan, the submit check, the
+ *  Bot) sees the same pool without a source id of its own — a bare
+ *  `excludeSource` there would match nothing (`PermanentFilter`'s fail-closed
+ *  reading), leaving the cost unpayable. */
+function withSourceExcluded(ctx: SpellContext, cost: MayPayCost): MayPayCost {
+    if (!("permanent" in cost) || cost.permanent === undefined) return cost;
+    const { excludeSource, ...filter } = cost.permanent.filter;
+    if (excludeSource !== true) return cost;
+    return {
+        ...cost,
+        permanent: {
+            ...cost.permanent,
+            filter: {
+                ...filter,
+                excludeInstanceIds: [
+                    ...(filter.excludeInstanceIds ?? []),
+                    ctx.sourceInstanceId,
+                ],
+            },
+        },
+    };
 }
 
 /** Maps a `gainControl` Op's `while-…` duration discriminator onto the
