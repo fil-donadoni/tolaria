@@ -22664,4 +22664,68 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c — "Then draw a card if this is the second time this ability
+    // has resolved this turn": the resolving trigger's own tally this turn,
+    // which the canned single-shot smoke scenario never builds up.
+    {
+        rule: "resolution count gate",
+        card: {
+            oracleId: "56208bdc-2eed-4ccc-8c34-c0eba9db0aa9",
+            name: "Harvestrite Host",
+            manaCost: "{2}{W}",
+            typeLine: "Creature — Rabbit Citizen",
+            oracleText:
+                "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Harvestrite Host",
+            types: ["Creature"],
+            subtypes: ["Rabbit", "Citizen"],
+            manaCost: { X: 2, W: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+            triggerDescriptors: [
+                {
+                    id: "harvestrite-host-trigger",
+                    oracleText:
+                        "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { subtypes: ["Rabbit"] },
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: 1,
+                            toughness: 0,
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { abilityResolutionCount: true },
+                                op: "eq",
+                                right: 2,
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

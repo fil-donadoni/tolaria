@@ -5251,7 +5251,9 @@ function lowerSentenceBody(
             let then: EffectOp[] = [];
             if (
                 sentence.then !== undefined &&
-                (searchesAZone(inner.value) || isLoneDamage(inner.value))
+                (searchesAZone(inner.value) ||
+                    isLoneDamage(inner.value) ||
+                    isWholeHandDiscard(inner.value))
             ) {
                 // CR 118.12b — after an optional search, "If you do" checks
                 // whether the player chose to search, not whether any card
@@ -5259,6 +5261,9 @@ function lowerSentenceBody(
                 // CR 118.12 — so after an optional damage ("you may have it
                 // deal damage …"): dealing damage is always begun once
                 // chosen, "regardless of what events actually occurred".
+                // CR 118.12 + CR 701.9a — so after "you may discard your
+                // hand": the whole hand is discarded once chosen, an empty
+                // one included, so choosing IS paying.
                 const gated =
                     sentence.reflexive === undefined
                         ? gatedSentence(sentence.then, walk, site)
@@ -9959,6 +9964,18 @@ function isLoneDamage(ops: readonly EffectOp[]): boolean {
     return ops.length === 1 && ops[0]!.op === "dealDamage";
 }
 
+/** CR 701.9a — "discard your hand": the `discard` Op's whole-hand shape, no
+ *  picked set and no filter, alone. */
+function isWholeHandDiscard(ops: readonly EffectOp[]): boolean {
+    const op = ops[0];
+    return (
+        ops.length === 1 &&
+        op?.op === "discard" &&
+        op.cards === undefined &&
+        op.filter === undefined
+    );
+}
+
 /**
  * CR 608.2h — the creature a trigger head named, as the "it" of its body:
  * the source itself, or the one attacker a per-creature firing names
@@ -10313,6 +10330,15 @@ function gatePredicate(
                 controlledBy: "controller",
             });
         }
+        // CR 608.2c — the resolving triggered ability's own tally this turn,
+        // this resolution included (the engine counts it before the effect
+        // runs); an ability with no tally — not a trigger — reads 0.
+        case "ability-resolution-count":
+            return lowered({
+                left: { abilityResolutionCount: true },
+                op: "eq",
+                right: condition.count,
+            });
         // CR 119.1 + CR 103.4 — the controller's life total against half the
         // starting life total; the engine starts every player at
         // `STARTING_LIFE` (no variant with another total is played).
