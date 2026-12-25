@@ -17,6 +17,7 @@ import {
 import type { ActivatedAbility, ManaCost, TextChange } from "./cards/types";
 import {
     canCastFromGraveyardByPermission,
+    graveyardPermissionRefusals,
     selectGraveyardPlayPermission,
     canPlayLandsFromGraveyard,
     libraryTopAnnouncementChoices,
@@ -235,6 +236,10 @@ export type SlimGraveyardCard = SlimCardInstance & {
      *  picker must not offer them. Absent for a mechanism that pays the mana
      *  cost (retrace, jump-start, a permission), where they stay open. */
     ownAlternativeCostsClosed?: true;
+    /** CR 601.3e — the cast options (by `alternativeCostId`) the graveyard play
+     *  permission does not allow: an Adventure or a bestowed cast under a
+     *  creature-spell permission. The picker drops them. */
+    castOptionsRefused?: string[];
     /** CR 601.2b / 701.61a — this permission cast owes a forage: the client
      *  asks which half before announcing it. */
     castCostsForage?: true;
@@ -1205,10 +1210,18 @@ function projectGraveyardCardBase(
             "cast",
             card
         );
+        // CR 601.3e — the faces and options no permission allows.
+        const refusals = graveyardPermissionRefusals(state, player, card);
         return {
             ...slim,
             legalActions: legalActionsFor(),
             castKind: "graveyard-permission",
+            ...(refusals.printed
+                ? { printedCostCastUnavailable: true as const }
+                : {}),
+            ...(refusals.optionIds.length > 0
+                ? { castOptionsRefused: refusals.optionIds }
+                : {}),
             ...(permission?.additionalCost === "forage"
                 ? { castCostsForage: true as const }
                 : {}),

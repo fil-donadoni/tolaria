@@ -396,6 +396,8 @@ export interface CardInstance {
      *  not offer the card's own alternative costs beside it. Mirrors
      *  `SlimGraveyardCard.ownAlternativeCostsClosed`. */
     ownAlternativeCostsClosed?: true;
+    /** CR 601.3e — mirrors `SlimGraveyardCard.castOptionsRefused`. */
+    castOptionsRefused?: string[];
     /** CR 601.2b / 701.61a — mirrors `SlimGraveyardCard.castCostsForage`. */
     castCostsForage?: true;
     /** CR 601.2b / 119.4 — mirrors `SlimGraveyardCard.castAdditionalLife`. */

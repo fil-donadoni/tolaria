@@ -148,6 +148,7 @@ import { announcementModeFacts, modeHasLegalTargets } from "./modeAnnouncement";
 import {
     getLegalActions,
     libraryTopAnnouncementLicensed,
+    selectGraveyardPlayPermission,
     libraryTopCastGrant,
     isCastableLibraryTopSpell,
     libraryTopCastLifeCost,
@@ -4319,24 +4320,63 @@ function withPermissionCostLegs(
     card: CardInstanceState
 ): Move[] {
     const printed = tryGetDefinition((card.card as { id?: string }).id ?? "");
-    const def = withPermissionCosts(state, player.id, card, printed);
-    if (def === printed) return moves;
-    const owesLeg = additionalCostLegs(def?.additionalCosts).length > 0;
-    const legs = payableAdditionalCostLegs(
-        player,
-        def?.additionalCosts,
-        card.id
-    );
-    // CR 119.4 — a permission's life with no leg to ride on (the search charges
-    // a chosen leg's life by its id) joins the Move's own life payment.
-    const life = permissionAdditionalLife(state, player.id, card);
+    // CR 601.3e — two faces may ride two permissions, so the cost is asked per
+    // announcement; many Moves share one.
+    const owedBy = new Map<
+        string | undefined,
+        | {
+              legs: ReturnType<typeof payableAdditionalCostLegs> | undefined;
+              life: number;
+          }
+        | undefined
+    >();
+    const owedFor = (alternativeCostId: string | undefined) => {
+        if (!owedBy.has(alternativeCostId)) {
+            const announced = { alternativeCostId };
+            const def = withPermissionCosts(
+                state,
+                player.id,
+                card,
+                printed,
+                announced
+            );
+            const owesLeg = additionalCostLegs(def?.additionalCosts).length > 0;
+            owedBy.set(
+                alternativeCostId,
+                def === printed
+                    ? undefined
+                    : {
+                          legs: owesLeg
+                              ? payableAdditionalCostLegs(
+                                    player,
+                                    def?.additionalCosts,
+                                    card.id
+                                )
+                              : undefined,
+                          // CR 119.4 — a permission's life with no leg to ride
+                          // on (the search charges a chosen leg's life by its
+                          // id) joins the Move's own life payment.
+                          life: permissionAdditionalLife(
+                              state,
+                              player.id,
+                              card,
+                              announced
+                          ),
+                      }
+            );
+        }
+        return owedBy.get(alternativeCostId);
+    };
     return moves.flatMap((move): Move[] => {
         if (
             move.kind !== "cast-spell" ||
             move.additionalCostLegId !== undefined
         )
             return [move];
-        if (owesLeg)
+        const owed = owedFor(move.alternativeCostId);
+        if (owed === undefined) return [move];
+        const { legs, life } = owed;
+        if (legs)
             return legs.map((leg) => ({
                 ...move,
                 additionalCostLegId: leg.id,
@@ -4387,7 +4427,8 @@ function enumerateCastMovesFromZone(
             cardId ? tryGetDefinition(cardId) : undefined,
             player,
             card.id
-        )
+        ),
+        { alternativeCostId: opts?.chosenAltCost?.id }
     );
     const lifeInsteadOfMana = opts?.lifeInsteadOfMana;
     // CR 119.4 — a player may pay life only while their life total covers it.
@@ -7690,10 +7731,19 @@ function enumerateMovesInScope(
             player,
             card
         );
+        // CR 601.3e — a graveyard play permission covers the face being cast:
+        // the others are announcements `announceCast` refuses.
         const graveyardMoves = enumerateCastMoves(state, player, card, {
             castFromZone: "graveyard",
             onTruncated,
-        });
+        }).filter(
+            (m) =>
+                mechanism !== "permission" ||
+                m.kind !== "cast-spell" ||
+                selectGraveyardPlayPermission(state, player, "cast", card, {
+                    alternativeCostId: m.alternativeCostId,
+                }) !== undefined
+        );
         moves.push(
             ...(requiredAltCostId === undefined
                 ? graveyardMoves
