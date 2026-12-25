@@ -129,7 +129,7 @@ describe("lesser mana value — refused neighbours", () => {
         // An untargeted set has no field for the comparison.
         "Whenever this creature or another creature you control enters, destroy all creatures with lesser mana value.",
         // The nearer antecedent of a later sentence is not the event's object.
-        "Whenever another creature you control dies, exile target artifact. Return target creature card with lesser mana value from your graveyard to the battlefield.",
+        "Whenever another creature you control dies, you gain 1 life. Return target creature card with lesser mana value from your graveyard to the battlefield.",
         // CR 602 — an activated ability has no event.
         "{T}: Return target creature card with lesser mana value from your graveyard to the battlefield.",
     ])("%s", (oracleText) => {

@@ -78,9 +78,12 @@ import {
     manaValue,
     stackManaValue,
 } from "./constants";
-import { getInstanceManaCost, tryGetDefinition } from "../cards";
+import {
+    getInstanceManaCost,
+    getPermanentManaValueCost,
+    tryGetDefinition,
+} from "../cards";
 import { hasControlledSinceTurnStart } from "./controlContinuity";
-import { permanentManaValue } from "./permanentView";
 import { effectiveTriggeredAbilities } from "./copy";
 
 // ─── Shared low-level predicates (moved from rules.ts) ──────────────────────
@@ -125,7 +128,7 @@ export function resolveMvFilter(
  *  battlefield, X-cost permanents currently report 0 for X (the chosen X
  *  is not persisted on the resulting permanent). */
 function mvOfPermanent(card: CardInstanceState): number {
-    return permanentManaValue(card);
+    return manaValue(getPermanentManaValueCost(card));
 }
 
 /** Computes mana value for a graveyard (or hand) card target lookup (CR
