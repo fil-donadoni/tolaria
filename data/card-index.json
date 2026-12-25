@@ -58826,6 +58826,16 @@
         "source": "compiled"
     },
     {
+        "name": "Jackdaw Savior",
+        "scryfallId": "121af600-6143-450a-9f87-12ce4833f1ec",
+        "oracleId": "9e31ef54-b2f2-4f3f-9779-151b74470ce4",
+        "firstSet": "blb",
+        "firstPrintId": "121af600-6143-450a-9f87-12ce4833f1ec",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Jacked Rabbit",
         "scryfallId": "2c695df6-6bf2-4e6b-8500-e3116137ca27",
         "oracleId": "5a343a5f-3f9b-43c3-8532-8391de7a5443",
