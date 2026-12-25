@@ -35,6 +35,21 @@ const LATENT = DEFAULT_EVAL_WEIGHTS.latent;
 const EDICT = (LATENT.boardRemoval * 3) / 4;
 
 describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
+    it("gainControl until end of turn is worth less than half the steal that lasts (CR 611.2a, issue #14048)", () => {
+        const steal: EffectOp = {
+            op: "gainControl",
+            target: { target: 0 },
+            controller: "controller",
+        };
+        const lasting = valueOp(steal, cf).value;
+        const borrowed = valueOp(
+            { ...steal, duration: "until-end-of-turn" },
+            cf
+        ).value;
+        expect(borrowed).toBeGreaterThan(0);
+        expect(borrowed).toBeLessThan(lasting / 2);
+    });
+
     describe("animate — a base P/T read off the game (issue #10555)", () => {
         it("grounds a mana-value body like any amount: priced as the representative body, never as a 0/0", () => {
             const read: EffectValue = { manaValue: { of: { target: 0 } } };

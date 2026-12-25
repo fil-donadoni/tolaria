@@ -63,6 +63,26 @@ describe("a battlefield-count if the branch planner runs (CR 608.2c)", () => {
         expect(smokeReasons(compiled(ROOTGRAPPLE))).toEqual([]);
     });
 
+    // The gated body raises only skips an Op's permanent test covers: no world
+    // runs, and nothing in the `if` around it is left unproven.
+    it("a gate on the target's power around op-covered bodies: no smoke reason", () => {
+        expect(
+            smokeReasons(
+                compiled(
+                    oracleCard({
+                        name: "Test Power Gated Steal",
+                        manaCost: "{3}{R}",
+                        typeLine: "Sorcery",
+                        oracleText:
+                            "Choose target creature. If that creature's power is 2 or less or if you control another Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
+                        power: undefined,
+                        toughness: undefined,
+                    })
+                )
+            )
+        ).toEqual([]);
+    });
+
     it("a destroy of a target the count reads keeps the runtime-amount reason", () => {
         const definition: CompiledDefinition = {
             ...compiled(ROOTGRAPPLE),
