@@ -169,9 +169,6 @@ export const koboldDrillSergeant = defineCard(() => ({
     ],
 }));
 
-// Beasts of Bogardan — protection from red (CR 702.16) + "gets +1/+1 as long as
-// an opponent controls a nontoken white permanent." (CR 611.2c conditional
-// self-anthem.)
 // --- Activated-ability creatures (CR 605) ----------------------------------
 
 // Hyperion Blacksmith — "{T}: You may tap or untap target artifact an opponent
