@@ -84,6 +84,11 @@ const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked exc
 const BESEECH_THE_MIRROR_TEXT =
     "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nSearch your library for a card, exile it face down, then shuffle. If this spell was bargained, you may cast the exiled card without paying its mana cost if that spell's mana value is 4 or less. Put the exiled card into your hand if it wasn't cast this way.";
 
+const FOR_THE_COMMON_GOOD_TEXT =
+    "Create X tokens that are copies of target token you control. Then tokens you control gain indestructible until your next turn. You gain 1 life for each token you control.";
+const COILING_REBIRTH_TEXT =
+    "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nReturn target creature card from your graveyard to the battlefield. Then if the gift was promised and that creature isn't legendary, create a token that's a copy of that creature, except it's 1/1.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -20777,6 +20782,154 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     mana: { X: 2 },
                 },
             ],
+        },
+    },
+    // CR 707.2 + CR 107.3 + CR 111.1 — "Create X tokens that are copies of
+    // target token you control. Then tokens you control gain indestructible
+    // until your next turn. You gain 1 life for each token you control."
+    // (issue #14036): the spell's X copies of ONE announced token, a sweep
+    // over tokens and a per-token count. Exhibits the runtime-sized copy
+    // count and the isToken sweep and count the canned smoke scenario cannot
+    // stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "de6e4aa2-23f1-46e5-a061-05522944e0c6",
+            name: "For the Common Good",
+            manaCost: "{X}{X}{G}",
+            typeLine: "Sorcery",
+            oracleText: FOR_THE_COMMON_GOOD_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "For the Common Good",
+            types: ["Sorcery"],
+            manaCost: { X: "X", xFactor: 2, G: 1 },
+            oracleText: FOR_THE_COMMON_GOOD_TEXT,
+            effects: [
+                {
+                    op: "createTokenCopy",
+                    source: { target: 0 },
+                    controller: "controller",
+                    count: { X: true },
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { isToken: true },
+                    },
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$each" },
+                            ability: "indestructible",
+                            duration: { phase: "untap", player: "controller" },
+                        },
+                    ],
+                },
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { isToken: true },
+                        },
+                    },
+                },
+            ],
+            targetRequirement: {
+                type: [
+                    "Artifact",
+                    "Battle",
+                    "Creature",
+                    "Enchantment",
+                    "Land",
+                    "Planeswalker",
+                ],
+                count: 1,
+                isToken: true,
+                controller: "you",
+            },
+        },
+    },
+    // CR 702.174k + CR 205.4a + CR 707.9b — "Return target creature card from
+    // your graveyard to the battlefield. Then if the gift was promised and
+    // that creature isn't legendary, create a token that's a copy of that
+    // creature, except it's 1/1." (issue #14036): the move binds the
+    // permanent the card became, read by the not-legendary gate and copied
+    // as a 1/1. Exhibits the predicate and the copy reading that runtime
+    // binding, which the canned smoke scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "27a91ebd-39f4-432d-b6cc-cd86b4a3979a",
+            name: "Coiling Rebirth",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText: COILING_REBIRTH_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Coiling Rebirth",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 2 },
+            oracleText: COILING_REBIRTH_TEXT,
+            kickers: [
+                { id: "gift", keyword: "gift", description: "Gift a card" },
+            ],
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "draw", player: "opponent", count: 1 }],
+                },
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: { ref: "$that1" },
+                                filter: { excludeSupertype: "Legendary" },
+                            },
+                            then: [
+                                {
+                                    op: "createTokenCopy",
+                                    source: { ref: "$that1" },
+                                    controller: "controller",
+                                    except: { basePower: 1, baseToughness: 1 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
         },
     },
 ]);

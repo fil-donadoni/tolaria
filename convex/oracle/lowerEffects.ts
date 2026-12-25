@@ -755,6 +755,9 @@ function lowerCountedSet(
         // through `EffectCardFilter.subtype`'s ref form.
         else if (key === "chosenType")
             filter.subtype = { ref: CHOSEN_TYPE_BINDING };
+        // CR 111.1 — "for each token you control": the permanents that are
+        // tokens. Tokens exist on the battlefield only (CR 111.8).
+        else if (key === "token" && !inGraveyard) filter.isToken = true;
         else
             return unlowerable(
                 `a "${key}" clause has no resolution-time count here`
@@ -1934,6 +1937,8 @@ export class SentenceWalk {
     introduced: {
         readonly op: { bind?: string };
         readonly creature: boolean;
+        /** CR 111.1 — the object is a token a sentence created. */
+        readonly token?: true;
         readonly slots: number;
     } | null = null;
 
@@ -5877,9 +5882,15 @@ function lowerSentenceBody(
                 );
             // CR 608.2h — "that creature" names a creature, never a token or
             // card of another type an earlier sentence put there.
-            if (sentence.printedThatCreature === true && !introduced.creature)
+            if (sentence.printed === "that creature" && !introduced.creature)
                 return unlowerable(
                     '"that creature" names no creature an earlier sentence put onto the battlefield (CR 608.2h)'
+                );
+            // CR 111.1 + CR 608.2h — "that token" names a token an earlier
+            // sentence created, never a card it returned.
+            if (sentence.printed === "that token" && introduced.token !== true)
+                return unlowerable(
+                    '"that token" names no token an earlier sentence created (CR 608.2h)'
                 );
             // The site's own object (a head whose subject is the source, a
             // per-creature combat head) is a second candidate: refused.
@@ -5890,8 +5901,7 @@ function lowerSentenceBody(
             const bind = introduced.op.bind ?? walk.nextBind("that");
             introduced.op.bind = bind;
             const verb = sentence.verb === "exile" ? "Exile" : "Sacrifice";
-            const referent =
-                sentence.printedThatCreature === true ? "that creature" : "it";
+            const referent = sentence.printed ?? "it";
             return lowered([
                 {
                     op: "delayedTrigger",
@@ -8358,16 +8368,32 @@ function lowerFrameChain(
                     source: source.value,
                     controller: "controller",
                 };
+                // CR 707.9b — the copiable P/T the "except" overrides.
+                if (frame.except !== undefined)
+                    copy.except = {
+                        basePower: frame.except.power,
+                        baseToughness: frame.except.toughness,
+                    };
+                if (frame.count?.kind === "announced-x") {
+                    // CR 107.3 — the count is the spell's own announced X.
+                    const x = lowerAmount({ kind: "x" }, site);
+                    if (!x.ok) return x;
+                    copy.count = x.value;
+                }
                 ops.push(copy);
-                // CR 111.1 + CR 608.2h — the ONE token is the object a later
+                // CR 111.1 + CR 608.2h — ONE token is the object a later
                 // "it" of this effect names ("Sacrifice it at the beginning
-                // of the next end step"). What it copies decides its types
-                // (CR 707.2), unknown here, so it is never "that creature".
-                walk.introduced = {
-                    op: copy,
-                    creature: false,
-                    slots: walk.targets.requirements().length,
-                };
+                // of the next end step"); the Op's `bind` names only the last
+                // of several, so more name none. What it copies decides its
+                // types (CR 707.2), unknown here, so it is never "that
+                // creature".
+                if (frame.count === undefined)
+                    walk.introduced = {
+                        op: copy,
+                        creature: false,
+                        token: true,
+                        slots: walk.targets.requirements().length,
+                    };
                 break;
             }
             // CR 608.2d + CR 707.2 — the controller picks one of their own
@@ -9876,6 +9902,21 @@ function gatePredicate(
                 objectMatchesFilter: { ref: "$source" },
                 filter: { subtype: condition.subtype },
             });
+        // CR 205.4a — the returned creature, as it now is, lacks the
+        // legendary supertype.
+        case "that-creature-not-legendary": {
+            const introduced = walk.introduced ?? soleMovedCreature(walk);
+            if (introduced === null || !introduced.creature)
+                return unlowerable(
+                    '"that creature" names no creature the sentence before put onto the battlefield (CR 608.2h)'
+                );
+            const bind = introduced.op.bind ?? walk.nextBind("that");
+            introduced.op.bind = bind;
+            return lowered({
+                objectMatchesFilter: { ref: bind },
+                filter: { excludeSupertype: "Legendary" },
+            });
+        }
         case "that-creature-is": {
             const introduced = walk.introduced;
             if (introduced === null || !introduced.creature)
@@ -10517,6 +10558,7 @@ function lowerCreateToken(
             walk.introduced = {
                 op,
                 creature: true,
+                token: true,
                 slots: walk.targets.requirements().length,
             };
         return lowered([op]);

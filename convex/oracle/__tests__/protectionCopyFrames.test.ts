@@ -6,7 +6,8 @@
 //     creature." on an activated and a triggered site (Myr Propagator, Giant
 //     Adephage → `createTokenCopy` on `$source`).
 //  2. REFUSALS — the neighbours the frames do not read: another duration, an
-//     announced or anaphoric copy source, the sweep copy.
+//     "another target" or anaphoric copy source, the sweep copy. ONE announced
+//     target is read (`tokenCopyClauses.test.ts`).
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -175,9 +176,11 @@ describe("token copy frame — golden (CR 707.2, CR 111.1)", () => {
             })
         ).state;
 
-    it("refuses an announced copy source", () => {
+    it("refuses an 'another target' copy source", () => {
         expect(
-            refused("{7}: Create a token that's a copy of target artifact.")
+            refused(
+                "{7}: Create a token that's a copy of another target artifact."
+            )
         ).toBe("unparsed");
     });
 
