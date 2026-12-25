@@ -47,7 +47,7 @@ describe("playBotReach on a card exiled out of the opponent's hand", () => {
             .filter((c) => c.owner === "opp" && c.zone === "library")
             .map((c) => c.name);
 
-    it("deals the hidden hand from the pile a discard does (CR 701.13a)", () => {
+    it("deals the hidden hand from the pile Mind Rot is posed against (CR 701.13a)", () => {
         const discarded = opponentPile("Mind Rot");
         expect(discarded.length).toBeGreaterThan(0);
         // The caster's pick, and the opponent's own.

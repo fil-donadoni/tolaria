@@ -37338,8 +37338,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9957, CR 701.9b, CR 305.2. Two lands in play: the Mountain in hand is the next land drop and is shed after every other card (`LAND_LIGHT_LANDS_IN_PLAY`). The opposite play of the surplus-land entries.",
     },
-    // A hand card an opponent's effect makes the Bot exile (issue #14049,
-    // CR 701.13a) is a discard to the hand it leaves: the same pair as above.
+    // A hand card an opponent's effect makes the Bot exile (CR 701.13a),
+    // issue #14049. The hand loses it either way: the same pair as above.
     {
         label: "imposed hand exile: Yarok's Fenlurker takes the surplus land",
         classification: { kind: "absolute" },
