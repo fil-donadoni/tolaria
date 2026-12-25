@@ -23485,4 +23485,143 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c + CR 701.20a — a pick of a looked-at window that is only
+    // revealed, then offered to the battlefield on its controller's turn
+    // (CR 102.1), the hand otherwise: a choice, a reveal, an `if` and moves
+    // over runtime bindings, none of which the canned smoke scenario models.
+    {
+        rule: "from among",
+        card: {
+            name: "Whiskervale Forerunner",
+            manaCost: "{3}{W}",
+            typeLine: "Creature — Mouse Bard",
+            oracleText:
+                "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, look at the top five cards of your library. You may reveal a creature card with mana value 3 or less from among them. You may put it onto the battlefield if it's your turn. If you don't put it onto the battlefield, put it into your hand. Put the rest on the bottom of your library in a random order.",
+            power: "3",
+            toughness: "4",
+            oracleId: "861e427f-cbb4-4ed5-8356-747ac638ac34",
+            layout: "normal",
+        },
+        expected: {
+            name: "Whiskervale Forerunner",
+            types: ["Creature"],
+            subtypes: ["Mouse", "Bard"],
+            manaCost: {
+                X: 3,
+                W: 1,
+            },
+            power: 3,
+            toughness: 4,
+            oracleText:
+                "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, look at the top five cards of your library. You may reveal a creature card with mana value 3 or less from among them. You may put it onto the battlefield if it's your turn. If you don't put it onto the battlefield, put it into your hand. Put the rest on the bottom of your library in a random order.",
+            triggerDescriptors: [
+                {
+                    id: "whiskervale-forerunner-trigger",
+                    oracleText:
+                        "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, look at the top five cards of your library. You may reveal a creature card with mana value 3 or less from among them. You may put it onto the battlefield if it's your turn. If you don't put it onto the battlefield, put it into your hand. Put the rest on the bottom of your library in a random order.",
+                    head: {
+                        kind: "became-target",
+                        by: "you",
+                    },
+                    maxTriggersPerTurn: 1,
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 5,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [
+                                {
+                                    ref: "$window1",
+                                },
+                            ],
+                            filter: {
+                                type: "Creature",
+                                manaValueAtMost: 3,
+                            },
+                            count: {
+                                min: 0,
+                                max: 1,
+                            },
+                            prompt: "You may reveal a creature card with mana value 3 or less.",
+                            bind: "$revealed2",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: {
+                                ref: "$revealed2",
+                            },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksNonEmpty: {
+                                    ref: "$revealed2",
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        isActivePlayer: "controller",
+                                    },
+                                    then: [
+                                        {
+                                            op: "mayPay",
+                                            player: "controller",
+                                            prompt: "Put the revealed card onto the battlefield?",
+                                            bind: "$put3",
+                                        },
+                                        {
+                                            op: "if",
+                                            predicate: {
+                                                binding: "$put3",
+                                            },
+                                            then: [
+                                                {
+                                                    op: "moveZone",
+                                                    cards: {
+                                                        ref: "$revealed2",
+                                                    },
+                                                    player: "controller",
+                                                    from: "library",
+                                                    to: "battlefield",
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                        {
+                            op: "moveZone",
+                            cards: {
+                                ref: "$revealed2",
+                            },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: {
+                                ref: "$window1",
+                            },
+                            player: "controller",
+                            from: "library",
+                            to: "library-bottom-random",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

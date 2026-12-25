@@ -4154,6 +4154,11 @@ function isPredicate(value: unknown): boolean {
     if (keys.length === 1 && keys[0] === "hasEnduringStory") {
         return isPlayerRef(obj.hasEnduringStory);
     }
+    // isActivePlayer form (CR 102.1) — a single key holding the player whose
+    // turn it must be ("if it's your turn").
+    if (keys.length === 1 && keys[0] === "isActivePlayer") {
+        return isPlayerRef(obj.isActivePlayer);
+    }
     // landEnteredThisTurn form — Landfall, an ability word (CR 207.2c): a
     // single key holding the player whose per-turn land-entry flag to read
     // (normally "controller"). A pure player-state predicate like the one

@@ -147,10 +147,12 @@ import {
 import type { RoleTokenName } from "../../../cards/sharedTokens";
 import {
     printsAmongPick,
+    printsRevealedPickOffer,
     printsCategoryPick,
     readAmongBattlefieldRoute,
     readAmongBattlefieldSentence,
     readAmongPickSentence,
+    readAmongRevealSentence,
     readCategoryPick,
     type AmongPickIR,
     type AmongPickSentenceIR,
@@ -2815,6 +2817,20 @@ export type LibraryRouteIR =
       }
     | {
           /**
+           * CR 608.2c + CR 701.20a — "You may reveal a creature card … from
+           * among them. You may put it onto the battlefield if it's your
+           * turn. If you don't put it onto the battlefield, put it into your
+           * hand. Put the rest …": the pick only reveals; where the card goes
+           * is a second choice, open while its controller is the active
+           * player (CR 102.1), the hand otherwise. Four printed sentences,
+           * folded by `assembleSentences`.
+           */
+          readonly kind: "revealed-pick-offer";
+          readonly pick: AmongPickIR;
+          readonly rest: LibraryRestIR;
+      }
+    | {
+          /**
            * CR 701.20e + CR 608.2c — "Put one of them into your hand, put one of
            * them on the bottom of your library, and exile one of them.": a
            * looked-at window of three split one card to each destination, in
@@ -3303,6 +3319,14 @@ export type SentenceIR =
      * antecedent by `assembleSentences`; alone it points at nothing.
      */
     | { readonly role: "among-pick"; readonly pick: AmongPickSentenceIR }
+    /** CR 701.20a — "You may reveal a creature card … from among them", the
+     *  pick of a `revealed-pick-offer` (see `LibraryRouteIR`). */
+    | { readonly role: "among-reveal"; readonly pick: AmongPickIR }
+    /** Its offer: "You may put it onto the battlefield if it's your turn". */
+    | { readonly role: "revealed-pick-offer" }
+    /** Its fallback: "If you don't put it onto the battlefield, put it into
+     *  your hand". */
+    | { readonly role: "revealed-pick-unless-put" }
     /** CR 608.2c — "Put a creature card from among them onto the
      *  battlefield" (`fromAmong.ts`): folded onto a mill, like `among-pick`. */
     | { readonly role: "among-battlefield"; readonly pick: AmongPickIR }
@@ -3821,6 +3845,14 @@ export function assembleSentences(
     let windowPick:
         | AmongPickSentenceIR
         | { readonly axis: CategoryAxis }
+        | {
+              readonly revealed: AmongPickIR;
+              /** The sentence that must come next. */
+              readonly awaits:
+                  | "revealed-pick-offer"
+                  | "revealed-pick-unless-put"
+                  | "library-rest";
+          }
         | null = null;
     // CR 105.1 — a "Choose a color." marker waits for the ONE sentence that
     // reads its pick (`choose-color-grant-protection`); every other
@@ -5487,6 +5519,34 @@ export function assembleSentences(
                 windowPick = { axis: sentence.axis };
                 continue;
             }
+            if (sentence.role === "among-reveal" && windowPick === null) {
+                windowPick = {
+                    revealed: sentence.pick,
+                    awaits: "revealed-pick-offer",
+                };
+                continue;
+            }
+            // CR 608.2c — "it" in the offer and in its fallback is the card
+            // the pick revealed, so the two follow it in the printed order.
+            if (
+                windowPick !== null &&
+                "revealed" in windowPick &&
+                windowPick.awaits !== "library-rest"
+            ) {
+                if (sentence.role !== windowPick.awaits)
+                    return {
+                        ok: false,
+                        reason: "a card revealed from among them is not followed by where it goes",
+                    };
+                windowPick = {
+                    revealed: windowPick.revealed,
+                    awaits:
+                        windowPick.awaits === "revealed-pick-offer"
+                            ? "revealed-pick-unless-put"
+                            : "library-rest",
+                };
+                continue;
+            }
             let route: LibraryRouteIR;
             if (windowPick !== null) {
                 // CR 401.4 — a pick that put its cards into the hand is
@@ -5517,11 +5577,17 @@ export function assembleSentences(
                               axis: windowPick.axis,
                               rest,
                           }
-                        : {
-                              kind: "pick-from-among",
-                              pick: windowPick,
-                              rest,
-                          };
+                        : "revealed" in windowPick
+                          ? {
+                                kind: "revealed-pick-offer",
+                                pick: windowPick.revealed,
+                                rest,
+                            }
+                          : {
+                                kind: "pick-from-among",
+                                pick: windowPick,
+                                rest,
+                            };
                 windowPick = null;
             } else if (sentence.role === "library-route")
                 route = sentence.route;
@@ -5565,6 +5631,15 @@ export function assembleSentences(
             effects[effects.length - 1] = { ...previous, pick: sentence.pick };
             continue;
         }
+        if (
+            sentence.role === "among-reveal" ||
+            sentence.role === "revealed-pick-offer" ||
+            sentence.role === "revealed-pick-unless-put"
+        )
+            return {
+                ok: false,
+                reason: "a card revealed from among them follows no look at a library window",
+            };
         if (sentence.role === "among-battlefield") {
             // CR 608.2c — "them" after a mill is the cards it milled.
             const previous = effects[effects.length - 1];
@@ -6592,6 +6667,10 @@ function foldLibraryRoute(
         if (window.count.kind !== "fixed" || window.count.value !== 3)
             return '"one of them" to each of three places splits a window of three cards';
     }
+    // CR 701.20a — a revealed window's cards are already shown, so none is
+    // left to reveal from it.
+    if (route.kind === "revealed-pick-offer" && window.reveal)
+        return '"you may reveal" picks from a window that was looked at, not revealed';
     // CR 701.20a — a revealed window's cards are all shown, so its pick is a
     // plain "put"; a look's pick shows the one card taken ("reveal it"). The
     // crossed pairs — a second reveal, and a private pick no fixture pins —
@@ -7271,7 +7350,11 @@ export function optionalSentenceRule(
         // it is folded onto the window or mill before it, and the marker
         // says the pick may take nothing, not that a whole effect is optional.
         // A pick with no such antecedent is refused by `assembleSentences`.
-        if (printsAmongPick(capitalise(probe)) || printsCategoryPick(probe))
+        if (
+            printsAmongPick(capitalise(probe)) ||
+            printsRevealedPickOffer(capitalise(probe)) ||
+            printsCategoryPick(probe)
+        )
             return inner.run(capitalise(probe), ctx);
         // CR 601.2 — a graveyard cast grant carries its own "You may": the
         // permission IS the option, so the marker is read by the grant itself
@@ -8978,6 +9061,9 @@ const LOOK_TOP_OFFER =
 /** Its fallback, in the wording that names the choice. */
 const LOOK_TOP_UNLESS_PUT =
     "If you don't put the card onto the battlefield, put it into your hand";
+/** The fallback of a card revealed from among a window ("it"). */
+const REVEALED_PICK_UNLESS_PUT =
+    "If you don't put it onto the battlefield, put it into your hand";
 /** CR 406.3 — the exile-until walk: what ends it. */
 const EXILE_UNTIL =
     /^Exile cards from the top of your library until you exile (a nonland card)$/;
@@ -11440,6 +11526,22 @@ function libraryHalf(span: string, ctx: unknown) {
             pick: onto.value,
         } satisfies SentenceIR);
     }
+    const revealed = readAmongRevealSentence(span, ctx);
+    if (revealed !== null) {
+        if (!revealed.ok) return revealed;
+        return ok({
+            role: "among-reveal" as const,
+            pick: revealed.value,
+        } satisfies SentenceIR);
+    }
+    if (printsRevealedPickOffer(span))
+        return ok({
+            role: "revealed-pick-offer" as const,
+        } satisfies SentenceIR);
+    if (span === REVEALED_PICK_UNLESS_PUT)
+        return ok({
+            role: "revealed-pick-unless-put" as const,
+        } satisfies SentenceIR);
     const pick = readAmongPickSentence(span, ctx);
     if (pick !== null) {
         if (!pick.ok) return pick;

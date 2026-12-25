@@ -25340,6 +25340,7 @@ export type EffectPredicate =
     | EffectHasCityBlessingPredicate
     | EffectHasEnduringStoryPredicate
     | EffectLandEnteredThisTurnPredicate
+    | EffectIsActivePlayerPredicate
     | EffectTargetMatchesGraveyardFilterPredicate
     | EffectCostVictimMatchesFilterPredicate
     | EffectCastFromZonePredicate
@@ -25748,6 +25749,15 @@ export interface EffectHasEnduringStoryPredicate {
  *  unresolvable player ref. */
 export interface EffectLandEnteredThisTurnPredicate {
     landEnteredThisTurn: EffectPlayerRef;
+}
+
+/** Active-player predicate (CR 102.1 — "The active player is the player whose
+ *  turn it is"): true iff the resolved `isActivePlayer` player is the active
+ *  player as the predicate is evaluated. "If it's your turn" is
+ *  `{ isActivePlayer: "controller" }` (CR 109.5). Reads `false` for an
+ *  unresolvable player ref. */
+export interface EffectIsActivePlayerPredicate {
+    isActivePlayer: EffectPlayerRef;
 }
 
 /** Target-matches-graveyard-filter predicate (issue #2385, Tamiyo, Seasoned

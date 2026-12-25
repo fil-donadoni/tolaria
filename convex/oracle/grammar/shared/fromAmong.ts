@@ -14,7 +14,7 @@
  *
  * Fail-closed (ADR 0105 § 2): the card phrase is read by the shared
  * descriptor grammar, then narrowed to the clauses a golden fixture pins. Any
- * other clause ("with mana value 3 or less", "historic") is refused rather than
+ * other clause ("with mana value X or less", "historic") is refused rather than
  * dropped — a dropped clause widens the set of cards the player may take. So
  * is every neighbour the corpus prints without a readable card behind it: the
  * mandatory pick ("Reveal a … card from among them"), "put THAT CARD", and the
@@ -75,9 +75,9 @@ const BACK_REFERENCE = "from among them";
 const MILLED_REFERENCE =
     "from among (?:the milled cards|the cards milled this way)";
 /** The card phrase: "a <descriptor> card", optionally followed by a power
- *  comparison (CR 208.1) — the one trailing qualifier a fixture pins. Which
- *  comparison is readable is `pickFilter`'s call. */
-const CARD_PHRASE = String.raw`an? .+ card(?: with power \d+ or (?:less|greater))?`;
+ *  (CR 208.1) or mana-value (CR 202.3) comparison — the trailing qualifiers a
+ *  fixture pins. Which comparison is readable is `pickFilter`'s call. */
+const CARD_PHRASE = String.raw`an? .+ card(?: with (?:power|mana value) \d+ or (?:less|greater))?`;
 const AMONG_PICK = new RegExp(`^(${CARD_PHRASE}) ${BACK_REFERENCE}$`);
 /** "Put <pick> onto the battlefield" — the mandatory pick, no "You may". */
 const PICK_BATTLEFIELD = new RegExp(
@@ -101,6 +101,15 @@ const PICK_ONTO_BATTLEFIELD = new RegExp(
     `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) onto the battlefield( tapped)?$`
 );
 
+/** "You may reveal <pick>", with no destination: the sentences behind it say
+ *  where the revealed card goes. */
+const PICK_REVEAL_ALONE = new RegExp(
+    `^You may reveal (${CARD_PHRASE} ${BACK_REFERENCE})$`
+);
+/** CR 608.2c — "it" is the card the reveal before it showed. */
+const REVEALED_PICK_OFFER =
+    "You may put it onto the battlefield if it's your turn";
+
 /** The descriptor clauses a pick reads, each pinned by a golden fixture. */
 const PICK_FIELDS: ReadonlySet<string> = new Set([
     "card",
@@ -110,6 +119,7 @@ const PICK_FIELDS: ReadonlySet<string> = new Set([
     "excludeSubtypes",
     "colors",
     "powerFilter",
+    "mvFilter",
     "typeOrSubtype",
 ]);
 
@@ -195,8 +205,30 @@ export function printsAmongPick(span: string): boolean {
     return (
         PICK_REVEAL.test(span) ||
         PICK_PUT.test(span) ||
-        PICK_ONTO_BATTLEFIELD.test(span)
+        PICK_ONTO_BATTLEFIELD.test(span) ||
+        PICK_REVEAL_ALONE.test(span)
     );
+}
+
+/** True when the sentence is the offer of a revealed pick, which carries its
+ *  own "You may". */
+export function printsRevealedPickOffer(span: string): boolean {
+    return span === REVEALED_PICK_OFFER;
+}
+
+/**
+ * CR 701.20a — "You may reveal a creature card … from among them": one card of
+ * the window is shown and nothing is moved yet. Only a permanent card is read
+ * (CR 110.4a), because the one route behind it offers the battlefield. `null` =
+ * the sentence prints no such reveal.
+ */
+export function readAmongRevealSentence(
+    span: string,
+    ctx: unknown
+): RuleResult<AmongPickIR> | null {
+    const match = span.match(PICK_REVEAL_ALONE);
+    if (match === null) return null;
+    return permanentPick(match[1]!, ctx);
 }
 
 /**
@@ -274,7 +306,11 @@ function pickFilter(
     }
     // CR 205.2a — "a creature or land card": an or-list of types is a union,
     // which is what `EffectCardFilter.type` reads a list as.
+    // Stacked types ("an artifact creature card") are an intersection it cannot
+    // say.
     const types = descriptor.types;
+    if (types !== undefined && types.length > 1 && !list)
+        return "a pick from among them names one card type or an or-list";
     if (types !== undefined)
         filter.type = types.length === 1 ? types[0]! : [...types];
     // CR 205.3 — "a non-Human creature card": a subtype the card must not
@@ -315,6 +351,14 @@ function pickFilter(
             return "a pick from among them bounds power from above only";
         filter.powerAtMost = power.max;
     }
+    // CR 202.3 — "with mana value 3 or less": a printed ceiling only. A floor
+    // or "X" leaves no number here, and no fixture pins either.
+    const manaValue = descriptor.mvFilter;
+    if (manaValue !== undefined) {
+        if (typeof manaValue.max !== "number")
+            return "a pick from among them bounds mana value from above only";
+        filter.manaValueAtMost = manaValue.max;
+    }
     if (Object.keys(filter).length === 0)
         return "a pick from among them names what card it takes";
     return filter;
@@ -333,6 +377,24 @@ export function readAmongBattlefieldSentence(
     const match = span.match(PICK_BATTLEFIELD);
     if (match === null) return null;
     return amongPickRule.run(match[1]!, ctx);
+}
+
+/** A pick whose card types can all be put onto the battlefield (CR 110.4a). */
+function permanentPick(phrase: string, ctx: unknown): RuleResult<AmongPickIR> {
+    const pick = amongPickRule.run(phrase, ctx);
+    if (!pick.ok) return pick;
+    const types = [pick.value.filter.type].flat();
+    if (
+        pick.value.filter.type === undefined ||
+        !types.every((type) =>
+            (PERMANENT_TYPES as readonly string[]).includes(type as string)
+        )
+    )
+        return fail(
+            "only a permanent card is put onto the battlefield from among them",
+            phrase
+        );
+    return pick;
 }
 
 /** "Put <pick> onto the battlefield [tapped] and the rest into your
@@ -355,19 +417,8 @@ export function readAmongBattlefieldRoute(
 ): RuleResult<AmongPickSentenceIR> | null {
     const match = span.match(PICK_BATTLEFIELD_REST_GRAVEYARD);
     if (match === null) return null;
-    const pick = amongPickRule.run(match[1]!, ctx);
+    const pick = permanentPick(match[1]!, ctx);
     if (!pick.ok) return pick;
-    const types = [pick.value.filter.type].flat();
-    if (
-        pick.value.filter.type === undefined ||
-        !types.every((type) =>
-            (PERMANENT_TYPES as readonly string[]).includes(type as string)
-        )
-    )
-        return fail(
-            "only a permanent card is put onto the battlefield from among them",
-            match[1]!
-        );
     return ok({
         pick: pick.value,
         // The pick itself prints no "reveal it"; the WINDOW's reveal is the
