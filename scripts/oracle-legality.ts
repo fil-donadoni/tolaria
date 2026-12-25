@@ -156,14 +156,6 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  * behaviour directly. Gates on `poolIn`, not `legalIn` — see the file
  * header's "Pool membership, not legal" section.
  */
-export function buildPremodernLegalNames(
-    corpus: readonly CorpusCard[]
-): string[] {
-    return buildPoolNames(corpus, "premodern");
-}
-
-/** The pool-member names of one format — `buildPremodernLegalNames`'s rule,
- *  union-by-name and pool-not-legal, for any reported format (issue #8453). */
 export function buildPoolNames(
     corpus: readonly CorpusCard[],
     format: LegalityFormat

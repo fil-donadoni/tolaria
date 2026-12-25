@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import {
     buildLegalityFile,
-    buildPremodernLegalNames,
+    buildPoolNames,
     LEGALITY_FORMATS,
     LEGALITY_GENERATOR,
     legalityContentHash,
@@ -19,7 +19,7 @@ import type { CorpusCard, CorpusPin } from "../oracle-corpus";
 
 /** `poolIn` defaults to mirror `legalIn` unless a caller overrides it
  *  explicitly — every EXISTING fixture in this file only ever set `legalIn`
- *  to control premodern inclusion, and `buildPremodernLegalNames` now gates
+ *  to control premodern inclusion, and `buildPoolNames` now gates
  *  on `poolIn` (issue #2695 review, finding 3), so this keeps every one of
  *  those cases behaviourally identical. Tests exercising the pool-vs-legal
  *  DISTINCTION set `poolIn` explicitly, separate from `legalIn`. */
@@ -40,6 +40,9 @@ function corpusCard(overrides: Partial<CorpusCard> = {}): CorpusCard {
     };
 }
 
+const premodernNames = (corpus: readonly CorpusCard[]): string[] =>
+    buildPoolNames(corpus, "premodern");
+
 const PIN: CorpusPin = {
     source: "https://api.scryfall.com/bulk-data/oracle-cards",
     downloadUri: "https://data.scryfall.io/test.jsonl.gz",
@@ -48,23 +51,23 @@ const PIN: CorpusPin = {
     sha256: "deadbeef",
 };
 
-describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => {
+describe("buildPoolNames — corpus -> name set (issue #2695)", () => {
     it("includes a name whose legalIn contains premodern", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Bear", legalIn: ["premodern"] }),
         ]);
         expect(names).toEqual(["Test Bear"]);
     });
 
     it("excludes a name whose legalIn does NOT contain premodern", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Faerie", legalIn: ["legacy", "vintage"] }),
         ]);
         expect(names).toEqual([]);
     });
 
     it("excludes a name genuinely outside the pool (empty legalIn AND empty poolIn — Scryfall not_legal/absent)", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Bomb", legalIn: [], poolIn: [] }),
         ]);
         expect(names).toEqual([]);
@@ -72,7 +75,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
 
     describe("pool membership, not bare legality (issue #2695 review, finding 3)", () => {
         it("includes a name that is BANNED, not legal — poolIn drives inclusion, legalIn does not", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Banned Card",
                     legalIn: [], // Scryfall legalities.premodern === "banned", not "legal"
@@ -83,7 +86,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
         });
 
         it("includes a name that is RESTRICTED", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Restricted Card",
                     legalIn: [],
@@ -94,7 +97,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
         });
 
         it("excludes a name that is NOT_LEGAL even if it happens to be legalIn for another format", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Modern Card",
                     legalIn: ["modern"],
@@ -119,12 +122,12 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
             name: "Test Bolt",
             legalIn: [],
         });
-        expect(buildPremodernLegalNames([real, joke])).toEqual(["Test Bolt"]);
-        expect(buildPremodernLegalNames([joke, real])).toEqual(["Test Bolt"]);
+        expect(premodernNames([real, joke])).toEqual(["Test Bolt"]);
+        expect(premodernNames([joke, real])).toEqual(["Test Bolt"]);
     });
 
     it("dedupes case-insensitively but keeps the first-seen casing", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({
                 oracleId: "00000000-0000-0000-0000-0000000000b1",
                 name: "Test Bear",
@@ -140,7 +143,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
     });
 
     it("sorts with a plain byte comparator, not localeCompare", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({
                 oracleId: "00000000-0000-0000-0000-0000000000c1",
                 name: "Zoo Card",
@@ -168,9 +171,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
                 legalIn: ["premodern"],
             }),
         ];
-        expect(buildPremodernLegalNames(corpus)).toEqual(
-            buildPremodernLegalNames(corpus)
-        );
+        expect(premodernNames(corpus)).toEqual(premodernNames(corpus));
     });
 });
 
