@@ -55,3 +55,15 @@ export const willowrushVerge = defineCard(() =>
         unlockedBy: ["Forest", "Island"],
     })
 );
+
+// hand-tail: {T}: Add {R}. Activate only if you control a Mountain or a Plains. (#14350)
+export const sunbillowVerge = defineCard(() =>
+    makeVergeLand({
+        id: "94ed132f-b818-4dbf-9b4a-e5acb067e0a4",
+        name: "Sunbillow Verge",
+        rarity: "rare",
+        primary: "W",
+        secondary: "R",
+        unlockedBy: ["Mountain", "Plains"],
+    })
+);
