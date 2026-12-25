@@ -309,6 +309,38 @@ describe("Madness capability (CR 702.35)", () => {
             expect(state.madnessCastWindow).toBeUndefined();
         });
 
+        it("a declined card is no longer the exiled card a delayed trigger captured (CR 400.7)", () => {
+            const card = makeInstance(baskingRootwalla().id, {
+                zone: "hand",
+                controllerId: "p1",
+                ownerId: "p1",
+            });
+            const p1 = makePlayer("p1", { hand: [card] });
+            const state = makeState({ players: [p1, makePlayer("p2")] });
+            discardAndFireMadnessTrigger(state, "p1", card.id);
+            resolveTopOfStack(state);
+            state.delayedTriggers = [
+                {
+                    id: "dt-exiled",
+                    sourceCardId: baskingRootwalla().id,
+                    triggerId: "$inline-effects",
+                    controller: "p1",
+                    timing: "next-end-step",
+                    payload: { $exiled: [card.id, "other"] },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                    ],
+                    oracleText:
+                        "At the beginning of the next end step, you gain 1 life.",
+                },
+            ];
+
+            expect(declineMadness(state)).toBe(true);
+            expect(state.delayedTriggers[0]!.payload).toEqual({
+                $exiled: ["other"],
+            });
+        });
+
         it("declineMadness pops the head madness-cast choice as it bins the card", () => {
             const card = makeInstance(baskingRootwalla().id, {
                 zone: "hand",

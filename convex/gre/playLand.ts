@@ -49,7 +49,7 @@ import {
     resetBattlefieldTransientState,
     applyEntryGrantRiders,
     clearExileLinksToEnteringSource,
-    dropDelayedCapturesOfEnteringObject,
+    dropDelayedCapturesOfNewObject,
     forgetDamageToEnteringObject,
     unattachFromEnteringObject,
     stageAsEntersEntry,
@@ -870,7 +870,7 @@ function settleEnteredLand(
     // as-enters answers was parked, and `stageAsEntersEntry` cleared then:
     // clearing again would erase its own as-enters exile pile (CR 614.12a).
     if (!asEntersAnswers) clearExileLinksToEnteringSource(state, card.id);
-    dropDelayedCapturesOfEnteringObject(state, card.id, {
+    dropDelayedCapturesOfNewObject(state, card.id, {
         resolvingItemPopped: false,
     });
     forgetDamageToEnteringObject(state, card.id);

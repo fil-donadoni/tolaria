@@ -4,9 +4,8 @@
 // Three layers:
 //
 //  1. GOLDENS over real corpus cards: one per impulse window, whole card
-//     compiled (the `GOLDEN_FIXTURES` rows in `grammar/fixtures.ts` carry the
-//     same cards through `goldenFixtures.test.ts`; here the window is the
-//     point).
+//     compiled. The pair is a form the smoke planner reads as covered by its
+//     Ops' own tests, so it needs no `GOLDEN_FIXTURES` row.
 //  2. The bare exile, probed on a synthetic spell: no corpus card prints a
 //     bare "Exile the top N cards of <library>" as its only line.
 //  3. REFUSALS — the neighbours these rules do not read stay `unparsed`
@@ -79,10 +78,17 @@ describe("exile the top, then play that card (CR 601.2 + CR 305.1)", () => {
     };
 
     it("trailing 'this turn' window: Dark-Dweller Oracle", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (row) => row.card.name === "Dark-Dweller Oracle"
-        )!;
-        const outcome = compileCard(fixture.card);
+        const outcome = compileCard({
+            oracleId: "17917b7a-2b2b-4a96-a21e-10cd91375660",
+            name: "Dark-Dweller Oracle",
+            manaCost: "{1}{R}",
+            typeLine: "Creature — Goblin Shaman",
+            oracleText:
+                "{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn. (You still pay its costs. You can play a land this way only if you have an available land play remaining.)",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        });
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
         expect(outcome.definition.activatedAbilities?.[0]?.effects).toEqual([
@@ -235,10 +241,9 @@ describe("exile the top of a library — refusals (fail-closed)", () => {
         "Exile the top two cards of your library. Until the end of your next turn, you may play those cards without paying their mana costs.",
         // "that card" after an exile of several cards names no ONE card
         "Exile the top two cards of your library. You may play that card this turn.",
-        // the next-end-step window is read only with the leading plural
+        // the next-end-step window is read only with the plural
         "Exile the top card of your library. You may play that card until your next end step.",
         "Exile the top card of your library. Until your next end step, you may play that card.",
-        "Exile the top two cards of your library. You may play those cards until your next end step.",
         "Exile the top two cards of your library. Until your next end step, you may play them.",
         // one card exiled, several named
         "Exile the top card of your library. Until your next end step, you may play those cards.",

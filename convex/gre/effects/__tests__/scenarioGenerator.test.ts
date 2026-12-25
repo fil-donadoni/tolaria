@@ -6,7 +6,11 @@
 // in `convex/cards/__tests__/effectScriptSmoke.test.ts`.
 
 import { describe, it, expect } from "vitest";
-import type { EffectOp, GameEventType } from "../../../cards/types";
+import type {
+    EffectCardFilter,
+    EffectOp,
+    GameEventType,
+} from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import {
     abilityHost,
@@ -5296,4 +5300,111 @@ describe("characteristic sets — setColor / setSubtype / setBasePT read back th
             expect(plan.skips.map((s) => s.code)).toContain("op-own-tests");
         }
     );
+});
+
+describe("count sets bounded by power (CR 208.1)", () => {
+    const gainPer = (filter: EffectCardFilter): EffectOp => ({
+        op: "gainLife",
+        player: "controller",
+        amount: {
+            count: { zone: "battlefield", controller: "controller", filter },
+        },
+    });
+    const powers = (plan: Plan): number[] => {
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return [];
+        return plan.scenario.state.players[0].battlefield.map((c) => c.power!);
+    };
+
+    it.each([
+        [{ type: "Creature", powerAtLeast: 4 }, 4, 3],
+        [{ type: "Creature", powerAtMost: 2 }, 1, 3],
+    ] as const)(
+        "%o seeds matching creatures and one decoy outside the bound",
+        (filter, inside, outside) => {
+            const seeded = powers(planSmokeTest([gainPer(filter)]));
+            expect(seeded.filter((power) => power === outside)).toHaveLength(1);
+            expect(
+                seeded.filter((power) => power === inside).length
+            ).toBeGreaterThan(0);
+            expect(new Set(seeded)).toEqual(new Set([inside, outside]));
+        }
+    );
+
+    it("skips beside an Op that may carry a creature across the bound", () => {
+        const plan = planSmokeTest([
+            {
+                op: "createToken",
+                controller: "controller",
+                token: {
+                    name: "Beast",
+                    types: ["Creature"],
+                    subtypes: ["Beast"],
+                    power: 4,
+                    toughness: 4,
+                    colors: ["G"],
+                },
+            },
+            gainPer({ type: "Creature", powerAtLeast: 4 }),
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+
+    it("names that reason beside any other skip, so neither hides the other", () => {
+        const plan = planSmokeTest([
+            { op: "exileTopOfLibrary", player: "controller", count: 1 },
+            {
+                op: "pump",
+                target: { target: 0 },
+                power: 3,
+                toughness: 0,
+                duration: { phase: "end-of-turn" },
+            } as EffectOp,
+            gainPer({ type: "Creature", powerAtLeast: 4 }),
+        ]);
+        expect(plan.kind === "skip" && plan.skips.map((s) => s.code)).toContain(
+            "runtime-amount"
+        );
+    });
+});
+
+describe("a play grant over the cards the script exiled off a library (CR 601.2)", () => {
+    const exileTwo: EffectOp = {
+        op: "exileTopOfLibrary",
+        player: "controller",
+        count: 2,
+        bindAll: "$exiled",
+    };
+    const grant = (ref: string): EffectOp => ({
+        op: "grantCastFromExile",
+        card: { ref },
+        player: "controller",
+        window: "this-turn",
+    });
+    const codes = (effects: EffectOp[]): string[] => {
+        const plan = planSmokeTest(effects);
+        return plan.kind === "skip" ? plan.skips.map((s) => s.code) : [];
+    };
+
+    it("is covered by the Ops' own tests; a picked card stays card-dependent", () => {
+        expect(new Set(codes([exileTwo, grant("$exiled")]))).toEqual(
+            new Set(["op-own-tests"])
+        );
+        expect(
+            codes([
+                exileTwo,
+                {
+                    op: "choice",
+                    kind: "choose-exile-card",
+                    player: "controller",
+                    zone: "exile",
+                    candidates: [{ ref: "$exiled" }],
+                    count: 1,
+                    prompt: "Choose one.",
+                    bind: "$chosen",
+                },
+                grant("$chosen"),
+            ])
+        ).toContain("choice-binding");
+    });
 });

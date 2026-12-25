@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 462;
+export const UNGUARDED_SMOKE_SITES_CEILING = 461;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -177,7 +177,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Gaea's Balance (f1ffc5f8-ff1c-4733-b046-8679fa16371b)",
     "Gaea's Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888)",
     'Gaea\'s Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888) ability "gaeas-blessing-mill-shuffle"',
-    "Galvanic Relay (06373318-e548-4664-b227-17e3b6fd0a88)",
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
     'Garruk, Curse Breaker (90ca5812-ceb5-46bd-b049-aed7ff10e6af) ability "garruk-curse-breaker-minus4"',
     'Gau, Feral Youth (89175ce1-0746-4ba1-970e-617d134b0527) ability "gau-feral-youth-end-step"',

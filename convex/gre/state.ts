@@ -5333,7 +5333,7 @@ function finalizeSpellResolution(
         if (!entryOpts?.asEntersResolved) {
             clearExileLinksToEnteringSource(state, item.id);
         }
-        dropDelayedCapturesOfEnteringObject(state, item.id, {
+        dropDelayedCapturesOfNewObject(state, item.id, {
             resolvingItemPopped: true,
         });
         forgetDamageToEnteringObject(state, item.id);
@@ -8632,7 +8632,9 @@ export function abilitySourceReentered(
 
 /** CR 400.7 / 603.7c (issue #3249) — the delayed-trigger twin of
  *  `clearExileLinksToEnteringSource`, called from the same three entry
- *  funnels. A delayed triggered ability's `capture` freezes an INSTANCE ID at
+ *  funnels, and from the two funnels a card LEAVES EXILE through for any other
+ *  zone (`moveCard`, `removeFromZone`): a captured exiled card that is played,
+ *  or that leaves and is exiled again, is not "still exiled". A delayed triggered ability's `capture` freezes an INSTANCE ID at
  *  scheduling ("transform Aang at the beginning of the next upkeep",
  *  "sacrifice it at the beginning of the next end step"), and the engine never
  *  reallocates an instance id across zone changes — so without this a
@@ -8653,7 +8655,7 @@ export function abilitySourceReentered(
  *  there is a WAITING one (a fired delayed trigger the recast was flashed in
  *  above) and must be scrubbed like the rest. A frozen LIST capture loses only
  *  the re-entering member. */
-export function dropDelayedCapturesOfEnteringObject(
+export function dropDelayedCapturesOfNewObject(
     state: GameState,
     instanceId: string,
     entry: { resolvingItemPopped: boolean }
@@ -8689,7 +8691,7 @@ export function dropDelayedCapturesOfEnteringObject(
 }
 
 /** CR 400.7 — the damage-history twin of
- *  `dropDelayedCapturesOfEnteringObject`, called from the same three entry
+ *  `dropDelayedCapturesOfNewObject`, called from the same three entry
  *  funnels: a permanent re-entering the battlefield keeps its instance id but
  *  is a new object no source has dealt damage to, so its id is struck from
  *  every `damagedPermanentsThisGame` history — on the battlefield, phased
@@ -13124,7 +13126,7 @@ function stageReanimatedOnBattlefield(
     if (!entryOpts?.asEntersResolved) {
         clearExileLinksToEnteringSource(state, card.id);
     }
-    dropDelayedCapturesOfEnteringObject(state, card.id, {
+    dropDelayedCapturesOfNewObject(state, card.id, {
         resolvingItemPopped: false,
     });
     forgetDamageToEnteringObject(state, card.id);
@@ -26630,6 +26632,14 @@ export function moveCard(
     // friends — clears it separately via `resetBattlefieldTransientState`,
     // since those don't route through this function.)
     if (from === "exile") {
+        // CR 603.7c / 400.7 — a delayed trigger that captured the exiled card
+        // no longer finds it, here or if it is exiled again. Exile to exile is
+        // no departure.
+        if (state !== undefined && to !== "exile") {
+            dropDelayedCapturesOfNewObject(state, card.id, {
+                resolvingItemPopped: false,
+            });
+        }
         delete card.exiledBySourceId;
         // CR 702.99c — "remains encoded ... as long as the card with cipher
         // remains exiled".
@@ -27061,6 +27071,15 @@ export function removeFromZone(
         noteGraveyardDeparture(state, player, card, "stack");
         // CR 611.3a — the graveyard has a new top card.
         refreshFullText(state);
+    }
+    // CR 603.7c / 400.7 — the exile twin of `moveCard`'s scrub: a card cast
+    // from exile is no longer an exiled card a delayed trigger captured. Every
+    // item on the stack is scrubbed: a cast made as a delayed body resolves
+    // reads the bindings that body was seeded with, never the payload again.
+    if (from === "exile") {
+        dropDelayedCapturesOfNewObject(state, card.id, {
+            resolvingItemPopped: true,
+        });
     }
     // ADR 0026 — the stack is a public zone: putting a card on the stack makes
     // its identity universally known. Empty its persistent per-viewer knowledge

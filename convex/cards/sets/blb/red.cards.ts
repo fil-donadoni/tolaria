@@ -260,3 +260,87 @@ export const conductElectricity = defineCard(() => ({
         { op: "dealDamage", amount: 2, to: { target: 1 } },
     ],
 }));
+
+// Dragonhawk, Fate's Tempest — {3}{R}{R} Legendary 5/5 flier.
+// CR 603.2 — one Oracle line over the source's own entry and attack, so one
+// ability. X is counted once, as the exile is applied (CR 608.2h), by effective
+// power (CR 208.1). The "until your next end step" window and the delayed
+// trigger (CR 603.7) both wait for the CONTROLLER's end step: a Dragonhawk that
+// enters on an opponent's turn skips that turn's.
+//
+// "Each of those cards that are still exiled": the captured list loses a card
+// the moment it leaves exile (CR 400.7), so its size at resolution is the
+// number still there — a card played, then exiled again by something else, is
+// a new object and is not counted. One damage event of 2 times that number.
+// hand-tail: At the beginning of your next end step, {self} deals 2 damage to each opponent for each of those cards that are still exiled. (#14037)
+export const dragonhawkFatesTempest = defineCard(() => ({
+    id: "8659789c-6a2c-439f-a348-b9b1b06c55b8", // BLB 132
+    rarity: "mythic",
+    name: "Dragonhawk, Fate's Tempest",
+    oracleText:
+        "Flying\nWhenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.",
+    manaCost: { X: 3, R: 2 },
+    types: ["Creature"],
+    subtypes: ["Bird", "Dragon"],
+    supertypes: ["Legendary"],
+    power: 5,
+    toughness: 5,
+    staticAbilities: ["flying"],
+    triggerDescriptors: [
+        {
+            id: "dragonhawk-fates-tempest-trigger",
+            oracleText:
+                "Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.",
+            head: { kind: "enters-or-attacks" },
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: ["Creature"], powerAtLeast: 4 },
+                        },
+                    },
+                    bindAll: "$exiled",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled" },
+                    player: "controller",
+                    window: "until-next-end-step",
+                    includesLand: true,
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    targetPlayer: "controller",
+                    oracleText:
+                        "At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.",
+                    capture: {
+                        $stillExiled: {
+                            select: { set: "bound", ref: "$exiled" },
+                        },
+                    },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: {
+                                scaled: {
+                                    value: {
+                                        setSize: {
+                                            of: { ref: "$stillExiled" },
+                                        },
+                                    },
+                                    times: 2,
+                                },
+                            },
+                            to: { player: "opponent" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
