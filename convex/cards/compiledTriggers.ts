@@ -2252,6 +2252,24 @@ function enteredZone(descriptor: TriggerDescriptor): "graveyard" {
     return descriptor.zone;
 }
 
+/** CR 113.6m — the zone an `attacks` head functions from: a graveyard only
+ *  (`attacksTrigger`), in its one-firing-per-declaration form (CR 508.3d) —
+ *  the graveyard scan fans no declaration out per attacker. */
+function attacksZone(
+    descriptor: TriggerDescriptor,
+    head: Extract<TriggerHead, { kind: "attacks" }>
+): "graveyard" {
+    if (
+        descriptor.zone !== "graveyard" ||
+        head.oncePerEventBatch !== true ||
+        descriptor.maxTriggersPerTurn !== undefined
+    )
+        throw new Error(
+            `trigger ${descriptor.id}: an attacks head functions from a graveyard only, once per declaration`
+        );
+    return descriptor.zone;
+}
+
 /** CR 113.6b — the zone an `attacks-unblocked` head functions from: a
  *  graveyard only (`attackerUnblockedTrigger`). */
 function unblockedZone(descriptor: TriggerDescriptor): "graveyard" {
@@ -2903,6 +2921,9 @@ function resolveTriggerHead(
             return attacksTrigger({
                 ...common,
                 ...modal,
+                ...(descriptor.zone !== undefined
+                    ? { zone: attacksZone(descriptor, head) }
+                    : {}),
                 scope: head.scope ?? "self",
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...(head.scope !== undefined &&
@@ -3497,6 +3518,7 @@ function zonedHead(kind: TriggerHead["kind"]): boolean {
         kind === "entered" ||
         kind === "card-milled" ||
         kind === "spell-cast" ||
+        kind === "attacks" ||
         kind === "attacks-unblocked" ||
         kind === "counter-removed"
     );

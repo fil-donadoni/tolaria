@@ -14,7 +14,7 @@
  *   ("a" | "an" | "another") ["nontoken"] [<colour>] <noun> ["token"]
  *       [" you control" | " an opponent controls" | " you don't control"]
  *       [" with power N or greater|less" | " with mana value N or greater|less"
- *        | " with <keyword>"]
+ *        | " with toughness greater than its power" | " with <keyword>"]
  *
  * The noun is a card type (CR 205.2a), "permanent", "token" (CR 111.1), one
  * permanent subtype (CR 205.3), an "or" list of them, or a subtype followed by
@@ -81,6 +81,8 @@ export interface SubjectFilterIR {
     /** CR 702.1d — an object "with [keyword ability]": one keyword, by
      *  the name the Mechanics Registry spells it. */
     readonly requireAbility?: string;
+    /** CR 208.1 — "with toughness greater than its power". */
+    readonly toughnessGreaterThanPower?: true;
 }
 
 export type SubjectFilterKey = keyof SubjectFilterIR;
@@ -102,6 +104,10 @@ const CARD_TYPE_NOUNS: ReadonlyMap<string, SubjectCardType> = new Map([
  *  the phrase. */
 const BOUND =
     /^(.+) with (power|toughness|mana value) (\d+) or (greater|less)$/;
+
+/** CR 208.1 — toughness against the same creature's power, last in the
+ *  phrase. */
+const TOUGHNESS_OVER_POWER = " with toughness greater than its power";
 
 /** CR 702.1d — "with <keyword>", last in the phrase. */
 const WITH_KEYWORD = /^(.+) with ([a-z ]+)$/;
@@ -282,6 +288,10 @@ function readNarrowedSubject(
         rest = keyword.rest;
         bound = { requireAbility: keyword.keyword };
     }
+    if (rest.endsWith(TOUGHNESS_OVER_POWER)) {
+        rest = rest.slice(0, -TOUGHNESS_OVER_POWER.length);
+        bound = { toughnessGreaterThanPower: true };
+    }
     const boundMatch = keyword === null ? BOUND.exec(rest) : null;
     if (boundMatch !== null) {
         rest = boundMatch[1]!;
@@ -330,7 +340,8 @@ function readNarrowedSubject(
         (bound.powerAtLeast !== undefined ||
             bound.powerAtMost !== undefined ||
             bound.toughnessAtLeast !== undefined ||
-            bound.toughnessAtMost !== undefined) &&
+            bound.toughnessAtMost !== undefined ||
+            bound.toughnessGreaterThanPower !== undefined) &&
         !namesCreature(noun)
     )
         return null;
@@ -393,12 +404,12 @@ const SELF_OR_ANOTHER = /^(.+?) or (another .+)$/;
  * without "another" ("an Ally you control"), which is the same set exactly
  * when the source is itself one of them — a fact of the card's printed type
  * line the lowering checks (`lower.ts`, `selfOrAnotherRefusal`), never this
- * grammar. A keyword narrows the OTHER half alone (CR 702.1d, an object
- * "with [keyword ability]"): the head carries it with the source exempt from
- * it (CR 201.5, the engine head's `orSelf`). Nothing else
- * may narrow the phrase: a token flag, a colour or a power bound would narrow
- * the other half alone too, and no head exempts the source from those yet,
- * so the phrase is refused.
+ * grammar. A keyword (CR 702.1d, an object "with [keyword ability]") and
+ * "with toughness greater than its power" (CR 208.1) narrow the OTHER half
+ * alone: the head carries them with the source exempt (CR 201.5, the engine
+ * head's `orSelf`). Nothing else may narrow the phrase: a token flag, a
+ * colour or a power bound would narrow the other half alone too, and no
+ * fixture reads those yet, so the phrase is refused.
  */
 export function readSelfOrAnotherSubject(
     phrase: string
@@ -415,7 +426,11 @@ export function readSelfOrAnotherSubject(
               : null;
     if (scope === null) return null;
     const readable = Object.keys(other.filter).every(
-        (k) => k === "types" || k === "subtypes" || k === "requireAbility"
+        (k) =>
+            k === "types" ||
+            k === "subtypes" ||
+            k === "requireAbility" ||
+            k === "toughnessGreaterThanPower"
     );
     return readable ? { scope, filter: other.filter } : null;
 }

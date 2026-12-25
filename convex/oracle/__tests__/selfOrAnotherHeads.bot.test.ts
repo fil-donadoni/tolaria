@@ -407,8 +407,8 @@ describe("self-or-another trigger heads — refused neighbours (fail-closed)", (
         "Whenever this creature or another creature you control with flash or haste dies",
         // A keyword on the verb no zone-change snapshot reaches.
         "Whenever this creature or another creature you control with flying attacks",
-        // No filter field compares a permanent's toughness with its power.
-        "Whenever this creature or another creature you control with toughness greater than its power enters",
+        // The comparison is read against the entry's snapshot only.
+        "Whenever this creature or another creature you control with toughness greater than its power attacks",
         // The leaves-without-dying head filters on the creature type alone,
         // so a subtype narrowing there stays unread. (A card type, an "or"
         // list of subtypes and "dies" are the shared trigger subject's now:

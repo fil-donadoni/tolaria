@@ -5784,6 +5784,7 @@ export const OP_EXECUTORS: {
                 // -1/-1 counter on it", Persist) rides the same way, for the
                 // same reason: a trailing `counters` Op lands after the entry
                 // event, so the permanent would be announced without them.
+                const attacking = "attacking" in op && op.attacking === true;
                 const entersAs =
                     "entersAs" in op && op.entersAs ? op.entersAs : undefined;
                 const entryCounters =
@@ -5798,11 +5799,24 @@ export const OP_EXECUTORS: {
                     entersAs ||
                         attachToId !== undefined ||
                         entryCounters ||
-                        op.tapped
+                        op.tapped ||
+                        attacking
                         ? {
-                              // CR 110.5b — enter tapped, inside the entry funnel.
-                              ...(op.tapped
-                                  ? { authoredEntry: { entersTapped: true } }
+                              // CR 110.5b + CR 508.4 — enter tapped, and
+                              // attacking, inside the entry funnel. The effect
+                              // names no defender, so its controller chooses
+                              // one as it enters.
+                              ...(op.tapped || attacking
+                                  ? {
+                                        authoredEntry: {
+                                            ...(op.tapped
+                                                ? { entersTapped: true }
+                                                : {}),
+                                            ...(attacking
+                                                ? { entersAttacking: true }
+                                                : {}),
+                                        },
+                                    }
                                   : {}),
                               ...(entersAs ? { entersAs } : {}),
                               ...(attachToId !== undefined

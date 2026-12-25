@@ -60,7 +60,9 @@ import { expandFadingVanishing } from "../cards/abilities/fadingVanishing";
 import { expandHideaway } from "../cards/abilities/hideaway";
 import { expandKeywordTriggers } from "../cards/abilities/keywordTriggers";
 import {
+    CONDITION_FILTER_FIELDS,
     MATERIALISED_FILTER_FIELDS,
+    STATIC_FILTER_FIELDS,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -136,6 +138,8 @@ export interface LoweredStatic {
         | { readonly behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …" (`entersTappedUnlessControls`). */
     readonly entersTappedUnlessControls?: CompiledControlsCondition;
+    /** CR 614.1d — "enters tapped if it's not your turn". */
+    readonly entersTappedUnlessYourTurn?: true;
     /** CR 723.3a — "This creature enters prepared." */
     readonly entersPrepared?: true;
     /** CR 113.6g — "This spell can't be countered." */
@@ -472,6 +476,38 @@ export function lowerStaticClause(
                 },
             };
         }
+        case "self-pt-buff-per-controlled": {
+            // CR 613.4c — the count is re-read at every stat read, so any
+            // field a static filter answers is live here.
+            const unreadable = Object.keys(clause.filter).find(
+                (field) => !STATIC_FILTER_FIELDS.has(field)
+            );
+            if (unreadable !== undefined)
+                return {
+                    ok: false,
+                    reason: `a "${unreadable}" clause cannot be counted by a static buff`,
+                };
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "pt-buff",
+                            appliesTo: "self",
+                            power: clause.power,
+                            toughness: clause.toughness,
+                            count: {
+                                kind: "controlled-permanents",
+                                filter: {
+                                    ...clause.filter,
+                                    controllerRelation: "you",
+                                },
+                            },
+                        },
+                    ],
+                },
+            };
+        }
         case "self-pt-buff-per-graveyard-card":
             return {
                 ok: true,
@@ -775,6 +811,8 @@ export function lowerStaticClause(
                 ok: true,
                 lowered: { entersTappedUnlessControls: clause.condition },
             };
+        case "enters-tapped-if-not-your-turn":
+            return { ok: true, lowered: { entersTappedUnlessYourTurn: true } };
         case "enters-prepared":
             return { ok: true, lowered: { entersPrepared: true } };
         case "cant-be-countered":
@@ -1916,7 +1954,7 @@ function lowerStaticCondition(
             };
         default: {
             const unreadable = Object.keys(condition.filter).find(
-                (field) => !MATERIALISED_FILTER_FIELDS.has(field)
+                (field) => !CONDITION_FILTER_FIELDS.has(field)
             );
             if (unreadable !== undefined)
                 return {
@@ -1979,8 +2017,14 @@ function lowerAsLongAs(
     for (const other of clause.others) {
         const result = lowerStaticClause(other, oracleText, nextId, kickers);
         if (!result.ok) return result;
-        const { effects: inner = [], ...rest } = result.lowered;
-        const extra = Object.keys(rest);
+        const {
+            effects: inner = [],
+            grantedKeywords = [],
+            ...rest
+        } = result.lowered;
+        const extra = Object.keys(rest).filter(
+            (key) => key !== "ungrantableKeywords"
+        );
         if (extra.length > 0)
             return {
                 ok: false,
@@ -1995,12 +2039,22 @@ function lowerAsLongAs(
                 };
             effects.push(gated);
         }
+        granted.push(...grantedKeywords);
     }
+    // ADR 0054 — an expander puts a keyword's trigger beside an UNCONDITIONAL
+    // grant only (`staticKeywordGrant.ts`): behind a condition the recipient
+    // would get the word and no ability, so the card is quarantined.
+    const ungrantable = granted
+        .map((k) => k.ability)
+        .filter(isDefinitionLevelKeyword);
     return {
         ok: true,
         lowered: {
             effects,
             ...(granted.length > 0 ? { grantedKeywords: granted } : {}),
+            ...(ungrantable.length > 0
+                ? { ungrantableKeywords: ungrantable }
+                : {}),
         },
     };
 }

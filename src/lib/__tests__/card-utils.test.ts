@@ -4584,6 +4584,26 @@ describe("matchesPermanentFilter / toMatchablePermanent — MIRROR_CENSUS parity
                 expected: false,
             },
         ],
+        toughnessGreaterThanPower: [
+            {
+                card: makeCardInstance({
+                    types: ["Creature"],
+                    power: 1,
+                    toughness: 2,
+                }),
+                filter: { toughnessGreaterThanPower: true },
+                expected: true,
+            },
+            {
+                card: makeCardInstance({
+                    types: ["Creature"],
+                    power: 2,
+                    toughness: 2,
+                }),
+                filter: { toughnessGreaterThanPower: true },
+                expected: false,
+            },
+        ],
         isAttacking: [
             {
                 card: makeCardInstance({

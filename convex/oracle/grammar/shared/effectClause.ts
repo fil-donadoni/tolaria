@@ -1828,6 +1828,9 @@ export type EffectSentenceIR =
           /** CR 110.5b — "… to the battlefield tapped": the permanent enters
            *  tapped. Only the plain battlefield form carries it. */
           readonly tapped?: true;
+          /** CR 508.4 — "… tapped and attacking": its controller chooses what
+           *  it attacks as it enters. Never printed without `tapped`. */
+          readonly attacking?: true;
       }
     | {
           /**
@@ -2789,6 +2792,21 @@ export type LibraryRouteIR =
       }
     | {
           /**
+           * CR 701.20e + CR 608.2c — "Look at the top card of your library. If
+           * it's a land card, you may put it onto the battlefield tapped.
+           * Otherwise, put it into your hand.": the window is that one card.
+           * `otherwise` is the fallback sentence, which covers a land the
+           * controller declined too; with none the card stays where it is.
+           * Two or three printed sentences, one effect, folded by
+           * `assembleSentences`.
+           */
+          readonly kind: "top-card-onto-battlefield";
+          readonly filter: EffectCardFilter;
+          readonly tapped: boolean;
+          readonly otherwise?: "hand";
+      }
+    | {
+          /**
            * A categorized pick of the revealed window (`revealAndCategorize`),
            * then the rest — one keep per category of `axis` (see
            * `CategoryAxis`): CR 205.2a "For each card type, you may put a card
@@ -3285,6 +3303,19 @@ export type SentenceIR =
           readonly role: "reveal-top-otherwise";
           readonly to: UntilRouteDestination;
       }
+    /** CR 701.20e — "Look at the top card of your library", the window of a
+     *  `top-card-onto-battlefield` route. */
+    | { readonly role: "look-top-window" }
+    /** CR 608.2c — "If it's a land card, you may put it onto the battlefield
+     *  [tapped]", its offer. */
+    | {
+          readonly role: "look-top-offer";
+          readonly filter: EffectCardFilter;
+          readonly tapped: boolean;
+      }
+    /** "If you don't put the card onto the battlefield, put it into your
+     *  hand", its fallback in the wording that names the choice. */
+    | { readonly role: "look-top-unless-put" }
     /** CR 406.3 — the walk half of an offered `reveal-until` (see there). */
     | { readonly role: "exile-until"; readonly filter: EffectCardFilter }
     /** CR 608.2g — the offer half of an offered `reveal-until` (see there). */
@@ -3753,6 +3784,8 @@ export function assembleSentences(
               readonly to: UntilRouteDestination;
           }
         | null = null;
+    // CR 701.20e — a looked-at top card waits for the offer to put it.
+    let lookTop = false;
     // CR 603.3d — the head player's choice waits for the optional reveal and
     // its routing: "chosen" → "window" (holding the filter).
     let firstPlayerReveal:
@@ -5049,6 +5082,64 @@ export function assembleSentences(
             revealTop = null;
             continue;
         }
+        if (lookTop) {
+            if (sentence.role !== "look-top-offer")
+                return {
+                    ok: false,
+                    reason: 'a looked-at top card is not followed by "If it\'s a land card, you may put it onto the battlefield"',
+                };
+            lookTop = false;
+            effects.push({
+                kind: "look-distribute",
+                reveal: false,
+                count: { kind: "fixed", value: 1 },
+                route: {
+                    kind: "top-card-onto-battlefield",
+                    filter: sentence.filter,
+                    tapped: sentence.tapped,
+                },
+            });
+            continue;
+        }
+        if (sentence.role === "look-top-window") {
+            if (
+                restrictions.length > 0 ||
+                window !== null ||
+                piles !== null ||
+                revealUntil !== null
+            )
+                return {
+                    ok: false,
+                    reason: "a look at the top card follows an unfinished sentence run",
+                };
+            lookTop = true;
+            continue;
+        }
+        if (sentence.role === "look-top-offer")
+            return {
+                ok: false,
+                reason: "an offer to put the top card follows no look at it",
+            };
+        if (
+            sentence.role === "look-top-unless-put" ||
+            (sentence.role === "reveal-top-otherwise" && sentence.to === "hand")
+        ) {
+            const offered = effects[effects.length - 1];
+            if (
+                offered?.kind !== "look-distribute" ||
+                offered.route.kind !== "top-card-onto-battlefield" ||
+                offered.route.otherwise !== undefined
+            )
+                return {
+                    ok: false,
+                    reason: "a top card's fallback route follows no offer to put it",
+                };
+            effects[effects.length - 1] = {
+                ...offered,
+                route: { ...offered.route, otherwise: "hand" as const },
+            };
+            continue;
+        }
         if (sentence.role === "reveal-top-window") {
             if (
                 restrictions.length > 0 ||
@@ -6145,6 +6236,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "an exile-until walk is not followed by the offer to cast its card",
+        };
+    if (lookTop)
+        return {
+            ok: false,
+            reason: "a look at the top card is not followed by what happens to it",
         };
     if (revealUntil !== null || revealTop !== null || piles !== null)
         return {
@@ -8289,11 +8385,11 @@ const RETURN_ALL_FROM_GRAVEYARD =
 /** CR 113.6b — "return this card from your graveyard to your hand". */
 const RETURN_SELF_FROM_GRAVEYARD =
     /^Return this card (?:from your graveyard )?to your hand$/;
-/** CR 113.6m + CR 110.5b — "Return this card from your graveyard to the
- *  battlefield [tapped]": the source reanimates itself, entering tapped when
- *  the rider says so. */
+/** CR 113.6m + CR 110.5b + CR 508.4 — "Return this card from your graveyard to
+ *  the battlefield [tapped [and attacking]]": the source reanimates itself,
+ *  entering as the rider says. */
 const RETURN_SELF_FROM_GRAVEYARD_TO_BATTLEFIELD =
-    /^Return this card from your graveyard to the battlefield( tapped)?$/;
+    /^Return this card from your graveyard to the battlefield( tapped( and attacking)?)?$/;
 /** CR 303.4f — "return this card from your graveyard to the battlefield attached to that creature". */
 const RETURN_SELF_FROM_GRAVEYARD_ATTACHED =
     /^Return this card from your graveyard to the battlefield attached to that creature$/;
@@ -8559,6 +8655,14 @@ const REVEAL_TOP_DESTINATIONS = new Map<string, UntilRouteDestination>([
     ["onto the battlefield", "battlefield"],
     ["into your graveyard", "graveyard"],
 ]);
+/** CR 701.20e — the window of a `top-card-onto-battlefield` route. */
+const LOOK_TOP_WINDOW = "Look at the top card of your library";
+/** CR 608.2c — its offer: a land, the one card type with a fixture. */
+const LOOK_TOP_OFFER =
+    /^If it's a land card, you may put it onto the battlefield( tapped)?$/;
+/** Its fallback, in the wording that names the choice. */
+const LOOK_TOP_UNLESS_PUT =
+    "If you don't put the card onto the battlefield, put it into your hand";
 /** CR 406.3 — the exile-until walk: what ends it. */
 const EXILE_UNTIL =
     /^Exile cards from the top of your library until you exile (a nonland card)$/;
@@ -11038,6 +11142,19 @@ function libraryHalf(span: string, ctx: unknown) {
         } satisfies SentenceIR);
     if (REVEAL_TOP_WINDOW.test(span))
         return ok({ role: "reveal-top-window" as const } satisfies SentenceIR);
+    if (span === LOOK_TOP_WINDOW)
+        return ok({ role: "look-top-window" as const } satisfies SentenceIR);
+    const topOffer = span.match(LOOK_TOP_OFFER);
+    if (topOffer !== null)
+        return ok({
+            role: "look-top-offer" as const,
+            filter: { type: "Land" },
+            tapped: topOffer[1] !== undefined,
+        } satisfies SentenceIR);
+    if (span === LOOK_TOP_UNLESS_PUT)
+        return ok({
+            role: "look-top-unless-put" as const,
+        } satisfies SentenceIR);
     const topIf = span.match(REVEAL_TOP_IF);
     if (topIf !== null)
         return ok({
@@ -13519,6 +13636,9 @@ function effectSentence(
             to: "battlefield" as const,
             ...(selfToBattlefield[1] !== undefined
                 ? { tapped: true as const }
+                : {}),
+            ...(selfToBattlefield[2] !== undefined
+                ? { attacking: true as const }
                 : {}),
         } satisfies EffectSentenceIR);
     if (RETURN_SELF_FROM_GRAVEYARD_ATTACHED.test(span))

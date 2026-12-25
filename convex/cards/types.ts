@@ -20704,17 +20704,19 @@ export type EffectOp =
           tapped?: boolean;
           /** CR 506.3c / 702.49a (issue #2390) — the entering permanent joins
            *  the CURRENT combat as an attacking creature. Valid only with
-           *  `to: "battlefield"` (validator-enforced), and only on the HAND
-           *  source below, which is the one zone a printed "put this onto the
-           *  battlefield tapped and attacking" ever names (Ninjutsu).
+           *  `to: "battlefield"` (validator-enforced). Two printed sources: the
+           *  HAND ("put this card onto the battlefield from your hand tapped
+           *  and attacking", Ninjutsu) and the GRAVEYARD ("return this card
+           *  from your graveyard to the battlefield tapped and attacking"),
+           *  whose controller chooses what it attacks as it enters (CR 508.4).
            *
            *  Part of HOW it enters (CR 508.4 / 110.5b): both riders thread
            *  through `putFromHandOntoBattlefield` into the entry funnel as an
            *  `AuthoredEntryState`, so the permanent is tapped and attacking
            *  before `PERMANENT_ENTERED` is announced — an entry watcher, and
            *  the event's P/T snapshot under an "attacking creatures get +X"
-           *  static, see it already attacking. The effect specifies the
-           *  defender (`attackTargetSpecified`): the permanent's own
+           *  static, see it already attacking. From the hand the effect
+           *  specifies the defender (`attackTargetSpecified`): the permanent's own
            *  `enterAttackingTarget` stamp (CR 702.49c); with no stamp it
            *  attacks the defending player. Outside combat it is a clean
            *  no-op. */
@@ -26091,6 +26093,10 @@ export interface CardDefinition {
      *  `resolveEntersTapped`, against live supertypes (CR 205.4c). Same timing
      *  as the predicate: the entering permanent is not on the battlefield yet. */
     entersTappedUnlessControls?: CompiledControlsCondition;
+    /** CR 614.1d — "enters tapped if it's not your turn", JSON-pure like its
+     *  sibling above: this permanent enters tapped unless its would-be
+     *  controller (CR 109.5) is the active player. */
+    entersTappedUnlessYourTurn?: true;
     /** CR 614.12 land-entry pay-choice (shock lands — Steam Vents "as it
      *  enters, you may pay 2 life; if you don't, it enters tapped"). Unlike
      *  `entersTappedUnless` (a deterministic board predicate), this suspends

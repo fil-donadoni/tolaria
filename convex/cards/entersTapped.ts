@@ -137,7 +137,8 @@ function getEntryConditionCtx(): StaticEffectContext {
  *   2. the card's own conditional `entersTappedUnless` predicate (fast lands,
  *      Arena of Glory, Starting Town) — taps unless the predicate holds;
  *      and its JSON-pure twin `entersTappedUnlessControls` (CR 614.1d, "unless
- *      you control a basic land");
+ *      you control a basic land"), and the turn-conditional
+ *      `entersTappedUnlessYourTurn` ("if it's not your turn");
  *   3. a battlefield-scanned opponent-forced replacement (Kismet);
  *  all of them overridden by a battlefield-scanned "enter untapped"
  *  replacement (Spelunking), applied last per CR 616.1.
@@ -153,6 +154,7 @@ export function resolveEntersTapped(
                   controllerId: string
               ) => boolean;
               entersTappedUnlessControls?: CompiledControlsCondition;
+              entersTappedUnlessYourTurn?: true;
           }
         | undefined,
     entering: PermanentView,
@@ -176,6 +178,12 @@ export function resolveEntersTapped(
             state,
             getEntryConditionCtx()
         )
+    ) {
+        return true;
+    }
+    if (
+        def?.entersTappedUnlessYourTurn === true &&
+        state.activePlayerId !== entering.controllerId
     ) {
         return true;
     }

@@ -215,6 +215,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             filter: { head: "filter" },
             attacking: { head: "attacking" },
             attackersAtLeast: { head: "attackersAtLeast" },
+            zone: { descriptor: "zone" },
             perAttacker: {
                 derived:
                     "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d), alone (CR 506.5: the one declared attacker is the whole batch) or attackersAtLeast (CR 508.1: a count of the declaration)",

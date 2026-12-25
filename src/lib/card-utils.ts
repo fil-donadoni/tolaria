@@ -5001,6 +5001,8 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     toughnessAtLeast: "adapter-only",
     // The toughness ceiling rides the same populated `toughness` field.
     toughnessAtMost: "adapter-only",
+    // CR 208.1 — both sides of the comparison are populated above.
+    toughnessGreaterThanPower: "adapter-only",
     // `isAttacking`/`isBlocking` are always populated.
     isAttacking: "adapter-only",
     isBlocking: "adapter-only",
@@ -5124,6 +5126,8 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     powerAtMost: "populated",
     toughnessAtLeast: "populated",
     toughnessAtMost: "populated",
+    // CR 208.1 — both sides of the comparison are populated above.
+    toughnessGreaterThanPower: "populated",
     // `id` is always populated, so both instance-id filters already work.
     instanceIds: "populated",
     excludeInstanceIds: "populated",
