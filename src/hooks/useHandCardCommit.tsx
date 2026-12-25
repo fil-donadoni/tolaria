@@ -113,6 +113,13 @@ type AdditionalCostPickerState = {
     /** The legs the caster can currently AFFORD (CR 601.2h) — an unpayable leg
      *  is never offered, so clicking a row can't throw a hard rejection. */
     legs: AdditionalCostLeg[];
+    /** CR 601.2b — set when the cast option was already picked upstream (the
+     *  alternative-cost picker): the leg then completes the announcement. */
+    picked?: {
+        alternativeCostId: string | undefined;
+        declineManaCostReplacement: true | undefined;
+        chosenXColors: string[] | undefined;
+    };
 };
 
 /** CR 107.4f — open state for the Phyrexian mana-vs-life split picker. Present
@@ -972,13 +979,39 @@ export function useHandCardCommit(
                         chosenXColors,
                     } = altCostPickerState;
                     setAltCostPickerState(null);
+                    const announcedX = exileRouteChosenX(
+                        cardInstance.exileCastRouteChoice,
+                        altCostId,
+                        declineManaCostReplacement,
+                        chosenX
+                    );
+                    // CR 601.2b — the additional cost is owed whatever cast
+                    // option was picked: ask its leg before announcing.
+                    const legs = payableAdditionalCostLegsForCard(
+                        cardInstance,
+                        playerId,
+                        allPlayers,
+                        altCostId
+                    );
+                    if (legs.length > 0) {
+                        setAdditionalCostPickerState({
+                            chosenX: announcedX,
+                            kickerPayments,
+                            buyback,
+                            payFlashSurcharge,
+                            keepPriority,
+                            anchor: altCostPickerState.anchor,
+                            legs,
+                            picked: {
+                                alternativeCostId: altCostId,
+                                declineManaCostReplacement,
+                                chosenXColors,
+                            },
+                        });
+                        return;
+                    }
                     commitAnnounceCast({
-                        chosenX: exileRouteChosenX(
-                            cardInstance.exileCastRouteChoice,
-                            altCostId,
-                            declineManaCostReplacement,
-                            chosenX
-                        ),
+                        chosenX: announcedX,
                         keepPriority,
                         chosenModeIds: undefined,
                         alternativeCostId: altCostId,
@@ -1039,8 +1072,25 @@ export function useHandCardCommit(
                         payFlashSurcharge,
                         keepPriority,
                         anchor,
+                        picked,
                     } = additionalCostPickerState;
                     setAdditionalCostPickerState(null);
+                    if (picked) {
+                        commitAnnounceCast({
+                            chosenX,
+                            keepPriority,
+                            chosenModeIds: undefined,
+                            alternativeCostId: picked.alternativeCostId,
+                            declineManaCostReplacement:
+                                picked.declineManaCostReplacement,
+                            kickerPayments,
+                            buyback,
+                            payFlashSurcharge,
+                            additionalCostLegId: legId,
+                            chosenXColors: picked.chosenXColors,
+                        });
+                        return;
+                    }
                     // Re-enter the SAME announcement tail with the leg filled
                     // in, rather than dispatching from here: the Phyrexian
                     // split (CR 107.4f) is downstream of this choice in

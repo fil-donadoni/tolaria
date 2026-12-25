@@ -109,6 +109,7 @@ import {
     exileGrantPermitted,
     modalBackCastLicensed,
     intrinsicGraveyardCastScope,
+    ownScopedGraveyardCastId,
     requiredGraveyardAlternativeCostId,
 } from "./castCost";
 import { linkedExilePlayGrant } from "./linkedExilePlay";
@@ -130,7 +131,7 @@ import { modalBackCastOptionsFor } from "./modalBackCast";
 import { offersPrintedCast, splitCastOptionsFor } from "./splitCast";
 import { adventureCastOptionFor } from "./adventure";
 import { morphCastAlternativeCost } from "./morph";
-import { canPayAnyAdditionalCost } from "./additionalCost";
+import { canPayAnyAdditionalCost, withForageCost } from "./additionalCost";
 import {
     getFlashbackCost,
     getFlashbackAdditionalCost,
@@ -488,20 +489,25 @@ function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
 }
 
 /** Whether a permission that charges a cost of its own can take `card`: its
- *  cost is laid over the definition, so two cases are refused (fail closed,
- *  tracked by issue #14654) — an intrinsic graveyard permission, and under a
- *  forage, which is laid as `oneOf` legs, an additional cost of the card's
- *  own; life simply adds to one. */
+ *  cost is laid over the definition, a forage beside the card's own
+ *  additional cost when the two compose (`withForageCost`), life beside any.
+ *  The card's own unscoped graveyard permission is refused (fail closed,
+ *  tracked by issue #14671): the caster's choice between the two has no
+ *  announcement yet. A permission scoped to one cast (CR 118.9b) leaves the
+ *  others to this one. */
 function composesWithPermissionCost(
     permission: GraveyardPlayPermission,
     card: CardInstanceState
 ): boolean {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     if (!def) return true;
-    if (permission.additionalCost !== undefined && def.additionalCosts) {
+    if (
+        permission.additionalCost === "forage" &&
+        withForageCost(def.additionalCosts) === undefined
+    ) {
         return false;
     }
-    return !def.castableFromOwnGraveyard;
+    return def.castableFromOwnGraveyard !== true;
 }
 
 /** The live permission `player` spends to take `action` with `card`, or
@@ -527,8 +533,9 @@ export function selectGraveyardPlayPermission(
         live.filter(
             (permission) =>
                 graveyardPlayPermissionCovers(permission, action, card, as) &&
-                // CR 702.81a — a retrace card keeps its own cast: the two costs
-                // have no composed form (same fail-closed rule as above).
+                // CR 702.81a — a retrace card keeps its own cast: the caster's
+                // choice between the two has no announcement yet (same
+                // fail-closed rule as above, issue #14671).
                 (!chargesPermissionCost(permission) || !hasRetrace(state, card))
         );
     let covering = coveringAs(announced ?? {});
@@ -1067,8 +1074,25 @@ function graveyardPermissionAllows(
     );
 }
 
+/** {@link graveyardPermissionAllows}, or CR 118.9b the card's own permission
+ *  scoped to that one cast (Detective's Phoenix's bestow cast, which a
+ *  permission for creature spells leaves to it). */
+function graveyardCastAllows(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    announced: CastAnnouncement
+): boolean {
+    return (
+        graveyardPermissionAllows(state, player, card, announced) ||
+        (announced.alternativeCostId !== undefined &&
+            announced.alternativeCostId ===
+                ownScopedGraveyardCastId(player, card))
+    );
+}
+
 /** The ways of casting `card` that no graveyard play permission of `player`'s
- *  allows ({@link graveyardPermissionAllows}), for a cast one does license:
+ *  allows ({@link graveyardCastAllows}), for a cast one does license:
  *  whether the printed cast is among them, and the ids of the others. What the
  *  wire carries so the client's picker offers no row `announceCast` refuses. */
 export function graveyardPermissionRefusals(
@@ -1078,7 +1102,7 @@ export function graveyardPermissionRefusals(
 ): { printed: boolean; optionIds: string[] } {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     const refused = (alternativeCostId?: string) =>
-        !graveyardPermissionAllows(state, player, card, { alternativeCostId });
+        !graveyardCastAllows(state, player, card, { alternativeCostId });
     return {
         printed: refused(),
         optionIds: castOptionIds(def ?? undefined).filter(refused),
@@ -2129,7 +2153,7 @@ export function getLegalActions(
                     faceOptionManaCost(card, alternativeCostId) ??
                     getInstanceManaCost(subject),
                 alsoLegal: (_subject, alternativeCostId) =>
-                    graveyardPermissionAllows(state, player, card, {
+                    graveyardCastAllows(state, player, card, {
                         alternativeCostId,
                     }),
                 // CR 118.9a (issue #12195) — no alternative cost of its own.

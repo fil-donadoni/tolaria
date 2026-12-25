@@ -19,6 +19,7 @@ import {
     type GameState,
 } from "../gre/state";
 import { getLegalActions } from "../gre/rules";
+import { projectPublicState } from "../gameProjections";
 import type { Id } from "../_generated/dataModel";
 import {
     gameStateSeed,
@@ -223,5 +224,146 @@ describe("what the forage permission does not take (fail-closed)", () => {
         buildSpellContext(state, spell).copyStackItem("s");
         expect(state.stack).toHaveLength(2);
         expect(state.stack[0]?.entryCounterRiders).toBeUndefined();
+    });
+});
+
+// CR 118.8a / 601.2b — "exile six cards from your graveyard" (Abhorrent
+// Oculus) is owed beside the forage: both costs are paid.
+const EXILER = "test-graveyard-forage-exiler";
+registerTokenDefinition({
+    id: EXILER,
+    name: "Test Graveyard Exiler",
+    rarity: "common",
+    manaCost: { G: 1 },
+    types: ["Creature"],
+    power: 5,
+    toughness: 5,
+    additionalCosts: { exileFromGraveyard: { count: 6 } },
+} satisfies CardDefinition);
+
+describe("a creature with an additional cost of its own (CR 118.8a)", () => {
+    const withOthers = async (others: number, food: boolean) => {
+        const state = await granted(food);
+        state.players[0].graveyard = [
+            makeInstance(EXILER, { id: "exiler", zone: "graveyard", ...mine }),
+            ...Array.from({ length: others }, (_, i) =>
+                makeInstance(BEAR, {
+                    id: `filler-${i}`,
+                    zone: "graveyard",
+                    ...mine,
+                })
+            ),
+        ];
+        return state;
+    };
+
+    // CR 118.3 — the graveyard half of forage and the card's own exile pick
+    // disjoint cards, never the spell itself: nine others.
+    it("is castable by the graveyard half only with nine other cards", async () => {
+        expect(actions(await withOthers(9, false))).toContain("cast");
+        expect(actions(await withOthers(8, false))).not.toContain("cast");
+    });
+
+    it("is castable by the Food half with six other cards, not five", async () => {
+        expect(actions(await withOthers(6, true))).toContain("cast");
+        expect(actions(await withOthers(5, true))).not.toContain("cast");
+    });
+
+    it("the graveyard half exiles nine cards in one pick", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(await withOthers(9, false)),
+        ]);
+        await runMutation(
+            announceCast as unknown as Handler<never, void>,
+            harness.ctx,
+            {
+                gameId: GAME_ID,
+                playerId: "p1",
+                cardInstanceId: "exiler",
+                additionalCostLegId: "forage-exile",
+            } as never
+        );
+        const choice = harness.state().pendingCast?.exileFromGraveyardChoice;
+        expect(choice?.count).toBe(9);
+    });
+});
+
+// CR 118.9b — Detective's Phoenix's own permission covers only its bestow
+// cast; the forage permission covers its creature cast.
+describe("a card whose own permission is scoped to one cast (CR 118.9b)", () => {
+    const phoenixPosition = async () => {
+        const phoenix = getCardByName("Detective's Phoenix")!;
+        const state = await granted(true);
+        state.players[0].graveyard = [
+            makeInstance(phoenix.id, {
+                id: "phoenix",
+                zone: "graveyard",
+                ...mine,
+            }),
+        ];
+        state.players[0].manaPool = { R: 3 };
+        return state;
+    };
+
+    it("is castable as a creature spell under the forage permission", async () => {
+        const state = await phoenixPosition();
+        expect(actions(state)).toContain("cast");
+        const source = locateCastSource(state, state.players[0], "phoenix", {});
+        expect(source.card?.id).toBe("phoenix");
+        expect(source.graveyardPermission?.additionalCost).toBe("forage");
+    });
+
+    it("its bestow cast still runs under its own permission", async () => {
+        const state = await phoenixPosition();
+        const source = locateCastSource(state, state.players[0], "phoenix", {
+            alternativeCostId: "bestow",
+        });
+        expect(source.card?.id).toBe("phoenix");
+        expect(source.graveyardPermission).toBeUndefined();
+    });
+
+    // CR 118.9b — the wire says the bestow cast is the card's own and owes no
+    // forage, so the client asks no leg for it and keeps its row.
+    it("is projected with the bestow cast as its own permission's", async () => {
+        const state = await phoenixPosition();
+        const slim = projectPublicState(state, 1, "p1").players[0]!
+            .graveyard[0]!;
+        expect(slim.castKind).toBe("graveyard-permission");
+        expect(slim.castCostsForage).toBe(true);
+        expect(slim.castOptionsOwnPermission).toEqual(["bestow"]);
+        expect(slim.castOptionsRefused).toBeUndefined();
+    });
+
+    // CR 118.3 — with no forage payable, the bestow cast still announces.
+    it("announces the bestow cast with no forage payable", async () => {
+        const phoenix = getCardByName("Detective's Phoenix")!;
+        const state = await phoenixPosition();
+        const me = state.players[0];
+        me.battlefield = me.battlefield.filter((c) => c.id !== "food");
+        me.battlefield.push(
+            makeInstance(BEAR, { id: "host", zone: "battlefield", ...mine })
+        );
+        me.graveyard.push(
+            ...["evidence-1", "evidence-2"].map((id) =>
+                makeInstance(phoenix.id, { id, zone: "graveyard", ...mine })
+            )
+        );
+        expect(actions(state)).toContain("cast");
+        const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
+        await runMutation(
+            announceCast as unknown as Handler<never, void>,
+            harness.ctx,
+            {
+                gameId: GAME_ID,
+                playerId: "p1",
+                cardInstanceId: "phoenix",
+                alternativeCostId: "bestow",
+            } as never
+        );
+        // Announced: it waits for its Aura target (CR 702.103b).
+        expect(harness.state().pendingTarget).toMatchObject({
+            cardInstanceId: "phoenix",
+            alternativeCostId: "bestow",
+        });
     });
 });

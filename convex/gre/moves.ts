@@ -102,6 +102,7 @@ import {
     graveyardCastMechanism,
     graveyardMechanismKeepsManaCost,
     modalBackCastLicensed,
+    ownScopedGraveyardCastId,
     requiredGraveyardAlternativeCostId,
     type CastFromZone,
 } from "./castCost";
@@ -7732,7 +7733,9 @@ function enumerateMovesInScope(
             card
         );
         // CR 601.3e — a graveyard play permission covers the face being cast:
-        // the others are announcements `announceCast` refuses.
+        // the others are announcements `announceCast` refuses, except the one
+        // the card's own scoped permission licenses (CR 118.9b).
+        const ownScopedId = ownScopedGraveyardCastId(player, card);
         const graveyardMoves = enumerateCastMoves(state, player, card, {
             castFromZone: "graveyard",
             onTruncated,
@@ -7740,6 +7743,8 @@ function enumerateMovesInScope(
             (m) =>
                 mechanism !== "permission" ||
                 m.kind !== "cast-spell" ||
+                (ownScopedId !== undefined &&
+                    m.alternativeCostId === ownScopedId) ||
                 selectGraveyardPlayPermission(state, player, "cast", card, {
                     alternativeCostId: m.alternativeCostId,
                 }) !== undefined
