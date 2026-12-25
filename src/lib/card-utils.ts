@@ -182,6 +182,7 @@ import {
     negatedLandwalkSubtypes,
 } from "@convex/cards/landwalkNegation";
 import {
+    lifeTallyRecords,
     toLayerState,
     toPermanentView,
     type LayerPlayersInput,
@@ -1869,6 +1870,9 @@ export function matchesPermanentTargetFilters(
         // `powerFilter`/`toughnessFilter` check over-filters relative to the
         // server.
         emblems,
+        // CR 119.3 / 611.3a — an "as long as you gained life this turn" buff
+        // decides a power filter here exactly as it does on the server.
+        ...lifeTallyRecords(allPlayers),
         // CR 509.1g (issue #4320) — read by the `combatPartnerOf` filter.
         combat,
         // CR 302.6 / 400.7 (issue #1824) — the two facts

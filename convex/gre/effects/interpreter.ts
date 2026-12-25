@@ -3649,11 +3649,11 @@ function routeRevealedFromLibrary(
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
         if (destination === "battlefield") {
-            ctx.putFromLibraryOntoBattlefield(
-                playerId,
-                id,
-                entry !== undefined ? { authoredEntry: entry } : undefined
-            );
+            ctx.putFromLibraryOntoBattlefield(playerId, id, {
+                ...(entry !== undefined ? { authoredEntry: entry } : {}),
+                // CR 614.12 — the routed cards enter at once.
+                enteringTogether: ids,
+            });
         } else {
             ctx.moveCardById(playerId, id, "library", destination);
         }
@@ -3766,11 +3766,11 @@ function placeLookDistributeKeep(
         if (keepTo === "hand") {
             ctx.moveCardById(playerId, id, "library", "hand");
         } else {
-            ctx.putFromLibraryOntoBattlefield(
-                playerId,
-                id,
-                tapped ? { authoredEntry: { entersTapped: true } } : undefined
-            );
+            ctx.putFromLibraryOntoBattlefield(playerId, id, {
+                ...(tapped ? { authoredEntry: { entersTapped: true } } : {}),
+                // CR 614.12 — the kept cards enter at once.
+                enteringTogether: picks,
+            });
         }
     }
 }
@@ -5334,19 +5334,19 @@ export const OP_EXECUTORS: {
                     // PERMANENT_ENTERED notification. The validator keeps it
                     // off `from: "hand"`.
                     const entryCounters = op.entersWithCounters;
-                    const reanimateOpts =
-                        authoredEntry || entryCounters
-                            ? {
-                                  ...(authoredEntry ? { authoredEntry } : {}),
-                                  ...(entryCounters ? { entryCounters } : {}),
-                              }
-                            : undefined;
+                    const reanimateOpts = {
+                        ...(authoredEntry ? { authoredEntry } : {}),
+                        ...(entryCounters ? { entryCounters } : {}),
+                        // CR 614.12 — the picked cards enter at once.
+                        enteringTogether: ids,
+                    };
                     const entered =
                         op.from === "hand"
                             ? ctx.putFromHandOntoBattlefield(
                                   playerId,
                                   id,
-                                  authoredEntry
+                                  authoredEntry,
+                                  ids
                               )
                             : op.from === "graveyard" || op.from === "exile"
                               ? ctx.returnToBattlefield(
@@ -5359,14 +5359,12 @@ export const OP_EXECUTORS: {
                               : ctx.putFromLibraryOntoBattlefield(
                                     playerId,
                                     id,
-                                    reanimateOpts || controllerId
-                                        ? {
-                                              ...reanimateOpts,
-                                              ...(controllerId
-                                                  ? { controllerId }
-                                                  : {}),
-                                          }
-                                        : undefined
+                                    {
+                                        ...reanimateOpts,
+                                        ...(controllerId
+                                            ? { controllerId }
+                                            : {}),
+                                    }
                                 );
                     // issue #1151 (closing #1120 gap 3) — snapshot the
                     // permanent that just entered so a follow-up Op (a haste
@@ -6585,7 +6583,10 @@ export const OP_EXECUTORS: {
             // No otherwise-clause: the card stays on top, revealed (CR 701.20b).
             if (destination === "stay") continue;
             if (destination === "battlefield") {
-                ctx.putFromLibraryOntoBattlefield(playerId, id);
+                // CR 614.12 — the revealed cards enter at once.
+                ctx.putFromLibraryOntoBattlefield(playerId, id, {
+                    enteringTogether: topIds,
+                });
             } else {
                 ctx.moveCardById(playerId, id, "library", destination);
             }

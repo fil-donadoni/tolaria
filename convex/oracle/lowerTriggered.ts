@@ -1257,6 +1257,9 @@ function lowerCondition(
                 player: condition.player,
                 directions: [...condition.directions],
                 combine: condition.combine,
+                ...(condition.atLeast !== undefined
+                    ? { atLeast: condition.atLeast }
+                    : {}),
             };
     }
 }

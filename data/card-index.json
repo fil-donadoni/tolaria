@@ -3476,6 +3476,16 @@
         "source": "compiled"
     },
     {
+        "name": "Angelic Accord",
+        "scryfallId": "03f26bc2-53d7-4448-8021-de35aa82fcc6",
+        "oracleId": "aa95501f-bb59-494a-bcae-b74ca10ad57e",
+        "firstSet": "m14",
+        "firstPrintId": "03f26bc2-53d7-4448-8021-de35aa82fcc6",
+        "firstPrintSet": "m14",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Angelic Benediction",
         "scryfallId": "dd1b9071-7dde-4128-8b18-1d7b07904638",
         "oracleId": "6b19377c-f178-49cb-95f8-fd3451acc7cf",
@@ -21336,6 +21346,16 @@
         "source": "compiled"
     },
     {
+        "name": "Courier Bat",
+        "scryfallId": "4d9a8dc7-1ee9-4731-bd72-3d02f4e7c6c4",
+        "oracleId": "d8ff239c-cd71-4cd2-9e96-792a116989ca",
+        "firstSet": "vow",
+        "firstPrintId": "4d9a8dc7-1ee9-4731-bd72-3d02f4e7c6c4",
+        "firstPrintSet": "vow",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Courier Griffin",
         "scryfallId": "4d3afc71-f5db-45c3-96b2-8454b7f33542",
         "oracleId": "2bb0a5e3-ccb0-4f87-b021-e60ebfa35b2b",
@@ -24967,6 +24987,16 @@
         "firstPrintId": "3359f13d-9946-49fa-b621-28b1ea714e55",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Deanna Troi, Psychic Counsel",
+        "scryfallId": "1a027761-84e7-4cbf-a629-ae9bd3d8467b",
+        "oracleId": "cf612cbe-7af8-48fd-875e-a669e05cfb49",
+        "firstSet": "trk",
+        "firstPrintId": "1a027761-84e7-4cbf-a629-ae9bd3d8467b",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -29065,6 +29095,16 @@
         "firstPrintId": "4b9aa594-39e6-4824-aed9-75d1a301ac51",
         "firstPrintSet": "scg",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Dragonstorm Globe",
+        "scryfallId": "7f50aa6e-ce6a-4479-9725-202926245f2c",
+        "oracleId": "f6de5bd7-7704-4a0c-a27a-9e565e49f5e9",
+        "firstSet": "tdm",
+        "firstPrintId": "7f50aa6e-ce6a-4479-9725-202926245f2c",
+        "firstPrintSet": "tdm",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -34069,6 +34109,16 @@
         "firstPrintId": "ce137910-0f0e-4f94-9b95-6e0eeeba164e",
         "firstPrintSet": "rna",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Essence Channeler",
+        "scryfallId": "5aaf7e4c-4d5d-4acc-a834-e6c4a7629408",
+        "oracleId": "1473580d-7cb2-48f5-a77d-08f49244c5e8",
+        "firstSet": "blb",
+        "firstPrintId": "5aaf7e4c-4d5d-4acc-a834-e6c4a7629408",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -42428,6 +42478,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gev, Scaled Scorch",
+        "scryfallId": "131ea976-289e-4f32-896d-27bbfd423ba9",
+        "oracleId": "77b832a8-a3af-44fe-bc67-72510d292667",
+        "firstSet": "blb",
+        "firstPrintId": "131ea976-289e-4f32-896d-27bbfd423ba9",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Geyser Glider",
         "scryfallId": "b8aec169-4c62-4d53-a19c-68baa20c8e59",
         "oracleId": "840d1002-abf4-4d05-945a-05c3fe9a2ebd",
@@ -47140,6 +47200,16 @@
         "firstPrintSet": "mh2"
     },
     {
+        "name": "Griffin Aerie",
+        "scryfallId": "6ea1ee60-5644-4f78-913d-32c36065957f",
+        "oracleId": "7cab62dc-a256-4da8-a3ea-b3903ec37077",
+        "firstSet": "m21",
+        "firstPrintId": "6ea1ee60-5644-4f78-913d-32c36065957f",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Griffin Dreamfinder",
         "scryfallId": "b569fadd-d9ca-4b0d-bee2-9d45574e56f0",
         "oracleId": "ca5d5cbf-fc4f-43dd-a2af-767f277dfef9",
@@ -47699,6 +47769,16 @@
         "firstPrintId": "3ea07116-afe7-4d88-a530-54424e791b74",
         "firstPrintSet": "rix",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Grumgully, the Generous",
+        "scryfallId": "b9d50d26-3c44-4c8f-81bb-9093dacfb804",
+        "oracleId": "fa4afcf7-9cf7-4f67-95b9-1f7fe66bf332",
+        "firstSet": "eld",
+        "firstPrintId": "b9d50d26-3c44-4c8f-81bb-9093dacfb804",
+        "firstPrintSet": "eld",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -53986,6 +54066,16 @@
         "firstSet": "psal",
         "firstPrintId": "47310d8e-92f7-4197-b527-cc4e18dd76a8",
         "firstPrintSet": "psal",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Indulging Patrician",
+        "scryfallId": "642e0c48-1f77-41e0-abbe-f570b757cd66",
+        "oracleId": "189131b7-ed59-4750-a4ed-453e4497a5c8",
+        "firstSet": "m21",
+        "firstPrintId": "642e0c48-1f77-41e0-abbe-f570b757cd66",
+        "firstPrintSet": "m21",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -62783,6 +62873,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lone Rider // It That Rides as One",
+        "scryfallId": "9a55b60a-5d90-4f73-984e-53fdcc0366e4",
+        "oracleId": "849741a3-9e64-41a9-a4f4-d146a7d42389",
+        "firstSet": "emn",
+        "firstPrintId": "9a55b60a-5d90-4f73-984e-53fdcc0366e4",
+        "firstPrintSet": "emn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Lonely Arroyo",
         "scryfallId": "4b778b63-e5fc-4d63-a93b-4372f32cade2",
         "oracleId": "36508a8a-d1a4-400e-bfda-09436bc4d5d4",
@@ -63706,6 +63806,16 @@
         "firstPrintId": "3f2348e5-6bf9-4a7e-91a4-ba93bb108897",
         "firstPrintSet": "5dn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Lunar Convocation",
+        "scryfallId": "a9ee50d4-c878-457b-964d-29c039ce9852",
+        "oracleId": "cb68d1e4-36aa-4a00-b671-8959e7d526d4",
+        "firstSet": "blb",
+        "firstPrintId": "a9ee50d4-c878-457b-964d-29c039ce9852",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -65584,6 +65694,16 @@
         "firstPrintId": "29c3d3f7-5e28-4fec-8422-87856fcd1e8e",
         "firstPrintSet": "isd",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Markov Purifier",
+        "scryfallId": "bb95d34a-0b13-4533-9efc-08381c81e6cd",
+        "oracleId": "d28eac97-f38a-4d2a-aeae-e758bd3ecf4e",
+        "firstSet": "vow",
+        "firstPrintId": "bb95d34a-0b13-4533-9efc-08381c81e6cd",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -73867,6 +73987,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oath of Gideon",
+        "scryfallId": "97976ade-c6ec-4068-be6b-953255b86a79",
+        "oracleId": "ea168acc-22a1-4ba5-affd-fb813b93535a",
+        "firstSet": "ogw",
+        "firstPrintId": "97976ade-c6ec-4068-be6b-953255b86a79",
+        "firstPrintSet": "ogw",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Oath of Lim-Dûl",
         "scryfallId": "f16df768-06de-43a0-b548-44fb0887490b",
         "oracleId": "64e163c2-2378-4e4c-aefe-5e0d2fd19988",
@@ -76494,6 +76624,16 @@
         "firstPrintId": "ad371c97-a266-4a88-9d28-2e889a37ba00",
         "firstPrintSet": "lci",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Panicked Bystander // Cackling Culprit",
+        "scryfallId": "031c5cff-e579-432a-bcee-864b12eb0558",
+        "oracleId": "fc58a086-2743-4465-bf16-4a20701cd3b1",
+        "firstSet": "vow",
+        "firstPrintId": "031c5cff-e579-432a-bcee-864b12eb0558",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -85237,6 +85377,16 @@
         "source": "compiled"
     },
     {
+        "name": "Regal Bloodlord",
+        "scryfallId": "65a75d3a-58cb-4ee0-88d3-52099cb57ac3",
+        "oracleId": "ce9d3382-23ca-4d35-ad30-5e2b75517012",
+        "firstSet": "m19",
+        "firstPrintId": "65a75d3a-58cb-4ee0-88d3-52099cb57ac3",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Regal Bunnicorn",
         "scryfallId": "03c7d409-90e7-44d7-a8c6-4eda35fbcc83",
         "oracleId": "efd93428-88a5-4f7b-95f3-1d6eec069a4c",
@@ -86147,6 +86297,16 @@
         "firstSet": "eve",
         "firstPrintId": "dc6480d0-17c5-4ac2-afb2-4d44f089de22",
         "firstPrintSet": "eve",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Restless Bloodseeker // Bloodsoaked Reveler",
+        "scryfallId": "71f67ac0-7901-4248-9cb7-2200fb8f893e",
+        "oracleId": "7aef5d2e-b66d-4822-b563-44d21d008272",
+        "firstSet": "vow",
+        "firstPrintId": "71f67ac0-7901-4248-9cb7-2200fb8f893e",
+        "firstPrintSet": "vow",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -107697,6 +107857,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sygg, River Cutthroat",
+        "scryfallId": "3926f037-aaec-416e-a486-b59aae6faf44",
+        "oracleId": "cd4db500-0017-46c6-be94-1bf48f686b6a",
+        "firstSet": "shm",
+        "firstPrintId": "3926f037-aaec-416e-a486-b59aae6faf44",
+        "firstPrintSet": "shm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sygg, River Guide",
         "scryfallId": "fb1aefaf-1b96-4c08-a73e-98e401655965",
         "oracleId": "73f6da1e-b8ce-4b5a-9da0-84ca67adaf1c",
@@ -107932,6 +108102,16 @@
         "firstPrintId": "cde6ee2e-a114-4935-8345-d3e264f9fc26",
         "firstPrintSet": "gtc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Syndicate Heavy",
+        "scryfallId": "251e36f1-1bfd-4c04-8c61-1c2bc18beb8a",
+        "oracleId": "01becf76-aa53-4fd5-94c1-665c64674219",
+        "firstSet": "clu",
+        "firstPrintId": "251e36f1-1bfd-4c04-8c61-1c2bc18beb8a",
+        "firstPrintSet": "clu",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -110713,6 +110893,16 @@
         "firstSet": "fin",
         "firstPrintId": "ea430b17-2014-4b8e-b53f-43bcfc06f7cd",
         "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "The Gaffer",
+        "scryfallId": "863ed552-dc6d-4910-b188-3cefc3ebf0ed",
+        "oracleId": "a177295e-3b58-4e46-a1cb-fc003a7a0848",
+        "firstSet": "ltc",
+        "firstPrintId": "863ed552-dc6d-4910-b188-3cefc3ebf0ed",
+        "firstPrintSet": "ltc",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -116343,6 +116533,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ulna Alley Shopkeep",
+        "scryfallId": "c25e1ae5-f17c-4eee-98f1-5681981af31c",
+        "oracleId": "9da7f9ec-872a-471d-8d60-5f4213f0204f",
+        "firstSet": "sos",
+        "firstPrintId": "c25e1ae5-f17c-4eee-98f1-5681981af31c",
+        "firstPrintSet": "sos",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Ulrich's Kindred",
         "scryfallId": "86d0ee03-a8c6-4f37-9885-60a26a2e2728",
         "oracleId": "41fd1557-8dba-4bbf-9954-5c4f4f541812",
@@ -118438,6 +118638,16 @@
         "firstPrintId": "2bd3a6c6-33b8-4530-9d80-c488898afd6e",
         "firstPrintSet": "rix",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Vampire Socialite",
+        "scryfallId": "f07cbf04-2864-4407-800e-4d55c10d3426",
+        "oracleId": "91a45e96-2a93-4c48-b472-11904d2b856d",
+        "firstSet": "mid",
+        "firstPrintId": "f07cbf04-2864-4407-800e-4d55c10d3426",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
