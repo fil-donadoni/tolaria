@@ -12,12 +12,12 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import {
-    absorbRaiseIntoFoldedMana,
     applyCostModifiers,
     getCostModifiers,
     normalizeManaCost,
     type GameState,
 } from "../state";
+import { foldPhyrexianManaAdditions } from "../phyrexian";
 import type { ManaCost } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
 
@@ -138,17 +138,17 @@ describe("Trinisphere", () => {
                 controllerId: "p1",
                 zone: "hand",
             });
-            // Dismember normalises to {1}; the Phyrexian pips fold in later.
-            const cost = normalizeManaCost({ X: 1 });
-            const raised = applyCostModifiers(
+            // Dismember normalises to {1}; the mana-paid pips fold in before
+            // the modifiers run.
+            const cost = foldPhyrexianManaAdditions(
+                normalizeManaCost({ X: 1 }),
+                { B: 2 }
+            );
+            applyCostModifiers(
                 cost,
                 getCostModifiers(state, view, "spell", undefined, "p1")
             );
-            expect(cost.X).toBe(3);
-            const folded = { B: 2 };
-            absorbRaiseIntoFoldedMana(cost, raised, folded);
-            cost.B = (cost.B ?? 0) + folded.B;
-            expect((cost.X ?? 0) + cost.B).toBe(3);
+            expect(cost.B).toBe(2);
             expect(cost.X).toBe(1);
         });
     });

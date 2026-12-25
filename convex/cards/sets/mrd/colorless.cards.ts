@@ -264,7 +264,7 @@ export const lightningGreaves = defineCard(() => ({
 //
 // Frogmite is the card that proves a spell NEVER counts ITSELF: affinity
 // functions while the spell is on the stack (702.41a), and
-// `resolveCostReductionGeneric` counts the announcing player's BATTLEFIELD, so
+// `resolveCostReduction` counts the announcing player's BATTLEFIELD, so
 // the Frogmite being cast is not among the artifacts it counts. With four
 // other artifacts out it costs {0} — there is no `minTotalMana` floor
 // (CR 601.2f lets a reduction reach zero).

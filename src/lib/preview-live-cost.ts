@@ -34,8 +34,8 @@ export type AbilityCostChange = {
  *  fold reads only `players`, `activePlayerId` and `priorityPlayerId`.
  *
  *  A cost the engine prices another way is left printed (null): a variable
- *  {X}, a Phyrexian pip (the server skips modifiers for it too, CR 107.4f), a
- *  monocolour-hybrid pip (it folds to generic and would misprint). */
+ *  {X}, a Phyrexian pip (what it owes depends on the pips paid with life, CR
+ *  107.4f), a monocolour-hybrid pip (it folds to generic and would misprint). */
 function liveCostString(
     ctx: LiveCostCtx,
     card: CardInstance,
@@ -51,7 +51,8 @@ function liveCostString(
         return null;
     const state = {
         players: ctx.allPlayers,
-        // A self-reduction conditioned on a target (Mystical Dispute) reads the
+        // A self-reduction conditioned on a target is previewed as earned while
+        // a permanent on the board meets it. One that wants a SPELL reads the
         // stack; the preview holds none, so it prices as "no such spell".
         stack: [],
         activePlayerId: ctx.activePlayerId,

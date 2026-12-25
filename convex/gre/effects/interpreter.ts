@@ -4595,7 +4595,7 @@ export const OP_EXECUTORS: {
     // rest of the turn, narrowed by an ordinary `SpellFilter`. The Op carries
     // the FIXED-literal member of `CostReductionAmount`; the primitive and the
     // state entry carry the full union, so the floating site shares
-    // `resolveCostReductionGeneric` with the static one. Skipped when the
+    // `resolveCostReduction` with the static one. Skipped when the
     // player is gone (CR 608.2b).
     reduceSpellCostThisTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
@@ -6142,7 +6142,13 @@ export const OP_EXECUTORS: {
         // nothing can satisfy.
         const spec = op.enchantRestriction;
         if (!spec) {
-            ctx.addSubtype(target, op.subtype, undefined, op.duration);
+            ctx.addSubtype(
+                target,
+                op.subtype,
+                undefined,
+                op.duration,
+                op.whileCounter
+            );
             return;
         }
         const host = spec.host ? resolveObjectRef(ctx, spec.host) : undefined;

@@ -15,12 +15,12 @@
 // battlefield `staticEffects` scan can never discover its own reducer. A
 // `CountDrivenCostReduction` there means "subtract `perCount` once per
 // `countFilter`-matching permanent on the announcing player's OWN
-// battlefield", resolved by `resolveCostReductionGeneric`.
+// battlefield", resolved by `resolveCostReduction`.
 //
 // That maps onto 702.41a exactly, with three properties that fall out for
 // free rather than needing affinity-specific code:
-//   • **generic-only** — `resolveCostReductionGeneric` returns a generic
-//     amount and `applyCostModifiers` only ever reduces `manaCost.X`, so
+//   • **generic-only** — `perCount` is a generic amount, and
+//     `applyCostModifiers` takes it off `manaCost.X` alone (CR 118.7a), so
 //     Thoughtcast keeps its `{U}` no matter how many artifacts are out
 //     (702.41a reduces by {1}, a generic symbol).
 //   • **never counts itself** — the scan reads `player.battlefield` and the

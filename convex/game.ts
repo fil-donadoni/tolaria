@@ -109,7 +109,6 @@ import {
     getAbilityManaSubstitutions,
     getCostModifiers,
     applyCostModifiers,
-    absorbRaiseIntoFoldedMana,
     getStaticAdditionalSacrifices,
     emitBecameTargetEvents,
     emitPermanentTapped,
@@ -351,6 +350,7 @@ import {
 import {
     PHYREXIAN_LIFE_PER_PIP,
     assertNoUnsplitPhyrexianPip,
+    foldPhyrexianManaAdditions,
     phyrexianManaAdditions,
     phyrexianPipCount,
 } from "./gre/phyrexian";
@@ -5898,6 +5898,24 @@ export function finalizeTargetSelection(
         cardDef.flashSurcharge,
         flashSurchargePaid
     );
+    // CR 107.4f — resolve the Phyrexian pips ({B/P}, {U/P}) for this cast: the
+    // pips paid with mana fold into the coloured mana cost (paid via the pool /
+    // auto-tap like any pip); the pips paid with life add to `payLife` below. An
+    // alternative cost zeroes the printed mana, so Phyrexian folding is skipped
+    // there (no shipped card mixes the two). No-op for a non-Phyrexian cost.
+    // Folded BEFORE the cost modifiers: the pips are part of the mana cost that
+    // increases and reductions apply to (CR 601.2f).
+    const phyrexianPayment = chosenAltCost
+        ? { manaAdditions: {}, payLife: 0 }
+        : resolvePhyrexianCastPayment(
+              player,
+              cardInHand,
+              rawCost,
+              chosenX,
+              pt.phyrexianLifePips,
+              state
+          );
+    foldPhyrexianManaAdditions(manaCost, phyrexianPayment.manaAdditions);
     // CR 601.2f / 716.3a — the modifiers that apply are the ones keyed on the
     // characteristics of the object BEING CAST, which for an announced cast
     // mode is not the printed card: a morph cast is a colourless nameless 2/2
@@ -5908,7 +5926,7 @@ export function finalizeTargetSelection(
     // against the printed card (PR #3302 review finding 1: Mana Matrix reduced
     // Petty Theft at the gate and not here, parking an unpayable cast; Thalia
     // taxed it at the gate and not here, undercharging it).
-    const raisedToFloor = applyCostModifiers(
+    applyCostModifiers(
         manaCost,
         // CR 601.2a — the CASTER, explicitly (see `announcerId`): this total
         // must equal the gate's, which names the caster too.
@@ -5920,29 +5938,6 @@ export function finalizeTargetSelection(
             player.id,
             targets
         )
-    );
-    // CR 107.4f — resolve the Phyrexian pips ({B/P}, {U/P}) for this cast: the
-    // pips paid with mana fold into the coloured mana cost (paid via the pool /
-    // auto-tap like any pip); the pips paid with life add to `payLife` below. An
-    // alternative cost zeroes the printed mana, so Phyrexian folding is skipped
-    // there (no shipped card mixes the two). No-op for a non-Phyrexian cost.
-    const phyrexianPayment = chosenAltCost
-        ? { manaAdditions: {}, payLife: 0 }
-        : resolvePhyrexianCastPayment(
-              player,
-              cardInHand,
-              rawCost,
-              chosenX,
-              pt.phyrexianLifePips,
-              state
-          );
-    for (const [c, n] of Object.entries(phyrexianPayment.manaAdditions)) {
-        if (n && n > 0) manaCost[c] = (manaCost[c] ?? 0) + n;
-    }
-    absorbRaiseIntoFoldedMana(
-        manaCost,
-        raisedToFloor,
-        phyrexianPayment.manaAdditions
     );
     // CR 601.2f / 118.5 — board-wide static NON-mana additional cost (Drought:
     // "Spells cost an additional 'Sacrifice a Swamp' for each black mana
@@ -8470,7 +8465,22 @@ export const announceCast = mutation({
             cardDef.flashSurcharge,
             flashSurchargePaid
         );
-        const raisedToFloor = applyCostModifiers(
+        // CR 107.4f — resolve this no-target cast's Phyrexian pips (Phyrexian
+        // Metamorph's {U/P}): mana-paid pips fold into `manaCost`, life-paid pips
+        // become `phyrexianPayLife`, deducted at commit (immediate below, or via
+        // `pendingCast.payLife` on the deferred / sacrifice-park paths). No-op
+        // for a non-Phyrexian cost. Folded BEFORE the cost modifiers (CR 601.2f),
+        // as on the targeted path.
+        const phyrexianPayment = resolvePhyrexianCastPayment(
+            player,
+            cardInHand,
+            rawCost,
+            chosenX,
+            args.phyrexianLifePips,
+            state
+        );
+        foldPhyrexianManaAdditions(manaCost, phyrexianPayment.manaAdditions);
+        applyCostModifiers(
             manaCost,
             getCostModifiers(state, cardInHand, "spell", undefined, player.id)
         );
@@ -8482,27 +8492,6 @@ export const announceCast = mutation({
             player,
             manaCost,
             harmonizeTapCreatureId
-        );
-        // CR 107.4f — resolve this no-target cast's Phyrexian pips (Phyrexian
-        // Metamorph's {U/P}): mana-paid pips fold into `manaCost`, life-paid pips
-        // become `phyrexianPayLife`, deducted at commit (immediate below, or via
-        // `pendingCast.payLife` on the deferred / sacrifice-park paths). No-op
-        // for a non-Phyrexian cost.
-        const phyrexianPayment = resolvePhyrexianCastPayment(
-            player,
-            cardInHand,
-            rawCost,
-            chosenX,
-            args.phyrexianLifePips,
-            state
-        );
-        for (const [c, n] of Object.entries(phyrexianPayment.manaAdditions)) {
-            if (n && n > 0) manaCost[c] = (manaCost[c] ?? 0) + n;
-        }
-        absorbRaiseIntoFoldedMana(
-            manaCost,
-            raisedToFloor,
-            phyrexianPayment.manaAdditions
         );
         // CR 702.33a / 118.4 — the LIFE leg of every paid Kicker joins the
         // Phyrexian life on this cast's single life payment (ADR 0079).

@@ -154,9 +154,11 @@ import {
 import {
     COLOR_WORDS,
     descriptorRule,
+    narrowedStackRequirement,
     permanentFilterFromDescriptor,
     staticSetDescriptorRule,
     staticFilterFromDescriptor,
+    targetFilterRule,
     type DescriptorIR,
     type StaticFilterEvaluation,
 } from "./targetFilter";
@@ -182,6 +184,7 @@ import type {
     CombatCounterpartFilter,
     GraveyardPlayPermission,
     ManaCost,
+    TargetRequirement,
 } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
 import { SELF_MARKER } from "../../normalize";
@@ -288,7 +291,15 @@ export type StaticClauseIR =
     | ({
           readonly kind: "cost-modifier";
           readonly direction: "more" | "less";
-          readonly amount: number;
+          /** Generic mana, or a mana cost when it has a coloured part. */
+          readonly amount: number | ManaCost;
+          /** CR 601.2i — "the first <type> spell you cast each turn". */
+          readonly onlyAnnouncersNthSpellThisTurn?: {
+              readonly nth: number;
+              readonly types?: readonly CardType[];
+          };
+          /** "for each <permanent> you control": `amount` is per match. */
+          readonly perControlled?: PermanentFilter;
           /** CR 601.2f — "except during its controller's turn". */
           readonly onlyOutsideAnnouncersTurn?: true;
           /** CR 601.2a — "from anywhere other than your hand". */
@@ -720,6 +731,14 @@ export type StaticClauseIR =
           readonly kind: "controls-self-cost-reduction";
           readonly generic: number;
           readonly ifControls: PermanentFilter;
+      }
+    /** CR 601.2c + CR 601.2f — "This spell costs {N} less to cast if it
+     *  targets a <descriptor>." Lowered to a `selfCostReduction` with
+     *  `ifTargets`. */
+    | {
+          readonly kind: "targets-self-cost-reduction";
+          readonly reduction: ManaCost;
+          readonly ifTargets: TargetRequirement;
       }
     /** CR 601.2f + CR 404.1 — "This spell costs {N} less to cast for each
      *  <type> card in your graveyard" and its exile-and-graveyard twin.
@@ -1882,7 +1901,7 @@ export const domainSelfCostReductionRule: Rule<StaticClauseIR> = pattern(
  * matching permanent ("This spell costs {1} less to cast if you control an
  * Otter"). The object is read by the shared controls clause, so a descriptor
  * the intervening "if" accepts means the same thing here. A count ("two or
- * more"), an opponent's board, a target condition ("if it targets …") or an
+ * more"), an opponent's board or an
  * event ("if a creature died this turn") is another form and stays refused.
  */
 export const controlsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
@@ -1906,6 +1925,157 @@ export const controlsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
 
 const CONTROLS_SELF_COST_REDUCTION =
     /^This spell costs \{(\d+)\} less to cast if you control (.+)$/;
+
+/**
+ * CR 601.2c + CR 601.2f — the spell's own reduction, owed when one of its
+ * targets is the named object ("This spell costs {1} less to cast if it targets
+ * an attacking or tapped creature"). The object is what "target <phrase>" would
+ * name, so it is read by the target rules themselves: a permanent, a card in a
+ * graveyard or a spell on the stack. A player, a bound of X (the condition is
+ * judged with no chosen X), and a phrase no target rule reads ("a spell or
+ * ability that targets …") stay refused.
+ */
+export const targetsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
+    "targets self cost reduction",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(TARGETS_SELF_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "This spell costs {N} less to cast if it targets a …"',
+                span
+            );
+        const reduction = readFixedReduction(match[1]!);
+        if (!reduction.ok) return reduction;
+        const phrase = `target ${match[2]!}`;
+        const spell = narrowedStackRequirement(phrase);
+        const target =
+            spell === null ? targetFilterRule.run(phrase, ctx) : ok(spell);
+        if (!target.ok) return target;
+        const types = [target.value.type].flat();
+        if (types.includes("player") || types.includes("any"))
+            return fail("a reduction for targeting a player is not read", span);
+        if (/\bX\b/.test(match[2]!))
+            return fail("a target bounded by X is not read here", span);
+        return ok({
+            kind: "targets-self-cost-reduction" as const,
+            reduction: reduction.value,
+            ifTargets: target.value,
+        });
+    }
+);
+
+const TARGETS_SELF_COST_REDUCTION =
+    /^This spell costs ((?:\{[^{}]+\})+) less to cast if it targets an? (.+)$/;
+
+/** CR 118.7a-c — a printed reduction amount: a fixed number of generic mana, of
+ *  coloured mana, or both. A variable, hybrid or Phyrexian amount is refused. */
+function readFixedReduction(printed: string): RuleResult<ManaCost> {
+    const read = readManaCost(printed);
+    if (!read.ok) return fail(read.reason, read.fragment);
+    const { cost } = read;
+    if (
+        Object.keys(cost).length === 0 ||
+        Object.values(cost).some((amount) => typeof amount !== "number")
+    )
+        return fail(`${printed} is not a fixed reduction`, printed);
+    return ok(cost);
+}
+
+/** CR 601.2i — the ordinals an "each turn" cost modifier prints. */
+const NTH_SPELLS: ReadonlyMap<string, number> = new Map([
+    ["first", 1],
+    ["second", 2],
+]);
+
+const NTH_SPELL_COST_REDUCTION =
+    /^The (\S+) (.+ )?spell you cast each turn costs ((?:\{[^{}]+\})+) less to cast(?: for each (.+) you control(?: with an? (\S+) counter on it)?)?$/;
+
+/**
+ * CR 601.2f + CR 601.2i — "The first instant or sorcery spell you cast each turn
+ * costs {U} less to cast for each land you control with a flood counter on it"
+ * and "The second spell you cast each turn costs {1} less to cast". The class is
+ * bare card types, the only split the turn's tallies keep: a subtype, "kicked",
+ * "face-down" or a zone stays refused, and so does a later spell of a union,
+ * whose tallies would count a two-type spell twice.
+ */
+export const nthSpellCostReductionRule: Rule<StaticClauseIR> = rule(
+    "nth spell cost reduction",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(NTH_SPELL_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "The first … spell you cast each turn costs {N} less to cast"',
+                span
+            );
+        const nth = NTH_SPELLS.get(match[1]!);
+        if (nth === undefined)
+            return fail(`"${match[1]}" is not a read ordinal`, match[1]!);
+        const spells = readSpellFilter(
+            `${capitalise(
+                `${(match[2] ?? "").replace(" or ", " and ")}spells`
+            )} you cast`
+        );
+        if (!spells.ok) return spells;
+        const { types, controller: _you, ...rest } = spells.value;
+        if (Object.keys(rest).length > 0)
+            return fail(
+                `"${match[2]}" is not a class of card types alone`,
+                match[2] ?? span
+            );
+        if (nth > 1 && (types?.length ?? 0) > 1)
+            return fail("a later spell of a union of types", match[2]!);
+        const reduction = readFixedReduction(match[3]!);
+        if (!reduction.ok) return reduction;
+        const generic = reduction.value.X;
+        const each =
+            match[4] === undefined
+                ? null
+                : eachControlledFilter(match[4], match[5], ctx);
+        if (each !== null && !each.ok) return each;
+        return ok({
+            kind: "cost-modifier" as const,
+            spells: spells.value,
+            direction: "less" as const,
+            amount:
+                Object.keys(reduction.value).length === 1 &&
+                typeof generic === "number"
+                    ? generic
+                    : reduction.value,
+            onlyAnnouncersNthSpellThisTurn: {
+                nth,
+                ...(types !== undefined ? { types } : {}),
+            },
+            ...(each !== null ? { perControlled: each.value } : {}),
+        });
+    }
+);
+
+/** The filter behind "for each <head> you control[ with a <kind> counter on
+ *  it]" (CR 122.1): one singular permanent on the source's own side. */
+function eachControlledFilter(
+    head: string,
+    counterKind: string | undefined,
+    ctx: RuleContext
+): RuleResult<PermanentFilter> {
+    if (
+        counterKind !== undefined &&
+        (!COUNTER_KIND.test(counterKind) ||
+            readNumberWord(counterKind) !== null)
+    )
+        return fail(`"${counterKind}" is not a kind of counter`, counterKind);
+    const descriptor = descriptorRule.run(head, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.plural === true)
+        return fail('"each" introduces a singular descriptor', head);
+    const filter = permanentFilterFromDescriptor(descriptor.value);
+    if (!filter.ok) return filter;
+    return ok({
+        ...filter.value,
+        ...(counterKind !== undefined
+            ? { hasCounter: { type: counterKind } }
+            : {}),
+    });
+}
 
 /**
  * CR 601.2f + CR 404.1 — the spell's own reduction, counted over the cards its
@@ -5334,6 +5504,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         nonHandCastCostReductionRule,
         domainSelfCostReductionRule,
         controlsSelfCostReductionRule,
+        targetsSelfCostReductionRule,
+        nthSpellCostReductionRule,
         ownedCardsSelfCostReductionRule,
         flashSurchargeRule,
         loyaltyActivationAllowanceRule,
