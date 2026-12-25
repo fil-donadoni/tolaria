@@ -41,11 +41,11 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
             target: { target: 0 },
             controller: "controller",
         };
-        const lasting = valueOp(steal, cf).value;
+        const lasting = valueOp(steal, cf).points;
         const borrowed = valueOp(
             { ...steal, duration: "until-end-of-turn" },
             cf
-        ).value;
+        ).points;
         expect(borrowed).toBeGreaterThan(0);
         expect(borrowed).toBeLessThan(lasting / 2);
     });
