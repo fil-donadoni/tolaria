@@ -8134,7 +8134,7 @@ const OP_SCHEMAS: OpSchemaTable = {
     // forEach — the `forEach` structural construct (ADR 0045).
     // The `select` selector shape is checked here; body Op validity, the
     // nesting ban, and `$each` ref references are checked by the recursive
-    // schema / ordered ref passes. `simultaneous` names one of two exact
+    // schema / ordered ref passes. `simultaneous` names one of the exact
     // selector/body pairings — graveyard batch reanimation (CR 400.7 /
     // 614-batch) or players choices-then-actions (CR 101.4,
     // issue #1872) — checked below.
@@ -8146,7 +8146,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             if (Array.isArray(entry.effects) && entry.effects.length === 0) {
                 errors.push('field "effects" must be a non-empty Op list');
             }
-            // `simultaneous` admits exactly THREE selector/body pairings, each
+            // `simultaneous` admits only these selector/body pairings, each
             // with its own interpreter path, and nothing else — a set it does
             // not recognise, or a body one Op wider than the pairing allows,
             // is REJECTED rather than quietly falling back to the sequential
@@ -8155,13 +8155,18 @@ const OP_SCHEMAS: OpSchemaTable = {
             //
             //   graveyard (CR 400.7 / 614-batch) — a single
             //     reanimating `moveZone`, handed WHOLE to the batch primitive.
+            //   targets, zone graveyard (CR 601.2c) — the same batch over the
+            //     announced graveyard cards ("return up to two target creature
+            //     cards from your graveyard to the battlefield").
             //   exiledWithSource (CR 607.2a) — the same batch from exile.
             //   players   (CR 101.4) — `[choice, sacrifice |
             //     discard]`, re-sequenced by the interpreter into
             //     every-choice-then-every-action; a lone
             //     `chooseCategorized` with a `sweep`, split the same way;
             //     or a may-pay-then-damage tree ("unless they pay").
-            const select = entry.select as { set?: unknown } | undefined;
+            const select = entry.select as
+                | { set?: unknown; zone?: unknown }
+                | undefined;
             // CR 607.2a — the linked pile returns as ONE instruction; the
             // per-member walk has no exile-card carrier, so it is refused.
             if (
@@ -8186,10 +8191,13 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if (entry.simultaneous === true) {
                 const set = select?.set;
-                if (set === "graveyard") {
+                if (
+                    set === "graveyard" ||
+                    (set === "targets" && select?.zone === "graveyard")
+                ) {
                     if (!isSimultaneousReanimationBody(entry.effects)) {
                         errors.push(
-                            'field "simultaneous" over { set: "graveyard" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, to: "battlefield" }] (optionally "controller") — the one CR 400.7 single-event shape the batch primitive executes'
+                            `field "simultaneous" over ${set === "targets" ? '{ set: "targets", zone: "graveyard" }' : '{ set: "graveyard" }'} requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, to: "battlefield" }] (optionally "controller") — the one CR 400.7 single-event shape the batch primitive executes`
                         );
                     }
                 } else if (set === "exiledWithSource") {
@@ -8214,7 +8222,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                     }
                 } else {
                     errors.push(
-                        'field "simultaneous" is only valid with { select: { set: "graveyard" } } (CR 400.7 batch reanimation), { select: { set: "exiledWithSource" } } (CR 607.2a linked-pile return), { select: { set: "bound" } } (CR 608.2c exiled-this-way return) or { select: { set: "players" } } (CR 101.4 choices-then-actions)'
+                        'field "simultaneous" is only valid with { select: { set: "graveyard" } } (CR 400.7 batch reanimation), { select: { set: "targets", zone: "graveyard" } } (the same over the announced cards), { select: { set: "exiledWithSource" } } (CR 607.2a linked-pile return), { select: { set: "bound" } } (CR 608.2c exiled-this-way return) or { select: { set: "players" } } (CR 101.4 choices-then-actions)'
                     );
                 }
             }

@@ -2772,7 +2772,7 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › target filter › object descriptor › creature cards each with mana value N or less from your graveyard",
-            "issue": 14033
+            "issue": 14674
         },
         {
             "kind": "grammar",

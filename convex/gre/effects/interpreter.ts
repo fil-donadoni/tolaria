@@ -10845,7 +10845,8 @@ function execForEach(
 
     // Simultaneous batch reanimation (CR 400.7 / 614-batch, issue #1094):
     // bypass the per-member `runOpList` walk entirely. The validator
-    // guarantees `select.set === "graveyard"` and a single reanimating
+    // guarantees a graveyard-card set (the bulk `graveyard` sweep, or the
+    // announced `targets` narrowed to the graveyard) and a single reanimating
     // `moveZone` body when `simultaneous` is set, so the WHOLE frozen member
     // set moves through `returnCardSetToBattlefield` in one call — every
     // reanimated permanent stages onto the battlefield before ANY of them
@@ -10856,8 +10857,11 @@ function execForEach(
     // construct" that always re-descends on a re-walk (a LATER Op suspending
     // elsewhere in the script), and without this guard a resume would
     // re-run the batch move a second time.
+    const sweepsGraveyardCards =
+        op.select.set === "graveyard" ||
+        (op.select.set === "targets" && op.select.zone === "graveyard");
     if (
-        (op.select.set === "graveyard" ||
+        (sweepsGraveyardCards ||
             op.select.set === "exiledWithSource" ||
             op.select.set === "bound") &&
         op.simultaneous
@@ -10865,7 +10869,7 @@ function execForEach(
         // CR 607.2a — the linked exile pile batches the same way, from exile;
         // so does a frozen "exiled this way" list (CR 608.2c), whose body the
         // validator holds to the same `from: "exile"` return.
-        const fromZone = op.select.set === "graveyard" ? "graveyard" : "exile";
+        const fromZone = sweepsGraveyardCards ? "graveyard" : "exile";
         const resultKey = `#forEach:${pos}:simultaneousResult`;
         if (ctx.recallChoice(resultKey) === undefined) {
             const body = op.effects[0] as {

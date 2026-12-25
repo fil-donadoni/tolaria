@@ -99,6 +99,9 @@ const LONG_RIVER_LURKER_TEXT = `Ward {1}\nOther Frogs you control have ward {1}.
 const KASTRAL_TEXT =
     "Flying\nWhenever one or more Birds you control deal combat damage to a player, choose one —\n• You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it.\n• Put a +1/+1 counter on each Bird you control.\n• Draw a card.";
 
+const DEWDROP_CURE_TEXT =
+    "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nReturn up to two target creature cards each with mana value 2 or less from your graveyard to the battlefield. If the gift was promised, instead return up to three target creature cards each with mana value 2 or less from your graveyard to the battlefield.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -23736,6 +23739,72 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     ],
                                 },
                             ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 601.2c + CR 603.6a — "Return up to N target <permanent> cards from
+    // your graveyard to the battlefield": ONE simultaneous batch over the
+    // announced graveyard cards, a runtime-selected set the canned smoke
+    // scenario refuses. CR 702.174m — the promised gift swaps in a wider group
+    // and the batch, which reads whatever was announced, stays the same.
+    {
+        rule: "gift sentence",
+        card: {
+            oracleId: "07634620-a83a-4ca0-8a60-2a21368a2661",
+            name: "Dewdrop Cure",
+            manaCost: "{2}{W}",
+            typeLine: "Sorcery",
+            oracleText: DEWDROP_CURE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Dewdrop Cure",
+            types: ["Sorcery"],
+            manaCost: { X: 2, W: 1 },
+            oracleText: DEWDROP_CURE_TEXT,
+            kickers: [
+                {
+                    id: "gift",
+                    keyword: "gift",
+                    description: "Gift a card",
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: { min: 0, max: 2 },
+                zone: "graveyard",
+                controller: "you",
+                mvFilter: { max: 2 },
+            },
+            kickedTargetRequirement: {
+                type: "Creature",
+                count: { min: 0, max: 3 },
+                zone: "graveyard",
+                controller: "you",
+                mvFilter: { max: 2 },
+            },
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "draw", player: "opponent", count: 1 }],
+                },
+                {
+                    op: "forEach",
+                    select: { set: "targets", zone: "graveyard" },
+                    simultaneous: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$each" },
+                            to: "battlefield",
                         },
                     ],
                 },
