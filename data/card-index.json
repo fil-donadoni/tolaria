@@ -72201,6 +72201,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mockingbird",
+        "scryfallId": "ade32396-8841-4ba4-8852-d11146607f21",
+        "oracleId": "b9df2cdf-397c-458d-89cf-911568737ffa",
+        "firstSet": "blb",
+        "firstPrintId": "ade32396-8841-4ba4-8852-d11146607f21",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mockingbird, Bobbi Morse",
         "scryfallId": "be9c81fe-c94b-485e-b736-bd313865d709",
         "oracleId": "d34affa9-3629-49e1-b1e4-4742aff6eafc",

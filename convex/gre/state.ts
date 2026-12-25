@@ -14493,7 +14493,7 @@ function asEntersAttackTargetOptions(
  *  derivation, so the offer and the auto-answer can never disagree. */
 function asEntersCopyCandidates(
     state: GameState,
-    entry: Pick<StagedEntry, "card" | "controllerId">,
+    entry: Pick<StagedEntry, "card" | "controllerId" | "origin">,
     choice: Extract<AsEntersChoice, { kind: "copy" }>
 ): string[] {
     const card = entry.card;
@@ -14510,6 +14510,7 @@ function asEntersCopyCandidates(
                 .map((c) => c.id)
         );
     }
+    const filter = asEntersCopyBattlefieldFilter(entry, choice);
     const candidateIds: string[] = [];
     const pList = state.players;
     for (let i = 0; i < pList.length; i++) {
@@ -14523,10 +14524,10 @@ function asEntersCopyCandidates(
             const c = cList[j];
             if (c.id === card.id) continue;
             if (
-                choice.filter &&
+                filter &&
                 !matchesPermanentFilter(
                     effectivePermanentView(state, c),
-                    choice.filter
+                    filter
                 )
             ) {
                 continue;
@@ -14535,6 +14536,31 @@ function asEntersCopyCandidates(
         }
     }
     return candidateIds;
+}
+
+/** The battlefield copy choice's filter with its mana-value cap folded in.
+ *  CR 400.7d — "with mana value less than or equal to the amount of mana spent
+ *  to cast this creature" reads the spell the entering permanent was. The
+ *  choice is offered while that spell is parked (CR 614.12a), before its
+ *  record moves onto the permanent, so a cast entry reads the stack item's own
+ *  `notedManaSpent` (kept by the staged spell's codec); any other entry was
+ *  not cast and spent no mana. CR 202.3 — the candidate's mana value is matched
+ *  by `manaValueAtMost`, the lower of the two ceilings when the filter already
+ *  carries one. */
+function asEntersCopyBattlefieldFilter(
+    entry: Pick<StagedEntry, "card" | "origin">,
+    choice: Extract<AsEntersChoice, { kind: "copy" }>
+): PermanentFilter | undefined {
+    if (choice.manaValueAtMost !== "manaSpentToCast") return choice.filter;
+    const cap =
+        entry.origin === "spell"
+            ? totalManaSpent((entry.card as StackItem).notedManaSpent)
+            : 0;
+    const own = choice.filter?.manaValueAtMost;
+    return {
+        ...choice.filter,
+        manaValueAtMost: own === undefined ? cap : Math.min(own, cap),
+    };
 }
 
 /** CR 614.12a puts an as-enters choice before the entry — but a "choice" with

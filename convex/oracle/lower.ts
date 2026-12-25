@@ -2003,9 +2003,14 @@ export function lowerCard(
     // sees this field — `expandDefinition` consumes it.
     if (acc.triggerDescriptors.length > 0)
         definition.triggerDescriptors = acc.triggerDescriptors;
-    // CR 400.7d — a body reading the mana spent to cast its source asks the
-    // cast payment to record it.
-    if (readsSourceManaSpentOnCast(acc.triggerDescriptors))
+    // CR 400.7d — a body reading the mana spent to cast its source, or an
+    // as-enters copy capped by it, asks the cast payment to record it.
+    if (
+        readsSourceManaSpentOnCast(acc.triggerDescriptors) ||
+        acc.asEntersCosts.some(
+            (c) => c.kind === "copy" && c.manaValueAtMost === "manaSpentToCast"
+        )
+    )
         definition.noteManaSpent = true;
     // CR 715.2 — plain data: `expandChapterAbilities` derives the triggers.
     if (acc.chapterAbilities.length > 0)

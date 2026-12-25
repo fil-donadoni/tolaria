@@ -1413,6 +1413,25 @@ export function lowerStaticClause(
                     },
                 },
             };
+        // CR 400.7d — the cap reads the mana spent to cast this permanent;
+        // `lower.ts` asks the cast payment to record it (`noteManaSpent`).
+        case "as-enters-mana-capped-copy":
+            return {
+                ok: true,
+                lowered: {
+                    asEntersCost: {
+                        kind: "copy",
+                        filter: { types: "Creature" },
+                        manaValueAtMost: "manaSpentToCast",
+                        opts: {
+                            additionalSubtypes: [clause.additionalSubtype],
+                            additionalStaticAbilities: [
+                                clause.additionalKeyword,
+                            ],
+                        },
+                    },
+                },
+            };
         // CR 702.18a — the player-scoped guard is already the engine's own
         // JSON-pure effect (`StaticPlayerGuard` carries no predicate).
         case "player-shroud":
