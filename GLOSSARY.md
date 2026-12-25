@@ -1507,7 +1507,7 @@ A generated pack of **Card Prints** for a **Draftable Set**, produced by samplin
 _Avoid_: Pack (informal only), pool (that's the aggregate)
 
 **Booster Config**:
-The per-**Set** data describing how a **Booster** is assembled: slots and weighted **Booster Sheets**, imported from MTGJSON via a repo script (like the rarity backfill) and checked into the repo. Foil and variant slots are dropped — foilness does not exist in the engine.
+The per-**Set** data describing how a **Booster** is assembled: slots and weighted **Booster Sheets**, imported from MTGJSON via a repo script (like the rarity backfill) and checked into the repo. Foil slots are dropped — foilness does not exist in the engine — unless every booster of the set has one (a Play Booster), where the slot deals an ordinary card. A sheet of another set's cards (Special Guests) is dropped with the boosters that draw from it.
 _Avoid_: Booster rules (it is data, not code), pack template
 
 **Booster Sheet**:

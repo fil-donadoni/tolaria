@@ -6,9 +6,9 @@
 // MTGJSON UUID — see `mtgjsonImport.ts` for the UUID → Scryfall id mapping
 // that produces this shape.
 //
-// Foil and variant slots do not exist here: the importer drops every foil
-// print sheet and every booster variant that references one (ADR 0056 —
-// "foilness does not exist in the engine").
+// Foilness does not exist here (ADR 0056): the importer drops every foil
+// print sheet and every booster variant that references one. In a set whose
+// every booster has a foil slot, the foil sheet is an ordinary sheet instead.
 
 /** A weighted print sheet: Scryfall id → relative pull weight. `totalWeight`
  *  is the sum of `cards`' weights, kept in sync by the importer so a reader
