@@ -1127,6 +1127,22 @@ interface CountFillerFilter {
     subtype?: string | string[] | { ref: string };
     powerAtLeast?: number;
     powerAtMost?: number;
+    color?: string | string[];
+}
+
+/** CR 105.2 — the colour of a count filler: the filter's first listed colour
+ *  (a colour list is an OR), or none for a filter that names no colour. */
+function countFillerColor(filter: CountFillerFilter): string | undefined {
+    return asList<string>(filter.color)[0];
+}
+
+/** CR 105.2 — the colour of the decoy a count that ignored a colour clause
+ *  would read: the first colour the filter leaves out, or colourless when it
+ *  lists all five (CR 105.2c). Undefined for a filter with no colour clause. */
+function outsideColor(filter: CountFillerFilter): string | null | undefined {
+    const colors = asList<string>(filter.color);
+    if (colors.length === 0) return undefined;
+    return COLORED_MANA_COLORS.find((c) => !colors.includes(c)) ?? null;
 }
 
 /** CR 208.1 — the power of a creature filler: 1, or the nearest one inside the
@@ -1177,15 +1193,17 @@ function countFillerKind(filter: CountFillerFilter): {
  *  bear would silently count as zero against a "for each Shrine" filter. */
 function countFillerId(
     filter: CountFillerFilter,
-    power = countFillerPower(filter)
+    power = countFillerPower(filter),
+    color: string | null = countFillerColor(filter) ?? null
 ): string {
     const { type, subtype } = countFillerKind(filter);
-    const id = `gen-count-filler-${type}-${subtype}${power === 1 ? "" : `-power${power}`}`;
+    const id = `gen-count-filler-${type}-${subtype}${power === 1 ? "" : `-power${power}`}${color === null ? "" : `-${color}`}`;
     registerTokenDefinition({
         id,
         name: id,
         rarity: "common",
-        manaCost: { C: 1 },
+        // CR 202.2 — a card's colour is read off its mana cost.
+        manaCost: { [color ?? "C"]: 1 },
         types: [type as CardInstanceState["types"][number]],
         subtypes: [subtype],
         ...(type === "Creature" ? { power, toughness: 1 } : {}),
@@ -1198,12 +1216,16 @@ function countFillerId(
  *  passes every clause but the exclusion. The filler carries no supertype and
  *  is counted; seeded beside it, the decoy makes the exclusion observable — a
  *  count that ignored it would read one more. A power bound ("with power 4 or
- *  greater", CR 208.1) gets the same decoy one step outside it. None for a
- *  filter with neither. */
+ *  greater", CR 208.1) gets the same decoy one step outside it, and a colour
+ *  clause ("blue creature", CR 105.2) one of a colour the filter leaves out.
+ *  None for a filter with none of these. */
 function countDecoyId(filter: EffectCountSpec["filter"]): string | undefined {
     if (filter === undefined) return undefined;
     const power = outsidePowerBounds(filter);
     if (power !== undefined) return countFillerId(filter, power);
+    const color = outsideColor(filter);
+    if (color !== undefined)
+        return countFillerId(filter, countFillerPower(filter), color);
     const excluded = asList<string>(filter.excludeSupertype)[0];
     if (excluded === undefined) return undefined;
     return zonePickCardId({ ...countFillerKind(filter), supertype: excluded });
@@ -2592,20 +2614,6 @@ function analyseValue(
             `count set filters by card name "${value.count.filter.name}" — filler doesn't synthesize an exact name`
         );
     }
-    // issue #1952 — `countFillerId` seeds a filler card by type/subtype only
-    // (`gen-count-filler-<type>-<subtype>`, no `colors`); a count filter that
-    // ALSO restricts by color (Pygmy Kavu's "black creature") would silently
-    // seed a colorless filler that never matches the color check, mispredicting
-    // a nonzero amount as the wrong 0 instead of skipping. Same treatment as
-    // `name` above — skip-with-reason, hand-written test is
-    // the behavioural guarantor.
-    if (value.count.filter?.color !== undefined) {
-        skipBecause(
-            req,
-            "runtime-amount",
-            `count set filters by color "${value.count.filter.color}" — the filler doesn't model color`
-        );
-    }
     // The bank sizes a plain cardinality: a spec that counts something else
     // (`countTypes`, distinct card types — CR 205.2a) or a narrowed set
     // (`picks`, a preceding Op's binding) would not read COUNT_SET_SIZE.
@@ -2622,8 +2630,8 @@ function analyseValue(
     // anything else it does not carry (an attacking creature, a token, a
     // supertype, a power) would count a seeded card the engine does not, and
     // mispredict instead of skipping. An allowlist, so a new filter field is
-    // unmodelled until the filler learns it. `name` and `color` raised their own
-    // reasons above.
+    // unmodelled until the filler learns it. `name` raised its own reason
+    // above.
     const filter = value.count.filter;
     if (filter !== undefined) {
         const unmodelled = Object.keys(filter).filter(
@@ -2641,7 +2649,8 @@ function analyseValue(
 }
 
 /** The count-set filter fields `countFillerId` seeds a matching card for, or
- *  that raise their own skip in `analyseValue`. A filler is a nontoken card
+ *  that raise their own skip in `analyseValue`. A `color` clause colours the
+ *  filler through its mana cost (CR 202.2), beside one decoy of another colour. A filler is a nontoken card
  *  with no supertype, so `isToken: false` and `excludeSupertype` match it too
  *  (the latter beside a `countDecoyId` it must not count); `excludeSource` drops only the source,
  *  which no banked filler is (a seeded source is `sourceContributesTo`'s).

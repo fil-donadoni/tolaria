@@ -43,6 +43,7 @@ import { MODULAR_TRIGGER } from "../../../cards/abilities/modular";
 import { leftTrigger } from "../../../cards/abilities/triggers/leftTrigger";
 import { EFFECT_OP_REGISTRY } from "../../../cards/mechanicsRegistry";
 import { makeInstance } from "../../../cards/__tests__/setup.helper";
+import { getEffectiveColors } from "../../../cards/effectiveColors";
 import { resolveTopOfStack } from "../../state";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { resolveAnsweringChoices } from "../../../cards/__tests__/smokeChoices.helper";
@@ -256,30 +257,6 @@ describe("unsatisfiable-requirement reporting (issue #804)", () => {
         expect(plan.kind).toBe("skip");
         if (plan.kind !== "skip") return;
         expect(plan.reason).toMatch(/both|mix/i);
-    });
-
-    it("skips a script whose count set filters by color — the filler doesn't model color (issue #1952)", () => {
-        // `countFillerId` seeds a filler card by type/subtype only
-        // (`gen-count-filler-<type>-<subtype>`, no `colors`), so a count
-        // filter that ALSO restricts by color (Pygmy Kavu's "black creature")
-        // would silently seed a colorless filler that never matches the color
-        // check — mispredicting a nonzero amount as 0 instead of skipping.
-        const plan = planSmokeTest([
-            {
-                op: "draw",
-                player: "controller",
-                count: {
-                    count: {
-                        zone: "battlefield",
-                        controller: "controller",
-                        filter: { type: "Creature", color: "B" },
-                    },
-                },
-            },
-        ]);
-        expect(plan.kind).toBe("skip");
-        if (plan.kind !== "skip") return;
-        expect(plan.reason).toMatch(/color/i);
     });
 
     it("skips a script with a `choice` Op — a canned scenario cannot submit picks (issue #805)", () => {
@@ -5365,6 +5342,75 @@ describe("count sets bounded by power (CR 208.1)", () => {
         expect(plan.kind === "skip" && plan.skips.map((s) => s.code)).toContain(
             "runtime-amount"
         );
+    });
+});
+
+describe("count sets filtered by colour (CR 105.2)", () => {
+    const gainPer = (filter: EffectCardFilter): EffectOp => ({
+        op: "gainLife",
+        player: "controller",
+        amount: {
+            count: { zone: "battlefield", controller: "controller", filter },
+        },
+    });
+    const seededColours = (plan: Extract<Plan, { kind: "run" }>): string[][] =>
+        plan.scenario.state.players[0].battlefield.map((c) =>
+            getEffectiveColors(c).slice()
+        );
+
+    it.each([
+        [{ type: "Creature", color: "U" }, "U", "W"],
+        [{ type: ["Creature"], color: ["B", "R"] }, "B", "W"],
+    ] as const)(
+        "%o seeds creatures of a listed colour and one decoy of another",
+        (filter, inside, outside) => {
+            const plan = planSmokeTest([gainPer(filter as EffectCardFilter)]);
+            if (plan.kind !== "run") throw new Error(plan.reason);
+            const colours = seededColours(plan);
+            expect(colours.filter((c) => c.join() === outside)).toHaveLength(1);
+            expect(
+                colours.filter((c) => c.join() === inside).length
+            ).toBeGreaterThan(0);
+            expect(new Set(colours.map((c) => c.join()))).toEqual(
+                new Set([inside, outside])
+            );
+        }
+    );
+
+    it("a colourless decoy stands outside a filter listing all five colours (CR 105.2c)", () => {
+        const plan = planSmokeTest([
+            gainPer({ type: "Creature", color: ["W", "U", "B", "R", "G"] }),
+        ]);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(seededColours(plan).filter((c) => c.length === 0)).toHaveLength(
+            1
+        );
+    });
+
+    it("resolves and holds: the count reads the coloured bank, not the decoy", () => {
+        const effects = [gainPer({ type: "Creature", color: "U" })];
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const id = "gen-colour-count-spell";
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { U: 1 },
+            types: ["Sorcery"],
+            effects,
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: plan.scenario.targets,
+        });
+        resolveTopOfStack(plan.scenario.state);
+        expect(failedAssertions(plan)).toEqual([]);
     });
 });
 
