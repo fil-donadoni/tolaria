@@ -105,7 +105,26 @@ Refusals would rise again with nobody owing the fix.
 5. **The PR says it**: `pr:body-check` asks for a `Lowering:` line on a diff
    that adds a key to a table the base already has.
 
-The round trip has two blind spots. A specimen is staged through the builder, so
-a value the builder stages wrongly on both sides is not seen. And timestamps are
-compared by presence, since a rebuild re-mints them, so a wrong CR 613.7 order is
-not seen either. The family tests, which stamp live engine state, cover both.
+The round trip has one blind spot. A specimen is staged through the builder, so
+a value the builder stages wrongly on both sides is not seen. The family tests,
+which stamp live engine state, cover it.
+
+## Amendment II — the CR 613.7 order is lowered (2026-12-25, issue #14687)
+
+A rebuild re-mints every layer timestamp, seat by seat. Until this amendment the
+round trip compared them by presence only, so it could not see that a board lost
+the order its effects apply in: with Blood Moon and Prismatic Omen on opposite
+sides, the spec's `me` always counted as the older.
+
+1. **The spec carries the order, never the stamps**: `ScenarioCard.timestamps`,
+   `ScenarioEmblem.timestamp` and `ScenarioContinuousEffect.timestamp` are ranks
+   in one numbering over both seats, covering permanents, graveyard sources,
+   emblems, keyword counters, animations, overlay ledgers and registry entries
+   (`gre/scenarioTimestamps.ts`).
+2. **Written only when a rebuild would mint another order**, so an absent rank
+   has one meaning and a spec stored before the field keeps its identity and its
+   board. That board can be wrong: stored positions are not repaired.
+3. **The order-loss reports are gone**, and so is the refusal of an ability loss
+   that stood out of order: nothing is lost any more.
+4. **The round trip compares the order** of every pair of timestamps, on the
+   report rows of both.

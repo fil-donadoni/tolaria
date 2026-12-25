@@ -4378,44 +4378,19 @@ describe("scenario spec — an animated permanent (issue #3459)", () => {
         expect(rebuilt.players[0].battlefield[0].colorOverride).toEqual(["U"]);
     });
 
-    // ACCEPTANCE CRITERION — the declared CR 613.7 loss (decision 4 on the
-    // issue): re-executing the animation re-mints its stamp, so a competing
-    // layer 2-5 / 7b entry on the same permanent is reported rather than
-    // silently reordered.
-    it("declares the CR 613.7 order loss when another layer 2-5 / 7b entry names the permanent", () => {
-        const { state: live, card } = animatedBoard(
-            mishrasFactory(),
-            FACTORY_ANIMATION
-        );
-        const competing: ContinuousEffect = {
-            id: "ce-test-1",
-            layer: 7,
-            sublayer: "7b",
-            timestamp: 1,
-            affected: { kind: "instances", instanceIds: [card.id] },
-            expiry: { kind: "indefinite", controllerId: card.controllerId },
-            payload: { kind: "pt-set", power: 1, toughness: 1 },
-            characteristicDefining: false,
-        };
-        live.continuousEffects = [...(live.continuousEffects ?? []), competing];
-
-        const { dropped } = roundTrip(live);
-        expect(dropped.some((d) => /CR 613\.7 timestamp/.test(d))).toBe(true);
-    });
-
-    // LAYER 6 is in the same scan even though the issue's decision 4 named only
-    // layers 2-5 and 7b: an animate clause's granted keyword IS a layer-6 entry,
-    // and its order against an ability-stripper decides whether the keyword
-    // exists at all on the rebuilt board.
-    it("declares the order loss for a competing layer-6 entry too (CR 613.1f / 613.7)", () => {
-        const { state: live, card } = animatedBoard(
-            mishrasFactory(),
-            FACTORY_ANIMATION
-        );
+    // CR 613.7 (issue #14687) — re-executing the animation re-mints its stamp
+    // below every registry entry, so an entry the live game stamped first comes
+    // back first only because the spec ranks the two. Layer 6 is where it
+    // shows: the animation's own keyword outlives an EARLIER ability loss.
+    it("keeps the animation above an effect that applied before it (CR 613.1f / 613.7)", () => {
+        const { state: live, card } = animatedBoard(mishrasFactory(), {
+            ...FACTORY_ANIMATION,
+            grantedAbilities: ["flying"],
+        });
         const stripper: ContinuousEffect = {
             id: "ce-test-2",
             layer: 6,
-            timestamp: 1,
+            timestamp: 0,
             affected: { kind: "instances", instanceIds: [card.id] },
             expiry: { kind: "indefinite", controllerId: card.controllerId },
             payload: { kind: "ability-loss" },
@@ -4423,8 +4398,10 @@ describe("scenario spec — an animated permanent (issue #3459)", () => {
         };
         live.continuousEffects = [...(live.continuousEffects ?? []), stripper];
 
-        const { dropped } = roundTrip(live);
-        expect(dropped.some((d) => /CR 613\.7 timestamp/.test(d))).toBe(true);
+        const { rebuilt } = roundTrip(live);
+        expect(
+            findByDefId(rebuilt, 0, mishrasFactory().id)?.staticAbilities
+        ).toContain("flying");
     });
 
     // The drift report must stay honest THROUGH the new baseline: a second
@@ -4994,7 +4971,7 @@ describe("scenario spec — the Continuous Effects Registry (issue #3488)", () =
         expect(rebuiltLand.staticAbilities).toContain("trample");
     });
 
-    it("declares the CR 613.7 ordering loss the rebuild actually creates, and stays silent when nothing is contested", () => {
+    it("keeps a counter-borne grant above the ability loss it came after, and ranks nothing when nothing is contested (CR 613.7)", () => {
         const { state, bear, ctx } = boardWithResolvingSpell();
         // CR 613.1f — "loses all abilities", indefinite, stamped FIRST...
         ctx.addContinuousEffect({
@@ -5013,15 +4990,17 @@ describe("scenario spec — the Continuous Effects Registry (issue #3488)", () =
         const { spec, dropped } = specFromState(state, {
             mySeatId: state.players[0].id,
         });
-        // The strip is lowered; the counter grant is rebuild behaviour and is
-        // re-derived — which the builder does BEFORE it seeds the registry, so
-        // the two come back in the opposite order.
+        // The strip is lowered; the counter grant is re-derived, BEFORE the
+        // registry is seeded, so only the ranks bring the two back in order.
         expect(spec.continuousEffects).toHaveLength(1);
-        expect(dropped).toContainEqual(expect.stringContaining("CR 613.7"));
+        expect(dropped).not.toContainEqual(expect.stringContaining("CR 613.7"));
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        expect(rebuilt.players[0].battlefield[0].staticAbilities).toContain(
+            "flying"
+        );
 
-        // The same board WITHOUT the counter contests nothing, and says
-        // nothing: a report that fired for every board carrying any two
-        // effects would be the blunt line this slice retired, one field over.
+        // The same board WITHOUT the counter contests nothing, so its spec is
+        // what it was before the ranks existed.
         const {
             state: solo,
             bear: soloBear,
@@ -5036,8 +5015,10 @@ describe("scenario spec — the Continuous Effects Registry (issue #3488)", () =
         });
         solo.stack = [];
         expect(
-            specFromState(solo, { mySeatId: solo.players[0].id }).dropped
-        ).not.toContainEqual(expect.stringContaining("CR 613.7"));
+            JSON.stringify(
+                specFromState(solo, { mySeatId: solo.players[0].id }).spec
+            )
+        ).not.toContain("timestamp");
     });
 });
 

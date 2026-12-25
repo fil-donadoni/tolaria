@@ -737,9 +737,8 @@ export type ScenarioTurnStructure = Omit<
  *    addition to its other types" (`CardInstanceState.subtypeAddHolds`,
  *    amass's "It becomes an Orc", Guide of Souls' Angel), in CR 613.7
  *    timestamp order. The timestamps are not carried: the rebuild re-mints
- *    them, in this order, above the board's own sources (the animation's
- *    precedent), and `specFromState` reports the order loss where a competing
- *    layer-4 effect names the permanent.
+ *    them, in this order, above the board's own sources, or where
+ *    `ScenarioCard.timestamps` ranks them.
  *  - `monstrous` — CR 701.37b: the monstrous designation.
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
@@ -1032,6 +1031,42 @@ export const scenarioExileHeldValidator = v.object({
     returnTapped: v.optional(v.boolean()),
 });
 
+/**
+ * CR 613.7 (issue #14687) — where a card's continuous effects stand in the
+ * order the whole board applies them in (`ScenarioCard.timestamps`). Each value
+ * is a RANK in one numbering shared by every card of both seats, every emblem
+ * (`ScenarioEmblem.timestamp`) and every registry entry
+ * (`ScenarioContinuousEffect.timestamp`): lower applies earlier. Never an engine
+ * stamp. The lowering writes them only when a rebuild without them would mint
+ * another order, so an absent field means "`me`'s battlefield, then `opp`'s,
+ * then what resolved effects left".
+ *
+ *  - `static` — the object itself, whose static abilities share its timestamp
+ *    (CR 613.7a / 613.7d): a permanent, or a card functioning from a graveyard;
+ *  - `animation` — the animate call (`animated`);
+ *  - `counters` — CR 613.7c: each keyword counter, by counter type;
+ *  - the rest — one rank per row of the `overlays` ledger of the same name
+ *    (`control`: per row of its `changes`).
+ */
+export const scenarioCardTimestampsValidator = v.object({
+    static: v.optional(v.number()),
+    animation: v.optional(v.number()),
+    counters: v.optional(v.record(v.string(), v.number())),
+    subtypeAdds: v.optional(v.array(v.number())),
+    supertypeChanges: v.optional(v.array(v.number())),
+    typeLineSets: v.optional(v.array(v.number())),
+    textChanges: v.optional(v.array(v.number())),
+    subtypeSets: v.optional(v.array(v.number())),
+    colorSets: v.optional(v.array(v.number())),
+    control: v.optional(v.array(v.number())),
+    abilityLosses: v.optional(v.array(v.number())),
+});
+
+/** See {@link scenarioCardTimestampsValidator}. */
+export type ScenarioCardTimestamps = Infer<
+    typeof scenarioCardTimestampsValidator
+>;
+
 /** A single card placement — mirrors the `cards[]` entry of
  *  `debugSetupScenario` (`convex/game.ts`). */
 export const scenarioCardValidator = v.object({
@@ -1253,6 +1288,9 @@ export const scenarioCardValidator = v.object({
     // CR 208.2 / 611.1 (issue #3459) — this permanent is ANIMATED: see
     // `scenarioAnimationValidator` above. Battlefield only.
     animated: v.optional(scenarioAnimationValidator),
+    // CR 613.7 (issue #14687) — the order its continuous effects apply in; see
+    // `scenarioCardTimestampsValidator`.
+    timestamps: v.optional(scenarioCardTimestampsValidator),
 });
 
 /** The phases a debug scenario may OPEN in — the `Phase` union
@@ -1378,10 +1416,12 @@ export const scenarioGrantedAbilityValidator = v.object({
  *  emblem registry's key (`convex/cards/emblems.ts`), which carries every
  *  ability the emblem has (CR 114.3). The display fields are the definition's,
  *  and the `emblem-N` handle and the CR 613.7d timestamp are minted afresh on
- *  the rebuild, in the declared order. */
+ *  the rebuild, in the declared order. `timestamp` is its rank among them, see
+ *  `scenarioCardTimestampsValidator`. */
 export const scenarioEmblemValidator = v.object({
     owner: v.union(v.literal("me"), v.literal("opp")),
     emblem: v.string(),
+    timestamp: v.optional(v.number()),
 });
 
 /** CR 726.3 / 610.3 — one "until an opponent becomes the monarch" watch
@@ -1969,6 +2009,9 @@ const scenarioContinuousEffectFields = {
      *  which CR 613.8a clause (c) reads when deciding whether a dependency
      *  exists. Absent = false. */
     characteristicDefining: v.optional(v.boolean()),
+    /** CR 613.7b — its rank in the board's timestamp order; see
+     *  `scenarioCardTimestampsValidator`. */
+    timestamp: v.optional(v.number()),
 };
 
 /** EXPORTED because `debugSetupScenario`'s own `args` validator
@@ -3378,6 +3421,9 @@ export type ScenarioCard = {
      *  expiry is real; `duration` absent means INDEFINITE (CR 611.2a), not
      *  "until end of turn". Battlefield only. */
     animated?: AnimateSpecWithPT;
+    /** CR 613.7 — the order its continuous effects apply in. See
+     *  `scenarioCardTimestampsValidator`. */
+    timestamps?: ScenarioCardTimestamps;
 };
 
 /** CR 106.6 (issue #3460) — one unit of restricted floating mana in a spec, the
@@ -3417,6 +3463,7 @@ export type ScenarioPassUntilAction = {
 export type ScenarioEmblem = {
     owner: "me" | "opp";
     emblem: string;
+    timestamp?: number;
 };
 
 /** CR 726.3 / 610.3 — see `scenarioMonarchReturnWatchValidator`. */
@@ -3499,6 +3546,8 @@ export type ScenarioContinuousEffect = ContinuousEffectSlot & {
     duration?: ScenarioContinuousEffectDuration;
     payload: ScenarioContinuousEffectPayload;
     characteristicDefining?: boolean;
+    /** CR 613.7b — its rank in the board's timestamp order. */
+    timestamp?: number;
 };
 
 /** One permanent a combat list names — see
@@ -6480,6 +6529,34 @@ function normalizeNotedMana(raw: unknown): ScenarioNotedMana | undefined {
     };
 }
 
+/** CR 613.7 — the stored `ScenarioCard.timestamps` block. A list is kept whole
+ *  or not at all: each rank belongs to the ledger row at its own index. */
+function normalizeCardTimestamps(
+    raw: unknown
+): ScenarioCardTimestamps | undefined {
+    if (!isRecord(raw)) return undefined;
+    const out: ScenarioCardTimestamps = {};
+    set(out, "static", pickNumber(raw.static));
+    set(out, "animation", pickNumber(raw.animation));
+    set(out, "counters", pickCountRecord(raw.counters));
+    for (const key of [
+        "subtypeAdds",
+        "supertypeChanges",
+        "typeLineSets",
+        "textChanges",
+        "subtypeSets",
+        "colorSets",
+        "control",
+        "abilityLosses",
+    ] as const) {
+        const list = raw[key];
+        if (!Array.isArray(list)) continue;
+        const ranks = list.map((rank) => pickNumber(rank));
+        if (ranks.every((rank) => rank !== undefined)) out[key] = ranks;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Issue #12476 — the stored `damageShields` block: each list kept entry by
  *  entry, an entry with an unreadable reference, seat, amount or duration
  *  dropped WHOLE (a shield missing its scope would protect the wrong thing).
@@ -7315,6 +7392,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     // malformed (see `normalizeAnimation`).
     const animated = normalizeAnimation(raw.animated);
     if (animated) card.animated = animated;
+    set(card, "timestamps", normalizeCardTimestamps(raw.timestamps));
 
     if (isRecord(raw.counters)) {
         const counters: Record<string, number> = {};
@@ -8147,6 +8225,7 @@ function normalizeContinuousEffect(
         "characteristicDefining",
         pickBoolean(raw.characteristicDefining)
     );
+    set(entry, "timestamp", pickNumber(raw.timestamp));
     return entry;
 }
 
@@ -8611,7 +8690,10 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             if (!isRecord(entry)) return [];
             const owner = pickSeat(entry.owner);
             const emblem = pickString(entry.emblem);
-            return owner && emblem ? [{ owner, emblem }] : [];
+            if (!owner || !emblem) return [];
+            const kept: ScenarioEmblem = { owner, emblem };
+            set(kept, "timestamp", pickNumber(entry.timestamp));
+            return [kept];
         });
         if (emblems.length > 0) spec.emblems = emblems;
     }

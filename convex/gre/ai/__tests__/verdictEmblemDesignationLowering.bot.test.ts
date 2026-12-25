@@ -337,34 +337,33 @@ describe("emblems and player designations lower (issue #12477)", () => {
         expect(rebuilt.monarchReturnWatch).toBeUndefined();
         expect(rebuilt.cityBlessingIds).toBeUndefined();
     });
-    it("an emblem stamped after a lowered continuous effect declares the order the rebuild inverts, unless it only pumps (CR 613.7 / 613.4c)", () => {
-        const orderLoss = (emblemId: string) => {
-            const { state, botId } = board([
-                { name: "Grizzly Bears", owner: "me" },
-            ]);
-            // A resolved "gains flying until end of turn", stamped BEFORE the
-            // emblem (whose stamp is 900 + n).
-            const entry = pushContinuousEffect(state, {
-                layer: 6,
-                affected: {
-                    kind: "instances",
-                    instanceIds: [named(state, "Grizzly Bears").id],
-                },
-                expiry: {
-                    kind: "duration",
-                    duration: { phase: "end-of-turn" },
-                    controllerId: botId,
-                },
-                payload: { kind: "keyword-grant", keyword: "flying" },
-                characteristicDefining: false,
-            });
-            expect(entry.timestamp).toBeLessThan(900);
-            giveEmblem(state, emblemId, botId);
-            return specFromState(state, { mySeatId: botId }).dropped.filter(
-                (d) => d.startsWith("emblems:") && d.includes("BELOW")
-            );
-        };
-        expect(orderLoss(TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID)).toHaveLength(1);
-        expect(orderLoss(SORIN_LORD_OF_INNISTRAD_EMBLEM_ID)).toEqual([]);
+    it("an emblem stamped after a lowered continuous effect stays above it (CR 613.7d)", () => {
+        const { state, botId } = board([
+            { name: "Grizzly Bears", owner: "me" },
+        ]);
+        // A resolved "gains flying until end of turn", stamped BEFORE the
+        // emblem (whose stamp is 900 + n).
+        const entry = pushContinuousEffect(state, {
+            layer: 6,
+            affected: {
+                kind: "instances",
+                instanceIds: [named(state, "Grizzly Bears").id],
+            },
+            expiry: {
+                kind: "duration",
+                duration: { phase: "end-of-turn" },
+                controllerId: botId,
+            },
+            payload: { kind: "keyword-grant", keyword: "flying" },
+            characteristicDefining: false,
+        });
+        expect(entry.timestamp).toBeLessThan(900);
+        giveEmblem(state, TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID, botId);
+        const { spec } = specFromState(state, { mySeatId: botId });
+        const fresh = board([]);
+        const rebuilt = buildStateFromScenario(fresh.state, spec, fresh.botId);
+        expect(rebuilt.emblems![0].staticSeq!).toBeGreaterThan(
+            rebuilt.continuousEffects![0].timestamp
+        );
     });
 });
