@@ -108349,6 +108349,16 @@
         "source": "compiled"
     },
     {
+        "name": "Starfall Invocation",
+        "scryfallId": "2aea38e6-ec58-4091-b27c-2761bdd12b13",
+        "oracleId": "7024532b-f99b-43a7-b0ed-5b3e7ec7592b",
+        "firstSet": "blb",
+        "firstPrintId": "2aea38e6-ec58-4091-b27c-2761bdd12b13",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Starfield Mystic",
         "scryfallId": "80382963-a9d7-4c2d-8671-8dd3fdd4dbdc",
         "oracleId": "2975590d-6a5b-41e5-8a3b-e9325e71226a",
