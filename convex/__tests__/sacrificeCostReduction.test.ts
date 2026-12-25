@@ -9,6 +9,7 @@ import {
     autoTapForPayment,
     cancelCast,
     selectCastExileCost,
+    selectSacrifice,
     tapForPayment,
 } from "../game";
 import { preloadDefinitions } from "../cards/registry";
@@ -25,13 +26,16 @@ import {
 } from "./gameMutationHarness.fixture";
 import {
     REDUCED,
+    REDUCED_AND_TAXED,
     REDUCED_TWICE,
     reductionBoard,
 } from "./sacrificeCostReduction.fixture";
 
 const GAME_ID = "game-1" as Id<"games">;
 
-beforeAll(() => preloadDefinitions([REDUCED, REDUCED_TWICE]));
+beforeAll(() =>
+    preloadDefinitions([REDUCED, REDUCED_AND_TAXED, REDUCED_TWICE])
+);
 
 async function drive(h: MutationStub, mutation: unknown, args: object = {}) {
     await runMutation(mutation as Handler<unknown, void>, h.asUser("p1"), {
@@ -106,6 +110,39 @@ describe("the picker (CR 601.2b, CR 701.21a)", () => {
         await expect(sacrifice(h, "land0")).rejects.toThrow(/can't be/);
         await expect(sacrifice(h, "theirs")).rejects.toThrow(/can't be/);
         await expect(sacrifice(h, "x0", "x0")).rejects.toThrow(/Duplicate/);
+    });
+});
+
+describe("beside a mandatory sacrifice (CR 601.2h)", () => {
+    const board = () =>
+        reductionBoard({
+            lands: 6,
+            extras: ["Grizzly Bears", "Grizzly Bears", "Ornithopter"],
+            spell: REDUCED_AND_TAXED.id,
+        });
+
+    it("one permanent can't pay both costs", async () => {
+        const h = await announced(board());
+        await drive(h, selectSacrifice, { cardInstanceId: "x0" });
+        await expect(sacrifice(h, "x0", "x1")).rejects.toThrow(/can't be/);
+    });
+
+    it("both costs are paid at commit, each with its own permanents", async () => {
+        const h = await announced(board());
+        await drive(h, selectSacrifice, { cardInstanceId: "x0" });
+        await sacrifice(h, "x1");
+        await drive(h, autoTapForPayment);
+        expect(ids(h.state().stack)).toEqual(["spell"]);
+        expect(ids(me(h).graveyard).sort()).toEqual(["x0", "x1"]);
+        expect(ids(me(h).battlefield)).toContain("x2");
+    });
+
+    it("the reduction may be answered first", async () => {
+        const h = await announced(board());
+        await sacrifice(h, "x1");
+        await drive(h, selectSacrifice, { cardInstanceId: "x0" });
+        await drive(h, autoTapForPayment);
+        expect(ids(me(h).graveyard).sort()).toEqual(["x0", "x1"]);
     });
 });
 

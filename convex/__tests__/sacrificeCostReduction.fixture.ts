@@ -38,6 +38,14 @@ export const REDUCED_TWICE: CardDefinition = {
     },
 };
 
+/** The same spell, with a mandatory "sacrifice a creature" beside it. */
+export const REDUCED_AND_TAXED: CardDefinition = {
+    ...REDUCED,
+    id: "test-sacrifice-reduction-taxed",
+    name: "Test Sacrifice Reduction Taxed",
+    additionalCosts: { sacrificeFilter: { types: ["Creature"] } },
+};
+
 /** p1 with `lands` Swamps, `extras` by name (id `x0`, `x1`, …) and `treasures`
  *  Treasure tokens (`t0`, …); p2 with one creature p1 may not sacrifice. */
 export function reductionBoard(opts: {
