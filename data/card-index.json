@@ -6724,6 +6724,16 @@
         "source": "compiled"
     },
     {
+        "name": "Avaricious Dragon",
+        "scryfallId": "354255d7-dc29-403b-aa90-9044cde669d0",
+        "oracleId": "9be9d534-470d-463a-ba2f-9817a6723692",
+        "firstSet": "ori",
+        "firstPrintId": "354255d7-dc29-403b-aa90-9044cde669d0",
+        "firstPrintSet": "ori",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Avatar Enthusiasts",
         "scryfallId": "7292e5f2-d5a1-4e39-8f75-eba471819f04",
         "oracleId": "7b0d9d79-2e86-4079-8db3-500483c8807e",
@@ -7775,6 +7785,16 @@
         "firstPrintId": "8b710ff3-1ed9-4be3-99b7-d90c513ed1f5",
         "firstPrintSet": "cmb1",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Bandit's Talent",
+        "scryfallId": "485dc8d8-9e44-4a0f-9ff6-fa448e232290",
+        "oracleId": "bcbe879a-4609-4493-bd7d-47c26d27e83c",
+        "firstSet": "blb",
+        "firstPrintId": "485dc8d8-9e44-4a0f-9ff6-fa448e232290",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -9443,6 +9463,16 @@
         "firstPrintId": "ca2215dd-6300-49cf-b9b2-3a840b786c31",
         "firstPrintSet": "blb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Bellowing Mauler",
+        "scryfallId": "d885b5af-f77f-481c-be6c-bfc1980638c4",
+        "oracleId": "fa0a4765-5799-4464-88b6-6d1b15889eb5",
+        "firstSet": "ncc",
+        "firstPrintId": "d885b5af-f77f-481c-be6c-bfc1980638c4",
+        "firstPrintSet": "ncc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -26744,6 +26774,16 @@
         "firstSet": "ulg",
         "firstPrintId": "899088b3-4cdf-47c0-8c52-3c9f55c086c4",
         "firstPrintSet": "ulg",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Demanding Dragon",
+        "scryfallId": "31b73282-6207-4207-8b9c-86a8f9a263a2",
+        "oracleId": "c8f1e3bd-bbf0-4750-b054-03553fc61850",
+        "firstSet": "m19",
+        "firstPrintId": "31b73282-6207-4207-8b9c-86a8f9a263a2",
+        "firstPrintSet": "m19",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -47506,6 +47546,16 @@
         "source": "compiled"
     },
     {
+        "name": "Grafted Skullcap",
+        "scryfallId": "3b8424e6-4a92-4be3-b69e-49ac9a736f94",
+        "oracleId": "7694887a-2f3b-4ef1-b598-f3323f018ef4",
+        "firstSet": "usg",
+        "firstPrintId": "3b8424e6-4a92-4be3-b69e-49ac9a736f94",
+        "firstPrintSet": "usg",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gran-Gran",
         "scryfallId": "fa434b41-e5f7-4989-865a-95db67b05cb1",
         "oracleId": "0259a9ed-0558-4183-b737-871ed5573c32",
@@ -49683,6 +49733,16 @@
         "firstPrintId": "22700453-e1aa-43d1-9b51-cda8a37fc00d",
         "firstPrintSet": "wwk",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Hag of Ceaseless Torment",
+        "scryfallId": "cb0e3fc0-2eac-4a44-bbe2-f31c8c3eb43e",
+        "oracleId": "0c595dc4-3692-424e-8699-9e8e663b32cc",
+        "firstSet": "hbg",
+        "firstPrintId": "cb0e3fc0-2eac-4a44-bbe2-f31c8c3eb43e",
+        "firstPrintSet": "hbg",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -67119,6 +67179,16 @@
         "source": "compiled"
     },
     {
+        "name": "March of Wretched Sorrow",
+        "scryfallId": "050a604e-6146-4e2e-88a5-863ecb3dfa1f",
+        "oracleId": "6e638332-fba1-4e91-9237-fdff23826640",
+        "firstSet": "neo",
+        "firstPrintId": "050a604e-6146-4e2e-88a5-863ecb3dfa1f",
+        "firstPrintSet": "neo",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Marchesa's Emissary",
         "scryfallId": "567a2444-30c4-49aa-a1f4-b5f4fb98d6fa",
         "oracleId": "7a67cb39-6b53-4f2b-a52c-3861119eba12",
@@ -78375,6 +78445,16 @@
         "source": "compiled"
     },
     {
+        "name": "Painful Quandary",
+        "scryfallId": "fecf3dae-1a0c-4cf3-b9bd-ec2ad6acaa1b",
+        "oracleId": "c37051cc-6683-4dbb-b5ff-5c3a5bdab1df",
+        "firstSet": "som",
+        "firstPrintId": "fecf3dae-1a0c-4cf3-b9bd-ec2ad6acaa1b",
+        "firstPrintSet": "som",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Painted Bluffs",
         "scryfallId": "8b373131-2a1d-4710-8a11-c1b366a174d4",
         "oracleId": "b66deeb5-7371-4f06-b10e-d65165bc07b2",
@@ -81853,6 +81933,16 @@
         "source": "compiled"
     },
     {
+        "name": "Polygraph Orb",
+        "scryfallId": "a6cc4c6f-4a84-4d42-89fa-7405f7ad6ba0",
+        "oracleId": "bb039957-9e88-48cf-b41c-38d42eb87251",
+        "firstSet": "mkm",
+        "firstPrintId": "a6cc4c6f-4a84-4d42-89fa-7405f7ad6ba0",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Polyraptor",
         "scryfallId": "f8965a3a-93fe-4021-a665-b6013bdc86f7",
         "oracleId": "e47e3a40-f51f-41ed-8e7c-06200a2abc22",
@@ -82187,6 +82277,16 @@
         "firstSet": "ice",
         "firstPrintId": "a914138c-a593-414c-bbcb-83d3c1bc4f6f",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Practical Research",
+        "scryfallId": "74edd3e3-b2de-4ba0-a508-0418b0151d87",
+        "oracleId": "9110480b-a5d6-4cf8-a72c-dc1a50f11fac",
+        "firstSet": "stx",
+        "firstPrintId": "74edd3e3-b2de-4ba0-a508-0418b0151d87",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Pradesh Gypsies",
@@ -90745,6 +90845,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rottenmouth Viper",
+        "scryfallId": "735e79b1-a3a9-4ddf-8bbc-f756c8a0452b",
+        "oracleId": "2c75623c-59f4-4449-ab43-9d1225185ad9",
+        "firstSet": "blb",
+        "firstPrintId": "735e79b1-a3a9-4ddf-8bbc-f756c8a0452b",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Rotting Fensnake",
         "scryfallId": "c21cbb10-9157-4887-a752-29b9e94fc77a",
         "oracleId": "be22faba-07e0-4036-b700-82769989250b",
@@ -98226,6 +98336,16 @@
         "firstPrintId": "fad0fd59-6511-4508-89fd-4287f59db1a2",
         "firstPrintSet": "j25",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Shoreline Looter",
+        "scryfallId": "d5bf8cf0-419a-4dc9-9342-aad55c1af05a",
+        "oracleId": "c15cad77-e70f-42cc-a9f5-50e1fd8c9c96",
+        "firstSet": "blb",
+        "firstPrintId": "d5bf8cf0-419a-4dc9-9342-aad55c1af05a",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -113617,6 +113737,16 @@
         "source": "compiled"
     },
     {
+        "name": "The Spot's Portal",
+        "scryfallId": "67a8bf52-7562-4cdd-b970-106717a0aad6",
+        "oracleId": "3ceac6ce-acde-42ab-b79d-ff153074d2d8",
+        "firstSet": "spm",
+        "firstPrintId": "67a8bf52-7562-4cdd-b970-106717a0aad6",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "The Stasis Coffin",
         "scryfallId": "45537ac3-fc61-4253-a782-7f3e436b2aa6",
         "oracleId": "a46bfaf5-e631-4603-850a-f0074395b2f5",
@@ -114042,6 +114172,16 @@
         "firstPrintId": "12630ac5-a6c4-4852-abd9-5a0bc71bbf83",
         "firstPrintSet": "mir",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Thirst for Discovery",
+        "scryfallId": "1ea179e9-9c0d-46c1-9ee8-60be68e1f79c",
+        "oracleId": "1e05e6ef-14af-451d-9d54-e75b1f8871ab",
+        "firstSet": "vow",
+        "firstPrintId": "1ea179e9-9c0d-46c1-9ee8-60be68e1f79c",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -123941,6 +124081,16 @@
         "source": "compiled"
     },
     {
+        "name": "Voice of Many",
+        "scryfallId": "f82328e9-fb4b-4dc9-afd6-fa210e4330bf",
+        "oracleId": "9b40faad-1b96-4461-89d8-9a207b58e832",
+        "firstSet": "c19",
+        "firstPrintId": "f82328e9-fb4b-4dc9-afd6-fa210e4330bf",
+        "firstPrintSet": "c19",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Voice of Reason",
         "scryfallId": "ed3d5a10-6d4b-4383-b400-7323f2b4670e",
         "oracleId": "372e2d6e-427c-4152-b936-27dcf536ca84",
@@ -129498,6 +129648,16 @@
         "firstPrintId": "87f1a27c-c576-4c34-873f-6faf020c2773",
         "firstPrintSet": "gtc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Wrench Mind",
+        "scryfallId": "36ce975b-c3df-4472-a6c1-2546df11b74e",
+        "oracleId": "484eeb13-fe74-45fe-b089-7beec87cfcdb",
+        "firstSet": "mrd",
+        "firstPrintId": "36ce975b-c3df-4472-a6c1-2546df11b74e",
+        "firstPrintSet": "mrd",
+        "rarity": "common",
         "source": "compiled"
     },
     {

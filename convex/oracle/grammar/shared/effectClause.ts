@@ -7969,8 +7969,10 @@ const BASIC_LAND_TYPE_LEGS: ReadonlyMap<string, string> = new Map(
  * by the lowering site (a head with no amount refuses the line).
  */
 const DRAW_SELF = /^Draw (\S+|that many) cards?$/;
-/** CR 504.1 + CR 121.1 — "Draw N additional cards", whole; plural only. */
-const DRAW_ADDITIONAL_SELF = /^Draw (\S+) additional cards$/;
+/** CR 504.1 + CR 121.1 — "Draw an additional card" / "Draw N additional
+ *  cards", whole. */
+const DRAW_ADDITIONAL_SELF =
+    /^Draw (?:(an) additional card|(\S+) additional cards)$/;
 /** CR 118.12 — the punisher draw: the payer is the head's "that player". */
 const DRAW_UNLESS_PAYS = /^Draw a card unless (that player) pays \{X\}$/;
 const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
@@ -12842,9 +12844,10 @@ function effectSentence(
     // any site that is not a trigger at the beginning of your draw step.
     const drawAdditional = span.match(DRAW_ADDITIONAL_SELF);
     if (drawAdditional !== null) {
-        const count = readNumberWord(drawAdditional[1]!);
-        if (count === null || count < 2)
-            return fail(`"${drawAdditional[1]}" is not a count`, span);
+        const count =
+            drawAdditional[1] === "an" ? 1 : readNumberWord(drawAdditional[2]!);
+        if (count === null || (count < 2 && drawAdditional[1] !== "an"))
+            return fail(`"${drawAdditional[2]}" is not a count`, span);
         return ok({
             kind: "draw" as const,
             player: { kind: "you" as const },

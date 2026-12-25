@@ -536,6 +536,29 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 118.12a — "<effect> unless they <payment>[ or <payment>]": the
+           * player the effect acts on may make one of the payments, offered in
+           * printed order, and the effect happens if they make none. `text` is
+           * the effect as printed, which the prompt quotes.
+           */
+          readonly frame: "unlessPlayerPays";
+          readonly effect: EffectSentenceIR;
+          readonly text: string;
+          readonly payments: readonly PlayerPaymentIR[];
+      }
+    | {
+          /**
+           * CR 122.1 + CR 608.2h — "for each <kind> counter on it, <effect>":
+           * the effect performed once per counter of the kind on `holder`,
+           * which must be the ability's own source.
+           */
+          readonly frame: "forEachSourceCounter";
+          readonly counter: string;
+          readonly holder: SubjectIR;
+          readonly effect: EffectSentenceIR;
+      }
+    | {
+          /**
            * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>."
            * and the sentence reading what it exiled: "If a creature card was
            * exiled this way, <effect>" (`each: false`, over one target) or
@@ -1374,7 +1397,19 @@ export type GateConditionIR =
      * Read by the shared `controlsRule`, so a descriptor one controls site
      * accepts is never refused here.
      */
-    | { readonly kind: "you-control"; readonly condition: ConditionIR }
+    | {
+          readonly kind: "you-control";
+          readonly condition: ConditionIR;
+          /** "<effect> unless you control …": the gate opens when the
+           *  condition does NOT hold. */
+          readonly unless?: true;
+      }
+    /** CR 608.2c + CR 404.1 — "<effect> unless there are N or more cards in
+     *  your graveyard": fewer than `atLeast` cards as the ability resolves. */
+    | { readonly kind: "graveyard-below"; readonly atLeast: number }
+    /** CR 102.2 + CR 608.2h — "<effect> for each opponent who <state>", with
+     *  the one opponent of a two-player game. */
+    | { readonly kind: "opponent-who"; readonly state: OpponentStateIR }
     /**
      * CR 608.2c + CR 205.3 — "If that creature is a Bird, Frog, Otter, or
      * Rat, <effect>": the creature the sentence before put onto the
@@ -1438,6 +1473,22 @@ export type GateConditionIR =
           readonly kind: "player-lost-life-this-turn";
           readonly player: PlayerRefIR;
       };
+
+/** CR 118.12a — a payment another player may make, and its printed words
+ *  ("sacrifice a nonland permanent"), which the prompt names. */
+export interface PlayerPaymentIR {
+    readonly printed: string;
+    readonly payment: UnlessPaymentIR;
+}
+
+/** What an opponent is counted for (CR 608.2h — read as the ability resolves):
+ *  the size of their hand, a comparison with the controller's hand or
+ *  creatures, or life lost this turn (CR 119.3). */
+export type OpponentStateIR =
+    | { readonly kind: "hand-at-most"; readonly count: number }
+    | { readonly kind: "more-cards-in-hand" }
+    | { readonly kind: "fewer-creatures" }
+    | { readonly kind: "lost-life" };
 
 /** Every keyword spelling the vocabulary reads, longest first so "first
  *  strike" wins over a shorter prefix, as one regex alternation. */
@@ -4451,7 +4502,7 @@ export function selfIsGateRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
 
 /** The sentence behind a leading gate, read by `inner` and wrapped in the
  *  `gate` frame (or handed to the fold, for an optional hand cost). */
-function gatedBody(
+export function gatedBody(
     condition: GateConditionIR,
     body: string,
     inner: Rule<SentenceIR>,

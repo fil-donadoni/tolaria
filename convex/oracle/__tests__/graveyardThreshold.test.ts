@@ -345,16 +345,6 @@ describe("Threshold static — refused neighbours (fail-closed)", () => {
     ])("refuses %s", (_form, text) => {
         expect(state(text)).toBe("unparsed");
     });
-
-    it('refuses the "Then discard a card unless <count>" rider (Shoreline Looter)', () => {
-        expect(
-            compileCard({
-                ...NIGHTWHORL_HERMIT,
-                oracleText:
-                    "Threshold — Whenever this creature deals combat damage to a player, draw a card. Then discard a card unless there are seven or more cards in your graveyard.",
-            }).state
-        ).toBe("unparsed");
-    });
 });
 
 describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {

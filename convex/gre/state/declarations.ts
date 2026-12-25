@@ -3435,12 +3435,22 @@ export type PendingCast = {
      *  `"graveyard"` (default, Flash of Insight) or `"hand"` — the flashback-only
      *  "Exile a <colour> card from your hand" cost (CR 702.34a / 118.5). The
      *  record/commit/affordability/UI paths read this zone uniformly, so the
-     *  hand variant rides the exact same picker as the graveyard one. */
+     *  hand variant rides the exact same picker as the graveyard one.
+     *
+     *  `"battlefield"` is the SACRIFICE variant (CR 701.21a,
+     *  `CardDefinition.sacrificeCostReduction`): the picks are permanents the
+     *  caster controls, drawn from `candidateIds`. Recording them moves them
+     *  into `sacrificeSelection`, which owns the payment at commit, so nothing
+     *  is ever exiled from this zone. */
     exileFromGraveyardChoice?: {
         count: number;
         color?: Color;
         excludeInstanceId: string;
-        zone?: "graveyard" | "hand";
+        zone?: "graveyard" | "hand" | "battlefield";
+        /** The permanents a `"battlefield"` pick may name, in the order a
+         *  payer with no preference gives them up. Baked in at announcement so
+         *  every consumer reads one set; one that has left since is dropped. */
+        candidateIds?: string[];
         pickedCardIds?: string[];
         /** CR 702.138a (Nethergoyf) — the ESCAPE variable exile cost "exile any
          *  number of other cards from your graveyard with N or more card types

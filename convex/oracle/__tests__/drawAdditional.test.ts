@@ -65,10 +65,6 @@ describe("draw additional cards grammar (CR 504.1, CR 121.1)", () => {
             "When this enchantment enters, draw two additional cards.",
         ],
         ["a spell", "Draw two additional cards."],
-        [
-            "a singular count",
-            "At the beginning of your draw step, draw an additional card.",
-        ],
     ])("refuses %s", (_label, text) => {
         const isSpell = !text.startsWith("At") && !text.startsWith("When");
         const card = isSpell

@@ -1435,6 +1435,13 @@
             "needsSetup": true
         }
     ],
+    "Rottenmouth Viper": [
+        {
+            "label": "Sacrifice reduction: gives up a 1/1 for the last mana of a 6/6",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Ruby Medallion": [
         {
             "label": "cost reducer: Ruby Medallion comes down before the red spell it discounts",

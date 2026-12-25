@@ -220,7 +220,6 @@ export const ralCracklingWit = defineCard(() => ({
 // outcome-identical to one three-way prompt. Declining both loses 3 life
 // (CR 119.3). A leg the opponent cannot afford (no nonland permanent, empty
 // hand) is never offered, so they lose the life.
-// hand-tail: At the beginning of your end step, if you gained or lost life this turn, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card. (#13475)
 export const starseerMentor = defineCard(() => ({
     id: "6b2f6dc5-9fe8-49c1-b24c-1d99ce1da619", // BLB 233
     name: "Starseer Mentor",
@@ -257,11 +256,21 @@ export const starseerMentor = defineCard(() => ({
                     cost: {
                         permanent: {
                             action: "sacrifice",
-                            filter: { excludeTypes: "Land" },
+                            filter: {
+                                types: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                                excludeTypes: ["Land"],
+                            },
                             count: 1,
                         },
                     },
-                    prompt: "Sacrifice a nonland permanent (or discard a card next) to avoid losing 3 life (Starseer Mentor)?",
+                    prompt: 'Sacrifice a nonland permanent to avoid "target opponent loses 3 life"?',
                     bind: "$sacrificed",
                 },
                 {
@@ -277,7 +286,7 @@ export const starseerMentor = defineCard(() => ({
                                     requirements: [{ filter: {}, count: 1 }],
                                 },
                             },
-                            prompt: "Discard a card to avoid losing 3 life (Starseer Mentor)?",
+                            prompt: 'Discard a card to avoid "target opponent loses 3 life"?',
                             bind: "$discarded",
                         },
                         {

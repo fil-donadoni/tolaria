@@ -183,6 +183,7 @@ import type {
     CardType,
     CombatCounterpartFilter,
     GraveyardPlayPermission,
+    Color,
     ManaCost,
     TargetRequirement,
 } from "../../../cards/types";
@@ -739,6 +740,22 @@ export type StaticClauseIR =
           readonly kind: "targets-self-cost-reduction";
           readonly reduction: ManaCost;
           readonly ifTargets: TargetRequirement;
+      }
+    /** CR 601.2b + CR 601.2f — "As an additional cost to cast this spell, you
+     *  may sacrifice any number of <permanents>. This spell costs {N} less to
+     *  cast for each permanent sacrificed this way." Lowered to
+     *  `sacrificeCostReduction`. */
+    | {
+          readonly kind: "sacrifice-cost-reduction";
+          readonly filter: PermanentFilter;
+          readonly perPermanent: number;
+      }
+    /** CR 601.2b + CR 601.2f — the same cost paid by exiling cards of one
+     *  colour from hand. Lowered to `handExileCostReduction`. */
+    | {
+          readonly kind: "hand-exile-cost-reduction";
+          readonly color: Color;
+          readonly perCard: number;
       }
     /** CR 601.2f + CR 404.1 — "This spell costs {N} less to cast for each
      *  <type> card in your graveyard" and its exile-and-graveyard twin.
@@ -2075,6 +2092,84 @@ function eachControlledFilter(
             ? { hasCounter: { type: counterKind } }
             : {}),
     });
+}
+
+/**
+ * CR 601.2b + CR 601.2f + CR 118.8b — an optional additional cost of any size
+ * that pays for itself: "As an additional cost to cast this spell, you may
+ * sacrifice any number of nonland permanents. This spell costs {1} less to cast
+ * for each permanent sacrificed this way." The two sentences are one rule: the
+ * second counts what the first gave up. What is given up is permanents the
+ * caster sacrifices (any class the descriptor grammar reads) or cards of one
+ * colour exiled from hand. Cards exiled from the graveyard, permanents tapped,
+ * and a second reduction beside this one stay refused.
+ */
+export const optionalCostReductionRule: Rule<StaticClauseIR> = rule(
+    "optional additional cost reduction",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(OPTIONAL_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "you may … any number of … less to cast for each … this way"',
+                span
+            );
+        const [, verb, given, generic, noun, participle] = match;
+        const each = Number(generic);
+        if (verb === "exile") {
+            const color = COLOR_WORDS.get(
+                given!.match(/^(\S+) cards from your hand$/)?.[1] ?? ""
+            );
+            if (color === undefined)
+                return fail(`"${given}" is not cards of one colour`, given!);
+            if (noun !== "card" || participle !== "exiled")
+                return fail("the reduction counts something else", span);
+            return ok({
+                kind: "hand-exile-cost-reduction" as const,
+                color,
+                perCard: each,
+            });
+        }
+        const filter = pluralPermanentFilter(given!, ctx);
+        if (!filter.ok) return filter;
+        if (
+            participle !== "sacrificed" ||
+            !namesTheSacrificed(noun!, filter.value)
+        )
+            return fail("the reduction counts something else", span);
+        return ok({
+            kind: "sacrifice-cost-reduction" as const,
+            filter: filter.value,
+            perPermanent: each,
+        });
+    }
+);
+
+const OPTIONAL_COST_REDUCTION =
+    /^As an additional cost to cast this spell, you may (sacrifice|exile) any number of ([^.]+)\. This spell costs \{(\d+)\} less to cast for each (\w+) (sacrificed|exiled) this way$/;
+
+/** The filter behind "any number of <plural descriptor>", with no controller:
+ *  only the payer's own permanents can be sacrificed (CR 701.21a). */
+function pluralPermanentFilter(
+    head: string,
+    ctx: RuleContext
+): RuleResult<PermanentFilter> {
+    const descriptor = descriptorRule.run(head, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.plural !== true)
+        return fail('"any number of" introduces a plural descriptor', head);
+    if (descriptor.value.controller !== undefined)
+        return fail("a cost is paid with the payer's own permanents", head);
+    return permanentFilterFromDescriptor(descriptor.value);
+}
+
+/** Whether "for each <noun> sacrificed this way" counts every sacrificed
+ *  permanent: "permanent" always does, a card type when it is the one type the
+ *  cost asks for. */
+function namesTheSacrificed(noun: string, filter: PermanentFilter): boolean {
+    return (
+        noun === "permanent" ||
+        [filter.types ?? []].flat().join() === capitalise(noun)
+    );
 }
 
 /**
@@ -5507,6 +5602,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         targetsSelfCostReductionRule,
         nthSpellCostReductionRule,
         ownedCardsSelfCostReductionRule,
+        optionalCostReductionRule,
         flashSurchargeRule,
         loyaltyActivationAllowanceRule,
         offTurnCostModifierRule,

@@ -1,0 +1,269 @@
+/**
+ * Shared sub-grammar: SENTENCES WHOSE EFFECT IS AVOIDED, COUNTED OR REPEATED
+ * (CR 118.12a, CR 608.2c, issue #14046).
+ *
+ * Four Composition Rules around the ordinary effect sentence. Each reads its
+ * own words and hands the rest to `inner`, so every effect the sentence table
+ * reads is one they compose with:
+ *
+ *   - "<effect> unless they <payment>[ or <payment>]" — the player the effect
+ *     acts on may pay to avoid it (`unlessPlayerPays` frame);
+ *   - "<effect> unless there are N or more cards in your graveyard" /
+ *     "unless you control a <permanent>" — the inverted gate (`gate` frame);
+ *   - "<effect> for each opponent who <state>" — with one opponent (CR 102.2)
+ *     the effect happens once or not at all (`gate` frame);
+ *   - "[Then ]for each <kind> counter on it, <effect>" — the effect repeated
+ *     (`forEachSourceCounter` frame).
+ *
+ * Fail-closed: a span carrying none of the four goes to `inner` whole, and one
+ * whose own words or whose effect is not read fails the span.
+ */
+
+import { ok, fail, rule, type Rule, type RuleResult } from "../../rule";
+import { controlsRule, graveyardCountRule, isCounterKind } from "./condition";
+import { capitalise, subjectRule, type SentenceIR } from "./effectClause";
+import { readNumberWord } from "./quantity";
+import { readUnlessPayment } from "./unlessPayment";
+import {
+    gatedBody,
+    type FrameIR,
+    type OpponentStateIR,
+    type PlayerPaymentIR,
+} from "./verbFrames";
+
+export const PLAYER_AVOIDS = "player avoids";
+export const UNLESS_CONDITION = "unless condition";
+export const EACH_OPPONENT_WHO = "each opponent who";
+export const EACH_SOURCE_COUNTER = "each source counter";
+
+/** The sentence behind the rule's own words, wrapped in `frame`. */
+function wrapped(
+    body: string,
+    inner: Rule<SentenceIR>,
+    ctx: unknown,
+    span: string,
+    frame: (
+        effect: Extract<SentenceIR, { role: "effect" }>["effect"]
+    ) => FrameIR
+): RuleResult<SentenceIR> {
+    const parsed = inner.run(capitalise(body), ctx);
+    if (!parsed.ok) return parsed;
+    if (parsed.value.role !== "effect")
+        return fail(
+            `the rule wraps an effect, not a ${parsed.value.role}`,
+            span
+        );
+    return ok({
+        role: "effect" as const,
+        effect: { frames: [frame(parsed.value.effect)] },
+    });
+}
+
+// ── "<effect> unless they <payment>" (CR 118.12a) ──────────────────────────
+
+const UNLESS_PLAYER =
+    /^(?!You may )(.+) unless (they|that player) ((?:sacrifice|discard)s? .+)$/;
+
+/** The verb each subject takes: "they sacrifice", "that player sacrifices". */
+const PAYMENT_VERB: Readonly<Record<"they" | "that player", RegExp>> = {
+    they: /^(sacrifice|discard) /,
+    "that player": /^(sacrifice|discard)s /,
+};
+
+/** One payment, its verb brought to the "unless you" spelling. CR 701.21a — the
+ *  payer always chooses, so "of their choice" adds nothing. */
+function readPlayerPayment(
+    span: string,
+    subject: "they" | "that player",
+    ctx: Parameters<typeof readUnlessPayment>[1]
+): RuleResult<PlayerPaymentIR> {
+    if (!PAYMENT_VERB[subject].test(span))
+        return fail(`"${subject}" does not agree with "${span}"`, span);
+    const plain = span
+        .replace(PAYMENT_VERB[subject], "$1 ")
+        .replace(/^(sacrifice .+) of their choice$/, "$1");
+    const payment = readUnlessPayment(plain, ctx);
+    if (!payment.ok) return payment;
+    return payment.value.kind === "sacrifice" ||
+        payment.value.kind === "discard-card"
+        ? ok({ printed: plain, payment: payment.value })
+        : fail(`"${span}" is not one card or one permanent`, span);
+}
+
+/** One payment, or two joined by "or". The join is the "or" a second verb
+ *  follows: "a creature or planeswalker" holds one of its own. */
+function readPlayerPayments(
+    span: string,
+    subject: "they" | "that player",
+    ctx: Parameters<typeof readUnlessPayment>[1]
+): RuleResult<readonly PlayerPaymentIR[]> {
+    const out: PlayerPaymentIR[] = [];
+    for (const part of span.split(/ or (?=(?:sacrifice|discard)s? )/)) {
+        const payment = readPlayerPayment(part, subject, ctx);
+        if (!payment.ok) return payment;
+        out.push(payment.value);
+    }
+    return ok(out);
+}
+
+/**
+ * CR 118.12a — "Each opponent loses 4 life unless that player sacrifices a
+ * nonland permanent of their choice or discards a card": the player the effect
+ * acts on may pay, and the effect happens if they don't. Which player that is
+ * comes from the lowered effect (`actingPlayer`), never from the words: "they" and
+ * "that player" both name it.
+ */
+export function playerAvoidsSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(PLAYER_AVOIDS, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(UNLESS_PLAYER);
+        if (match === null) return inner.run(span, ctx);
+        const payments = readPlayerPayments(
+            match[3]!,
+            match[2] as "they" | "that player",
+            ctx
+        );
+        if (!payments.ok) return payments;
+        return wrapped(match[1]!, inner, ctx, span, (effect) => ({
+            frame: "unlessPlayerPays" as const,
+            effect,
+            text: match[1]!.replace(/^Then /, ""),
+            payments: payments.value,
+        }));
+    });
+}
+
+// ── "<effect> unless <condition>" (CR 608.2c) ──────────────────────────────
+
+const UNLESS_STATE = /^(?!You may )(.+) unless ((?:there are|you control) .+)$/;
+
+/**
+ * CR 608.2c — "Then discard a card unless there are seven or more cards in your
+ * graveyard": the condition is read as the ability resolves, and the effect
+ * happens when it does NOT hold. The conditions are the shared count of the
+ * graveyard and the shared controls clause.
+ */
+export function unlessConditionSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(UNLESS_CONDITION, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(UNLESS_STATE);
+        if (match === null) return inner.run(span, ctx);
+        if (match[2]!.startsWith("there are ")) {
+            const count = graveyardCountRule.run(match[2]!, ctx);
+            if (!count.ok) return count;
+            return gatedBody(
+                { kind: "graveyard-below", atLeast: count.value.atLeast },
+                match[1]!,
+                inner,
+                span,
+                ctx
+            );
+        }
+        const controls = controlsRule.run(match[2]!, ctx);
+        if (!controls.ok) return controls;
+        return gatedBody(
+            { kind: "you-control", condition: controls.value, unless: true },
+            match[1]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+// ── "<effect> for each opponent who <state>" (CR 102.2) ────────────────────
+
+const FOR_EACH_OPPONENT_WHO = /^(?!You may )(.+) for each opponent who (.+)$/;
+
+const HAND_AT_MOST = /^has (\S+) or fewer cards in hand$/;
+
+const OPPONENT_STATES: ReadonlyMap<string, OpponentStateIR> = new Map<
+    string,
+    OpponentStateIR
+>([
+    ["has no cards in hand", { kind: "hand-at-most", count: 0 }],
+    ["has more cards in hand than you", { kind: "more-cards-in-hand" }],
+    ["has more cards in their hand than you", { kind: "more-cards-in-hand" }],
+    ["controls fewer creatures than you", { kind: "fewer-creatures" }],
+    ["lost life this turn", { kind: "lost-life" }],
+]);
+
+function readOpponentState(span: string): OpponentStateIR | null {
+    const listed = OPPONENT_STATES.get(span);
+    if (listed !== undefined) return listed;
+    const word = span.match(HAND_AT_MOST)?.[1];
+    const count = word === undefined ? null : readNumberWord(word);
+    return count === null ? null : { kind: "hand-at-most", count };
+}
+
+/**
+ * CR 102.2 — "Draw an additional card for each opponent who has one or fewer
+ * cards in hand": the engine plays two-player games (ADR 0010), where the
+ * player's opponent is the other player, so the count is one or zero and the
+ * effect is gated on that player's state as the ability resolves (CR 608.2h).
+ */
+export function eachOpponentWhoSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(EACH_OPPONENT_WHO, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(FOR_EACH_OPPONENT_WHO);
+        if (match === null) return inner.run(span, ctx);
+        const state = readOpponentState(match[2]!);
+        if (state === null)
+            return fail(
+                `"${match[2]}" is not a state of an opponent this grammar reads`,
+                match[2]!
+            );
+        return gatedBody(
+            { kind: "opponent-who", state },
+            match[1]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+// ── "for each <kind> counter on it, <effect>" (CR 122.1) ───────────────────
+
+const FOR_EACH_COUNTER =
+    /^(?:Then f|F)or each (\S+) counter on (it|this \w+|\{self\}), (.+)$/;
+
+/**
+ * CR 608.2h + CR 122.1 — "Then for each blight counter on it, each opponent
+ * loses 4 life unless …": the effect is performed once per counter of the kind
+ * on the ability's source, counted once as the sentence is reached. The object
+ * must be that source: the lowering refuses any other reading of "it".
+ */
+export function eachSourceCounterSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(EACH_SOURCE_COUNTER, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(FOR_EACH_COUNTER);
+        if (match === null) return inner.run(span, ctx);
+        if (!isCounterKind(match[1]!))
+            return fail(`"${match[1]}" is not a kind of counter`, match[1]!);
+        const holder = subjectRule.run(match[2]!, ctx);
+        if (!holder.ok) return holder;
+        return wrapped(match[3]!, inner, ctx, span, (effect) => ({
+            frame: "forEachSourceCounter" as const,
+            counter: match[1]!,
+            holder: holder.value,
+            effect,
+        }));
+    });
+}
+
+/** The four rules, outermost first: the repetition holds the whole sentence
+ *  behind it, whose own "unless" is about each repetition. */
+export function conditionalSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return eachSourceCounterSentenceRule(
+        playerAvoidsSentenceRule(
+            unlessConditionSentenceRule(eachOpponentWhoSentenceRule(inner))
+        )
+    );
+}

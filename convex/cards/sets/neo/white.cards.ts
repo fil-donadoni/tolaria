@@ -202,7 +202,6 @@ export const theWanderingEmperor = defineCard(() => ({
 // the variable-offset mode Delve shares), each exiled white card paying {2} of
 // the GENERIC cost (the announced X) and never the {W} pip. The target ceiling
 // is `mvFilter.max: "X"` — the announced X, not the reduced mana paid.
-// hand-tail: As an additional cost to cast this spell, you may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled this way. (#8625)
 export const marchOfOtherworldlyLight = defineCard(() => ({
     id: "553fb946-2706-475b-89f9-e4355ec9ea2b", // NEO 28
     name: "March of Otherworldly Light",

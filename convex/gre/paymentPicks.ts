@@ -38,7 +38,7 @@ import { effectivePermanentView } from "./permanentView";
 import { handCardMatchesFilter } from "./alternativeCost";
 import { emergeVictimOf, largestEmergeVictim } from "./emerge";
 import { liveSupertypesOf } from "./snow";
-import { seedConvokeSelection } from "./payWith";
+import { presentInOrder, seedConvokeSelection } from "./payWith";
 import {
     isTapOtherSelectionComplete,
     pickTapOtherPayment,
@@ -466,7 +466,14 @@ export function castExileViewFor(
 ): CastExileChoiceView | null {
     if (!ec) return null;
     const zone = ec.zone ?? "graveyard";
-    const source = zone === "hand" ? player.hand : player.graveyard;
+    // CR 701.21a — a sacrifice pick carries its own candidates, already in the
+    // order they are given up.
+    const source =
+        zone === "battlefield"
+            ? presentInOrder(player.battlefield, ec.candidateIds)
+            : zone === "hand"
+              ? player.hand
+              : player.graveyard;
     // CHEAPEST FIRST, not graveyard order (issue #2980) — the same conservative
     // ordering every other "which of my own cards pays this?" pick already uses
     // (`cheapestFirst`, above). Zone order is arbitrary: it spends whatever
@@ -478,10 +485,11 @@ export function castExileViewFor(
     // spells go first, the expensive cards the graveyard is being kept for go
     // last. Ties break as `cheapestFirst` documents (definition id, then
     // instance id), so the order is stable within a build and across builds.
-    const candidateIds = cheapestFirst(
-        source.filter((c) =>
-            isExileCostEligible(c, ec.excludeInstanceId, ec.color)
-        )
+    const eligible = source.filter((c) =>
+        isExileCostEligible(c, ec.excludeInstanceId, ec.color)
+    );
+    const candidateIds = (
+        zone === "battlefield" ? eligible : cheapestFirst(eligible)
     ).map((c) => c.id);
     // Delve's variable-offset mode is bounded by `offsetGeneric`; the escape
     // card-type mode has no fixed count, so exile everything eligible (the only

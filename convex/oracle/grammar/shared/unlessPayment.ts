@@ -81,10 +81,34 @@ const SACRIFICE_TOTAL_POWER =
     /^sacrifice any number of (.+) with total power (\d+) or greater$/;
 const SACRIFICE_ONE = /^sacrifice an? (.+)$/;
 const RETURN_ONE = /^return (an? (.+)) to its owner's hand$/;
-/** CR 205.2a — "discard a creature card": one card type word, nothing else. */
-const DISCARD_TYPED = /^discard (an? (\S+) card)$/;
+/** CR 205.2a — "discard a creature card" / "a nonland card" / "a basic land
+ *  card" / "an instant or sorcery card": the printed class of card. */
+const DISCARD_TYPED = /^discard (an? ([^,]+) card)$/;
 const RETURN_FROM_GRAVEYARD =
     /^return (an? (?:(basic) (\S+)|(\S+))? ?card) from your graveyard to your hand$/;
+
+/**
+ * CR 205.2a — the class of card a discard payment names: one card type, its
+ * negation ("nonland"), a type with the Basic supertype (CR 205.4a), or either
+ * of two types. A subtype ("a Pirate card") or a quality ("a creature card with
+ * flying") is `null`.
+ */
+function readDiscardedClass(words: string): EffectCardFilter | null {
+    const type = CARD_TYPE_ADJECTIVES.get(words);
+    if (type !== undefined) return { type };
+    if (words === "basic land") return { type: "Land", supertype: "Basic" };
+    const excludeType = words.startsWith("non")
+        ? CARD_TYPE_ADJECTIVES.get(words.slice("non".length))
+        : undefined;
+    if (excludeType !== undefined) return { excludeType };
+    const either = words
+        .split(" or ")
+        .map((word) => CARD_TYPE_ADJECTIVES.get(word));
+    const [first, second] = either;
+    return either.length === 2 && first !== undefined && second !== undefined
+        ? { type: [first, second] }
+        : null;
+}
 
 /** Descriptor text → the cost filter, refusing a plural/singular mismatch. */
 function filterOf(
@@ -125,18 +149,15 @@ export function readUnlessPayment(
         });
     const typed = span.match(DISCARD_TYPED);
     if (typed !== null) {
-        // A card type word only (CR 205.2a): a subtype ("a Pirate card"), a
-        // supertype ("a basic land card") or a type list ("an instant or
-        // sorcery card") fails the lookup or the pattern and is refused.
-        const type = CARD_TYPE_ADJECTIVES.get(typed[2]!);
-        if (type === undefined)
-            return fail(`"${typed[2]}" is not a card type`, span);
+        const filter = readDiscardedClass(typed[2]!);
+        if (filter === null)
+            return fail(`"${typed[2]}" is not a class of card types`, span);
         // The article agrees with the type word ("an artifact card").
         if (typed[1]!.startsWith("an ") !== /^[aeiou]/.test(typed[2]!))
             return fail(`"${typed[1]}" — the article disagrees`, span);
         return ok({
             kind: "discard-card" as const,
-            filter: { type },
+            filter,
             object: typed[1]!,
         });
     }
