@@ -14894,17 +14894,42 @@ function opsBefore(
     return undefined;
 }
 
-/** Whether every seedable operand `target` reads is still what the scenario
- *  as built holds when `target` is performed: no Op performed before it
+/** Whether `op` leaves the power of every permanent as it was and moves none
+ *  off the battlefield (CR 208.1); damage destroys nothing until state-based
+ *  actions (CR 704.3). An allowlist: any other Op fails closed. */
+function leavesTargetPower(op: EffectOp): boolean {
+    switch (op.op) {
+        case "draw":
+        case "discard":
+        case "gainLife":
+        case "loseLife":
+        case "tapUntap":
+        case "gainControl":
+        case "dealDamage":
+            return true;
+        case "if":
+            return (
+                op.then.every(leavesTargetPower) &&
+                (op.else ?? []).every(leavesTargetPower)
+            );
+        default:
+            return false;
+    }
+}
+
+/** Whether every seedable operand (and announced target's power) `target`
+ *  reads is still what the scenario as built holds when `target` is performed: no Op performed before it
  *  (either branch of an earlier `if`) can change one. */
 function operandsReadAsBuilt(
     effects: readonly EffectOp[],
     target: IfOp
 ): boolean {
     const operands = seedableOperandsRead([target]);
-    if (operands.length === 0) return true;
+    const readsPower = targetPowerRead(target.predicate) !== undefined;
+    if (operands.length === 0 && !readsPower) return true;
     const before = opsBefore(effects, target);
     if (before === undefined) return false;
+    if (readsPower && !before.every(leavesTargetPower)) return false;
     return operands.every((operand) =>
         before.every((op) => !opMayChangeOperand(op, operand))
     );

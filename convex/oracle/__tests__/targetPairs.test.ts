@@ -147,6 +147,11 @@ describe("targets announced, then named back (CR 608.2c)", () => {
         "Destroy two target creatures. Tap those creatures.",
         // Two groups: no one referent.
         "Tap two target creatures. Tap two target lands. Untap those permanents.",
+        // A spell on the stack is no permanent (CR 110.1).
+        "Counter target spell. Destroy that permanent.",
+        // One creature, gone already: neither the verb nor the gate reads it.
+        "Choose target creature. Destroy it. Untap that creature.",
+        "Choose target creature. Return that creature to its owner's hand. If that creature's power is 2 or less, draw a card.",
         // One target of the group is not "that creature".
         "Tap two target creatures. Untap that creature.",
     ])("refuses %s", (text) => {
@@ -172,6 +177,32 @@ describe("targets announced, then named back (CR 608.2c)", () => {
     });
 });
 
+describe("the pair's relation as the spell resolves (CR 608.2b)", () => {
+    const resolvePair = (text: string, controllers: [string, string]) => {
+        const def = board("Instant", text);
+        return withTemporaryDefinition(def, () => {
+            const state = makeState({
+                players: [makePlayer("p1"), makePlayer("p2")],
+            });
+            ["a", "b"].forEach((id, at) =>
+                state.players
+                    .find((p) => p.id === controllers[at])!
+                    .battlefield.push(bear(id, controllers[at]!))
+            );
+            pushSpell(state, ID, "p1", [permanent("a"), permanent("b")]);
+            resolveTopOfStack(state);
+            return state.players.flatMap((p) => p.battlefield).length;
+        });
+    };
+    const DIFFERENT =
+        "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.";
+
+    it("one player controls both by then: neither is a legal target", () => {
+        expect(resolvePair(DIFFERENT, ["p2", "p2"])).toBe(2);
+        expect(resolvePair(DIFFERENT, ["p1", "p2"])).toBe(0);
+    });
+});
+
 describe("two target groups on one trigger (CR 603.3d)", () => {
     const trigger = (text: string) =>
         ready("Creature — Bear", text).triggerDescriptors![0]!;
@@ -186,6 +217,13 @@ describe("two target groups on one trigger (CR 603.3d)", () => {
                 { type: "Creature", controller: "opponent" },
             ],
         });
+    });
+
+    it("a mode of a trigger declares one group: a second is refused", () => {
+        refusal(
+            "Creature — Bear",
+            "Whenever this creature attacks, choose one —\n• Draw a card.\n• Target creature you control fights target creature you don't control."
+        );
     });
 
     it("an attack trigger carries both groups onto the built ability", () => {

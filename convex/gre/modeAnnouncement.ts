@@ -10,6 +10,7 @@ import { STATIC_EFFECT_CTX } from "./layers";
 import { liveSupertypesOf } from "./snow";
 import { getLegalTargets, type TargetingSource } from "./rules";
 import { announcedTargetCount } from "./pendingTargetOrigin";
+import { targetsAnnounceableTogether } from "./targetFilters";
 import type { ModeSelectionFacts, TargetedMode } from "./modeSelection";
 
 /** The facts a `ModeSelection.when` condition reads as `player` announces:
@@ -55,8 +56,11 @@ export function modeHasLegalTargets(
         if (count === undefined) return true;
         const required = typeof count === "number" ? count : count.min;
         return (
-            getLegalTargets(state, req, source, casterId, chosenX).length >=
-            required
+            targetsAnnounceableTogether(
+                state,
+                req,
+                getLegalTargets(state, req, source, casterId, chosenX)
+            ) >= required
         );
     });
 }

@@ -41,6 +41,23 @@ describe("an if on the announced target's power (CR 208.1, CR 608.2h)", () => {
     });
 });
 
+describe("a power gate after an Op that changes the power (CR 608.2c)", () => {
+    it("is not read off the board as built", () => {
+        const [, gate] = gated({ powerAtMost: 0 });
+        const { plans } = planSmokeBranches([
+            {
+                op: "pump",
+                target: { target: 0 },
+                power: -9,
+                toughness: 0,
+                duration: { phase: "end-of-turn" },
+            },
+            gate!,
+        ]);
+        expect(plans.every((p) => p.kind === "skip")).toBe(true);
+    });
+});
+
 describe("an if on the announced target's type and subtype (CR 608.2h)", () => {
     it("runs the branch where the filler target is not that subtype and reports the other", () => {
         const { plans, skipped } = planSmokeBranches(

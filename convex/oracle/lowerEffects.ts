@@ -2287,6 +2287,8 @@ function selectorsFor(
             !headNamesAnotherObject(site) &&
             site.antecedents?.headSubjectIsObject !== true &&
             group !== null &&
+            slotReachRefusal(group.requirement, "battlefield") === null &&
+            !types.some((t) => t === "spell" || t === "spell-or-permanent") &&
             (subject.noun === null || types.join() === subject.noun);
         // CR 601.2c — "those creatures": every slot of a group of two or more.
         if (subject.plural === true) {
@@ -3327,7 +3329,8 @@ function soleAnnouncedCreature(walk: SentenceWalk): AnnouncedGroup | null {
         only.count !== 1 ||
         only.zone !== undefined ||
         only.announcedOnlyIfKicked === true ||
-        walk.gatedRemoval
+        walk.gatedRemoval ||
+        walk.groupMoved
     )
         return null;
     return group;
@@ -10368,6 +10371,7 @@ function mayNameAnotherObject(walk: SentenceWalk, site: SiteOptions): boolean {
     return (
         walk.introduced !== null ||
         walk.actedOn !== null ||
+        walk.groupMoved ||
         walk.gatedRemoval ||
         headNamesAnotherObject(site) ||
         site.antecedents?.headSubjectIsObject === true

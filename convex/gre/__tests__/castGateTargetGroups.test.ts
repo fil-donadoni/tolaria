@@ -10,7 +10,8 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import type { CardDefinition } from "../../cards/types";
-import { getLegalActions } from "../rules";
+import { getLegalActions, targetingSourceFromCard } from "../rules";
+import { modeHasLegalTargets } from "../modeAnnouncement";
 import { firstUnfillableCastGroup } from "../kicker";
 
 const BEARS = getCardByName("Grizzly Bears").id;
@@ -171,6 +172,40 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
             expect(castable(together, 1, 1)).toBe(false);
             expect(castable(together, 2, 0)).toBe(true);
         });
+    });
+
+    it("a mode whose pair no board can fill is not choosable (CR 700.2a)", () => {
+        const choosable = (controllers: [string, string]) => {
+            const state = makeState({
+                players: [makePlayer("p1"), makePlayer("p2")],
+            });
+            controllers.forEach((controllerId, at) =>
+                state.players
+                    .find((p) => p.id === controllerId)!
+                    .battlefield.push(
+                        makeInstance(BEARS, { id: `b${at}`, controllerId })
+                    )
+            );
+            return modeHasLegalTargets(
+                state,
+                {
+                    id: "pair",
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 2,
+                        differentControllers: true,
+                    },
+                },
+                targetingSourceFromCard(
+                    makeInstance(BEARS, { id: "source", controllerId: "p1" }),
+                    false
+                ),
+                "p1",
+                undefined
+            );
+        };
+        expect(choosable(["p2", "p2"])).toBe(false);
+        expect(choosable(["p1", "p2"])).toBe(true);
     });
 
     it("the shared predicate reports the first short group", () => {

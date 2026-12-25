@@ -264,6 +264,8 @@ import {
     checkCardTargetFilters,
     lowerCardFilters,
     lowerPermanentFilters,
+    pickedControllerIdsFor,
+    siblingControllerIdFor,
     matchesTypeOrSubtype,
     lowerPlayerFilters,
     lowerSpellFilters,
@@ -3087,6 +3089,7 @@ function permanentTargetStillMeetsRestrictions(
     );
     delete values.mvFilter;
     if (Object.keys(values).length === 0) return true;
+    const others = (item.targets ?? []).filter((t) => t.id !== candidate.id);
     const ctx: TargetFilterCtx = {
         state,
         // CR 109.5 / 702.16b — the source characteristics a filter's check
@@ -3101,6 +3104,18 @@ function permanentTargetStillMeetsRestrictions(
         sourceSubtypes: item.subtypes,
         chooserId: item.controllerId,
         activePlayerId: state.activePlayerId,
+        // CR 601.2c + CR 608.2b — a relation between the group's targets is
+        // re-read against the others still on the battlefield.
+        siblingControllerId: siblingControllerIdFor(
+            state,
+            req.sameController,
+            others
+        ),
+        pickedControllerIds: pickedControllerIdsFor(
+            state,
+            req.differentControllers,
+            others
+        ),
     };
     return checkPermanentTargetFilters(ctx, candidate, values) === null;
 }
@@ -7436,12 +7451,19 @@ export function applyControlChange(
     // a row for it is not inert: a `tapOnLoss` rider (Magus of the Unseen,
     // CR 701.26a) would tap the permanent at the row's boundary. Measured
     // against the same board the derivation will read, i.e. after the prior row
-    // from this source is dropped.
+    // from this source is dropped. The exception is a row that OUTLASTS the
+    // one installing you now (CR 611.2a — a steal with no duration after one
+    // until end of turn): it is what keeps the permanent when that one ends.
     const wouldControl =
         stack.length > 0
             ? stack[stack.length - 1].controllerId
             : (found.card.baseControllerId ?? found.card.controllerId);
-    if (wouldControl === newControllerId) {
+    const winning = stack[stack.length - 1];
+    const outlasts =
+        !condition &&
+        !opts?.duration &&
+        (winning?.duration !== undefined || winning?.condition !== undefined);
+    if (wouldControl === newControllerId && !outlasts) {
         found.card.controlChanges = stack.length > 0 ? stack : undefined;
         syncLayers2to5(state);
         return;

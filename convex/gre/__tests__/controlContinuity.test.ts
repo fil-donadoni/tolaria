@@ -10,7 +10,7 @@ import {
     resetControlContinuity,
 } from "../controlContinuity";
 import { applyControlChange, revertControlChange } from "../state";
-import { advancePhase } from "../phases";
+import { advancePhase, finalizeCleanup } from "../phases";
 import { markAttacking, recordAttackerDeclared } from "../combat";
 import {
     makeInstance,
@@ -19,6 +19,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { controlMagic } from "../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../cards/index";
+import type { DurationSpec } from "../../cards/types";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
@@ -216,5 +217,44 @@ describe("creatureAttackedThisTurn (CR 506.3 / 506.4, issue #1944)", () => {
         expect(attacker.isAttacking).toBe(true);
         expect(attacker.hasAttackedThisTurn).toBeUndefined();
         expect(state.creatureAttackedThisTurn).toBeUndefined();
+    });
+});
+
+describe("two control changes in one player's favour (CR 611.2a, CR 613.7)", () => {
+    /** Who controls p2's Bears after p1's `steals`, once the turn is over. */
+    function controllerAfterCleanup(
+        steals: readonly (DurationSpec | undefined)[]
+    ): string {
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    battlefield: [
+                        makeInstance(grizzlyBears().id, {
+                            id: "bears",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        }),
+                    ],
+                }),
+            ],
+        });
+        steals.forEach((duration, at) =>
+            applyControlChange(state, "bears", "p1", `steal-${at}`, undefined, {
+                duration,
+            })
+        );
+        state.phase = "CLEANUP";
+        finalizeCleanup(state);
+        return state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === "bears")!.controllerId;
+    }
+    const THIS_TURN: DurationSpec = { phase: "end-of-turn" };
+
+    it("the one with no duration keeps the permanent, in either order", () => {
+        expect(controllerAfterCleanup([THIS_TURN])).toBe("p2");
+        expect(controllerAfterCleanup([THIS_TURN, undefined])).toBe("p1");
+        expect(controllerAfterCleanup([undefined, THIS_TURN])).toBe("p1");
     });
 });
