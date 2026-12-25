@@ -3938,6 +3938,10 @@ function lowerSentenceBody(
         case "deal-damage-each-player-count": {
             // CR 101.4 + CR 120.1 — a `forEach` over the players (APNAP), each
             // dealt the count of the set THEY control, scaled by `times`.
+            if (sentence.sourceIsPronoun === true && !pronounIsSource(site))
+                return unlowerable(
+                    '"it deals damage" names a dealer that is not this ability\'s source (CR 120.1)'
+                );
             const spec = lowerCountedSet(sentence.set, slots, site);
             if (!spec.ok) return spec;
             return lowered([

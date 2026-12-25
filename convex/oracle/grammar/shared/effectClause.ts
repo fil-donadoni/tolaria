@@ -1236,6 +1236,11 @@ export type EffectSentenceIR =
           readonly kind: "deal-damage-each-player-count";
           readonly times: number;
           readonly set: CountedSetIR;
+          /**
+           * CR 608.2h — the sentence named its dealer "it"; the lowering
+           * refuses it unless the site's pronoun names the ability's source.
+           */
+          readonly sourceIsPronoun?: true;
       }
     | {
           readonly kind: "deal-damage";
@@ -12594,7 +12599,10 @@ function effectSentence(
     // ── damage to each player equal to THEIR count (CR 120.1, CR 107.1) ────
     const damageEachPlayer = span.match(DAMAGE_EACH_PLAYER_COUNT);
     if (damageEachPlayer !== null) {
-        if (!isSelfPhrase(uncapitalise(damageEachPlayer[1]!)))
+        const dealer = uncapitalise(damageEachPlayer[1]!);
+        // CR 608.2h — "it" may name the source; the lowering checks whom.
+        const dealerIsPronoun = dealer === PRONOUN_MARKER;
+        if (!dealerIsPronoun && !isSelfPhrase(dealer))
             return fail(
                 `"${damageEachPlayer[1]}" is not a damage source this grammar knows`,
                 span
@@ -12609,6 +12617,7 @@ function effectSentence(
             kind: "deal-damage-each-player-count" as const,
             times: damageEachPlayer[2] === undefined ? 1 : 2,
             set: set.value,
+            ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
 
