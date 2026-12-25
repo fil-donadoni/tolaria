@@ -1031,8 +1031,6 @@ export const scenarioExileHeldValidator = v.object({
     returnTapped: v.optional(v.boolean()),
 });
 
-/** A single card placement — mirrors the `cards[]` entry of
- *  `debugSetupScenario` (`convex/game.ts`). */
 /**
  * CR 613.7 (issue #14687) — where a card's continuous effects stand in the
  * order the whole board applies them in (`ScenarioCard.timestamps`). Each value
@@ -1069,6 +1067,8 @@ export type ScenarioCardTimestamps = Infer<
     typeof scenarioCardTimestampsValidator
 >;
 
+/** A single card placement — mirrors the `cards[]` entry of
+ *  `debugSetupScenario` (`convex/game.ts`). */
 export const scenarioCardValidator = v.object({
     name: v.string(),
     owner: v.union(v.literal("me"), v.literal("opp")),
