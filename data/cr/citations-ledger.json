@@ -30395,7 +30395,7 @@
         {"id":"702.34a","line":"// CR 105.2 / 118.5 / 702.34a (issue #1659) — the bot's resolution of a","sites":1,"status":"baseline"},
         {"id":"701.25","line":"describe(\"Prismari Charm (CR 700.2 modal, 701.25 surveil, 601.2c one-or-two targets — issue #3228)\", () => {","sites":1,"status":"baseline"},
         {"id":"614.10","line":"* \"Skip your draw step\" → CR 614.10 `drawStepReplacement`","sites":1,"status":"confirmed","ruleHash":"500d284094fc8d8e"},
-        {"id":"608.2h","line":"* (CR 608.2h). */","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
+        {"id":"608.2h","line":"* (CR 608.2h). */","sites":2,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"700.2","line":"// CR 602.2b / 700.2 — instant speed; the whole cost is the counter","sites":1,"status":"baseline"},
         {"id":"400.7","line":"it(\"a spell leaving the stack for a graveyard drops a stale permanent-domain mode (CR 400.7)\", () => {","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"305.7","line":"describe(\"Orcish Farmer (CR 305.7 / 502.1 timed land-type change to Swamp)\", () => {","sites":1,"status":"baseline"},
