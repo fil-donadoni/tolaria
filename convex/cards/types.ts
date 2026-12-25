@@ -4697,6 +4697,16 @@ export type AsEntersChoice =
            *  every battlefield ("any creature on the battlefield", Clone).
            *  Omitted = any controller. Ignored with `fromGraveyard`. */
           controller?: "you";
+          /** CR 400.7d / 202.3 — "any creature on the battlefield with mana
+           *  value less than or equal to the amount of mana spent to cast this
+           *  creature": keeps only battlefield permanents whose mana value is
+           *  at most the total mana spent to cast the spell the entering
+           *  permanent was — the parked spell's `StackItem.notedManaSpent`,
+           *  read before it moves onto the permanent, so the definition sets
+           *  `noteManaSpent`. A permanent entering without
+           *  being cast spent no mana and reads 0. Ignored with
+           *  `fromGraveyard`. */
+          manaValueAtMost?: "manaSpentToCast";
           /** CR 707.2 / 614.12 — "enter as a copy of any <filter> card in a
            *  graveyard": the choice picks from EVERY player's graveyard rather
            *  than the battlefield, matched as graveyard cards (CR 113.6b). An
