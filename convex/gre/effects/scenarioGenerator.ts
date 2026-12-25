@@ -14606,7 +14606,7 @@ function isSizableCount(spec: EffectCountSpec): boolean {
     );
 }
 
-/** CR 109.2 — "another": which object is the source is no fact of a card's
+/** CR 608.2c — "another": which object is the source is no fact of a card's
  *  kind, so the clause leaves the kind test and `scenarioCount` drops the
  *  seeded source itself. */
 function withoutSourceExclusion(

@@ -22356,7 +22356,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 109.2 — "other than that creature": the creature that became a target.
+    // CR 601.2c — "other than that creature": the creature that became a target.
     {
         rule: "target filter",
         card: {

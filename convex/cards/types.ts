@@ -1429,7 +1429,7 @@ export interface TargetRequirement {
      *  BACK FACE's JSON-encoded definition id, and `enumerateAbilityMoves`
      *  skips any ability that carries one, hiding it from the bot entirely. */
     excludeSource?: boolean;
-    /** CR 109.2 — "target creature you control other than THAT creature": the
+    /** CR 601.2c — "target creature you control other than THAT creature": the
      *  permanent whose becoming a target fired the ability (the
      *  `BECAME_TARGET` event's own target) is merged into
      *  `excludeInstanceIds` as the ability's targets are chosen

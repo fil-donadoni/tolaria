@@ -5377,7 +5377,7 @@ export function triggerTargetLegality(
             item.triggerSourceId
         );
     }
-    // CR 109.2 — "other than that creature": the permanent the firing event
+    // CR 601.2c — "other than that creature": the permanent the firing event
     // saw become a target is no candidate either.
     if (req.excludeEventTarget && item.triggerEvent?.type === "BECAME_TARGET") {
         effectiveReq = {

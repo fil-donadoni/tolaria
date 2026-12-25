@@ -170,7 +170,7 @@ describe("a battlefield-count if after an Op that leaves the count alone (CR 608
         ).toEqual(["[0:true] count set seeded", "[0:false] count set empty"]);
     });
 
-    it("'another <kind>' leaves the source out of the count (CR 109.2)", () => {
+    it("'another <kind>' leaves the source out of the count (CR 608.2c)", () => {
         const pump: EffectOp = {
             op: "pump",
             target: { target: 0 },

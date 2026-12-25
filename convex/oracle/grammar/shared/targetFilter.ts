@@ -146,7 +146,7 @@ export interface DescriptorIR {
      *  it sits beside the clauses and each converter either encodes it
      *  (`excludeSource`, the flag the hand-written catalogue uses) or refuses. */
     readonly excludeSource?: true;
-    /** CR 109.2 — "other than that creature": the permanent the trigger head
+    /** CR 601.2c — "other than that creature": the permanent the trigger head
      *  saw become a target (`TargetRequirement.excludeEventTarget`). */
     readonly excludeHeadTarget?: true;
     readonly tapped?: "tapped" | "untapped";
@@ -678,7 +678,7 @@ function setExcludeSource(into: DescriptorState): string | null {
     return null;
 }
 
-/** CR 109.2 — "other than that creature": the permanent the trigger head saw
+/** CR 601.2c — "other than that creature": the permanent the trigger head saw
  *  become a target. */
 function setExcludeHeadTarget(into: DescriptorState): string | null {
     if (into.excludeHeadTarget === true) return "two head-object exclusions";

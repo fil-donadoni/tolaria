@@ -10726,7 +10726,7 @@ export function countFilterOf(
         /** CR 205.3 — ONE subtype ("you control a Bird"), at the sites that
          *  have a fixture for it. */
         readonly subtypes?: true;
-        /** CR 109.2 — "another": the count drops the resolving ability's own
+        /** CR 608.2c — "another": the count drops the resolving ability's own
          *  source. */
         readonly excludeSource?: true;
     } = {}

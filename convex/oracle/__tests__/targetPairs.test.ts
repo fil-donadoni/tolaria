@@ -7,7 +7,7 @@
 //  3. TWO GROUPS on an enters or attack trigger (CR 603.3d).
 //  4. GATES — "if that creature's power is …", "if you control another …".
 //  5. "other than that creature" — the creature the event saw become a target
-//     is no candidate (CR 109.2).
+//     is no candidate (CR 601.2c).
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
 import {
@@ -318,7 +318,7 @@ describe("a steal behind a power or a controls gate (CR 608.2c)", () => {
     });
 });
 
-describe("'other than that creature' (CR 109.2)", () => {
+describe("'other than that creature' (CR 601.2c)", () => {
     const PAWPATCH =
         "Whenever a creature you control becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on target creature you control other than that creature.";
 
