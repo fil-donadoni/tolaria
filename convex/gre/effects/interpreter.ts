@@ -1473,6 +1473,16 @@ function resolveValue(
         if (powers === undefined) return undefined;
         return powers.length === 0 ? 0 : Math.max(...powers);
     }
+    // greatestManaValue (CR 202.3 + CR 404.1) — the largest mana value among
+    // the cards in a player's graveyard, read as the effect resolves; an empty
+    // graveyard reads 0, an unresolvable `of` is undefined (CR 608.2b).
+    if ("greatestManaValue" in value) {
+        const playerId = resolvePlayerRef(ctx, value.greatestManaValue.of);
+        if (playerId === undefined) return undefined;
+        return ctx
+            .getGraveyardCards(playerId)
+            .reduce((max, card) => Math.max(max, card.manaValue), 0);
+    }
     if ("totalPower" in value)
         return creaturePowers(ctx, value.totalPower)?.reduce(
             (sum, power) => sum + power,

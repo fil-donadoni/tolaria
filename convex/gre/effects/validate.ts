@@ -2146,6 +2146,23 @@ function isCreaturePowerValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ greatestManaValue: { zone, of } }` — SHAPE of the greatest mana value
+ *  among the cards in a player's graveyard (CR 202.3 + CR 404.1). `zone` is
+ *  `"graveyard"`, the one zone printed; `of` is a PLAYER selector,
+ *  family-checked as a PLAYER position by the ordered ref pass (the
+ *  `keyHint === "greatestManaValue"` case in `collectRefUses`). No other keys
+ *  are permitted. */
+function isGreatestManaValueValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "greatestManaValue") return false;
+    const spec = (value as { greatestManaValue: unknown }).greatestManaValue;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of" || k === "zone")) return false;
+    return s.zone === "graveyard" && isPlayerRef(s.of);
+}
+
 /** `{ lifeTotal: { of } }` — SHAPE of a player's life total (CR 119.1). `of` is
  *  a PLAYER selector, family-checked as a PLAYER position by the ordered ref
  *  pass (the `keyHint === "lifeTotal"` case in `collectRefUses`, for the
@@ -2478,6 +2495,7 @@ function isEffectValue(value: unknown): boolean {
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
         isCreaturePowerValue(value) ||
+        isGreatestManaValueValue(value) ||
         isLifeTotalValue(value) ||
         isPlayerCountersValue(value) ||
         isDifferenceValue(value) ||
@@ -9010,6 +9028,12 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
     if (CREATURE_POWER_VALUES.some((k) => k === keyHint) && "of" in obj) {
         collectRefUses(obj.of, "player", out);
         if ("filter" in obj) collectRefUses(obj.filter, "filter", out);
+        return;
+    }
+    // greatestManaValue — { greatestManaValue: { zone, of } } (CR 202.3): `of`
+    // is a PLAYER position; `zone` is a plain literal with no ref grammar.
+    if (keyHint === "greatestManaValue" && "of" in obj) {
+        collectRefUses(obj.of, "player", out);
         return;
     }
     // lifeTotal — { lifeTotal: { of } } (CR 119.1): `of` is a PLAYER position,

@@ -18590,6 +18590,7 @@ export type EffectValue =
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectGreatestPowerValue
+    | EffectGreatestManaValueValue
     | EffectTotalPowerValue
     | EffectLifeTotalValue
     | EffectPlayerCountersValue
@@ -18821,6 +18822,20 @@ export type EffectSpeedValue = {
  *  printed (CR 107.1b); the consuming Op clamps it. */
 export type EffectGreatestPowerValue = {
     greatestPower: { of: EffectPlayerRef; filter?: EffectCardFilter };
+};
+
+/** greatestManaValue — the greatest mana value (CR 202.3) among the cards in a
+ *  PLAYER's graveyard (CR 404.1): "where X is the greatest mana value among
+ *  cards in your graveyard". Read as the effect resolves (CR 608.2h), so a
+ *  card an earlier Op of the same script milled counts. NOT an Op and NOT a
+ *  structural construct — a characteristic MAX over a zone, the graveyard
+ *  sibling of `greatestPower`.
+ *
+ *  `zone` names the zone read; `"graveyard"` is the only one printed. An empty
+ *  graveyard, or one holding only cards with no mana cost, reads **0**
+ *  (CR 202.3a); an unresolvable `of` yields undefined (CR 608.2b). */
+export type EffectGreatestManaValueValue = {
+    greatestManaValue: { zone: "graveyard"; of: EffectPlayerRef };
 };
 
 /** totalPower — the SUM of the powers of the creatures a PLAYER controls that

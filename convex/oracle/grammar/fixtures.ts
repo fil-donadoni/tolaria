@@ -22592,4 +22592,76 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 107.3 + CR 202.3 + CR 404.1 — "…, where X is the greatest mana value
+    // among cards in your graveyard": the pump's X reads the controller's
+    // graveyard as the pump is applied, a zone the canned smoke scenario never
+    // stocks to size the shrink.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "29423a9a-31a6-4605-8b49-a75895038a3a",
+            name: "Wick's Patrol",
+            manaCost: "{4}{B}{B}",
+            typeLine: "Creature — Rat Warlock",
+            oracleText:
+                "When this creature enters, mill three cards. When you do, target creature an opponent controls gets -X/-X until end of turn, where X is the greatest mana value among cards in your graveyard.",
+            power: "5",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Wick's Patrol",
+            types: ["Creature"],
+            subtypes: ["Rat", "Warlock"],
+            manaCost: { X: 4, B: 2 },
+            power: 5,
+            toughness: 3,
+            oracleText:
+                "When this creature enters, mill three cards. When you do, target creature an opponent controls gets -X/-X until end of turn, where X is the greatest mana value among cards in your graveyard.",
+            triggerDescriptors: [
+                {
+                    id: "wick-s-patrol-trigger",
+                    oracleText:
+                        "When this creature enters, mill three cards. When you do, target creature an opponent controls gets -X/-X until end of turn, where X is the greatest mana value among cards in your graveyard.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        { op: "mill", player: "controller", count: 3 },
+                        {
+                            op: "reflexiveTrigger",
+                            oracleText:
+                                "When you do, target creature an opponent controls gets -X/-X until end of turn, where X is the greatest mana value among cards in your graveyard.",
+                            targetRequirement: {
+                                type: "Creature",
+                                count: 1,
+                                controller: "opponent",
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { target: 0 },
+                                    power: {
+                                        negate: {
+                                            greatestManaValue: {
+                                                zone: "graveyard",
+                                                of: "controller",
+                                            },
+                                        },
+                                    },
+                                    toughness: {
+                                        negate: {
+                                            greatestManaValue: {
+                                                zone: "graveyard",
+                                                of: "controller",
+                                            },
+                                        },
+                                    },
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
