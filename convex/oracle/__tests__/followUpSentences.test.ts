@@ -96,8 +96,7 @@ describe("an optional whole-hand discard: choosing is paying (CR 118.12)", () =>
         );
     });
 
-    it("refuses the neighbour that may leave nothing paid: a single discard picked from the hand is the hand-cost fold, never the answer gate", () => {
-        // A draw leaves no evidence and is no whole-hand discard either.
+    it("still refuses an optional action that is no whole-hand discard and leaves no evidence: a draw", () => {
         expect(
             refusal(
                 "When this creature enters, you may draw a card. If you do, discard a card."
