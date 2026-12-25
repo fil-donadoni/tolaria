@@ -287,7 +287,7 @@ function buildCastExileChoiceView(
     const zone = ec.zone ?? "graveyard";
     const source =
         zone === "battlefield"
-            ? // CR 701.21a — already in the order the search gives them up.
+            ? // CR 701.21a — already in the order the Bot gives them up.
               presentInOrder(bot?.battlefield ?? [], ec.candidateIds)
             : zone === "hand"
               ? (bot?.hand ?? [])

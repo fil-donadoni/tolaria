@@ -47,6 +47,32 @@ describe("the Bot casts a spell its lands alone can't pay (CR 601.2f)", () => {
         ).toHaveLength(4);
     });
 
+    it("a permanent worth no free mana is given up, not planned as mana", () => {
+        ["Blood Pet", "Chromatic Star"].forEach((name) => {
+            const state = reductionBoard({ lands: 5, extras: [name] });
+            expect(cast(state)?.tapPlan?.map((t) => t.cardInstanceId)).toEqual([
+                "land0",
+                "land1",
+                "land2",
+                "land3",
+                "land4",
+            ]);
+            expect(ids(searched(state).players[0]!.graveyard)).toEqual(["x0"]);
+        });
+    });
+
+    it("never plans one permanent as the mana AND the sacrifice", () => {
+        expect(
+            cast(
+                reductionBoard({
+                    lands: 5,
+                    land: "Forest",
+                    extras: ["Chromatic Star"],
+                })
+            )
+        ).toBeUndefined();
+    });
+
     it("counts a Treasure once", () => {
         expect(
             cast(reductionBoard({ lands: 4, treasures: 1 }))

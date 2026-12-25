@@ -227,6 +227,18 @@ describe("the payment (CR 601.2f, CR 601.2h)", () => {
     });
 });
 
+describe("a mana ability that sacrifices its source (CR 601.2g)", () => {
+    it("Chromatic Star may be given up, its ability unused", async () => {
+        const h = await announced(
+            reductionBoard({ lands: 5, extras: ["Chromatic Star"] })
+        );
+        await sacrifice(h, "x0");
+        await drive(h, autoTapForPayment);
+        expect(ids(h.state().stack)).toContain("spell");
+        expect(ids(me(h).graveyard)).toEqual(["x0"]);
+    });
+});
+
 describe("castability (CR 601.2h) on the wire", () => {
     const castable = (state: GameState) => {
         const player = state.players[0]!;
@@ -257,6 +269,22 @@ describe("castability (CR 601.2h) on the wire", () => {
             )
         ).toBe(false);
     });
+
+    it.each([
+        ["a sacrifice-for-mana ability with no tap", "Blood Pet"],
+        ["one more, on a creature that just came down", "Wild Cantor"],
+        ["a mana ability that costs a mana itself", "Chromatic Star"],
+    ])(
+        "%s adds no mana of its own, so it counts as a sacrifice",
+        (_n, name) => {
+            expect(castable(reductionBoard({ lands: 4, extras: [name] }))).toBe(
+                false
+            );
+            expect(castable(reductionBoard({ lands: 5, extras: [name] }))).toBe(
+                true
+            );
+        }
+    );
 
     it("counts a Treasure once: as a mana or as a sacrifice, never both", () => {
         expect(castable(reductionBoard({ lands: 4, treasures: 1 }))).toBe(

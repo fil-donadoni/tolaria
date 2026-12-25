@@ -50,6 +50,8 @@ export const REDUCED_AND_TAXED: CardDefinition = {
  *  Treasure tokens (`t0`, …); p2 with one creature p1 may not sacrifice. */
 export function reductionBoard(opts: {
     lands: number;
+    /** The basic the lands are, Swamp by default. */
+    land?: string;
     extras?: readonly string[];
     treasures?: number;
     spell?: string;
@@ -67,7 +69,7 @@ export function reductionBoard(opts: {
                 ],
                 battlefield: [
                     ...Array.from({ length: opts.lands }, (_, i) =>
-                        makeInstance(getCardByName("Swamp").id, {
+                        makeInstance(getCardByName(opts.land ?? "Swamp").id, {
                             id: `land${i}`,
                             ...own,
                         })

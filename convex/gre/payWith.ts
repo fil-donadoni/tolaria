@@ -43,7 +43,12 @@ import {
     takeGenericPoints,
 } from "./manaColors";
 import { STATIC_EFFECT_CTX } from "./layers";
-import { isCreature, manaValue, mayBeSacrificedForMana } from "./constants";
+import {
+    isCreature,
+    manaTapSacrificingAbility,
+    manaValue,
+    mayBeSacrificedForMana,
+} from "./constants";
 import { permanentsMatching } from "./permanentsMatching";
 
 /** CR 702.66 — true iff the spell being cast declares Delve. Reads the printed
@@ -104,10 +109,20 @@ export function delveEligibleCards(
     return player.graveyard.filter((c) => c.id !== castInstanceId);
 }
 
-/** True for a permanent the mana model already counts by SACRIFICING it (a
- *  Treasure): it can pay one mana or be given up for the reduction, never both. */
-function isSpentAsMana(card: CardInstanceState): boolean {
-    return !card.isTapped && mayBeSacrificedForMana(card);
+/** True for a permanent the mana model counts a mana for by SACRIFICING it (a
+ *  Treasure): it can pay that mana or be given up for the reduction, never both.
+ *  An ability that costs a mana itself (Chromatic Star) adds none, and one with
+ *  no `{T}` (Blood Pet) is never tapped by the automatic payment, so neither is
+ *  counted there and both stay fuel. */
+function isSpentAsMana(player: PlayerState, card: CardInstanceState): boolean {
+    if (card.isTapped || !mayBeSacrificedForMana(card)) return false;
+    const ability = manaTapSacrificingAbility(
+        card,
+        player.id,
+        undefined,
+        undefined
+    );
+    return ability !== null && ability.cost.mana === undefined;
 }
 
 /** Mana value of a permanent's definition (CR 202.3), 0 when unknown. */
@@ -128,7 +143,8 @@ function sacrificeFuel(
         (c.card as { id?: string }).id ?? "";
     return permanentsMatching(player, filter).sort(
         (a, b) =>
-            Number(isSpentAsMana(a)) - Number(isSpentAsMana(b)) ||
+            Number(isSpentAsMana(player, a)) -
+                Number(isSpentAsMana(player, b)) ||
             fuelManaValue(a) - fuelManaValue(b) ||
             defId(a).localeCompare(defId(b)) ||
             a.id.localeCompare(b.id)
@@ -145,7 +161,7 @@ export function additionalFuelCards(
 ): CardInstanceState[] {
     const cards = genericFuelCards(player, card);
     return genericFuelOf(card)?.zone === "battlefield"
-        ? cards.filter((c) => !isSpentAsMana(c))
+        ? cards.filter((c) => !isSpentAsMana(player, c))
         : cards;
 }
 
