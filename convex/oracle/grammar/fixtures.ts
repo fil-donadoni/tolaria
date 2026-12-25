@@ -22728,4 +22728,75 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c — "If this is the first time this ability has resolved this
+    // turn, put a +1/+1 counter on this creature.": the leading form, its
+    // gated counter a smoke form of its own.
+    {
+        rule: "resolution count gate",
+        card: {
+            oracleId: "a44ceede-9934-4d4e-8b8c-e087b3ef74d4",
+            name: "Teething Wurmlet",
+            manaCost: "{G}",
+            typeLine: "Creature — Wurm",
+            oracleText:
+                "This creature has deathtouch as long as you control three or more artifacts.\nWhenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Teething Wurmlet",
+            types: ["Creature"],
+            subtypes: ["Wurm"],
+            manaCost: { G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "This creature has deathtouch as long as you control three or more artifacts.\nWhenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "teething-wurmlet-trigger",
+                    oracleText:
+                        "Whenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Artifact"] },
+                    },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { abilityResolutionCount: true },
+                                op: "eq",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "keyword-grant",
+                    appliesTo: "self",
+                    keyword: "deathtouch",
+                    condition: {
+                        kind: "controls",
+                        filter: { types: ["Artifact"] },
+                        atLeast: 3,
+                    },
+                },
+            ],
+        },
+    },
 ]);

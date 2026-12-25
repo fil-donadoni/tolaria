@@ -187,6 +187,19 @@ describe("the resolution-count gate (CR 608.2b, CR 608.2c)", () => {
         );
     });
 
+    it("golden fixture: Teething Wurmlet — the leading form, its gated counter a smoke form of its own", () => {
+        const fixture = GOLDEN_FIXTURES.find(
+            (row) => row.card.name === "Teething Wurmlet"
+        );
+        expect(fixture?.rule).toBe(RESOLUTION_COUNT_GATE);
+        const outcome = compileCard(fixture!.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(fixture!.expected)
+        );
+    });
+
     it("golden: Teething Wurmlet — the leading form gates the counter on the first resolution", () => {
         const def = definitionOf(
             oracleCard({
