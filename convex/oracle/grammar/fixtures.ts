@@ -21199,4 +21199,163 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 601.2c + CR 601.2f — a reduction owed if a target meets a description, and
+    // "attacking or tapped" read as one disjunction.
+    {
+        rule: "static clause",
+        card: {
+            name: "Dire Downdraft",
+            manaCost: "{3}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "This spell costs {1} less to cast if it targets an attacking or tapped creature.\nTarget creature's owner puts it on their choice of the top or bottom of their library.",
+            oracleId: "a45065e9-951a-4c6d-80b6-bd86a49f7439",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dire Downdraft",
+            types: ["Instant"],
+            manaCost: { X: 3, U: 1 },
+            oracleText:
+                "This spell costs {1} less to cast if it targets an attacking or tapped creature.\nTarget creature's owner puts it on their choice of the top or bottom of their library.",
+            selfCostReduction: {
+                costReduction: { X: 1 },
+                ifTargets: {
+                    type: "Creature",
+                    count: 1,
+                    combatRoleFilter: ["attacking", "tapped"],
+                },
+            },
+            effects: [
+                {
+                    op: "optionChoice",
+                    player: { ownerOf: { target: 0 } },
+                    prompt: "Put it on the top or bottom of your library.",
+                    modes: [
+                        {
+                            id: "top",
+                            label: "Top of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { target: 0 },
+                                    to: "library",
+                                    position: 1,
+                                },
+                            ],
+                        },
+                        {
+                            id: "bottom",
+                            label: "Bottom of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { target: 0 },
+                                    to: "library",
+                                    position: "bottom",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 608.2c — a trailing "if you control" gates its own sentence; the target is
+    // a disjunction of three states.
+    {
+        rule: "trailing gate",
+        card: {
+            name: "Sonar Strike",
+            manaCost: "{1}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Sonar Strike deals 4 damage to target attacking, blocking, or tapped creature. You gain 3 life if you control a Bat.",
+            oracleId: "d8c582bc-47de-47ec-8bf9-b2c848e27ab8",
+            layout: "normal",
+        },
+        expected: {
+            name: "Sonar Strike",
+            types: ["Instant"],
+            manaCost: { X: 1, W: 1 },
+            oracleText:
+                "Sonar Strike deals 4 damage to target attacking, blocking, or tapped creature. You gain 3 life if you control a Bat.",
+            effects: [
+                { op: "dealDamage", amount: 4, to: { target: 0 } },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { subtype: "Bat" },
+                            },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "gainLife", player: "controller", amount: 3 }],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                combatRoleFilter: ["attacking", "blocking", "tapped"],
+            },
+        },
+    },
+    // CR 611.2b — a land type that lasts as long as a counter does.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Aquitect's Will",
+            manaCost: "{U}",
+            typeLine: "Kindred Sorcery — Merfolk",
+            oracleText:
+                "Put a flood counter on target land. That land is an Island in addition to its other types for as long as it has a flood counter on it. If you control a Merfolk, draw a card.",
+            oracleId: "d02befcb-3e2c-4cfe-a913-9bb648e5bb2c",
+            layout: "normal",
+        },
+        expected: {
+            name: "Aquitect's Will",
+            types: ["Kindred", "Sorcery"],
+            subtypes: ["Merfolk"],
+            manaCost: { U: 1 },
+            oracleText:
+                "Put a flood counter on target land. That land is an Island in addition to its other types for as long as it has a flood counter on it. If you control a Merfolk, draw a card.",
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "flood",
+                    target: { target: 0 },
+                    count: 1,
+                },
+                {
+                    op: "addSubtype",
+                    target: { target: 0 },
+                    subtype: "Island",
+                    whileCounter: "flood",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { subtype: "Merfolk" },
+                            },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+            targetRequirement: { type: "Land", count: 1 },
+        },
+    },
 ]);

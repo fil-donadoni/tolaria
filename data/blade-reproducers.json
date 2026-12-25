@@ -2822,6 +2822,39 @@
     "energy: the lethal payment kills with one card, not two": null,
     "enter-trigger discard: Fear of Missing Out discards the surplus land": null,
     "enter-trigger discard: Fear of Missing Out keeps the land drop while land-light": null,
+    "enters trigger: casts the body whose combat-damage watch only blinks the watched creature": {
+        "cards": [
+            {
+                "name": "Long River Lurker",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
+    },
     "entomb: buries the reanimation target, not one of eight lands": null,
     "entomb: buries the self-reachable card, not the bigger body": null,
     "entry counters: casts a creature priced by the body it enters with": {
@@ -8354,6 +8387,44 @@
                 "controller": "me"
             }
         ]
+    },
+    "Target-conditional reduction: destroys the tapped creature at the reduced cost": {
+        "cards": [
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Seized from Slumber",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "turn": 5,
+        "priority": "me",
+        "landsPlayed": {
+            "me": 1
+        },
+        "libraryCount": 20
     },
     "temporary exile: casts Flickerwisp onto a vanilla board": {
         "cards": [

@@ -4,7 +4,7 @@
 
 ## Context
 
-CR 601.2f cost reduction has one resolver (`resolveCostReductionGeneric`) and
+CR 601.2f cost reduction has one resolver (`resolveCostReduction`) and
 one apply site (`applyCostModifiers`), reached through `getCostModifiers(state,
 card, kind)` — `gre/state.ts`. That function accumulates from two places:
 
@@ -63,7 +63,7 @@ interface ActivatedAbilityCost {
 
 `getCostModifiers(state, card, kind, ability?)` takes the announced ability
 when `kind === "ability"` and accumulates `ability.cost.selfReduction` through
-the **existing** `resolveCostReductionGeneric`. Nothing else moves: the three
+the **existing** `resolveCostReduction`. Nothing else moves: the three
 amount shapes, the generic-only clamp, and the `minTotalMana` floor are the
 ones already shipped, so a spell reduction and an ability reduction cannot
 disagree about what a reduction is allowed to touch.

@@ -395,6 +395,7 @@ import {
     COLORED_MANA_COLORS,
     assignHybridPips,
     hybridCostKey,
+    parseHybridCostKey,
     restrictedXCostKey,
     restrictedXPipCount,
     takeGenericPoints,
@@ -571,6 +572,7 @@ import {
 } from "./fullText";
 import type { ContinuousEffect } from "./continuousEffects";
 import {
+    pruneCounterlessEffects,
     pruneLostControlEffects,
     purgeContinuousEffectsForInstance,
     releaseSourceLinkedEffects,
@@ -6166,6 +6168,40 @@ export function applyKeywordCounterGrant(
     });
 }
 
+/** CR 611.2b / 613.1d — `subtype` added to `card` in addition to its other types
+ *  for as long as it has a `counterType` counter on it. With no such counter
+ *  the duration never starts, so nothing happens (CR 611.2b). One entry per
+ *  (permanent, counter kind, subtype): the same effect created again takes the
+ *  newer CR 613.7 timestamp. */
+function addSubtypeWhileCounter(
+    state: GameState,
+    card: CardInstanceState,
+    subtype: string,
+    counterType: string
+): void {
+    if (!((card.counters?.[counterType] ?? 0) > 0)) return;
+    const earlier = (state.continuousEffects ?? []).find(
+        (e) =>
+            e.expiry.kind === "counter" &&
+            e.expiry.permanentId === card.id &&
+            e.expiry.counterType === counterType &&
+            e.payload.kind === "subtype-change" &&
+            e.payload.set === undefined &&
+            e.payload.add?.length === 1 &&
+            e.payload.add[0] === subtype
+    );
+    if (earlier) removeContinuousEffect(state, earlier.id);
+    ensureLayers2to5Base(card);
+    pushContinuousEffect(state, {
+        layer: 4,
+        affected: { kind: "instances", instanceIds: [card.id] },
+        expiry: { kind: "counter", permanentId: card.id, counterType },
+        payload: { kind: "subtype-change", add: [subtype] },
+        characteristicDefining: false,
+    });
+    syncLayers2to5(state);
+}
+
 /** The live registry entry a keyword counter of `counterType` on `permanentId`
  *  put there, if any. The idempotence key for `applyKeywordCounterGrant` and
  *  the removal key for `unapplyKeywordCounterGrant` — one function so the two
@@ -6969,6 +7005,8 @@ export function recomputeContinuousEffects(state: GameState): void {
     // CR 611.2b / 702.62a — layer 2 has just settled control; an effect lasting
     // "until you lose control" that lost it ends here, for good.
     pruneLostControlEffects(state);
+    // CR 611.2b / 122.1 — likewise "for as long as it has a counter on it".
+    pruneCounterlessEffects(state);
     syncLayer6(state);
 }
 
@@ -17630,12 +17668,17 @@ export function buildSpellContext(
             target: TargetSelection,
             subtype: string,
             enchantRestriction?: EnchantRestriction,
-            duration?: DurationSpec
+            duration?: DurationSpec,
+            whileCounter?: string
         ): void {
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
             const card = found.card;
+            if (whileCounter !== undefined) {
+                addSubtypeWhileCounter(state, card, subtype, whileCounter);
+                return;
+            }
             if (duration) {
                 // CR 611.2a / 613.1d — a TIMED add is a layer-4 registry
                 // entry (the `addCardType` shape), ended by the registry's
@@ -29239,7 +29282,7 @@ function isCensusDrivenCostReduction(
  *  shape (Stone Calendar, Power Artifact, Mana Matrix, Planar Gate) — the
  *  third and last known `CostReductionAmount` member. Positively excludes
  *  both count-driven shapes above rather than being assumed as an implicit
- *  fallthrough default, so `resolveCostReductionGeneric` below can prove
+ *  fallthrough default, so `resolveCostReduction` below can prove
  *  exhaustiveness at compile time instead of silently resolving an
  *  unrecognised future member to zero reduction. */
 function isManaCostReduction(
@@ -29382,17 +29425,17 @@ function casterControlsMatching(
     );
 }
 
-/** Resolve a CR 601.2f `costReduction`'s generic-mana amount. Three shapes,
- *  one resolver — shared by the battlefield-scan site and the self-host site
- *  below so they can never drift apart:
+/** Resolve a CR 601.2f `costReduction` to the mana it takes off, keyed by mana
+ *  symbol (`X` = generic). Three shapes, one resolver — shared by the
+ *  battlefield-scan site and the self-host site below so they can never drift
+ *  apart:
  *
  *   - a fixed literal (Stone Calendar, Power Artifact, Mana Matrix, Planar
- *     Gate) just normalizes to its own generic portion;
+ *     Gate) just normalizes;
  *   - a count-driven amount (Emry / affinity, ADR 0063) multiplies
- *     `perCount`'s generic portion by the number of `countFilter`-matching
- *     PERMANENTS on `player`'s OWN battlefield — "for each artifact you
- *     control" is always evaluated against the reduction's own player, never
- *     an opponent's board;
+ *     `perCount` by the number of `countFilter`-matching PERMANENTS the
+ *     reduction's own controller controls — "for each artifact
+ *     you control", never an opponent's;
  *   - a Domain-driven amount (Draco / Stratadon, issue #1958) multiplies it by
  *     `player`'s Domain — the number of distinct basic land TYPES among the
  *     lands they control (0–5, CR 305.6), so three Forests give 1 and one dual
@@ -29409,78 +29452,165 @@ function casterControlsMatching(
  *  announcing `player` (a land the announcer controls may sit in the other
  *  player's `battlefield` array after a control change — `countDomain` scans
  *  by CONTROLLER, CR 110.4). */
-function resolveCostReductionGeneric(
+function resolveCostReduction(
     reduction: CostReductionAmount,
     player: PlayerState,
     state: GameState,
     /** The controller of the permanent the reduction comes from, when it is
      *  not `player` (a battlefield source read off its holder's array). */
     sourceControllerId: string = player.id
-): number {
+): Record<string, number> {
     if (isCensusDrivenCostReduction(reduction)) {
-        const per = normalizeManaCost(reduction.perCount).X ?? 0;
-        if (per <= 0) return 0;
-        return per * censusOf(reduction, player, state, sourceControllerId);
+        return timesMana(
+            normalizeManaCost(reduction.perCount),
+            censusOf(reduction, player, state, sourceControllerId)
+        );
     }
     if (isCountDrivenCostReduction(reduction)) {
-        const per = normalizeManaCost(reduction.perCount).X ?? 0;
-        if (per <= 0) return 0;
-        const n = player.battlefield.filter((c) =>
-            matchesPermanentFilter(c, reduction.countFilter, {
-                selfControllerId: player.id,
-                // CR 205.4a — a `countFilter` may name a SUPERTYPE ("for each
-                // LEGENDARY creature you control", ADR 0096's own example),
-                // and `matchesPermanentFilter` fails CLOSED when neither the
-                // permanent carries live supertypes nor a resolver is handed
-                // in. Same snow-aware resolver every other filter site injects
-                // (`STATIC_EFFECT_CTX`, `activationCostPicks`,
-                // `alternativeCost`), so a supertype clause counts here
-                // exactly as it does everywhere else instead of silently
-                // resolving to zero matches.
-                supertypesOf: liveSupertypesOf,
-            })
-        ).length;
-        return per * n;
+        // CR 110.2 — "you control" is the source's controller, wherever the
+        // permanent sits: every battlefield is walked, by controller.
+        const n = state.players
+            .flatMap((p) => p.battlefield)
+            .filter(
+                (c) =>
+                    c.controllerId === sourceControllerId &&
+                    matchesPermanentFilter(c, reduction.countFilter, {
+                        selfControllerId: sourceControllerId,
+                        // CR 205.4a — a `countFilter` may name a SUPERTYPE ("for each
+                        // LEGENDARY creature you control", ADR 0096's own example),
+                        // and `matchesPermanentFilter` fails CLOSED when neither the
+                        // permanent carries live supertypes nor a resolver is handed
+                        // in. Same snow-aware resolver every other filter site injects
+                        // (`STATIC_EFFECT_CTX`, `activationCostPicks`,
+                        // `alternativeCost`), so a supertype clause counts here
+                        // exactly as it does everywhere else instead of silently
+                        // resolving to zero matches.
+                        supertypesOf: liveSupertypesOf,
+                    })
+            ).length;
+        return timesMana(normalizeManaCost(reduction.perCount), n);
     }
     if (isManaCostReduction(reduction)) {
-        return normalizeManaCost(reduction).X ?? 0;
+        return normalizeManaCost(reduction);
     }
     // Exhaustiveness probe (issue #1958 review nit): every known
     // `CostReductionAmount` member now has its own guarded branch above. If
     // a fourth member is ever added to the union without a matching branch
     // here, TS can no longer narrow `reduction` down to `never` and this
     // assignment fails `bun run check:ts` — catching the gap at compile
-    // time instead of it silently falling through to a zero reduction.
+    // time instead of it silently falling through.
     const _exhaustive: never = reduction;
-    return normalizeManaCost(_exhaustive).X ?? 0;
+    return normalizeManaCost(_exhaustive);
 }
 
-/** CR 601.2c / 601.2f — does a spell on the stack matching `filter` satisfy a
- *  "if it targets a <filter> spell" cost condition? With `announcedTargets` it
- *  asks the chosen targets (stack-item ids); without (a probe before any
- *  target exists) it asks whether the caster COULD choose one. An ability on
- *  the stack is an object of its own, never a spell (CR 113.1c). */
-export function targetsMatchingSpellExist(
+/** `mana` taken `times` times. */
+function timesMana(
+    mana: Record<string, number>,
+    times: number
+): Record<string, number> {
+    const out: Record<string, number> = {};
+    Object.keys(mana).forEach((symbol) => {
+        out[symbol] = mana[symbol] * times;
+    });
+    return out;
+}
+
+/** CR 601.2c / 601.2f — the objects meeting an "if it targets <an object>" cost
+ *  condition (`SelfCostReduction.ifTargets`), "you" being `casterId`. The
+ *  phrase describes an object the spell targets, so no targeting restriction
+ *  (hexproof and its kin) is judged here: that belongs to the spell's own
+ *  target requirements. */
+export function objectsMeetingTargetCondition(
     state: GameState,
-    filter: SpellFilter,
+    condition: TargetRequirement,
+    casterId: string
+): TargetSelection[] {
+    return getLegalTargets(
+        state,
+        condition,
+        NO_TARGETING_SOURCE,
+        casterId,
+        undefined,
+        [],
+        undefined,
+        { ignoreTargetingRestrictions: true }
+    );
+}
+
+/** CR 601.2c — every object `card`'s own target requirements let `casterId`
+ *  choose: each printed group, each mode's groups and the kicked swap. */
+function choosableTargets(
+    state: GameState,
+    card: CardInstanceState,
+    def: CardDefinition,
+    casterId: string
+): TargetSelection[] {
+    const source = targetingSourceFromCard(card, true);
+    return [def, ...(def.modes ?? [])]
+        .flatMap((part) => [
+            part.targetRequirement,
+            ...(part.additionalTargetRequirements ?? []),
+        ])
+        .concat(def.kickedTargetRequirement)
+        .flatMap((group) =>
+            group === undefined
+                ? []
+                : getLegalTargets(state, group, source, casterId)
+        );
+}
+
+/** CR 601.2c — is any of the `announced` targets one of `objects`? */
+export function anyTargetAmong(
+    announced: ReadonlyArray<TargetSelection>,
+    objects: ReadonlyArray<TargetSelection>
+): boolean {
+    return announced.some((t) =>
+        objects.some((o) => o.type === t.type && o.id === t.id)
+    );
+}
+
+/** CR 601.2c / 601.2f — is `def`'s cost condition met? Asked of the announced
+ *  targets, or — for a probe that runs before any target exists — of what the
+ *  caster could choose for THIS spell: an object that meets the phrase but that
+ *  the spell cannot target ("a permanent you control", on a spell that targets
+ *  nonland permanents, with only lands out) earns nothing. */
+export function targetConditionMet(
+    state: GameState,
+    card: CardInstanceState,
+    def: CardDefinition,
+    condition: TargetRequirement,
+    casterId: string,
     announcedTargets: ReadonlyArray<TargetSelection> | undefined
 ): boolean {
-    return state.stack.some(
-        (item) =>
-            isSpellStackItem(item) &&
-            (announcedTargets === undefined ||
-                announcedTargets.some(
-                    (t) => t.type === "spell" && t.id === item.id
-                )) &&
-            matchesSpellFilter(
-                {
-                    types: item.types ?? [],
-                    subtypes: item.subtypes ?? [],
-                    colors: STATIC_EFFECT_CTX.getColors(item),
-                },
-                filter
-            )
+    const targets =
+        announcedTargets ?? choosableTargets(state, card, def, casterId);
+    return (
+        targets.length > 0 &&
+        anyTargetAmong(
+            targets,
+            objectsMeetingTargetCondition(state, condition, casterId)
+        )
     );
+}
+
+/** CR 601.2i — is the spell being priced the announcer's `nth` of the turn,
+ *  among those of any of `types`? The tallies count the spells already CAST,
+ *  so the one being announced is not in them. */
+function isAnnouncersNthSpell(
+    state: GameState,
+    announcerId: string,
+    { nth, types }: { nth: number; types?: readonly CardType[] }
+): boolean {
+    const announcer = state.players.find((p) => p.id === announcerId);
+    const already =
+        types === undefined
+            ? (announcer?.spellsCastThisTurn ?? 0)
+            : types.reduce(
+                  (sum, type) =>
+                      sum + (announcer?.spellTypesCastThisTurn?.[type] ?? 0),
+                  0
+              );
+    return already === nth - 1;
 }
 
 /** Scan the battlefield for `cost-modifier` static effects that apply to the
@@ -29584,6 +29714,15 @@ export function getCostModifiers(
         }
     }
     let reductionGeneric = 0;
+    const reductionColored: Partial<Record<Color, number>> = {};
+    const reduceBy = (mana: Record<string, number>): void => {
+        Object.keys(mana).forEach((symbol) => {
+            if (symbol === "X") reductionGeneric += mana.X;
+            else if (mana[symbol] > 0)
+                reductionColored[symbol as Color] =
+                    (reductionColored[symbol as Color] ?? 0) + mana[symbol];
+        });
+    };
     let minTotalMana = 0;
     let raiseTotalTo = 0;
     const playerList = state.players;
@@ -29646,6 +29785,16 @@ export function getCostModifiers(
                         ?.hand.some((c) => c.id === card.id)
                 )
                     continue;
+                // CR 601.2i — "The first … spell you cast each turn".
+                if (
+                    effect.onlyAnnouncersNthSpellThisTurn !== undefined &&
+                    !isAnnouncersNthSpell(
+                        state,
+                        announcer,
+                        effect.onlyAnnouncersNthSpellThisTurn
+                    )
+                )
+                    continue;
                 if (effect.costIncrease) {
                     const norm = normalizeManaCost(effect.costIncrease);
                     // CR 601.2f — once per other spell the announcer already cast.
@@ -29667,11 +29816,13 @@ export function getCostModifiers(
                     raiseTotalTo = effect.raiseTotalCostTo;
                 }
                 if (effect.costReduction) {
-                    reductionGeneric += resolveCostReductionGeneric(
-                        effect.costReduction,
-                        player,
-                        state,
-                        source.controllerId
+                    reduceBy(
+                        resolveCostReduction(
+                            effect.costReduction,
+                            player,
+                            state,
+                            source.controllerId
+                        )
                     );
                     if (
                         effect.minTotalMana !== undefined &&
@@ -29742,11 +29893,7 @@ export function getCostModifiers(
             }
             const owner = state.players.find((p) => p.id === entry.playerId);
             if (!owner) continue;
-            reductionGeneric += resolveCostReductionGeneric(
-                entry.costReduction,
-                owner,
-                state
-            );
+            reduceBy(resolveCostReduction(entry.costReduction, owner, state));
         }
     }
     if (kind === "spell") {
@@ -29756,10 +29903,13 @@ export function getCostModifiers(
         const selfReduction = selfDef?.selfCostReduction;
         if (
             selfReduction &&
-            (selfReduction.ifTargetsSpell === undefined ||
-                targetsMatchingSpellExist(
+            (selfReduction.ifTargets === undefined ||
+                targetConditionMet(
                     state,
-                    selfReduction.ifTargetsSpell,
+                    card as unknown as CardInstanceState,
+                    selfDef,
+                    selfReduction.ifTargets,
+                    announcer,
                     announcedTargets
                 )) &&
             (selfReduction.ifControls === undefined ||
@@ -29774,10 +29924,12 @@ export function getCostModifiers(
             // divergence, same class as the floating fold above.
             const caster = state.players.find((p) => p.id === announcer);
             if (caster) {
-                reductionGeneric += resolveCostReductionGeneric(
-                    selfReduction.costReduction,
-                    caster,
-                    state
+                reduceBy(
+                    resolveCostReduction(
+                        selfReduction.costReduction,
+                        caster,
+                        state
+                    )
                 );
                 if (
                     selfReduction.minTotalMana !== undefined &&
@@ -29792,9 +29944,9 @@ export function getCostModifiers(
     // off the ANNOUNCED ability rather than off a battlefield carrier, for the
     // same reason the spell arm above exists: the reducing object may not be a
     // permanent at all (a Hand-Activated Ability's card is in hand, CR 113.6j).
-    // Routed through the SAME `resolveCostReductionGeneric`, so an ability
+    // Routed through the SAME `resolveCostReduction`, so an ability
     // reduction and a spell reduction cannot disagree about what a reduction
-    // may touch — generic-only, floored at zero by `applyCostModifiers`.
+    // may touch — floored at zero by `applyCostModifiers`.
     // No `minTotalMana` twin: the floor belongs to the reducing EFFECT and the
     // per-ability declaration carries a bare `CostReductionAmount`; a static
     // that declares a floor still contributes it through the scan above.
@@ -29802,14 +29954,22 @@ export function getCostModifiers(
         // CR 602.2b — "for each … you control" counts the ACTIVATOR's board.
         const activator = state.players.find((p) => p.id === announcer);
         if (activator) {
-            reductionGeneric += resolveCostReductionGeneric(
-                ability.cost.selfReduction,
-                activator,
-                state
+            reduceBy(
+                resolveCostReduction(
+                    ability.cost.selfReduction,
+                    activator,
+                    state
+                )
             );
         }
     }
-    return { increase, reductionGeneric, minTotalMana, raiseTotalTo };
+    return {
+        increase,
+        reductionGeneric,
+        reductionColored,
+        minTotalMana,
+        raiseTotalTo,
+    };
 }
 
 /** Count of `color` mana SYMBOLS in a printed mana cost — colored pips only.
@@ -30276,11 +30436,47 @@ export function consumeSpellManaSubstitutionGrant(
     }
 }
 
+/** CR 118.7b/c — takes each coloured (or colourless) amount off the cost's
+ *  component of that type and returns what is left over, which reduces the
+ *  GENERIC component instead. A hybrid pip holding the colour is taken before
+ *  the excess turns generic (CR 601.2b: its payer announces which half it is).
+ *  Never takes the cost's total below `minTotalMana`. Mutates `cost`. */
+function takeColoredReduction(
+    cost: Record<string, number>,
+    reduction: Partial<Record<Color, number>>,
+    minTotalMana: number
+): number {
+    let excess = 0;
+    let room =
+        Object.values(cost).reduce((sum, n) => sum + n, 0) - minTotalMana;
+    const take = (key: string, wanted: number): number => {
+        const taken = Math.max(0, Math.min(wanted, cost[key] ?? 0, room));
+        if (taken === 0) return 0;
+        room -= taken;
+        cost[key] -= taken;
+        if (cost[key] === 0) delete cost[key];
+        return taken;
+    };
+    (Object.keys(reduction) as Color[]).sort().forEach((color) => {
+        let left = reduction[color] ?? 0;
+        left -= take(color, left);
+        Object.keys(cost)
+            .sort()
+            .forEach((key) => {
+                if (parseHybridCostKey(key)?.includes(color))
+                    left -= take(key, left);
+            });
+        excess += left;
+    });
+    return excess;
+}
+
 /** Apply accumulated cost modifiers to a base normalized cost (mutates),
- *  CR 601.2f. Order: increases first, then generic reductions, then the
- *  total-mana floor, then the `raiseTotalTo` raise (Trinisphere). Only the generic portion (`X`) is reducible — colored
- *  pips are never removed by a generic reduction. The floor guarantees the
- *  post-reduction total mana (generic + every colored pip) is at least
+ *  CR 601.2f. Order: increases first, then coloured reductions (CR 118.7b/c,
+ *  whose excess turns generic), then generic ones, then the total-mana floor,
+ *  then the `raiseTotalTo` raise (Trinisphere). A generic reduction takes the
+ *  generic portion (`X`) alone, never a colored pip (CR 118.7a). The floor
+ *  guarantees the post-reduction total mana (generic + every colored pip) is at least
  *  `minTotalMana`, so Power Artifact's "can't reduce below one mana" holds
  *  even when the colored pips alone already meet the floor (then generic
  *  drops all the way to 0) and when they don't (generic stops at the floor).
@@ -30289,22 +30485,28 @@ export function consumeSpellManaSubstitutionGrant(
 export function applyCostModifiers(
     baseCost: Record<string, number>,
     modifiers: CostModifiers
-): number {
-    let raised = 0;
+): void {
     const entries2 = Object.entries(modifiers.increase);
     for (let j = 0; j < entries2.length; j++) {
         const [k, v] = entries2[j];
         baseCost[k] = (baseCost[k] ?? 0) + v;
     }
-    if (modifiers.reductionGeneric > 0) {
+    const reductionGeneric =
+        modifiers.reductionGeneric +
+        takeColoredReduction(
+            baseCost,
+            modifiers.reductionColored,
+            modifiers.minTotalMana
+        );
+    if (reductionGeneric > 0) {
         // CR 107.4b — a restricted X is generic mana too, so it is reducible
         // alongside the numeric slot; `takeGenericPoints` removes it first.
         const restrictedX = restrictedXPipCount(baseCost);
         const generic = (baseCost.X ?? 0) + restrictedX;
-        let reduced = Math.max(0, generic - modifiers.reductionGeneric);
-        // Total-mana floor (CR 601.2f / 118.7): colored pips are immovable, so
-        // the generic portion can only be reduced to the point where the total
-        // still meets the floor. The floor never raises the generic above its
+        let reduced = Math.max(0, generic - reductionGeneric);
+        // Total-mana floor (CR 601.2f / 118.7): a generic amount leaves the
+        // colored pips alone, so the generic portion can only be reduced to the
+        // point where the total still meets the floor. The floor never raises the generic above its
         // original value — a cost already below the floor is simply unaffected.
         if (modifiers.minTotalMana > 0) {
             const colored = Object.entries(baseCost).reduce(
@@ -30329,32 +30531,9 @@ export function applyCostModifiers(
             0
         );
         if (total < modifiers.raiseTotalTo) {
-            raised = modifiers.raiseTotalTo - total;
-            baseCost.X = (baseCost.X ?? 0) + raised;
+            baseCost.X = (baseCost.X ?? 0) + (modifiers.raiseTotalTo - total);
         }
     }
-    return raised;
-}
-
-/** CR 107.4f / 601.2f — Phyrexian pips paid with mana are folded into the cost
- *  AFTER `applyCostModifiers`, so a `raiseTotalTo` raise (its return value)
- *  was computed without them. Each mana-paid pip counts toward the floor
- *  already: take back as much of the raise as the folded mana covers, so
- *  `{1}{B/P}{B/P}` paid in mana under Trinisphere stays three mana. */
-export function absorbRaiseIntoFoldedMana(
-    cost: Record<string, number>,
-    raised: number,
-    foldedMana: Record<string, number | undefined>
-): void {
-    if (raised <= 0) return;
-    const folded = Object.values(foldedMana).reduce<number>(
-        (sum, n) => sum + (n && n > 0 ? n : 0),
-        0
-    );
-    const take = Math.min(raised, folded, cost.X ?? 0);
-    if (take <= 0) return;
-    cost.X = (cost.X ?? 0) - take;
-    if (!cost.X) delete cost.X;
 }
 
 /** Returns true if manaPool fully covers the normalized cost. With

@@ -8189,10 +8189,21 @@ function lowerFrameChain(
                     );
                 const target = objectSelector(subject, walk.targets, site);
                 if (!target.ok) return target;
+                // CR 205.3d — a land type needs a land.
+                if (
+                    frame.whileCounter !== undefined &&
+                    walk.targets.requirements()[0]?.type !== "Land"
+                )
+                    return unlowerable(
+                        "a land type is added to a land (CR 205.3d)"
+                    );
                 ops.push({
                     op: "addSubtype",
                     target: target.value,
                     subtype: frame.subtype,
+                    ...(frame.whileCounter !== undefined
+                        ? { whileCounter: frame.whileCounter }
+                        : {}),
                 });
                 break;
             }

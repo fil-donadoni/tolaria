@@ -87,7 +87,11 @@ import {
 } from "./manaAvailability";
 import type { ManaReplacementView, ManaTapOption } from "./constants";
 import { foldHybridGenericLegs, hybridGenericPipCount } from "./hybridGeneric";
-import { PHYREXIAN_LIFE_PER_PIP, phyrexianPipCount } from "./phyrexian";
+import {
+    PHYREXIAN_LIFE_PER_PIP,
+    foldPhyrexianManaAdditions,
+    phyrexianPipCount,
+} from "./phyrexian";
 import { copyExceptName } from "../cards/cardNames";
 import { matchesPermanentFilter, matchesSpellFilter } from "../cards/filters";
 import { getEffectiveColors } from "../cards/effectiveColors";
@@ -3602,6 +3606,11 @@ export function solvePhyrexianSplit(
     // pips, so this is the cost BEFORE any pip is folded into a colored pip.
     const baseCost = normalizeManaCost(rawCost, { chosenX: chosenX ?? 0 });
     const maxLifePips = Math.floor(player.life / PHYREXIAN_LIFE_PER_PIP);
+    // CR 601.2f — the pips paid with mana are part of the cost the board's
+    // increases and reductions apply to, as the commit prices them.
+    const modifiers = state
+        ? getCostModifiers(state, card, "spell", undefined, player.id)
+        : undefined;
     const phy = rawCost.phyrexian ?? {};
     const colorsPresent = MANA_COLORS.filter((c) => (phy[c] ?? 0) > 0);
     let best: {
@@ -3620,12 +3629,11 @@ export function solvePhyrexianSplit(
             const lifePips = totalPips - manaPips;
             // CR 119.4 — a life payment is legal only if life covers it.
             if (lifePips < 0 || lifePips > maxLifePips) return;
-            const cost: Record<string, number> = { ...baseCost };
-            const entries2 = Object.entries(manaAdditions);
-            for (let i = 0; i < entries2.length; i++) {
-                const [c, n] = entries2[i];
-                if (n && n > 0) cost[c] = (cost[c] ?? 0) + n;
-            }
+            const cost = foldPhyrexianManaAdditions(
+                { ...baseCost },
+                manaAdditions
+            );
+            if (modifiers) applyCostModifiers(cost, modifiers);
             if (!canPayNormalizedCost(player, card, cost, state)) return;
             if (!best || lifePips > best.lifePips) {
                 best = { lifePips, manaAdditions: { ...manaAdditions } };
@@ -3707,6 +3715,11 @@ export function phyrexianLifePipOptions(
     if (totalPips === 0) return [];
     const baseCost = normalizeManaCost(rawCost, { chosenX: chosenX ?? 0 });
     const maxLifePips = Math.floor(player.life / PHYREXIAN_LIFE_PER_PIP);
+    // CR 601.2f — the pips paid with mana are part of the cost the board's
+    // increases and reductions apply to, as the commit prices them.
+    const modifiers = state
+        ? getCostModifiers(state, card, "spell", undefined, player.id)
+        : undefined;
     const phy = rawCost.phyrexian ?? {};
     const colorsPresent = MANA_COLORS.filter((c) => (phy[c] ?? 0) > 0);
     const affordable = new Set<number>();
@@ -3718,12 +3731,11 @@ export function phyrexianLifePipOptions(
         if (idx === colorsPresent.length) {
             const lifePips = totalPips - manaPips;
             if (lifePips < 0 || lifePips > maxLifePips) return;
-            const cost: Record<string, number> = { ...baseCost };
-            const entries2 = Object.entries(manaAdditions);
-            for (let i = 0; i < entries2.length; i++) {
-                const [c, n] = entries2[i];
-                if (n && n > 0) cost[c] = (cost[c] ?? 0) + n;
-            }
+            const cost = foldPhyrexianManaAdditions(
+                { ...baseCost },
+                manaAdditions
+            );
+            if (modifiers) applyCostModifiers(cost, modifiers);
             if (canPayNormalizedCost(player, card, cost, state)) {
                 affordable.add(lifePips);
             }
@@ -3813,8 +3825,7 @@ function canPotentiallyPayCost(
     // CR 107.4f — a cost with Phyrexian pips is castable whenever SOME mana-vs-
     // life split is affordable (each pip: its colour OR 2 life). Delegated to
     // the shared solver so the gate and the payment agree on the split space.
-    // Cost modifiers are not folded into the Phyrexian solver (no shipped card
-    // combines the two — mirrors game.ts's cast-cost ordering comment).
+    // The solver folds the board's cost modifiers itself.
     // `state` is forwarded through (issue #1751 finding 1, live-probed
     // regression: Phyrexian Metamorph {3}{U/P} at 1 life with Mox Opal +
     // Metalcraft satisfied) so a board-dependent mana ability is visible to
@@ -3979,7 +3990,12 @@ export function maxAffordableX(
             : 1;
     const bound =
         buildManaSourceUnits(player, card, { state }).length +
-        (modifiers?.reductionGeneric ?? 0);
+        (modifiers?.reductionGeneric ?? 0) +
+        // CR 118.7c — a coloured excess comes off the generic component.
+        Object.values(modifiers?.reductionColored ?? {}).reduce(
+            (sum, n) => sum + n,
+            0
+        );
     let best = 0;
     for (let x = 1; x * xFactor <= bound; x++) {
         const priced = normalizeManaCost(rawCost, { chosenX: x });

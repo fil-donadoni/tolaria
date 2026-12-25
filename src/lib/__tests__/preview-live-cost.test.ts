@@ -6,6 +6,8 @@
 // real `buildPreviewBody`, so a field the projection strips would show here.
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "@convex/cards";
+import { withTemporaryDefinition } from "@convex/cards/registry";
+import type { CardDefinition, CardType } from "@convex/cards/types";
 import { projectPublicState } from "@convex/gameProjections";
 import {
     makeInstance,
@@ -19,6 +21,48 @@ import type { CardInstance } from "~/types/game";
 type Seat = {
     hand?: CardInstanceState[];
     battlefield?: CardInstanceState[];
+    spellTypesCastThisTurn?: PlayerTally;
+};
+
+type PlayerTally = Partial<Record<CardType, number>>;
+
+/** "{1} less to cast if it targets an attacking or tapped creature". */
+const DOWNDRAFT: CardDefinition = {
+    id: "test-downdraft",
+    rarity: "common",
+    name: "Test Downdraft",
+    types: ["Instant"],
+    manaCost: { X: 3, U: 1 },
+    selfCostReduction: {
+        costReduction: { X: 1 },
+        ifTargets: {
+            type: "Creature",
+            count: 1,
+            combatRoleFilter: ["attacking", "tapped"],
+        },
+    },
+    targetRequirement: { type: "Creature", count: 1 },
+    effects: [{ op: "destroy", target: { target: 0 } }],
+};
+
+/** "The first instant or sorcery spell you cast each turn costs {U} less". */
+const FIRST_SPELL: CardDefinition = {
+    id: "test-first-spell",
+    rarity: "common",
+    name: "Test First Spell",
+    types: ["Enchantment"],
+    manaCost: { U: 1 },
+    staticEffects: [
+        {
+            kind: "cost-modifier",
+            appliesToSpell: () => true,
+            onlyAnnouncersNthSpellThisTurn: {
+                nth: 1,
+                types: ["Instant", "Sorcery"],
+            },
+            costReduction: { U: 1 },
+        },
+    ],
 };
 
 function view(p1: Seat, p2: Seat = {}) {
@@ -171,6 +215,54 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         });
         const body = previewOf("Mystical Dispute", ctx, find("md"));
         expect(body.liveManaCost).toBeNull();
+    });
+
+    it("a reduction for a permanent the spell targets shows while one can be targeted", () => {
+        withTemporaryDefinition(DOWNDRAFT, () => {
+            const spell = makeInstance(DOWNDRAFT.id, {
+                id: "dd",
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "hand",
+            });
+            const bear = (isTapped: boolean) =>
+                inst("Grizzly Bears", "bear", {
+                    controllerId: "p2",
+                    ownerId: "p2",
+                    isTapped,
+                });
+            const live = (isTapped: boolean) => {
+                const { ctx, find } = view(
+                    { hand: [spell] },
+                    { battlefield: [bear(isTapped)] }
+                );
+                return buildPreviewBody(DOWNDRAFT.id, find("dd"), ctx)
+                    .liveManaCost;
+            };
+            expect(live(true)).toBe("{2}{U}");
+            expect(live(false)).toBeNull();
+        });
+    });
+
+    it("a reduction of the first spell each turn goes once one was cast", () => {
+        withTemporaryDefinition(FIRST_SPELL, () => {
+            const live = (spellTypesCastThisTurn: PlayerTally) => {
+                const { ctx, find } = view({
+                    hand: [inst("Counterspell", "cs", { zone: "hand" })],
+                    battlefield: [
+                        makeInstance(FIRST_SPELL.id, {
+                            id: "first",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                    ],
+                    spellTypesCastThisTurn,
+                });
+                return previewOf("Counterspell", ctx, find("cs")).liveManaCost;
+            };
+            expect(live({ Creature: 1 })).toBe("{U}");
+            expect(live({ Instant: 1 })).toBeNull();
+        });
     });
 
     it("a monocolour-hybrid cost is left printed", () => {

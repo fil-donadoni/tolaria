@@ -3558,13 +3558,9 @@ const MANA_PIP_KEYS = new Set([
  *     is installed at RESOLUTION, with no cast in progress and therefore no
  *     chosen X to read, so the marker has no value to resolve and
  *     `normalizeManaCost` would fold it in as 0.
- *   - A COLOURED pip reduces nothing, because CR 601.2f reductions only ever
- *     touch the generic portion — `resolveCostReductionGeneric` reads the
- *     generic total and ignores the rest. So ANY coloured pip is a rejection,
- *     not merely a coloured-ONLY amount: a mixed `{ generic: 1, U: 1 }` has a
- *     positive generic and would pass a "has some generic" check while its
- *     `{U}` was silently dropped. Rejecting the pip outright is what turns
- *     "this Op quietly under-reduces" into a filing error.
+ *   - A COLOURED pip is rejected, alone or mixed (`{ generic: 1, U: 1 }`): no
+ *     floating reduction prints one. The resolver (`resolveCostReduction`)
+ *     would honour it (CR 118.7b/c); the static and self-host sites use it.
  *
  *  Generic can arrive as a numeric `X` or as the `generic` field (which
  *  `normalizeManaCost` folds into the same total), so both count. */
@@ -6669,6 +6665,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         optional: {
             enchantRestriction: isEnchantRestrictionSpec,
             duration: isDurationSpec,
+            whileCounter: isNonEmptyString,
         },
         // CR 303.4 — "What an Aura can be attached to is defined by its
         // enchant keyword ability": an enchant clause is only meaningful on an
@@ -6688,6 +6685,14 @@ const OP_SCHEMAS: OpSchemaTable = {
             entry.duration !== undefined
                 ? [
                       '"duration" is not valid beside "enchantRestriction" (an Aura grant is permanent)',
+                  ]
+                : []),
+            // CR 611.2a/b — an effect has ONE stated duration.
+            ...(entry.whileCounter !== undefined &&
+            (entry.duration !== undefined ||
+                entry.enchantRestriction !== undefined)
+                ? [
+                      '"whileCounter" is exclusive with "duration" and "enchantRestriction" (CR 611.2b)',
                   ]
                 : []),
         ],

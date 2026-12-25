@@ -69,6 +69,7 @@ import type {
     SubtypeSetFamily,
     CombatCounterpartFilter,
     ContinuousRead,
+    CostReductionAmount,
     GateableStaticEffect,
     ManaCost,
     PermanentView,
@@ -372,6 +373,14 @@ export type CompiledControllerSpeedCount = {
     readonly kind: "controller-speed";
 };
 
+/** "[other] <permanent> you control": the battlefield permanents matching
+ *  `filter`, judged from the SOURCE — `controllerRelation: "you"` reads its
+ *  current controller (CR 109.5), `excludeSource` leaves it out. */
+export type CompiledControlledPermanentsCount = {
+    readonly kind: "controlled-permanents";
+    readonly filter: PermanentFilter;
+};
+
 /**
  * CR 613.4c — what multiplies a compiled `pt-buff`'s amount ("+N/+N for each
  * …", "+X/+0, where X is your speed"). Each member is read at every stat
@@ -387,14 +396,7 @@ export type CompiledPtBuffCount =
           readonly types?: readonly CardType[];
           readonly per?: number;
       }
-    /** "[other] <permanent> you control": the battlefield permanents matching
-     *  `filter`, judged from the SOURCE — `controllerRelation: "you"` reads
-     *  its current controller (CR 109.5), `excludeSource` leaves it
-     *  out. */
-    | {
-          readonly kind: "controlled-permanents";
-          readonly filter: PermanentFilter;
-      }
+    | CompiledControlledPermanentsCount
     | CompiledControllerSpeedCount;
 
 /** The continuous static effects the compiler can emit (CR 611). Closed.
@@ -708,10 +710,19 @@ export type CompiledStaticEffect =
      *  "Activated abilities of <permanents> cost {N} more to activate". */
     | ({
           readonly kind: "cost-modifier";
-          /** Generic mana added to the cost. Exclusive with `reduction`. */
-          readonly increase?: number;
-          /** Generic mana removed from the cost. Exclusive with `increase`. */
-          readonly reduction?: number;
+          /** Mana added to the cost, spelled as `reduction` is. Exclusive with
+           *  it. */
+          readonly increase?: number | ManaCost;
+          /** Mana removed from the cost: a bare number is generic, a `ManaCost`
+           *  carries the coloured amounts too (CR 118.7a-c). Exclusive with
+           *  `increase`. */
+          readonly reduction?: number | ManaCost;
+          /** CR 601.2i — "the first <type> spell you cast each turn" (the
+           *  engine field of the same name). */
+          readonly onlyAnnouncersNthSpellThisTurn?: {
+              readonly nth: number;
+              readonly types?: readonly CardType[];
+          };
           /** CR 601.2f — "except during its controller's turn" (the engine
            *  field of the same name). */
           readonly onlyOutsideAnnouncersTurn?: true;
@@ -722,9 +733,12 @@ export type CompiledStaticEffect =
            *  ("Max speed — Spells you cast cost {1} less to cast", CR
            *  702.178a). */
           readonly condition?: CompiledStaticCondition;
-          /** CR 702.179f — "{X} less, where X is your speed": `reduction` is
-           *  the amount PER point of the source controller's speed. */
-          readonly count?: CompiledControllerSpeedCount;
+          /** What `reduction` is taken once PER: a point of the source
+           *  controller's speed ("{X} less, where X is your speed", CR
+           *  702.179f), or a permanent they control ("for each …"). */
+          readonly count?:
+              | CompiledControllerSpeedCount
+              | CompiledControlledPermanentsCount;
       } & (
           | {
                 readonly spells: CompiledSpellFilter;
@@ -1072,6 +1086,26 @@ function countCreaturesControlledBy(
 /** CR 118.7a — a generic-only cost delta, as the engine's `ManaCost`. */
 function generic(amount: number): ManaCost {
     return { X: amount };
+}
+
+/** A printed amount as mana: a bare number is generic. */
+function asMana(amount: number | ManaCost): ManaCost {
+    return typeof amount === "number" ? generic(amount) : amount;
+}
+
+/** CR 601.2f — a cost modifier's reduction in the engine's own shape: flat, or
+ *  once per unit of its count. */
+function countedReduction(
+    amount: ManaCost,
+    count:
+        | CompiledControllerSpeedCount
+        | CompiledControlledPermanentsCount
+        | undefined
+): CostReductionAmount {
+    if (count === undefined) return amount;
+    return count.kind === "controller-speed"
+        ? { perCount: amount, countMode: "speed" }
+        : { perCount: amount, countFilter: count.filter };
 }
 
 /** CR 702.179f — the speed of `source`'s current controller (CR 109.5), 0 for
@@ -1625,18 +1659,21 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 ...(descriptor.onlyOutsideAnnouncersHand === true
                     ? { onlyOutsideAnnouncersHand: true as const }
                     : {}),
+                ...(descriptor.onlyAnnouncersNthSpellThisTurn !== undefined
+                    ? {
+                          onlyAnnouncersNthSpellThisTurn:
+                              descriptor.onlyAnnouncersNthSpellThisTurn,
+                      }
+                    : {}),
                 ...(descriptor.increase !== undefined
-                    ? { costIncrease: generic(descriptor.increase) }
+                    ? { costIncrease: asMana(descriptor.increase) }
                     : {}),
                 ...(descriptor.reduction !== undefined
                     ? {
-                          costReduction:
-                              descriptor.count === undefined
-                                  ? generic(descriptor.reduction)
-                                  : {
-                                        perCount: generic(descriptor.reduction),
-                                        countMode: "speed" as const,
-                                    },
+                          costReduction: countedReduction(
+                              asMana(descriptor.reduction),
+                              descriptor.count
+                          ),
                       }
                     : {}),
                 ...conditionOf(condition),

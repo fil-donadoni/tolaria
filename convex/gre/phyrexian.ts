@@ -123,8 +123,9 @@ export function resolvePhyrexianActivationPayment(
     };
 }
 
-/** Fold a Phyrexian split's mana-paid pips into a normalized cost, in place —
- *  after any cost modifier ran, so a generic reduction never touches a pip. */
+/** Fold a Phyrexian split's mana-paid pips into a normalized cost, in place. A
+ *  cast folds BEFORE its cost modifiers run: the pips are part of the mana cost
+ *  the total is computed from (CR 601.2f). */
 export function foldPhyrexianManaAdditions(
     manaCost: Record<string, number>,
     additions: Partial<Record<Color, number>>

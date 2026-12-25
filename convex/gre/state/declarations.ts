@@ -6504,7 +6504,7 @@ export type GameState = {
      *  cast against — so the reduction is filter-shaped, never type-hard-coded
      *  (Urza: `{ types: ["Artifact", "Instant", "Sorcery"] }`); omitted matches
      *  every spell that player casts. `costReduction` is the shared
-     *  `CostReductionAmount`, resolved by `resolveCostReductionGeneric` exactly
+     *  `CostReductionAmount`, resolved by `resolveCostReduction` exactly
      *  as the static site resolves its own, so both can only ever reduce
      *  GENERIC mana and both floor at {0}.
      *
@@ -7304,12 +7304,15 @@ export interface GenericSpendAmbiguity {
 }
 
 /** Accumulated cost modification for a spell/ability (CR 601.2f): generic and
- *  colored increases, generic-only reductions, and the highest declared
+ *  colored increases, generic and coloured reductions, and the highest declared
  *  total-mana floor among the matching reduction effects. */
 export interface CostModifiers {
     increase: Record<string, number>;
     /** Generic-mana reduction (sum of matching `costReduction` generic). */
     reductionGeneric: number;
+    /** Mana reductions of a specific type (CR 118.7b/c), keyed by mana symbol:
+     *  taken off that component first, the excess off the generic one. */
+    reductionColored: Partial<Record<Color, number>>;
     /** Largest `minTotalMana` among matching reduction effects (CR 601.2f /
      *  118.7 — the cost can't drop below this many total mana). 0 = no floor. */
     minTotalMana: number;

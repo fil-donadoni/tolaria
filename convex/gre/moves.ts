@@ -66,7 +66,6 @@ import {
     restrictionChosenCreatureType,
     sourceRestrictionSubject,
     spellRestrictionSubject,
-    targetsMatchingSpellExist,
     type TargetCountAnnouncement,
 } from "./state";
 import { deriveXFromTargetSpellMv, resolveAbilityManaCost } from "./activation";
@@ -4881,13 +4880,16 @@ function enumerateCastMovesFromZone(
     // matters here since `enumerateCastMoves` runs inside the ISMCTS search
     // loop. If a future `appliesToSpell` predicate becomes mode/X-dependent,
     // this hoist must be revisited (move the call back inside the loop).
-    const costModifiers =
-        phyPips === 0
-            ? // CR 601.2a — the CASTER, explicitly (see `announcerId`): the
-              // default `card.controllerId` is the zone owner for a
-              // cross-player exile cast, not the announcing player.
-              getCostModifiers(state, card, "spell", undefined, player.id)
-            : undefined;
+    // CR 601.2a — the CASTER, explicitly (see `announcerId`): the default
+    // `card.controllerId` is the zone owner for a cross-player exile cast, not
+    // the announcing player.
+    const costModifiers = getCostModifiers(
+        state,
+        card,
+        "spell",
+        undefined,
+        player.id
+    );
     const costPricings = targetConditionalCostPricings(
         state,
         card,
@@ -5142,14 +5144,25 @@ function enumerateCastMovesFromZone(
             // an opt-in flag set on three branches before that). Without this
             // the enumerator built its tap plan from the unreduced printed cost
             // and disagreed with `getLegalActions` — the bot could never cast a
-            // spell whose affordability depends on a reduction. Phyrexian costs keep the pre-existing
-            // unmodified path: no shipped card combines the two (mirrors the
-            // same carve-out in `canPotentiallyPayCost`). `costModifiers` is
+            // spell whose affordability depends on a reduction. `costModifiers` is
             // hoisted above the loop (see comment there) — only
             // `applyCostModifiers` (mutating the per-iteration `normCost`)
             // stays here. `pricing.modifiers` is `costModifiers` itself, or —
             // for a target-conditional self reduction — one of its two
             // pricings (`targetConditionalCostPricings`).
+            // CR 107.4f — the Phyrexian pips paid with mana are part of the mana
+            // cost the modifiers apply to, so they fold in first, as the commit
+            // folds them.
+            const phyrexianSplit =
+                phyPips > 0
+                    ? solvePhyrexianSplit(player, card, rawCost, x ?? 0, state)
+                    : undefined;
+            if (phyrexianSplit === null) continue;
+            if (phyrexianSplit)
+                foldPhyrexianManaAdditions(
+                    normCost,
+                    phyrexianSplit.manaAdditions
+                );
             if (pricing.modifiers) {
                 applyCostModifiers(normCost, pricing.modifiers);
             }
@@ -5176,20 +5189,7 @@ function enumerateCastMovesFromZone(
                 // real commit charges it itself (`additionalCostLifePayment`);
                 // the Move carries it so the search's sandbox does too.
                 (payXLifeCeiling !== undefined ? (x ?? 0) : 0);
-            if (phyPips > 0) {
-                const split = solvePhyrexianSplit(
-                    player,
-                    card,
-                    rawCost,
-                    x ?? 0,
-                    state
-                );
-                if (split === null) continue;
-                const entries3 = Object.entries(split.manaAdditions);
-                for (let i2 = 0; i2 < entries3.length; i2++) {
-                    const [c, n] = entries3[i2];
-                    if (n && n > 0) normCost[c] = (normCost[c] ?? 0) + n;
-                }
+            if (phyrexianSplit) {
                 // `+=`, not `=` (issue #2398 review round 1, finding 5): the
                 // substituted life above is a payment this cast already owes,
                 // so a Phyrexian split ADDS to it rather than replacing it —
@@ -5197,7 +5197,7 @@ function enumerateCastMovesFromZone(
                 // claimed. Unreachable today (a replaced cost is `{}`, whose
                 // `phyPips` is 0), so this is the comment and the code agreeing
                 // rather than a behaviour change.
-                payLife += split.lifePips * PHYREXIAN_LIFE_PER_PIP;
+                payLife += phyrexianSplit.lifePips * PHYREXIAN_LIFE_PER_PIP;
             }
             // CR 702.66 / 601.2g — Delve (`payWith`, ADR 0063): graveyard cards
             // exiled while casting pay for {1} of GENERIC mana each, so a spell
@@ -5372,11 +5372,8 @@ function enumerateCastMovesFromZone(
                     // belongs to the other pricing's plan, not this one.
                     if (
                         pricing.earnsReduction !== undefined &&
-                        targetsMatchingSpellExist(
-                            state,
-                            pricing.earnsReduction.filter,
-                            targets
-                        ) !== pricing.earnsReduction.earned
+                        pricing.earnsReduction.earnedBy(targets) !==
+                            pricing.earnsReduction.earned
                     ) {
                         continue;
                     }

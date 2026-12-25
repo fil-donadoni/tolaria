@@ -472,6 +472,41 @@ export function pruneLostControlEffects(state: GameState): void {
     state.continuousEffects = kept.length > 0 ? kept : undefined;
 }
 
+/** The counter a layer-4 entry lasts as long as (CR 613.1d), if any. */
+function typeChangeCounter(
+    entry: ContinuousEffect
+): Extract<ContinuousEffectExpiry, { kind: "counter" }> | undefined {
+    return entry.layer === 4 && entry.expiry.kind === "counter"
+        ? entry.expiry
+        : undefined;
+}
+
+/** CR 611.2b / 122.1 — splices out every TYPE-changing `counter` entry whose
+ *  bearer has no such counter left (or is gone): "for as long as it has a <kind>
+ *  counter on it" ends with the last one, and a counter put there later is a
+ *  fresh fact the effect never covered. A layer-6 entry is left alone: a keyword
+ *  counter's grant is taken back where the counter comes off, and the others are
+ *  gated at each derivation. Run by `recomputeContinuousEffects`. */
+export function pruneCounterlessEffects(state: GameState): void {
+    const entries = state.continuousEffects;
+    if (!entries?.some((entry) => typeChangeCounter(entry))) return;
+    const bearers = new Map<string, Readonly<Record<string, number>>>();
+    state.players.forEach((player) => {
+        player.battlefield.forEach((card) => {
+            if (card.counters) bearers.set(card.id, card.counters);
+        });
+    });
+    const kept = entries.filter((entry) => {
+        const lasts = typeChangeCounter(entry);
+        return (
+            lasts === undefined ||
+            (bearers.get(lasts.permanentId)?.[lasts.counterType] ?? 0) > 0
+        );
+    });
+    if (kept.length === entries.length) return;
+    state.continuousEffects = kept.length > 0 ? kept : undefined;
+}
+
 /** Drops the entry with `id` from the registry, if it is still there.
  *
  *  The removal twin of `pushContinuousEffect` (`gre/state.ts`), addressed by

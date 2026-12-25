@@ -1736,14 +1736,16 @@ function requirementPose(
 
 /** The roles a pose can seat a creature in. `"blocked"` (CR 509.1h) is not a
  *  seat of its own: a blocked attacker is an `"attacking"` one that a pose
- *  built with blockers already makes blocked, so it is left out here. */
-type PosedRole = Exclude<CombatRole, "blocked">;
+ *  built with blockers already makes blocked, so it is left out here. Nor is
+ *  `"tapped"` (CR 110.5): it is printed only as an alternative to a role, and
+ *  the role is what the pose seats. */
+type PosedRole = Exclude<CombatRole, "blocked" | "tapped">;
 
 function posedRoles(
     req: TargetRequirement | null | undefined
 ): readonly PosedRole[] {
     return asList(req?.combatRoleFilter).filter(
-        (r): r is PosedRole => r !== "blocked"
+        (r): r is PosedRole => r === "attacking" || r === "blocking"
     );
 }
 

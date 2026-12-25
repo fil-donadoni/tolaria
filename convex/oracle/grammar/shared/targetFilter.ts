@@ -148,7 +148,9 @@ export interface DescriptorIR {
      *  (`excludeSource`, the flag the hand-written catalogue uses) or refuses. */
     readonly excludeSource?: true;
     readonly tapped?: "tapped" | "untapped";
-    readonly combatRole?: readonly ("attacking" | "blocking")[];
+    /** Several are an OR. "tapped" is a member only inside a printed
+     *  disjunction ("attacking or tapped"); alone it is `tapped`. */
+    readonly combatRole?: readonly ("attacking" | "blocking" | "tapped")[];
     readonly requireAbility?: string;
     readonly excludeAbility?: string;
     readonly powerFilter?: { readonly min?: number; readonly max?: number };
@@ -330,7 +332,7 @@ export interface DescriptorState {
      *  opponent controls". */
     headOpponent?: true;
     tapped?: "tapped" | "untapped";
-    combatRole?: ("attacking" | "blocking")[];
+    combatRole?: ("attacking" | "blocking" | "tapped")[];
     requireAbility?: string;
     excludeAbility?: string;
     powerFilter?: { min?: number; max?: number };
@@ -377,11 +379,12 @@ function readAdjective(
 
     // CR 508.1 + CR 509.1 — "attacking or blocking": ONE adjective, joined by
     // `joinCombatRoleDisjunctions`; `TargetRequirement.combatRoleFilter` reads
-    // a two-role array as OR.
-    if (lower === "attacking or blocking") {
+    // an array of several roles as OR.
+    const roles = COMBAT_ROLE_DISJUNCTIONS.get(lower);
+    if (roles !== undefined) {
         if (into.combatRole !== undefined)
             return `"${token}" joins another combat-role adjective`;
-        into.combatRole = ["attacking", "blocking"];
+        into.combatRole = [...roles];
         return null;
     }
 
@@ -1262,20 +1265,37 @@ function joinColourDisjunctions(tokens: readonly string[]): string[] {
 }
 
 /**
- * CR 508.1 + CR 509.1 — "attacking or blocking creature": the creature holds
- * EITHER combat role, ONE adjective. Joined only for the exact triple, so a
- * stray "or" elsewhere stays a refusal.
+ * CR 508.1 + CR 509.1 + CR 110.5 — the printed disjunctions of combat roles and
+ * the tapped state: the creature is in ANY of the named states.
+ */
+const COMBAT_ROLE_DISJUNCTIONS: ReadonlyMap<
+    string,
+    readonly ("attacking" | "blocking" | "tapped")[]
+> = new Map([
+    ["attacking or blocking", ["attacking", "blocking"]],
+    ["attacking or tapped", ["attacking", "tapped"]],
+    ["attacking, blocking, or tapped", ["attacking", "blocking", "tapped"]],
+]);
+
+/**
+ * "attacking or blocking creature": ONE adjective. Joined only for the exact
+ * phrases of {@link COMBAT_ROLE_DISJUNCTIONS}, so a stray "or" elsewhere stays a
+ * refusal.
  */
 function joinCombatRoleDisjunctions(tokens: readonly string[]): string[] {
     const out: string[] = [];
     for (let i = 0; i < tokens.length; i += 1) {
-        if (
-            tokens[i]!.toLowerCase() === "attacking" &&
-            tokens[i + 1] === "or" &&
-            tokens[i + 2]?.toLowerCase() === "blocking"
-        ) {
-            out.push("attacking or blocking");
-            i += 2;
+        const width = [4, 3].find((n) =>
+            COMBAT_ROLE_DISJUNCTIONS.has(
+                tokens
+                    .slice(i, i + n)
+                    .join(" ")
+                    .toLowerCase()
+            )
+        );
+        if (width !== undefined) {
+            out.push(tokens.slice(i, i + width).join(" "));
+            i += width - 1;
             continue;
         }
         out.push(tokens[i]!);

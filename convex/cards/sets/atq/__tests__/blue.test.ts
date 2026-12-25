@@ -595,6 +595,7 @@ describe("Power Artifact (enchanted artifact's abilities cost {2} less, min 1 ma
         applyCostModifiers(cost, {
             increase: {},
             reductionGeneric: 2,
+            reductionColored: {},
             minTotalMana: 1,
             raiseTotalTo: 0,
         });
@@ -608,6 +609,7 @@ describe("Power Artifact (enchanted artifact's abilities cost {2} less, min 1 ma
         applyCostModifiers(cost, {
             increase: {},
             reductionGeneric: 2,
+            reductionColored: {},
             minTotalMana: 1,
             raiseTotalTo: 0,
         });
