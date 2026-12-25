@@ -13,11 +13,13 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    resolveActivated,
     submitChoice,
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
 import { activateAbilityOnState } from "../activation";
 import { resolveTopOfStack, type GameState } from "../state";
+import { enumerateMoves } from "../moves";
 
 const SOURCE_ID = "test-14673-well";
 const ABILITY_ID = "well-ability";
@@ -96,7 +98,7 @@ const spell = (id: string, generic: number) => {
 const MV1 = spell("test-14673-mv1", 0);
 const MV2 = spell("test-14673-mv2", 1);
 
-function activate(counters: number): GameState {
+function position(counters: number): GameState {
     const card = (def: string, id: string) =>
         makeInstance(def, {
             id,
@@ -126,6 +128,11 @@ function activate(counters: number): GameState {
         priorityPlayerId: "p1",
         phase: "PRECOMBAT_MAIN",
     });
+    return state;
+}
+
+function activate(counters: number): GameState {
+    const state = position(counters);
     activateAbilityOnState(state, {
         playerId: "p1",
         cardInstanceId: "well",
@@ -206,6 +213,60 @@ describe("a mana value bounded by the source's counters (CR 122.1, CR 603.12, is
             resolveTopOfStack(state);
             expect(state.stack).toEqual([]);
             expect(state.pendingTarget).toBeUndefined();
+        });
+    });
+});
+
+/** The same bound announced by the activated ability itself, no reflexive. */
+const DIRECT: CardDefinition = {
+    ...WELL,
+    activatedAbilities: [
+        {
+            id: ABILITY_ID,
+            cost: { tap: true },
+            useStack: true,
+            oracleText:
+                "{T}: You may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost.",
+            targetRequirement: {
+                type: ["Instant", "Sorcery"],
+                count: 1,
+                mvFilter: { equals: { sourceCounters: "coin" } },
+                zone: "graveyard",
+                controller: "you",
+            },
+            effects: [
+                {
+                    op: "castDuringResolution",
+                    card: { target: 0 },
+                    player: "controller",
+                    source: "graveyard",
+                    free: true,
+                },
+            ],
+        },
+    ],
+};
+
+describe("the bound announced by an activated ability (CR 602.2b, issue #14673)", () => {
+    it("the Bot targets only the card of that mana value (CR 601.2c)", () => {
+        withTemporaryDefinition(DIRECT, () => {
+            const state = position(1);
+            const targets = enumerateMoves(state, "p1").flatMap((m) =>
+                m.kind === "activate-ability" ? m.targets.map((t) => t.id) : []
+            );
+            expect(targets).toEqual(["one"]);
+        });
+    });
+
+    it("re-reads the tally at resolution (CR 608.2b)", () => {
+        withTemporaryDefinition(DIRECT, () => {
+            const state = position(2);
+            const source = state.players[0].battlefield[0]!;
+            // "one" was announced at one counter; a second has arrived since.
+            resolveActivated(state, source, ABILITY_ID, [
+                { type: "graveyard-card", id: "one", playerId: "p1" },
+            ]);
+            expect(state.pendingChoices ?? []).toEqual([]);
         });
     });
 });

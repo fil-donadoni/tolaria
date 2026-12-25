@@ -5452,9 +5452,7 @@ export function applySourceDirectives(
  *  active `textChanges` colour-word entry takes the same path. */
 export function effectiveRequirementForSource(
     req: TargetRequirement,
-    source: TextChangeCarrier & {
-        counters?: Readonly<Record<string, number>>;
-    },
+    source: TextChangeCarrier,
     sourceInstanceId: string
 ): TargetRequirement {
     return applySourceDirectives(
@@ -5464,8 +5462,7 @@ export function effectiveRequirementForSource(
                   colorFilter: substituteColorFilter(source, req.colorFilter),
               }
             : req,
-        sourceInstanceId,
-        source.counters ?? {}
+        sourceInstanceId
     );
 }
 
