@@ -299,26 +299,6 @@ export const fortifiedArea = defineCard(() => ({
 
 // --- Auras (CR 303 — Enchant creature) ------------------------------------
 
-// Divine Transformation — Enchanted creature gets +3/+3 (CR 303.4, 611).
-export const divineTransformation = defineCard(() => ({
-    id: "a89ad9fd-33a6-4d31-9f4c-8bf192882f21",
-    rarity: "rare",
-    name: "Divine Transformation",
-    oracleText: "Enchant creature\nEnchanted creature gets +3/+3.",
-    manaCost: { X: 2, W: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: (target, source) => target.id === source.attachedTo,
-            power: 3,
-            toughness: 3,
-        },
-    ],
-}));
-
 // Seeker — "Enchanted creature can't be blocked except by artifact creatures
 // and/or white creatures." (CR 509.1b block restriction via the aura's host.)
 export const seeker = defineCard(() => ({

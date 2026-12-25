@@ -25,13 +25,17 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { restInPeace } from "../cards/sets/big/white.cards";
-import { blightsteelColossus } from "../cards/sets/mbs/colorless.cards";
 import {
     makeMutationCtx,
     runMutation,
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const blightsteelColossus = () =>
+    getDefinition("7928bb14-7631-4830-a756-26d1ea832ba2");
 
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 const SAC_SPELL = "test-11935-path-sac-spell";

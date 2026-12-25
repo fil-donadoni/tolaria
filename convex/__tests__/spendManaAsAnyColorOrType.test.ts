@@ -38,7 +38,6 @@ import { northStar } from "../cards/sets/leg/index.cards";
 import { darkRitual } from "../cards/sets/lea/index.cards";
 import { earthquake } from "../cards/sets/lea/red.cards";
 import { howlFromBeyond } from "../cards/sets/lea/black.cards";
-import { faerieSquadron } from "../cards/sets/inv/index.cards";
 import { hogaakArisenNecropolis } from "../cards/sets/mh1/index.cards";
 import { getLegalActions } from "../gre/rules";
 import { robberOfTheRich } from "../cards/sets/eld/index.cards";
@@ -50,6 +49,10 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const faerieSquadron = () =>
+    getDefinition("4c707c81-dbbd-43be-a79a-7bc92a584839");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");

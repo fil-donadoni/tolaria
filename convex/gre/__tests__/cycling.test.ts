@@ -25,7 +25,6 @@ import {
     getDefinition,
     preloadDefinitions,
 } from "../../cards";
-import { raugrinTriome } from "../../cards/sets/iko/colorless.cards";
 import { cyclingAbility } from "../../cards/abilities/cycling";
 import { streetWraith } from "../../cards/sets/fut/black.cards";
 import { trollOfKhazadDum } from "../../cards/sets/ltr/black.cards";
@@ -37,6 +36,10 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const raugrinTriome = () =>
+    getDefinition("02138fbb-3962-4348-8d31-faaefba0b8b2");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

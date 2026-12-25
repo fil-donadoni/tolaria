@@ -65,7 +65,7 @@ surfaces (ADR 0131) is deleted with the receipts it served.
 
 **The nightly walk** (`.github/workflows/ui-nightly.yml`). Once a night, on a
 GitHub-hosted runner, against a fresh local Convex backend
-(`scripts/ci/local-backend.sh`: anonymous `convex dev --local`, throwaway auth
+(`scripts/ci/local-backend.sh`: `catalogue:pack`, anonymous `convex dev --local`, throwaway auth
 keys, `seed:preset --all`), `check:ui --all --report=walk.json
 --shots=shots/` walks the base tip, then `bun run ui:nightly-report`
 (`scripts/lib/ui-nightly.ts`):

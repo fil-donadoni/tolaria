@@ -1162,29 +1162,3 @@ export const spectralShield = defineCard(() => ({
         },
     ],
 }));
-// Wings of Aesthir — Aura: static +1/+0 (layer 7c) plus flying and first
-// strike grants on the host (CR 611 keyword-grant).
-export const wingsOfAesthir = defineCard(() => ({
-    id: "eeb0282d-ccec-4556-8b70-b6f665077afe",
-    name: "Wings of Aesthir",
-    rarity: "uncommon",
-    oracleText:
-        "Enchant creature\nEnchanted creature gets +1/+0 and has flying and first strike.",
-    manaCost: { W: 1, U: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        { kind: "pt-buff", applies: AURA_AFFECTS_HOST, power: 1, toughness: 0 },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "flying",
-        },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "first strike",
-        },
-    ],
-}));

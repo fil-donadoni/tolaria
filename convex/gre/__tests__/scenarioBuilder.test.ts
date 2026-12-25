@@ -34,7 +34,6 @@ import { getCardByName } from "../../cards";
 import { startingTown } from "../../cards/sets/fin/colorless.cards";
 import {
     animateDead,
-    fear,
     simulacrum,
     zombieMaster,
 } from "../../cards/sets/lea/black.cards";
@@ -87,6 +86,9 @@ import {
 } from "../../debugScenarioSpec";
 import { removedKeywordRows } from "../../cards/__tests__/setup.helper";
 import { checkStateBasedActions } from "../sba";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const fear = () => getDefinition("0cd927be-e63f-4371-a1d8-7a0489cb187e");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

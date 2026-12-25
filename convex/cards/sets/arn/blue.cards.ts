@@ -204,24 +204,6 @@ export const giantTortoise = defineCard(() => ({
     ],
 }));
 
-export const fishliverOil = defineCard(() => ({
-    id: "deb6ed87-aa07-4b5e-ac40-1e16dc2a817a",
-    rarity: "common",
-    name: "Fishliver Oil",
-    oracleText: "Enchant creature\nEnchanted creature has islandwalk.",
-    manaCost: { X: 1, U: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: (target, source) => target.id === source.attachedTo,
-            keyword: "islandwalk",
-        },
-    ],
-}));
-
 export const unstableMutation = defineCard(() => ({
     id: "a79e9236-a39e-471a-b18a-2c2ba16e7774",
     rarity: "common",
