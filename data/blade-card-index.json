@@ -711,6 +711,11 @@
             "needsSetup": true
         },
         {
+            "label": "library pick: reveals the creature card among the looked-at cards",
+            "tier": "must",
+            "needsSetup": true
+        },
+        {
             "label": "stack target: Counterspell off Chandra counters the Bears beside a smaller spell",
             "tier": "must",
             "needsSetup": true
