@@ -76,6 +76,7 @@ import {
     manaValue as costManaValue,
 } from "../constants";
 import { printedCardColors } from "../../cards/colors";
+import { getEffectiveColors } from "../../cards/effectiveColors";
 import {
     CREATURE_SUBTYPES,
     LAND_SUBTYPES,
@@ -11645,17 +11646,21 @@ function seededPermanentMayCount(
 
 /** Whether a card of this kind (its types and subtypes) is counted by a count
  *  set's `filter`; `"undecidable"` for a filter clause the kind does not
- *  model (a supertype, a colour, a mana value, a `{ ref }` subtype). */
+ *  model (a supertype, a mana value, a `{ ref }` subtype, a colour on a kind
+ *  that carries no `colors`). */
 function kindMatchesCountFilter(
     kind: {
         readonly types: readonly string[];
         readonly subtypes?: readonly string[];
         readonly power?: EffectValue;
+        /** CR 105.2 — the kind's colours; absent, a colour clause is
+         *  undecided. */
+        readonly colors?: readonly string[];
     },
     filter: EffectCountSpec["filter"]
 ): boolean | "undecidable" {
     if (filter === undefined) return true;
-    const { type, subtype, powerAtLeast, powerAtMost, ...rest } = filter;
+    const { type, subtype, powerAtLeast, powerAtMost, color, ...rest } = filter;
     if (Object.keys(rest).length > 0) return "undecidable";
     // issue #3721 — a `{ ref }` subtype names a `chooseCreatureType` binding
     // whose value only exists mid-resolution, so this static reader cannot
@@ -11678,6 +11683,12 @@ function kindMatchesCountFilter(
     const own = kind.subtypes ?? [];
     if (subtypes.length > 0 && !subtypes.some((s) => own.includes(s)))
         return false;
+    // CR 105.2 — a colour list is an OR: one shared colour is a match.
+    const colors = asList<string>(color);
+    if (colors.length > 0) {
+        if (kind.colors === undefined) return "undecidable";
+        if (!colors.some((c) => kind.colors!.includes(c))) return false;
+    }
     // CR 208.1 — only a creature has a power; one whose printed power the kind
     // does not name (a "*"), or computes as it resolves, is not decided here.
     if (powerAtLeast === undefined && powerAtMost === undefined) return true;
@@ -14633,7 +14644,7 @@ function isSizableCount(spec: EffectCountSpec): boolean {
     // subtype); only an unmodelled one is undecidable.
     return (
         kindMatchesCountFilter(
-            { types: [] },
+            { types: [], colors: [] },
             withoutSourceExclusion(spec.filter)
         ) !== "undecidable"
     );
@@ -14676,7 +14687,11 @@ function scenarioCount(
             cards[i]!.id === scenario.sourcePermanentId
         )
             continue;
-        const hit = kindMatchesCountFilter(cards[i]!, kind);
+        const card = cards[i]!;
+        const hit = kindMatchesCountFilter(
+            { ...card, colors: getEffectiveColors(card) },
+            kind
+        );
         if (hit === "undecidable") return null;
         if (hit) size++;
     }
@@ -14788,6 +14803,10 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
             return false;
         // CR 701.9a — hand to graveyard.
         case "discard":
+            return zone !== "battlefield";
+        // CR 701.6a — a countered spell leaves the stack for a zone that is
+        // never the battlefield.
+        case "counter":
             return zone !== "battlefield";
         // CR 701.17a — library to graveyard.
         case "mill":

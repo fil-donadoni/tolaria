@@ -5387,6 +5387,60 @@ describe("count sets filtered by colour (CR 105.2)", () => {
         );
     });
 
+    // Three blue creatures and one decoy of another colour are banked: at
+    // "four or more" a count that read the decoy would take the wrong branch.
+    it.each([
+        [1, ["run", "run"]],
+        [4, ["run"]],
+    ])(
+        "an `if` on a coloured count (at least %i) runs and holds",
+        (atLeast, kinds) => {
+            const effects: EffectOp[] = [
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: ["Creature"], color: ["U"] },
+                            },
+                        },
+                        op: "ge",
+                        right: atLeast,
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+                { op: "gainLife", player: "controller", amount: 1 },
+            ];
+            const { plans } = planSmokeBranches(effects);
+            expect(plans.map((plan) => plan.kind)).toEqual(kinds);
+            plans.forEach((plan, i) => {
+                if (plan.kind !== "run") return;
+                const id = `gen-colour-branch-${atLeast}-${i}`;
+                registerTokenDefinition({
+                    id,
+                    name: id,
+                    rarity: "common",
+                    manaCost: { U: 1 },
+                    types: ["Sorcery"],
+                    effects,
+                });
+                plan.scenario.state.stack.push({
+                    ...makeInstance(id, {
+                        controllerId: CASTER_ID,
+                        ownerId: CASTER_ID,
+                        zone: "hand",
+                    }),
+                    castById: CASTER_ID,
+                    targets: plan.scenario.targets,
+                });
+                resolveTopOfStack(plan.scenario.state);
+                expect(failedAssertions(plan)).toEqual([]);
+            });
+        }
+    );
+
     it("resolves and holds: the count reads the coloured bank, not the decoy", () => {
         const effects = [gainPer({ type: "Creature", color: "U" })];
         const plan = planSmokeTest(effects);
