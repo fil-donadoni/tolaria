@@ -3182,7 +3182,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › Frogs you control have \"{T}: Add {…} or {…}. Spend this mana only to cast a creature spell.\"",
-            "issue": 14033
+            "issue": 14675
         },
         {
             "kind": "grammar",

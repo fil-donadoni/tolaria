@@ -506,6 +506,7 @@ import {
 import type { ShortcutOffer, ShortcutStep } from "./gre/types";
 import {
     abandonPendingPayment,
+    grantReferenceOf,
     refundChosenManaOutput,
     refundFixedManaOutput,
     refundTapBonusMana,
@@ -2095,6 +2096,7 @@ export function tapSourceIntoPayment(
         } else {
             card.isTapped = true;
             card.chosenMana = chosen;
+            card.chosenManaGrant = grantReferenceOf(card, effAbility);
             if (removeCounters) {
                 card.manaCounterRemoval = {
                     type: counterType,
@@ -2278,6 +2280,7 @@ export function tapSourceIntoPayment(
             (added[manaColor] ?? 0) < (base[manaColor] ?? 0))
     ) {
         card.chosenMana = added;
+        card.chosenManaGrant = undefined;
     }
     // CR 106.6 (issue #1559 review) — deposit into the parallel
     // `restrictedMana` pool when this FIXED mana ability is restricted
@@ -14686,9 +14689,13 @@ export const tapUntap = mutation({
             wasTapped &&
             card.chosenMana !== undefined &&
             !!(
-                ability?.manaChoices ||
-                ability?.getManaChoices ||
-                ability?.manaColorSource
+                // CR 113.1a — a granted chooser may be gone with its granter.
+                (
+                    card.chosenManaGrant ||
+                    ability?.manaChoices ||
+                    ability?.getManaChoices ||
+                    ability?.manaColorSource
+                )
             );
         if (
             undoesChooserTap ||
@@ -14814,6 +14821,7 @@ export const tapUntap = mutation({
                     // Remember the exact mana produced so untap can refund it.
                     // Fixed-color abilities use manaProduced and don't need this.
                     card.chosenMana = chosen;
+                    card.chosenManaGrant = grantReferenceOf(card, effAbility);
                     if (removeCounters) {
                         card.manaCounterRemoval = {
                             type: counterType,
@@ -15007,8 +15015,10 @@ export const tapUntap = mutation({
                                 | Color
                                 | undefined) ?? manaColor;
                         const addedAmount = added[addedColor] ?? amount;
-                        if (addedColor !== manaColor || addedAmount < amount)
+                        if (addedColor !== manaColor || addedAmount < amount) {
                             card.chosenMana = added;
+                            card.chosenManaGrant = undefined;
+                        }
                         addRestrictedManaToPool(
                             player,
                             addedColor,
@@ -15061,6 +15071,7 @@ export const tapUntap = mutation({
                     const replaced = (added[manaColor] ?? 0) < amount;
                     if (isDynamic || replaced) {
                         card.chosenMana = added;
+                        card.chosenManaGrant = undefined;
                     }
                     for (const [color, count] of Object.entries(added)) {
                         if (
@@ -15102,8 +15113,8 @@ export const tapUntap = mutation({
                             );
                         }
                     }
-                    if (isDynamic || card.chosenMana)
-                        card.chosenMana = undefined;
+                    card.chosenMana = undefined;
+                    card.chosenManaGrant = undefined;
                     // CR 605.4 — also refund the Wild-Growth-style bonus mana
                     // this tap added (else it stays floating: the infinite-mana
                     // leak on tap/untap).
@@ -15139,7 +15150,10 @@ export const tapUntap = mutation({
                     // battlefield, so there is no untap that could claim the
                     // refund this snapshot exists for (the choice branch guards
                     // the same way).
-                    if (!isSacrifice) card.chosenMana = added;
+                    if (!isSacrifice) {
+                        card.chosenMana = added;
+                        card.chosenManaGrant = undefined;
+                    }
                     depositTappedMana(
                         player,
                         added,

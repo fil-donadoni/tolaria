@@ -202,6 +202,16 @@ export type CardInstanceState = {
     /** Mana choice made when activating a manaChoices ability (e.g. Birds of Paradise).
      *  Stored so untap can refund the exact mana that was added. Cleared at untap step. */
     chosenMana?: CardManaCost;
+    /** CR 113.1a / 106.4 — the GRANTED ability that made `chosenMana`, absent
+     *  when the permanent's own ability or basic land type did. The undo reads
+     *  the restriction to reverse off it (CR 106.6): the output alone cannot
+     *  tell a granted {G} from the permanent's own, and the grant may have
+     *  ended since the tap. Written and cleared with `chosenMana`. */
+    chosenManaGrant?: {
+        sourceCardId: string;
+        abilityId: string;
+        origin?: GrantedAbilityOrigin;
+    };
     /** Counters removed to pay the scaling part of a mana-choice cost
      *  (CR 122.6 / 605.1a — the Mana Batteries' "Remove any number of charge
      *  counters: Add 1 + N mana"). Snapshotted at tap commit so untapping the

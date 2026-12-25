@@ -363,8 +363,8 @@ import {
  *  turn untapped), which is the minimal shape `specFromState` produces.
  *
  *  What is deliberately NOT staged here is the tap's UNDO BOOKKEEPING —
- *  `chosenMana`, `tapBonusMana`, `manaPaidThisTap`, `lifePaidThisTap`,
- *  `exertedThisTap`, `manaCounterRemoval`. Those exist so `untapSourceFromPayment`
+ *  `chosenMana`, `chosenManaGrant`, `tapBonusMana`, `manaPaidThisTap`,
+ *  `lifePaidThisTap`, `exertedThisTap`, `manaCounterRemoval`. Those exist so `untapSourceFromPayment`
  *  can give back exactly what a tap took — and a REBUILT position has no tap to
  *  give anything back for. Staging them would let a rebuilt untap ADD life,
  *  counters and cost mana that this position never paid; see

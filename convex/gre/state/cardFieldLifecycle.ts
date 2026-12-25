@@ -141,6 +141,7 @@ export const CARD_FIELD_LIFECYCLE = {
     dealtDeathtouchDamage:      { codec: "flag",    reset: TURN_ZONE },
     regenerationShields:        { codec: "scalar",  reset: TURN_ZONE },
     chosenMana:                 { codec: "scalar",  reset: ZONE },
+    chosenManaGrant:            { codec: "scalar",  reset: ZONE },
     manaCounterRemoval:         { codec: "scalar",  reset: ZONE },
     lifePaidThisTap:            { codec: "scalar",  reset: ZONE },
     manaPaidThisTap:            { codec: "scalar",  reset: ZONE },

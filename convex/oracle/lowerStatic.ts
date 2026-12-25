@@ -588,6 +588,24 @@ export function lowerStaticClause(
                 },
             };
         }
+        case "mana-ability-grant": {
+            const id = nextId("granted");
+            return {
+                ok: true,
+                lowered: {
+                    quotedAbilities: [
+                        { id, text: clause.text, ability: clause.ability },
+                    ],
+                    effects: [
+                        {
+                            kind: "activated-grant",
+                            filter: clause.filter,
+                            abilityId: id,
+                        },
+                    ],
+                },
+            };
+        }
         case "full-text-effect":
             return {
                 ok: true,

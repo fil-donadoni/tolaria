@@ -459,6 +459,7 @@ function clearUntapStepFlags(card: CardInstanceState): void {
     card.manaCommitted = undefined;
     card.isSummoningSick = undefined;
     card.chosenMana = undefined;
+    card.chosenManaGrant = undefined;
     card.tapBonusMana = undefined;
     card.lifePaidThisTap = undefined;
     card.exertedThisTap = undefined;
@@ -589,6 +590,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -611,6 +613,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -632,6 +635,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -660,6 +664,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -693,6 +698,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -716,6 +722,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -737,6 +744,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -761,6 +769,7 @@ export function untapStep(state: GameState): void {
                 card.manaCommitted = undefined;
                 card.isSummoningSick = undefined;
                 card.chosenMana = undefined;
+                card.chosenManaGrant = undefined;
                 card.tapBonusMana = undefined;
                 card.lifePaidThisTap = undefined;
                 card.exertedThisTap = undefined;
@@ -780,6 +789,7 @@ export function untapStep(state: GameState): void {
             card.manaCommitted = undefined;
             card.isSummoningSick = undefined;
             card.chosenMana = undefined;
+            card.chosenManaGrant = undefined;
             card.tapBonusMana = undefined;
             card.lifePaidThisTap = undefined;
             card.exertedThisTap = undefined;
