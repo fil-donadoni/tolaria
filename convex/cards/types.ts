@@ -4042,7 +4042,7 @@ export interface EffectCardBackFace {
  *  factory. See `cards/tokenStaticEffects.ts` for the full rationale and the
  *  bug this shape closes (Urza's Saga's Construct decoding as a bare 0/0 and
  *  dying to the CR 704.5f SBA). */
-export type TokenStaticEffectKey =
+export type FixedTokenStaticEffectKey =
     | "cant-be-enchanted-self"
     | "pt-cda-artifacts-you-control"
     | "vigilance-land-creatures-you-control"
@@ -4051,9 +4051,23 @@ export type TokenStaticEffectKey =
     | "can-block-only-flying-self"
     | "loyalty-activation-twice"
     | "opponents-cant-cast-during-your-turn"
-    | "equipped-creature-plus-one-plus-one"
     | "enchanted-creature-plus-one-plus-one"
     | "enchanted-creature-trample";
+
+/** Keys that carry their own numbers or word (issue #14598), so one token
+ *  static covers every printed size. The value rides the key, and the key
+ *  rides the content-derived definition id. */
+export type ParametricTokenStaticEffectKey =
+    /** CR 613.4c — "Equipped creature gets +P/+T." */
+    | `equipped-creature-gets=${number}/${number}`
+    /** CR 613.1f — "Equipped creature has <keyword>." */
+    | `equipped-creature-has=${string}`
+    /** CR 613.4c — "This token gets +P/+T for each other <subtype> you control." */
+    | `self-gets-per-other=${number}/${number}/${string}`;
+
+export type TokenStaticEffectKey =
+    | FixedTokenStaticEffectKey
+    | ParametricTokenStaticEffectKey;
 
 /** Characteristics a card takes on in every zone OTHER than the battlefield
  *  (CR 113.6c — "an ability that states which zones it doesn't function in

@@ -33,9 +33,11 @@ import {
     AURA_AFFECTS_HOST,
     cantBeEnchantedSelfGuard,
     EFFECT_AFFECTS_SELF,
+    type FixedTokenStaticEffectKey,
     type StaticEffect,
     type TokenStaticEffectKey,
 } from "./types";
+import { isNamedMechanic } from "./mechanicsRegistry";
 import type {
     StaticBlockRestriction,
     StaticCastRestriction,
@@ -86,18 +88,6 @@ function vigilanceLandCreaturesYouControl(): StaticKeywordGrant {
             target.types.includes("Land") &&
             target.types.includes("Creature"),
         keyword: "vigilance",
-    };
-}
-
-/** CR 301.5a / 613.4c — "Equipped creature gets +1/+1." (a token
- *  Equipment's own static): a layer-7c buff on the creature this Equipment is
- *  attached to, the same shape a printed Equipment declares. */
-function equippedCreaturePlusOnePlusOne(): StaticPTBuff {
-    return {
-        kind: "pt-buff",
-        applies: AURA_AFFECTS_HOST,
-        power: 1,
-        toughness: 1,
     };
 }
 
@@ -191,7 +181,7 @@ export function opponentsCantCastDuringYourTurn(
  *  header. Add a key to {@link TokenStaticEffectKey} and the compiler demands
  *  the factory here (and vice versa). */
 export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
-    TokenStaticEffectKey,
+    FixedTokenStaticEffectKey,
     () => StaticEffect
 > = {
     // CR 303.4 — "This token can't be enchanted." (Tetravite, `sets/atq`.)
@@ -209,7 +199,6 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
     "can-block-only-flying-self": canBlockOnlyFlyingSelf,
     "opponents-cant-cast-during-your-turn": () =>
         opponentsCantCastDuringYourTurn("opponents-cant-cast-during-your-turn"),
-    "equipped-creature-plus-one-plus-one": equippedCreaturePlusOnePlusOne,
     "enchanted-creature-plus-one-plus-one": enchantedCreaturePlusOnePlusOne,
     "enchanted-creature-trample": enchantedCreatureTrample,
 };
@@ -218,7 +207,10 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
  *  Oracle line it implements. A token has no `oracleText`, so the card preview
  *  reads these (`tokenRulesTextLines`). Exhaustive by construction like the
  *  factory table: a key with no text is a compile error (issue #12511). */
-export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
+export const TOKEN_STATIC_EFFECT_TEXT: Record<
+    FixedTokenStaticEffectKey,
+    string
+> = {
     "cant-be-enchanted-self": "This token can't be enchanted.",
     "pt-cda-artifacts-you-control":
         "This token gets +1/+1 for each artifact you control.",
@@ -232,10 +224,97 @@ export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
         "This token can block only creatures with flying.",
     "opponents-cant-cast-during-your-turn":
         "Your opponents can't cast spells during your turn.",
-    "equipped-creature-plus-one-plus-one": "Equipped creature gets +1/+1.",
     "enchanted-creature-plus-one-plus-one": "Enchanted creature gets +1/+1.",
     "enchanted-creature-trample": "Enchanted creature has trample.",
 };
+
+// ── Parametric keys (issue #14598) ─────────────────────────────────────────
+
+const EQUIPPED_GETS = /^equipped-creature-gets=([+-]?\d+)\/([+-]?\d+)$/;
+const EQUIPPED_HAS = /^equipped-creature-has=([a-z][a-z ]*)$/;
+const SELF_PER_OTHER =
+    /^self-gets-per-other=([+-]?\d+)\/([+-]?\d+)\/([A-Z][A-Za-z'-]*)$/;
+
+/** One parsed key: the effect it builds and the sentence it prints. */
+interface TokenStatic {
+    build: () => StaticEffect;
+    text: string;
+}
+
+const signed = (n: number): string => (n < 0 ? String(n) : `+${n}`);
+
+function parametricTokenStatic(key: string): TokenStatic | null {
+    const gets = key.match(EQUIPPED_GETS);
+    if (gets !== null) {
+        const power = Number(gets[1]);
+        const toughness = Number(gets[2]);
+        return {
+            // CR 301.5a / 613.4c — a layer-7c buff on the Equipment's host.
+            build: () => ({
+                kind: "pt-buff",
+                applies: AURA_AFFECTS_HOST,
+                power,
+                toughness,
+            }),
+            text: `Equipped creature gets ${signed(power)}/${signed(toughness)}.`,
+        };
+    }
+    const has = key.match(EQUIPPED_HAS);
+    if (has !== null) {
+        const keyword = has[1]!;
+        if (!isNamedMechanic(keyword)) return null;
+        return {
+            // CR 613.1f — a layer-6 grant to the Equipment's host.
+            build: () => ({
+                kind: "keyword-grant",
+                applies: AURA_AFFECTS_HOST,
+                keyword,
+            }),
+            text: `Equipped creature has ${keyword}.`,
+        };
+    }
+    const per = key.match(SELF_PER_OTHER);
+    if (per !== null) {
+        const power = Number(per[1]);
+        const toughness = Number(per[2]);
+        const subtype = per[3]!;
+        return {
+            build: () => selfGetsPerOther(power, toughness, subtype),
+            text: `This token gets ${signed(power)}/${signed(toughness)} for each other ${subtype} you control.`,
+        };
+    }
+    return null;
+}
+
+/** CR 613.4c — "+P/+T for each other <subtype> you control": a layer-7c buff
+ *  on the token itself, counted at every read. */
+function selfGetsPerOther(
+    power: number,
+    toughness: number,
+    subtype: string
+): StaticPTBuff {
+    return {
+        kind: "pt-buff",
+        applies: EFFECT_AFFECTS_SELF,
+        computeFor: (source, state) => {
+            let others = 0;
+            const players = state.players;
+            for (let i = 0; i < players.length; i++) {
+                const battlefield = players[i].battlefield;
+                for (let j = 0; j < battlefield.length; j++) {
+                    const permanent = battlefield[j];
+                    if (
+                        permanent.id !== source.id &&
+                        permanent.controllerId === source.controllerId &&
+                        permanent.subtypes.includes(subtype)
+                    )
+                        others++;
+                }
+            }
+            return { power: power * others, toughness: toughness * others };
+        },
+    };
+}
 
 /** Legacy ids written before the keys existed encoded effect KINDS in the same
  *  segment. Exactly one token shape ever shipped that way (Tetravite's
@@ -244,13 +323,35 @@ export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
  *  static effect gets a key, not an alias. */
 const LEGACY_KIND_ALIASES: Record<string, TokenStaticEffectKey> = {
     "permanent-guard": "cant-be-enchanted-self",
+    // The fixed +1/+1 Equipment key, replaced by the parametric one (issue
+    // #14598): a Sword already in a live game keeps its buff.
+    "equipped-creature-plus-one-plus-one": "equipped-creature-gets=1/1",
 };
 
-function isTokenStaticEffectKey(value: string): value is TokenStaticEffectKey {
+function isFixedKey(value: string): value is FixedTokenStaticEffectKey {
     return Object.prototype.hasOwnProperty.call(
         TOKEN_STATIC_EFFECT_FACTORIES,
         value
     );
+}
+
+/** Whether `value` names a token static: a fixed key or a well-formed
+ *  parametric one. The `createToken` validator's authority. */
+export function isTokenStaticEffectKey(
+    value: string
+): value is TokenStaticEffectKey {
+    return isFixedKey(value) || parametricTokenStatic(value) !== null;
+}
+
+/** The effect and sentence of one key, legacy aliases included. */
+function tokenStaticOf(raw: string): TokenStatic | null {
+    const key = LEGACY_KIND_ALIASES[raw] ?? raw;
+    if (isFixedKey(key))
+        return {
+            build: TOKEN_STATIC_EFFECT_FACTORIES[key],
+            text: TOKEN_STATIC_EFFECT_TEXT[key],
+        };
+    return parametricTokenStatic(key);
 }
 
 /** Rebuilds the static effects for a token from its declared keys. Shared by
@@ -263,12 +364,8 @@ export function resolveTokenStaticEffects(
     if (!keys?.length) return [];
     const effects: StaticEffect[] = [];
     for (let i = 0; i < keys.length; i++) {
-        const raw = keys[i];
-        const key = isTokenStaticEffectKey(raw)
-            ? raw
-            : LEGACY_KIND_ALIASES[raw];
-        if (!key) continue;
-        effects.push(TOKEN_STATIC_EFFECT_FACTORIES[key]());
+        const found = tokenStaticOf(keys[i]!);
+        if (found !== null) effects.push(found.build());
     }
     return effects;
 }
@@ -288,14 +385,41 @@ export function tokenRulesTextLines(
 ): string[] {
     const lines: string[] = [];
     for (let i = 0; i < keys.length; i++) {
-        const raw = keys[i];
-        const key = isTokenStaticEffectKey(raw)
-            ? raw
-            : LEGACY_KIND_ALIASES[raw];
-        if (!key) continue;
-        const text = TOKEN_STATIC_EFFECT_TEXT[key];
-        if (!lines.includes(text)) lines.push(text);
+        const found = tokenStaticOf(keys[i]!);
+        if (found !== null && !lines.includes(found.text))
+            lines.push(found.text);
     }
     if (crewPowerBonus) lines.push(crewPowerBonusText(crewPowerBonus));
-    return lines;
+    return mergeEquippedLines(lines);
+}
+
+const EQUIPPED_HAS_LINE = /^Equipped creature has (.+)\.$/;
+const EQUIPPED_GETS_LINE = /^(Equipped creature gets [^ ]+)\.$/;
+
+/** The Equipment token's printed form: one sentence, "gets +1/+1 and has
+ *  vigilance, trample, and haste". Any other line is kept as it is. */
+function mergeEquippedLines(lines: string[]): string[] {
+    const keywords: string[] = [];
+    let gets: string | null = null;
+    const rest: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        const has = line.match(EQUIPPED_HAS_LINE);
+        const buff = line.match(EQUIPPED_GETS_LINE);
+        if (has !== null) keywords.push(has[1]!);
+        else if (buff !== null) gets = buff[1]!;
+        else rest.push(line);
+    }
+    if (keywords.length === 0 && gets === null) return rest;
+    const listed =
+        keywords.length > 2
+            ? `${keywords.slice(0, -1).join(", ")}, and ${keywords.at(-1)}`
+            : keywords.join(" and ");
+    const merged =
+        gets === null
+            ? `Equipped creature has ${listed}.`
+            : keywords.length === 0
+              ? `${gets}.`
+              : `${gets} and has ${listed}.`;
+    return [merged, ...rest];
 }

@@ -125,7 +125,7 @@ const SWORD_TOKEN: EffectTokenSpec = {
     name: "Sword",
     types: ["Artifact"],
     subtypes: ["Equipment"],
-    staticEffectKeys: ["equipped-creature-plus-one-plus-one"],
+    staticEffectKeys: ["equipped-creature-gets=1/1"],
     activatedAbilities: [
         equipAbility({
             id: "sword-token-equip",
