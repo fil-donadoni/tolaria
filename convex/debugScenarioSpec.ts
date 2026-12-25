@@ -2508,6 +2508,7 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     // CR 700.4 + 603.10a — creatures (tokens included) that died under this
     // seat's control this turn.
     creaturesDiedUnderControlThisTurn: v.optional(v.number()),
+    creaturesExiledUnderControlThisTurn: v.optional(v.number()),
     // CR 400.7 — cards that left this seat's graveyard this turn.
     leftGraveyardThisTurn: v.optional(v.number()),
     // CR 701.21a / 400.7 — the last known types and subtypes of each
@@ -4532,6 +4533,7 @@ export type ScenarioSeatTurnHistory = {
     lifeLostThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
+    creaturesExiledUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
     sacrificedThisTurn?: { types: CardType[]; subtypes: string[] }[];
     enteredUnderControlThisTurn?: {
@@ -5202,6 +5204,7 @@ function normalizeSeatTurnHistory(
         "lifeLostThisTurn",
         "nontokenCreaturesToGraveyardThisTurn",
         "creaturesDiedUnderControlThisTurn",
+        "creaturesExiledUnderControlThisTurn",
         "leftGraveyardThisTurn",
         "equipActivationsThisTurn",
         "spellsWarpedThisTurn",

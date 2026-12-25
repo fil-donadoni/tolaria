@@ -92,6 +92,7 @@ const TURN_LEDGERS: ScenarioSpec = {
             manaSpentOnSpellsThisTurn: 4,
             nontokenCreaturesToGraveyardThisTurn: 1,
             creaturesDiedUnderControlThisTurn: 1,
+            creaturesExiledUnderControlThisTurn: 1,
             equipActivationsThisTurn: 1,
             spellsWarpedThisTurn: 1,
             hasDrawnFromEmpty: true,

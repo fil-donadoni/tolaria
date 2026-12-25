@@ -4320,6 +4320,7 @@ function advanceTurn(state: GameState): void {
         const p = pList10[j];
         p.nontokenCreaturesToGraveyardThisTurn = undefined;
         p.creaturesDiedUnderControlThisTurn = undefined;
+        p.creaturesExiledUnderControlThisTurn = undefined;
         // CR 701.21a — "you've sacrificed … this turn" looks back one turn.
         p.sacrificedThisTurn = undefined;
         // CR 603.6a — "entered … this turn" looks back one turn too.

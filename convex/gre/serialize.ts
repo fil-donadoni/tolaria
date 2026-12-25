@@ -814,6 +814,7 @@ type CompactPlayer = {
     leftGraveyardThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
+    creaturesExiledUnderControlThisTurn?: number;
     sacrificedThisTurn?: PlayerState["sacrificedThisTurn"];
     enteredUnderControlThisTurn?: PlayerState["enteredUnderControlThisTurn"];
     turnsTaken?: number;
@@ -939,6 +940,10 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.creaturesDiedUnderControlThisTurn) {
         out.creaturesDiedUnderControlThisTurn =
             player.creaturesDiedUnderControlThisTurn;
+    }
+    if (player.creaturesExiledUnderControlThisTurn) {
+        out.creaturesExiledUnderControlThisTurn =
+            player.creaturesExiledUnderControlThisTurn;
     }
     // CR 701.21a — a per-turn record an activation condition reads; a mid-turn
     // save/load must keep it.
@@ -1102,6 +1107,10 @@ function expandPlayer(
     if (player.creaturesDiedUnderControlThisTurn !== undefined) {
         result.creaturesDiedUnderControlThisTurn =
             player.creaturesDiedUnderControlThisTurn;
+    }
+    if (player.creaturesExiledUnderControlThisTurn !== undefined) {
+        result.creaturesExiledUnderControlThisTurn =
+            player.creaturesExiledUnderControlThisTurn;
     }
     if (player.sacrificedThisTurn !== undefined) {
         result.sacrificedThisTurn = player.sacrificedThisTurn.map((r) => ({

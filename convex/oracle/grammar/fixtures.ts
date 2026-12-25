@@ -23261,4 +23261,228 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 613.4c + CR 406.2 — quoted per-other static, X counted off the opponents' exiles (issue #14598).
+    {
+        rule: "create token",
+        card: {
+            oracleId: "1216900e-93e3-41a4-b354-9c81938639c2",
+            name: "Vren, the Relentless",
+            manaCost: "{2}{U}{B}",
+            typeLine: "Legendary Creature — Rat Rogue",
+            oracleText:
+                'Ward {2}\nIf a creature an opponent controls would die, exile it instead.\nAt the beginning of each end step, create X 1/1 black Rat creature tokens with "This token gets +1/+1 for each other Rat you control," where X is the number of creatures that were exiled under your opponents\' control this turn.',
+            power: "3",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Vren, the Relentless",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Rat", "Rogue"],
+            manaCost: {
+                X: 2,
+                U: 1,
+                B: 1,
+            },
+            power: 3,
+            toughness: 4,
+            oracleText:
+                'Ward {2}\nIf a creature an opponent controls would die, exile it instead.\nAt the beginning of each end step, create X 1/1 black Rat creature tokens with "This token gets +1/+1 for each other Rat you control," where X is the number of creatures that were exiled under your opponents\' control this turn.',
+            staticAbilities: ["ward {2}"],
+            triggerDescriptors: [
+                {
+                    id: "vren-the-relentless-trigger",
+                    oracleText:
+                        'At the beginning of each end step, create X 1/1 black Rat creature tokens with "This token gets +1/+1 for each other Rat you control," where X is the number of creatures that were exiled under your opponents\' control this turn.',
+                    head: {
+                        kind: "phase",
+                        phase: "END_STEP",
+                        scope: "each",
+                    },
+                    effects: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Rat",
+                                types: ["Creature"],
+                                subtypes: ["Rat"],
+                                power: 1,
+                                toughness: 1,
+                                colors: ["B"],
+                                staticEffectKeys: [
+                                    "self-gets-per-other=1/1/Rat",
+                                ],
+                            },
+                            controller: "controller",
+                            count: {
+                                creaturesExiledUnderControlThisTurn: {
+                                    of: "opponent",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+            compiledReplacements: [
+                {
+                    kind: "graveyard-exile",
+                    id: "vren-the-relentless-graveyard-exile",
+                    oracleText:
+                        "If a creature an opponent controls would die, exile it instead.",
+                    scope: {
+                        kind: "creature-dies",
+                        controller: "opponent",
+                    },
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 608.2h — inverted count with "Otherwise", and the sacrificed creature's power (issue #14598).
+    {
+        rule: "trailing gate",
+        card: {
+            oracleId: "5af729e8-8a40-4991-8270-612e377451de",
+            name: "Wick, the Whorled Mind",
+            manaCost: "{3}{B}",
+            typeLine: "Legendary Creature — Rat Warlock",
+            oracleText:
+                "Whenever Wick or another Rat you control enters, create a 1/1 black Snail creature token if you don't control a Snail. Otherwise, put a +1/+1 counter on a Snail you control.\n{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.",
+            power: "2",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Wick, the Whorled Mind",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Rat", "Warlock"],
+            manaCost: {
+                X: 3,
+                B: 1,
+            },
+            power: 2,
+            toughness: 4,
+            oracleText:
+                "Whenever Wick or another Rat you control enters, create a 1/1 black Snail creature token if you don't control a Snail. Otherwise, put a +1/+1 counter on a Snail you control.\n{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.",
+            activatedAbilities: [
+                {
+                    id: "wick-the-whorled-mind-ability",
+                    oracleText:
+                        "{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.",
+                    cost: {
+                        mana: {
+                            U: 1,
+                            B: 1,
+                            R: 1,
+                        },
+                        sacrificeFilter: {
+                            subtypes: ["Snail"],
+                        },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: {
+                                sacrificed: {
+                                    read: "power",
+                                },
+                            },
+                            to: {
+                                player: "opponent",
+                            },
+                        },
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: {
+                                sacrificed: {
+                                    read: "power",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "wick-the-whorled-mind-trigger",
+                    oracleText:
+                        "Whenever Wick or another Rat you control enters, create a 1/1 black Snail creature token if you don't control a Snail. Otherwise, put a +1/+1 counter on a Snail you control.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: {
+                            subtypes: ["Rat"],
+                        },
+                    },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            subtype: "Snail",
+                                        },
+                                    },
+                                },
+                                op: "lt",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Snail",
+                                        types: ["Creature"],
+                                        subtypes: ["Snail"],
+                                        power: 1,
+                                        toughness: 1,
+                                        colors: ["B"],
+                                    },
+                                    controller: "controller",
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: {
+                                        subtype: "Snail",
+                                    },
+                                    count: 1,
+                                    prompt: "Put a +1/+1 counter on a Snail you control.",
+                                    bind: "$chosen1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "bound",
+                                        ref: "$chosen1",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "+1/+1",
+                                            target: {
+                                                ref: "$each",
+                                            },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

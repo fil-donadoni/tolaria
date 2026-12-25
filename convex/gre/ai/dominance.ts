@@ -2330,6 +2330,7 @@ function forgiveSpentPermanent(
         delete mover.nontokenCreaturesToGraveyardThisTurn;
         // Same for the per-controller tally (CR 700.4 + 603.10a).
         delete mover.creaturesDiedUnderControlThisTurn;
+        delete mover.creaturesExiledUnderControlThisTurn;
     }
     // The mover's per-turn sacrifice record (CR 701.21a), which the same
     // departure appends to whatever the spent permanent's types.

@@ -65,6 +65,8 @@ import { landTypeChangeEffects } from "../cards/abilities/chooseLandType";
 import { earthbendOps } from "../cards/abilities/earthbend";
 import { empowerJaceOps } from "../cards/abilities/empowerJace";
 import { adaptOps } from "../cards/abilities/adapt";
+import { equipAbility } from "../cards/abilities/equipment";
+import { printManaCost } from "./manaCost";
 import { learnOps } from "../cards/abilities/learn";
 import type { KickedRefIR } from "./grammar/shared/condition";
 import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
@@ -107,6 +109,7 @@ import type { PlayerRefIR } from "./grammar/shared/playerRef";
 import type { CountedSetIR } from "./grammar/shared/quantity";
 import type {
     CreateDefinedTokenIR,
+    CreateEquipmentTokenIR,
     CreatePredefinedTokenIR,
     LinkedExileTokenIR,
 } from "./grammar/shared/tokenSpec";
@@ -279,6 +282,13 @@ export interface SiteOptions {
      * `{ sacrificed: { read: "manaValue" } }`. Absent = no such leg: refused.
      */
     readonly costExiledTopCard?: true;
+    /**
+     * CR 118.1 + CR 608.2h — the site's activation cost sacrificed exactly one
+     * creature (chosen, not the source), so the stack item carries its last
+     * known characteristics: "the sacrificed creature's power". Absent =
+     * refused.
+     */
+    readonly costSacrificedCreature?: true;
     /**
      * CR 601.2f + CR 608.2h — the site is a spell whose additional cost
      * sacrifices one permanent matching this filter, so the stack item
@@ -559,6 +569,12 @@ function lowerAmount(
             ? lowered({ sacrificed: { read: amount.characteristic } })
             : unlowerable(
                   '"its power" names a source its own cost did not sacrifice (CR 608.2h)'
+              );
+    if (amount.kind === "cost-victim-characteristic")
+        return site.costSacrificedCreature === true
+            ? lowered({ sacrificed: { read: amount.characteristic } })
+            : unlowerable(
+                  '"the sacrificed creature" names no creature this ability\'s cost sacrificed (CR 608.2h)'
               );
     if (amount.kind === "cost-exiled-card-characteristic")
         return site.costExiledTopCard === true
@@ -5184,6 +5200,8 @@ function lowerSentenceBody(
                     },
                 ]);
             }
+            if ("equipment" in sentence)
+                return lowerEquipmentToken(sentence.equipment);
             return "predefined" in sentence
                 ? lowerPredefinedToken(sentence, site)
                 : lowerCreateToken(sentence, walk, site);
@@ -11470,6 +11488,12 @@ function lowerCreateToken(
         colors: [...token.colors],
     };
     if (token.keyword !== null) spec.staticAbilities = [token.keyword.ability];
+    if (token.perOther !== undefined) {
+        const { power, toughness, subtype } = token.perOther;
+        spec.staticEffectKeys = [
+            `self-gets-per-other=${power}/${toughness}/${subtype}`,
+        ];
+    }
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
     if (sentence.tappedAndAttacking === true) {
@@ -11506,6 +11530,13 @@ function lowerCreateToken(
         // the graveyard of the player who controls the ability.
         op.count = {
             nontokenCreaturesToGraveyardThisTurn: { of: "controller" },
+        };
+        return lowered([op]);
+    }
+    if (count.kind === "creatures-exiled-under-opponents-control-this-turn") {
+        // CR 406.2 — the opponents' per-turn exile tally.
+        op.count = {
+            creaturesExiledUnderControlThisTurn: { of: "opponent" },
         };
         return lowered([op]);
     }
@@ -11550,6 +11581,42 @@ function namesActedOnObject(
             requirement.zone === "battlefield") &&
         requirement.count === 1
     );
+}
+
+/**
+ * CR 111.1 + CR 301.5 + CR 702.6a — a named colorless Equipment artifact
+ * token: its printed static as token static keys (`cards/tokenStaticEffects`)
+ * and its equip ability, the shape a hand-written one writes.
+ */
+function lowerEquipmentToken(
+    equipment: CreateEquipmentTokenIR["equipment"]
+): Lowered<EffectOp[]> {
+    for (const keyword of equipment.keywords)
+        if (keyword.status !== "implemented")
+            return unlowerable(
+                `the Equipment grants "${keyword.ability}", which is not implemented`
+            );
+    const slug = equipment.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const token: EffectTokenSpec = {
+        name: equipment.name,
+        types: ["Artifact"],
+        subtypes: ["Equipment"],
+        ...(equipment.legendary ? { supertypes: ["Legendary" as const] } : {}),
+        staticEffectKeys: [
+            `equipped-creature-gets=${equipment.power}/${equipment.toughness}`,
+            ...equipment.keywords.map(
+                (keyword) => `equipped-creature-has=${keyword.ability}` as const
+            ),
+        ],
+        activatedAbilities: [
+            equipAbility({
+                id: `${slug}-token-equip`,
+                cost: equipment.equip,
+                oracleText: `Equip ${printManaCost(equipment.equip)}`,
+            }),
+        ],
+    };
+    return lowered([{ op: "createToken", token, controller: "controller" }]);
 }
 
 /**

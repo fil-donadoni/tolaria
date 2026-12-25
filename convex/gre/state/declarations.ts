@@ -2476,6 +2476,11 @@ export type PlayerState = {
      *  `deathsThisTurn`, reset at turn start. Read by the
      *  `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue. */
     creaturesDiedUnderControlThisTurn?: number;
+    /** CR 406.2 + CR 603.10a — creatures (tokens included) exiled from the
+     *  battlefield while this player controlled them, this turn. Reset at turn
+     *  start. Read by the `{ creaturesExiledUnderControlThisTurn: { of } }`
+     *  EffectValue (Vren, the Relentless). */
+    creaturesExiledUnderControlThisTurn?: number;
     /** Every permanent THIS player sacrificed this turn (CR 701.21a — the
      *  controller sacrifices), one record per permanent, its types and
      *  subtypes as it last existed on the battlefield (CR 400.7). Written in

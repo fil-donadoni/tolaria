@@ -409,6 +409,7 @@ export const PLAYER_SHAPE_RULES: {
     leftGraveyardThisTurn: HASH,
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,
+    creaturesExiledUnderControlThisTurn: HASH,
     sacrificedThisTurn: HASH,
     // CR 603.6a — grows with every entry a lap makes (a token, a blinked
     // permanent), and only ever opens an "Activate only if … entered … this
