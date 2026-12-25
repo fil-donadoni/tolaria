@@ -49,7 +49,7 @@ const GUARDED_FILES = [
     "convex/gre/moves.ts",
     "convex/gre/paymentPicks.ts",
     "convex/gre/activationCostPicks.ts",
-    "convex/gre/sacrificeChoice.ts",
+    "convex/gre/permanentsMatching.ts",
     "convex/gre/alternativeCost.ts",
     "convex/gre/rules.ts",
     "src/lib/ai/bot-view.ts",
