@@ -701,6 +701,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                     "CR 702.33d — the descriptor's condition when the spell alone decides it",
             },
             interveningIf: CONDITION,
+            maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             resolve: RESOLVE,
             effects: EFFECTS,
             aiEffects: AI_EFFECTS,

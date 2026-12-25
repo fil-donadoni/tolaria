@@ -78,7 +78,7 @@ export function buildDelayedTriggerStackItem(
         delayedTriggerId: t.triggerId,
         // A COPY, never the instance's own object: a repeating timing keeps its
         // instance queued after firing, and the CR 400.7 capture scrub
-        // (`dropDelayedCapturesOfEnteringObject`) must be able to treat the
+        // (`dropDelayedCapturesOfNewObject`) must be able to treat the
         // pending instance and the resolving stack item separately — as they
         // already are after a save/reload.
         delayedPayload: { ...t.payload },

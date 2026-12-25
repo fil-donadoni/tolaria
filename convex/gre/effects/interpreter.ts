@@ -1613,6 +1613,8 @@ function resolveScaledOperand(
         if (powerSlot !== null) return announcedTargetPower(ctx, powerSlot);
         return readNumberBinding(ctx, operand.ref);
     }
+    // A bound set's size, 0 when uncaptured — `resolveValue`'s own branch.
+    if ("setSize" in operand) return resolveValue(ctx, operand);
     return countSet(ctx, operand.count);
 }
 

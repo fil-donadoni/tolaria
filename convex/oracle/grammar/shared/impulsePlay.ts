@@ -10,10 +10,11 @@
  * `assembleSentences` folds it onto a frame chain whose one library-top exile
  * moves exactly the number of cards the referent names — one for "that card",
  * more than one (or an unprinted X) for "those cards" — and refuses it
- * anywhere else. The plural is read only in the leading "until the end of
- * your next turn" and "until your next end step" forms, the ones the corpus
- * prints; their trailing and this-turn neighbours stay unread until a card
- * earns them.
+ * anywhere else. "Choose one of them." between the two narrows an exile of
+ * several to the one card "that card" names. The plural is read in the leading
+ * "until the end of your next turn" and "until your next end step" forms and
+ * in the trailing "until your next end step" one, those a fixture pins; the
+ * other trailing and this-turn neighbours stay unread until a card earns them.
  */
 
 import { fail, ok, type RuleResult } from "../../rule";
@@ -35,6 +36,13 @@ export interface ImpulsePlayIR {
     readonly referent: ImpulseReferentIR;
 }
 
+/**
+ * CR 608.2d — "Choose one of them.": the pick among the cards the exile before
+ * it moved, made as the effect is applied. Alone it names nothing;
+ * `assembleSentences` folds it onto that exile.
+ */
+export const CHOOSE_ONE_OF_THEM = "Choose one of them";
+
 const WINDOWS: ReadonlyMap<string, ImpulseWindowIR> = new Map([
     ["this turn", "this-turn"],
     ["until end of turn", "this-turn"],
@@ -48,9 +56,9 @@ const TRAILING_EXILED = /^You may play the exiled card (.+)$/;
 /** "<Window>, you may play that card" — the window leads the clause. */
 const LEADING = /^(Until .+?|This turn), you may play (?:that card|it)$/;
 /** "Until the end of your next turn, you may play those cards" / "… play
- *  them" — the plural referent, in the leading windows the corpus prints it
- *  with, each paired with the referents the corpus prints in it. */
-const LEADING_PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
+ *  them" — the plural referent, in the windows read with it, each paired with
+ *  the referents and the word order the corpus prints in it. */
+const PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
     [
         /^Until the end of your next turn, you may play (?:those cards|them)$/,
         "until-end-of-your-next-turn",
@@ -58,7 +66,7 @@ const LEADING_PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
     // CR 513.1 — "your next end step" is the grantee's own end step: the one
     // still ahead this turn, or the one of their next turn.
     [
-        /^Until your next end step, you may play those cards$/,
+        /^(?:Until your next end step, you may play those cards|You may play those cards until your next end step)$/,
         "until-next-end-step",
     ],
 ];
@@ -67,7 +75,7 @@ const LEADING_PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
 export function readImpulsePlaySentence(
     span: string
 ): RuleResult<ImpulsePlayIR> | null {
-    const plural = LEADING_PLURAL.find(([form]) => form.test(span));
+    const plural = PLURAL.find(([form]) => form.test(span));
     if (plural !== undefined)
         return ok({ window: plural[1], referent: "several" });
     const exiled = span.match(TRAILING_EXILED);

@@ -99,6 +99,11 @@ export interface SpellCastTriggerArgs {
         self: PermanentView,
         state?: TriggerStateView
     ) => boolean;
+    /** CR 603.2 — "This ability triggers only once each turn", counted per
+     *  source object (`TriggeredAbility.maxTriggersPerTurn`). Battlefield
+     *  sources only: the tally lives on the permanent, so `scope: "self"`
+     *  (the spell itself, off the stack) throws. */
+    maxTriggersPerTurn?: number;
     /** Resolution body. Receives the engine `SpellContext`, the original
      *  `SpellCastEvent`, and the derived `spell` payload. Mutually exclusive
      *  with `effects` — supply exactly one (DSL-first, ADR 0045). Use
@@ -258,10 +263,18 @@ export function spellCastTrigger(args: SpellCastTriggerArgs): TriggeredAbility {
             `spellCastTrigger(${args.id}): alsoOnCopy takes only scope you/opponents/any, filter and effects`
         );
     }
+    if (args.maxTriggersPerTurn !== undefined && args.scope === "self") {
+        throw new Error(
+            `spellCastTrigger(${args.id}): maxTriggersPerTurn needs a battlefield source, not scope "self"`
+        );
+    }
     const built: TriggeredAbility = {
         id: args.id,
         oracleText: args.oracleText,
         event: args.alsoOnCopy ? ["SPELL_CAST", "SPELL_COPIED"] : "SPELL_CAST",
+        ...(args.maxTriggersPerTurn !== undefined
+            ? { maxTriggersPerTurn: args.maxTriggersPerTurn }
+            : {}),
         matches: (event: GameEvent, self, state) => {
             if (
                 event.type !== "SPELL_CAST" &&

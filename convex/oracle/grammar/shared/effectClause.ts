@@ -58,7 +58,9 @@ import {
     readFrameChain,
     readOwnPermanentChoice,
     type FrameChainIR,
+    type FrameIR,
     type GateConditionIR,
+    type MoveObjectIR,
     type PairFateIR,
 } from "./verbFrames";
 import {
@@ -153,6 +155,7 @@ import {
     type CategoryAxis,
 } from "./fromAmong";
 import {
+    CHOOSE_ONE_OF_THEM,
     readImpulsePlaySentence,
     type ImpulsePlayIR,
     type ImpulseWindowIR,
@@ -3220,6 +3223,9 @@ export type SentenceIR =
      * antecedent by `assembleSentences`; alone it points at nothing.
      */
     | { readonly role: "impulse-play"; readonly play: ImpulsePlayIR }
+    /** CR 608.2d — "Choose one of them." (`impulsePlay.ts`): folded onto the
+     *  exile of several cards of a library's top before it. */
+    | { readonly role: "choose-one-exiled" }
     /**
      * CR 608.2g — "You may cast the exiled card without paying its mana cost
      * …" (`exiledCardOffer.ts`), `gate` set by `kickedSentenceRule` when a
@@ -3589,6 +3595,33 @@ function joinReflexiveFollower(
             reflexiveFollowers,
         };
     return { ...last, reflexive, reflexiveFollowers };
+}
+
+type LibraryTopExileFrame = Extract<FrameIR, { frame: "moveZone" }> & {
+    readonly object: Extract<MoveObjectIR, { kind: "library-top" }>;
+};
+
+function isLibraryTopExile(frame: FrameIR): frame is LibraryTopExileFrame {
+    return frame.frame === "moveZone" && frame.object.kind === "library-top";
+}
+
+/**
+ * CR 608.2c — the exile of a library's top a later "that card" / "them" points
+ * at: the LAST frame of the chain, and its only one of that kind (two leave it
+ * ambiguous which cards are meant). `null` for any other sentence.
+ */
+function loneLibraryTopExile(
+    sentence: EffectSentenceIR
+): LibraryTopExileFrame | null {
+    if (sentence.kind !== undefined) return null;
+    const last = sentence.frames[sentence.frames.length - 1];
+    if (last === undefined || !isLibraryTopExile(last)) return null;
+    return sentence.frames.filter(isLibraryTopExile).length === 1 ? last : null;
+}
+
+function exilesOneCard(frame: LibraryTopExileFrame): boolean {
+    const { count } = frame.object;
+    return count.kind === "fixed" && count.value === 1;
 }
 
 export function assembleSentences(
@@ -5323,10 +5356,43 @@ export function assembleSentences(
             };
             continue;
         }
+        if (sentence.role === "choose-one-exiled") {
+            // CR 608.2d — "them" is the cards the exile before it moved: one
+            // exile of several cards, not yet chosen among.
+            const previous = effects[effects.length - 1];
+            const exiled =
+                previous === undefined ? null : loneLibraryTopExile(previous);
+            if (
+                previous === undefined ||
+                previous.kind !== undefined ||
+                exiled === null ||
+                previous.play !== undefined ||
+                previous.chooseOneExiled !== undefined ||
+                exilesOneCard(exiled)
+            )
+                return {
+                    ok: false,
+                    reason: '"Choose one of them" follows no exile of several cards of a library',
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                chooseOneExiled: true as const,
+            };
+            continue;
+        }
         if (sentence.role === "impulse-play") {
             // CR 608.2c — "that card" is the card the exile before it moved;
             // after anything else it names no card this grammar can bind.
-            const previous = effects[effects.length - 1];
+            // CR 608.2d — behind "you may exile …" the grant belongs to the
+            // option: declined, no card was exiled and "that card" names none.
+            const wrapper = effects[effects.length - 1];
+            const optional =
+                wrapper?.kind === "optional" &&
+                wrapper.player === undefined &&
+                wrapper.then === undefined
+                    ? wrapper
+                    : null;
+            const previous = optional === null ? wrapper : optional.effect;
             // "the exiled card" is the one a window split exiled, and only it.
             if (sentence.play.referent === "exiled-card") {
                 if (
@@ -5344,23 +5410,13 @@ export function assembleSentences(
                 };
                 continue;
             }
-            const last =
-                previous !== undefined && previous.kind === undefined
-                    ? previous.frames[previous.frames.length - 1]
-                    : undefined;
+            const exiled =
+                previous === undefined ? null : loneLibraryTopExile(previous);
             if (
                 previous === undefined ||
                 previous.kind !== undefined ||
                 previous.play !== undefined ||
-                last?.frame !== "moveZone" ||
-                last.object.kind !== "library-top" ||
-                // "that card" names ONE exile: a chain of two exiles of a
-                // library's top leaves it ambiguous which card is meant.
-                previous.frames.filter(
-                    (frame) =>
-                        frame.frame === "moveZone" &&
-                        frame.object.kind === "library-top"
-                ).length !== 1
+                exiled === null
             )
                 return {
                     ok: false,
@@ -5368,20 +5424,23 @@ export function assembleSentences(
                 };
             // "that card" is singular: an exile of several cards, or of an
             // unprinted number, names no ONE card to grant. "those cards" is
-            // plural: an exile of exactly one card names no set.
-            const count = last.object.count;
-            const exilesOne = count.kind === "fixed" && count.value === 1;
-            if (sentence.play.referent === "one" && !exilesOne)
+            // plural: an exile of exactly one card names no set. A "Choose one
+            // of them." in between makes the several exiled cards one chosen.
+            const namesOne =
+                previous.chooseOneExiled === true || exilesOneCard(exiled);
+            if (sentence.play.referent === "one" && !namesOne)
                 return {
                     ok: false,
                     reason: '"that card" follows an exile of other than one card',
                 };
-            if (sentence.play.referent === "several" && exilesOne)
+            if (sentence.play.referent === "several" && namesOne)
                 return {
                     ok: false,
                     reason: '"those cards" follows an exile of one card',
                 };
-            effects[effects.length - 1] = { ...previous, play: sentence.play };
+            const played = { ...previous, play: sentence.play };
+            effects[effects.length - 1] =
+                optional === null ? played : { ...optional, effect: played };
             continue;
         }
         if (sentence.role === "cast-exile-rider") {
@@ -9805,6 +9864,14 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             } satisfies SentenceIR);
         }
 
+        if (span === CHOOSE_ONE_OF_THEM)
+            return ok({
+                role: "choose-one-exiled" as const,
+            } satisfies SentenceIR);
+
+        const countedExile = readCountedLibraryExile(span, ctx);
+        if (countedExile !== null) return countedExile;
+
         const recoloured = readPumpThenColor(span, (half) =>
             sentenceRule.run(half, ctx)
         );
@@ -11156,6 +11223,44 @@ function bindWhereX(
         default:
             return null;
     }
+}
+
+/** "Exile the top X cards of <library>, where X is <count>". */
+const COUNTED_LIBRARY_EXILE =
+    /^(Exile the top X cards of .+), where X is (.+)$/;
+
+/**
+ * CR 107.3 + CR 701.13a — the exile of a library's top whose X a "where X is …"
+ * tail defines: the head is the frame chain that exile already is, its count
+ * replaced by the amount, read once as the exile is applied (CR 608.2h).
+ * `null` when the sentence is not that shape or a half does not read, so the
+ * whole sentence's own refusal stands.
+ */
+function readCountedLibraryExile(
+    span: string,
+    ctx: unknown
+): RuleResult<SentenceIR> | null {
+    const m = span.match(COUNTED_LIBRARY_EXILE);
+    if (m === null) return null;
+    const head = readFrameChain(m[1]!, ctx);
+    if (head === null || !head.ok || head.value.frames.length !== 1)
+        return null;
+    const frame = loneLibraryTopExile(head.value);
+    if (frame === null || frame.object.count.kind !== "x") return null;
+    const amount = whereXAmount(m[2]!, ctx);
+    if (!amount.ok) return null;
+    return ok({
+        role: "effect" as const,
+        effect: {
+            ...head.value,
+            frames: [
+                {
+                    ...frame,
+                    object: { ...frame.object, count: amount.value },
+                },
+            ],
+        },
+    });
 }
 
 /**

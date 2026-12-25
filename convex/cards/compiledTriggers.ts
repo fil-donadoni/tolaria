@@ -1477,8 +1477,8 @@ export interface TriggerDescriptor {
     /**
      * CR 603.2h — the ability triggers at most this many times each turn per
      * source ("if you haven't added mana with this ability this turn"). The
-     * heads whose factory takes it: phase, entered, attacks, became-target and
-     * the life-change heads.
+     * heads whose factory takes it: phase, entered, attacks, became-target,
+     * cards-exiled, spell-cast and the life-change heads.
      */
     readonly maxTriggersPerTurn?: number;
     /**
@@ -2615,10 +2615,11 @@ function resolveTriggerHead(
         head.kind !== "became-target" &&
         head.kind !== "life-gained" &&
         head.kind !== "life-gained-or-lost" &&
-        head.kind !== "cards-exiled"
+        head.kind !== "cards-exiled" &&
+        head.kind !== "spell-cast"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target, life-change or cards-exiled head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, attacks, became-target, life-change, cards-exiled or spell-cast head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -3233,6 +3234,9 @@ function resolveTriggerHead(
                 scope: head.scope === "opponent" ? "opponents" : head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...(head.alsoOnCopy === true ? { alsoOnCopy: true } : {}),
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
                     head.filter,

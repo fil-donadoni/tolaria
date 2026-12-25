@@ -18282,12 +18282,16 @@ export interface EffectDifferenceValue {
  *  ref is meaningful here, plus ONE reserved dotted ref: `$target<N>.power`
  *  (issue #10361, CR 208.1 — "twice its power", the announced target's live
  *  power, a terminal read of one object); the validator rejects every other
- *  dotted property ref. */
+ *  dotted property ref.
+ *
+ *  `EffectSetSizeValue` — the size of a bound set: "2 damage … for each of
+ *  those cards" is `2 × setSize`, a terminal like `count`. */
 export type EffectScaledOperand =
     | number
     | EffectCount
     | EffectXValue
-    | EffectRef;
+    | EffectRef
+    | EffectSetSizeValue;
 
 /** scaled — a fixed positive-integer multiplier times a terminal value (issue
  *  #2366), the value grammar's multiplication counterpart to `difference`'s
@@ -18479,6 +18483,12 @@ export type EffectValue =
  *  lookup, and the count is the number CHOSEN, which is what an Oracle "X"
  *  paid through a resolution-time cost (CR 118.12) means — an object that
  *  later leaves its zone was still chosen.
+ *
+ *  Inside a `delayedTrigger` body `of` may also name a list capture. That
+ *  payload loses a member once the object re-enters the battlefield or leaves
+ *  exile (CR 400.7 / 603.7c, `dropDelayedCapturesOfNewObject`), so over a set
+ *  captured in exile the size reads "each of those cards that are still
+ *  exiled".
  *
  *  An UNCAPTURED binding is **0**, exactly as `sum`'s is: a choice skipped for
  *  want of candidates chose nothing, and "tap X Myr" with no Myr is X = 0 — a
@@ -24628,7 +24638,8 @@ export type EffectOp =
      *  bindings (outer bindings — `$source` included — are NOT visible
      *  inside the body). `targetPlayer` scopes the player-gated timings
      *  (`next-draw-step` / `next-main-phase`, CR 504/505) to one player's
-     *  step; the global-boundary timings reject it (validator-enforced).
+     *  step; it is optional on `next-upkeep` and `next-end-step`, and the
+     *  other global-boundary timings reject it (validator-enforced).
      *  `next-cleanup-step` (CR 514.3a) is a global-boundary timing with one
      *  extra consequence: firing it opens the cleanup step's single priority
      *  window and an additional cleanup step follows (gre/phases.ts).
@@ -24645,9 +24656,10 @@ export type EffectOp =
            *  binding name the body reads it back under. */
           capture?: Record<string, EffectCaptureSource>;
           /** REQUIRED for the player-scoped timings (CR 504/505, and
-           *  `player-next-turn-end-step`); OPTIONAL on `next-upkeep` (CR 603.7
-           *  — absent: the next upkeep of any player; present: "your next
-           *  upkeep", that player's own); rejected for the other
+           *  `player-next-turn-end-step`); OPTIONAL on `next-upkeep` and
+           *  `next-end-step` (CR 603.7 — absent: the next such step of any
+           *  player; present: "your next upkeep" / "your next end step", that
+           *  player's own, this turn's included); rejected for the other
            *  global-boundary timings. Resolved at scheduling time. */
           targetPlayer?: EffectPlayerRef;
           /** REQUIRED for every INSTANCE-SCOPED timing: both leave-watches

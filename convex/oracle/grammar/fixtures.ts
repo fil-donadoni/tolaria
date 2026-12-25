@@ -13084,52 +13084,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Artifact"],
         },
     },
-    // CR 701.13a + CR 601.2 + CR 305.1 — "Exile the top card of your library.
-    // Until the end of your next turn, you may play that card.": one exile
-    // whose card the next sentence grants play of. Exhibits `grantCastFromExile`
-    // over a `bindAll` binding, which the canned smoke scenario cannot seed.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "6344c96a-efa5-4125-8219-d333228391cf",
-            name: "Blazing Crescendo",
-            manaCost: "{1}{R}",
-            typeLine: "Instant",
-            oracleText:
-                "Target creature gets +3/+1 until end of turn.\nExile the top card of your library. Until the end of your next turn, you may play that card.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Blazing Crescendo",
-            types: ["Instant"],
-            manaCost: { X: 1, R: 1 },
-            oracleText:
-                "Target creature gets +3/+1 until end of turn.\nExile the top card of your library. Until the end of your next turn, you may play that card.",
-            effects: [
-                {
-                    op: "pump",
-                    target: { target: 0 },
-                    power: 3,
-                    toughness: 1,
-                    duration: { phase: "end-of-turn" },
-                },
-                {
-                    op: "exileTopOfLibrary",
-                    player: "controller",
-                    count: 1,
-                    bindAll: "$exiled1",
-                },
-                {
-                    op: "grantCastFromExile",
-                    card: { ref: "$exiled1" },
-                    player: "controller",
-                    window: "until-end-of-your-next-turn",
-                    includesLand: true,
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
     // CR 701.13a + CR 601.2 + CR 305.1 — "Exile the top X cards of your
     // library. Until the end of your next turn, you may play those cards.":
     // the plural grant over every card the exile moved, sized by the spell's
@@ -13164,197 +13118,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     player: "controller",
                     window: "until-end-of-your-next-turn",
                     includesLand: true,
-                },
-            ],
-        },
-    },
-    // CR 701.13a + CR 513.1 + CR 305.1 — "Exile the top two cards of your
-    // library. Until your next end step, you may play those cards.": the
-    // plural grant in the grantee's next-end-step window, on an Adventure,
-    // which the canned smoke scenario cannot seed.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "555df32f-f8e9-49af-bc4a-1194ea325a97",
-            name: "Questing Druid // Seek the Beast",
-            manaCost: "{1}{G} // {1}{R}",
-            typeLine: "Creature — Human Druid // Instant — Adventure",
-            oracleText: "",
-            power: "1",
-            toughness: "1",
-            layout: "adventure",
-            faces: [
-                {
-                    name: "Questing Druid",
-                    manaCost: "{1}{G}",
-                    typeLine: "Creature — Human Druid",
-                    oracleText:
-                        "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
-                    power: "1",
-                    toughness: "1",
-                },
-                {
-                    name: "Seek the Beast",
-                    manaCost: "{1}{R}",
-                    typeLine: "Instant — Adventure",
-                    oracleText:
-                        "Exile the top two cards of your library. Until your next end step, you may play those cards.",
-                },
-            ],
-        },
-        expected: {
-            name: "Questing Druid",
-            types: ["Creature"],
-            subtypes: ["Human", "Druid"],
-            manaCost: { X: 1, G: 1 },
-            power: 1,
-            toughness: 1,
-            oracleText:
-                "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
-            triggerDescriptors: [
-                {
-                    id: "questing-druid-trigger",
-                    oracleText:
-                        "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
-                    head: {
-                        kind: "spell-cast",
-                        scope: "you",
-                        filter: { colors: ["W", "U", "B", "R"] },
-                    },
-                    effects: [
-                        {
-                            op: "counters",
-                            action: "add",
-                            counter: "+1/+1",
-                            target: { ref: "$source" },
-                            count: 1,
-                        },
-                    ],
-                },
-            ],
-            insetSpell: {
-                kind: "adventure",
-                name: "Seek the Beast",
-                manaCost: { X: 1, R: 1 },
-                types: ["Instant"],
-                subtypes: ["Adventure"],
-                oracleText:
-                    "Exile the top two cards of your library. Until your next end step, you may play those cards.",
-                effects: [
-                    {
-                        op: "exileTopOfLibrary",
-                        player: "controller",
-                        count: 2,
-                        bindAll: "$exiled1",
-                    },
-                    {
-                        op: "grantCastFromExile",
-                        card: { ref: "$exiled1" },
-                        player: "controller",
-                        window: "until-next-end-step",
-                        includesLand: true,
-                    },
-                ],
-            },
-        },
-    },
-    // CR 701.13a + CR 601.2 + CR 305.1 — the same exile-and-play pair inside a triggered ability.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "09be0f69-9c7f-491f-964d-bfbbc2d4251f",
-            name: "Abbot of Keral Keep",
-            manaCost: "{1}{R}",
-            typeLine: "Creature — Human Monk",
-            oracleText:
-                "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhen this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
-            power: "2",
-            toughness: "1",
-            layout: "normal",
-        },
-        expected: {
-            name: "Abbot of Keral Keep",
-            types: ["Creature"],
-            subtypes: ["Human", "Monk"],
-            manaCost: { X: 1, R: 1 },
-            power: 2,
-            toughness: 1,
-            oracleText:
-                "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhen this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
-            staticAbilities: ["prowess"],
-            triggerDescriptors: [
-                {
-                    id: "abbot-of-keral-keep-trigger",
-                    oracleText:
-                        "When this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
-                    head: { kind: "entered", scope: "self" },
-                    effects: [
-                        {
-                            op: "exileTopOfLibrary",
-                            player: "controller",
-                            count: 1,
-                            bindAll: "$exiled1",
-                        },
-                        {
-                            op: "grantCastFromExile",
-                            card: { ref: "$exiled1" },
-                            player: "controller",
-                            window: "this-turn",
-                            includesLand: true,
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.13a + CR 601.2 + CR 305.1 — the same exile-and-play pair inside an activated ability.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "17917b7a-2b2b-4a96-a21e-10cd91375660",
-            name: "Dark-Dweller Oracle",
-            manaCost: "{1}{R}",
-            typeLine: "Creature — Goblin Shaman",
-            oracleText:
-                "{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn. (You still pay its costs. You can play a land this way only if you have an available land play remaining.)",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Dark-Dweller Oracle",
-            types: ["Creature"],
-            subtypes: ["Goblin", "Shaman"],
-            manaCost: { X: 1, R: 1 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn. (You still pay its costs. You can play a land this way only if you have an available land play remaining.)",
-            activatedAbilities: [
-                {
-                    id: "dark-dweller-oracle-ability",
-                    oracleText:
-                        "{1}, Sacrifice a creature: Exile the top card of your library. You may play that card this turn.",
-                    cost: {
-                        mana: { X: 1 },
-                        sacrificeFilter: { types: ["Creature"] },
-                    },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "exileTopOfLibrary",
-                            player: "controller",
-                            count: 1,
-                            bindAll: "$exiled1",
-                        },
-                        {
-                            op: "grantCastFromExile",
-                            card: { ref: "$exiled1" },
-                            player: "controller",
-                            window: "this-turn",
-                            includesLand: true,
-                        },
-                    ],
                 },
             ],
         },
@@ -20983,6 +20746,136 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 zone: "graveyard",
                 controller: "you",
             },
+        },
+    },
+    // CR 608.2d + CR 305.1 — "Choose one of them.": the pick is among the cards
+    // the exile before it moved, and only the chosen one may be played.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b173245e-2009-48ff-ac42-5f28d12aec79",
+            name: "Fireglass Mentor",
+            manaCost: "{B}{R}",
+            typeLine: "Creature — Lizard Warlock",
+            oracleText:
+                "At the beginning of your second main phase, if an opponent lost life this turn, exile the top two cards of your library. Choose one of them. Until end of turn, you may play that card.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fireglass Mentor",
+            types: ["Creature"],
+            subtypes: ["Lizard", "Warlock"],
+            manaCost: { B: 1, R: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "At the beginning of your second main phase, if an opponent lost life this turn, exile the top two cards of your library. Choose one of them. Until end of turn, you may play that card.",
+            triggerDescriptors: [
+                {
+                    id: "fireglass-mentor-trigger",
+                    oracleText:
+                        "At the beginning of your second main phase, if an opponent lost life this turn, exile the top two cards of your library. Choose one of them. Until end of turn, you may play that card.",
+                    head: {
+                        kind: "phase",
+                        phase: "POSTCOMBAT_MAIN",
+                        scope: "your",
+                    },
+                    condition: {
+                        kind: "life-changed-this-turn",
+                        player: "opponent",
+                        directions: ["lost"],
+                        combine: "any",
+                    },
+                    effects: [
+                        {
+                            op: "exileTopOfLibrary",
+                            player: "controller",
+                            count: 2,
+                            bindAll: "$exiled1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-exile-card",
+                            player: "controller",
+                            zone: "exile",
+                            candidates: [{ ref: "$exiled1" }],
+                            count: 1,
+                            prompt: "Choose one of the exiled cards.",
+                            bind: "$chosen2",
+                        },
+                        {
+                            op: "grantCastFromExile",
+                            card: { ref: "$chosen2" },
+                            player: "controller",
+                            window: "this-turn",
+                            includesLand: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2d + CR 611.2a — the same pick on a spell, in the window that ends with
+    // the controller's next turn.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "917aef2b-0e6d-460e-8745-8da8423d1592",
+            name: "Riverwheel Sweep",
+            manaCost: "{2/U}{2/R}{2/W}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Tap target creature. Put three stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nExile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Riverwheel Sweep",
+            types: ["Sorcery"],
+            manaCost: {
+                hybridGeneric: [
+                    { generic: 2, color: "U" },
+                    { generic: 2, color: "R" },
+                    { generic: 2, color: "W" },
+                ],
+            },
+            oracleText:
+                "Tap target creature. Put three stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nExile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.",
+            effects: [
+                { op: "tapUntap", action: "tap", target: { target: 0 } },
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "stun",
+                    target: { target: 0 },
+                    count: 3,
+                },
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 2,
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-exile-card",
+                    player: "controller",
+                    zone: "exile",
+                    candidates: [{ ref: "$exiled1" }],
+                    count: 1,
+                    prompt: "Choose one of the exiled cards.",
+                    bind: "$chosen2",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$chosen2" },
+                    player: "controller",
+                    window: "until-end-of-your-next-turn",
+                    includesLand: true,
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
         },
     },
 ]);

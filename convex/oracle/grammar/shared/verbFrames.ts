@@ -1280,6 +1280,13 @@ export interface FrameChainIR {
      */
     readonly play?: ImpulsePlayIR;
     /**
+     * CR 608.2d — "Choose one of them.": the sentence between an exile of
+     * SEVERAL cards of a library's top and the "you may play that card" that
+     * reads the pick. Folded in by `assembleSentences`; a chain that carries
+     * it with no `play` behind it chooses for nothing and is refused.
+     */
+    readonly chooseOneExiled?: true;
+    /**
      * CR 608.2g — "[If this spell was bargained, ]you may cast the exiled card
      * without paying its mana cost …" and "Put the exiled card into your hand
      * if it wasn't cast this way.": the sentences behind a chain that exiled

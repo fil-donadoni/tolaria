@@ -188,7 +188,8 @@ export function declineMadness(state: GameState): boolean {
         getPlayer(state, open.ownerId),
         open.card.id,
         "exile",
-        "graveyard"
+        "graveyard",
+        state
     );
     return true;
 }

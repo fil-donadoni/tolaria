@@ -2340,6 +2340,8 @@ function isScaledOperand(value: unknown): boolean {
         // each flip" = 2 × `$flips`); its family is checked by the ordered ref
         // pass like every other bare numeric ref.
         isBareRef(value) ||
+        // A bound set's size ("2 damage for each of those cards").
+        isSetSizeValue(value) ||
         // issue #10361 — or the reserved `$target<N>.power` ("twice its
         // power", Polliwallop): a terminal read of one announced object.
         isTargetPowerRef(value)
@@ -8184,15 +8186,17 @@ const OP_SCHEMAS: OpSchemaTable = {
                     `timing "${String(entry.timing)}" is player-scoped (CR 504/505) — field "targetPlayer" is required`
                 );
             }
-            // CR 603.7 — "next-upkeep" is the one timing scoped EITHER way:
-            // bare, "the next turn's upkeep" fires at whichever upkeep comes
-            // first; with a target player, "your next upkeep" waits for that
-            // player's own (the fire path's `targetPlayerId` filter, the one
-            // Rebound already rides).
-            const playerOptional = entry.timing === "next-upkeep";
+            // CR 603.7 — two timings are scoped EITHER way: bare, "the next
+            // turn's upkeep" / "the next end step" fires at whichever comes
+            // first; with a target player, "your next upkeep" / "your next end
+            // step" waits for that player's own (the fire path's
+            // `targetPlayerId` filter, the one Rebound already rides).
+            const playerOptional =
+                entry.timing === "next-upkeep" ||
+                entry.timing === "next-end-step";
             if (!playerScoped && !playerOptional && "targetPlayer" in entry) {
                 errors.push(
-                    `field "targetPlayer" is only valid with the player-scoped timings "next-draw-step" / "next-main-phase" / "player-next-turn-end-step" (optional on "next-upkeep")`
+                    `field "targetPlayer" is only valid with the player-scoped timings "next-draw-step" / "next-main-phase" / "player-next-turn-end-step" (optional on "next-upkeep" / "next-end-step")`
                 );
             }
             // CR 603.7a / 603.10 (issues #731 / #1470) / 509.1h — every
