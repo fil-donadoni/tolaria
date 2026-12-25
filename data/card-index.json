@@ -108847,6 +108847,16 @@
         "source": "compiled"
     },
     {
+        "name": "Statute of Denial",
+        "scryfallId": "af13770d-dddb-4b78-9cd3-4a0dc50472f4",
+        "oracleId": "03e04cee-4727-44fe-96f3-42cbd08beb76",
+        "firstSet": "m15",
+        "firstPrintId": "af13770d-dddb-4b78-9cd3-4a0dc50472f4",
+        "firstPrintSet": "m15",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Staunch Defenders",
         "scryfallId": "88ed7210-17a4-4750-a003-617ba75bff3e",
         "oracleId": "ec8bf245-4b2c-432b-9b2a-8d7b9224258c",
