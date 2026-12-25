@@ -75,7 +75,7 @@ const rats = (state: GameState) =>
     state.players[0].battlefield.filter((c) => c.subtypes.includes("Rat"));
 
 function cast(state: GameState) {
-    pushSpell(state, makeInstance(SCRIPT_ID, { id: "s", controllerId: "p1" }));
+    pushSpell(state, SCRIPT_ID, "p1", []);
     resolveTopOfStack(state);
 }
 
