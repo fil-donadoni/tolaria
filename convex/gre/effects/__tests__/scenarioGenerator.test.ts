@@ -5389,12 +5389,13 @@ describe("count sets filtered by colour (CR 105.2)", () => {
 
     // Three blue creatures and one decoy of another colour are banked: at
     // "four or more" a count that read the decoy would take the wrong branch.
-    it.each([
-        [1, ["run", "run"]],
-        [4, ["run"]],
+    it.each<[number, string[], EffectCardFilter]>([
+        [1, ["run", "run"], { type: ["Creature"], color: ["U"] }],
+        [4, ["run"], { type: ["Creature"], color: ["U"] }],
+        [1, ["run", "run"], { color: ["U"] }],
     ])(
-        "an `if` on a coloured count (at least %i) runs and holds",
-        (atLeast, kinds) => {
+        "an `if` on a coloured count (at least %i) runs and holds: %j",
+        (atLeast, kinds, filter) => {
             const effects: EffectOp[] = [
                 {
                     op: "if",
@@ -5403,7 +5404,7 @@ describe("count sets filtered by colour (CR 105.2)", () => {
                             count: {
                                 zone: "battlefield",
                                 controller: "controller",
-                                filter: { type: ["Creature"], color: ["U"] },
+                                filter,
                             },
                         },
                         op: "ge",
@@ -5417,7 +5418,7 @@ describe("count sets filtered by colour (CR 105.2)", () => {
             expect(plans.map((plan) => plan.kind)).toEqual(kinds);
             plans.forEach((plan, i) => {
                 if (plan.kind !== "run") return;
-                const id = `gen-colour-branch-${atLeast}-${i}`;
+                const id = `gen-colour-branch-${atLeast}-${Object.keys(filter).join("")}-${i}`;
                 registerTokenDefinition({
                     id,
                     name: id,
