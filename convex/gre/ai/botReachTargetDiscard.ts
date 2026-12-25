@@ -39,7 +39,7 @@ function aimedAtTarget(player: unknown): boolean {
 
 /** The filter of every hand pick out of a TARGET player's hand, at any depth:
  *  a `choose-hand-card` whose hand belongs to the target (`zoneOwnerId`), or
- *  a `discard-hand` the target answers (`player`). A filterless pick adds
+ *  one the target answers itself (`player`). A filterless pick adds
  *  nothing — every card passes it. */
 function targetHandPickFilters(node: unknown, out: EffectCardFilter[]): void {
     if (Array.isArray(node)) {
@@ -53,7 +53,8 @@ function targetHandPickFilters(node: unknown, out: EffectCardFilter[]): void {
     const rec = node as Record<string, unknown>;
     const picksTargetHand =
         rec.op === "choice" &&
-        ((rec.kind === "choose-hand-card" && aimedAtTarget(rec.zoneOwnerId)) ||
+        ((rec.kind === "choose-hand-card" &&
+            (aimedAtTarget(rec.zoneOwnerId) || aimedAtTarget(rec.player))) ||
             (rec.kind === "discard-hand" && aimedAtTarget(rec.player)));
     if (picksTargetHand && rec.filter !== undefined)
         out.push(rec.filter as EffectCardFilter);

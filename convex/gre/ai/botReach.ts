@@ -573,7 +573,8 @@ function drawsForHolder(def: CardDefinition): boolean {
 /**
  * CR 701.9a — does the SPELL script make a chosen player discard (a `discard`,
  * `discardAtRandom` or `discard-hand` choice whose player is an announced
- * target, or the `"opponent"` selector of "each opponent discards")? A discard
+ * target, or the `"opponent"` selector of "each opponent discards"), or lose a
+ * card of their hand to exile (`moveZone` hand → exile, CR 701.13a)? A discard
  * is worth the cards it takes, and the generated opponent holds lands: two
  * discards of lands do not pay for the card, so the Bot rightly passes over
  * it. The pose gives the opponent a hand of spells to take. Only a discard
@@ -593,7 +594,11 @@ function discardsFromTarget(def: CardDefinition): boolean {
         const discards =
             record.op === "discard" ||
             record.op === "discardAtRandom" ||
-            (record.op === "choice" && record.kind === "discard-hand");
+            (record.op === "choice" && record.kind === "discard-hand") ||
+            // CR 701.13a — a card exiled out of that hand is taken as well.
+            (record.op === "moveZone" &&
+                record.from === "hand" &&
+                record.to === "exile");
         return (
             (discards && aimedAtTarget(record.player)) ||
             Object.values(record).some(visit)

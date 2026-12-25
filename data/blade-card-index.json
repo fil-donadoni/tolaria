@@ -944,6 +944,11 @@
             "needsSetup": true
         },
         {
+            "label": "imposed hand exile: Yarok's Fenlurker leaves the land drop while land-light",
+            "tier": "must",
+            "needsSetup": true
+        },
+        {
             "label": "source of your choice: shields itself from the burn spell on the stack, not an idle red creature",
             "tier": "must",
             "needsSetup": true
@@ -1160,6 +1165,11 @@
             "label": "expiring exile land: play the exiled land before the hand land (CR 305.2)",
             "tier": "must",
             "needsSetup": false
+        },
+        {
+            "label": "imposed hand exile: Yarok's Fenlurker takes the surplus land",
+            "tier": "must",
+            "needsSetup": true
         },
         {
             "label": "Self-damaging land drop: plays the Fastbond land at 12 life",

@@ -1768,6 +1768,16 @@
         "source": "compiled"
     },
     {
+        "name": "Aim for the Head",
+        "scryfallId": "1174e8e1-2e8e-4070-9871-7d5d93e0dd56",
+        "oracleId": "b191ae0c-7d54-459f-abe3-aab5d792e514",
+        "firstSet": "vow",
+        "firstPrintId": "1174e8e1-2e8e-4070-9871-7d5d93e0dd56",
+        "firstPrintSet": "vow",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Aim High",
         "scryfallId": "98cd33cc-df39-4db1-a4a0-09756ec8372c",
         "oracleId": "c169929a-850b-4d46-9f14-a922f4465d85",
@@ -7928,6 +7938,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bane of Bala Ged",
+        "scryfallId": "3741e62a-4b86-46ff-a7df-a8ceaf3b9a0c",
+        "oracleId": "38839894-1706-4e11-8310-5ea8dd8866d9",
+        "firstSet": "bfz",
+        "firstPrintId": "3741e62a-4b86-46ff-a7df-a8ceaf3b9a0c",
+        "firstPrintSet": "bfz",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Banehound",
         "scryfallId": "b9e03567-c95a-40b8-a75a-971076093f57",
         "oracleId": "63d846e2-4bef-4911-9508-273c75a4a040",
@@ -12269,6 +12289,16 @@
         "firstPrintId": "2f944ad9-c9ce-47b2-80fa-d0f7fcf0fd5d",
         "firstPrintSet": "wth",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Blot Out",
+        "scryfallId": "424eb4c7-647e-4168-9471-f299e8e77f5f",
+        "oracleId": "9609cd5c-b537-4cb2-9dde-4b12795531f7",
+        "firstSet": "mat",
+        "firstPrintId": "424eb4c7-647e-4168-9471-f299e8e77f5f",
+        "firstPrintSet": "mat",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -26386,6 +26416,16 @@
         "source": "compiled"
     },
     {
+        "name": "Debt to the Kami",
+        "scryfallId": "c1a7e728-ba01-4e3d-b269-9e2dd85a1d1b",
+        "oracleId": "c6c1e576-7197-4067-8cd1-aa535188e1b8",
+        "firstSet": "neo",
+        "firstPrintId": "c1a7e728-ba01-4e3d-b269-9e2dd85a1d1b",
+        "firstPrintSet": "neo",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Debtor's Pulpit",
         "scryfallId": "fafb0372-6860-4b0b-b92e-873735489006",
         "oracleId": "541c6564-ec39-4b14-8c02-dd6a5d122ed3",
@@ -29554,6 +29594,16 @@
         "source": "compiled"
     },
     {
+        "name": "Doomfall",
+        "scryfallId": "17db6ef5-1aa9-4b8c-b0b7-d6668a2347a1",
+        "oracleId": "ba2c2a65-256a-46db-bf2b-b02b7d114a42",
+        "firstSet": "hou",
+        "firstPrintId": "17db6ef5-1aa9-4b8c-b0b7-d6668a2347a1",
+        "firstPrintSet": "hou",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Doomsday",
         "scryfallId": "5b3c6d87-9383-450b-bba5-33435b6b0d08",
         "oracleId": "721eb5a2-d7cf-4db0-8013-ef3f596c52a5",
@@ -32226,6 +32276,16 @@
         "source": "compiled"
     },
     {
+        "name": "Early Winter",
+        "scryfallId": "5030e6ac-211d-4145-8c87-998a8351a467",
+        "oracleId": "fbf2653e-9cc4-442f-bc73-6e2ba6e067cb",
+        "firstSet": "blb",
+        "firstPrintId": "5030e6ac-211d-4145-8c87-998a8351a467",
+        "firstPrintSet": "blb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Earsplitting Rats",
         "scryfallId": "5dad63b5-ced3-4150-ad84-1ca05a892840",
         "oracleId": "6c14ecbf-0097-4fd8-97a3-a32b532c21e0",
@@ -34462,6 +34522,16 @@
         "firstSet": "m14",
         "firstPrintId": "1ad5a84b-ae9b-4ed1-a4de-b91bbf8ed0a5",
         "firstPrintSet": "m14",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "End of the Hunt",
+        "scryfallId": "0809b51a-6a05-4f18-9bf4-1b8382da648f",
+        "oracleId": "74b8182e-54be-444a-97b1-84fc5fd3c290",
+        "firstSet": "sos",
+        "firstPrintId": "0809b51a-6a05-4f18-9bf4-1b8382da648f",
+        "firstPrintSet": "sos",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -70757,6 +70827,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mindmelter",
+        "scryfallId": "4a5bf575-6d09-4cb0-8fe0-8e49d2c39fd5",
+        "oracleId": "dbcceed6-51a9-4ab4-b9a8-d65140661195",
+        "firstSet": "ogw",
+        "firstPrintId": "4a5bf575-6d09-4cb0-8fe0-8e49d2c39fd5",
+        "firstPrintSet": "ogw",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Mindseeker Oculus",
         "scryfallId": "f5324741-353a-4a70-adb2-b631b00806dd",
         "oracleId": "aa9547b3-e4e4-4557-9dd1-3aa9a7cb9937",
@@ -93093,6 +93173,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ruthless Negotiation",
+        "scryfallId": "c7f4360c-8d68-4058-b9ec-da9948cb060d",
+        "oracleId": "a82ea8f2-e576-46cd-aa08-9c98d6029db4",
+        "firstSet": "blb",
+        "firstPrintId": "c7f4360c-8d68-4058-b9ec-da9948cb060d",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ruthless Predation",
         "scryfallId": "123f0c76-1fde-439e-a76d-eccf96f8d941",
         "oracleId": "478e59b8-03ad-4f8e-8c18-6ab5ad77a6f8",
@@ -101836,6 +101926,16 @@
         "firstPrintId": "2f5ec787-79f6-4922-a0f7-debde8f7a4be",
         "firstPrintSet": "iko",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Skullcap Snail",
+        "scryfallId": "0d96d019-5d80-468a-b891-e3e99346372a",
+        "oracleId": "6420e8a0-3ef4-4f95-bb6a-12409eef4d48",
+        "firstSet": "lci",
+        "firstPrintId": "0d96d019-5d80-468a-b891-e3e99346372a",
+        "firstPrintSet": "lci",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -122115,6 +122215,16 @@
         "source": "compiled"
     },
     {
+        "name": "Unscrupulous Agent",
+        "scryfallId": "37692f9a-3825-43aa-aacb-1bb92cb5bd07",
+        "oracleId": "3e7879d5-62ea-4c9a-9fc0-659d70f3a8e1",
+        "firstSet": "mkm",
+        "firstPrintId": "37692f9a-3825-43aa-aacb-1bb92cb5bd07",
+        "firstPrintSet": "mkm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Unseen Walker",
         "scryfallId": "0861a73d-8810-42f7-b20a-a6dd53586220",
         "oracleId": "f1768dd5-c5c8-4059-9695-55b8a11eeffd",
@@ -124324,6 +124434,16 @@
         "oracleId": "bfddc488-ab38-4e6d-8dfc-22bf1a8e03fa",
         "firstSet": "soi",
         "firstPrintId": "f4051020-688c-473a-9a08-b62f0fd75675",
+        "firstPrintSet": "soi",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Vessel of Malignity",
+        "scryfallId": "81b44857-1edb-4de4-b646-917101faf881",
+        "oracleId": "795a9f45-e4ee-457c-b260-17b9f09c3ba6",
+        "firstSet": "soi",
+        "firstPrintId": "81b44857-1edb-4de4-b646-917101faf881",
         "firstPrintSet": "soi",
         "rarity": "common",
         "source": "compiled"
@@ -131867,6 +131987,16 @@
         "firstSet": "fra",
         "firstPrintId": "f45ba926-6496-4bd4-96eb-663946d56bbf",
         "firstPrintSet": "fra",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Yarok's Fenlurker",
+        "scryfallId": "16b122f8-fcd9-4b2a-92f6-f0ed7307ff58",
+        "oracleId": "6bb60f1f-9295-41ce-bdcd-3fe67f8e175c",
+        "firstSet": "m20",
+        "firstPrintId": "16b122f8-fcd9-4b2a-92f6-f0ed7307ff58",
+        "firstPrintSet": "m20",
         "rarity": "uncommon",
         "source": "compiled"
     },

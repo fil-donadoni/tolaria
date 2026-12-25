@@ -81,12 +81,12 @@ describe("<target player> exiles a card from their graveyard (CR 701.13a)", () =
                     player: { target: 0 },
                     zone: "graveyard",
                     count: 1,
-                    prompt: "Target player exiles a card from their graveyard.",
-                    bind: "$picked1",
+                    prompt: "Exile a card from your graveyard.",
+                    bind: "$exiled1",
                 },
                 {
                     op: "moveZone",
-                    cards: { ref: "$picked1" },
+                    cards: { ref: "$exiled1" },
                     player: { target: 0 },
                     from: "graveyard",
                     to: "exile",
@@ -95,13 +95,12 @@ describe("<target player> exiles a card from their graveyard (CR 701.13a)", () =
         );
     });
 
-    it("refuses a non-target player, a hand, or several cards", () => {
-        for (const text of [
-            "{T}: Each opponent exiles a card from their graveyard.",
-            "{T}: You exile a card from your graveyard.",
-            "{T}: Target player exiles a card from their hand.",
-            "{T}: Target player exiles two cards from their graveyard.",
-        ])
-            expect(compileCard(artifact("Probe", text)).state).toBe("unparsed");
+    // The other players, zones and counts: `playerExiles.test.ts`.
+    it("refuses the second person", () => {
+        expect(
+            compileCard(
+                artifact("Probe", "{T}: You exile a card from your graveyard.")
+            ).state
+        ).toBe("unparsed");
     });
 });
