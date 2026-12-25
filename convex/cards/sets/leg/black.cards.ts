@@ -4,7 +4,6 @@
 // generic mana is encoded as `X: n` (e.g. {3}{G}{W} → { X: 3, G: 1, W: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 
-import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { combatPairKillResolve } from "../../abilities/triggers/combatPairKillTrigger";
 
 import {
@@ -700,6 +699,8 @@ export const spiritShackle = defineCard(() => ({
 // "enchant creature" — the clause is an Aura's alone (CR 704.5m stops applying),
 // so it needs no `loseAbility`. The granted upkeep trigger freezes the dead
 // creature's controller when the grant is made (CR 611.2c).
+// The host pool is every creature, not only the ones this Aura could enchant:
+// no filter key names that legality yet (tracked-by: #14665).
 // hand-tail: "When enchanted creature dies, that creature's controller chooses a creature that this card could enchant. If the player does, return this card to the battlefield under your control attached to that creature. If they don't, return this card to the battlefield under your control as a non-Aura enchantment. It loses "enchant creature" and gains "At the beginning of that player's upkeep, this enchantment deals 1 damage to that player."" (#2228)
 export const takklemaggot = defineCard(() => ({
     id: "d8f49b3d-7fcb-4169-9298-cdf7a1dbe3f5",
@@ -711,17 +712,21 @@ export const takklemaggot = defineCard(() => ({
     types: ["Enchantment"],
     subtypes: ["Aura"],
     targetRequirement: { type: "Creature", count: 1 },
-    triggeredGrantTemplates: [
-        phaseTrigger({
+    // CR 611.2c — the template the declined branch grants (`grantedTriggeredId`).
+    triggerGrantDescriptors: [
+        {
             id: "takklemaggot-bound-upkeep",
             oracleText:
                 "At the beginning of that player's upkeep, this enchantment deals 1 damage to that player.",
-            phase: "UPKEEP",
-            scope: { boundPlayer: "$p" },
+            head: {
+                kind: "phase",
+                phase: "UPKEEP",
+                scope: { boundPlayer: "$p" },
+            },
             effects: [
                 { op: "dealDamage", amount: 1, to: { player: { ref: "$p" } } },
             ],
-        }),
+        },
     ],
     triggerDescriptors: [
         {
@@ -751,7 +756,7 @@ export const takklemaggot = defineCard(() => ({
                     zone: "battlefield",
                     player: { ref: "$event.controllerId" },
                     allControllers: true,
-                    filter: { types: ["Creature"] },
+                    filter: { type: "Creature" },
                     count: { min: 0, max: 1 },
                     prompt: "Choose a creature for Takklemaggot to enchant",
                     bind: "$newHost",
