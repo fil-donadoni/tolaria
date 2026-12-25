@@ -106,6 +106,36 @@ describe("two sources of one seat keep their order (CR 613.7d)", () => {
     });
 });
 
+describe("two control effects on one creature (CR 613.1b / 613.7d)", () => {
+    it.each([0, 1])("rebuilt with `me` = seat %i", (seat) => {
+        const state = live(
+            [
+                { name: "Hill Giant", owner: "me" },
+                { name: "Control Magic", owner: "opp" },
+                { name: "Control Magic", owner: "me" },
+            ],
+            []
+        );
+        const [mine, theirs] = state.players.map((p) => p.battlefield);
+        const giant = mine.find((c) => c.attachedTo === undefined)!;
+        for (const aura of [theirs[0], mine.find((c) => c !== giant)!]) {
+            aura.attachedTo = giant.id;
+            aura.staticSeq = allocStaticTimestamp(state);
+        }
+        recomputeContinuousEffects(state);
+        giant.isSummoningSick = false;
+        expect(permanent(state, "Hill Giant").controllerId).toBe(
+            state.players[0].id
+        );
+        const { rebuilt } = rebuild(state, state.players[seat].id);
+        const back = permanent(rebuilt, "Hill Giant");
+        expect(back.controllerId).toBe(rebuilt.players[seat].id);
+        // Ranking the two only at the end would hand the creature over and
+        // back, and a new controller finds it summoning sick (CR 302.6).
+        if (seat === 0) expect(back.isSummoningSick).toBe(false);
+    });
+});
+
 describe("what else takes a timestamp keeps its place against a permanent", () => {
     const HUMILITY: ScenarioSpec["cards"] = [
         { name: "Grizzly Bears", owner: "me" },

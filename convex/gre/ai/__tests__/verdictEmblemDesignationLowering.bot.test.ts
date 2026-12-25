@@ -360,7 +360,8 @@ describe("emblems and player designations lower (issue #12477)", () => {
         expect(entry.timestamp).toBeLessThan(900);
         giveEmblem(state, TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID, botId);
         const { spec } = specFromState(state, { mySeatId: botId });
-        const rebuilt = buildStateFromScenario(state, spec, botId);
+        const fresh = board([]);
+        const rebuilt = buildStateFromScenario(fresh.state, spec, fresh.botId);
         expect(rebuilt.emblems![0].staticSeq!).toBeGreaterThan(
             rebuilt.continuousEffects![0].timestamp
         );

@@ -305,7 +305,8 @@ export type PlacedTimestamps = ReadonlyMap<string, ScenarioCardTimestamps>;
 
 /** Give each ranked source its rank as its stamp, before any of them begins
  *  applying: the first derivation then already sees the live order, and no
- *  permanent changes hands on the way to it (CR 613.1b, 302.6). */
+ *  permanent changes hands only to be handed back when the ranks land
+ *  (CR 613.1b, 302.6). */
 export function stampRankedSources(
     state: GameState,
     placed: PlacedTimestamps
