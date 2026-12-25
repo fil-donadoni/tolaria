@@ -164,6 +164,7 @@ describe("per-turn history ledgers lower (issue #12463)", () => {
                 spellTypesCastThisTurn: { Instant: 1, Creature: 2 },
                 nontokenCreaturesToGraveyardThisTurn: 2,
                 creaturesDiedUnderControlThisTurn: 2,
+                creaturesExiledUnderControlThisTurn: 1,
                 leftGraveyardThisTurn: 3,
                 equipActivationsThisTurn: 1,
                 spellsWarpedThisTurn: 1,
