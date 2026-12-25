@@ -23624,4 +23624,122 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 508.4 + CR 110.5b — the reanimation entry rider "to the battlefield tapped and attacking": the announced graveyard card enters into the combat, a zone move the canned smoke scenario does not model.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Yore-Tiller Nephilim",
+            manaCost: "{W}{U}{B}{R}",
+            typeLine: "Creature — Nephilim",
+            oracleText:
+                "Whenever this creature attacks, return target creature card from your graveyard to the battlefield tapped and attacking.",
+            power: "2",
+            toughness: "2",
+            oracleId: "7e9d61d3-6ba7-45ac-a55c-a2f36595c5d2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Yore-Tiller Nephilim",
+            types: ["Creature"],
+            subtypes: ["Nephilim"],
+            manaCost: { W: 1, U: 1, B: 1, R: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature attacks, return target creature card from your graveyard to the battlefield tapped and attacking.",
+            triggerDescriptors: [
+                {
+                    id: "yore-tiller-nephilim-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, return target creature card from your graveyard to the battlefield tapped and attacking.",
+                    head: { kind: "attacks" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        zone: "graveyard",
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "battlefield",
+                            tapped: true,
+                            attacking: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 508.4 + CR 122.6 — "tapped and attacking with a finality counter on it" inside a reflexive trigger: both entry riders on one announced graveyard card, a form the plain row above does not exhibit.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Grim Reaper, Lethal Legionnaire",
+            manaCost: "{3}{B}",
+            typeLine: "Legendary Creature — Human Villain",
+            oracleText:
+                "Whenever Grim Reaper attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)",
+            power: "3",
+            toughness: "4",
+            oracleId: "edf429a8-6a4d-4d2a-b0ca-c0c72a0698a3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Grim Reaper, Lethal Legionnaire",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Villain"],
+            manaCost: { X: 3, B: 1 },
+            power: 3,
+            toughness: 4,
+            oracleText:
+                "Whenever Grim Reaper attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)",
+            triggerDescriptors: [
+                {
+                    id: "grim-reaper-lethal-legionnaire-trigger",
+                    oracleText:
+                        "Whenever Grim Reaper attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: { X: 3, B: 1 },
+                            prompt: "You may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it",
+                            bind: "$paid1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$paid1" },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it.",
+                                    targetRequirement: {
+                                        type: "Creature",
+                                        count: 1,
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { target: 0 },
+                                            to: "battlefield",
+                                            tapped: true,
+                                            attacking: true,
+                                            entersWithCounters: { finality: 1 },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

@@ -2472,6 +2472,16 @@
         "source": "compiled"
     },
     {
+        "name": "Alesha, Who Smiles at Death",
+        "scryfallId": "09ac9669-d0ee-4df8-af77-12dfccac774f",
+        "oracleId": "6969a7e2-6866-4001-a139-24b3be13deae",
+        "firstSet": "frf",
+        "firstPrintId": "09ac9669-d0ee-4df8-af77-12dfccac774f",
+        "firstPrintSet": "frf",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Alesha's Legacy",
         "scryfallId": "a9262bf6-df6a-446c-ba70-18270a09842d",
         "oracleId": "c4229cc8-11e5-4221-b00d-86969701e21b",
@@ -10047,6 +10057,16 @@
         "firstPrintId": "804589b7-3ef9-473d-97cc-c61a2d41f70d",
         "firstPrintSet": "hob",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Bereaved Survivor // Dauntless Avenger",
+        "scryfallId": "4adee830-62fd-4ab4-b1c6-a8bbe15331d1",
+        "oracleId": "bfa60dd1-fcc8-4126-ab7a-4695c74f5bce",
+        "firstSet": "mid",
+        "firstPrintId": "4adee830-62fd-4ab4-b1c6-a8bbe15331d1",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -49783,6 +49803,16 @@
         "firstPrintId": "3bac9d9c-6685-465b-8933-dd6164569f4d",
         "firstPrintSet": "shm",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Grim Reaper, Lethal Legionnaire",
+        "scryfallId": "4b1cedfe-4712-4602-a8a8-112bd54c9938",
+        "oracleId": "edf429a8-6a4d-4d2a-b0ca-c0c72a0698a3",
+        "firstSet": "msh",
+        "firstPrintId": "4b1cedfe-4712-4602-a8a8-112bd54c9938",
+        "firstPrintSet": "msh",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -133414,6 +133444,16 @@
         "firstPrintId": "ddbbc7dc-efdf-46e8-bf19-0daa4034f6ec",
         "firstPrintSet": "ala",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Yore-Tiller Nephilim",
+        "scryfallId": "0247d76c-dee4-4d1b-9c25-faa56171541e",
+        "oracleId": "7e9d61d3-6ba7-45ac-a55c-a2f36595c5d2",
+        "firstSet": "gpt",
+        "firstPrintId": "0247d76c-dee4-4d1b-9c25-faa56171541e",
+        "firstPrintSet": "gpt",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
