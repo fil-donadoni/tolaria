@@ -1449,7 +1449,7 @@ function excludableByPriorPicks(requirement: TargetRequirement): boolean {
 /**
  * CR 601.2c — whether a recorded group is the sentence's requirement, as
  * `TargetSlots.allocate` announced it: the same object, or its copy carrying
- * the source exclusion the printed "another" adds to a first group.
+ * the exclusion the printed "another" adds to a first group.
  */
 function isAllocationOf(
     group: TargetRequirement,
@@ -1457,9 +1457,25 @@ function isAllocationOf(
 ): boolean {
     return (
         group === requirement ||
-        JSON.stringify(group) ===
-            JSON.stringify({ ...requirement, excludeSource: true })
+        [firstAnother("source"), firstAnother("event-object")].some(
+            (directive) =>
+                JSON.stringify(group) ===
+                JSON.stringify({ ...requirement, ...directive })
+        )
     );
+}
+
+/** What a FIRST group's "another target" is other than: the ability's own
+ *  source, or the object the trigger's event is about ("whenever this creature
+ *  or another creature you control dies, return ANOTHER target …"). */
+export type FirstAnother = "source" | "event-object";
+
+function firstAnother(
+    other: FirstAnother
+): Pick<TargetRequirement, "excludeSource" | "excludeEventObject"> {
+    return other === "source"
+        ? { excludeSource: true }
+        : { excludeEventObject: true };
 }
 
 /**
@@ -1475,14 +1491,15 @@ function isAllocationOf(
  */
 export class TargetSlots {
     /**
-     * A permanent's first "another target" on an ability can only mean other
-     * than that ability's own source: the site knows the ability is talking
-     * about itself, which the walk alone cannot tell (see `allocate`).
+     * A permanent's first "another target" on an ability means other than the
+     * one object the ability is talking about — its own source, or the one its
+     * event names. The site knows which, the walk alone cannot tell (see
+     * `allocate`); absent, the word is refused.
      */
-    private readonly firstAnotherExcludesSource: boolean;
+    private readonly firstAnotherThan: FirstAnother | undefined;
 
-    constructor(firstAnotherExcludesSource: boolean = false) {
-        this.firstAnotherExcludesSource = firstAnotherExcludesSource;
+    constructor(firstAnotherThan?: FirstAnother) {
+        this.firstAnotherThan = firstAnotherThan;
     }
 
     private readonly groups: TargetRequirement[] = [];
@@ -1500,8 +1517,9 @@ export class TargetSlots {
      *   - the FIRST group has no earlier instance of the word "target" to
      *     exclude. On a site that knows it is a permanent's ability talking
      *     about itself the word means "another" than the SOURCE
-     *     (`excludeSource`); anywhere else this walk cannot tell that from the
-     *     spell case, and refuses rather than guesses;
+     *     (`excludeSource`), behind a "this or another … dies" head than the
+     *     one that died (`excludeEventObject`); anywhere else this walk cannot
+     *     tell that from the spell case, and refuses rather than guesses;
      *   - a LATER group may print it or not. Printed, it is the directive
      *     that forbids naming an object an earlier group already named
      *     (`excludePriorTargets`). Not printed, it is a second plain instance
@@ -1572,12 +1590,17 @@ export class TargetSlots {
                 "a variable target count has no positional slot (CR 601.2c)"
             );
         if (this.groups.length === 0) {
-            if (another && !this.firstAnotherExcludesSource)
+            if (another && this.firstAnotherThan === undefined)
                 return unlowerable(
                     '"another target" names no earlier target here (CR 115.3)'
                 );
             this.groups.push(
-                another ? { ...requirement, excludeSource: true } : requirement
+                another
+                    ? {
+                          ...requirement,
+                          ...firstAnother(this.firstAnotherThan!),
+                      }
+                    : requirement
             );
         } else {
             // CR 115.3 — the word "another" is the ONLY thing that excludes an

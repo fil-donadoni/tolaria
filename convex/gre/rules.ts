@@ -51,6 +51,7 @@ import {
 } from "./constants";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { STATIC_EFFECT_CTX, getEffectivePower } from "./layers";
+import { eventObjectId, manaValueBelowEventObject } from "./eventObject";
 import { castAnnouncedTargetGroups, firstUnfillableCastGroup } from "./kicker";
 import { advancePendingTargetGroup } from "./targetGroupWalk";
 import {
@@ -5496,14 +5497,27 @@ export function triggerTargetLegality(
             item.triggerSourceId
         );
     }
-    // CR 601.2c — "other than that creature": the permanent the firing event
-    // saw become a target is no candidate either.
-    if (req.excludeEventTarget && item.triggerEvent?.type === "BECAME_TARGET") {
+    // CR 601.2c — "other than that creature" / "another target": the object
+    // the firing event is about is no candidate either.
+    const eventObject = req.excludeEventObject
+        ? eventObjectId(item.triggerEvent)
+        : undefined;
+    if (eventObject !== undefined) {
         effectiveReq = {
             ...effectiveReq,
             excludeInstanceIds: (effectiveReq.excludeInstanceIds ?? []).concat([
-                item.triggerEvent.target.id,
+                eventObject,
             ]),
+        };
+    }
+    // CR 202.3 — "with lesser mana value" than that object.
+    if (req.mvBelowEventObject) {
+        effectiveReq = {
+            ...effectiveReq,
+            mvFilter: {
+                ...effectiveReq.mvFilter,
+                max: manaValueBelowEventObject(state, item.triggerEvent),
+            },
         };
     }
 

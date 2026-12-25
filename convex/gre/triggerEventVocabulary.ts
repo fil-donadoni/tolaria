@@ -129,6 +129,7 @@ export const EVENT_FIELD_KINDS: {
         damagedBySources: "objectList",
         creaturePower: "scalar",
         creatureToughness: "scalar",
+        creatureManaValue: "scalar",
         combatPartnerIds: "objectList",
         attachmentsBeforeLeave: "objectList",
         countersBeforeLeave: "scalar",
@@ -161,6 +162,7 @@ export const EVENT_FIELD_KINDS: {
         types: "scalar",
         subtypes: "scalar",
         keywords: "scalar",
+        manaValue: "scalar",
         wasAura: "scalar",
         // CR 603.10a (issue #1372) — a plain counter-kind → count map.
         countersBeforeLeave: "scalar",

@@ -342,7 +342,7 @@ export function lowerActivatedAbility(input: {
             reason: "a cost leg naming the source, or one whose pool could hold it, is not payable while the source is in the graveyard (CR 113.6m)",
         };
 
-    const walk = new SentenceWalk(new TargetSlots(true));
+    const walk = new SentenceWalk(new TargetSlots("source"));
     const ops: EffectOp[] = [];
     // CR 107.3 — an activated ability announces X in its ACTIVATION cost, as a
     // variable `{X}` pip (`readManaCost` writes it as `X: "X"`). Judged here

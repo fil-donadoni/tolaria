@@ -241,6 +241,7 @@ import { resolveSpeedIncrease, speedOf, speedTriggerController } from "./speed";
 import { emitGiftGivenIfGiven } from "./gift";
 import { SPEED_DESIGNATION } from "../cards/designations";
 import { effectivePermanentView, permanentManaValue } from "./permanentView";
+import { manaValueBelowEventObject } from "./eventObject";
 import { resolveGrantedActivatedAbility } from "./activatedAbilities";
 import { getCardsExiledWith as getCardsExiledWithLink } from "./exileLinks";
 import { createCardCopyInExile, onCardCopyCast } from "./castCopy";
@@ -2988,6 +2989,24 @@ function resolvingAbilitySourcePower(
     return source ? getEffectivePT(state, source.card).power : 0;
 }
 
+/** CR 608.2b — the mana-value bound a resolution re-check may read, set on the
+ *  `values` just lowered from `req`. An announced one (`"X"`,
+ *  `"sourcePower"`) is not known here and is dropped (see
+ *  `permanentTargetStillMeetsRestrictions`); "lesser than the event's object"
+ *  is on the item itself, and is compared again. */
+function rebindManaValueBound(
+    state: GameState,
+    item: StackItem,
+    req: TargetRequirement,
+    values: { mvFilter?: { min?: number; max?: number; equals?: number } }
+): void {
+    delete values.mvFilter;
+    if (req.mvBelowEventObject)
+        values.mvFilter = {
+            max: manaValueBelowEventObject(state, item.triggerEvent),
+        };
+}
+
 /** CR 608.2b — does the graveyard card still satisfy the resolving item's own
  *  card filters? The filters are the announcement's (`lowerCardFilters` +
  *  `checkCardTargetFilters`), read against the item's CURRENT controller. */
@@ -3005,7 +3024,7 @@ function graveyardTargetStillMeetsRestrictions(
     // group's filters cannot be applied here (see the permanent sibling below).
     if (!resolved || resolved.hasAdditionalGroups) return true;
     const values = lowerCardFilters(resolved.req, undefined, undefined);
-    delete values.mvFilter;
+    rebindManaValueBound(state, item, resolved.req, values);
     if (Object.keys(values).length === 0) return true;
     return !checkCardTargetFilters(
         {
@@ -3056,7 +3075,8 @@ function graveyardTargetStillMeetsRestrictions(
  *  silently re-derive a wrong bound (falling back to 0) rather than the one
  *  the target was legally chosen under, and could wrongly fizzle a
  *  correctly-targeted resolution instead of only ever adding illegality this
- *  gate can prove.
+ *  gate can prove. The one bound it CAN prove, `mvBelowEventObject`, is put
+ *  back (`rebindManaValueBound`).
  *
  *  Fails OPEN (returns `true`) whenever the resolving requirement can't be
  *  reconstructed, or reconstructs with no permanent filter set at all — this
@@ -3087,7 +3107,7 @@ function permanentTargetStillMeetsRestrictions(
             ? resolvingAbilitySourcePower(state, item)
             : undefined
     );
-    delete values.mvFilter;
+    rebindManaValueBound(state, item, req, values);
     if (Object.keys(values).length === 0) return true;
     const others = (item.targets ?? []).filter((t) => t.id !== candidate.id);
     const ctx: TargetFilterCtx = {
@@ -8976,7 +8996,12 @@ function stampDepartedEntrySubject(
             : { power: 0, toughness: 0 };
         item.triggerEvent = {
             ...event,
-            departedAs: { isCreature, power, toughness },
+            departedAs: {
+                isCreature,
+                power,
+                toughness,
+                manaValue: permanentManaValue(card),
+            },
         };
     }
 }
@@ -9432,6 +9457,9 @@ export function removePermanentTo(
     const { power: snapshotPower, toughness: snapshotToughness } = wasCreature
         ? getEffectivePT(state, creature)
         : { power: 0, toughness: 0 };
+    // CR 603.10a / 202.3 — the mana value it leaves with, read before the copy,
+    // face-down and transform reverts below put the printed card back.
+    const snapshotManaValue = permanentManaValue(creature);
     // CR 603.10 — capture the moment-of-death combat relationship before the
     // card leaves play and combat is cleared, so a death trigger that resolves
     // after the creature is in the graveyard (Abu Ja'far) still knows which
@@ -9780,6 +9808,7 @@ export function removePermanentTo(
                     : {}),
                 damagedBySources: snapshotDamagedBy,
                 creaturePower: snapshotPower,
+                creatureManaValue: snapshotManaValue,
                 creatureToughness: snapshotToughness,
                 combatPartnerIds: snapshotCombatPartners,
                 ...(lkiAttachments.length > 0
@@ -9864,6 +9893,7 @@ export function removePermanentTo(
             ...(lkiKeywords.length > 0
                 ? { keywords: lkiKeywords.slice() }
                 : {}),
+            manaValue: snapshotManaValue,
             wasAura: lkiWasAura,
             // CR 603.10a / 702.79a — the counters it left with (Persist), to
             // any zone (issue #11428).

@@ -49,6 +49,7 @@ import {
     SentenceWalk,
     type SiteAntecedents,
     TargetSlots,
+    type FirstAnother,
 } from "./lowerEffects";
 
 export type LowerTriggerResult =
@@ -595,6 +596,21 @@ function anotherExcludesSource(head: TriggerHeadIR): boolean {
         default:
             return false;
     }
+}
+
+/**
+ * CR 603.3d + CR 601.2c — what the body's first "another target …" is other
+ * than. Behind "whenever this creature or another creature you control dies"
+ * it is the creature that died, whichever it was: the source too, once it is
+ * the one, but not a source that merely died beside it.
+ */
+function firstAnotherThan(head: TriggerHeadIR): FirstAnother | undefined {
+    if (anotherExcludesSource(head)) return "source";
+    return head.kind === "dies" &&
+        head.orSelf === true &&
+        head.oneOrMore !== true
+        ? "event-object"
+        : undefined;
 }
 
 /**
@@ -1573,10 +1589,11 @@ export function lowerTriggeredAbility(input: {
         input.head.kind === "enters" && input.head.scope === "self";
     const sourceCastX = input.castX === true && sourceEntered;
     const walk = new SentenceWalk(
-        new TargetSlots(anotherExcludesSource(input.head))
+        new TargetSlots(firstAnotherThan(input.head))
     );
     const ops: EffectOp[] = [];
     for (const [index, sentence] of input.effects.entries()) {
+        const groupsBefore = walk.targets.requirements().length;
         // CR 107.3 — a triggered ability has no cost and announces nothing,
         // so an X in its body has no value to read — except, CR 107.3m, the
         // card's own enters trigger, whose X is the one its spell was cast
@@ -1598,6 +1615,19 @@ export function lowerTriggeredAbility(input: {
             ...(input.kickers !== undefined ? { kickers: input.kickers } : {}),
         });
         if (!result.ok) return { ok: false, reason: result.reason };
+        // CR 202.3 — a later sentence's unnamed comparison may be with what an
+        // earlier one acted on; only the opening one is surely the event's.
+        if (
+            index > 0 &&
+            walk.targets
+                .requirements()
+                .slice(groupsBefore)
+                .some((group) => group.mvBelowEventObject === true)
+        )
+            return {
+                ok: false,
+                reason: '"with lesser mana value" in a later sentence may compare with an object an earlier one named (CR 608.2c)',
+            };
         ops.push(...result.value);
     }
 

@@ -1139,6 +1139,7 @@ function narrows(req: TargetRequirement): boolean {
         req.supertypeFilter !== undefined ||
         req.tappedFilter !== undefined ||
         req.mvFilter !== undefined ||
+        req.mvBelowEventObject === true ||
         req.requireAbility !== undefined ||
         req.combatRoleFilter !== undefined
     );
