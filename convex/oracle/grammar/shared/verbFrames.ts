@@ -3012,6 +3012,13 @@ function readPlayerExilesMember(
     if (!object.ok) return object;
     if (object.value.kind !== "chosen")
         return fail(`"${head[2]}" names no choice`, head[2]!);
+    // CR 608.2c — "another creature they control" sets aside an object the text
+    // named before, never the source, which is not among their permanents.
+    if (object.value.filter.excludeSource === true)
+        return fail(
+            `"${head[2]}" sets aside an object not read here`,
+            head[2]!
+        );
     return ok({
         frame: "playerExiles" as const,
         player: player.value,

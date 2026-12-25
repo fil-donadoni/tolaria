@@ -92,6 +92,7 @@ describe("a player exiles of their own — accepted forms (CR 701.13a)", () => {
             filter: { type: ["Creature", "Planeswalker"] },
             superlative: { stat: "mana-value", extreme: "greatest" },
             count: 1,
+            prompt: "Exile a creature or planeswalker with the greatest mana value among creatures and planeswalkers you control.",
         };
         expect(script(GREATEST_MANA_VALUE)[0]).toMatchObject(ranked);
         expect(
@@ -159,6 +160,11 @@ describe("a player exiles of their own — accepted forms (CR 701.13a)", () => {
                 "You gain 1 life. If this spell was cast from your hand, draw a card."
             )[1]
         ).toMatchObject({ op: "if", predicate: { castFromZone: "hand" } });
+        expect(
+            script(
+                "You gain 1 life. Then if this spell was cast from a graveyard, draw a card."
+            )[1]
+        ).toMatchObject({ predicate: { castFromZone: "graveyard" } });
     });
 });
 
@@ -171,6 +177,9 @@ describe("a player exiles of their own — refusals", () => {
         "Target opponent exiles a card from their hand face down.",
         "Target opponent exiles a card from their hand until this creature leaves the battlefield.",
         "Target opponent exiles two card from their hand.",
+        "Target opponent exiles two creature card from their hand.",
+        // "another" sets aside the tapped creature, which no filter names.
+        "Tap target creature. Target opponent exiles another creature they control.",
         "Target opponent exiles a cards from their hand.",
         "Target opponent exiles a card from your hand.",
         "Target opponent exiles a creature you control.",
@@ -185,14 +194,17 @@ describe("a player exiles of their own — refusals", () => {
         expect(compileCard(sorcery(text)).state).toBe("unparsed");
     });
 
-    it("the cast-zone gate names a resolving spell, never an ability", () => {
+    it.each([
+        "When this creature enters, if this spell was cast from a graveyard, draw a card.",
+        "When this creature enters, you gain 1 life. If this spell was cast from a graveyard, draw a card.",
+        "{T}: You gain 1 life. If this spell was cast from a graveyard, draw a card.",
+    ])("no ability site reads the cast-zone gate: %s", (oracleText) => {
         const outcome = compileCard(
             oracleCard({
                 name: "Gate Probe",
                 manaCost: "{2}{B}",
                 typeLine: "Creature — Bat",
-                oracleText:
-                    "When this creature enters, if this spell was cast from a graveyard, draw a card.",
+                oracleText,
             })
         );
         expect(outcome.state).toBe("unparsed");

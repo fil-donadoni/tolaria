@@ -22523,7 +22523,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     filter: { type: ["Creature", "Planeswalker"] },
                     superlative: { stat: "mana-value", extreme: "greatest" },
                     count: 1,
-                    prompt: "Exile a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.",
+                    prompt: "Exile a creature or planeswalker with the greatest mana value among creatures and planeswalkers you control.",
                     bind: "$exiled1",
                 },
                 {

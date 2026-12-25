@@ -146,6 +146,7 @@ import {
 import {
     choiceFindDestination,
     choicePicksADiscard,
+    choicePicksAnImposedExile,
     choicePicksOnlyMoved,
     declineLosesGame,
     mayPayGuardsOnlyALibrarySearch,
@@ -1745,7 +1746,7 @@ function graveyardReturnBestFirst(
  *
  *  A MANDATORY `discard-hand` (CR 701.9b — by default the discarding player
  *  chooses), or a mandatory `choose-hand-card` whose pick its script discards
- *  (a loot, "each player discards a card"), is no in-tree node, deliberately
+ *  (a loot, "each player discards a card") or an opponent's effect exiles, is no in-tree node, deliberately
  *  (see `handPickCandidates`: mandatory own-hand picks are costs, and making
  *  them search nodes is a wider change). But the 1-ply policy probe's settle stopped THERE and scored the
  *  position one Op into the resolution: the discard spell spent, the mana
@@ -1839,6 +1840,7 @@ export function forcedChoiceAnswer(
             !(
                 choice.kind === "choose-hand-card" &&
                 (choicePicksADiscard(state, choice) ||
+                    choicePicksAnImposedExile(state, choice) ||
                     isOwnHandLibraryTopPut(choice))
             )) ||
         choice.asEntersKind
@@ -1876,7 +1878,9 @@ export function forcedChoiceAnswer(
  *  The levy is a `discard-hand` choice, or a `choose-hand-card` whose pick a
  *  `discard` Op consumes (`choicePicksADiscard`): the shape the Oracle
  *  compiler lowers the controller's own "Discard a card" to, so the two
- *  Pending Choice kinds are one levy to every surface (issue #12884).
+ *  Pending Choice kinds are one levy to every surface (issue #12884). A hand
+ *  card another player's effect makes the chooser exile is the same loss
+ *  (`choicePicksAnImposedExile`, CR 701.13a).
  *
  *  `null` for every other choice: an as-enters discard is an optional cost
  *  with its own answer (`asEntersDiscardAnswer`), a discard out of another
@@ -1890,7 +1894,8 @@ export function mandatoryOwnHandDiscardAnswer(
         choice.kind !== "discard-hand" &&
         !(
             choice.kind === "choose-hand-card" &&
-            choicePicksADiscard(state, choice)
+            (choicePicksADiscard(state, choice) ||
+                choicePicksAnImposedExile(state, choice))
         )
     ) {
         return null;

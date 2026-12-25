@@ -9527,8 +9527,9 @@ function lowerPlayerExilesFrame(
     const prompt =
         object.kind === "cards"
             ? `Exile ${object.phrase} from your ${object.zone}.`
-            : // A superlative phrase already says whose permanents it ranks.
-              `Exile ${object.phrase}${object.superlative === undefined ? " you control" : ""}.`;
+            : // The phrase is read by the chooser: a superlative's own "among
+              // creatures they control" is second person there.
+              `Exile ${object.superlative === undefined ? `${object.phrase} you control` : object.phrase.replace(/(?:they control|that player controls)$/, "you control")}.`;
     if (object.kind === "cards")
         return lowered(
             chosenMoveOps(

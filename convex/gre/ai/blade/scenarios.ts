@@ -37338,6 +37338,88 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9957, CR 701.9b, CR 305.2. Two lands in play: the Mountain in hand is the next land drop and is shed after every other card (`LAND_LIGHT_LANDS_IN_PLAY`). The opposite play of the surplus-land entries.",
     },
+    // A hand card an opponent's effect makes the Bot exile (issue #14049,
+    // CR 701.13a) is a discard to the hand it leaves: the same pair as above.
+    {
+        label: "imposed hand exile: Yarok's Fenlurker takes the surplus land",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 0,
+            activePlayer: "opp",
+            cards: [
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                },
+                {
+                    name: "Yarok's Fenlurker",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "library", count: 20 },
+                { name: "Swamp", owner: "opp", zone: "library", count: 20 },
+            ],
+        },
+        setup: [
+            { kind: "etb-trigger", card: "Yarok's Fenlurker" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", cards: ["Mountain"] }],
+        },
+        note: "Issue #14049, CR 701.13a. The opponent's Fenlurker makes the Bot exile a card of its choice. Five lands in play: the sixth casts nothing, the Bolt is a card. Before the change the client gave up whichever card came first in hand.",
+    },
+    {
+        label: "imposed hand exile: Yarok's Fenlurker leaves the land drop while land-light",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 0,
+            activePlayer: "opp",
+            cards: [
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 1,
+                },
+                {
+                    name: "Yarok's Fenlurker",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Mountain", owner: "me", zone: "hand" },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "library", count: 20 },
+                { name: "Swamp", owner: "opp", zone: "library", count: 20 },
+            ],
+        },
+        setup: [
+            { kind: "etb-trigger", card: "Yarok's Fenlurker" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", cards: ["Lightning Bolt"] }],
+        },
+        note: "Issue #14049, CR 701.13a. The opposite play: on one land the Mountain is the next land drop, so the Bolt goes.",
+    },
     {
         // MUST. An as-enters choice whose one branch is an attack-now lethal
         // (issue #10084). Riot (CR 702.136a) offers a +1/+1 counter or haste;
