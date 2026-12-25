@@ -195,7 +195,7 @@ import {
     applyGenericOffset,
     consumeColoredAndHybridPips,
     costPipSequence,
-    genericFuelCards,
+    additionalFuelCards,
     genericFuelOf,
     genericPortion,
     greedyDistinctColorMatch,
@@ -5233,7 +5233,7 @@ function enumerateCastMovesFromZone(
                         chosenX: x,
                     }
                 )
-                    ? genericFuelCards(player, card).length
+                    ? additionalFuelCards(player, card).length
                     : 0;
             if (payWithFuel && delveFuel > 0) {
                 const shortfall = genericManaShortfall(

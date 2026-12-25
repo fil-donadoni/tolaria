@@ -407,7 +407,12 @@ export function commitCast(
             ...(legs.alternativeCostHandChoice.pickedCardIds ?? [])
         );
     }
-    const exilePicks = legs.exileFromGraveyardChoice;
+    // CR 701.21a — a `"battlefield"` pick is a SACRIFICE, already recorded in
+    // `sacrificeSelection` and paid with it.
+    const exilePicks =
+        legs.exileFromGraveyardChoice?.zone === "battlefield"
+            ? undefined
+            : legs.exileFromGraveyardChoice;
     const exilePickIds = exilePicks
         ? castExileCostPickIds(caster, exilePicks)
         : undefined;
@@ -422,7 +427,8 @@ export function commitCast(
         return null;
     }
     if (exilePicks && exilePickIds) {
-        const exileSourceZone = exilePicks.zone ?? "graveyard";
+        const exileSourceZone =
+            exilePicks.zone === "hand" ? "hand" : "graveyard";
         const exileSource =
             exileSourceZone === "hand" ? caster.hand : caster.graveyard;
         const stillThere = exilePickIds.every((id) =>

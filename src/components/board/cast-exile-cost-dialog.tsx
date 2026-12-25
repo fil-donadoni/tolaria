@@ -11,6 +11,7 @@ import type { CardInstance, Player } from "~/types/game";
 import type { Color } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { isExileCostEligible } from "@convex/cards/exileCostEligibility";
+import { presentInOrder } from "@convex/gre/payWith";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
@@ -36,7 +37,9 @@ export default function CastExileCostDialog({
         count: number;
         color?: Color;
         excludeInstanceId: string;
-        zone?: "graveyard" | "hand";
+        zone?: "graveyard" | "hand" | "battlefield";
+        /** CR 701.21a — the permanents a `"battlefield"` pick may sacrifice. */
+        candidateIds?: string[];
         /** CR 702.138a (Nethergoyf escape) — variable exile cost: exile ANY
          *  number of other cards with ≥ this many distinct card types among
          *  them. When set, `count` is ignored. */
@@ -64,7 +67,14 @@ export default function CastExileCostDialog({
     // (default, Flash of Insight) or hand (`zone: "hand"`, the exile-a-card-
     // from-hand flashback cost).
     const zone = choice.zone ?? "graveyard";
-    const sourceCards = zone === "hand" ? me?.hand : me?.graveyard;
+    // CR 701.21a — a battlefield pick is SACRIFICED ("you may sacrifice any
+    // number of nonland permanents"), from the candidates the server baked in.
+    const isSacrifice = zone === "battlefield";
+    const sourceCards = isSacrifice
+        ? presentInOrder(me?.battlefield ?? [], choice.candidateIds)
+        : zone === "hand"
+          ? me?.hand
+          : me?.graveyard;
 
     // Eligible payment cards: the caster's own zone, matching the colour
     // filter (CR 105.2) and excluding the flashback card itself (CR 601.2a)
@@ -182,9 +192,11 @@ export default function CastExileCostDialog({
             onCollapse={collapse}
             title={
                 isDelve
-                    ? zone === "hand"
-                        ? "Exile cards to reduce the cost"
-                        : "Delve"
+                    ? isSacrifice
+                        ? "Sacrifice permanents to reduce the cost"
+                        : zone === "hand"
+                          ? "Exile cards to reduce the cost"
+                          : "Delve"
                     : isEvidence
                       ? "Collect evidence"
                       : isVariable
@@ -193,7 +205,9 @@ export default function CastExileCostDialog({
             }
             subtitle={
                 isDelve
-                    ? `Exile up to ${offset.max} card(s) from your ${zone} — each pays for {${offset.perCard ?? 1}}` +
+                    ? (isSacrifice
+                          ? `Sacrifice up to ${offset.max} permanent(s) you control — each pays for {${offset.perCard ?? 1}}`
+                          : `Exile up to ${offset.max} card(s) from your ${zone} — each pays for {${offset.perCard ?? 1}}`) +
                       (offset.min > 0
                           ? ` (at least ${offset.min} required)`
                           : "")
@@ -218,7 +232,7 @@ export default function CastExileCostDialog({
                 onClick: () => void handleCancel(),
             }}
             confirm={{
-                label: "Exile",
+                label: isSacrifice ? "Sacrifice" : "Exile",
                 disabled: isPending || !requirementMet,
                 onClick: () => void handleConfirm(),
             }}

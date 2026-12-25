@@ -26573,6 +26573,17 @@ export interface CardDefinition {
      *  shares); each card exiled reduces the generic cost by `perCard` and never
      *  touches a coloured pip (CR 601.2f — reduced to no less than {0}). */
     handExileCostReduction?: { color: Color; perCard: number };
+    /** CR 601.2b / 601.2f / 118.8b / 701.21a — the same OPTIONAL additional
+     *  cost, paid from the battlefield: "As an additional cost to cast this
+     *  spell, you may sacrifice any number of <permanents>. This spell costs
+     *  {N} less to cast for each permanent sacrificed this way." The caster
+     *  picks any number of permanents they control matching `filter` through
+     *  the same `payWith` picker; each reduces the generic cost by
+     *  `perPermanent` and never touches a coloured pip. Unlike Delve the count
+     *  is not capped by the generic cost: the sacrifice is a cost of its own,
+     *  legal beyond what it saves. The victims leave with the cast's other
+     *  sacrifices (`PendingCast.sacrificeSelection`), at commit. */
+    sacrificeCostReduction?: { filter: PermanentFilter; perPermanent: number };
     /** CR 118.9 — alternative casting costs the caster may choose at
      *  announcement INSTEAD of paying this spell's mana cost. Each entry pays
      *  by returning or sacrificing N matching permanents the caster controls.

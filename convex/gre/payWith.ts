@@ -33,7 +33,7 @@ import type {
     PendingCast,
     PlayerState,
 } from "./state/declarations";
-import type { Color } from "../cards/types";
+import type { Color, PermanentFilter } from "../cards/types";
 import { getInstanceManaCost, tryGetDefinition } from "../cards";
 import { isExileCostEligible } from "../cards/exileCostEligibility";
 import {
@@ -43,7 +43,8 @@ import {
     takeGenericPoints,
 } from "./manaColors";
 import { STATIC_EFFECT_CTX } from "./layers";
-import { isCreature } from "./constants";
+import { isCreature, manaValue, mayBeSacrificedForMana } from "./constants";
+import { permanentsMatching } from "./permanentsMatching";
 
 /** CR 702.66 — true iff the spell being cast declares Delve. Reads the printed
  *  keyword off the card definition (mirrors `spellHasImprovise` in `rules.ts`);
@@ -57,16 +58,19 @@ export function spellHasDelve(card: CardInstanceState): boolean {
     );
 }
 
-/** CR 702.66a / 601.2f — the `payWith` generic-fuel a cast may exile to pay
- *  down its GENERIC cost: Delve's graveyard cards ({1} each), or a
- *  `handExileCostReduction` spell's matching hand cards ({N} each). One shape so
- *  every payWith site (picker, castability probe, enumerator, search leaf)
- *  reads the same zone, colour filter and per-card value. */
-export interface GenericFuel {
-    zone: "graveyard" | "hand";
-    color?: Color;
-    perCard: number;
-}
+/** CR 702.66a / 601.2f — the `payWith` generic-fuel a cast may give up to pay
+ *  down its GENERIC cost: Delve's graveyard cards ({1} each), a
+ *  `handExileCostReduction` spell's matching hand cards ({N} each), or a
+ *  `sacrificeCostReduction` spell's matching permanents ({N} each, sacrificed).
+ *  One shape so every payWith site (picker, castability probe, enumerator,
+ *  search leaf) reads the same zone, filter and per-card value. */
+export type GenericFuel =
+    | {
+          zone: "graveyard" | "hand";
+          color?: Color;
+          perCard: number;
+      }
+    | { zone: "battlefield"; filter: PermanentFilter; perCard: number };
 
 /** The spell's generic-fuel declaration, or `undefined` when it has none. */
 export function genericFuelOf(
@@ -74,9 +78,16 @@ export function genericFuelOf(
 ): GenericFuel | undefined {
     if (spellHasDelve(card)) return { zone: "graveyard", perCard: 1 };
     const cardId = (card.card as { id?: string }).id;
-    const reduction = cardId
-        ? tryGetDefinition(cardId)?.handExileCostReduction
-        : undefined;
+    const def = cardId ? tryGetDefinition(cardId) : undefined;
+    const sacrifice = def?.sacrificeCostReduction;
+    if (sacrifice) {
+        return {
+            zone: "battlefield",
+            filter: sacrifice.filter,
+            perCard: sacrifice.perPermanent,
+        };
+    }
+    const reduction = def?.handExileCostReduction;
     return reduction
         ? { zone: "hand", color: reduction.color, perCard: reduction.perCard }
         : undefined;
@@ -93,8 +104,53 @@ export function delveEligibleCards(
     return player.graveyard.filter((c) => c.id !== castInstanceId);
 }
 
-/** CR 601.2b / 702.66a — the cards `player` may exile as generic fuel for
- *  `card`: its zone's cards that pass the colour filter (CR 105.2), never the
+/** True for a permanent the mana model already counts by SACRIFICING it (a
+ *  Treasure): it can pay one mana or be given up for the reduction, never both. */
+function isSpentAsMana(card: CardInstanceState): boolean {
+    return !card.isTapped && mayBeSacrificedForMana(card);
+}
+
+/** Mana value of a permanent's definition (CR 202.3), 0 when unknown. */
+function fuelManaValue(card: CardInstanceState): number {
+    const id = (card.card as { id?: string }).id ?? "";
+    return manaValue(tryGetDefinition(id)?.manaCost);
+}
+
+/** CR 601.2b / 701.21a — the permanents a `sacrificeCostReduction` may give
+ *  up, in the order a payer with no preference gives them up: cheapest first
+ *  (the order of `cheapestFirst`, `gre/paymentPicks.ts`), and last of all the
+ *  ones that are worth a mana when kept. */
+function sacrificeFuel(
+    player: PlayerState,
+    filter: PermanentFilter
+): CardInstanceState[] {
+    const defId = (c: CardInstanceState) =>
+        (c.card as { id?: string }).id ?? "";
+    return permanentsMatching(player, filter).sort(
+        (a, b) =>
+            Number(isSpentAsMana(a)) - Number(isSpentAsMana(b)) ||
+            fuelManaValue(a) - fuelManaValue(b) ||
+            defId(a).localeCompare(defId(b)) ||
+            a.id.localeCompare(b.id)
+    );
+}
+
+/** CR 601.2g / 601.2h — the fuel that adds to what the caster's mana already
+ *  covers: all of it, minus the permanents that pay a mana only by being
+ *  sacrificed, which the mana count has spent. The castability probe and every
+ *  FORCED pick count this set; the caster's own pick is free to use the rest. */
+export function additionalFuelCards(
+    player: PlayerState,
+    card: CardInstanceState
+): CardInstanceState[] {
+    const cards = genericFuelCards(player, card);
+    return genericFuelOf(card)?.zone === "battlefield"
+        ? cards.filter((c) => !isSpentAsMana(c))
+        : cards;
+}
+
+/** CR 601.2b / 702.66a — the cards `player` may give up as generic fuel for
+ *  `card`: its zone's cards that pass the filter (CR 105.2), never the
  *  spell itself. Empty when the spell has no generic fuel. */
 export function genericFuelCards(
     player: PlayerState,
@@ -102,6 +158,7 @@ export function genericFuelCards(
 ): CardInstanceState[] {
     const fuel = genericFuelOf(card);
     if (!fuel) return [];
+    if (fuel.zone === "battlefield") return sacrificeFuel(player, fuel.filter);
     const pool = fuel.zone === "hand" ? player.hand : player.graveyard;
     return pool.filter((c) => isExileCostEligible(c, card.id, fuel.color));
 }
@@ -158,6 +215,29 @@ export function buildDelveExileChoice(
     // CR 601.2f — a card pays `perCard` generic points (1 for Delve, N for a
     // `handExileCostReduction`), so the count bounds divide the points by it.
     const eligible = genericFuelCards(player, card);
+    if (fuel.zone === "battlefield") {
+        // CR 118.8b / 601.2b — an optional additional cost, not a payment of
+        // the generic: "any number" is bounded only by what the caster
+        // controls, whatever is left to reduce.
+        if (eligible.length === 0) return undefined;
+        return {
+            count: 0,
+            excludeInstanceId: castInstanceId,
+            zone: "battlefield",
+            candidateIds: eligible.map((c) => c.id),
+            offsetGeneric: {
+                min: Math.max(
+                    0,
+                    Math.min(
+                        Math.ceil(shortfall / fuel.perCard),
+                        eligible.length
+                    )
+                ),
+                max: eligible.length,
+                ...(fuel.perCard !== 1 ? { perCard: fuel.perCard } : {}),
+            },
+        };
+    }
     const max = Math.min(
         eligible.length,
         Math.ceil(genericPortion(manaCost) / fuel.perCard)
@@ -177,17 +257,35 @@ export function buildDelveExileChoice(
     };
 }
 
-/** The cards a variable-offset picker may still exile: its zone's cards that
- *  pass its colour filter, minus the spell itself. Reads the CHOICE, so the
+/** The cards a variable-offset picker may still give up: its zone's cards that
+ *  pass its filter, minus the spell itself. Reads the CHOICE, so the
  *  collapse and the record step need no card definition. */
 export function offsetChoiceEligibleCards(
     player: PlayerState,
     choice: NonNullable<PendingCast["exileFromGraveyardChoice"]>
 ): CardInstanceState[] {
+    if (choice.zone === "battlefield")
+        return presentInOrder(player.battlefield, choice.candidateIds);
     const pool = choice.zone === "hand" ? player.hand : player.graveyard;
     return pool.filter((c) =>
         isExileCostEligible(c, choice.excludeInstanceId, choice.color)
     );
+}
+
+/** The cards of `pool` named by `ids`, in the order of `ids`; a card that has
+ *  left is dropped. Shared by every reader of a `"battlefield"` pick (server,
+ *  picker dialog, bot view), whose pools carry different card shapes. */
+export function presentInOrder<T extends { id: string }>(
+    pool: readonly (T | null)[],
+    ids: readonly string[] | undefined
+): T[] {
+    const present: T[] = [];
+    const wanted = ids ?? [];
+    for (let i = 0; i < wanted.length; i++) {
+        const found = pool.find((c) => c?.id === wanted[i]);
+        if (found) present.push(found);
+    }
+    return present;
 }
 
 /** CR 601.2g / 702.66 — collapse a delve pick that has NO real branch left,
@@ -242,6 +340,9 @@ export function collapseForcedDelvePick(
     if (!choice || choice.pickedCardIds) return;
     const offset = choice.offsetGeneric;
     if (!offset) return;
+    // CR 701.21a — a sacrifice is never made behind the payer's back, not even
+    // a forced one (the doctrine of ADR 0079's `permanent` leg).
+    if (choice.zone === "battlefield") return;
     const { min, max } = offset;
     if (max <= 0 || min !== max) return;
     const eligible = offsetChoiceEligibleCards(player, choice);

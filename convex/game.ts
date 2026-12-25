@@ -195,6 +195,7 @@ import {
     matchConvokePips,
     spellHasConvoke,
     genericFuelOf,
+    offsetChoiceEligibleCards,
 } from "./gre/payWith";
 import {
     buildRestrictedXSplitChoice,
@@ -10554,6 +10555,10 @@ export function recordCastExileCostPick(
         // the caster's mana can't cover, `max` is min(graveyard, generic
         // remaining). Zero is a legal answer whenever nothing is forced.
         const { min, max } = ec.offsetGeneric;
+        if (ec.zone === "battlefield") {
+            recordReductionSacrificePick(state, pc, ec, cardInstanceIds);
+            return;
+        }
         if (cardInstanceIds.length < min) {
             throw new Error(
                 `Must exile at least ${min} card(s) from your ${ec.zone ?? "graveyard"} to pay for this spell`
@@ -10633,6 +10638,72 @@ export function recordCastExileCostPick(
         }
     }
     ec.pickedCardIds = [...cardInstanceIds];
+    payOffsetPick(state, player, pc, ec);
+}
+
+/** CR 601.2f / 701.21a — records the permanents sacrificed for a
+ *  `sacrificeCostReduction` ("you may sacrifice any number of nonland
+ *  permanents"). Validated against the candidates baked in at announcement and
+ *  still controlled, minus any the cast already sacrifices for another cost
+ *  (CR 601.2h — one permanent can't be sacrificed twice), then handed to the
+ *  cast's one `sacrificeSelection`, first in it, so the commit pays them with
+ *  the rest and a mana ability can't sacrifice one from under the cast. */
+function recordReductionSacrificePick(
+    state: GameState,
+    pc: PendingCast,
+    ec: NonNullable<PendingCast["exileFromGraveyardChoice"]>,
+    ids: string[]
+): void {
+    const player = getPlayer(state, pc.playerId);
+    const sacrificed = pc.sacrificeSelection;
+    const legal = new Set(
+        offsetChoiceEligibleCards(player, ec)
+            .map((c) => c.id)
+            .filter((id) => !sacrificed?.picked.includes(id))
+    );
+    if (new Set(ids).size !== ids.length) {
+        throw new Error("Duplicate permanent selected for the sacrifice cost");
+    }
+    if (!ids.every((id) => legal.has(id))) {
+        throw new Error("Selected permanent can't be sacrificed for this cost");
+    }
+    const min = Math.min(ec.offsetGeneric?.min ?? 0, legal.size);
+    if (ids.length < min) {
+        throw new Error(
+            `Must sacrifice at least ${min} permanent(s) to pay for this spell`
+        );
+    }
+    ec.pickedCardIds = [...ids];
+    if (ids.length > 0) {
+        const spell = locateCastSource(state, player, pc.cardInstanceId).card;
+        pc.sacrificeSelection = {
+            playerId: pc.playerId,
+            reason:
+                tryGetDefinition((spell?.card as { id?: string })?.id ?? "")
+                    ?.name ?? "Sacrifice",
+            ...sacrificed,
+            requirements: [
+                {
+                    filter: {},
+                    count: ids.length,
+                    candidateIds: [...ids],
+                    action: "sacrifice",
+                },
+                ...(sacrificed?.requirements ?? []),
+            ],
+            picked: [...ids, ...(sacrificed?.picked ?? [])],
+        };
+    }
+    payOffsetPick(state, player, pc, ec);
+}
+
+/** Pays a recorded variable-offset pick against the cast's remaining cost. */
+function payOffsetPick(
+    state: GameState,
+    player: PlayerState,
+    pc: PendingCast,
+    ec: NonNullable<PendingCast["exileFromGraveyardChoice"]>
+): void {
     // CR 702.66b — each card exiled for delve pays for {1}: apply the payment
     // NOW against this cast's remaining GENERIC cost, so `isManaCostCovered`
     // and the auto-tap solver both see the reduced remainder and cover only
@@ -10643,7 +10714,7 @@ export function recordCastExileCostPick(
     if (ec.offsetGeneric) {
         applyGenericOffset(
             pc.manaCost,
-            cardInstanceIds.length * (ec.offsetGeneric.perCard ?? 1)
+            (ec.pickedCardIds?.length ?? 0) * (ec.offsetGeneric.perCard ?? 1)
         );
         // CR 601.2f — delve has answered, so what it covered can now be split.
         const castCard = locateCastSource(

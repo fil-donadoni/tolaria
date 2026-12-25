@@ -61,6 +61,7 @@ import { getColorsFromCost, getCardColorIdentity } from "@convex/cards/colors";
 // registry rather than `catalogue.ts`'s `getAllCards()`.
 import { registeredDefinitions, tryGetDefinition } from "@convex/cards";
 import { isExileCostEligible } from "@convex/cards/exileCostEligibility";
+import { presentInOrder } from "@convex/gre/payWith";
 import { getEffectiveColors } from "@convex/cards/effectiveColors";
 import type { Color, PermanentView } from "@convex/cards/types";
 import { STATIC_EFFECT_CTX } from "@convex/gre/layers";
@@ -284,7 +285,13 @@ function buildCastExileChoiceView(
     }
     const bot = state.players.find((p) => p.id === botId);
     const zone = ec.zone ?? "graveyard";
-    const source = zone === "hand" ? (bot?.hand ?? []) : (bot?.graveyard ?? []);
+    const source =
+        zone === "battlefield"
+            ? // CR 701.21a — already in the order the search gives them up.
+              presentInOrder(bot?.battlefield ?? [], ec.candidateIds)
+            : zone === "hand"
+              ? (bot?.hand ?? [])
+              : (bot?.graveyard ?? []);
     // Issue #1659 — `isExileCostEligible` mirrors the check the server
     // (`recordCastExileCostPick`, via `graveyardCardMatchesColor`, which
     // delegates its colour leg straight to this same function) and the human

@@ -208,7 +208,7 @@ import { suspendInSearch } from "./suspend";
 import { applyCastModeCharacteristics } from "./castMode";
 import { turnFaceUpOnBattlefield } from "./faceDown";
 import { COMPANION_SUMMON_COST, moveCompanionToHand } from "./companion";
-import { genericFuelCards, genericFuelOf, genericPortion } from "./payWith";
+import { additionalFuelCards, genericFuelOf, genericPortion } from "./payWith";
 import {
     genericManaShortfall,
     spendGraveyardPlayPermission,
@@ -320,8 +320,70 @@ export function applyDelveExileForSearch(
     chosenX: number | undefined
 ): string[] {
     const fuel = genericFuelOf(card);
+    // CR 701.21a — a sacrificed fuel is not exiled: it is planned here and paid
+    // after the taps (`plannedReductionSacrifices`).
+    if (!fuel || fuel.zone === "battlefield") return [];
+    const { zone } = fuel;
+    const exiled = forcedFuelForSearch(state, player, card, chosenX);
+    if (exiled.length === 0) return [];
+    // CR 406.2 / 603.2c — one CARDS_EXILED for the payment, as `commitCast`.
+    withCardsExiledBatch(state, () => {
+        for (let i = 0; i < exiled.length; i++) {
+            const c = exiled[i];
+            exileHandOrGraveyardCard(state, player, c.id, zone);
+        }
+    });
+    // CR 607.2q — the exiled ids, stamped on the stack item as the cards
+    // "exiled with" the spell, exactly as `commitCast` stamps them.
+    return exiled.map((c) => c.id);
+}
+
+/** CR 601.2f / 701.21a — the permanents the search sacrifices for a
+ *  `sacrificeCostReduction` cast: the forced minimum, chosen while the caster's
+ *  mana is still untapped. Paid by {@link paySacrificesForSearch} AFTER the tap
+ *  plan, because a victim may tap for mana first (CR 601.2g before 601.2h). */
+function plannedReductionSacrifices(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    chosenX: number | undefined
+): string[] {
+    return genericFuelOf(card)?.zone === "battlefield"
+        ? forcedFuelForSearch(state, player, card, chosenX).map((c) => c.id)
+        : [];
+}
+
+/** CR 701.21a — sacrifice `ids` through the authority the live commit uses.
+ *  `false` when one has left the battlefield: a STALE Move. */
+function paySacrificesForSearch(
+    state: GameState,
+    player: PlayerState,
+    ids: readonly string[]
+): boolean {
+    if (ids.length === 0) return true;
+    if (!ids.every((id) => player.battlefield.some((c) => c.id === id)))
+        return false;
+    applySacrificeSelection(state, {
+        playerId: player.id,
+        reason: "",
+        requirements: [{ filter: {}, count: ids.length }],
+        picked: [...ids],
+    });
+    return true;
+}
+
+/** CR 601.2f / 702.66b — the generic fuel a search cast gives up: the MINIMUM
+ *  the caster's mana forces, the same count the enumerator took off the tap
+ *  plan, taken in the order the live bot answers the parked picker with. */
+function forcedFuelForSearch(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    chosenX: number | undefined
+): CardInstanceState[] {
+    const fuel = genericFuelOf(card);
     if (!fuel) return [];
-    const fuelCards = genericFuelCards(player, card);
+    const fuelCards = additionalFuelCards(player, card);
     const delveFuel = fuelCards.length;
     if (delveFuel === 0) return [];
     const rawCost = getInstanceManaCost(card) ?? {};
@@ -355,17 +417,9 @@ export function applyDelveExileForSearch(
     // post-cast graveyard than the bot actually produces, and which cards leave
     // is observable (threshold, delirium, escape fodder, a graveyard-counting
     // CDA).
-    const exiled = cheapestFirst(fuelCards).slice(0, delveCount);
-    // CR 406.2 / 603.2c — one CARDS_EXILED for the payment, as `commitCast`.
-    withCardsExiledBatch(state, () => {
-        for (let i = 0; i < exiled.length; i++) {
-            const c = exiled[i];
-            exileHandOrGraveyardCard(state, player, c.id, fuel.zone);
-        }
-    });
-    // CR 607.2q — the exiled ids, stamped on the stack item as the cards
-    // "exiled with" the spell, exactly as `commitCast` stamps them.
-    return exiled.map((c) => c.id);
+    const ordered =
+        fuel.zone === "battlefield" ? fuelCards : cheapestFirst(fuelCards);
+    return ordered.slice(0, delveCount);
 }
 
 /** CR 601.2b / 601.2h / 118.8 — pay the CASTER-CHOSEN additional-cost leg a
@@ -885,7 +939,8 @@ function castExileSourceZone(
         chosenX,
     });
     if (!build || "unpayable" in build) return undefined;
-    return build.choice.zone ?? "graveyard";
+    // This builder never sacrifices; that pick is `sacrificeCostReduction`'s.
+    return build.choice.zone === "hand" ? "hand" : "graveyard";
 }
 
 /** CR 702.81a (issue #2358) — is this `cast-spell` move a RETRACE cast, and if
@@ -1591,6 +1646,10 @@ export function commitCastInSearch(
     const castExiledCardIds = preCastSpell
         ? applyDelveExileForSearch(state, player, preCastSpell, move.chosenX)
         : [];
+    // CR 601.2f — planned with the mana untapped, paid after the taps below.
+    const reductionSacrificeIds = preCastSpell
+        ? plannedReductionSacrifices(state, player, preCastSpell, move.chosenX)
+        : [];
     // CR 601.2h / 702.44a — a `noteManaSpent` card records the colours it
     // was paid with (Converge, Sunburst, "if {R}{R} was spent"), stamped on
     // the stack item below. Read BEFORE the taps: a sacrificed source has left
@@ -1632,6 +1691,8 @@ export function commitCastInSearch(
         }
     }
     applyTapPlanInSearch(state, playerId, move.tapPlan);
+    if (!paySacrificesForSearch(state, player, reductionSacrificeIds))
+        return null;
     // CR 609.4b / 118.14 (issue #2890) — a one-shot "for one spell this turn,
     // you may spend mana as though it were mana of any type" grant (North Star)
     // is spent by a cast in the SEARCH world too. Popped unconditionally rather
