@@ -18041,7 +18041,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.13a + CR 404.1 — the moveZone frame's two zone-pile classes:
+    // CR 701.13a + CR 404.1 — two zone-pile classes:
     // "<target player> exiles a card from their graveyard" (the named player
     // picks from their OWN pile: `choice` then the `cards`-shape `moveZone`)
     // and "Exile all graveyards" (the filter-driven sweep of each pile). Both
@@ -18078,12 +18078,12 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: { target: 0 },
                             zone: "graveyard",
                             count: 1,
-                            prompt: "Target player exiles a card from their graveyard.",
-                            bind: "$picked1",
+                            prompt: "Exile a card from your graveyard.",
+                            bind: "$exiled1",
                         },
                         {
                             op: "moveZone",
-                            cards: { ref: "$picked1" },
+                            cards: { ref: "$exiled1" },
                             player: { target: 0 },
                             from: "graveyard",
                             to: "exile",
@@ -22442,6 +22442,152 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     keyword: "offspring",
                     description: "Offspring {2}",
                     mana: { X: 2 },
+                },
+            ],
+        },
+    },
+    // CR 701.13a + CR 601.2a — the announced opponent exiles a card of their choice
+    // from their hand; the draw is gated on the zone the spell was cast from.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Ruthless Negotiation",
+            manaCost: "{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Target opponent exiles a card from their hand. If this spell was cast from a graveyard, draw a card.\nFlashback {4}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            oracleId: "a82ea8f2-e576-46cd-aa08-9c98d6029db4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ruthless Negotiation",
+            types: ["Sorcery"],
+            manaCost: { B: 1 },
+            oracleText:
+                "Target opponent exiles a card from their hand. If this spell was cast from a graveyard, draw a card.\nFlashback {4}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: { target: 0 },
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Exile a card from your hand.",
+                    bind: "$exiled1",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$exiled1" },
+                    player: { target: 0 },
+                    from: "hand",
+                    to: "exile",
+                },
+                {
+                    op: "if",
+                    predicate: { castFromZone: "graveyard" },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+            flashback: { X: 4, B: 1 },
+        },
+    },
+    // CR 608.2h — the same choice, narrowed to the greatest mana value.
+    {
+        rule: "verb frame",
+        card: {
+            name: "End of the Hunt",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Target opponent exiles a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control.",
+            oracleId: "74b8182e-54be-444a-97b1-84fc5fd3c290",
+            layout: "normal",
+        },
+        expected: {
+            name: "End of the Hunt",
+            types: ["Sorcery"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "Target opponent exiles a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control.",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: { target: 0 },
+                    zone: "battlefield",
+                    filter: { type: ["Creature", "Planeswalker"] },
+                    superlative: { stat: "mana-value", extreme: "greatest" },
+                    count: 1,
+                    prompt: "Exile a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.",
+                    bind: "$exiled1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$exiled1" },
+                    effects: [{ op: "exile", target: { ref: "$each" } }],
+                },
+            ],
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+        },
+    },
+    // CR 701.13a — two cards, from an activated ability.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Vessel of Malignity",
+            manaCost: "{1}{B}",
+            typeLine: "Enchantment",
+            oracleText:
+                "{1}{B}, Sacrifice this enchantment: Target opponent exiles two cards from their hand. Activate only as a sorcery.",
+            oracleId: "795a9f45-e4ee-457c-b260-17b9f09c3ba6",
+            layout: "normal",
+        },
+        expected: {
+            name: "Vessel of Malignity",
+            types: ["Enchantment"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "{1}{B}, Sacrifice this enchantment: Target opponent exiles two cards from their hand. Activate only as a sorcery.",
+            activatedAbilities: [
+                {
+                    id: "vessel-of-malignity-ability",
+                    oracleText:
+                        "{1}{B}, Sacrifice this enchantment: Target opponent exiles two cards from their hand. Activate only as a sorcery.",
+                    cost: { mana: { X: 1, B: 1 }, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: { target: 0 },
+                            zone: "hand",
+                            count: 2,
+                            prompt: "Exile two cards from your hand.",
+                            bind: "$exiled1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$exiled1" },
+                            player: { target: 0 },
+                            from: "hand",
+                            to: "exile",
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    sorcerySpeedOnly: true,
                 },
             ],
         },

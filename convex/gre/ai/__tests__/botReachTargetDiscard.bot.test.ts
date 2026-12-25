@@ -40,3 +40,24 @@ describe("playBotReach on a filtered target discard", () => {
         });
     }, 600_000);
 });
+
+describe("playBotReach on a card exiled out of the opponent's hand", () => {
+    const opponentPile = (name: string) =>
+        (botReachSpec(getCardByName(name)!).cards ?? [])
+            .filter((c) => c.owner === "opp" && c.zone === "library")
+            .map((c) => c.name);
+
+    it("deals the hidden hand from the pile a discard does (CR 701.13a)", () => {
+        const discarded = opponentPile("Mind Rot");
+        expect(discarded.length).toBeGreaterThan(0);
+        // The caster's pick, and the opponent's own.
+        for (const name of ["Castigate", "Ruthless Negotiation"])
+            expect(opponentPile(name), name).toEqual(discarded);
+    });
+
+    it("plays Ruthless Negotiation", () => {
+        expect(playBotReach(getCardByName("Ruthless Negotiation")!)).toEqual({
+            outcome: "played",
+        });
+    }, 600_000);
+});

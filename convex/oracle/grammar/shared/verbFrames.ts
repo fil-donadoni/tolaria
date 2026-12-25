@@ -44,6 +44,9 @@
  *                 <payment>" rider on the source (CR 118.12a). Quantity,
  *                 descriptor, player and payment are each the shared leaf
  *                 sub-grammar's; the frame reads no word of them itself.
+ *  - `playerExiles` — "<player> exiles <quantity> <descriptor> they control"
+ *                 and "<player> exiles <count> cards from their hand /
+ *                 graveyard" (CR 701.13a): the named player's own choice.
  *  - `discard`  — "Discard <count> cards unless you discard <a typed card>"
  *                 (CR 701.9a + CR 118.12a): the controller may discard one
  *                 card of the printed card type; if they don't, they discard
@@ -277,13 +280,6 @@ export type MoveObjectIR =
           readonly filter: EffectCardFilter;
           readonly count: number | { readonly min: 0; readonly max: number };
           readonly random?: true;
-          /**
-           * CR 701.13a — "<target player> exiles a card from their
-           * graveyard": the NAMED player is the chooser and the owner of the
-           * zone (their own pile), not the controller. Omitted = the
-           * controller's own zone. Exiled from a graveyard only.
-           */
-          readonly chooser?: PlayerRefIR;
       }
     /**
      * CR 404.1 + CR 701.13a — "all graveyards": every card in every player's
@@ -437,6 +433,19 @@ export type FrameIR =
            *  on the source (or the pronoun for it) only: the payer and the
            *  owner of the loss are the same player. */
           readonly unless?: UnlessPaymentIR;
+      }
+    | {
+          /**
+           * CR 701.13a — "<player> exiles <quantity> <descriptor> they
+           * control" and "<player> exiles <quantity> cards from their
+           * hand / graveyard": the named player chooses among their own
+           * objects as the effect applies. Nothing but the player is a
+           * target (CR 115.1). The controller's own imperative ("Exile a
+           * card from your hand") is the `moveZone` frame's.
+           */
+          readonly frame: "playerExiles";
+          readonly player: PlayerRefIR;
+          readonly object: PlayerExiledObjectIR;
       }
     | {
           /**
@@ -1299,6 +1308,20 @@ export type SacrificedObjectIR =
           readonly phrase: string;
       };
 
+/** What a named player exiles of their own (`playerExiles`): permanents, read
+ *  as an edict's are, or a printed count of cards in one zone. */
+export type PlayerExiledObjectIR =
+    | Extract<SacrificedObjectIR, { kind: "chosen" }>
+    | {
+          readonly kind: "cards";
+          readonly zone: "hand" | "graveyard";
+          readonly count: number;
+          /** Absent for the bare "card". */
+          readonly filter?: EffectCardFilter;
+          /** The printed "a card" / "two cards", kept for the prompt. */
+          readonly phrase: string;
+      };
+
 /**
  * The quantity classes the sacrifice frame reads: a printed count ("a",
  * "two"), "X" (CR 107.3), "that many" (the amount the head carried — a
@@ -1480,6 +1503,12 @@ export type GateConditionIR =
      */
     | { readonly kind: "cast-not-from-hand" }
     /**
+     * CR 601.2a — "If this spell was cast from a graveyard / your hand,
+     * <effect>": the zone the resolving spell was cast from. A spell site
+     * only, as above.
+     */
+    | { readonly kind: "cast-from"; readonly zone: "graveyard" | "hand" }
+    /**
      * CR 119.1 + CR 103.4 — "if your life total is less than or equal to half
      * your starting life total, <effect>": the controller's life total as the
      * ability resolves, against half the starting life total the game began
@@ -1561,7 +1590,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "moveZone",
-        opens: /^(?:(?:put|exile|return) |target player exiles a card from their graveyard$)/i,
+        opens: /^(?:put|exile|return) /i,
     },
     {
         name: "shuffle",
@@ -1574,6 +1603,15 @@ export const VERB_FRAMES: readonly {
         // nothing to escape.
         opens: new RegExp(
             `^(?:sacrifice|(?:${PLAYER_PHRASES.join("|")}) sacrifices?) `,
+            "i"
+        ),
+    },
+    {
+        name: "playerExiles",
+        // Whole forms only: "exiles the top card", "exiles all cards from
+        // their graveyard" and a random card are other sentences.
+        opens: new RegExp(
+            `^(?:${PLAYER_PHRASES.join("|")}) exiles (?!the |all |cards )(?!.* at random ).+ (?:(?:they|that player) controls?|from their (?:hand|graveyard))$`,
             "i"
         ),
     },
@@ -1972,9 +2010,6 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
 /** CR 406.3 — the face-down manner of an exile ("exile it face down"). */
 const FACE_DOWN = " face down";
-/** CR 701.13a — the named player's own pick: "target player exiles a card from their graveyard". */
-const NAMED_EXILES_OWN_GRAVEYARD_CARD =
-    /^(target player) exiles a card from their graveyard$/;
 /** CR 404.1 — "all graveyards": every player's pile. */
 const ALL_GRAVEYARDS = "all graveyards";
 /** "put <object> <into|onto|on> <zone>" — the first preposition splits. */
@@ -2560,25 +2595,7 @@ function readMoveMember(
     ctx: unknown,
     referent: Referent | null
 ): RuleResult<Extract<FrameIR, { frame: "moveZone" }>> | null {
-    // CR 701.13a — "Target player exiles a card from their graveyard": the
-    // named player picks from their OWN pile. The sentence is read as the
-    // imperative's chosen card from "your graveyard", with the player as its
-    // chooser.
-    const named = lower.match(NAMED_EXILES_OWN_GRAVEYARD_CARD);
-    let chooser: PlayerRefIR | undefined;
-    if (named !== null) {
-        const ref = playerRefRule.run(named[1]!, ctx);
-        if (!ref.ok) return ref;
-        if (ref.value.kind !== "target" || ref.value.opponent)
-            return fail(
-                `"${named[1]}" is not an announced player choosing from their own graveyard`,
-                lower
-            );
-        chooser = ref.value;
-    }
-    const verb = (
-        chooser === undefined ? lower : "exile a card from your graveyard"
-    ).match(MOVE_VERB);
+    const verb = lower.match(MOVE_VERB);
     if (verb === null) return null;
     const word = verb[1]!;
     let rest = verb[2]!;
@@ -2638,22 +2655,12 @@ function readMoveMember(
         word === "return" && to.value.zone === "hand"
             ? hostSubject(objectSpan, ctx)
             : null;
-    const read: RuleResult<MoveObjectIR> =
+    const object: RuleResult<MoveObjectIR> =
         host === null
             ? readMoveObject(objectSpan, ctx, referent)
             : host.ok
               ? ok({ kind: "subject" as const, subject: host.value })
               : host;
-    if (!read.ok) return read;
-    const object: RuleResult<MoveObjectIR> =
-        chooser === undefined
-            ? read
-            : read.value.kind === "chosen" &&
-                read.value.zone === "graveyard" &&
-                read.value.count === 1 &&
-                read.value.random === undefined
-              ? ok({ ...read.value, chooser })
-              : fail("a named player picks one card of their graveyard", lower);
     if (!object.ok) return object;
     const refused = admits(
         object.value,
@@ -2932,6 +2939,83 @@ function readSacrificeMember(
         player,
         object: object.value,
         ...(unless === undefined ? {} : { unless }),
+    });
+}
+
+/** CR 701.13a — "<player> exiles <object>", the verb agreeing with one player. */
+const PLAYER_EXILES = /^(.+?) exiles (.+)$/;
+/** CR 109.4 — whose permanents the player chooses among: their own. */
+const THEY_CONTROL = /^(.+) (?:they control|that player controls)$/;
+const FROM_THEIR_ZONE = /^(\S+) (.+) from their (hand|graveyard)$/;
+
+/**
+ * CR 701.13a — one `playerExiles` member. The permanents are read by the
+ * sacrifice frame's own object reader, so an edict that exiles accepts exactly
+ * what one that sacrifices does; its "they control" closes the phrase, or sits
+ * before a superlative ("a creature they control with the greatest mana value
+ * among creatures they control").
+ */
+function readPlayerExilesMember(
+    lower: string,
+    ctx: unknown
+): RuleResult<Extract<FrameIR, { frame: "playerExiles" }>> {
+    const head = lower.match(PLAYER_EXILES)!;
+    const player = playerRefRule.run(head[1]!, ctx);
+    if (!player.ok) return player;
+    if (player.value.kind === "you")
+        return fail('"you exiles" does not agree with its subject', lower);
+    const cards = head[2]!.match(FROM_THEIR_ZONE);
+    if (cards !== null) {
+        const count = readNumberWord(cards[1]!);
+        if (count === null || count < 1)
+            return fail(`"${cards[1]}" is not a printed count`, cards[1]!);
+        const phrase = `${cards[1]} ${cards[2]}`;
+        const zone = cards[3] as "hand" | "graveyard";
+        const bare = cards[2] === "card" || cards[2] === "cards";
+        if (bare) {
+            if ((cards[2] === "cards") !== count > 1)
+                return fail(`"${phrase}" disagrees in number`, phrase);
+            return ok({
+                frame: "playerExiles" as const,
+                player: player.value,
+                object: { kind: "cards" as const, zone, count, phrase },
+            });
+        }
+        const descriptor = descriptorRule.run(cards[2]!, ctx);
+        if (!descriptor.ok) return descriptor;
+        if ((descriptor.value.plural === true) !== count > 1)
+            return fail(`"${phrase}" disagrees in number`, phrase);
+        const filter = zoneChoiceFilterFromDescriptor(descriptor.value);
+        if (!filter.ok) return filter;
+        return ok({
+            frame: "playerExiles" as const,
+            player: player.value,
+            object: {
+                kind: "cards" as const,
+                zone,
+                count,
+                filter: filter.value,
+                phrase,
+            },
+        });
+    }
+    const ranked = head[2]!.match(SUPERLATIVE_TAIL);
+    const owned = (ranked === null ? head[2]! : ranked[1]!).match(THEY_CONTROL);
+    // "a creature with the greatest power among creatures they control": the
+    // set says whose they are.
+    if (owned === null && ranked === null)
+        return fail(`"${head[2]}" does not say whose it is`, head[2]!);
+    const object = readSacrificedObject(
+        owned === null ? head[2]! : owned[1]! + head[2]!.slice(owned[0].length),
+        ctx
+    );
+    if (!object.ok) return object;
+    if (object.value.kind !== "chosen")
+        return fail(`"${head[2]}" names no choice`, head[2]!);
+    return ok({
+        frame: "playerExiles" as const,
+        player: player.value,
+        object: object.value,
     });
 }
 
@@ -3450,6 +3534,13 @@ function readMember(
     if (opensFrame("discard", lower)) {
         const read = readDiscardMember(lower, ctx);
         if (!read.ok) return { refused: read.reason, failure: read };
+        return { frames: [read.value], referent };
+    }
+
+    if (opensFrame("playerExiles", lower)) {
+        const read = readPlayerExilesMember(lower, ctx);
+        // The refusal names the whole member, as the sacrifice frame's does.
+        if (!read.ok) return { refused: read.reason };
         return { frames: [read.value], referent };
     }
 
@@ -4399,6 +4490,10 @@ const IF_THAT_CREATURE_POWER =
 const IF_CAST_NOT_FROM_HAND =
     /^If this spell was cast from anywhere other than your hand, (.+)$/;
 
+/** CR 601.2a — "If this spell was cast from a graveyard, <effect>". */
+const IF_CAST_FROM =
+    /^(?:Then i|I)f this spell was cast from (?:a (graveyard)|your (hand)), (.+)$/;
+
 /** CR 608.2c + CR 110.2 — "If you control that creature, <effect>". */
 const IF_YOU_CONTROL_THAT_CREATURE = /^If you control that creature, (.+)$/;
 
@@ -4440,6 +4535,18 @@ export function leadingGateSentenceRule(
             return gatedBody(
                 { kind: "cast-not-from-hand" },
                 notFromHand[1]!,
+                inner,
+                span,
+                ctx
+            );
+        const castFrom = span.match(IF_CAST_FROM);
+        if (castFrom !== null)
+            return gatedBody(
+                {
+                    kind: "cast-from",
+                    zone: castFrom[1] === undefined ? "hand" : "graveyard",
+                },
+                castFrom[3]!,
                 inner,
                 span,
                 ctx
