@@ -363,7 +363,10 @@ import {
     castAnnouncedTargetGroups,
     announcedCardRequirement,
     stackItemTargetGatePaid,
+    modeDerivedManaCost,
+    owesChosenModeCost,
     totalKickerCount,
+    withModeDerivedPayments,
 } from "./kicker";
 import {
     lowerPriorTargetDirectives,
@@ -24793,15 +24796,31 @@ export function buildSpellContext(
             )[sourceZone].find((c) => c.id === cardInstanceId);
             if (!found) return undefined;
             const def = getHandCardDef(state, playerId, cardInstanceId);
+            // CR 702.172a — a spree spell owes a chosen mode's cost on top, so
+            // even a waived mana cost leaves something to pay.
+            const owesMode = owesChosenModeCost(def);
+            const modeManas = owesMode
+                ? (def?.modes ?? []).map((m) =>
+                      modeDerivedManaCost(def!, [m.id])
+                  )
+                : [undefined];
             if (
-                opts?.free !== true &&
-                planResolutionCastPayment(
-                    state,
-                    payer,
-                    castSubjectView(found, undefined),
-                    opts?.alternativeCost ?? def?.manaCost ?? {},
-                    0
-                ) === null
+                (opts?.free !== true || owesMode) &&
+                modeManas.every(
+                    (modeMana) =>
+                        planResolutionCastPayment(
+                            state,
+                            payer,
+                            castSubjectView(found, undefined),
+                            opts?.free === true
+                                ? {}
+                                : (opts?.alternativeCost ??
+                                      def?.manaCost ??
+                                      {}),
+                            0,
+                            modeMana
+                        ) === null
+                )
             ) {
                 return "cost";
             }
@@ -25030,10 +25049,34 @@ export function buildSpellContext(
             // `castDuringResolution` Op) must not take it a second time at
             // announcement.
             if (declaresAsEntersMode(def)) return [];
-            return (def?.modes ?? []).map((m) => ({
-                id: m.id,
-                label: m.label,
-            }));
+            // CR 702.172a / 601.2h — a spree mode whose cost can't be paid
+            // can't be chosen, free cast or not. The waived-cost price is the
+            // least the cast can owe; `castChosenSpell` prices the real total.
+            const payable = (modeId: string) => {
+                if (!owesChosenModeCost(def)) return true;
+                const source = findCastSource(
+                    state,
+                    getPlayer(state, casterId),
+                    cardInstanceId
+                );
+                return (
+                    source !== undefined &&
+                    planResolutionCastPayment(
+                        state,
+                        getPlayer(state, casterId),
+                        castSubjectView(source.card, alternativeCostId),
+                        {},
+                        undefined,
+                        modeDerivedManaCost(def!, [modeId])
+                    ) !== null
+                );
+            };
+            return (def?.modes ?? [])
+                .filter((m) => payable(m.id))
+                .map((m) => ({
+                    id: m.id,
+                    label: m.label,
+                }));
         },
         cardHasXCost(casterId, cardInstanceId, alternativeCostId) {
             // CR 107.3 — a variable {X} is a string-valued X in the cost.
@@ -25356,14 +25399,24 @@ export function buildSpellContext(
             // collects X for a free cast). Additional costs (the sacrifice
             // above) still apply. Otherwise auto-tap the controlled player's
             // own lands into their pool; the Cast Commit below pays from it.
+            // CR 702.172a / 118.9d — a spree mode's cost is an ADDITIONAL cost,
+            // so a waived mana cost does not waive it, and a spree spell with
+            // no mode chosen is not cast at all.
+            const owesMode = owesChosenModeCost(subjectDef);
+            if (owesMode && (chosenModeIds ?? []).length === 0) return false;
             let cost: Record<string, number> = {};
-            if (!free) {
+            if (!free || owesMode) {
                 const payment = planResolutionCastPayment(
                     state,
                     owner,
                     subjectView,
-                    opts?.alternativeCost ?? subjectDef.manaCost ?? {},
-                    chosenX
+                    free
+                        ? {}
+                        : (opts?.alternativeCost ?? subjectDef.manaCost ?? {}),
+                    chosenX,
+                    owesMode
+                        ? modeDerivedManaCost(subjectDef, chosenModeIds ?? [])
+                        : undefined
                 );
                 if (payment === null) return false; // unpayable — not played
                 cost = payment.cost;
@@ -25463,6 +25516,15 @@ export function buildSpellContext(
                     targets:
                         targets && targets.length > 0 ? targets : undefined,
                     chosenModeIds,
+                    ...(owesMode
+                        ? {
+                              kickerPayments: withModeDerivedPayments(
+                                  subjectDef,
+                                  undefined,
+                                  chosenModeIds ?? []
+                              ),
+                          }
+                        : {}),
                     castOffSorceryTiming: wasCastOffSorceryTiming(
                         state,
                         controllerId
@@ -25510,7 +25572,10 @@ export function planResolutionCastPayment(
     payer: PlayerState,
     card: CardInstanceState,
     printedOrAlternative: ManaCost,
-    chosenX: number | undefined
+    chosenX: number | undefined,
+    /** CR 601.2f — the mana of the additional costs the cast owes on top (a
+     *  spree mode's), joining the total before the cost modifiers. */
+    additionalMana?: Record<string, number>
 ): {
     cost: Record<string, number>;
     sources: ReturnType<typeof buildAutoTapSources>;
@@ -25519,6 +25584,11 @@ export function planResolutionCastPayment(
     // CR 118.9 — an alternative cost (the miracle cost, CR 702.94a) is paid
     // "rather than its mana cost"; the cost modifiers still apply to it.
     const cost = normalizeManaCost(printedOrAlternative, { chosenX });
+    const additional = Object.entries(additionalMana ?? {});
+    for (let i = 0; i < additional.length; i++) {
+        const [sym, amt] = additional[i];
+        cost[sym] = (cost[sym] ?? 0) + amt;
+    }
     // CR 601.2a — the CASTER, explicitly (see `announcerId`): a card picked out
     // of the opponent's exile still names its zone owner as `controllerId`.
     applyCostModifiers(

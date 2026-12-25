@@ -280,7 +280,7 @@ const AND_OR = " and/or ";
  * `paidKickersAnnounceX`). A cost the path might mis-pay is refused rather
  * than compiled into a kicker that is free, or unpayable, in play.
  */
-function kickerMana(
+export function kickerMana(
     printed: string,
     allowVariableX = false
 ): RuleResult<ManaCost> {

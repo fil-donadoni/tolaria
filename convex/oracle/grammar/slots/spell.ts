@@ -95,7 +95,13 @@ import {
     thatCreatureGateRule,
     trailingGateSentenceRule,
 } from "../shared/verbFrames";
-import { BULLET, GROUP_SEPARATOR, PAWPRINT_MODE_LINE } from "../lineGroups";
+import {
+    BULLET,
+    GROUP_SEPARATOR,
+    PAWPRINT_MODE_LINE,
+    SPREE_MODE_LINE,
+} from "../lineGroups";
+import { kickerMana } from "./keywordLine";
 import type { FlashbackCostIR, SlotIR, SpellModeIR } from "../ir";
 
 export const SPELL_SLOT = "spell";
@@ -208,12 +214,21 @@ const PAWPRINT_BUDGET_HEAD =
  */
 const NAMED_MODE_HEAD = /^[A-Z][^—{}]*? — (.+)$/;
 
-/** How a mode list prints its modes: bullets (CR 700.2) or pawprints (CR 700.2i). */
-type ModeMarker = "bullet" | "pawprint";
+/**
+ * CR 702.172a — "Choose one or more modes", each mode's own additional cost
+ * printed before it. The reminder text is gone by the time a line is read, so
+ * the head is the bare keyword.
+ */
+const SPREE_HEAD = "Spree";
+
+/** How a mode list prints its modes: bullets (CR 700.2), pawprints (CR 700.2i)
+ *  or spree costs (CR 702.172b). */
+type ModeMarker = "bullet" | "pawprint" | "spree";
 
 /** The cardinality a modal head prints; `selection` absent = exactly one. */
 function readModalHead(
     head: string,
+    modeCount: number,
     span: string,
     ctx: RuleContext
 ): RuleResult<{
@@ -221,6 +236,11 @@ function readModalHead(
     readonly marker?: ModeMarker;
 }> {
     if (head === CHOOSE_ONE_HEAD) return ok({});
+    if (head === SPREE_HEAD)
+        return ok({
+            selection: { min: 1, max: modeCount },
+            marker: "spree" as const,
+        });
     const pawprint = head.match(PAWPRINT_BUDGET_HEAD);
     if (pawprint !== null) {
         const budget = readNumberWord(pawprint[1]!);
@@ -270,11 +290,12 @@ export function readModeBullets(
 }
 
 /**
- * CR 700.2 / 700.2i — the mode lines of a modal text, each stripped of its
- * marker: "• " for a bulleted list, "{P}… — " for a pawprint list, whose
- * symbol count is the mode's weight. A list never mixes the two: a bullet
- * under a pawprint head (or the reverse) is refused, since the head's budget
- * or count would then misjudge a mode.
+ * CR 700.2 / 700.2i / 702.172b — the mode lines of a modal text, each stripped
+ * of its marker: "• " for a bulleted list, "{P}… — " for a pawprint list, whose
+ * symbol count is the mode's weight, "+ {cost} — " for a spree list, whose cost
+ * the mode adds. A list never mixes them: a bullet under a pawprint head (or
+ * the reverse) is refused, since the head's budget or count would then misjudge
+ * a mode.
  */
 function readModeLines(
     lines: readonly string[],
@@ -291,7 +312,17 @@ function readModeLines(
     for (const line of lines) {
         let body: string;
         let pawprints: number | undefined;
-        if (marker === "bullet") {
+        let spreeCost: SpellModeIR["spreeCost"];
+        if (marker === "spree") {
+            const spree = line.match(SPREE_MODE_LINE);
+            if (spree === null)
+                return fail(`"${line}" is not a spree mode line`, span);
+            // CR 700.2h — an additional cost paid like a kicker's.
+            const mana = kickerMana(spree[1]!);
+            if (!mana.ok) return mana;
+            spreeCost = { printed: spree[1]!, mana: mana.value };
+            body = line.slice(spree[0].length);
+        } else if (marker === "bullet") {
             if (!line.startsWith(`${BULLET} `))
                 return fail(`"${line}" is not a mode line`, span);
             body = line.slice(`${BULLET} `.length);
@@ -307,7 +338,8 @@ function readModeLines(
         // Exile target card …") reads as the mode behind it: the name is
         // italic decoration with no rules meaning. The printed name stays in
         // the mode's `text` (what the caster picks by); only the body is read.
-        const printed = body;
+        const printed =
+            spreeCost === undefined ? body : `${spreeCost.printed} — ${body}`;
         const named = body.match(NAMED_MODE_HEAD);
         if (named !== null) body = named[1]!;
         const parsed = terminated(
@@ -352,6 +384,7 @@ function readModeLines(
             text: printed.slice(0, -1),
             effects: read.effects,
             ...(pawprints !== undefined ? { pawprints } : {}),
+            ...(spreeCost !== undefined ? { spreeCost } : {}),
         });
     }
     // CR 700.2 — two modes printed identically would give the caster a choice
@@ -364,7 +397,7 @@ function readModeLines(
 
 const modalSpell: Rule<SlotIR> = rule<SlotIR>("modal spell", (span, ctx) => {
     const parts = span.split(GROUP_SEPARATOR);
-    const head = readModalHead(parts[0]!, span, ctx);
+    const head = readModalHead(parts[0]!, parts.length - 1, span, ctx);
     if (!head.ok) return head;
     const modes = readModeLines(
         parts.slice(1),

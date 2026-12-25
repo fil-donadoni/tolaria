@@ -432,7 +432,7 @@ export interface EscapeCost {
  *  COUNT is not the caster's to choose: "For each mode you choose beyond the
  *  first as you cast this spell, you pay an additional [cost]" — the count is
  *  DERIVED from the announced mode list ({@link ModeSelection}), and its row
- *  says so with `paidPerExtraMode`. Everything else — the legs, the folds, the
+ *  says so with `countFromModes`. Everything else — the legs, the folds, the
  *  pickers, the payment record — is this family's machinery verbatim. Never
  *  kicked (CR 702.33d), no twin trigger, and no "any number of times" clause:
  *  it repeats exactly as often as the mode count says, never more.
@@ -455,7 +455,12 @@ export interface EscapeCost {
  *  Bargain (CR 702.166a) means "As an additional cost to cast this spell, you
  *  may sacrifice an artifact, enchantment, or token": one optional permanent
  *  leg, read back as "bargained" (CR 702.166b) by the linked abilities. Never
- *  kicked (CR 702.33d), not repeatable, no twin trigger. */
+ *  kicked (CR 702.33d), not repeatable, no twin trigger.
+ *
+ *  Spree (CR 702.172a) means "Choose one or more modes. As an additional cost
+ *  to cast this spell, pay the costs associated with those modes": one entry
+ *  per mode, linked by {@link KickerCost.forMode}, whose count the mode list
+ *  sets (`countFromModes`, like Escalate). Never kicked, no twin trigger. */
 export type AdditionalCostKeyword =
     | "kicker"
     | "offspring"
@@ -466,7 +471,8 @@ export type AdditionalCostKeyword =
     | "conspire"
     | "collect-evidence"
     | "gift"
-    | "bargain";
+    | "bargain"
+    | "spree";
 
 /** CR 702.175a / 702.157a — the LINK between the two halves of an additional-cost
  *  keyword that "represents two abilities": the `kickers[]` cost entry and the
@@ -580,6 +586,10 @@ export type KickerCost = CastCostLegs & {
      *  partitions the payment record by keyword — so no reader of "was this
      *  kicked" ever needs the card definition (ADR 0085 § Decision 2). */
     keyword?: AdditionalCostKeyword;
+    /** CR 700.2h / 702.172a — the id of the {@link SpellMode} this cost is
+     *  listed before: owed when, and only when, that mode is chosen. Set on
+     *  every `keyword: "spree"` entry and on no other. */
+    forMode?: string;
     /** CR 702.47c (issue #2394) — SYNTHESIZED ENTRIES ONLY: the printed card id
      *  whose rules text the spell gains when this entry is paid. Set solely by
      *  `enumerateSpliceOptions` (`gre/splice.ts`) on a `keyword: "splice"`

@@ -1,7 +1,7 @@
 // Escalate (CR 702.120a, issue #2267) — the Bot side. The escalate count is
 // not a caster choice, so the Bot's kicker axis never invents one
 // (`enumerateKickerVariants` pins it at 0); `moves.ts` writes it per mode
-// combination through the SAME `withPerExtraModePayments` `announceCast`
+// combination through the SAME `withModeDerivedPayments` `announceCast`
 // uses, drops a combination whose discards the hand cannot cover, and the
 // search tree charges the discard (`applyKickerHandLegsForSearch`) so an
 // escalated mode is never free in the rollout.

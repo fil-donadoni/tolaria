@@ -123,7 +123,7 @@ import {
 import {
     castAnnouncedTargetGroups,
     enumerateKickerVariants,
-    withPerExtraModePayments,
+    withModeDerivedPayments,
     canPayKickerLegs,
     foldBuybackCost,
     foldKickerCosts,
@@ -4732,19 +4732,19 @@ function enumerateCastMovesFromZone(
                             groupInstances,
                             multiGroups,
                         }) => {
-                            // CR 702.120a / 601.2h (issue #2267) — the escalate
-                            // count follows THIS combination's size, written
+                            // CR 702.120a / 702.172a / 601.2h — the escalate
+                            // or spree count follows THIS combination, written
                             // by the same helper `announceCast` uses, and a
                             // combination whose extra-mode cost the Bot
                             // cannot pay (discard two with one card in hand)
                             // is dropped here rather than offered and
                             // rejected live. Identity for every card without
-                            // an escalate entry.
+                            // a mode-derived entry.
                             const kickerPayments = def
-                                ? withPerExtraModePayments(
+                                ? withModeDerivedPayments(
                                       def,
                                       choicePayments,
-                                      chosenModeIds?.length ?? 0
+                                      chosenModeIds ?? []
                                   )
                                 : choicePayments;
                             if (

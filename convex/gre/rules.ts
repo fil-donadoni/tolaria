@@ -52,7 +52,14 @@ import {
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { STATIC_EFFECT_CTX, getEffectivePower } from "./layers";
 import { eventObjectId, manaValueBelowEventObject } from "./eventObject";
-import { castAnnouncedTargetGroups, firstUnfillableCastGroup } from "./kicker";
+import {
+    canPayKickerLegs,
+    castAnnouncedTargetGroups,
+    firstUnfillableCastGroup,
+    modeDerivedManaCost,
+    owesChosenModeCost,
+    withModeDerivedPayments,
+} from "./kicker";
 import { advancePendingTargetGroup } from "./targetGroupWalk";
 import {
     isProtectedFrom,
@@ -180,7 +187,7 @@ import {
     stampAnnouncedModes,
     writeFinalModeSpans,
 } from "./modeSelection";
-import { announcementModeFacts } from "./modeAnnouncement";
+import { announcementModeFacts, modeHasLegalTargets } from "./modeAnnouncement";
 import type { CombatRole, ManaCost } from "../cards/types";
 import type { RestrictedXSplitChoice } from "./state/declarations";
 import {
@@ -3921,8 +3928,41 @@ function canPotentiallyPayCost(
          *  sacrifice (`largestEmergeReduction`, `gre/emerge.ts`). Applied after
          *  the modifiers, exactly where the commit applies it. */
         extraReductionGeneric?: number;
+        /** CR 702.172a — the mana of the one mode this probe prices, set by the
+         *  function's own per-mode recursion and by no caller. */
+        chosenModeMana?: Record<string, number>;
     } = {}
 ): boolean {
+    // CR 702.172a / 700.2a — a spree spell is cast with at least one mode, and
+    // each mode is an additional cost (owed on top of an alternative cost or a
+    // waived one too, CR 118.9d). So it is castable when some mode that can be
+    // chosen is affordable, never on the printed cost alone.
+    const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
+    if (def && opts.chosenModeMana === undefined && owesChosenModeCost(def)) {
+        return (def.modes ?? []).some(
+            (mode) =>
+                (!state ||
+                    (modeHasLegalTargets(
+                        state,
+                        mode,
+                        targetingSourceFromCard(card, true),
+                        player.id,
+                        undefined
+                    ) &&
+                        canPayKickerLegs(
+                            state,
+                            player,
+                            def,
+                            withModeDerivedPayments(def, undefined, [mode.id]),
+                            card.id,
+                            card
+                        ))) &&
+                canPotentiallyPayCost(player, card, costOverride, state, {
+                    ...opts,
+                    chosenModeMana: modeDerivedManaCost(def, [mode.id]),
+                })
+        );
+    }
     let rawCost = costOverride ?? getInstanceManaCost(card);
     // CR 118.6 — "Some objects have no mana cost. This represents an
     // unpayable cost. ... attempting to pay an unpayable cost is an illegal
@@ -3975,6 +4015,13 @@ function canPotentiallyPayCost(
         const entries2 = Object.entries(normalizeManaCost(opts.extraMana));
         for (let i = 0; i < entries2.length; i++) {
             const [sym, amt] = entries2[i];
+            cost[sym] = (cost[sym] ?? 0) + amt;
+        }
+    }
+    if (opts.chosenModeMana) {
+        const modeMana = Object.entries(opts.chosenModeMana);
+        for (let i = 0; i < modeMana.length; i++) {
+            const [sym, amt] = modeMana[i];
             cost[sym] = (cost[sym] ?? 0) + amt;
         }
     }
@@ -4049,7 +4096,10 @@ function canPotentiallyPayCost(
     // must not reach them.
     const leftover = coloredCostLeftover(player, card, cost, {
         state,
-        printedManaCostOnly: costOverride === undefined && !opts.extraMana,
+        printedManaCostOnly:
+            costOverride === undefined &&
+            !opts.extraMana &&
+            !opts.chosenModeMana,
     });
     // Remaining sources after the colored portion must cover the generic
     // ({cost.X}) portion.
