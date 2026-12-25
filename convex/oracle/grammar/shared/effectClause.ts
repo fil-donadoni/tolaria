@@ -8489,6 +8489,14 @@ const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
 const DAMAGE_EQUAL_COUNT =
     /^(.+) deals damage to (.+?) equal to (the number of .+)$/;
+/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
+ *  creature's power to <recipient>". */
+const DAMAGE_EQUAL_VICTIM_POWER =
+    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
+/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
+ *  power." */
+const DRAW_EQUAL_VICTIM_POWER =
+    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 /**
  * CR 608.2h + CR 208.1 — "{self} deals damage equal to its power to target
  * creature" (Cinder Shade): the dealer's OWN power, last known because the
@@ -8500,14 +8508,6 @@ const DAMAGE_EQUAL_COUNT =
  * {@link DAMAGE_EQUAL_MANA_VALUE} reads "that permanent's" — an object an
  * EARLIER SENTENCE acted on — so the two patterns cannot claim one line.
  */
-/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
- *  creature's power to <recipient>". */
-const DAMAGE_EQUAL_VICTIM_POWER =
-    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
-/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
- *  power." */
-const DRAW_EQUAL_VICTIM_POWER =
-    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 const DAMAGE_EQUAL_OWN_POWER =
     /^(.+) deals damage equal to (twice )?its power to (.+)$/;
 /**
@@ -10469,11 +10469,6 @@ const readSentence: Rule<SentenceIR> = subGrammar(
     })
 );
 
-/**
- * One effect sentence. A plain `effect` keeps the words it was read from
- * (`text`): a sentence after "When you do, …" is part of the reflexive
- * ability's text (CR 603.12), which `assembleSentences` writes out whole.
- */
 /** "Create … token … "<quoted ability>" …", read whole or not at all. */
 function readQuotedTokenSentence(
     span: string,
@@ -10492,6 +10487,11 @@ function readQuotedTokenSentence(
     });
 }
 
+/**
+ * One effect sentence. A plain `effect` keeps the words it was read from
+ * (`text`): a sentence after "When you do, …" is part of the reflexive
+ * ability's text (CR 603.12), which `assembleSentences` writes out whole.
+ */
 export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
     readSentence.label,
     (span, ctx) => {

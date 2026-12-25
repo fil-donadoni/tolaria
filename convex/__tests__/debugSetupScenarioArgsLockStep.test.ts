@@ -174,6 +174,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     lifeLostThisTurn: 2,
                     nontokenCreaturesToGraveyardThisTurn: 1,
                     creaturesDiedUnderControlThisTurn: 1,
+                    creaturesExiledUnderControlThisTurn: 1,
                     leftGraveyardThisTurn: 1,
                     equipActivationsThisTurn: 1,
                     spellsWarpedThisTurn: 1,

@@ -111,6 +111,7 @@ const SEAT_FIELDS = [
     "spellTypesCastThisTurn",
     "nontokenCreaturesToGraveyardThisTurn",
     "creaturesDiedUnderControlThisTurn",
+    "creaturesExiledUnderControlThisTurn",
     "leftGraveyardThisTurn",
     "equipActivationsThisTurn",
     "spellsWarpedThisTurn",
