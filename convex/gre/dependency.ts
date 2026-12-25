@@ -462,10 +462,21 @@ function subtypeReplacementFor(
     if (!template) return undefined;
     const effect = template.effect;
     if (effect.kind !== "subtype-set") return undefined;
+    return setSubtypesOf(effect, victim, template.source, ctx);
+}
+
+/** The subtypes one `subtype-set` static puts on `target` right now, or
+ *  `undefined` when it leaves it alone. */
+export function setSubtypesOf(
+    effect: Extract<StaticEffect, { kind: "subtype-set" }>,
+    target: PermanentView,
+    source: PermanentView,
+    ctx: StaticEffectContext
+): readonly string[] | undefined {
     if (effect.subtypesFor) {
-        return effect.subtypesFor(victim, template.source, ctx) ?? undefined;
+        return effect.subtypesFor(target, source, ctx) ?? undefined;
     }
-    if (!effect.applies?.(victim, template.source, ctx)) return undefined;
+    if (!effect.applies?.(target, source, ctx)) return undefined;
     return effect.subtypes;
 }
 

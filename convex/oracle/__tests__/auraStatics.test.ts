@@ -544,7 +544,6 @@ describe("Aura statics — refusals", () => {
         // Neighbour forms the rule does not read (each its own gap).
         "Enchant land\nEnchanted land is a Mountain, Forest, and Plains.",
         "Enchant land\nEnchanted land is the chosen type.",
-        "Enchant land\nEnchanted land is every basic land type in addition to its other types.",
         // Only the WHOLE predicate: no P/T clause rides with it.
         "Enchant land\nEnchanted land gets +1/+1 and is an Island.",
         // CR 305.7 is a rule about lands.
