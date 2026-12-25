@@ -37,7 +37,6 @@ export const stockUp = defineCard(() => ({
 // read back by `draw`'s `{ X: true }` count. CR 122.1a: the mass +1/+1 counter
 // placement is `forEach` over the Merfolk creatures its controller controls on
 // resolution.
-// hand-tail: Exhaust — {X}{U}{U}, {T}: Draw X cards. Put a +1/+1 counter on each Merfolk creature you control. (#10510)
 export const mindspringMerfolk = defineCard(() => ({
     id: "b6250b8b-1943-445f-ada9-30b41eb6d29b",
     name: "Mindspring Merfolk",

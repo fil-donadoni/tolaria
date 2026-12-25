@@ -6114,7 +6114,10 @@ export interface SpellContext {
         /** CR 110.5b — see `returnToBattlefield`'s `authoredEntry`. */
         authoredEntry?: AuthoredEntryState,
         /** CR 614.12 — see `returnToBattlefield`'s `enteringTogether`. */
-        enteringTogether?: readonly string[]
+        enteringTogether?: readonly string[],
+        /** CR 122.6 — counters the putting effect gives the permanent as it
+         *  enters ("with a finality counter on it"). */
+        entryCounters?: Readonly<Record<string, number>>
     ) => boolean;
     /** PLAYS a land from `playerId`'s hand under their control "if able"
      *  (CR 305.2 / 116.2a). Distinct from `putFromHandOntoBattlefield` (a free
@@ -20983,7 +20986,16 @@ export type EffectOp =
           op: "moveZone";
           cards: EffectRef;
           player: EffectPlayerRef;
-          from: "library" | "hand" | "graveyard" | "exile";
+          /** `"hand-or-graveyard"` (CR 400.1) — the picks of a two-zone
+           *  `choice` ("from your hand or graveyard"): each enters from
+           *  whichever of the two zones holds it. Valid only with `to:
+           *  "battlefield"` (validator-enforced). */
+          from:
+              | "library"
+              | "hand"
+              | "graveyard"
+              | "exile"
+              | "hand-or-graveyard";
           /** `"library-bottom-random"` (CR 401.4, issue #11071) — "put the
            *  rest on the bottom of your library in a RANDOM order" over a
            *  window a `libraryLook { action: "look", bind }` bound: every
@@ -21041,8 +21053,8 @@ export type EffectOp =
            *  +1/+1 counter on it"), keyed like the permanent's `counters` map.
            *  The `target` shape's `entersWithCounters`, threaded to the same
            *  `entryCounters` entry-funnel slot, so the PERMANENT_ENTERED event
-           *  already sees them. Valid only with `to: "battlefield"` and a
-           *  `from` other than `"hand"` (validator-enforced). */
+           *  already sees them. Valid only with `to: "battlefield"`
+           *  (validator-enforced). */
           entersWithCounters?: Readonly<Record<string, number>>;
       }
     /** CR 400.7 — the THIRD `moveZone` shape: a bulk WHOLE-ZONE

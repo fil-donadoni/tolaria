@@ -206,7 +206,7 @@ describe("moveZone `cards` shape — entersWithCounters (CR 122.6)", () => {
         expect(entered?.counters?.["+1/+1"]).toBe(1);
     });
 
-    it("validates on library / graveyard sources, refuses a hand source", () => {
+    it("validates on library / graveyard / hand sources", () => {
         expect(
             validateEffectScript({
                 id: "t",
@@ -240,7 +240,7 @@ describe("moveZone `cards` shape — entersWithCounters (CR 122.6)", () => {
                     },
                     ...fromHand,
                 ],
-            } as never).join("\n")
-        ).toMatch(/entersWithCounters/);
+            } as never)
+        ).toEqual([]);
     });
 });

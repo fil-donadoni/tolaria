@@ -93,6 +93,9 @@ const LONG_RIVER_LURKER_TRIGGER =
     "When this creature enters, target creature you control can't be blocked this turn. Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control.";
 const LONG_RIVER_LURKER_TEXT = `Ward {1}\nOther Frogs you control have ward {1}.\n${LONG_RIVER_LURKER_TRIGGER}`;
 
+const KASTRAL_TEXT =
+    "Flying\nWhenever one or more Birds you control deal combat damage to a player, choose one —\n• You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it.\n• Put a +1/+1 counter on each Bird you control.\n• Draw a card.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -23039,6 +23042,137 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                             entersWithCounters: { finality: 1 },
                                         },
                                     ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 400.1 + CR 122.6 — one pick over the controller's hand AND
+    // graveyard, put onto the battlefield from whichever zone holds it with
+    // the counter it enters with; and CR 122.1's counter put on "each <Bird>
+    // you control", the controller's unqualified sweep.
+    {
+        rule: "optional hand drop",
+        card: {
+            oracleId: "ced5fe9a-4237-4c89-9dd6-b133b966ebcc",
+            name: "Kastral, the Windcrested",
+            manaCost: "{3}{W}{U}",
+            typeLine: "Legendary Creature — Bird Scout",
+            oracleText: KASTRAL_TEXT,
+            power: "4",
+            toughness: "5",
+            layout: "normal",
+        },
+        expected: {
+            name: "Kastral, the Windcrested",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Bird", "Scout"],
+            manaCost: {
+                X: 3,
+                W: 1,
+                U: 1,
+            },
+            power: 4,
+            toughness: 5,
+            oracleText: KASTRAL_TEXT,
+            staticAbilities: ["flying"],
+            triggerDescriptors: [
+                {
+                    id: "kastral-the-windcrested-trigger",
+                    oracleText:
+                        "Whenever one or more Birds you control deal combat damage to a player, choose one —\n• You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it.\n• Put a +1/+1 counter on each Bird you control.\n• Draw a card.",
+                    head: {
+                        kind: "damage-dealt",
+                        source: "yours",
+                        sourceFilter: {
+                            types: ["Creature"],
+                            subtypes: ["Bird"],
+                        },
+                        recipient: "player",
+                        combat: true,
+                        oncePerEventBatch: true,
+                    },
+                    effects: [],
+                    modes: [
+                        {
+                            id: "kastral-the-windcrested-trigger-mode-1",
+                            label: "You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it",
+                            oracleText:
+                                "You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it.",
+                            effects: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-graveyard-card",
+                                    player: "controller",
+                                    zone: "hand-or-graveyard",
+                                    filter: {
+                                        type: "Creature",
+                                        subtype: "Bird",
+                                    },
+                                    count: {
+                                        min: 0,
+                                        max: 1,
+                                    },
+                                    prompt: "You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it.",
+                                    bind: "$picked",
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: {
+                                        ref: "$picked",
+                                    },
+                                    player: "controller",
+                                    from: "hand-or-graveyard",
+                                    to: "battlefield",
+                                    entersWithCounters: {
+                                        finality: 1,
+                                    },
+                                },
+                            ],
+                        },
+                        {
+                            id: "kastral-the-windcrested-trigger-mode-2",
+                            label: "Put a +1/+1 counter on each Bird you control",
+                            oracleText:
+                                "Put a +1/+1 counter on each Bird you control.",
+                            effects: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            subtype: "Bird",
+                                        },
+                                    },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "+1/+1",
+                                            target: {
+                                                ref: "$each",
+                                            },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                        {
+                            id: "kastral-the-windcrested-trigger-mode-3",
+                            label: "Draw a card",
+                            oracleText: "Draw a card.",
+                            effects: [
+                                {
+                                    op: "draw",
+                                    player: "controller",
+                                    count: 1,
                                 },
                             ],
                         },

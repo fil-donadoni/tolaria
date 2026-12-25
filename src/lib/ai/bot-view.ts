@@ -541,6 +541,17 @@ function readChoiceZone(
                 ? state.players.flatMap((p) => p.graveyard)
                 : owner.graveyard;
             break;
+        case "hand-or-graveyard":
+            // CR 400.1 — one pick over the bot's own hand and graveyard (its
+            // own hand is projected face up to it); the `candidateIds`
+            // allow-list (applied below) carries the filter.
+            cards = [
+                ...owner.hand.filter(
+                    (c): c is NonNullable<typeof c> => c !== null
+                ),
+                ...owner.graveyard,
+            ];
+            break;
         case "battlefield-or-stack": {
             // CR 609.7a (issue #5601) — "a source of your choice": a permanent
             // of either seat or a spell on the stack, all public. The

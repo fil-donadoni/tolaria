@@ -18391,7 +18391,8 @@ export function buildSpellContext(
             playerId: string,
             cardInstanceId: string,
             authoredEntry?: AuthoredEntryState,
-            enteringTogether?: readonly string[]
+            enteringTogether?: readonly string[],
+            entryCounters?: Readonly<Record<string, number>>
         ): boolean {
             const player = getPlayer(state, playerId);
             const idx = player.hand.findIndex((c) => c.id === cardInstanceId);
@@ -18402,7 +18403,8 @@ export function buildSpellContext(
                 card,
                 playerId,
                 undefined,
-                undefined,
+                // CR 122.6 — given as it enters, before the ETB notification.
+                entryCounters,
                 authoredEntry,
                 enteringTogether
             );

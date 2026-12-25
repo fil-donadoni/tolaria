@@ -3485,6 +3485,24 @@ function choiceCandidates(
             wholeZone: true,
         };
     }
+    if (op.zone === "hand-or-graveyard") {
+        // CR 400.1 — one pick over the zone owner's own hand AND graveyard
+        // ("a Bird creature card from your hand or graveyard"): both zones are
+        // known to their owner, so the filter is applied here, hand first,
+        // and the result is ALWAYS carried as the explicit allow-list the
+        // submit validator, the client and the Bot read — the pool is not one
+        // zone, so "whole zone, unfiltered" has no reading.
+        const pool = [
+            ...ctx.getHandCards(zoneOwnerId),
+            ...ctx.getGraveyardCards(zoneOwnerId),
+        ];
+        const ids = (
+            op.filter
+                ? pool.filter((c) => matchesCardFilter(ctx, c, op.filter!))
+                : pool
+        ).map((c) => c.id);
+        return { available: ids.length, candidateIds: ids, wholeZone: false };
+    }
     if (op.zone === "hand") {
         // A hand is hidden to the opponent but known to its owner — same
         // reasoning as the library branch below (issue #677): a type/
@@ -5381,8 +5399,7 @@ export const OP_EXECUTORS: {
                         : undefined;
                     // CR 122.6 — "with an additional +1/+1 counter on
                     // it": placed inside the entry funnel, before the
-                    // PERMANENT_ENTERED notification. The validator keeps it
-                    // off `from: "hand"`.
+                    // PERMANENT_ENTERED notification.
                     const entryCounters = op.entersWithCounters;
                     const reanimateOpts = {
                         ...(authoredEntry ? { authoredEntry } : {}),
@@ -5390,19 +5407,31 @@ export const OP_EXECUTORS: {
                         // CR 614.12 — the picked cards enter at once.
                         enteringTogether: ids,
                     };
+                    // CR 400.1 — a two-zone pick ("from your hand or
+                    // graveyard") enters from whichever of the two zones
+                    // holds the card now; in neither, it is a new object (CR 400.7).
+                    const from =
+                        op.from === "hand-or-graveyard"
+                            ? ctx
+                                  .getHandCards(playerId)
+                                  .some((c) => c.id === id)
+                                ? "hand"
+                                : "graveyard"
+                            : op.from;
                     const entered =
-                        op.from === "hand"
+                        from === "hand"
                             ? ctx.putFromHandOntoBattlefield(
                                   playerId,
                                   id,
                                   authoredEntry,
-                                  ids
+                                  ids,
+                                  entryCounters
                               )
-                            : op.from === "graveyard" || op.from === "exile"
+                            : from === "graveyard" || from === "exile"
                               ? ctx.returnToBattlefield(
                                     playerId,
                                     id,
-                                    op.from,
+                                    from,
                                     controllerId,
                                     reanimateOpts
                                 )
@@ -5446,7 +5475,9 @@ export const OP_EXECUTORS: {
                             ctx.controller,
                             "face-down-exile"
                         );
-                    } else {
+                    } else if (op.from !== "hand-or-graveyard") {
+                        // The two-zone source enters the battlefield only
+                        // (validator-enforced); it has no plain move.
                         ctx.moveCardById(playerId, id, op.from, op.to);
                     }
                     // CR 400.7 / 607 (issue #1947) — link each just-exiled

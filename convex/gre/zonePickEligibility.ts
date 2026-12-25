@@ -161,6 +161,11 @@ export function eligibleZonePickCards(
                 ? state.players.flatMap((p) => p.exile)
                 : zoneOwner.exile;
             break;
+        case "hand-or-graveyard":
+            // CR 400.1 — the zone owner's own hand and graveyard, one pool;
+            // the raise's `candidateIds` (applied below) carries its filter.
+            pool = [...zoneOwner.hand, ...zoneOwner.graveyard];
+            break;
         case "battlefield-or-stack":
             // CR 609.7a (issue #5601) — the source pool; the raise's
             // `candidateIds` (applied below) carries its filter.
@@ -180,7 +185,10 @@ export function eligibleZonePickCards(
     }
     if (head.candidateIds) {
         cards = cards.filter((c) => head.candidateIds!.includes(c.id));
-    } else if (head.zone === "battlefield-or-stack") {
+    } else if (
+        head.zone === "battlefield-or-stack" ||
+        head.zone === "hand-or-graveyard"
+    ) {
         // Mirrors the submit validator: no allow-list admits nothing.
         cards = [];
     }
