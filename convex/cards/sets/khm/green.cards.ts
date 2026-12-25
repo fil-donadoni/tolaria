@@ -45,9 +45,6 @@ import { CAT_TOKEN } from "../../sharedTokens";
 //     IS a token (CR 111.1), so on a LATER attack the Chariot can copy the copy
 //     — nothing special is needed for that, it falls out of `isToken` reading
 //     the live instance.
-// compiler-gap: "When Esika's Chariot enters, create two 2/2 green Cat creature tokens." (#2693)
-// compiler-gap: "Whenever Esika's Chariot attacks, create a token that's a copy of target token you control." (#2693)
-// compiler-gap: "Crew 4" (#2693)
 export const esikasChariot = defineCard(() =>
     makeVehicle({
         id: "a87606cc-fbf0-4e2c-9798-f1c935d0573d",

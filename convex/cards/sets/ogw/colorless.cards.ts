@@ -21,7 +21,6 @@ import { ELDRAZI_SCION_TOKEN } from "../../sharedTokens";
 //     (CR 707.2, 111.1): `createTokenCopy` over that slot. If the creature
 //     left the battlefield the Op skips (CR 608.2b); the land is already
 //     sacrificed as a cost (CR 602.2b).
-// hand-tail: {4}{C}, {T}, Sacrifice this land: Create a token that's a copy of target creature you control. (#8856)
 export const mirrorpool = defineCard(() => ({
     id: "edbea2b5-eed3-464b-9d5c-9591f309f298",
     name: "Mirrorpool",

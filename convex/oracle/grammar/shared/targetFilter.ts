@@ -1566,13 +1566,22 @@ export function targetRequirementFromDescriptor(
             "a mixed or-list names a subtype of no permanent type it can widen to",
             union.subtypes.join(" ")
         );
+    // CR 111.1 — a token is a permanent, so a bare "target token" names every
+    // permanent type, exactly as "target permanent" does.
+    const bareToken =
+        descriptor.token === true &&
+        descriptor.types === undefined &&
+        descriptor.subtypes === undefined &&
+        union === undefined;
     const types =
         union !== undefined
             ? dedupe([...union.types, ...unionSubtypeTypes!])
-            : (descriptor.types ??
-              (descriptor.card === true
-                  ? undefined
-                  : impliedTypes(descriptor.subtypes)));
+            : bareToken
+              ? [...PERMANENT_TYPES]
+              : (descriptor.types ??
+                (descriptor.card === true
+                    ? undefined
+                    : impliedTypes(descriptor.subtypes)));
     if ((types === undefined || types.length === 0) && descriptor.card !== true)
         return fail("descriptor names no card type", "type");
     // CR 115.2 — "target card in a graveyard" names no card type at all;
