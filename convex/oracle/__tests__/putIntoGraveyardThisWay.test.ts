@@ -141,6 +141,18 @@ describe("refusals (fail-closed)", () => {
             "two sweeps: this way may name either",
             `Destroy all artifacts. Destroy all creatures. ${Return}`,
         ],
+        [
+            "a sweep that may not have happened",
+            `Gift a card\nIf the gift was promised, destroy all creatures. ${Return}`,
+        ],
+        [
+            'no "under your control"',
+            "Destroy all creatures. Return a creature card put into your graveyard this way to the battlefield.",
+        ],
+        [
+            "tapped",
+            "Destroy all creatures. Return a creature card put into your graveyard this way to the battlefield tapped under your control.",
+        ],
         ["a sweep that exiles", `Exile all creatures. ${Return}`],
         ["one announced target", `Destroy target creature. ${Return}`],
         [

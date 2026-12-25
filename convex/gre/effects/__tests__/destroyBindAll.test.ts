@@ -106,6 +106,20 @@ const host = (effects: EffectOp[], id = "test-destroy-bind-all") =>
 
 const SPELL = "test-destroy-bind-all-spell";
 registerTokenDefinition(host([SWEEP, PICK, RETURN], SPELL));
+const COUNTING_SPELL = "test-destroy-bind-all-counting";
+registerTokenDefinition(
+    host(
+        [
+            SWEEP,
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { setSize: { of: { ref: "$destroyed" } } },
+            },
+        ],
+        COUNTING_SPELL
+    )
+);
 
 const permanent = (
     id: string,
@@ -165,6 +179,31 @@ describe("destroy.bindAll over a sweep (CR 701.8a, CR 400.7j)", () => {
             permanent("token", "p1", { isToken: true }),
         ]);
         expect(candidates(state)).toEqual(["dead"]);
+    });
+
+    // A graveyard pick re-checks the zone, so it would hide a binding that
+    // also held the survivors: the count of the set reads it bare.
+    it("counts only the cards that arrived, in any graveyard", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        permanent("dead"),
+                        permanent("indestructible", "p1", {
+                            staticAbilities: ["indestructible"],
+                        }),
+                        permanent("exiled", "p1", {
+                            counters: { finality: 1 },
+                        }),
+                        permanent("token", "p1", { isToken: true }),
+                    ],
+                }),
+                makePlayer("p2", { battlefield: [permanent("theirs", "p2")] }),
+            ],
+        });
+        pushSpell(state, COUNTING_SPELL, "p1");
+        resolveTopOfStack(state);
+        expect(state.players[0].life).toBe(22);
     });
 
     it("leaves out a noncreature card that was a creature on the battlefield", () => {

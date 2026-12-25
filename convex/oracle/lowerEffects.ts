@@ -2955,7 +2955,7 @@ export function lowerSentence(
     )
         walk.distributed = null;
     if (walk.sweptDestroy === sweptDestroy) walk.sweptDestroy = null;
-    walk.lowered = true;
+    walk.anyLowered = true;
     return out;
 }
 
@@ -4463,7 +4463,7 @@ function lowerSentenceBody(
                             ? { cantBeRegenerated: true as const }
                             : {}),
                     };
-                    if (!walk.lowered) walk.sweptDestroy = op;
+                    if (!walk.anyLowered) walk.sweptDestroy = op;
                     return op;
                 });
             // CR 601.2c — an exact group ("two target artifacts and/or
