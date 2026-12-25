@@ -1,77 +1,77 @@
 {
     "adventure: casts Stomp to kill the blocker": {
         "root": {
-            "evaluate": 16.650321669433993,
-            "materialMargin": 31.650321669433993,
-            "reward": 0.508325160834717
+            "evaluate": 16.93456066732,
+            "materialMargin": 31.93456066732,
+            "reward": 0.5084672803336601
         },
         "terminals": {
             "bot wins": {
-                "evaluate": 1000031.6503216694,
-                "materialMargin": 31.650321669433993,
-                "reward": 0.8829125804173528,
+                "evaluate": 1000031.9345606674,
+                "materialMargin": 31.93456066732,
+                "reward": 0.8829836401668436,
                 "leaf": {
-                    "reward": 0.8829125804173528,
-                    "margin": 31.650321669433993
+                    "reward": 0.8829836401668436,
+                    "margin": 31.93456066732
                 }
             },
             "bot loses": {
-                "evaluate": -999968.3496783306,
-                "materialMargin": 31.650321669433993,
-                "reward": 0.13291258041735274,
+                "evaluate": -999968.0654393326,
+                "materialMargin": 31.93456066732,
+                "reward": 0.13298364016684355,
                 "leaf": {
-                    "reward": 0.13291258041735274,
-                    "margin": 31.650321669433993
+                    "reward": 0.13298364016684355,
+                    "margin": 31.93456066732
                 }
             },
             "draw": {
                 "evaluate": 0,
-                "materialMargin": 31.650321669433993,
+                "materialMargin": 31.93456066732,
                 "reward": 0.5,
                 "leaf": {
                     "reward": 0.5,
-                    "margin": 31.650321669433993
+                    "margin": 31.93456066732
                 }
             },
             "opponent at 0 life": {
-                "evaluate": 1000191.6503216694,
-                "materialMargin": 191.65032166943402,
-                "reward": 0.9229125804173528,
+                "evaluate": 1000191.9345606674,
+                "materialMargin": 191.93456066732,
+                "reward": 0.9229836401668435,
                 "leaf": {
-                    "reward": 0.8882049560000014,
-                    "margin": 52.81982400000001
+                    "reward": 0.8883167430000031,
+                    "margin": 53.26697200000001
                 }
             },
             "bot at 0 life": {
-                "evaluate": -1000128.3496783306,
-                "materialMargin": -128.349678330566,
-                "reward": 0.09291258041735273,
+                "evaluate": -1000128.0654393326,
+                "materialMargin": -128.06543933268,
+                "reward": 0.09298364016684355,
                 "leaf": {
-                    "reward": 0.058204956000001404,
-                    "margin": -267.180176
+                    "reward": 0.05831674300000304,
+                    "margin": -266.733028
                 }
             }
         },
         "rollouts": [
             {
-                "reward": 0.5964380542500001,
-                "margin": 192.87610850000004
+                "reward": 0.596458403375,
+                "margin": 192.91680674999998
             },
             {
-                "reward": 0.5964380542500001,
-                "margin": 192.87610850000004
+                "reward": 0.596458403375,
+                "margin": 192.91680674999998
             },
             {
-                "reward": 0.5964380542500001,
-                "margin": 192.87610850000004
+                "reward": 0.596458403375,
+                "margin": 192.91680674999998
             },
             {
-                "reward": 0.5964380542500001,
-                "margin": 192.87610850000004
+                "reward": 0.596458403375,
+                "margin": 192.91680674999998
             },
             {
-                "reward": 0.5964380542500001,
-                "margin": 192.87610850000004
+                "reward": 0.596458403375,
+                "margin": 192.91680674999998
             }
         ],
         "search": {
@@ -81,103 +81,103 @@
                 {
                     "label": "cast Bonecrusher Giant [adventure:ff984a4c-1818-4f8f-a9d7-fce57e77937d] → Grizzly Bears",
                     "visits": 33,
-                    "meanReward": 0.591798948378788,
-                    "meanMargin": 183.59789675757582
+                    "meanReward": 0.5917033280303029,
+                    "meanMargin": 183.406656060606
                 },
                 {
                     "label": "pass",
                     "visits": 25,
-                    "meanReward": 0.5518108666166668,
-                    "meanMargin": 110.53839990000004
+                    "meanReward": 0.5517640160916667,
+                    "meanMargin": 110.44469884999997
                 },
                 {
                     "label": "cast Bonecrusher Giant [adventure:ff984a4c-1818-4f8f-a9d7-fce57e77937d] → Blade P2",
                     "visits": 22,
-                    "meanReward": 0.4984212327992424,
-                    "meanMargin": 13.357617113636367
+                    "meanReward": 0.49841239629356066,
+                    "meanMargin": 13.339944102272732
                 },
                 {
                     "label": "cast Bonecrusher Giant [adventure:ff984a4c-1818-4f8f-a9d7-fce57e77937d] → Blade P1",
                     "visits": 20,
-                    "meanReward": 0.48100465263750003,
-                    "meanMargin": -19.553194724999994
+                    "meanReward": 0.48096037984374995,
+                    "meanMargin": -19.641740312499998
                 }
             ]
         }
     },
     "depletion land: spends the last charge because it": {
         "root": {
-            "evaluate": 249.71594100000002,
-            "materialMargin": 249.71594100000002,
-            "reward": 0.6248579705
+            "evaluate": 249.72696849999997,
+            "materialMargin": 249.72696849999997,
+            "reward": 0.62486348425
         },
         "terminals": {
             "bot wins": {
-                "evaluate": 1000249.715941,
-                "materialMargin": 249.71594100000002,
-                "reward": 0.9374289852500078,
+                "evaluate": 1000249.7269685,
+                "materialMargin": 249.72696849999997,
+                "reward": 0.937431742124987,
                 "leaf": {
-                    "reward": 0.9374289852500078,
-                    "margin": 249.71594100000002
+                    "reward": 0.937431742124987,
+                    "margin": 249.72696849999997
                 }
             },
             "bot loses": {
-                "evaluate": -999750.284059,
-                "materialMargin": 249.71594100000002,
-                "reward": 0.18742898525000784,
+                "evaluate": -999750.2730315,
+                "materialMargin": 249.72696849999997,
+                "reward": 0.18743174212498706,
                 "leaf": {
-                    "reward": 0.18742898525000784,
-                    "margin": 249.71594100000002
+                    "reward": 0.18743174212498706,
+                    "margin": 249.72696849999997
                 }
             },
             "draw": {
                 "evaluate": 0,
-                "materialMargin": 249.71594100000002,
+                "materialMargin": 249.72696849999997,
                 "reward": 0.5,
                 "leaf": {
                     "reward": 0.5,
-                    "margin": 249.71594100000002
+                    "margin": 249.72696849999997
                 }
             },
             "opponent at 0 life": {
-                "evaluate": 1000273.715941,
-                "materialMargin": 273.71594100000004,
-                "reward": 0.9434289852500078,
+                "evaluate": 1000273.7269685,
+                "materialMargin": 273.7269685,
+                "reward": 0.943431742124987,
                 "leaf": {
-                    "reward": 0.9434289852500078,
-                    "margin": 273.71594100000004
+                    "reward": 0.943431742124987,
+                    "margin": 273.7269685
                 }
             },
             "bot at 0 life": {
-                "evaluate": -999910.284059,
-                "materialMargin": 89.71594099999999,
-                "reward": 0.14742898525000783,
+                "evaluate": -999910.2730315,
+                "materialMargin": 89.7269685,
+                "reward": 0.14743174212498705,
                 "leaf": {
-                    "reward": 0.14742898525000783,
-                    "margin": 89.71594099999999
+                    "reward": 0.14743174212498705,
+                    "margin": 89.7269685
                 }
             }
         },
         "rollouts": [
             {
-                "reward": 0.614356203,
-                "margin": 228.71240600000002
+                "reward": 0.614273214,
+                "margin": 228.54642799999996
             },
             {
-                "reward": 0.614356203,
-                "margin": 228.71240600000002
+                "reward": 0.614273214,
+                "margin": 228.54642799999996
             },
             {
-                "reward": 0.614356203,
-                "margin": 228.71240600000002
+                "reward": 0.614273214,
+                "margin": 228.54642799999996
             },
             {
-                "reward": 0.614356203,
-                "margin": 228.71240600000002
+                "reward": 0.614273214,
+                "margin": 228.54642799999996
             },
             {
-                "reward": 0.614356203,
-                "margin": 228.71240600000002
+                "reward": 0.614273214,
+                "margin": 228.54642799999996
             }
         ],
         "search": {
@@ -187,145 +187,145 @@
                 {
                     "label": "cast Fireball (X=3) → Blade P2",
                     "visits": 17,
-                    "meanReward": 0.9290891582499902,
-                    "meanMargin": 216.356633
+                    "meanReward": 0.929115283874999,
+                    "meanMargin": 216.46113550000007
                 },
                 {
                     "label": "pass",
                     "visits": 8,
-                    "meanReward": 0.6380447932656244,
-                    "meanMargin": 218.24802087500004
+                    "meanReward": 0.6379796529296873,
+                    "meanMargin": 218.12753731249995
                 },
                 {
                     "label": "cast Fireball (X=1) → Blade P2",
                     "visits": 8,
-                    "meanReward": 0.5965828929375001,
-                    "meanMargin": 193.16578587499998
+                    "meanReward": 0.5965111357812499,
+                    "meanMargin": 193.02227156250004
                 },
                 {
                     "label": "cast Fireball (X=2) → Blade P2",
                     "visits": 8,
-                    "meanReward": 0.594676549,
-                    "meanMargin": 189.35309800000002
+                    "meanReward": 0.5946402974999999,
+                    "meanMargin": 189.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=1) → Blade P2",
                     "visits": 8,
-                    "meanReward": 0.590676549,
-                    "meanMargin": 181.35309800000002
+                    "meanReward": 0.5906402975000001,
+                    "meanMargin": 181.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=0) → Blade P1",
                     "visits": 8,
-                    "meanReward": 0.586676549,
-                    "meanMargin": 173.35309800000002
+                    "meanReward": 0.5866402974999999,
+                    "meanMargin": 173.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=1) → Blade P1",
                     "visits": 7,
-                    "meanReward": 0.5872701720000001,
-                    "meanMargin": 174.54034399999998
+                    "meanReward": 0.5871873519999999,
+                    "meanMargin": 174.37470400000004
                 },
                 {
                     "label": "cast Fireball (X=0) → Blade P2",
                     "visits": 7,
-                    "meanReward": 0.586676549,
-                    "meanMargin": 173.35309800000002
+                    "meanReward": 0.5866402974999999,
+                    "meanMargin": 173.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=1) → Blade P1",
                     "visits": 7,
-                    "meanReward": 0.582676549,
-                    "meanMargin": 165.35309800000002
+                    "meanReward": 0.5826402975000001,
+                    "meanMargin": 165.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=2) → Blade P1",
                     "visits": 7,
-                    "meanReward": 0.578676549,
-                    "meanMargin": 157.35309800000002
+                    "meanReward": 0.5786402974999999,
+                    "meanMargin": 157.28059499999998
                 },
                 {
                     "label": "cast Fireball (X=3) → Blade P1",
                     "visits": 7,
-                    "meanReward": 0.574676549,
-                    "meanMargin": 149.35309800000002
+                    "meanReward": 0.5746402975000001,
+                    "meanMargin": 149.28059499999998
                 }
             ]
         }
     },
     "redirection shield: shields ITS OWN side and point": {
         "root": {
-            "evaluate": 113.81302499999998,
-            "materialMargin": 113.81302499999998,
-            "reward": 0.5569065125
+            "evaluate": 113.90317600000003,
+            "materialMargin": 113.90317600000003,
+            "reward": 0.556951588
         },
         "terminals": {
             "bot wins": {
-                "evaluate": 1000113.813025,
-                "materialMargin": 113.81302499999998,
-                "reward": 0.9034532562500099,
+                "evaluate": 1000113.903176,
+                "materialMargin": 113.90317600000003,
+                "reward": 0.9034757939999981,
                 "leaf": {
-                    "reward": 0.9034532562500099,
-                    "margin": 113.81302499999998
+                    "reward": 0.9034757939999981,
+                    "margin": 113.90317600000003
                 }
             },
             "bot loses": {
-                "evaluate": -999886.186975,
-                "materialMargin": 113.81302499999998,
-                "reward": 0.15345325625000988,
+                "evaluate": -999886.096824,
+                "materialMargin": 113.90317600000003,
+                "reward": 0.15347579399999814,
                 "leaf": {
-                    "reward": 0.15345325625000988,
-                    "margin": 113.81302499999998
+                    "reward": 0.15347579399999814,
+                    "margin": 113.90317600000003
                 }
             },
             "draw": {
                 "evaluate": 0,
-                "materialMargin": 113.81302499999998,
+                "materialMargin": 113.90317600000003,
                 "reward": 0.5,
                 "leaf": {
                     "reward": 0.5,
-                    "margin": 113.81302499999998
+                    "margin": 113.90317600000003
                 }
             },
             "opponent at 0 life": {
-                "evaluate": 1000273.813025,
-                "materialMargin": 273.81302500000004,
-                "reward": 0.9434532562500099,
+                "evaluate": 1000273.903176,
+                "materialMargin": 273.90317600000003,
+                "reward": 0.9434757939999981,
                 "leaf": {
-                    "reward": 0.9434532562500099,
-                    "margin": 273.81302500000004
+                    "reward": 0.9434757939999981,
+                    "margin": 273.90317600000003
                 }
             },
             "bot at 0 life": {
-                "evaluate": -1000046.186975,
-                "materialMargin": -46.18697500000002,
-                "reward": 0.11345325625000988,
+                "evaluate": -1000046.096824,
+                "materialMargin": -46.09682399999997,
+                "reward": 0.11347579399999813,
                 "leaf": {
-                    "reward": 0.11345325625000988,
-                    "margin": -46.18697500000002
+                    "reward": 0.11347579399999813,
+                    "margin": -46.09682399999997
                 }
             }
         },
         "rollouts": [
             {
-                "reward": 0.4070603,
-                "margin": -140.87940000000003
+                "reward": 0.40689268749999996,
+                "margin": -141.214625
             },
             {
-                "reward": 0.48715392299999993,
-                "margin": -25.692154000000073
+                "reward": 0.486939742,
+                "margin": -26.12051600000001
             },
             {
-                "reward": 0.48715392299999993,
-                "margin": -25.692154000000073
+                "reward": 0.486939742,
+                "margin": -26.12051600000001
             },
             {
-                "reward": 0.48715392299999993,
-                "margin": -25.692154000000073
+                "reward": 0.486939742,
+                "margin": -26.12051600000001
             },
             {
-                "reward": 0.511153923,
-                "margin": 22.307845999999927
+                "reward": 0.5109397419999999,
+                "margin": 21.87948399999999
             }
         ],
         "search": {
@@ -335,224 +335,224 @@
                 {
                     "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.5098205896666667,
-                    "meanMargin": 19.64117933333328
+                    "meanReward": 0.5096064086666666,
+                    "meanMargin": 19.212817333333323
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.49515392299999994,
-                    "meanMargin": -9.692154000000073
+                    "meanReward": 0.49493974199999996,
+                    "meanMargin": -10.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P2, Blade P1",
                     "visits": 3,
-                    "meanReward": 0.49515392299999994,
-                    "meanMargin": -9.692154000000073
+                    "meanReward": 0.49493974199999996,
+                    "meanMargin": -10.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Blade P1",
                     "visits": 3,
-                    "meanReward": 0.49515392299999994,
-                    "meanMargin": -9.692154000000073
+                    "meanReward": 0.49493974199999996,
+                    "meanMargin": -10.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P2, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.49515392299999994,
-                    "meanMargin": -9.692154000000073
+                    "meanReward": 0.49493974199999996,
+                    "meanMargin": -10.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P1, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.49515392299999994,
-                    "meanMargin": -9.692154000000073
+                    "meanReward": 0.49493974199999996,
+                    "meanMargin": -10.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Blade P1",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P1, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P1, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P1, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.48715392299999993,
-                    "meanMargin": -25.692154000000073
+                    "meanReward": 0.48693974199999995,
+                    "meanMargin": -26.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.4604560486666666,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.4602573905,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.4604560486666666,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.4602573905,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.4604560486666666,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.4602573905,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.4604560486666666,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.4602573905,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P2, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.4604560486666666,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.4602573905,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P2, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.4572417629523809,
-                    "meanMargin": -64.08790266666672
+                    "meanReward": 0.45704310478571425,
+                    "meanMargin": -64.48521900000001
                 },
                 {
                     "label": "pass",
                     "visits": 3,
-                    "meanReward": 0.4492417629523809,
-                    "meanMargin": -80.08790266666672
+                    "meanReward": 0.44904310478571424,
+                    "meanMargin": -80.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P2, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.4492417629523809,
-                    "meanMargin": -80.08790266666672
+                    "meanReward": 0.44904310478571424,
+                    "meanMargin": -80.48521900000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P1",
                     "visits": 3,
-                    "meanReward": 0.44708425379487177,
-                    "meanMargin": -82.7545693333334
+                    "meanReward": 0.4468855956282051,
+                    "meanMargin": -83.15188566666667
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P1, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.44175817433333325,
-                    "meanMargin": -86.48365133333338
+                    "meanReward": 0.44157503899999995,
+                    "meanMargin": -86.849922
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P1, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.44175817433333325,
-                    "meanMargin": -86.48365133333338
+                    "meanReward": 0.44157503899999995,
+                    "meanMargin": -86.849922
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P2, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.43375817433333336,
-                    "meanMargin": -102.48365133333338
+                    "meanReward": 0.43357503899999994,
+                    "meanMargin": -102.849922
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P1, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.42254388861904757,
-                    "meanMargin": -118.48365133333338
+                    "meanReward": 0.42236075328571426,
+                    "meanMargin": -118.849922
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P1, Blade P2",
                     "visits": 2,
-                    "meanReward": 0.503153923,
-                    "meanMargin": 6.307845999999927
+                    "meanReward": 0.5029397419999999,
+                    "meanMargin": 5.879483999999991
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P2, Craw Wurm",
                     "visits": 2,
-                    "meanReward": 0.49915392299999994,
-                    "meanMargin": -1.6921540000000732
+                    "meanReward": 0.49893974199999996,
+                    "meanMargin": -2.120516000000009
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P2, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.49915392299999994,
-                    "meanMargin": -1.6921540000000732
+                    "meanReward": 0.49893974199999996,
+                    "meanMargin": -2.120516000000009
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P2",
                     "visits": 2,
-                    "meanReward": 0.49115392299999994,
-                    "meanMargin": -17.692154000000073
+                    "meanReward": 0.490939742,
+                    "meanMargin": -18.12051600000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Grizzly Bears",
                     "visits": 2,
-                    "meanReward": 0.44710711149999993,
-                    "meanMargin": -83.28577700000005
+                    "meanReward": 0.44691621475,
+                    "meanMargin": -83.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.44710711149999993,
-                    "meanMargin": -83.28577700000005
+                    "meanReward": 0.44691621475,
+                    "meanMargin": -83.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P2",
                     "visits": 2,
-                    "meanReward": 0.44710711149999993,
-                    "meanMargin": -83.28577700000005
+                    "meanReward": 0.44691621475,
+                    "meanMargin": -83.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P1, Craw Wurm",
                     "visits": 2,
-                    "meanReward": 0.44710711149999993,
-                    "meanMargin": -83.28577700000005
+                    "meanReward": 0.44691621475,
+                    "meanMargin": -83.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.42360711149999997,
-                    "meanMargin": -115.28577700000005
+                    "meanReward": 0.42341621475,
+                    "meanMargin": -115.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.42360711149999997,
-                    "meanMargin": -115.28577700000005
+                    "meanReward": 0.42341621475,
+                    "meanMargin": -115.66757050000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=2) → Blade P2, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.4070603,
-                    "meanMargin": -140.87940000000003
+                    "meanReward": 0.40689268749999996,
+                    "meanMargin": -141.214625
                 }
             ]
         }
