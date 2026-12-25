@@ -166,6 +166,17 @@ describe("enteredThisTurn — activation condition (CR 603.6a)", () => {
         expect(violation(state, entered({ type: "Artifact" }))).toBe(REFUSED);
     });
 
+    it("leaves the same record whichever permanent entered first", () => {
+        const rows = (order: readonly string[]) => {
+            const state = board();
+            for (const subtype of order) enter(state, subtype, subtype);
+            return state.players[0].enteredUnderControlThisTurn;
+        };
+        expect(rows(["Rat", "Bird", "Otter"])).toEqual(
+            rows(["Otter", "Rat", "Bird"])
+        );
+    });
+
     it("keeps one row per type line, with its count, across a save/load", () => {
         const state = board();
         enter(state, "bird-1", "Bird");
@@ -197,6 +208,16 @@ describe("activationConditionErrors — the turn-event operands", () => {
     it("accepts the three operands", () => {
         for (const condition of [OPPONENT_LOST_LIFE, POWER_THREE, BIRD_OR_RAT])
             expect(activationConditionErrors(condition)).toEqual([]);
+    });
+
+    it("reads an entry tally only as a lower bound: it never closes again", () => {
+        const left = { enteredThisTurn: { of: "controller" } };
+        const errors = (condition: unknown) =>
+            activationConditionErrors(condition).length;
+        expect(errors({ left, op: "gt", right: 0 })).toBe(0);
+        expect(errors({ left, op: "le", right: 0 })).toBe(1);
+        expect(errors({ left, op: "eq", right: 1 })).toBe(1);
+        expect(errors({ left: 1, op: "ge", right: left })).toBe(1);
     });
 
     it("refuses an unknown scope, a filter the operand has no reading for, and a false flag", () => {

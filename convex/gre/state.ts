@@ -5896,7 +5896,9 @@ export function canLandEnterBattlefield(
 
 /** CR 603.6a — counts one entering permanent in its controller's per-turn
  *  tally (`PlayerState.enteredUnderControlThisTurn`), on the row of its exact
- *  type line. */
+ *  type line. A new row goes in type-line order, not entry order: two lines of
+ *  play that put the same permanents down leave the same state
+ *  (`ai/sequencingDominance.ts` compares them). */
 function noteEntered(
     state: GameState,
     controllerId: string,
@@ -5906,28 +5908,29 @@ function noteEntered(
     const controller = state.players.find((p) => p.id === controllerId);
     if (!controller) return;
     const rows = controller.enteredUnderControlThisTurn ?? [];
-    const at = rows.findIndex(
-        (r) => sameWords(r.types, types) && sameWords(r.subtypes, subtypes)
-    );
-    controller.enteredUnderControlThisTurn =
-        at < 0
-            ? [
-                  ...rows,
-                  {
-                      types: types.slice(),
-                      subtypes: subtypes.slice(),
-                      count: 1,
-                  },
-              ]
-            : rows.map((r, i) => (i === at ? { ...r, count: r.count + 1 } : r));
+    const key = typeLineKey({ types, subtypes });
+    const at = rows.findIndex((r) => typeLineKey(r) >= key);
+    if (at >= 0 && typeLineKey(rows[at]) === key) {
+        controller.enteredUnderControlThisTurn = rows.map((r, i) =>
+            i === at ? { ...r, count: r.count + 1 } : r
+        );
+        return;
+    }
+    const before = at < 0 ? rows.length : at;
+    controller.enteredUnderControlThisTurn = [
+        ...rows.slice(0, before),
+        { types: types.slice(), subtypes: subtypes.slice(), count: 1 },
+        ...rows.slice(before),
+    ];
 }
 
-/** Two word lists equal in order. */
-function sameWords(
-    a: ReadonlyArray<string>,
-    b: ReadonlyArray<string>
-): boolean {
-    return a.length === b.length && a.every((word, i) => word === b[i]);
+/** One type line as a string: equal exactly when types and subtypes are the
+ *  same words in the same order. */
+export function typeLineKey(row: {
+    types: ReadonlyArray<string>;
+    subtypes: ReadonlyArray<string>;
+}): string {
+    return `${row.types.join(" ")}|${row.subtypes.join(" ")}`;
 }
 
 /** Emits PERMANENT_ENTERED for a card that has just been placed on the

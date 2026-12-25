@@ -419,6 +419,17 @@ function comparisonErrors(condition: unknown, label: string): string[] {
             `${label}: unknown comparison op ${JSON.stringify(pred.op)}`
         );
     }
+    // An entry tally only grows within a turn, and loop recognition leaves it
+    // out of the state it compares because of that (`loopFingerprint.ts`): a
+    // restriction it could CLOSE again would end a loop certified as endless.
+    const lowerBound =
+        (pred.op === "ge" || pred.op === "gt") &&
+        typeof pred.right === "number";
+    if (!lowerBound && [pred.left, pred.right].some(isEntryTally)) {
+        errors.push(
+            `${label}: an enteredThisTurn tally is read only as a lower bound (left, "ge" or "gt" a literal)`
+        );
+    }
     const sideList = ["left", "right"] as const;
     for (let i = 0; i < sideList.length; i++) {
         const side = sideList[i];
@@ -427,6 +438,14 @@ function comparisonErrors(condition: unknown, label: string): string[] {
         );
     }
     return errors;
+}
+
+function isEntryTally(value: unknown): boolean {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "enteredThisTurn" in value
+    );
 }
 
 function operandErrors(value: unknown): string[] {

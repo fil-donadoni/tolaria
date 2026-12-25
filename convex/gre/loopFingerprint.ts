@@ -415,7 +415,7 @@ export const PLAYER_SHAPE_RULES: {
     // turn" gate: once open it stays open, so it can never end the loop.
     enteredUnderControlThisTurn: {
         kind: "exclude",
-        why: "per-turn entry tally: monotone within the turn, read only as a lower bound",
+        why: "per-turn entry tally: monotone within the turn, read only as a lower bound (`activationConditionErrors` refuses any other comparison)",
     },
     turnsTaken: HASH,
     grantedAbilities: HASH,

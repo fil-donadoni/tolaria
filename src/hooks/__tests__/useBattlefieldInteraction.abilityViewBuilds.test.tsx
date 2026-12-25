@@ -133,7 +133,13 @@ function projectedBoard(permanentCount: number): {
 
 type Interaction = ReturnType<typeof useBattlefieldInteraction>;
 
-function renderInteraction(me: Player) {
+function renderInteraction(
+    me: Player,
+    extra: {
+        allPlayers?: Player[];
+        lifeLostThisTurn?: Record<string, number>;
+    } = {}
+) {
     const ctx = {
         gameId: "game-id" as never,
         playerId: "me",
@@ -147,6 +153,7 @@ function renderInteraction(me: Player) {
         allPlayers: [me],
         showAllCards: false,
         debugAllActions: false,
+        ...extra,
     } as unknown as NonNullable<React.ContextType<typeof GameContext>>;
 
     const handle: { current: Interaction | null } = { current: null };
@@ -206,5 +213,73 @@ describe("useBattlefieldInteraction — the ability state view is built per REND
             expect(handle.current!.getActivatable(card)).toEqual([]);
         }
         expect(counter.builds).toBeGreaterThan(0);
+    });
+});
+
+const GATED_ID = "hook-14040-life-lost-gate";
+registerTokenDefinition({
+    id: GATED_ID,
+    name: "Test Hook Life Lost Gate",
+    rarity: "common",
+    manaCost: { R: 1 },
+    types: ["Creature"],
+    subtypes: ["Lizard"],
+    power: 1,
+    toughness: 2,
+    activatedAbilities: [
+        {
+            id: "gated",
+            oracleText: "{T}: Draw a card.",
+            cost: { tap: true },
+            useStack: true,
+            effects: [{ op: "draw", count: 1, player: "controller" }],
+            activationCondition: {
+                left: { lifeLostThisTurn: { of: "opponent" } },
+                op: "ge",
+                right: 1,
+            },
+        },
+    ],
+});
+
+describe("useBattlefieldInteraction — the ability menu reads the turn's life loss (issue #14040)", () => {
+    beforeEach(() => {
+        cleanup();
+    });
+
+    const offered = (lifeLost?: Record<string, number>): string[] => {
+        const state = makeState({
+            players: [
+                makePlayer("me", {
+                    battlefield: [
+                        makeInstance(GATED_ID, {
+                            id: "gate",
+                            controllerId: "me",
+                            ownerId: "me",
+                            isSummoningSick: false,
+                        }),
+                    ],
+                }),
+                makePlayer("them"),
+            ],
+            activePlayerId: "me",
+            priorityPlayerId: "me",
+            lifeLostThisTurn: lifeLost,
+        });
+        const wire = projectPublicState(state, 1, "me");
+        const allPlayers = wire.players as unknown as Player[];
+        const handle = renderInteraction(allPlayers[0], {
+            allPlayers,
+            lifeLostThisTurn: wire.lifeLostThisTurn,
+        });
+        return handle
+            .current!.getActivatable(allPlayers[0].battlefield[0])
+            .map((a) => a.id);
+    };
+
+    it("offers 'Activate only if an opponent lost life this turn' once one did", () => {
+        expect(offered()).toEqual([]);
+        cleanup();
+        expect(offered({ them: 1 })).toEqual(["gated"]);
     });
 });

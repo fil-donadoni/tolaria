@@ -66,8 +66,12 @@ import { hasInstantSpeed, isLand, isManaAbilityDefinition } from "../constants";
 import { getEffectiveActivatedAbilities } from "../activatedAbilities";
 import { hasCardSelfFlashPermission } from "../../cards/castRestrictions";
 import { STATIC_EFFECT_CTX } from "../layers";
-import { getEffectiveStaticEffects, resolveTopOfStack } from "../state";
-import type { CardInstanceState, GameState } from "../state";
+import {
+    getEffectiveStaticEffects,
+    resolveTopOfStack,
+    typeLineKey,
+} from "../state";
+import type { CardInstanceState, GameState, PlayerState } from "../state";
 import type { Move } from "../moves";
 import { declaresSpellCostModifier } from "./costModifierPricing";
 import { applyProbeCast, deepEqual, stripBookkeeping } from "./dominance";
@@ -209,9 +213,27 @@ function announcementKey(move: Move): string {
     return JSON.stringify({ ...move, tapPlan: undefined });
 }
 
+/** Take one entry of `card`'s type line out of the mover's per-turn entry
+ *  tally: the reducer's own, which only the reducer-first line makes. One more
+ *  entry can only open an "Activate only if … entered … this turn" gate
+ *  (`activationConditionErrors` admits no other reading), so forgetting it
+ *  hides nothing the spell-first line holds. */
+function forgetEntry(mover: PlayerState, card: CardInstanceState): void {
+    const key = typeLineKey(card);
+    const rows = (mover.enteredUnderControlThisTurn ?? []).flatMap((r) =>
+        typeLineKey(r) !== key
+            ? [r]
+            : r.count > 1
+              ? [{ ...r, count: r.count - 1 }]
+              : []
+    );
+    if (rows.length > 0) mover.enteredUnderControlThisTurn = rows;
+    else delete mover.enteredUnderControlThisTurn;
+}
+
 /** `state` as the compare reads it: a copy with the bookkeeping stripped,
- *  `reducerId` taken out of `zone`, and the mover's lands in `untapped` read
- *  untapped. `null` when the reducer is not where the line left it. */
+ *  `reducerId` taken out of `zone` (and, off the battlefield, out of the
+ *  turn's entry tally), and the mover's lands in `untapped` read untapped. `null` when the reducer is not where the line left it. */
 function compared(
     state: GameState,
     moverId: string,
@@ -226,7 +248,8 @@ function compared(
     const from = mover[zone];
     const i = from.findIndex((c) => c.id === reducerId);
     if (i === -1) return null;
-    from.splice(i, 1);
+    const [reducer] = from.splice(i, 1);
+    if (zone === "battlefield") forgetEntry(mover, reducer);
     const permList = mover.battlefield;
     for (let j = 0; j < permList.length; j++) {
         const perm = permList[j];
