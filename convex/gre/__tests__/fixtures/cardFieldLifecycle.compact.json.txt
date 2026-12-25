@@ -42,6 +42,10 @@
           "chosenMana": {
             "G": 1
           },
+          "chosenManaGrant": {
+            "sourceCardId": "granter",
+            "abilityId": "granted"
+          },
           "manaCounterRemoval": {
             "type": "charge",
             "count": 1
@@ -541,6 +545,10 @@
       "regenerationShields": 1,
       "chosenMana": {
         "G": 1
+      },
+      "chosenManaGrant": {
+        "sourceCardId": "granter",
+        "abilityId": "granted"
       },
       "manaCounterRemoval": {
         "type": "charge",

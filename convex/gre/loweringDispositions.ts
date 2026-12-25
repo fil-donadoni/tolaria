@@ -631,7 +631,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     unkickedCostPayments: LOWERED,
     notedManaSpentOnCast: LOWERED,
     // CR 106.4 / 605.1a / 605.4 / 122.6 / 701.43b (issue #3451) — the tap's
-    // UNDO BOOKKEEPING. Six records, one class: each is written when a source
+    // UNDO BOOKKEEPING. Several records, one class: each is written when a source
     // is tapped for mana and consumed by exactly one thing, the reversal of
     // that tap (`untapSourceFromPayment` and the two inline copies of it in
     // `game.ts` — `refundChosenManaOutput`, `refundTapBonusMana`,
@@ -666,8 +666,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // half, `skipNextUntap` (CR 701.43a — the permanent that does not untap
     // next untap step), is lowered by its own row (issue #12484).
     //
-    // All nine rows here — the trio above included — describe BATTLEFIELD
-    // facts, and all nine are cleared on the way back IN
+    // All the rows here — the trio above included — describe BATTLEFIELD
+    // facts, and all are cleared on the way back IN
     // (`resetBattlefieldTransientState`, CR 400.7) rather than on the way out,
     // so a card that has since left play can still carry one. The rows are
     // deliberately global anyway: off the battlefield every one of them is dead
@@ -679,6 +679,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // which IS lowered in every zone precisely because a departed card's tally
     // is still read (CR 602.5).
     chosenMana: inert(
+        "tap undo bookkeeping: read only by the reversal of a tap the rebuilt position never made"
+    ),
+    chosenManaGrant: inert(
         "tap undo bookkeeping: read only by the reversal of a tap the rebuilt position never made"
     ),
     tapBonusMana: inert(

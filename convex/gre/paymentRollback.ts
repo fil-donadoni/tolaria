@@ -7,6 +7,10 @@
 // mutations use; `game.ts` re-exports the names its tests import.
 import { getDefinition } from "../cards/registry";
 import type { ActivatedAbility, Color, ManaCost } from "../cards/types";
+import {
+    getEffectiveActivatedAbilities,
+    resolveGrantedActivatedAbility,
+} from "./activatedAbilities";
 import { clearDeclinedExileRoute } from "./castCost";
 import {
     getActivatedManaAbility,
@@ -181,11 +185,14 @@ export function refundChosenManaOutput(
 ): void {
     const refund = card.chosenMana;
     if (!refund) return;
-    const producingAbility = resolveManaAbilityByOutput(
-        card,
-        refund,
-        getActivatedManaAbility(card)
-    );
+    const grant = card.chosenManaGrant;
+    const producingAbility = grant
+        ? resolveGrantedActivatedAbility(
+              grant.sourceCardId,
+              grant.abilityId,
+              grant.origin
+          )
+        : resolveManaAbilityByOutput(card, refund, ungrantedFallback(card));
     const restriction = producingAbility?.manaRestriction;
     const riders = manaRidersForAbility(producingAbility);
     // CR 106.6 (issue #3354) — symmetric with `depositTappedMana`: a rider
@@ -217,6 +224,39 @@ export function refundChosenManaOutput(
         }
     }
     card.chosenMana = undefined;
+    card.chosenManaGrant = undefined;
+}
+
+/** The ability an unmatched `chosenMana` snapshot with no `chosenManaGrant`
+ *  falls back on: the source's first mana ability. A granted one is that
+ *  ability only when nothing else could have made the mana — beside a basic
+ *  land type the mana came from the type itself (CR 305.6), which has no
+ *  ability and no restriction. */
+function ungrantedFallback(card: CardInstanceState): ActivatedAbility | null {
+    const first = getActivatedManaAbility(card);
+    if (first === null || !getBasicLandMana(card)) return first;
+    return grantReferenceOf(card, first) === undefined ? first : null;
+}
+
+/** CR 113.1a — how `ability` was granted to `card`, in the shape
+ *  `CardInstanceState.chosenManaGrant` records; undefined when it is the
+ *  card's own. */
+export function grantReferenceOf(
+    card: CardInstanceState,
+    ability: ActivatedAbility | null
+): CardInstanceState["chosenManaGrant"] {
+    if (ability === null) return undefined;
+    const entry = getEffectiveActivatedAbilities(card).find(
+        (e) => e.ability.id === ability.id
+    );
+    if (entry?.grantedSourceCardId === undefined) return undefined;
+    return {
+        sourceCardId: entry.grantedSourceCardId,
+        abilityId: ability.id,
+        ...(entry.grantedAbilityOrigin !== undefined && {
+            origin: entry.grantedAbilityOrigin,
+        }),
+    };
 }
 
 /** The FIXED-ability sibling of {@link refundChosenManaOutput} — refunds a

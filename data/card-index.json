@@ -10,6 +10,16 @@
         "source": "compiled"
     },
     {
+        "name": "A Realm Reborn",
+        "scryfallId": "d1af74e4-38d5-44b5-85e1-4d13f6970453",
+        "oracleId": "fd230ab5-874e-4827-9b5c-6d39d079cee6",
+        "firstSet": "fin",
+        "firstPrintId": "d1af74e4-38d5-44b5-85e1-4d13f6970453",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "A-Demon's Due",
         "scryfallId": "fb9f5336-130a-41aa-9df0-9bbb5dd747d9",
         "oracleId": "d97ca31f-b5f5-4130-89e0-55cc8a8c4986",
@@ -19096,6 +19106,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Chromatic Lantern",
+        "scryfallId": "57f4e0f0-13d1-43ed-8d95-13cff94a26e7",
+        "oracleId": "539f5396-d99a-417d-a84c-dff7930b5900",
+        "firstSet": "rtr",
+        "firstPrintId": "57f4e0f0-13d1-43ed-8d95-13cff94a26e7",
+        "firstPrintSet": "rtr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Chromatic Sphere",
         "scryfallId": "920cd17f-9274-443e-906f-c9904f0658d5",
         "oracleId": "2e03e44a-9fff-4490-859f-b42e89e8563a",
@@ -19429,6 +19449,16 @@
         "oracleId": "6b8183bb-20c4-4d45-b944-508a6a874bb3",
         "firstSet": "usg",
         "firstPrintId": "bf71fab2-d936-40f0-bda2-b0630948e1fa",
+        "firstPrintSet": "usg",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Citanul Hierophants",
+        "scryfallId": "905506cc-f77e-4214-8eb3-6f141997336c",
+        "oracleId": "f67df84f-667e-41cf-80f9-911abafe70ac",
+        "firstSet": "usg",
+        "firstPrintId": "905506cc-f77e-4214-8eb3-6f141997336c",
         "firstPrintSet": "usg",
         "rarity": "rare",
         "source": "compiled"
@@ -19873,6 +19903,16 @@
         "firstPrintId": "51b657f0-6636-4d8a-9176-81027816e0ec",
         "firstPrintSet": "mh1",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Clement, the Worrywort",
+        "scryfallId": "7028130c-c91d-4bf7-b0b0-450f71107d7a",
+        "oracleId": "57ce5ebd-cfac-4bb9-b010-04d0c285be27",
+        "firstSet": "blb",
+        "firstPrintId": "7028130c-c91d-4bf7-b0b0-450f71107d7a",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -23975,6 +24015,16 @@
         "firstPrintId": "43d11a24-8abf-46ff-8cc6-57b8ac3013f6",
         "firstPrintSet": "akh",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Cryptolith Rite",
+        "scryfallId": "2910adcd-882a-46af-8236-ca1a9e2c19ab",
+        "oracleId": "043f869d-b11c-4c0d-9591-2bf0df7bde55",
+        "firstSet": "soi",
+        "firstPrintId": "2910adcd-882a-46af-8236-ca1a9e2c19ab",
+        "firstPrintSet": "soi",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -33878,6 +33928,16 @@
         "source": "compiled"
     },
     {
+        "name": "Elven Chorus",
+        "scryfallId": "616cfb94-3faf-44fe-bf04-e90643765e48",
+        "oracleId": "4d5df2d9-06bf-4bec-9be0-dabe75a858fb",
+        "firstSet": "ltr",
+        "firstPrintId": "616cfb94-3faf-44fe-bf04-e90643765e48",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Elven Fortress",
         "scryfallId": "9387105d-46d0-4db0-8980-dd0fded15eef",
         "oracleId": "29f34e18-2102-4ded-912f-4ac3e9e6744c",
@@ -43654,6 +43714,16 @@
         "source": "compiled"
     },
     {
+        "name": "Galazeth Prismari",
+        "scryfallId": "06c9158c-064b-4d12-b860-d2c1450d1897",
+        "oracleId": "f9217532-f7cf-4436-b476-72d97a3147dc",
+        "firstSet": "stx",
+        "firstPrintId": "06c9158c-064b-4d12-b860-d2c1450d1897",
+        "firstPrintSet": "stx",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Gale Force",
         "scryfallId": "26c5c233-a373-4ac4-9b99-81ed97df1f9b",
         "oracleId": "337b0807-94cb-48d0-b752-61fbd05560e4",
@@ -44387,6 +44457,16 @@
         "firstPrintId": "83fa9c4a-7027-4ddd-93e0-3c5dcaa8e48b",
         "firstPrintSet": "gpt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Gemhide Sliver",
+        "scryfallId": "f09135b0-fd57-4205-aa74-c9869946c264",
+        "oracleId": "2c09ca09-8e62-4fe3-9b3d-61573dd2ffbc",
+        "firstSet": "tsp",
+        "firstPrintId": "f09135b0-fd57-4205-aa74-c9869946c264",
+        "firstPrintSet": "tsp",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -59588,6 +59668,16 @@
         "source": "compiled"
     },
     {
+        "name": "Joiner Adept",
+        "scryfallId": "7acf1a5f-1dbd-4481-b58d-b84e32d2b6b3",
+        "oracleId": "139b098c-d4be-4dca-9bde-9eb8ea97c7bf",
+        "firstSet": "5dn",
+        "firstPrintId": "7acf1a5f-1dbd-4481-b58d-b84e32d2b6b3",
+        "firstPrintSet": "5dn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Joint Exploration",
         "scryfallId": "b25ab334-1060-457e-b212-3d7a697c545e",
         "oracleId": "9eba1789-6e58-4d78-8a0d-b54a8be76ec5",
@@ -68501,6 +68591,16 @@
         "firstSet": "shm",
         "firstPrintId": "50283122-b8c4-4fb3-8eba-6252b72222f4",
         "firstPrintSet": "shm"
+    },
+    {
+        "name": "Manaweft Sliver",
+        "scryfallId": "fe45433b-e124-44d7-9463-dada39310148",
+        "oracleId": "bd47398d-da35-4a09-8754-771af91b14f4",
+        "firstSet": "m14",
+        "firstPrintId": "fe45433b-e124-44d7-9463-dada39310148",
+        "firstPrintSet": "m14",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Mandible Justiciar",
@@ -91535,6 +91635,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ring of Unity",
+        "scryfallId": "44d033bb-4027-43d1-9ade-8c8ded1efaa6",
+        "oracleId": "27833a39-7a80-4cb4-9c57-88c4b323709a",
+        "firstSet": "nau",
+        "firstPrintId": "44d033bb-4027-43d1-9ade-8c8ded1efaa6",
+        "firstPrintSet": "nau",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Ringing Strike Mastery",
         "scryfallId": "ff4fc7ec-05f5-479a-8fbb-31e12a67b57e",
         "oracleId": "334ffdc4-9fe6-4a7f-bf5d-bcd88adab715",
@@ -94089,6 +94199,16 @@
         "firstSet": "con",
         "firstPrintId": "160335df-8377-4f72-9d3f-4b1492bd23ea",
         "firstPrintSet": "con",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sachi, Daughter of Seshiro",
+        "scryfallId": "4c45b36f-b879-417c-b284-0176990fb9f9",
+        "oracleId": "0d7969b0-193b-4da0-a9eb-bd1c98016ee1",
+        "firstSet": "chk",
+        "firstPrintId": "4c45b36f-b879-417c-b284-0176990fb9f9",
+        "firstPrintSet": "chk",
         "rarity": "uncommon",
         "source": "compiled"
     },
