@@ -143,7 +143,7 @@ export function readSpellFilter(span: string): RuleResult<CompiledSpellFilter> {
 }
 
 /** The ONE card type a class names when it names nothing else ("artifact"). */
-function bareCardType(value: DescriptorIR): CardType | undefined {
+export function bareCardType(value: DescriptorIR): CardType | undefined {
     for (const [field, present] of Object.entries(value)) {
         if (present === undefined) continue;
         if (!["types", "card", "plural"].includes(field)) return undefined;

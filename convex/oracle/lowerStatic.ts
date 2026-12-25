@@ -76,12 +76,13 @@ import {
     type FullTextEffect,
     type OpeningHandAction,
 } from "../cards/types";
-import type { PermanentFilter } from "../cards/filters";
+import type { PermanentFilter, SpellFilter } from "../cards/filters";
 import type {
     AsEntersChoice,
     BeholdCost,
     ExpandedCardDefinition,
     DamageLifeFloor,
+    GraveyardPlayPermission,
     KickerCost,
     ManaCost,
     SelfCostReduction,
@@ -163,6 +164,8 @@ export interface LoweredStatic {
     readonly looksAtLibraryTop?: "controller";
     /** CR 305.1-analog — the controller may play lands from their graveyard. */
     readonly graveyardLandPlay?: true;
+    /** CR 601.3 — a standing permission to cast from the graveyard. */
+    readonly graveyardCast?: GraveyardPlayPermission;
     /** CR 601.3 — "You may cast this card from your graveyard". */
     readonly castableFromOwnGraveyard?: true;
     /** CR 702.178a / 702.178b — that permission behind "Max speed —". */
@@ -173,7 +176,10 @@ export interface LoweredStatic {
     readonly asEntersCost?: AsEntersCost;
     /** CR 305.1 + CR 601.3 — "You may play lands and cast spells from the top
      *  of your library": land plays and casts off the top card. */
-    readonly playsFromLibraryTop?: true;
+    readonly playsFromLibraryTop?: {
+        readonly lands: boolean;
+        readonly spellFilter?: SpellFilter;
+    };
     /** CR 614.1a — the self-shuffle replacement. */
     readonly shuffleFromAnywhere?: true;
     /** CR 702.8a — "You may cast this spell as though it had flash." */
@@ -1287,6 +1293,8 @@ export function lowerStaticClause(
         // record (ADR 0093), read live off the battlefield.
         case "graveyard-land-play":
             return { ok: true, lowered: { graveyardLandPlay: true } };
+        case "graveyard-cast":
+            return { ok: true, lowered: { graveyardCast: clause.permission } };
         // CR 601.3 / 113.6b — the card's own graveyard cast permission, a flat
         // definition field read by the intrinsic graveyard-cast mechanism.
         case "cast-self-from-graveyard":
@@ -1410,7 +1418,17 @@ export function lowerStaticClause(
                 },
             };
         case "play-from-library-top":
-            return { ok: true, lowered: { playsFromLibraryTop: true } };
+            return {
+                ok: true,
+                lowered: {
+                    playsFromLibraryTop: {
+                        lands: clause.spellsOnly !== true,
+                        ...(clause.spellFilter !== undefined
+                            ? { spellFilter: clause.spellFilter }
+                            : {}),
+                    },
+                },
+            };
         case "shuffle-from-anywhere":
             return { ok: true, lowered: { shuffleFromAnywhere: true } };
         case "flash-cast-cleanup-sacrifice":

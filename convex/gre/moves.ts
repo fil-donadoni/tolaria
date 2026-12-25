@@ -18,7 +18,10 @@
 // boards are capped to a representative bounded sample (see comments at each
 // site) rather than exploding. Caps are documented, never silent.
 
-import { withPermissionCosts } from "./graveyardPermissionCost";
+import {
+    permissionAdditionalLife,
+    withPermissionCosts,
+} from "./graveyardPermissionCost";
 import { flattenForageCost, type ForageHalf } from "./forage";
 import { openForageHalvesFor } from "./activation";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
@@ -106,6 +109,7 @@ import {
 import {
     additionalCostDiscardXCeiling,
     additionalCostPayXLifeCeiling,
+    additionalCostLegs,
     payableAdditionalCostLegs,
     resolveAdditionalCosts,
     foldAdditionalCostMana,
@@ -4291,16 +4295,30 @@ function withPermissionCostLegs(
     const printed = tryGetDefinition((card.card as { id?: string }).id ?? "");
     const def = withPermissionCosts(state, player.id, card, printed);
     if (def === printed) return moves;
+    const owesLeg = additionalCostLegs(def?.additionalCosts).length > 0;
     const legs = payableAdditionalCostLegs(
         player,
         def?.additionalCosts,
         card.id
     );
-    return moves.flatMap((move) =>
-        move.kind !== "cast-spell" || move.additionalCostLegId !== undefined
-            ? [move]
-            : legs.map((leg) => ({ ...move, additionalCostLegId: leg.id }))
-    );
+    // CR 119.4 — a permission's life with no leg to ride on (the search charges
+    // a chosen leg's life by its id) joins the Move's own life payment.
+    const life = permissionAdditionalLife(state, player.id, card);
+    return moves.flatMap((move): Move[] => {
+        if (
+            move.kind !== "cast-spell" ||
+            move.additionalCostLegId !== undefined
+        )
+            return [move];
+        if (owesLeg)
+            return legs.map((leg) => ({
+                ...move,
+                additionalCostLegId: leg.id,
+            }));
+        const payLife = (move.payLife ?? 0) + life;
+        if (payLife > player.life) return [];
+        return [payLife > 0 ? { ...move, payLife } : move];
+    });
 }
 
 function enumerateCastMovesFromZone(
@@ -7771,7 +7789,8 @@ function enumerateMovesInScope(
                 player,
                 libraryTop,
                 m.alternativeCostId,
-                m.declineManaCostReplacement
+                m.declineManaCostReplacement,
+                m.chosenX
             ) &&
                 // CR 119.4 — and the announcement's OWN life payment is
                 // coverable (the whole-card refusal skips the library zone).

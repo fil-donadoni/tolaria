@@ -6917,7 +6917,9 @@ export const announceCast = mutation({
                 player,
                 cardInHand,
                 args.alternativeCostId,
-                declineManaCostReplacement
+                declineManaCostReplacement,
+                // CR 202.3e — a mana-value bound reads the announced X.
+                args.chosenX
             ) === undefined
         ) {
             throw new Error(
@@ -7425,7 +7427,11 @@ export const announceCast = mutation({
         // CR 601.2b / 118.4 — a FIXED "pay N life" additional cost (Fumarole):
         // the cast is illegal if the caster's life is below N.
         const fixedPayLife =
-            (effectiveAdditionalCosts?.payLife ?? 0) +
+            // CR 119.4 — a chosen X life is part of the same payment.
+            additionalCostLifePayment(effectiveAdditionalCosts, args.chosenX) +
+            // CR 118.9d — an additional cost is owed on top of an alternative
+            // cost's own life, so the two are one payment to be able to make.
+            (chosenAltCost?.life ?? 0) +
             // CR 702.34a / 119.4 — flashback's "Pay N life" leg, gated at
             // announcement like the card's own fixed life cost.
             flashbackLifeCost(state, cardInHand, castFromZone);
@@ -8165,6 +8171,8 @@ export const announceCast = mutation({
             );
             const altPayLife =
                 (chosenAltCost.life ?? 0) +
+                // CR 118.9d — additional costs apply to an alternative cost.
+                additionalCostLifePayment(effectiveAdditionalCosts, chosenX) +
                 kickerLifeCost(cardDef, kickerPayments) +
                 // CR 118.9-analog / 119.4 (PR review finding 2) — the life that
                 // REPLACES the whole mana cost on a cast off the top of the

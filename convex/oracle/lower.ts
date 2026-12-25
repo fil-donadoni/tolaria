@@ -155,7 +155,7 @@ interface Accumulator {
     drawStepReplacement: boolean;
     shuffleFromAnywhere: boolean;
     /** CR 305.1 + CR 601.3 — play lands and cast spells from the library top. */
-    playsFromLibraryTop: boolean;
+    playsFromLibraryTop: LoweredStatic["playsFromLibraryTop"];
     /** CR 702.8a — "You may cast this spell as though it had flash." */
     castAsThoughFlash: boolean;
     /** CR 601.3c — "… as though it had flash if you pay {N} more to cast it." */
@@ -177,6 +177,8 @@ interface Accumulator {
     looksAtLibraryTop: boolean;
     /** CR 305.1-analog — "You may play lands from your graveyard". */
     graveyardLandPlay: boolean;
+    /** CR 601.3 — a standing permission to cast from the graveyard. */
+    graveyardCast: LoweredStatic["graveyardCast"];
     /** CR 601.3 — "You may cast this card from your graveyard", and whether
      *  every such line read was behind "Max speed —" (CR 702.178a). */
     castableFromOwnGraveyard: boolean;
@@ -1012,8 +1014,11 @@ function lowerLine(
                     return "a card declares two self cost reductions (one field)";
                 acc.selfCostReduction = out.selfCostReduction;
             }
-            if (out.playsFromLibraryTop === true)
-                acc.playsFromLibraryTop = true;
+            if (out.playsFromLibraryTop !== undefined) {
+                if (acc.playsFromLibraryTop !== undefined)
+                    return "a card declares two library-top permissions (one field)";
+                acc.playsFromLibraryTop = out.playsFromLibraryTop;
+            }
             acc.triggerDescriptors.push(...(out.triggeredAbilities ?? []));
             if (out.damagePreventionCounterRemoval === true)
                 acc.damagePreventionCounterRemoval = true;
@@ -1031,6 +1036,11 @@ function lowerLine(
             if (out.looksAtLibraryTop !== undefined)
                 acc.looksAtLibraryTop = true;
             if (out.graveyardLandPlay === true) acc.graveyardLandPlay = true;
+            if (out.graveyardCast !== undefined) {
+                if (acc.graveyardCast !== undefined)
+                    return "a card declares two graveyard cast permissions (one record, ADR 0093)";
+                acc.graveyardCast = out.graveyardCast;
+            }
             if (out.castableFromOwnGraveyard === true) {
                 acc.castableFromOwnGraveyard = true;
                 if (out.castableFromOwnGraveyardRequiresMaxSpeed !== true)
@@ -1760,7 +1770,7 @@ export function lowerCard(
         entersPrepared: false,
         drawStepReplacement: false,
         shuffleFromAnywhere: false,
-        playsFromLibraryTop: false,
+        playsFromLibraryTop: undefined,
         castAsThoughFlash: false,
         flashSurcharge: undefined,
         selfCostReduction: undefined,
@@ -1773,6 +1783,7 @@ export function lowerCard(
         revealsHand: undefined,
         looksAtLibraryTop: false,
         graveyardLandPlay: false,
+        graveyardCast: undefined,
         castableFromOwnGraveyard: false,
         castableFromOwnGraveyardUngated: false,
 
@@ -1997,8 +2008,10 @@ export function lowerCard(
     // reads live off the battlefield; no cost replacement (that is the
     // Citadel's pay-life rider, a different clause).
     if (acc.playsFromLibraryTop) {
-        definition.playsLandsFromTopOfLibrary = true;
-        definition.castsSpellsFromTopOfLibrary = {};
+        const { lands, spellFilter } = acc.playsFromLibraryTop;
+        if (lands) definition.playsLandsFromTopOfLibrary = true;
+        definition.castsSpellsFromTopOfLibrary =
+            spellFilter !== undefined ? { spellFilter } : {};
     }
     // CR 702.8a — the card-level flash permission the timing authority reads
     // (`castTimingBaseLegal`, `gre/rules.ts`); not the keyword (CR 604.1).
@@ -2234,8 +2247,16 @@ export function lowerCard(
     if (acc.looksAtLibraryTop) definition.looksAtLibraryTop = "controller";
     // CR 305.1-analog — the unlimited land row of the graveyard play
     // permission record (ADR 0093); no gate, no cast half.
+    if (acc.graveyardLandPlay && acc.graveyardCast !== undefined)
+        return {
+            ok: false,
+            reason: "a graveyard land permission beside a cast permission with its own terms (one record, ADR 0093)",
+            fragment: card.oracleText,
+        };
     if (acc.graveyardLandPlay)
         definition.graveyardPlayPermission = { actions: ["play-land"] };
+    if (acc.graveyardCast !== undefined)
+        definition.graveyardPlayPermission = acc.graveyardCast;
     // CR 601.3 — the card's own graveyard cast permission; CR 702.178a — gated
     // on the owner's max speed unless an ungated line also grants it.
     if (acc.castableFromOwnGraveyard) {

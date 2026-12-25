@@ -36,6 +36,7 @@ import {
     handDiscardCostsNothing,
     manaGateBattlefields,
     manaValue,
+    stackManaValue,
     normalizedHybridPips,
     pendingSourceIsSpell,
     pendingTargetSelfStackItemId,
@@ -422,7 +423,7 @@ export function graveyardPlayPermissionCovers(
     if (!permission.actions.includes(action)) return false;
     if (action === "play-land") return true;
     if (
-        permission.additionalCost !== undefined &&
+        chargesPermissionCost(permission) &&
         !composesWithPermissionCost(permission, card)
     ) {
         return false;
@@ -439,21 +440,31 @@ export function graveyardPlayPermissionCovers(
     );
 }
 
+/** Whether casting under `permission` costs more than the card itself does. */
+function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
+    return (
+        permission.additionalCost !== undefined ||
+        permission.additionalLife !== undefined
+    );
+}
+
 /** Whether a permission that charges a cost of its own can take `card`: its
- *  cost is laid over the definition as `oneOf` legs, so every case where the
- *  card has another way to be cast is refused (fail closed) — an additional
- *  cost of its own, an intrinsic graveyard permission, and any way of casting
- *  it as a spell the permission's card types do not name (CR 601.3e: an
- *  Adventure or a bestowed Aura is not a "creature spell"). */
+ *  cost is laid over the definition, so every case where the card has another
+ *  way to be cast is refused (fail closed) — an intrinsic graveyard
+ *  permission, and any way of casting it as a spell the permission's card
+ *  types do not name (CR 601.3e: an Adventure or a bestowed Aura is not a
+ *  "creature spell"). A forage is laid as `oneOf` legs, which leaves no room
+ *  for an additional cost of the card's own; life simply adds to one. */
 function composesWithPermissionCost(
     permission: GraveyardPlayPermission,
     card: CardInstanceState
 ): boolean {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     if (!def) return true;
-    if (def.additionalCosts || def.castableFromOwnGraveyard || def.bestow) {
+    if (permission.additionalCost !== undefined && def.additionalCosts) {
         return false;
     }
+    if (def.castableFromOwnGraveyard || def.bestow) return false;
     const types = permission.cardTypes;
     return (
         types === undefined ||
@@ -480,12 +491,11 @@ export function selectGraveyardPlayPermission(
             graveyardPlayPermissionCovers(permission, action, card) &&
             // CR 702.81a — a retrace card keeps its own cast: the two costs
             // have no composed form (same fail-closed rule as above).
-            (permission.additionalCost === undefined ||
-                !hasRetrace(state, card))
+            (!chargesPermissionCost(permission) || !hasRetrace(state, card))
     );
     // A permission that charges nothing extra dominates one that does.
     const free = covering.filter(
-        (permission) => permission.additionalCost === undefined
+        (permission) => !chargesPermissionCost(permission)
     );
     const pool = free.length > 0 ? free : covering;
     return pool.find((permission) => !permission.oncePerTurn) ?? pool[0];
@@ -667,20 +677,35 @@ export function libraryTopCastGrant(
     player: PlayerState,
     card: CardInstanceState,
     alternativeCostId?: string,
-    declineManaCostReplacement?: boolean
+    declineManaCostReplacement?: boolean,
+    /** CR 202.3e — the announced X. Absent = not announced yet: a choice of X
+     *  that would qualify the spell is enough to begin casting it. */
+    chosenX?: number
 ): LibraryTopCastGrant | undefined {
     const subject = castSubjectView(card, alternativeCostId);
+    const cost = getInstanceManaCost(subject);
     const covering = libraryTopCastGrants(player).filter(
-        (grant) =>
-            grant.spellFilter === undefined ||
-            matchesSpellFilter(
-                {
-                    types: subject.types,
-                    subtypes: subject.subtypes,
-                    colors: getEffectiveColors(subject),
-                },
-                grant.spellFilter
-            )
+        ({ spellFilter, manaCostReplacement }) => {
+            if (spellFilter === undefined) return true;
+            const coveredAtX = (x: number) =>
+                matchesSpellFilter(
+                    {
+                        types: subject.types,
+                        subtypes: subject.subtypes,
+                        colors: getEffectiveColors(subject),
+                        manaValue: stackManaValue(cost, x),
+                    },
+                    spellFilter
+                );
+            // CR 107.3b — a replaced mana cost leaves X no value but 0.
+            if (manaCostReplacement !== undefined) return coveredAtX(0);
+            if (chosenX !== undefined) return coveredAtX(chosenX);
+            return (
+                coveredAtX(0) ||
+                (typeof cost?.X === "string" &&
+                    coveredAtX(Number.POSITIVE_INFINITY))
+            );
+        }
     );
     const keeps = covering.find((g) => g.manaCostReplacement === undefined);
     if (declineManaCostReplacement === true) return keeps;
@@ -815,14 +840,17 @@ export function libraryTopAnnouncementLicensed(
     card: CardInstanceState,
     alternativeCostId: string | undefined,
     /** CR 601.2b (issue #7525) — the announced permission choice. */
-    declineManaCostReplacement?: boolean
+    declineManaCostReplacement?: boolean,
+    /** CR 202.3e — the announced X, once there is one. */
+    chosenX?: number
 ): boolean {
     const grant = libraryTopCastGrant(
         state,
         player,
         card,
         alternativeCostId,
-        declineManaCostReplacement
+        declineManaCostReplacement,
+        chosenX
     );
     if (grant === undefined) return false;
     if (

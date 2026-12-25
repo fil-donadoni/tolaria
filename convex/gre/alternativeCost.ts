@@ -36,6 +36,7 @@
 // carries no Mechanics Registry row and is NOT an Effect Script Op — it is
 // cost-system infra. The on-resolution effect is authored DSL-first and is
 // independent of which cost was paid (ADR 0045).
+import { permissionAdditionalLife } from "./graveyardPermissionCost";
 import type {
     AlternativeCost,
     AlternativeCostCondition,
@@ -619,8 +620,13 @@ export function canPayAlternativeCost(
     }
     // CR 119.4 — a life payment is legal only if the life total is at least the
     // amount paid.
-    if (altCost.life !== undefined && player.life < altCost.life) {
-        return false;
+    // A graveyard permission's own life is owed on top of it (CR 118.9d).
+    if (altCost.life !== undefined) {
+        const card = player.graveyard.find((c) => c.id === castInstanceId);
+        const owed =
+            altCost.life +
+            (card ? permissionAdditionalLife(state, playerId, card) : 0);
+        if (player.life < owed) return false;
     }
     if (
         altCost.hand &&

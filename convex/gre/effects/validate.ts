@@ -5343,6 +5343,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             // CR 118.9 — "by paying [cost] rather than its mana cost"
             // (Miracle, CR 702.94a).
             alternativeCost: isManaCost,
+            // CR 118.9 — "by discarding a card rather than paying its mana
+            // cost".
+            alternativeDiscard: (v: unknown) =>
+                typeof v === "number" && Number.isInteger(v) && v > 0,
             // CR 116.2a / 305.9 (issue #1961) — true iff the granting Oracle
             // text says "play" (land-inclusive), never for a "cast"-only grant.
             includesLand: isBoolean,
@@ -5443,6 +5447,18 @@ const OP_SCHEMAS: OpSchemaTable = {
                         );
                     }
                 }
+            }
+            if (
+                "alternativeDiscard" in entry &&
+                (entry.free === true ||
+                    "alternativeCost" in entry ||
+                    entry.anyNumber === true ||
+                    entry.includesLand === true)
+            ) {
+                // CR 118.9a — one alternative cost per spell.
+                errors.push(
+                    'field "alternativeDiscard" is not valid with "free: true", "alternativeCost", "anyNumber" or "includesLand"'
+                );
             }
             if (entry.free === true && "alternativeCost" in entry) {
                 // CR 118.9 — one cost replaces the mana cost: either nothing

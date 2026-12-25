@@ -3332,6 +3332,10 @@ export interface GraveyardPlayPermission {
      *  costs": the cast owes a forage, chosen as one of two additional-cost
      *  legs. A card declaring its own additional cost is not covered. */
     additionalCost?: GraveyardPlayAdditionalCost;
+    /** CR 601.2b / 119.4 — "by paying N life in addition to their other
+     *  costs": life the cast owes on top of every cost of its own. CONTINUOUS
+     *  (battlefield) form only, like `grantsOnUse`. */
+    additionalLife?: number;
     /** CR 122.1h — "If you cast a spell this way, that creature enters with a
      *  finality counter on it." */
     entersWithCounter?: GraveyardPlayEntryCounter;
@@ -9278,6 +9282,10 @@ export interface SpellContext {
              *  apply (CR 601.2f) and payment is the same auto-tap. Ignored
              *  when `free` is set. */
             alternativeCost?: ManaCost;
+            /** CR 118.9 / 701.9 — the hand cards discarded rather than paying
+             *  the mana cost, already picked. Passed beside an `alternativeCost`
+             *  of `{}`. */
+            alternativeDiscardIds?: string[];
             /** CR 709.3 / 712.8b / 716.3 — the face this cast announces, an
              *  id from `getCastFaceOptions`: it is priced, targeted and stamped
              *  as that subject. Omitted = the printed cast, refused for a split
@@ -9420,6 +9428,9 @@ export interface SpellContext {
             /** CR 709.3a / 712.8c / 716.3a — withhold a face whose own types
              *  share none of these (the permission names spell types). */
             spellTypes?: CardType[];
+            /** CR 118.9 — price every face at this cost rather than its own
+             *  mana cost (the permission replaces it). */
+            alternativeCost?: ManaCost;
         }
     ) => { id: string; label: string }[];
     /** CR 709.3 / 712.8b / 716.3 — ask `chooserId` which face `casterId` casts,
@@ -9435,6 +9446,8 @@ export interface SpellContext {
         free?: boolean;
         /** As {@link getCastFaceOptions}'s `spellTypes`, for every row. */
         spellTypes?: CardType[];
+        /** As {@link getCastFaceOptions}'s `alternativeCost`. */
+        alternativeCost?: ManaCost;
     }) => { cast: boolean; alternativeCostId?: string } | undefined;
     /** CR 406.3 / ADR 0026 (issue #3413) — the card DEFINITION id it is safe to
      *  DISCLOSE for `cardInstanceId` in `playerId`'s `zone`, or `undefined`
@@ -20144,6 +20157,14 @@ export type EffectOp =
            *  Mutually exclusive with `free` (validator-enforced). Carries no
            *  {X} leg: X is prompted only for a printed-cost cast. */
           alternativeCost?: ManaCost;
+          /** CR 118.9 / 701.9 — cast it "by discarding a card rather than
+           *  paying its mana cost": how many cards the caster discards from
+           *  hand instead. Mana the cast still owes (a cost increase, CR
+           *  118.9d) is paid beside it; X is 0 (CR 107.3b). The permission is
+           *  the effect's, so it reaches every face of the card. Mutually
+           *  exclusive with `free` and `alternativeCost`, and not valid with
+           *  `anyNumber` or `includesLand` (validator-enforced). */
+          alternativeDiscard?: number;
           includesLand?: boolean;
           resultBind?: string;
           anyNumber?: true;

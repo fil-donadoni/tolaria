@@ -114,6 +114,11 @@
 
 import { readNumberWord, YOUR_SPEED } from "./quantity";
 import { readSpellClasses, readSpellFilter } from "./spellClass";
+import {
+    graveyardCastForLifeRule,
+    playFromLibraryTopRule,
+} from "./zoneCastPermission";
+import type { SpellFilter } from "../../../cards/filters";
 import { isSelfPhrase } from "./cost";
 import {
     abilityLossPtSetRule,
@@ -165,6 +170,7 @@ import type { ParseContext } from "../../types";
 import type {
     CardType,
     CombatCounterpartFilter,
+    GraveyardPlayPermission,
     ManaCost,
 } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
@@ -641,8 +647,22 @@ export type StaticClauseIR =
     /** CR 601.3 + CR 305.1 — "You may play lands and cast spells from the top
      *  of your library": the controller's permission to play the top land and
      *  cast the top spell of their own library. Lowered to the card-level
-     *  `playsLandsFromTopOfLibrary` + `castsSpellsFromTopOfLibrary`. */
-    | { readonly kind: "play-from-library-top" }
+     *  `playsLandsFromTopOfLibrary` + `castsSpellsFromTopOfLibrary`.
+     *  `spellFilter` is the class the permission names ("Goblin spells",
+     *  "spells with mana value 4 or greater"); `spellsOnly` marks the
+     *  wording with no land half. */
+    | {
+          readonly kind: "play-from-library-top";
+          readonly spellsOnly?: true;
+          readonly spellFilter?: SpellFilter;
+      }
+    /** CR 601.3 + CR 601.2b — "you may cast <class> spells from your graveyard
+     *  by paying N life in addition to their other costs", as the engine's
+     *  graveyard play permission record (ADR 0093). */
+    | {
+          readonly kind: "graveyard-cast";
+          readonly permission: GraveyardPlayPermission;
+      }
     /** CR 702.8a + CR 307.1 + CR 603.7a — "You may cast this spell as though
      *  it had flash. If you cast it any time a sorcery couldn't have been
      *  cast, the controller of the permanent it becomes sacrifices it at the
@@ -4531,29 +4551,6 @@ const legendRuleExemptionRule: Rule<StaticClauseIR> = rule(
             : fail("not the legend-rule exemption sentence", span)
 );
 
-// ── Frame: play lands and cast spells from the top of the library ──────────
-
-/**
- * "You may play lands and cast spells from the top of your library."
- * (Future Sight, Magus of the Future, Experimental Frenzy, One with the
- * Multiverse.) CR 601.3: a player can begin to cast a spell only if an effect
- * allows it, and this one allows it for the top card; CR 305.1: the same
- * permission for a land play. The two halves are ONE sentence and one
- * permission pair — the land-only wording ("play lands from the top", Courser
- * of Kruphix) and the pay-life rider (Bolas's Citadel) differ from the
- * anchored text and stay refused. Cards that print only this sentence carry
- * no reveal: the reveal/look clauses are separate lines with their own rules.
- */
-const PLAY_FROM_LIBRARY_TOP =
-    /^You may play lands and cast spells from the top of your library$/;
-
-const playFromLibraryTopRule: Rule<StaticClauseIR> = pattern(
-    "play from library top",
-    PLAY_FROM_LIBRARY_TOP,
-    (): RuleResult<StaticClauseIR> =>
-        ok({ kind: "play-from-library-top" as const })
-);
-
 // ── Frame: flash permission with an off-timing sacrifice (CR 702.8a) ───────
 
 /**
@@ -4653,6 +4650,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         revealOpponentsHandsRule,
         lookAtLibraryTopRule,
         graveyardLandPlayRule,
+        graveyardCastForLifeRule,
         castSelfFromGraveyardRule,
         opponentsCantCastDuringYourTurnRule,
         eachPlayerOneSpellPerTurnRule,

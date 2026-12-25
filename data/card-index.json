@@ -9342,6 +9342,16 @@
         "source": "compiled"
     },
     {
+        "name": "Benjamin Sisko, Besieged",
+        "scryfallId": "6cf853b8-4479-424d-998a-4fc53456c38b",
+        "oracleId": "f1416577-97d0-4d6c-afd2-455798556d4c",
+        "firstSet": "trc",
+        "firstPrintId": "6cf853b8-4479-424d-998a-4fc53456c38b",
+        "firstPrintSet": "trc",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Benthic Behemoth",
         "scryfallId": "cc9fb7b6-d20c-4c08-9dae-4ccc9138b662",
         "oracleId": "aea98950-536e-451d-bd25-ae6e3e459ffb",
@@ -32802,6 +32812,16 @@
         "source": "compiled"
     },
     {
+        "name": "Emperor Mihail II",
+        "scryfallId": "715284eb-8384-4ad8-910c-8378e954a2b1",
+        "oracleId": "6c901ff4-15c3-468f-9a1b-4c69a7bbc31a",
+        "firstSet": "dmc",
+        "firstPrintId": "715284eb-8384-4ad8-910c-8378e954a2b1",
+        "firstPrintSet": "dmc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Emperor of Bones",
         "scryfallId": "df9d9075-2d1e-4848-b661-816d539e05eb",
         "oracleId": "cb70a360-898e-443a-b053-38e35ea2baa2",
@@ -37045,6 +37065,16 @@
         "firstPrintId": "626b0477-6165-443a-8a75-dfeac26ac9f9",
         "firstPrintSet": "mid",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Festival of Embers",
+        "scryfallId": "4433ee12-2013-4fdc-979f-ae065f63a527",
+        "oracleId": "2de138b0-3159-4a0c-a474-a4e5600b2e51",
+        "firstSet": "blb",
+        "firstPrintId": "4433ee12-2013-4fdc-979f-ae065f63a527",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -41728,6 +41758,16 @@
         "source": "compiled"
     },
     {
+        "name": "Garruk's Horde",
+        "scryfallId": "563c6959-9131-40a6-97ec-12baf6fb7ca0",
+        "oracleId": "b9da511e-a57f-43c2-aa97-902f3b4c55fb",
+        "firstSet": "m12",
+        "firstPrintId": "563c6959-9131-40a6-97ec-12baf6fb7ca0",
+        "firstPrintSet": "m12",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Garruk's Packleader",
         "scryfallId": "dfaef299-7879-4f52-8ee4-701ed150b930",
         "oracleId": "13279222-422d-4447-9451-2463b0c714c6",
@@ -43553,6 +43593,16 @@
         "firstPrintId": "b87066d0-6206-4ea3-87dc-04e4f06d013b",
         "firstPrintSet": "msc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Glarb, Calamity's Augur",
+        "scryfallId": "ffc70b2d-5a3a-49ea-97db-175a62248302",
+        "oracleId": "df9409e6-bd6d-4b5b-b807-fcf347ee940a",
+        "firstSet": "blb",
+        "firstPrintId": "ffc70b2d-5a3a-49ea-97db-175a62248302",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -48284,6 +48334,16 @@
         "firstSet": "chk",
         "firstPrintId": "c5354475-6a0b-4b1f-b94c-7c103d99e88b",
         "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Hakoda, Selfless Commander",
+        "scryfallId": "9aef3ddb-9bb7-42c8-975b-b1917955a416",
+        "oracleId": "de3a469a-e38b-456b-994d-abec1b010e42",
+        "firstSet": "tla",
+        "firstPrintId": "9aef3ddb-9bb7-42c8-975b-b1917955a416",
+        "firstPrintSet": "tla",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -59198,6 +59258,16 @@
         "source": "compiled"
     },
     {
+        "name": "Korlessa, Scale Singer",
+        "scryfallId": "fe2d08ac-6c24-4158-87a1-c59d1cd447a8",
+        "oracleId": "2ceac1be-32ab-4a04-ade3-852926a5ca45",
+        "firstSet": "clb",
+        "firstPrintId": "fe2d08ac-6c24-4158-87a1-c59d1cd447a8",
+        "firstPrintSet": "clb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Kormus Bell",
         "scryfallId": "3f4ef7a1-148d-44ac-89ed-0ef379cca0c6",
         "oracleId": "d2d477a5-f055-4d47-a852-26e8239f2a01",
@@ -63797,6 +63867,16 @@
         "firstSet": "msh",
         "firstPrintId": "e94ccedb-1d27-4098-8823-d8d99b30387c",
         "firstPrintSet": "msh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Madame Web, Clairvoyant",
+        "scryfallId": "a16ca3fc-3cdf-4333-93e0-524afafe367b",
+        "oracleId": "b1e0841d-b004-40f9-a644-aecb422f6ad5",
+        "firstSet": "spm",
+        "firstPrintId": "a16ca3fc-3cdf-4333-93e0-524afafe367b",
+        "firstPrintSet": "spm",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -72987,6 +73067,16 @@
         "source": "compiled"
     },
     {
+        "name": "Noctis, Prince of Lucis",
+        "scryfallId": "1881a66b-956d-4bab-b578-5b2d3407c972",
+        "oracleId": "2d44bdd2-aa31-415a-be71-d9e98ef12334",
+        "firstSet": "fin",
+        "firstPrintId": "1881a66b-956d-4bab-b578-5b2d3407c972",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Nocturnal Feeder",
         "scryfallId": "487aced8-e018-4c93-8e13-bb68b43096a4",
         "oracleId": "f71bbaf2-02ea-4fc0-9a39-49d6689b36cd",
@@ -79964,6 +80054,16 @@
         "firstPrintId": "a59b4e5b-e9e0-4507-b9e7-8fba7e3a54f9",
         "firstPrintSet": "grn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Precognition Field",
+        "scryfallId": "cf2a92ee-2b20-4299-84b2-b4963f4a42a1",
+        "oracleId": "9c3e4bd4-2e1e-4103-adc3-f9ccc259dcdf",
+        "firstSet": "dom",
+        "firstPrintId": "cf2a92ee-2b20-4299-84b2-b4963f4a42a1",
+        "firstPrintSet": "dom",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -96139,6 +96239,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sigarda, Font of Blessings",
+        "scryfallId": "cba71725-d6df-44d7-a93b-934573759711",
+        "oracleId": "5fe07a76-f261-4f16-8a15-571bed707261",
+        "firstSet": "mat",
+        "firstPrintId": "cba71725-d6df-44d7-a93b-934573759711",
+        "firstPrintSet": "mat",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sigarda's Imprisonment",
         "scryfallId": "118995a6-8471-47ac-9404-700ce7fc46f6",
         "oracleId": "574230c7-b949-4c90-b107-c26458a6e469",
@@ -110474,6 +110584,16 @@
         "firstPrintId": "40295a9b-3a5a-402e-8baf-546cdad223b0",
         "firstPrintSet": "msc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "The Infamous Cruelclaw",
+        "scryfallId": "dc6c9196-6d28-4cc2-9748-60e9632a502b",
+        "oracleId": "e229d55c-9513-437d-bd67-015ac46aaa18",
+        "firstSet": "blb",
+        "firstPrintId": "dc6c9196-6d28-4cc2-9748-60e9632a502b",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {

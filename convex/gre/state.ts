@@ -24569,7 +24569,7 @@ export function buildSpellContext(
                             state,
                             payer,
                             castSubjectView(found, alt.id),
-                            subject?.manaCost ?? {},
+                            opts?.alternativeCost ?? subject?.manaCost ?? {},
                             0
                         ) !== null
                     );
@@ -24584,7 +24584,11 @@ export function buildSpellContext(
                 casterId,
                 cardInstanceId,
                 sourceZone,
-                { free: req.free, spellTypes: req.spellTypes }
+                {
+                    free: req.free,
+                    spellTypes: req.spellTypes,
+                    alternativeCost: req.alternativeCost,
+                }
             );
             const printed = ctx.getChosenCardCastable(
                 casterId,
@@ -25086,6 +25090,23 @@ export function buildSpellContext(
                 chosenX,
                 source: { zone: sourceZone },
                 legs: {
+                    // CR 118.9 / 701.9 — discarded rather than paying mana.
+                    ...(opts?.alternativeDiscardIds
+                        ? {
+                              alternativeCostHandChoice: {
+                                  action: "discard" as const,
+                                  requirements: [
+                                      {
+                                          filter: {},
+                                          count: opts.alternativeDiscardIds
+                                              .length,
+                                      },
+                                  ],
+                                  excludeInstanceId: cardInstanceId,
+                                  pickedCardIds: opts.alternativeDiscardIds,
+                              },
+                          }
+                        : {}),
                     ...(sacrificeFilter
                         ? {
                               sacrificeSelection: {
