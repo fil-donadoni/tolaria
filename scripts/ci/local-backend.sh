@@ -2,7 +2,7 @@
 # A local Convex backend for one job on a GitHub-hosted runner (issue #12422
 # measured it: functions ready in 12–18 s, issue #12433 uses it): the backend
 # in anonymous agent mode (no Convex login, no cloud project), throwaway auth
-# keys, the Preset Decks. It writes `.env.local` (CONVEX_DEPLOYMENT,
+# keys, the Preset Decks (after a `catalogue:pack`, which is its first step). It writes `.env.local` (CONVEX_DEPLOYMENT,
 # VITE_CONVEX_URL) and leaves the backend running for the job's later steps.
 #
 #   scripts/ci/local-backend.sh            # start, auth keys, seed
