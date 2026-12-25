@@ -142,7 +142,10 @@ import {
 } from "@convex/gre/rules";
 // CR 601.2b / 118.8 — the server's own additional-cost leg affordability, reused
 // verbatim so the cast-time leg picker and `announceCast` can never disagree.
-import { payableAdditionalCostLegs } from "@convex/gre/additionalCost";
+import {
+    payableAdditionalCostLegs,
+    withAdditionalLife,
+} from "@convex/gre/additionalCost";
 // CR 702.33a (ADR 0079) — the server's own kicker-leg affordability check,
 // reused verbatim so the cast-cost dialog and `announceCast` can never disagree.
 import {
@@ -5563,9 +5566,15 @@ export function payableAdditionalCostLegsForCard(
         caster as unknown as PlayerState,
         // CR 601.2b — a graveyard permission that charges a forage adds its
         // two halves; the projection says so, the client has no permission state.
+        // A life charge joins the card's own cost (CR 601.2f) likewise.
         card.castCostsForage
             ? { oneOf: [...FORAGE_ADDITIONAL_COST_LEGS] }
-            : def?.additionalCosts,
+            : card.castAdditionalLife !== undefined
+              ? withAdditionalLife(
+                    def?.additionalCosts,
+                    card.castAdditionalLife
+                )
+              : def?.additionalCosts,
         card.id
     );
 }

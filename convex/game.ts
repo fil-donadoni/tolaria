@@ -6917,7 +6917,9 @@ export const announceCast = mutation({
                 player,
                 cardInHand,
                 args.alternativeCostId,
-                declineManaCostReplacement
+                declineManaCostReplacement,
+                // CR 202.3e — a mana-value bound reads the announced X.
+                args.chosenX
             ) === undefined
         ) {
             throw new Error(
@@ -8165,6 +8167,8 @@ export const announceCast = mutation({
             );
             const altPayLife =
                 (chosenAltCost.life ?? 0) +
+                // CR 118.9d — additional costs apply to an alternative cost.
+                additionalCostLifePayment(effectiveAdditionalCosts, chosenX) +
                 kickerLifeCost(cardDef, kickerPayments) +
                 // CR 118.9-analog / 119.4 (PR review finding 2) — the life that
                 // REPLACES the whole mana cost on a cast off the top of the
