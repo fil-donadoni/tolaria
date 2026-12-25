@@ -22664,4 +22664,230 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c — "Then draw a card if this is the second time this ability
+    // has resolved this turn": the resolving trigger's own tally this turn,
+    // which the canned single-shot smoke scenario never builds up.
+    {
+        rule: "resolution count gate",
+        card: {
+            oracleId: "56208bdc-2eed-4ccc-8c34-c0eba9db0aa9",
+            name: "Harvestrite Host",
+            manaCost: "{2}{W}",
+            typeLine: "Creature — Rabbit Citizen",
+            oracleText:
+                "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Harvestrite Host",
+            types: ["Creature"],
+            subtypes: ["Rabbit", "Citizen"],
+            manaCost: { X: 2, W: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+            triggerDescriptors: [
+                {
+                    id: "harvestrite-host-trigger",
+                    oracleText:
+                        "Whenever this creature or another Rabbit you control enters, target creature you control gets +1/+0 until end of turn. Then draw a card if this is the second time this ability has resolved this turn.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { subtypes: ["Rabbit"] },
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: 1,
+                            toughness: 0,
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { abilityResolutionCount: true },
+                                op: "eq",
+                                right: 2,
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — "If this is the first time this ability has resolved this
+    // turn, put a +1/+1 counter on this creature.": the leading form, its
+    // gated counter a smoke form of its own.
+    {
+        rule: "resolution count gate",
+        card: {
+            oracleId: "a44ceede-9934-4d4e-8b8c-e087b3ef74d4",
+            name: "Teething Wurmlet",
+            manaCost: "{G}",
+            typeLine: "Creature — Wurm",
+            oracleText:
+                "This creature has deathtouch as long as you control three or more artifacts.\nWhenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Teething Wurmlet",
+            types: ["Creature"],
+            subtypes: ["Wurm"],
+            manaCost: { G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "This creature has deathtouch as long as you control three or more artifacts.\nWhenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "teething-wurmlet-trigger",
+                    oracleText:
+                        "Whenever an artifact you control enters, you gain 1 life. If this is the first time this ability has resolved this turn, put a +1/+1 counter on this creature.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Artifact"] },
+                    },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { abilityResolutionCount: true },
+                                op: "eq",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "keyword-grant",
+                    appliesTo: "self",
+                    keyword: "deathtouch",
+                    condition: {
+                        kind: "controls",
+                        filter: { types: ["Artifact"] },
+                        atLeast: 3,
+                    },
+                },
+            ],
+        },
+    },
+    // CR 118.12 — "Return another creature you control to its owner's hand.
+    // If you do, …. Otherwise, you may …": the pick of the returned creature
+    // is the evidence both branches read, a runtime binding the canned smoke
+    // scenario never fills.
+    {
+        rule: "otherwise sentence",
+        card: {
+            oracleId: "bf9221f5-a4b2-4074-901c-0fa3c2bda80c",
+            name: "Mistbreath Elder",
+            manaCost: "{G}",
+            typeLine: "Creature — Frog Warrior",
+            oracleText:
+                "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mistbreath Elder",
+            types: ["Creature"],
+            subtypes: ["Frog", "Warrior"],
+            manaCost: { G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+            triggerDescriptors: [
+                {
+                    id: "mistbreath-elder-trigger",
+                    oracleText:
+                        "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-permanents",
+                            player: "controller",
+                            zone: "battlefield",
+                            filter: { type: "Creature", excludeSource: true },
+                            count: 1,
+                            prompt: "Return another creature you control to its owner's hand.",
+                            bind: "$bounce1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$bounce1" },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$each" },
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: { picksNonEmpty: { ref: "$bounce1" } },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Return this creature to its owner's hand?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$source" },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

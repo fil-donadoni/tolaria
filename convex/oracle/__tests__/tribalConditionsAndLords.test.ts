@@ -272,15 +272,6 @@ describe("refusals — neighbours the rules do not read (ADR 0105 § 2)", () => 
         string,
         ReturnType<typeof oracleCard>,
     ])[] = [
-        // Psychic Whorl: the gate reads, its body "surveil 2" does not
-        // (the `Surveil N` gap, claimed by issue #8502).
-        [
-            "a gate over a body no sentence reads",
-            spell(
-                "Target opponent discards two cards. Then if you control a Rat, surveil 2.",
-                "Sorcery"
-            ),
-        ],
         [
             '"that creature" with no creature put onto the battlefield',
             spell(

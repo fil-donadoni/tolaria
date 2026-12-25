@@ -1377,6 +1377,11 @@ export interface FrameChainIR {
      * effect runs only on the evidence the chain's sacrifice left.
      */
     readonly then?: EffectSentenceIR;
+    /**
+     * CR 118.12 — the "Otherwise, <effect>." sentence behind `then`: what
+     * happens when the chain's action was not done.
+     */
+    readonly thenOtherwise?: EffectSentenceIR;
     /** CR 603.12 — the sentence text when `then` is a reflexive ability. */
     readonly reflexive?: string;
     /** CR 603.12 — the sentences after the reflexive one, run in its body. */
@@ -1531,7 +1536,14 @@ export type GateConditionIR =
     | {
           readonly kind: "player-lost-life-this-turn";
           readonly player: PlayerRefIR;
-      };
+      }
+    /**
+     * CR 608.2b + CR 608.2c — "if this is the second time this ability has
+     * resolved this turn": how many times the resolving triggered ability
+     * has resolved this turn, this resolution included, is exactly `count`.
+     * A trigger site only: the engine tallies triggered abilities alone.
+     */
+    | { readonly kind: "ability-resolution-count"; readonly count: number };
 
 /** CR 118.12a — a payment another player may make, and its printed words
  *  ("sacrifice a nonland permanent"), which the prompt names. */
@@ -4480,8 +4492,10 @@ export function trailingGateSentenceRule(
 /** The leading-gate Composition Rule's label (a fixture's `rule`). */
 export const LEADING_GATE = "leading gate";
 
-/** CR 608.2c — "If you control <a descriptor>, <effect>". */
-const IF_YOU_CONTROL = /^If (you control an? [^,]+), (.+)$/;
+/** CR 608.2c — "If you control <a descriptor>, <effect>", with or without
+ *  the "Then" the sentence order already says ("Then if you control a Rat,
+ *  surveil 2."). */
+const IF_YOU_CONTROL = /^(?:Then i|I)f (you control an? [^,]+), (.+)$/;
 
 /** CR 608.2c — the same gate behind an earlier sentence of an ability, in
  *  every count `abilityControlsRule` reads, with or without the "Then" the
@@ -4638,6 +4652,62 @@ export function controllerLifeGateRule(
         return gatedBody(
             { kind: "life-at-most-half-starting" },
             gated[1]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+/** The resolution-count gate's label (a fixture's `rule`). */
+export const RESOLUTION_COUNT_GATE = "resolution count gate";
+
+const RESOLUTION_ORDINALS: ReadonlyMap<string, number> = new Map([
+    ["first", 1],
+    ["second", 2],
+    ["third", 3],
+]);
+
+/** CR 608.2c — "[Then ]if this is the <ordinal> time this ability has
+ *  resolved this turn, <effect>". */
+const IF_NTH_RESOLUTION =
+    /^(?:Then i|I)f this is the (\w+) time this ability has resolved this turn, (.+)$/;
+
+/** CR 608.2c — "[Then ]<effect> if this is the <ordinal> time this ability
+ *  has resolved this turn". */
+const NTH_RESOLUTION_TRAILING =
+    /^(?!If |You may )(?:Then )?(.+) if this is the (\w+) time this ability has resolved this turn$/;
+
+/**
+ * CR 608.2b + CR 608.2c — the resolution-count gate of a triggered ability:
+ * "Then draw a card if this is the second time this ability has resolved
+ * this turn.", "If this is the third time this ability has resolved this
+ * turn, add {R}{R}{R}{R}.". The count is the ability's own tally this turn,
+ * this resolution included — one whose every target went illegal did not
+ * resolve and is not counted. The body is read by `inner` like any sentence
+ * and wrapped in the `gate` frame, leading or trailing.
+ *
+ * Fail-closed: an ordinal past "third" or a joined one ("first or second"),
+ * a body ending "instead" (the replacement sentence's), and an option
+ * ("You may … if …") are refused or handed to `inner` whole.
+ */
+export function resolutionCountGateRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(RESOLUTION_COUNT_GATE, (span, ctx) => {
+        if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const leading = span.match(IF_NTH_RESOLUTION);
+        const trailing =
+            leading === null ? span.match(NTH_RESOLUTION_TRAILING) : null;
+        if (leading === null && trailing === null) return inner.run(span, ctx);
+        const ordinal = leading !== null ? leading[1]! : trailing![2]!;
+        const body = leading !== null ? leading[2]! : trailing![1]!;
+        const count = RESOLUTION_ORDINALS.get(ordinal);
+        if (count === undefined)
+            return fail(`"${ordinal}" is not an ordinal this gate reads`, span);
+        return gatedBody(
+            { kind: "ability-resolution-count", count },
+            body,
             inner,
             span,
             ctx
