@@ -82,7 +82,9 @@ import {
 } from "./oracle-compile";
 import {
     buildLegalityFile,
+    LEGALITY_FORMATS,
     legalityContentHash,
+    legalityCounts,
     serializeLegalityFile,
     type OracleLegalityFile,
 } from "./oracle-legality";
@@ -409,18 +411,14 @@ function checkLegality(): void {
     ) as OracleLegalityFile;
 
     // Tier "content hash" — always, offline, no corpus/pin needed. Proves
-    // `premodern[]` matches its own committed `contentHash`; see the file
+    // the pool arrays match their own committed `contentHash`; see the file
     // header for why pin agreement alone cannot catch this.
-    const expectedContentHash = legalityContentHash(
-        legality.premodern,
-        legality.modern,
-        legality.pioneer
-    );
+    const expectedContentHash = legalityContentHash(legality);
     if (legality.contentHash !== expectedContentHash) {
         fail(
             "oracle legality",
-            `content-hash mismatch — data/oracle-legality.json's premodern[]/modern[]/pioneer[] arrays ` +
-                `does not match its own committed contentHash (hand-edited or corrupted)\n` +
+            `content-hash mismatch — data/oracle-legality.json's pool arrays (${LEGALITY_FORMATS.join(", ")}) ` +
+                `do not match their own committed contentHash (hand-edited or corrupted)\n` +
                 `    committed: ${legality.contentHash}\n` +
                 `    computed:  ${expectedContentHash}`,
             "bun run oracle:legality"
@@ -453,7 +451,7 @@ function checkLegality(): void {
         }
         process.stdout.write(
             `${GREEN}✓ oracle legality${RESET} ${DIM}(content-hash + pin + full regenerate-and-diff, ` +
-                `${legality.premodern.length} Premodern, ${legality.modern.length} Modern, ${legality.pioneer.length} Pioneer names)${RESET}\n`
+                `${legalityCounts(legality)} names)${RESET}\n`
         );
         return;
     }

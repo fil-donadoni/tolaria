@@ -277,11 +277,16 @@ export interface BanlistOverride {
     restricted: ReadonlySet<string>;
 }
 
-/** The formats a DB-backed banlist exists for (PRD #1138; Modern, Pioneer). Narrower than `FormatId`: Alpha 40 keeps its bespoke Eternal
- *  Central lists fully code-managed and Freeform has no banlist, so neither is
+/** The formats a DB-backed banlist exists for (PRD #1138). Narrower than
+ *  `FormatId`: Alpha 40 keeps its bespoke Eternal Central lists fully code-managed and Freeform has no banlist, so neither is
  *  DB-backed. Kept in sync with the `formatBanlists.format` union in
  *  `convex/schema.ts`. */
-export type BanlistFormatId = "premodern" | "old-school" | "modern" | "pioneer";
+export type BanlistFormatId =
+    | "premodern"
+    | "old-school"
+    | "modern"
+    | "pioneer"
+    | "standard";
 
 /** Every `BanlistFormatId`, in display order — the one list the guard below,
  *  the server preload (`loadBanlistOverridesByFormat`) and the client hooks
@@ -292,6 +297,7 @@ export const BANLIST_FORMAT_IDS: readonly BanlistFormatId[] = [
     "old-school",
     "modern",
     "pioneer",
+    "standard",
 ] as const;
 
 /** Type guard: is an arbitrary `FormatId` (or raw string) one of the
@@ -531,6 +537,29 @@ export const PIONEER_BANLIST_SEED: readonly BanlistEntry[] = [
     { cardName: "Wooded Foothills", status: "banned" },
 ];
 
+/**
+ * Standard BANLIST SEED — the DB fallback used while `formatBanlists` has no
+ * Standard rows yet (pre-first-sync). Like Modern's, the COMPLETE official
+ * list: Scryfall `banned:standard`, identical at the corpus pin (2026-12-20)
+ * and on 2026-12-25. Standard has no Restricted list. The admin Scryfall sync
+ * (`banned:standard`) supersedes it the moment it runs.
+ */
+export const STANDARD_BANLIST_SEED: readonly BanlistEntry[] = [
+    { cardName: "Abuelo's Awakening", status: "banned" },
+    { cardName: "Badgermole Cub", status: "banned" },
+    { cardName: "Cori-Steel Cutter", status: "banned" },
+    { cardName: "Gran-Gran", status: "banned" },
+    { cardName: "Heartfire Hero", status: "banned" },
+    { cardName: "Hopeless Nightmare", status: "banned" },
+    { cardName: "Monstrous Rage", status: "banned" },
+    { cardName: "Proft's Eidetic Memory", status: "banned" },
+    { cardName: "Screaming Nemesis", status: "banned" },
+    { cardName: "Stormchaser's Talent", status: "banned" },
+    { cardName: "This Town Ain't Big Enough", status: "banned" },
+    { cardName: "Up the Beanstalk", status: "banned" },
+    { cardName: "Vivi Ornitier", status: "banned" },
+];
+
 /** `BanlistFormatId → BanlistEntry[]` seed registry, keyed the same way as
  *  `formatBanlists.format`. The single lookup `convex/banlists.ts` uses when
  *  a format's DB rows are empty. */
@@ -539,6 +568,7 @@ export const BANLIST_SEEDS: Record<BanlistFormatId, readonly BanlistEntry[]> = {
     "old-school": OLD_SCHOOL_BANLIST_SEED,
     modern: MODERN_BANLIST_SEED,
     pioneer: PIONEER_BANLIST_SEED,
+    standard: STANDARD_BANLIST_SEED,
 };
 
 /**
@@ -667,6 +697,7 @@ interface OracleLegalityFile {
     readonly premodern: readonly string[];
     readonly modern: readonly string[];
     readonly pioneer: readonly string[];
+    readonly standard: readonly string[];
 }
 
 /**
@@ -677,8 +708,8 @@ interface OracleLegalityFile {
  * `CardDefinition` carries (issue #8453: Witch Enchanter, a Modern MDFC, read
  * as not-in-pool through its combined name alone). Only the front: a back
  * face is never a definition's name, so keying it could only ever legalise an
- * unrelated card printed under that name. `frontFaces` is on for Modern
- * and Pioneer: Premodern's pool holds split cards and no double-faced ones, so its
+ * unrelated card printed under that name. `frontFaces` is on for every
+ * Format but Premodern: Premodern's pool holds split cards and no double-faced ones, so its
  * map keeps exactly the keys it had (a split card's front may name another
  * card, and keying it there would buy nothing).
  */
@@ -734,9 +765,20 @@ export const PIONEER_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
     true
 );
 
+/** Standard POOL-MEMBER names — `legalities.standard` of `legal` or `banned`,
+ *  with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. */
+export const STANDARD_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+    (oracleLegalityData as OracleLegalityFile).standard,
+    true
+);
+
 /** The Formats whose pool is a Scryfall `legalities.<format>` name map —
  *  the `format` argument of `checkOracleLegality`. */
-export type OracleLegalityFormatId = "premodern" | "modern" | "pioneer";
+export type OracleLegalityFormatId =
+    | "premodern"
+    | "modern"
+    | "pioneer"
+    | "standard";
 
 /** Each name-map Format's generated pool. The deck builder's discovery gate
  *  (`useCardSearch.ts`) and the validators read the SAME set, so search can
@@ -748,6 +790,7 @@ export const ORACLE_LEGAL_NAMES: Record<
     premodern: PREMODERN_LEGAL_NAMES,
     modern: MODERN_LEGAL_NAMES,
     pioneer: PIONEER_LEGAL_NAMES,
+    standard: STANDARD_LEGAL_NAMES,
 };
 
 /** Type guard: does this Format's pool come from a Scryfall name map? The
@@ -1423,16 +1466,16 @@ function premodernValidate(
     ];
 }
 
-// --- Modern & Pioneer legality ----------------------------------------------
+// --- Modern, Pioneer & Standard legality -------------------------------------
 //
-// Modern and Pioneer: 60-card constructed, 15-card sideboard, 4-copy limit, a
+// Modern, Pioneer and Standard: 60-card constructed, 15-card sideboard, 4-copy limit, a
 // Banned list and no Restricted list. Pool membership is Scryfall
 // `legalities.<format>` by name (the Premodern pattern of issue #2695 — a set
 // list would re-open the printing gap), the banlist is DB-backed and
 // Scryfall-synced (ADR 0057/0170).
 
 /** Standard constructed copy ceiling for non-basic cards in the seeded
- *  name-map Formats (Modern, Pioneer). */
+ *  name-map Formats (Modern, Pioneer, Standard). */
 const CONSTRUCTED_COPY_LIMIT = 4;
 
 /**
@@ -1463,15 +1506,15 @@ export function bannedIdsBySeedName(
 }
 
 /** The name-map constructed Formats whose banlist is a Scryfall-synced
- *  seed with no hand-kept id constant: Modern and Pioneer. */
+ *  seed with no hand-kept id constant. */
 type SeededConstructedFormatId = Extract<
     OracleLegalityFormatId & BanlistFormatId,
-    "modern" | "pioneer"
+    "modern" | "pioneer" | "standard"
 >;
 
 /**
  * The validator shared by the seeded name-map constructed Formats (Modern,
- * Pioneer): size (≥60 main, ≤15 side) + Scryfall pool membership
+ * Pioneer, Standard): size (≥60 main, ≤15 side) + Scryfall pool membership
  * (`ORACLE_LEGAL_NAMES[format]`) + the 4-copy limit + the Banned list. When
  * `banlist` is injected (the DB list, live-resolved), its `banned` set is the
  * authority; absent, the Format's `BANLIST_SEEDS` row by name.
@@ -1605,6 +1648,15 @@ export const FORMAT_RULES: Record<FormatId, FormatMeta> = {
         minMain: 60,
         maxSide: 15,
         validate: seededConstructedValidate("pioneer"),
+    },
+    standard: {
+        label: FORMAT_LABELS.standard,
+        // Pool membership is the Scryfall name map (see
+        // seededConstructedValidate), exactly as Modern.
+        allowedSets: null,
+        minMain: 60,
+        maxSide: 15,
+        validate: seededConstructedValidate("standard"),
     },
     limited: {
         label: FORMAT_LABELS.limited,

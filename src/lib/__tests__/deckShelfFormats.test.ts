@@ -33,7 +33,7 @@ describe("deck shelf Formats", () => {
         expect(resolveShelfFormat(last)).toBe(last);
     });
 
-    it.each(["all", "limited", "standard", ""])(
+    it.each(["all", "limited", "not-a-format", ""])(
         "falls back to the first Format for stored %j",
         (stored) => {
             expect(resolveShelfFormat(stored)).toBe(SHELF_FORMATS[0]);

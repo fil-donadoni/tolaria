@@ -334,6 +334,21 @@ describe("runBanlistSync — orchestration with injected deps (issue #1143)", ()
         ).toBe(true);
     });
 
+    it("Standard syncs banned only — the `banned:standard` query, every entry banned (issue #14294)", async () => {
+        const deps = fakeDeps({
+            "banned:standard": PREMODERN_BANNED_FIXTURE_PAGES,
+        });
+        await runBanlistSync("standard", deps);
+
+        expect(deps.replace).toHaveBeenCalledTimes(1);
+        const call = deps.replace.mock.calls[0]![0];
+        expect(call.format).toBe("standard");
+        expect(call.entries.length).toBeGreaterThan(0);
+        expect(
+            call.entries.every((e: { status: string }) => e.status === "banned")
+        ).toBe(true);
+    });
+
     it("a rejecting fetch aborts the sync WITHOUT ever calling replace (existing rows stay intact)", async () => {
         const replace = vi.fn();
         const deps: BanlistSyncDeps = {

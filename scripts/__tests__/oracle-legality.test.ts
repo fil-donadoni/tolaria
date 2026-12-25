@@ -7,17 +7,19 @@
 import { describe, expect, it } from "vitest";
 import {
     buildLegalityFile,
-    buildPremodernLegalNames,
+    buildPoolNames,
+    LEGALITY_FORMATS,
     LEGALITY_GENERATOR,
     legalityContentHash,
     serializeLegalityFile,
+    type LegalityFormat,
     type OracleLegalityFile,
 } from "../oracle-legality";
 import type { CorpusCard, CorpusPin } from "../oracle-corpus";
 
 /** `poolIn` defaults to mirror `legalIn` unless a caller overrides it
  *  explicitly — every EXISTING fixture in this file only ever set `legalIn`
- *  to control premodern inclusion, and `buildPremodernLegalNames` now gates
+ *  to control premodern inclusion, and `buildPoolNames` now gates
  *  on `poolIn` (issue #2695 review, finding 3), so this keeps every one of
  *  those cases behaviourally identical. Tests exercising the pool-vs-legal
  *  DISTINCTION set `poolIn` explicitly, separate from `legalIn`. */
@@ -38,6 +40,9 @@ function corpusCard(overrides: Partial<CorpusCard> = {}): CorpusCard {
     };
 }
 
+const premodernNames = (corpus: readonly CorpusCard[]): string[] =>
+    buildPoolNames(corpus, "premodern");
+
 const PIN: CorpusPin = {
     source: "https://api.scryfall.com/bulk-data/oracle-cards",
     downloadUri: "https://data.scryfall.io/test.jsonl.gz",
@@ -46,23 +51,23 @@ const PIN: CorpusPin = {
     sha256: "deadbeef",
 };
 
-describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => {
+describe("buildPoolNames — corpus -> name set (issue #2695)", () => {
     it("includes a name whose legalIn contains premodern", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Bear", legalIn: ["premodern"] }),
         ]);
         expect(names).toEqual(["Test Bear"]);
     });
 
     it("excludes a name whose legalIn does NOT contain premodern", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Faerie", legalIn: ["legacy", "vintage"] }),
         ]);
         expect(names).toEqual([]);
     });
 
     it("excludes a name genuinely outside the pool (empty legalIn AND empty poolIn — Scryfall not_legal/absent)", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({ name: "Test Bomb", legalIn: [], poolIn: [] }),
         ]);
         expect(names).toEqual([]);
@@ -70,7 +75,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
 
     describe("pool membership, not bare legality (issue #2695 review, finding 3)", () => {
         it("includes a name that is BANNED, not legal — poolIn drives inclusion, legalIn does not", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Banned Card",
                     legalIn: [], // Scryfall legalities.premodern === "banned", not "legal"
@@ -81,7 +86,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
         });
 
         it("includes a name that is RESTRICTED", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Restricted Card",
                     legalIn: [],
@@ -92,7 +97,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
         });
 
         it("excludes a name that is NOT_LEGAL even if it happens to be legalIn for another format", () => {
-            const names = buildPremodernLegalNames([
+            const names = premodernNames([
                 corpusCard({
                     name: "Test Modern Card",
                     legalIn: ["modern"],
@@ -117,12 +122,12 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
             name: "Test Bolt",
             legalIn: [],
         });
-        expect(buildPremodernLegalNames([real, joke])).toEqual(["Test Bolt"]);
-        expect(buildPremodernLegalNames([joke, real])).toEqual(["Test Bolt"]);
+        expect(premodernNames([real, joke])).toEqual(["Test Bolt"]);
+        expect(premodernNames([joke, real])).toEqual(["Test Bolt"]);
     });
 
     it("dedupes case-insensitively but keeps the first-seen casing", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({
                 oracleId: "00000000-0000-0000-0000-0000000000b1",
                 name: "Test Bear",
@@ -138,7 +143,7 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
     });
 
     it("sorts with a plain byte comparator, not localeCompare", () => {
-        const names = buildPremodernLegalNames([
+        const names = premodernNames([
             corpusCard({
                 oracleId: "00000000-0000-0000-0000-0000000000c1",
                 name: "Zoo Card",
@@ -166,10 +171,19 @@ describe("buildPremodernLegalNames — corpus -> name set (issue #2695)", () => 
                 legalIn: ["premodern"],
             }),
         ];
-        expect(buildPremodernLegalNames(corpus)).toEqual(
-            buildPremodernLegalNames(corpus)
-        );
+        expect(premodernNames(corpus)).toEqual(premodernNames(corpus));
     });
+});
+
+/** One name array per generated Format, empty unless given. */
+const pools = (
+    over: Partial<Record<LegalityFormat, readonly string[]>> = {}
+): Record<LegalityFormat, readonly string[]> => ({
+    premodern: [],
+    modern: [],
+    pioneer: [],
+    standard: [],
+    ...over,
 });
 
 describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism", () => {
@@ -180,22 +194,29 @@ describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism
             name: "Test Faerie",
             legalIn: ["legacy", "pioneer"],
         }),
+        corpusCard({
+            oracleId: "00000000-0000-0000-0000-000000000003",
+            name: "Test Goblin",
+            legalIn: ["standard"],
+        }),
     ];
-
-    it("builds the documented shape: generator, corpus pin, contentHash, premodern[], modern[], pioneer[]", () => {
-        const file = buildLegalityFile(corpus, PIN);
-        expect(file).toEqual<OracleLegalityFile>({
-            generator: LEGALITY_GENERATOR,
-            corpus: PIN,
-            contentHash: legalityContentHash(
-                ["Test Bear"],
-                ["Test Bear"],
-                ["Test Faerie"]
-            ),
+    const expected: OracleLegalityFile = {
+        generator: LEGALITY_GENERATOR,
+        corpus: PIN,
+        contentHash: legalityContentHash({
             premodern: ["Test Bear"],
             modern: ["Test Bear"],
             pioneer: ["Test Faerie"],
-        });
+            standard: ["Test Goblin"],
+        }),
+        premodern: ["Test Bear"],
+        modern: ["Test Bear"],
+        pioneer: ["Test Faerie"],
+        standard: ["Test Goblin"],
+    };
+
+    it("builds the documented shape: generator, corpus pin, contentHash, one array per Format", () => {
+        expect(buildLegalityFile(corpus, PIN)).toEqual(expected);
     });
 
     it("serializes byte-identically across two runs on the same input", () => {
@@ -207,86 +228,40 @@ describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism
     it("serializes as pretty JSON with a trailing newline (matches serializeLockfile's convention)", () => {
         const text = serializeLegalityFile(buildLegalityFile(corpus, PIN));
         expect(text.endsWith("\n")).toBe(true);
-        expect(JSON.parse(text)).toEqual({
-            generator: LEGALITY_GENERATOR,
-            corpus: PIN,
-            contentHash: legalityContentHash(
-                ["Test Bear"],
-                ["Test Bear"],
-                ["Test Faerie"]
-            ),
-            premodern: ["Test Bear"],
-            modern: ["Test Bear"],
-            pioneer: ["Test Faerie"],
-        });
+        expect(JSON.parse(text)).toEqual(expected);
     });
 });
 
 describe("legalityContentHash — self-integrity for the offline drift-guard tier (issue #2695 review, finding 4)", () => {
-    it("is deterministic for the same array", () => {
-        expect(legalityContentHash(["Alpha", "Bravo"], [], [])).toBe(
-            legalityContentHash(["Alpha", "Bravo"], [], [])
+    it("is deterministic for the same arrays, whatever the key order", () => {
+        const { standard, ...rest } = pools({ standard: ["Alpha"] });
+        expect(legalityContentHash({ standard, ...rest })).toBe(
+            legalityContentHash({ ...rest, standard })
         );
     });
 
-    it("changes when a name is removed — the exact tamper the review demonstrated slipping past pin agreement alone", () => {
-        const before = legalityContentHash(
-            ["Alpha", "Bravo", "Charlie"],
-            [],
-            []
-        );
-        const after = legalityContentHash(["Alpha", "Charlie"], [], []);
-        expect(after).not.toBe(before);
-    });
+    // The hash covers EVERY array: a hand-edit in any one of them is caught
+    // (Modern: issue #8453; Pioneer: issue #11545; Standard: issue #14294).
+    it.each(LEGALITY_FORMATS)(
+        "changes when a %s name is removed, added, replaced or reordered",
+        (format) => {
+            const hash = (names: readonly string[]): string =>
+                legalityContentHash(pools({ [format]: names }));
+            const before = hash(["Alpha", "Bravo"]);
+            for (const edited of [
+                ["Alpha"],
+                ["Alpha", "Bravo", "Charlie"],
+                ["Alpha", "Charlie"],
+                ["Bravo", "Alpha"],
+            ])
+                expect(hash(edited)).not.toBe(before);
+        }
+    );
 
-    it("changes when a name is added", () => {
-        const before = legalityContentHash(["Alpha", "Bravo"], [], []);
-        const after = legalityContentHash(
-            ["Alpha", "Bravo", "Charlie"],
-            [],
-            []
+    it("tells the Formats apart: the same names under another Format hash differently", () => {
+        const hashes = LEGALITY_FORMATS.map((format) =>
+            legalityContentHash(pools({ [format]: ["Alpha"] }))
         );
-        expect(after).not.toBe(before);
-    });
-
-    it("is sensitive to order (premodern[] is a committed, sorted array — reordering IS a content change)", () => {
-        const a = legalityContentHash(["Alpha", "Bravo"], [], []);
-        const b = legalityContentHash(["Bravo", "Alpha"], [], []);
-        expect(a).not.toBe(b);
-    });
-
-    // Issue #8453: the hash covers modern[] too — a hand-edit there is caught.
-    it("changes when a Modern name changes and the Premodern array does not", () => {
-        expect(legalityContentHash(["Alpha"], ["Bravo"], [])).not.toBe(
-            legalityContentHash(["Alpha"], ["Charlie"], [])
-        );
-        expect(legalityContentHash(["Alpha"], ["Bravo"], [])).not.toBe(
-            legalityContentHash(["Alpha"], [], [])
-        );
-    });
-
-    // The hash covers pioneer[] too — a hand-edit there is caught.
-    it("changes when a Pioneer name changes and the other arrays do not", () => {
-        expect(legalityContentHash(["Alpha"], ["Bravo"], ["Delta"])).not.toBe(
-            legalityContentHash(["Alpha"], ["Bravo"], ["Echo"])
-        );
-        expect(legalityContentHash(["Alpha"], ["Bravo"], ["Delta"])).not.toBe(
-            legalityContentHash(["Alpha"], ["Bravo"], [])
-        );
-    });
-
-    it("buildLegalityFile's contentHash always matches legalityContentHash(premodern, modern, pioneer) exactly", () => {
-        const corpus = [
-            corpusCard({ name: "Test Bear", legalIn: ["premodern"] }),
-            corpusCard({
-                oracleId: "00000000-0000-0000-0000-000000000099",
-                name: "Test Faerie",
-                legalIn: ["premodern"],
-            }),
-        ];
-        const file = buildLegalityFile(corpus, PIN);
-        expect(file.contentHash).toBe(
-            legalityContentHash(file.premodern, file.modern, file.pioneer)
-        );
+        expect(new Set(hashes).size).toBe(LEGALITY_FORMATS.length);
     });
 });
