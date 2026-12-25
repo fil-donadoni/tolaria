@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 461;
+export const UNGUARDED_SMOKE_SITES_CEILING = 456;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -205,7 +205,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Haunting Echoes (aca4c571-48b8-4150-93f8-4cb5c8e797c4)",
     "Hex Magic (259bed47-1950-43ae-8efd-3009537529a8)",
     'Homarid (d6ffeab4-83b1-4414-ae72-e59a2354ea15) ability "homarid-tide-shed"',
-    'Honorable Scout (bd311758-0352-4b7d-a24f-7f3f2b5d7b0f) ability "honorable-scout-etb"',
     'Hunting Kavu (8943304a-89c9-48b0-97b4-3e1aa690ca4d) ability "hunting-kavu-exile"',
     'Ice Cave (fc2877c2-4426-4c07-92a2-8ba5107d5e7e) ability "ice-cave-pay-to-counter"',
     'Icy Prison (39a7e496-8d2e-49db-b298-475d9017537a) ability "icy-prison-upkeep"',
@@ -319,7 +318,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Proft\'s Eidetic Memory (af5b29b3-974c-4200-8df8-b072c11e1600) ability "profts-eidetic-memory-combat"',
     'Protective Sphere (ef5ef13e-1cf0-42a9-95d0-30ade254d6a8) ability "protective-sphere-prevent"',
     'Psionic Entity (ec082062-5394-4340-bc29-0efd2af4b822) ability "psionic-entity-zap"',
-    'Pygmy Kavu (b31c69ec-feb5-430a-a3e9-3a6f3fb8ee1c) ability "pygmy-kavu-etb-draw"',
     'Pyre Zombie (6c030108-2995-4fb0-9b80-efdfdd0f11e0) ability "pyre-zombie-upkeep-return"',
     'Questing Phelddagrif (cea4cfef-6736-42a5-9f3e-10de8d0cd8d3) ability "questing-phelddagrif-green"',
     'Rakalite (0fd7c711-3ff4-4691-914f-242e6737066c) ability "rakalite-prevent"',
@@ -332,7 +330,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Replenish (7fd2fe13-bbc0-42b7-bc42-3b51910ce118)",
     "Reviving Vapors (47a23c32-e122-400b-b252-e636ea2e684b)",
     'Ring of Renewal (a532d38a-809b-4132-8690-be15fe23afab) ability "ring-of-renewal"',
-    'Rith, the Awakener (c30be387-280d-49bd-a3d1-c1636ee931ce) ability "rith-damage-saprolings"',
     'Rock Hydra (410ac9e6-fbc1-4cc8-84db-84e2eb1bab97) ability "rock-hydra-prevent"',
     'Rocket Launcher (d5bb2093-78a8-4a6c-abe7-9a5afc181ec5) ability "rocket-launcher-ping"',
     'Runed Arch (ca02861b-9639-480d-8e54-e024f0c70158) ability "runed-arch-unblockable"',
@@ -345,7 +342,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Satya, Aetherflux Genius (3b964bbe-54cc-425c-9cc6-c877f82af7ba) ability "satya-aetherflux-genius-attack"',
     'Screaming Nemesis (ce35e6fb-ff54-44c4-a216-7ddd37f46882) ability "screaming-nemesis-redirect"',
     "Sea Kings' Blessing (11d1f02d-533e-4b77-a72a-ff5f91ae0626)",
-    "Searing Rays (4f66ff2d-f2d2-4a6b-bf26-b510de60c0b6)",
     'Seasoned Cryomancer (51d86875-420d-4e82-b69c-4feeb99c9428) ability "seasoned-cryomancer-etb"',
     'Seasoned Pyromancer (2e139ad1-1079-49e9-babd-6399c44ad333) ability "seasoned-pyromancer-etb"',
     'Securitron Squadron (b689a206-aec3-4a31-95cf-3d4b840db04c) ability "securitron-squadron-squad"',
@@ -421,7 +417,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Touch of Vitae (48d2cd18-a24d-40e0-a654-777d9e623ae2) ability "touch-of-vitae-untap"',
     'Tourach\'s Chant (06883fd2-eccd-47c6-8c34-10d95e923685) ability "tourachs-chant-upkeep"',
     "Toxic Deluge (564caf57-4ba5-4993-a35e-945699c94eb7)",
-    'Treva, the Renewer (4ee67039-6cee-4a2d-b973-570f5060f550) ability "treva-damage-lifegain"',
     "Tribal Flames (9b32531e-c759-4603-abd0-1724e8df70db)",
     "Tsabo's Decree (0c1a0ebd-1add-49e6-b5e6-5b26abb1de88)",
     "Twilight's Call (3c97c8a5-33b3-4f7f-a224-bb4df7b4bcc0)",

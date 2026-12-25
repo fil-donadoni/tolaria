@@ -15,6 +15,7 @@ import {
     activatedAbilitySourceZone,
     activatedAbilitySourceOnBattlefield,
     announcesEquipmentThenCreature,
+    auraHostDeathTrigger,
     GRANTED_ABILITY_HOST,
     SPELL_HOST,
     triggeredAbilitySourceDeparture,
@@ -70,6 +71,16 @@ function grantTemplateHost(effects: EffectOp[] | undefined): SmokeHost {
         },
         xAnnounced: false,
     });
+}
+
+/** The host of a grant template whose grant freezes players into its payload
+ *  (CR 611.2c, `TriggeredAbility.payloadBindings`): the planner seeds them. */
+function withFrozenPlayers(
+    host: SmokeHost,
+    bindings: Readonly<Record<string, "player">> | undefined
+): SmokeHost {
+    if (bindings === undefined || host.site !== "spell") return host;
+    return { ...host, payloadPlayers: Object.keys(bindings) };
 }
 
 /** A DSL Effect Script found in the catalogue, tagged by host so the harness
@@ -160,11 +171,14 @@ export function collectDslSites(
                 ability,
                 host: abilityHost(
                     card,
-                    triggeredAbilitySourceOnBattlefield(ability),
+                    triggeredAbilitySourceOnBattlefield(ability) &&
+                        !auraHostDeathTrigger(ability, card),
                     false,
                     ability.event,
                     triggeredAbilitySourceDeparture(ability, card),
-                    triggeredAbilitySourceZone(ability)
+                    auraHostDeathTrigger(ability, card)
+                        ? "graveyard"
+                        : triggeredAbilitySourceZone(ability)
                 ),
             })),
             // A GRANT template's source is whatever permanent received the
@@ -178,7 +192,10 @@ export function collectDslSites(
             })),
             ...(card.triggeredGrantTemplates ?? []).map((ability) => ({
                 ability,
-                host: grantTemplateHost(ability.effects),
+                host: withFrozenPlayers(
+                    grantTemplateHost(ability.effects),
+                    ability.payloadBindings
+                ),
             })),
         ];
         for (const { ability, host } of own) {
