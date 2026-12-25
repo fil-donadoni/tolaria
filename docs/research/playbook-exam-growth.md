@@ -129,6 +129,34 @@ pair. The other 29 were submitted and sealed: 113 Verdicts.
 | `declare-blockers` | 3 | 0 | 3 |
 | other | 5 | 0 | 5 |
 
+## The fourth and fifth files (2026-12-25)
+
+> Rulings read on Tolaria `3ef3743178`.
+
+Two files of 30 from the same games. The fourth follows the phase rule again,
+one position a game. The fifth asks for a `cast` in the same way: the Bot cast
+in its own main phase, with no land left to play. That rule, too, was read on
+the Playbook side alone.
+
+| File | Aimed at | The owner's right move |
+| --- | --- | --- |
+| fourth | `activate` | `activate` 14, `pass` 13, `land-drop` 2, `cast` 1 |
+| fifth | `cast` | `cast` 20, `pass` 9, `activate` 1 |
+
+**A cast is easier to aim at than an activation**: two in three, against one in
+two. All 60 were submitted and sealed, three of them with several right moves:
+173 Verdicts.
+
+| Class of the right move | Sealed before | These two files | Sealed |
+| --- | --- | --- | --- |
+| `pass` | 40 | 22 | 62 |
+| `activate` | 26 | 15 | 41 |
+| `cast` | 11 | 21 | 32 |
+| `land-drop` | 20 | 2 | 22 |
+| `declare-attackers` | 8 | 0 | 8 |
+| `declare-blockers` | 3 | 0 | 3 |
+| other | 5 | 0 | 5 |
+
 ## How many rulings make a class worth reading
 
 From the rows of issue #14280 (177 Verdicts, five seeds, three fits): the
