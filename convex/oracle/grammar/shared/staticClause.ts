@@ -163,7 +163,7 @@ import {
     type StaticFilterEvaluation,
 } from "./targetFilter";
 import { keywordVocabulary } from "./keywordVocabulary";
-import { BASIC_LAND_SUBTYPE_ORDER } from "./subtypes";
+import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
 import { registerQuotedAbilityReader } from "./quotedAbilityReader";
 import {
     quotedSentence,
@@ -672,6 +672,20 @@ export type StaticClauseIR =
     | {
           readonly kind: "as-enters-graveyard-copy";
           readonly additionalSubtypes: readonly string[];
+          readonly additionalKeyword: string;
+      }
+    /**
+     * CR 707.2 / 614.1c / 400.7d — "You may have <self> enter as a copy of any
+     * creature on the battlefield with mana value less than or equal to the
+     * amount of mana spent to cast this creature, except it's a <subtype> in
+     * addition to its other types and it has <keyword>": an optional as-enters
+     * copy whose source's mana value is capped by the mana spent to cast the
+     * entering permanent, the except clause adding one creature subtype and
+     * one keyword as copiable values (CR 707.9b).
+     */
+    | {
+          readonly kind: "as-enters-mana-capped-copy";
+          readonly additionalSubtype: string;
           readonly additionalKeyword: string;
       }
     /** CR 702.18 / 115.1 — "You have shroud": the controller can't be the
@@ -5439,6 +5453,56 @@ const asEntersGraveyardCopyRule: Rule<StaticClauseIR> = rule(
     }
 );
 
+// ── Frame: the mana-capped as-enters copy (CR 707.2) ───────────────────────
+
+/**
+ * "You may have this creature enter as a copy of any creature on the
+ * battlefield with mana value less than or equal to the amount of mana spent to
+ * cast this creature, except it's a Bird in addition to its other types and it
+ * has flying." (Mockingbird.) CR 614.1c: "enter as a copy" is a replacement
+ * effect, chosen before the permanent exists (CR 707.2). CR 400.7d: the cap
+ * reads the mana spent to cast the spell this permanent was — 0 when it was not
+ * cast. CR 707.9b: the except clause's subtype and keyword join the copiable
+ * values.
+ *
+ * Anchored on the whole sentence. One creature subtype, one implemented
+ * keyword; the cap names this creature's own cast. A cap read off another
+ * object, "other creature types", a second keyword or a quoted ability differ
+ * from the anchored text and stay refused.
+ */
+const AS_ENTERS_MANA_CAPPED_COPY =
+    /^You may have (.+) enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it's an? ([A-Z][a-z]+) in addition to its other types and it has (\S+)$/;
+
+const asEntersManaCappedCopyRule: Rule<StaticClauseIR> = rule(
+    "as enters copy capped by mana spent",
+    (span): RuleResult<StaticClauseIR> => {
+        const match = span.match(AS_ENTERS_MANA_CAPPED_COPY);
+        if (match === null)
+            return fail("not a mana-capped as-enters copy", span);
+        if (!isSelfPhrase(match[1]!))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        if (!CREATURE_SUBTYPES.has(match[2]!))
+            return fail(
+                `"${match[2]}" is not a creature type (CR 205.3m)`,
+                match[2]!
+            );
+        const keyword = keywordVocabulary().get(match[3]!);
+        if (keyword === undefined || keyword.status !== "implemented")
+            return fail(
+                `"${match[3]}" is not an implemented keyword (CR 702.1)`,
+                match[3]!
+            );
+        return ok({
+            kind: "as-enters-mana-capped-copy" as const,
+            additionalSubtype: match[2]!,
+            additionalKeyword: keyword.ability,
+        });
+    }
+);
+
 // ── Frame: player shroud (CR 702.18) ────────────────────────────────────────
 
 /**
@@ -5671,6 +5735,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersSacrificeRule,
         asEntersExileFromGraveyardRule,
         asEntersGraveyardCopyRule,
+        asEntersManaCappedCopyRule,
         playerShroudRule,
         playersCantGainLifeRule,
         damageCantBePreventedRule,
