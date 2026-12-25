@@ -6229,11 +6229,15 @@ function lowerSentenceBody(
                 match: sentence.match,
                 rest: sentence.rest,
             } as const;
-            if (sentence.offerMatchFree !== true) return lowered([walkOp]);
+            if (
+                sentence.offerMatchFree !== true &&
+                sentence.offerMatchForDiscard === undefined
+            )
+                return lowered([walkOp]);
             // CR 406.3 — both routes exile, public anyway; the Op's `bind`
             // names the card that ended the walk. CR 608.2g + CR 118.9 — that
-            // card is offered during this resolution, its cost waived. A
-            // library with no match binds nothing, so nothing is offered.
+            // card is offered during this resolution, its cost waived or replaced
+            // by a discard. A library with no match binds nothing, so nothing is offered.
             const hit = walk.nextBind("hit");
             return lowered([
                 { ...walkOp, bind: hit },
@@ -6242,7 +6246,9 @@ function lowerSentenceBody(
                     player: "controller",
                     card: { ref: hit },
                     source: "exile",
-                    free: true,
+                    ...(sentence.offerMatchForDiscard !== undefined
+                        ? { alternativeDiscard: sentence.offerMatchForDiscard }
+                        : { free: true as const }),
                 },
             ]);
         }

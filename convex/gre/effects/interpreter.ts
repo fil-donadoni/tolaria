@@ -11585,12 +11585,23 @@ function runCastDuringResolution(
                   faceManaValueBelow ?? Number.POSITIVE_INFINITY,
                   op.manaValueAtMost + 1
               );
+    // CR 118.9 — a discard "rather than paying its mana cost" is the resolving
+    // effect's own cost, so it leaves no mana to pay (`{}`, which a cost
+    // increase still raises, CR 118.9d) and reaches every face.
+    const discardCount = op.alternativeDiscard;
+    const alternativeCost =
+        discardCount !== undefined ? {} : op.alternativeCost;
+    const discardPayable =
+        discardCount === undefined ||
+        ctx.getHandIds(playerId).filter((id) => id !== cardInstanceId).length >=
+            discardCount;
     const faces =
-        op.alternativeCost === undefined
+        op.alternativeCost === undefined && discardPayable
             ? ctx.getCastFaceOptions(playerId, cardInstanceId, sourceZone, {
                   free: op.free,
                   manaValueBelow,
                   spellTypes: op.spellTypes,
+                  alternativeCost,
               })
             : [];
     // CR 709.3a / 712.8c / 716.3a — a permission naming spell types asks the
@@ -11614,10 +11625,12 @@ function runCastDuringResolution(
     // whatever the card (CR 406.3), and a hidden card is never named or judged.
     const blockReason =
         !op.includesLand && subjectCardId !== undefined && printedCastable
-            ? ctx.getCastBlockReason(playerId, cardInstanceId, sourceZone, {
-                  free: op.free,
-                  alternativeCost: op.alternativeCost,
-              })
+            ? discardPayable
+                ? ctx.getCastBlockReason(playerId, cardInstanceId, sourceZone, {
+                      free: op.free,
+                      alternativeCost,
+                  })
+                : "cost"
             : undefined;
     const options =
         blockReason !== undefined
@@ -11763,6 +11776,7 @@ function runCastDuringResolution(
             choiceId: "cdr:face",
             free: op.free,
             spellTypes: op.spellTypes,
+            alternativeCost,
         });
         if (face === undefined) return "suspend";
         if (!face.cast) {
@@ -11804,10 +11818,11 @@ function runCastDuringResolution(
             sourceZone,
             op.free,
             "",
-            op.alternativeCost,
+            alternativeCost,
             faceId,
             exilesOnResolve,
-            op.hasteUntilControlLost === true
+            op.hasteUntilControlLost === true,
+            discardCount
         )
     ) {
         case "suspend":
@@ -11949,7 +11964,9 @@ function castPickedCard(
     /** CR 614.1a — the Op's "exile it instead" rider. */
     exilesOnResolve?: boolean,
     /** CR 702.62a — the Op's Suspend haste rider. */
-    hasteUntilControlLost?: boolean
+    hasteUntilControlLost?: boolean,
+    /** CR 118.9 — cards the caster discards rather than paying the mana cost. */
+    alternativeDiscard?: number
 ): PickedCastOutcome {
     // MODE (CR 700.2c) — a modal card's chosen mode drives its targeting
     // (CR 700.2d). Non-modal cards skip this.
@@ -12056,6 +12073,34 @@ function castPickedCard(
     const chosenTargets: TargetSelection[] | undefined =
         announced.length > 0 ? announced : undefined;
 
+    // DISCARD (CR 118.9 / 601.2h) — costs are paid after the targets are
+    // announced. WHICH cards is the caster's choice, asked only when real.
+    let alternativeDiscardIds: string[] | undefined;
+    if (alternativeDiscard !== undefined) {
+        const candidateIds = ctx
+            .getHandIds(playerId)
+            .filter((id) => id !== cardInstanceId);
+        if (candidateIds.length < alternativeDiscard) return "pass";
+        const picked =
+            candidateIds.length === alternativeDiscard
+                ? candidateIds
+                : ctx.requestChoice({
+                      playerId,
+                      choiceId: `cdr:discard${idSuffix}`,
+                      kind: "discard-hand",
+                      zone: "hand",
+                      candidateIds,
+                      count: alternativeDiscard,
+                      prompt:
+                          alternativeDiscard === 1
+                              ? "Choose a card to discard to cast the spell."
+                              : `Choose ${alternativeDiscard} cards to discard to cast the spell.`,
+                  });
+        if (picked === undefined) return "suspend";
+        if (picked.length !== alternativeDiscard) return "abort";
+        alternativeDiscardIds = picked;
+    }
+
     // Commit the mini-cast. Self-cast: actingPlayerId == playerId. The
     // spell is spliced onto the stack just BELOW the resolving ability
     // (`castChosenSpell`) so it becomes the new top and resolves next —
@@ -12073,6 +12118,7 @@ function castPickedCard(
         sourceZone,
         free,
         ...(alternativeCost !== undefined ? { alternativeCost } : {}),
+        ...(alternativeDiscardIds ? { alternativeDiscardIds } : {}),
         ...(faceId !== undefined ? { alternativeCostId: faceId } : {}),
         ...(exilesOnResolve ? { exilesOnResolve: true } : {}),
         ...(hasteUntilControlLost ? { hasteUntilControlLost: true } : {}),

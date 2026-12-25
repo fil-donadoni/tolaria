@@ -121,6 +121,29 @@ export function foldAdditionalCostMana(
     }
 }
 
+/** CR 601.2f — `spec` with `life` more to pay, whichever `oneOf` leg is chosen:
+ *  a leg's own life replaces the base when flattened
+ *  ({@link resolveAdditionalCosts}), so such a leg carries the extra itself. */
+export function withAdditionalLife(
+    spec: AdditionalCostSpec | undefined,
+    life: number
+): AdditionalCostSpec {
+    const owed = (spec?.payLife ?? 0) + life;
+    return {
+        ...spec,
+        payLife: owed,
+        ...(spec?.oneOf
+            ? {
+                  oneOf: spec.oneOf.map((leg) =>
+                      leg.payLife === undefined
+                          ? leg
+                          : { ...leg, payLife: leg.payLife + life }
+                  ),
+              }
+            : {}),
+    };
+}
+
 /** Every COST-bearing key {@link resolveAdditionalCosts} projects off a leg
  *  (i.e. `AdditionalCostLeg` minus its `id`/`label` metadata). Exported purely
  *  so a catalogue guard can fail when the type grows a leg the projection

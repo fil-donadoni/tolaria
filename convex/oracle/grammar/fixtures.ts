@@ -14283,6 +14283,59 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 118.9 — the same walk, its offer "by discarding a card rather than
+    // paying its mana cost": the discard form of `castDuringResolution`.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "e229d55c-9513-437d-bd67-015ac46aaa18",
+            name: "The Infamous Cruelclaw",
+            manaCost: "{1}{B}{R}",
+            typeLine: "Legendary Creature — Weasel Mercenary",
+            oracleText:
+                "Menace\nWhenever The Infamous Cruelclaw deals combat damage to a player, exile cards from the top of your library until you exile a nonland card. You may cast that card by discarding a card rather than paying its mana cost.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "The Infamous Cruelclaw",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Weasel", "Mercenary"],
+            manaCost: { X: 1, B: 1, R: 1 },
+            power: 3,
+            toughness: 3,
+            staticAbilities: ["menace"],
+            oracleText:
+                "Menace\nWhenever The Infamous Cruelclaw deals combat damage to a player, exile cards from the top of your library until you exile a nonland card. You may cast that card by discarding a card rather than paying its mana cost.",
+            triggerDescriptors: [
+                {
+                    id: "the-infamous-cruelclaw-trigger",
+                    oracleText:
+                        "Whenever The Infamous Cruelclaw deals combat damage to a player, exile cards from the top of your library until you exile a nonland card. You may cast that card by discarding a card rather than paying its mana cost.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "revealUntilMatch",
+                            player: "controller",
+                            filter: { excludeType: "Land" },
+                            match: "exile",
+                            rest: "exile",
+                            bind: "$hit1",
+                        },
+                        {
+                            op: "castDuringResolution",
+                            player: "controller",
+                            card: { ref: "$hit1" },
+                            source: "exile",
+                            alternativeDiscard: 1,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 603.12 + CR 400.7j — "When you do, return target creature card from
     // your graveyard to the battlefield. It's a <Subtype> …": the follower
     // runs in the REFLEXIVE ability's body, `addSubtype` on the bound

@@ -17,6 +17,8 @@ import { oracleCard } from "./oracle.fixture";
 const WALK =
     "exile cards from the top of your library until you exile a nonland card.";
 const OFFER = "You may cast that card without paying its mana cost.";
+const DISCARD_OFFER =
+    "You may cast that card by discarding a card rather than paying its mana cost.";
 const HEAD = "Whenever you cast your second spell each turn, ";
 
 const WANDA = `${HEAD}${WALK} ${OFFER}`;
@@ -76,7 +78,51 @@ describe("exile until + free offer (CR 406.3, CR 608.2g, CR 118.9)", () => {
         );
     });
 
+    it("GOLDEN: The Infamous Cruelclaw's offer is paid with a discard (CR 701.9)", () => {
+        const oracleText = `Whenever The Infamous Cruelclaw deals combat damage to a player, ${WALK} ${DISCARD_OFFER}`;
+        const out = compileCard(
+            oracleCard({
+                name: "The Infamous Cruelclaw",
+                manaCost: "{1}{B}{R}",
+                typeLine: "Legendary Creature — Weasel Mercenary",
+                oracleText,
+                power: "3",
+                toughness: "3",
+            })
+        );
+        if (out.state === "unparsed") throw new Error(JSON.stringify(out.gaps));
+        expect(
+            sortKeys(out.definition.triggerDescriptors?.[0]?.effects)
+        ).toEqual(
+            sortKeys([
+                {
+                    op: "revealUntilMatch",
+                    player: "controller",
+                    filter: { excludeType: "Land" },
+                    match: "exile",
+                    rest: "exile",
+                    bind: "$hit1",
+                },
+                {
+                    op: "castDuringResolution",
+                    player: "controller",
+                    card: { ref: "$hit1" },
+                    source: "exile",
+                    alternativeDiscard: 1,
+                },
+            ])
+        );
+    });
+
     it.each([
+        [
+            "the discard offer alone",
+            `${HEAD}you may cast that card by discarding a card rather than paying its mana cost.`,
+        ],
+        [
+            "an offer paid with life (Bismuth Mindrender's)",
+            `${HEAD}${WALK} You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost.`,
+        ],
         ["the walk alone", `${HEAD}${WALK}`],
         [
             "the walk behind another sentence",

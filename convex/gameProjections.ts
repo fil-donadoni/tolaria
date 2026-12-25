@@ -238,6 +238,9 @@ export type SlimGraveyardCard = SlimCardInstance & {
     /** CR 601.2b / 701.61a — this permission cast owes a forage: the client
      *  asks which half before announcing it. */
     castCostsForage?: true;
+    /** CR 601.2b / 119.4 — life this permission cast owes beside the card's
+     *  own costs. */
+    castAdditionalLife?: number;
     /** CR 702.34a / 118.5 / 107.3 — the maximum {X} the caster may announce on
      *  THIS flashback cast, bounded by its `flashbackExileFromGraveyard`
      *  additional cost ("Exile X blue cards from your graveyard", Flash of
@@ -1196,13 +1199,21 @@ function projectGraveyardCardBase(
         isOwnGraveyard &&
         canCastFromGraveyardByPermission(state, player, card)
     ) {
+        const permission = selectGraveyardPlayPermission(
+            state,
+            player,
+            "cast",
+            card
+        );
         return {
             ...slim,
             legalActions: legalActionsFor(),
             castKind: "graveyard-permission",
-            ...(selectGraveyardPlayPermission(state, player, "cast", card)
-                ?.additionalCost === "forage"
+            ...(permission?.additionalCost === "forage"
                 ? { castCostsForage: true as const }
+                : {}),
+            ...(permission?.additionalLife !== undefined
+                ? { castAdditionalLife: permission.additionalLife }
                 : {}),
         };
     }
