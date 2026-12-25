@@ -213,6 +213,10 @@ export type SmokeHost =
            *  cost (`additionalCosts.sacrificeFilter`), so its stack item
            *  carries an `additionalSacrificeSnapshot` to read back. */
           readonly paysSacrificeCost?: true;
+          /** CR 611.2c — a GRANTED trigger's bindings (`$p`) that name a
+           *  player its grant froze (`TriggeredAbility.payloadBindings`): the
+           *  scenario freezes the opponent under each (`grantPayload`). */
+          readonly payloadPlayers?: readonly string[];
       }
     | {
           readonly site: "ability";
@@ -307,6 +311,22 @@ export function activatedAbilitySourceZone(
     if (ability.activateFromGraveyard === true)
         return fromHand ? undefined : "graveyard";
     return fromHand && ability.cost?.discardThis !== true ? "hand" : undefined;
+}
+
+/** CR 303.4c / 704.5m — whether a triggered ability is an Aura's "when
+ *  enchanted creature dies": once the creature is gone the Aura is put into
+ *  its owner's graveyard, before the trigger resolves. An Equipment's twin
+ *  stays on the battlefield (CR 704.5n). Read off the Trigger Head, so an
+ *  ability no descriptor built answers false. */
+export function auraHostDeathTrigger(
+    ability: Pick<TriggeredAbility, "head">,
+    definition: { subtypes?: readonly string[] }
+): boolean {
+    return (
+        ability.head?.kind === "died" &&
+        ability.head.scope === "host" &&
+        definition.subtypes?.includes("Aura") === true
+    );
 }
 
 /** CR 113.6b — a hand-authored triggered ability scanned in its card's own
@@ -840,6 +860,11 @@ export interface Scenario {
     /** The PLAYER `$event.<field>` ref the script reads and the player the
      *  firing event names for it; present only with `triggerEvent`. */
     eventPlayer?: { readonly ref: string; readonly playerId: string };
+    /** The players a granted trigger's grant froze, by binding without its `$`
+     *  (CR 611.2c, `grantPayloadOf`); present only with `triggerEvent`. The
+     *  caller pushes it as the trigger item's `delayedPayload`, which
+     *  resolution re-binds. */
+    grantPayload?: Readonly<Record<string, string>>;
     /** The per-Kicker payment record a branch scenario announces (CR 702.33),
      *  keyed by Kicker id; absent when the scenario casts unkicked. The caller
      *  snapshots it onto the stack item as `kickerPayments`, which
@@ -1049,6 +1074,9 @@ function resolveScenarioPlayer(
     // A player `$event.<field>` the seeded firing event names (ADR 0049).
     if ("ref" in ref && eventPlayerFor(req, ref.ref) !== undefined)
         return EVENT_PLAYER_ID;
+    // A player the host's grant froze (CR 611.2c, `grantPayloadOf`).
+    if ("ref" in ref && payloadPlayersOf(req.host).includes(ref.ref))
+        return OPPONENT_ID;
     // CR 102.2 — the other seat of a resolved player (`opponentOf`, two-player).
     if ("opponentOf" in ref) {
         const inner = resolveScenarioPlayer(ref.opponentOf, req);
@@ -1066,6 +1094,34 @@ function resolveScenarioPlayer(
     return "ref";
 }
 
+/** The bindings of a granted trigger's frozen player payload; none for any
+ *  other host. */
+function payloadPlayersOf(host: SmokeHost): readonly string[] {
+    return (host.site === "spell" && host.payloadPlayers) || [];
+}
+
+/** CR 611.2c — what a granted trigger's stack item carries when the grant
+ *  froze a player: the opponent under every binding (stored without the `$`,
+ *  as a grant's payload is), and the upkeep of that player as the firing
+ *  event (CR 603.2b). Frozen on the opponent, never on the ability's
+ *  controller, so a body acting on the controller instead is seen. */
+function grantPayloadOf(
+    host: SmokeHost
+): Pick<Scenario, "grantPayload" | "triggerEvent"> {
+    const bindings = payloadPlayersOf(host);
+    if (bindings.length === 0) return {};
+    return {
+        grantPayload: Object.fromEntries(
+            bindings.map((name) => [name.replace(/^\$/, ""), OPPONENT_ID])
+        ),
+        triggerEvent: {
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: OPPONENT_ID,
+        },
+    };
+}
+
 /** The announced permanent slot whose snapshot a `$b.controller` player ref
  *  reads, or undefined when `ref` names no such binding. */
 function boundSlotControllerOf(
@@ -1078,8 +1134,9 @@ function boundSlotControllerOf(
 
 /** Reads player id for the ASSERTION (post-run) — same rules, but a targeted
  *  player is always the opponent in the generator's canned setup (the only
- *  player we announce as a target), and so is the player a seeded firing
- *  event names (`EVENT_PLAYER_ID`). Called only for refs the analysis
+ *  player we announce as a target), and so are the player a seeded firing
+ *  event names (`EVENT_PLAYER_ID`) and the one a grant froze
+ *  (`grantPayloadOf`). Called only for refs the analysis
  *  accepted, so every other ref never reaches it. */
 function assertionPlayerId(ref: EffectPlayerRef): string {
     if (ref === "controller") return CASTER_ID;
@@ -1087,7 +1144,7 @@ function assertionPlayerId(ref: EffectPlayerRef): string {
         return assertionPlayerId(ref.opponentOf) === CASTER_ID
             ? OPPONENT_ID
             : CASTER_ID;
-    return OPPONENT_ID; // "opponent", { target } and an $event player: p2
+    return OPPONENT_ID; // "opponent", { target }, an $event or frozen player: p2
 }
 
 function findPlayer(state: GameState, id: string) {
@@ -2799,8 +2856,8 @@ function isHostRef(selector: EffectObjectSelector): boolean {
 }
 
 /** CR 303.4 — whether `selector` is the creature the script's own Aura
- *  enchants, tapped by the script: the scenario attaches the seeded source
- *  to a filler creature. An Equipment's host stays unmodelled. */
+ *  enchants, tapped by the script or given counters by it: the scenario
+ *  attaches the seeded source to a filler creature. An Equipment's host stays unmodelled. */
 function hostSubjectModelled(
     req: Requirements,
     selector: EffectObjectSelector
@@ -2808,7 +2865,9 @@ function hostSubjectModelled(
     return (
         isHostRef(selector) &&
         seedableSource(req)?.subtypes?.includes("Aura") === true &&
-        req.currentOp?.op === "tapUntap"
+        (req.currentOp?.op === "tapUntap" ||
+            (req.currentOp?.op === "counters" &&
+                req.currentOp.action === "add"))
     );
 }
 
@@ -5017,6 +5076,11 @@ export interface SeededChoiceAnswer {
      *  widen. Otherwise the choice stays pending, and the move's assertion
      *  reads that. */
     readonly exactCandidates?: true;
+    /** The seat the engine must ask for the answer to stand, where the script
+     *  names a chooser the pick itself does not give away (`planAuraReturn`);
+     *  otherwise the choice stays pending. `playerId` cannot say it: for a
+     *  pick out of another player's zone it is the zone's owner. */
+    readonly askedOf?: string;
 }
 
 /**
@@ -9038,6 +9102,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         state,
         targets,
         targetPermanentIds,
+        ...grantPayloadOf(req.host),
         ...(sawGraveyardSlot ? { targetGraveyardCardIds } : {}),
         ...(sawSpellSlot ? { targetSpellIds } : {}),
         ...(sourcePermanentId === undefined
@@ -14204,6 +14269,295 @@ function planExileAndCast(effects: readonly EffectOp[]): Plan | null {
     };
 }
 
+/** The creature `planAuraReturn` seeds for the returning Aura to enchant. */
+const AURA_RETURN_HOST_ID = "gen-aura-return-host";
+
+/** The bindings and ids `planAuraReturn` reads off a script it recognises. */
+interface AuraReturnShape {
+    readonly choice: ChoiceOp;
+    readonly chooserRef: string;
+    readonly entersAs: {
+        readonly types: readonly string[];
+        readonly subtypes: readonly string[];
+    };
+    readonly grantedTriggeredId: string;
+    /** The binding names the grant freezes the chooser under. */
+    readonly captured: readonly string[];
+}
+
+/** The `moveZone` fields both returns share: the Aura's own card, out of the
+ *  graveyard, onto the battlefield under its controller's control. */
+function isOwnReturn(op: EffectOp | undefined, extra: string[]): boolean {
+    return (
+        op?.op === "moveZone" &&
+        holdsOnlyKeys(
+            op,
+            ["target", "from", "to", "controller"].concat(extra)
+        ) &&
+        "target" in op &&
+        isExactRef(op.target, "$source") &&
+        "from" in op &&
+        op.from === "graveyard" &&
+        op.to === "battlefield" &&
+        op.controller === "controller"
+    );
+}
+
+/** Reads a script as the one `planAuraReturn` plans; null for any other. */
+function auraReturnShape(effects: readonly EffectOp[]): AuraReturnShape | null {
+    const [choice, gate] = effects;
+    if (effects.length !== 2 || choice?.op !== "choice" || gate?.op !== "if")
+        return null;
+    const chooserRef = eventPlayerRefOf(choice.player);
+    const count = choice.count as Partial<EffectChoiceCountRange>;
+    if (
+        choice.kind !== "choose-permanents" ||
+        choice.zone !== "battlefield" ||
+        choice.allControllers !== true ||
+        chooserRef === undefined ||
+        !isExactRef(choice.player, chooserRef) ||
+        choice.filter === undefined ||
+        !holdsOnlyKeys(choice.filter, ["type"]) ||
+        choice.filter.type !== "Creature" ||
+        count.min !== 0 ||
+        count.max !== 1 ||
+        !holdsOnlyKeys(choice, [
+            "kind",
+            "player",
+            "zone",
+            "allControllers",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ])
+    )
+        return null;
+    if (
+        !("picksNonEmpty" in gate.predicate) ||
+        gate.predicate.picksNonEmpty.ref !== choice.bind
+    )
+        return null;
+    const [loop] = gate.then;
+    if (
+        gate.then.length !== 1 ||
+        loop?.op !== "forEach" ||
+        !holdsOnlyKeys(loop, ["select", "effects"]) ||
+        loop.select.set !== "bound" ||
+        loop.select.ref !== choice.bind ||
+        loop.effects.length !== 1
+    )
+        return null;
+    const attach = loop.effects[0]!;
+    if (
+        !isOwnReturn(attach, ["attachTo"]) ||
+        !("attachTo" in attach) ||
+        !isEachRef(attach.attachTo)
+    )
+        return null;
+    const [entry, grant] = gate.else ?? [];
+    if (
+        gate.else?.length !== 2 ||
+        !isOwnReturn(entry, ["entersAs", "bind"]) ||
+        entry?.op !== "moveZone" ||
+        !("entersAs" in entry) ||
+        entry.entersAs === undefined ||
+        entry.bind === undefined ||
+        entry.entersAs.subtypes?.length !== 0
+    )
+        return null;
+    if (
+        grant?.op !== "grantAbility" ||
+        !holdsOnlyKeys(grant, ["target", "grantedTriggeredId", "capture"]) ||
+        !isExactRef(grant.target, entry.bind) ||
+        grant.grantedTriggeredId === undefined ||
+        grant.capture === undefined ||
+        !Object.values(grant.capture).every((from) =>
+            isExactRef(from, chooserRef)
+        )
+    )
+        return null;
+    return {
+        choice,
+        chooserRef,
+        entersAs: { types: entry.entersAs.types, subtypes: [] },
+        grantedTriggeredId: grant.grantedTriggeredId,
+        captured: Object.keys(grant.capture),
+    };
+}
+
+/** Whether `selector` is exactly `{ ref }`. */
+function isExactRef(selector: unknown, ref: string): boolean {
+    return (
+        typeof selector === "object" &&
+        selector !== null &&
+        holdsOnlyKeys(selector, ["ref"]) &&
+        (selector as { ref?: unknown }).ref === ref
+    );
+}
+
+/**
+ * "When enchanted creature dies, that creature's controller chooses a creature
+ * … If the player does, return this card to the battlefield under your control
+ * attached to that creature. If they don't, return this card to the
+ * battlefield under your control as a non-Aura enchantment. It … gains '…that
+ * player…'": one choice and the two returns it decides, planned once per
+ * answer (CR 608.2d).
+ *
+ * The Aura is seeded in its owner's graveyard, where it was put once the
+ * creature it enchanted was gone (CR 704.5m), and the Aura's controller has the
+ * one creature on the board. The dead creature's controller answers, so a pick
+ * of it stands only where the engine asks that player and offers a creature
+ * they do not control; otherwise the choice stays pending, or its submit is
+ * refused. Null for any other script, and for a host whose source is anywhere
+ * but the graveyard.
+ */
+function planAuraReturn(
+    effects: readonly EffectOp[],
+    host: SmokeHost
+): Plan[] | null {
+    if (host.site !== "ability" || host.source.resolvesFrom !== "graveyard")
+        return null;
+    const shape = auraReturnShape(effects);
+    if (shape === null) return null;
+    const firing = eventPlayerFor(emptyRequirements(host), shape.chooserRef);
+    if (firing === undefined) return null;
+    return [true, false].map((chosen) =>
+        auraReturnRun(shape, host.source, firing.event, chosen)
+    );
+}
+
+/** Registers the returning Aura: the host card's type line and "enchant
+ *  creature", the kind of object the script's choice offers. An Aura that
+ *  cannot enchant the object it would enter attached to stays where it is
+ *  (CR 303.4i), so the generic source card, which prints no enchant ability,
+ *  would never return. */
+function returningAuraCardId(source: SmokeSourceSpec): string {
+    const id = `gen-returning-aura-${source.types.join("-")}|${(source.subtypes ?? []).join("-")}`;
+    registerTokenDefinition({
+        id,
+        name: id,
+        rarity: "common",
+        manaCost: { C: 1 },
+        types: [...source.types],
+        subtypes: [...(source.subtypes ?? [])],
+        targetRequirement: { type: "Creature", count: 1 },
+    });
+    return id;
+}
+
+/** One answer of `planAuraReturn`: the seeded board and what it must become. */
+function auraReturnRun(
+    shape: AuraReturnShape,
+    source: SmokeSourceSpec,
+    triggerEvent: GameEvent,
+    chosen: boolean
+): Plan {
+    const built = buildScenario(emptyRequirements(SPELL_HOST));
+    if ("skip" in built) return skipPlan(built.skip);
+    const candidateIds = [AURA_RETURN_HOST_ID];
+    findPlayer(built.state, CASTER_ID).battlefield.push(
+        makeInstance(FILLER_CARD_ID, {
+            id: AURA_RETURN_HOST_ID,
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            zone: "battlefield",
+            isSummoningSick: false,
+        })
+    );
+    findPlayer(built.state, CASTER_ID).graveyard.push(
+        makeInstance(returningAuraCardId(source), {
+            id: SOURCE_PERMANENT_ID,
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            zone: "graveyard",
+        })
+    );
+    const picks = chosen ? candidateIds : [];
+    return {
+        kind: "run",
+        branch: `[0:${chosen}]`,
+        scenario: {
+            ...built,
+            triggerEvent,
+            sourcePermanentId: SOURCE_PERMANENT_ID,
+            sourceSpec: source,
+            choiceAnswers: {
+                [shape.choice.bind]: {
+                    playerId: EVENT_PLAYER_ID,
+                    askedOf: EVENT_PLAYER_ID,
+                    candidateIds,
+                    picks,
+                },
+            },
+        },
+        assertions: chosen
+            ? [attachedReturnAssertion(AURA_RETURN_HOST_ID)]
+            : [unattachedReturnAssertion(shape), frozenGrantAssertion(shape)],
+    };
+}
+
+/** The Aura's permanent on its controller's battlefield, once returned. */
+function returnedAura(post: GameState): CardInstanceState | undefined {
+    return findPlayer(post, CASTER_ID).battlefield.find(
+        (card) => card.id === SOURCE_PERMANENT_ID
+    );
+}
+
+function attachedReturnAssertion(hostId: string): Assertion {
+    return {
+        label: `moveZone returns ${SOURCE_PERMANENT_ID} attached to ${hostId}`,
+        check: (post) => {
+            const back = returnedAura(post);
+            return {
+                ok: back?.attachedTo === hostId,
+                detail: `returned=${back !== undefined} attachedTo ${back?.attachedTo}`,
+            };
+        },
+    };
+}
+
+function unattachedReturnAssertion(shape: AuraReturnShape): Assertion {
+    const { types, subtypes } = shape.entersAs;
+    return {
+        label: `moveZone returns ${SOURCE_PERMANENT_ID} unattached as ${types.join("/")} with no subtype`,
+        check: (post) => {
+            const back = returnedAura(post);
+            return {
+                ok:
+                    back !== undefined &&
+                    back.attachedTo === undefined &&
+                    sameMembers(back.types, types) &&
+                    sameMembers(back.subtypes, subtypes),
+                detail: `returned=${back !== undefined} attachedTo ${back?.attachedTo}, types [${back?.types.join(", ")}], subtypes [${back?.subtypes.join(", ")}]`,
+            };
+        },
+    };
+}
+
+/** CR 611.2c — the grant names the player who declined, fixed as it began. */
+function frozenGrantAssertion(shape: AuraReturnShape): Assertion {
+    const { grantedTriggeredId, captured } = shape;
+    return {
+        label: `grant triggered ability "${grantedTriggeredId}" to ${SOURCE_PERMANENT_ID}, frozen on ${EVENT_PLAYER_ID}`,
+        check: (post) => {
+            const grant = returnedAura(post)?.grantedTriggeredAbilities?.find(
+                (g) => g.abilityId === grantedTriggeredId
+            );
+            return {
+                ok:
+                    grant !== undefined &&
+                    captured.every(
+                        (name) =>
+                            grant.payload?.[name.replace(/^\$/, "")] ===
+                            EVENT_PLAYER_ID
+                    ),
+                detail: `payload ${JSON.stringify(grant?.payload)}`,
+            };
+        },
+    };
+}
+
 function planWith(
     authored: readonly EffectOp[],
     host: SmokeHost,
@@ -15702,6 +16056,8 @@ export function planSmokeBranches(
     announcedSpell?: TargetRequirement,
     announcedController?: TargetRequirement["controller"]
 ): SmokeBranchPlans {
+    const auraReturn = planAuraReturn(authored, host);
+    if (auraReturn !== null) return { plans: auraReturn, skipped: [] };
     const effects = flattenNestedSacrificeGates(authored);
     const legacy = (): SmokeBranchPlans => ({
         plans: [

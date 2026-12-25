@@ -128,6 +128,15 @@ const WATERKNOT = oracleCard({
         "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
 });
 
+/** Runs in the smoke scenario, so it is no golden fixture. */
+const SPIRIT_SHACKLE = oracleCard({
+    name: "Spirit Shackle",
+    manaCost: "{B}{B}",
+    typeLine: "Enchantment — Aura",
+    oracleText:
+        "Enchant creature\nWhenever enchanted creature becomes tapped, put a -0/-2 counter on it.",
+});
+
 describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
     it.each([
         ["Bubble Snare", "effect clause"],
@@ -137,7 +146,6 @@ describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
         ["Sun Clasp", "verb frame"],
         ["Fatal Attraction", "effect clause"],
         ["Insolence", "trigger head"],
-        ["Spirit Shackle", "trigger head"],
         ["Spinal Graft", "trigger head"],
     ])(
         "%s: the whole definition equals its GOLDEN_FIXTURES row, ready",
@@ -168,6 +176,20 @@ describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
             [{ op: "regenerate", target: { ref: "$host" } }],
             [{ op: "exile", target: { ref: "$host" } }],
             [{ op: "moveZone", target: { ref: "$host" }, to: "hand" }],
+        ]);
+        expect(compiled(SPIRIT_SHACKLE).triggerDescriptors).toMatchObject([
+            {
+                head: { kind: "tapped", scope: "host" },
+                effects: [
+                    {
+                        op: "counters",
+                        action: "add",
+                        counter: "-0/-2",
+                        target: { ref: "$host" },
+                        count: 1,
+                    },
+                ],
+            },
         ]);
         expect(compiled(WATERKNOT).compiledStaticEffects).toEqual([
             {
@@ -551,7 +573,7 @@ describe("Aura host trigger heads — becomes tapped (CR 701.26a), becomes a tar
     });
 
     it("its 'it' is the host (Spirit Shackle)", () => {
-        const definition = fixture("Spirit Shackle").expected;
+        const definition = compiled(SPIRIT_SHACKLE);
         const state = hostBoard(definition);
         resolveTrigger(state, definition, tapped("bear1"));
         expect(getEffectiveToughness(state, creature(state, "bear1")!)).toBe(0);
