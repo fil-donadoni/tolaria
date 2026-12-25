@@ -9,17 +9,25 @@ import type { GameState, CardInstanceState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
 import { preloadDefinitions } from "../../../registry";
 import { resolveCardExport } from "../../../defineCard";
-import { willowrushVerge as willowrushVergeExport } from "../colorless.cards";
+import {
+    willowrushVerge as willowrushVergeExport,
+    sunbillowVerge as sunbillowVergeExport,
+} from "../colorless.cards";
 
 // The PR head carries no `definition-index.json` row for the card (ADR 0157:
 // derived state is regenerated post-merge), so register the module's own
 // definition rather than depend on the lazy catalogue source.
-preloadDefinitions([resolveCardExport(willowrushVergeExport)!]);
+preloadDefinitions([
+    resolveCardExport(willowrushVergeExport)!,
+    resolveCardExport(sunbillowVergeExport)!,
+]);
 
 const riverpyreVerge = getDefinition("57a93a71-d77c-417f-85d0-cd420f573331");
 const bleachboneVerge = getDefinition("52dcdabd-a186-45fe-9fee-6c0f1afeaf16");
 const wastewoodVerge = getDefinition("5ceacc7d-d407-4f82-af58-9bdf8426924e");
 const willowrushVerge = getDefinition("758d93d5-3f66-4395-a928-000485396c87");
+
+const sunbillowVerge = getDefinition("94ed132f-b818-4dbf-9b4a-e5acb067e0a4");
 
 const FOREST = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b").id;
 const ISLAND = getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5").id;
@@ -141,6 +149,31 @@ describe("Willowrush Verge (CR 605.1a mana ability; CR 602.5b activation restric
             expect(manaChoices(state, land, "p1")).toEqual([
                 { U: 1 },
                 { G: 1 },
+            ]);
+        }
+    });
+});
+
+describe("Sunbillow Verge (CR 605.1a mana ability; CR 602.5b activation restriction)", () => {
+    it("prints the Oracle text", () => {
+        expect(sunbillowVerge.oracleText).toBe(
+            "{T}: Add {W}.\n{T}: Add {R}. Activate only if you control a Mountain or a Plains."
+        );
+    });
+
+    it("offers only {W} without a Mountain or Plains, and {R} unlocks with either", () => {
+        const land = makeInstance(sunbillowVerge.id, { controllerId: "p1" });
+        const state = makeState();
+        state.players[0].battlefield = [land];
+        expect(manaChoices(state, land, "p1")).toEqual([{ W: 1 }]);
+        for (const basic of [MOUNTAIN, PLAINS]) {
+            state.players[0].battlefield = [
+                land,
+                makeInstance(basic, { controllerId: "p1" }),
+            ];
+            expect(manaChoices(state, land, "p1")).toEqual([
+                { W: 1 },
+                { R: 1 },
             ]);
         }
     });
