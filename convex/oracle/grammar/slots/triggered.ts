@@ -68,6 +68,7 @@ import {
     evidenceGatedSentenceRule,
     kickedInsteadSentenceRule,
     optionalSentenceRule,
+    otherwiseSentenceRule,
     pronounFollowerPart,
     sentenceRule,
     objectPronounListRule,
@@ -130,8 +131,10 @@ const plainSentence: Rule<SentenceIR> = rule(
  * this site and the sentence behind it is capitalised by the rule it wraps —
  * one table, read through one rule, at both casings.
  */
-const triggerSentence: Rule<SentenceIR> = evidenceGatedSentenceRule(
-    kickedInsteadSentenceRule(optionalSentenceRule(plainSentence))
+const triggerSentence: Rule<SentenceIR> = otherwiseSentenceRule(
+    evidenceGatedSentenceRule(
+        kickedInsteadSentenceRule(optionalSentenceRule(plainSentence))
+    )
 );
 
 interface TailIR {

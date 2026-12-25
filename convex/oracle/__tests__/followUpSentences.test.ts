@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { OTHERWISE_SENTENCE } from "../grammar/shared/effectClause";
 import { RESOLUTION_COUNT_GATE } from "../grammar/shared/verbFrames";
 import { oracleCard } from "./oracle.fixture";
 
@@ -249,5 +250,49 @@ describe("the resolution-count gate (CR 608.2b, CR 608.2c)", () => {
                 "{T}: You gain 1 life. If this is the second time this ability has resolved this turn, draw a card."
             )
         ).toContain("unparsed");
+    });
+});
+
+describe("'If you do' on your own return, and its 'Otherwise' (CR 118.12)", () => {
+    it("golden fixture: Mistbreath Elder — the pick is the evidence: a counter if it found a creature, else the option to return the source", () => {
+        const fixture = GOLDEN_FIXTURES.find(
+            (row) => row.card.name === "Mistbreath Elder"
+        );
+        expect(fixture?.rule).toBe(OTHERWISE_SENTENCE);
+        const outcome = compileCard(fixture!.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(fixture!.expected)
+        );
+        const gate = outcome.definition.triggerDescriptors?.[0]?.effects?.[2];
+        expect(gate).toMatchObject({
+            op: "if",
+            predicate: { picksNonEmpty: { ref: "$bounce1" } },
+        });
+    });
+
+    it("an 'If you do' with no 'Otherwise' gates the return alone", () => {
+        const def = definitionOf(
+            oracleCard({
+                name: "Probe",
+                oracleText:
+                    "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, draw a card.",
+            })
+        );
+        expect(def.triggerDescriptors?.[0]?.effects?.[2]).toEqual({
+            op: "if",
+            predicate: { picksNonEmpty: { ref: "$bounce1" } },
+            then: [{ op: "draw", player: "controller", count: 1 }],
+        });
+    });
+
+    it("refuses 'Otherwise' behind no 'If you do', and behind an action that is not your own", () => {
+        for (const text of [
+            "At the beginning of your upkeep, draw a card. Otherwise, you may return this creature to its owner's hand.",
+            "At the beginning of your upkeep, target opponent sacrifices a creature of their choice. If you do, draw a card. Otherwise, you gain 1 life.",
+            "At the beginning of your upkeep, return another creature you control to its owner's hand. Otherwise, you gain 1 life.",
+        ])
+            expect(refusal(text), text).toContain("unparsed");
     });
 });

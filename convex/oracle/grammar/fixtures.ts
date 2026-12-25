@@ -22799,4 +22799,95 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 118.12 — "Return another creature you control to its owner's hand.
+    // If you do, …. Otherwise, you may …": the pick of the returned creature
+    // is the evidence both branches read, a runtime binding the canned smoke
+    // scenario never fills.
+    {
+        rule: "otherwise sentence",
+        card: {
+            oracleId: "bf9221f5-a4b2-4074-901c-0fa3c2bda80c",
+            name: "Mistbreath Elder",
+            manaCost: "{G}",
+            typeLine: "Creature — Frog Warrior",
+            oracleText:
+                "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mistbreath Elder",
+            types: ["Creature"],
+            subtypes: ["Frog", "Warrior"],
+            manaCost: { G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+            triggerDescriptors: [
+                {
+                    id: "mistbreath-elder-trigger",
+                    oracleText:
+                        "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-permanents",
+                            player: "controller",
+                            zone: "battlefield",
+                            filter: { type: "Creature", excludeSource: true },
+                            count: 1,
+                            prompt: "Return another creature you control to its owner's hand.",
+                            bind: "$bounce1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$bounce1" },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$each" },
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: { picksNonEmpty: { ref: "$bounce1" } },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Return this creature to its owner's hand?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$source" },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

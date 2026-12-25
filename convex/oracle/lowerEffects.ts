@@ -9200,11 +9200,31 @@ function lowerFrameChain(
                   site
               );
     if (!inner.ok) return inner;
+    // CR 118.12 — "Otherwise, <effect>": the cost was not paid (nothing could
+    // be picked, or the source was already gone), so the other branch runs.
+    const otherwise =
+        sentence.thenOtherwise === undefined
+            ? undefined
+            : gatedSentence(sentence.thenOtherwise, walk, site);
+    if (otherwise !== undefined && !otherwise.ok) return otherwise;
+    const elseBranch = otherwise === undefined ? {} : { else: otherwise.value };
     const evidence = paidEvidence(ops, walk, "sacrificed");
-    if (evidence === null)
-        return unlowerable(
-            '"If you do" follows a chain that leaves no evidence it was done (CR 118.12)'
-        );
+    if (evidence === null) {
+        const returned = ownReturnPick(ops);
+        if (returned === null)
+            return unlowerable(
+                '"If you do" follows a chain that leaves no evidence it was done (CR 118.12)'
+            );
+        return lowered([
+            ...ops,
+            {
+                op: "if",
+                predicate: { picksNonEmpty: { ref: returned } },
+                then: inner.value,
+                ...elseBranch,
+            },
+        ]);
+    }
     return lowered([
         ...evidence.ops,
         {
@@ -9214,8 +9234,38 @@ function lowerFrameChain(
                 filter: {},
             },
             then: inner.value,
+            ...elseBranch,
         },
     ]);
+}
+
+/**
+ * CR 118.12 + CR 400.3 — the evidence "Return another creature you control to
+ * its owner's hand. If you do, …" leaves: the chain ENDS in the pick of one of
+ * the controller's own permanents and the move of that pick to its owner's
+ * hand (the `own-permanent` lowering). A pick that found nothing — no such
+ * permanent — is a cost not paid. The pick's bind, or `null` for any other
+ * ending.
+ */
+function ownReturnPick(ops: readonly EffectOp[]): string | null {
+    const pick = ops[ops.length - 2];
+    const move = ops[ops.length - 1];
+    if (
+        pick?.op !== "choice" ||
+        pick.kind !== "choose-permanents" ||
+        pick.count !== 1 ||
+        move?.op !== "forEach"
+    )
+        return null;
+    const select = move.select as { set?: unknown; ref?: unknown };
+    const body = move.effects[0];
+    return select.set === "bound" &&
+        select.ref === pick.bind &&
+        move.effects.length === 1 &&
+        body?.op === "moveZone" &&
+        body.to === "hand"
+        ? (pick.bind ?? null)
+        : null;
 }
 
 /** CR 701.61a — the sentence is the bare keyword action "forage". */

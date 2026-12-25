@@ -1377,6 +1377,11 @@ export interface FrameChainIR {
      * effect runs only on the evidence the chain's sacrifice left.
      */
     readonly then?: EffectSentenceIR;
+    /**
+     * CR 118.12 — the "Otherwise, <effect>." sentence behind `then`: what
+     * happens when the chain's action was not done.
+     */
+    readonly thenOtherwise?: EffectSentenceIR;
     /** CR 603.12 — the sentence text when `then` is a reflexive ability. */
     readonly reflexive?: string;
     /** CR 603.12 — the sentences after the reflexive one, run in its body. */

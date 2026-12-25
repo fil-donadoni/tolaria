@@ -3071,6 +3071,16 @@ export type SentenceIR =
           readonly effect: EffectSentenceIR;
       }
     /**
+     * CR 118.12 — "Otherwise, <effect>.": the branch behind an "If you do"
+     * on the controller's own action, taken when that action was not done.
+     * Folded into the chain's `thenOtherwise` by `assembleSentences`.
+     */
+    | {
+          readonly role: "otherwise";
+          readonly text: string;
+          readonly effect: EffectSentenceIR;
+      }
+    /**
      * CR 118.12 — "If you don't, you lose the game.": the consequence of a
      * declined `pay` frame, folded into that chain's `otherwise` by
      * `assembleSentences`. Only the `loseGame` frame is read behind it.
@@ -3644,6 +3654,54 @@ function endsInOwnSacrifice(chain: FrameChainIR): boolean {
         last.player.kind === "you" &&
         last.unless === undefined
     );
+}
+
+/** CR 400.3 — the chain ends in the return of a permanent the controller
+ *  picks among their own to its owner's hand. */
+function endsInOwnReturn(chain: FrameChainIR): boolean {
+    const last = chain.frames[chain.frames.length - 1];
+    return (
+        last?.frame === "moveZone" &&
+        last.object.kind === "own-permanent" &&
+        last.to.zone === "hand"
+    );
+}
+
+/** The `Otherwise` Composition Rule's label (a fixture's `rule`). */
+export const OTHERWISE_SENTENCE = "otherwise sentence";
+
+const OTHERWISE = /^Otherwise, (.+)$/;
+
+/**
+ * CR 118.12 — "Otherwise, you may return this creature to its owner's
+ * hand.": the sentence behind "If you do" taken when the action was not
+ * done. The body is read by `inner` like any sentence of the site (an option
+ * included); `assembleSentences` folds it onto the "If you do" before it and
+ * refuses it anywhere else. A span `inner` already reads whole is left to it.
+ */
+export function otherwiseSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(OTHERWISE_SENTENCE, (span, ctx) => {
+        const match = span.match(OTHERWISE);
+        if (match === null) return inner.run(span, ctx);
+        // The site's own "Otherwise" readers (a revealed card's fallback
+        // route, a chosen player's branch) keep the sentence they read.
+        const whole = inner.run(span, ctx);
+        if (whole.ok) return whole;
+        const parsed = inner.run(match[1]!, ctx);
+        if (!parsed.ok) return parsed;
+        if (parsed.value.role !== "effect")
+            return fail(
+                `"Otherwise" leads an effect, not a ${parsed.value.role}`,
+                span
+            );
+        return ok({
+            role: "otherwise" as const,
+            text: span,
+            effect: parsed.value.effect,
+        });
+    });
 }
 
 /**
@@ -4487,13 +4545,15 @@ export function assembleSentences(
             const last = effects[effects.length - 1];
             // A frame chain is such an action when its LAST frame is the
             // controller's own sacrifice with no payment rider
-            // (`verbFrames.ts`, the `sacrifice` frame — issue #6630): "If
+            // (`verbFrames.ts`, the `sacrifice` frame — issue #6630), or the
+            // return of a permanent they control to its owner's hand: "If
             // you do" reads what YOU did, so an opponent's edict, or a
             // sacrifice already gated on a payment, is no cost of yours.
             if (
                 last !== undefined &&
                 (last.kind === "optional" ||
-                    (last.kind === undefined && endsInOwnSacrifice(last))) &&
+                    (last.kind === undefined &&
+                        (endsInOwnSacrifice(last) || endsInOwnReturn(last)))) &&
                 last.then === undefined
             ) {
                 effects[effects.length - 1] = {
@@ -4505,6 +4565,28 @@ export function assembleSentences(
             return {
                 ok: false,
                 reason: '"If you do, …" follows no optional effect or "You may pay {X}"',
+            };
+        }
+        if (sentence.role === "otherwise") {
+            // CR 118.12 — "Otherwise, <effect>": the other branch of the
+            // "If you do" just folded onto the controller's own action.
+            const last = effects[effects.length - 1];
+            if (
+                last !== undefined &&
+                last.kind === undefined &&
+                last.then !== undefined &&
+                last.reflexive === undefined &&
+                last.thenOtherwise === undefined
+            ) {
+                effects[effects.length - 1] = {
+                    ...last,
+                    thenOtherwise: sentence.effect,
+                };
+                continue;
+            }
+            return {
+                ok: false,
+                reason: '"Otherwise, …" follows no "If you do" on your own action',
             };
         }
         if (sentence.role === "when-you-do") {
