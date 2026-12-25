@@ -111,9 +111,9 @@ and move | none — <why>>`, declaring whether this issue is expected to add
 ### Step 5 — Pick a model label (only to ESCALATE)
 
 The model-routing label is an **escalation marker, not a required field**:
-route by exception, and leave the common case unlabelled — the planner falls
-back to `DEFAULT_IMPL_MODEL` (Sonnet), and `/next-ticket` runs an unlabelled
-issue on whatever tier its session has.
+route by exception, and leave the common case unlabelled — the planner and
+`/next-ticket` then route it by its `area:*` label (`modelRouting.areas` in
+`tolaria.config.json`), else to `DEFAULT_IMPL_MODEL` (Sonnet).
 
 **Apply the criterion in `docs/agents/triage-labels.md` § Model-routing labels
 verbatim — that section is the single authority and this step does not restate

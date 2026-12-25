@@ -101,7 +101,8 @@ issue is parented to its kind's umbrella). A script that COPIES an issue
 pickup.** `model:opus` and `model:fable` decide whether `/next-ticket` may run
 an issue on the session's tier; `resolveModel` in `scripts/lib/queue-plan.ts` reads the label
 first. Review is not routed by label: every code lane gets one opus reviewer
-briefed with the lane's skip list (`/next-ticket` § 4, issue #7659). An unlabelled issue runs on the default tier (Sonnet). There
+briefed with the lane's skip list (`/next-ticket` § 4, issue #7659). An unlabelled issue runs on its area's tier (the area rule below), else on the
+default tier (Sonnet). There
 is deliberately no `model:sonnet` label — absence IS the default.
 
 **The area rule** (issue #7654, owner decision 2026-10-31): an issue with NO
