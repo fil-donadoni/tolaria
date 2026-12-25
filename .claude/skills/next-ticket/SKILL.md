@@ -118,21 +118,22 @@ replace §§ 0–2's commands.
 
 ## 1. Model check
 
-The `model:*` label is the only routing authority; no label = default tier
-(Sonnet). Criterion: `docs/agents/triage-labels.md` § Model-routing labels
-escalate by exception — never re-derive a tier from the area an issue touches.
+The issue's tier, first match: its `model:*` label; the tier
+`tolaria.config.json` `modelRouting.areas` gives its `area:*` label; else
+Sonnet. Criterion for a label, and the area rule: `docs/agents/triage-labels.md` § Model-routing labels
+escalate by exception — never judge a tier yourself from what an issue touches.
 Say the tier in one line, then:
 
-- `model:opus` / `model:fable` on a lower-tier session → **stop**; tell the
+- A tier above this session's, by label or by area → **stop**; tell the
   user to relaunch (`claude --model opus`). Never "try anyway".
-- Unlabelled → proceed on this tier. A higher tier than the label asks for
-  is never a reason to stop.
-- Unlabelled, but the issue meets the label's criterion (a wrong mental model
+- Otherwise → proceed. A session above the issue's tier is never a reason to
+  stop.
+- Tier Sonnet, but the issue meets the label's criterion (a wrong mental model
   no gate catches) → `gh issue edit N --add-label model:opus` FIRST, then
   stop or continue. Same if review later finds such a defect.
 
-**Done when:** the tier is stated and matches or exceeds the label's (no
-label = Sonnet), or the pass has stopped.
+**Done when:** the tier is stated and matches or exceeds the issue's,
+or the pass has stopped.
 
 ## 2. Claim + worktree
 
