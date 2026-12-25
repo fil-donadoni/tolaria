@@ -447,7 +447,7 @@ const probe = (line: string) =>
 
 describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
-        // CR 205.3 — an irregular plural no fixture has measured.
+        // An irregular plural no fixture has measured (`subtypes.ts`).
         [
             "an unmeasured irregular plural the player attacks with",
             "Whenever you attack with one or more Elves",
@@ -473,7 +473,7 @@ describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", (
             "a counter clause the player attacks with (Metropolis Angel)",
             "Whenever you attack with one or more creatures with counters on them",
         ],
-        // CR 603.2c — a threshold on the declaration is not "one or more".
+        // A threshold on the declaration is not "one or more".
         [
             "a count the player attacks with (Spinneret and Spiderling)",
             "Whenever you attack with two or more Spiders",
