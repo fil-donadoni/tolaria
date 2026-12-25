@@ -82,9 +82,6 @@ function readPlayerPayment(
     const plain = span
         .replace(PAYMENT_VERB[subject], "$1 ")
         .replace(/^(sacrifice .+) of their choice$/, "$1");
-    // "another permanent" is relative to an object the sentence before named.
-    if (/^sacrifice another /.test(plain))
-        return fail(`"${span}" names no object it is another of`, span);
     const payment = readUnlessPayment(plain, ctx);
     if (!payment.ok) return payment;
     return payment.value.kind === "sacrifice" ||

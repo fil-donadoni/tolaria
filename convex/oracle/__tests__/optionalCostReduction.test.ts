@@ -88,6 +88,14 @@ describe("refusals", () => {
             line("sacrifice any number of creatures", "creature exiled"),
         ],
         [
+            "a permanent counted for cards exiled",
+            line(
+                "exile any number of white cards from your hand",
+                "permanent exiled",
+                2
+            ),
+        ],
+        [
             "a class with a controller",
             line(
                 "sacrifice any number of creatures you control",

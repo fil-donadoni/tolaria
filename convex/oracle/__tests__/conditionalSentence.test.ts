@@ -344,7 +344,7 @@ describe("refusals", () => {
         ],
         [
             "a verb that disagrees with its subject",
-            "Each opponent loses 3 life unless they sacrifices a creature.",
+            "Each opponent loses 3 life unless that player sacrifice a creature.",
         ],
         [
             "another object, relative to one nobody named",
@@ -381,7 +381,7 @@ describe("refusals", () => {
         ],
         [
             "a target announced once per counter (CR 603.3d)",
-            "When this creature enters, for each isolation counter on it, destroy target creature.",
+            "When this creature enters, for each isolation counter on it, tap target creature.",
         ],
     ])("%s", (_name, text) => {
         expect(compileCard(creature(text)).state).toBe("unparsed");
