@@ -1898,6 +1898,16 @@
         "source": "compiled"
     },
     {
+        "name": "Airdrop Condor",
+        "scryfallId": "ec9796ac-11e2-4295-bf00-f684d0111970",
+        "oracleId": "25fc274f-d5af-4174-b8e8-c2e65bb4c13f",
+        "firstSet": "ons",
+        "firstPrintId": "ec9796ac-11e2-4295-bf00-f684d0111970",
+        "firstPrintSet": "ons",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Airship Crash",
         "scryfallId": "ec91c4e4-711f-464d-bc83-e6813f4fdcdb",
         "oracleId": "72a0e0f1-e8be-441a-bcaf-029fb1bd1fd2",
@@ -12158,6 +12168,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bloodshot Cyclops",
+        "scryfallId": "9320f3d8-0e51-43d0-aedb-bfed771101e9",
+        "oracleId": "84d47913-53ac-4d4d-bac3-bc0306d43e12",
+        "firstSet": "uds",
+        "firstPrintId": "9320f3d8-0e51-43d0-aedb-bfed771101e9",
+        "firstPrintSet": "uds",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Bloodshot Trainee",
         "scryfallId": "b930b146-d132-454f-b35d-4a247c14c054",
         "oracleId": "87ab1c79-79f5-48a9-af1a-7c876684c8d9",
@@ -14639,6 +14659,16 @@
         "firstPrintId": "0c841c3e-e0d1-49d7-bcec-3c45f73c13c5",
         "firstPrintSet": "wwk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Brion Stoutarm",
+        "scryfallId": "aa21cfc2-9671-4bf3-b922-2f436f284cb1",
+        "oracleId": "b816b3cc-ae4b-4fb7-8b1a-e01ab83459a3",
+        "firstSet": "lrw",
+        "firstPrintId": "aa21cfc2-9671-4bf3-b922-2f436f284cb1",
+        "firstPrintSet": "lrw",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -50694,6 +50724,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gutwrencher Oni",
+        "scryfallId": "7698a5da-5c70-4818-927b-3a923314e537",
+        "oracleId": "73af8406-4447-41b2-9cec-1b471759f09c",
+        "firstSet": "chk",
+        "firstPrintId": "7698a5da-5c70-4818-927b-3a923314e537",
+        "firstPrintSet": "chk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Guul Draz Mucklord",
         "scryfallId": "b996743e-7f48-49d8-948b-ceb75bddf215",
         "oracleId": "ad62cd58-fe6f-4844-b3dc-5ba21327fc43",
@@ -58117,6 +58157,16 @@
         "firstPrintId": "78045c43-5cbe-48ff-837d-e7c6baac2937",
         "firstPrintSet": "hob",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Iron Hills Blacksmith",
+        "scryfallId": "370e09c2-36c5-4662-8350-1db798afad3e",
+        "oracleId": "9febdfa8-8af2-4aba-b2e6-cb2baad7e02b",
+        "firstSet": "hob",
+        "firstPrintId": "370e09c2-36c5-4662-8350-1db798afad3e",
+        "firstPrintSet": "hob",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -67134,6 +67184,16 @@
         "firstPrintId": "c63dd203-bce9-4ab7-8a0c-059d19d384e9",
         "firstPrintSet": "avr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Mabel, Heir to Cragflame",
+        "scryfallId": "be6627fd-729d-44f2-b6bf-5299f49d1e3d",
+        "oracleId": "4b11e435-5888-4e3b-a255-db817392163f",
+        "firstSet": "blb",
+        "firstPrintId": "be6627fd-729d-44f2-b6bf-5299f49d1e3d",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -88317,6 +88377,16 @@
         "source": "compiled"
     },
     {
+        "name": "Raving Oni-Slave",
+        "scryfallId": "a4d16271-9302-463b-938d-01dad0c3ce29",
+        "oracleId": "024ea14f-48b7-485d-8426-317d59f8262d",
+        "firstSet": "sok",
+        "firstPrintId": "a4d16271-9302-463b-938d-01dad0c3ce29",
+        "firstPrintSet": "sok",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Raving Visionary",
         "scryfallId": "347cee3a-6e0e-43c2-85e5-531b19297c3d",
         "oracleId": "83157972-3a0b-40e2-a80a-7bfb2a8627ee",
@@ -96419,6 +96489,16 @@
         "firstSet": "ala",
         "firstPrintId": "976e2ba9-8d23-4aca-8b50-4beb598d4a60",
         "firstPrintSet": "ala",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Scourge of Numai",
+        "scryfallId": "b7692ef1-bfae-411d-a589-f493128ef44b",
+        "oracleId": "540d1878-7afe-48a5-8b40-3dd1b06a024a",
+        "firstSet": "bok",
+        "firstPrintId": "b7692ef1-bfae-411d-a589-f493128ef44b",
+        "firstPrintSet": "bok",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -112305,6 +112385,16 @@
         "source": "compiled"
     },
     {
+        "name": "Susur Secundi, Void Altar",
+        "scryfallId": "aefb8c0d-2bc6-4bec-851e-0137b4abfb22",
+        "oracleId": "50d6cadc-07e4-479e-90f4-e3a20f769bab",
+        "firstSet": "eoe",
+        "firstPrintId": "aefb8c0d-2bc6-4bec-851e-0137b4abfb22",
+        "firstPrintSet": "eoe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Susurian Dirgecraft",
         "scryfallId": "b67cdb6e-9a3b-4887-924d-318faa3c443d",
         "oracleId": "f1d826d1-d2da-46ce-b1db-81393c88d865",
@@ -113360,6 +113450,16 @@
         "firstPrintId": "f858d83d-a13e-4ffa-a91d-d695e5e5d71a",
         "firstPrintSet": "woe",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Takenuma Bleeder",
+        "scryfallId": "bfa3d318-83ff-41db-b33a-e4f5b7cd7a77",
+        "oracleId": "ee397a87-6933-4d2d-aac6-8dc4e96d524b",
+        "firstSet": "bok",
+        "firstPrintId": "bfa3d318-83ff-41db-b33a-e4f5b7cd7a77",
+        "firstPrintSet": "bok",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -122615,6 +122715,16 @@
         "source": "compiled"
     },
     {
+        "name": "Unholy Annex // Ritual Chamber",
+        "scryfallId": "0fb4c734-c698-46f2-bc78-5f036f472e5b",
+        "oracleId": "bd388ad9-a47b-4b0b-b94a-8e4343cd3de5",
+        "firstSet": "dsk",
+        "firstPrintId": "0fb4c734-c698-46f2-bc78-5f036f472e5b",
+        "firstPrintSet": "dsk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Unholy Citadel",
         "scryfallId": "9de534ff-fb48-4692-bd0f-dd237ca28502",
         "oracleId": "d410027b-1c22-461e-939d-06a2c851352e",
@@ -127421,6 +127531,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vren, the Relentless",
+        "scryfallId": "6506277d-f031-4db5-9d16-bf2389094785",
+        "oracleId": "1216900e-93e3-41a4-b354-9c81938639c2",
+        "firstSet": "blb",
+        "firstPrintId": "6506277d-f031-4db5-9d16-bf2389094785",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Vryn Wingmare",
         "scryfallId": "a34291dc-103f-493d-b217-bd1b0e946d8d",
         "oracleId": "c7c241f2-d3cc-4032-a9da-149de73c2539",
@@ -130366,6 +130486,16 @@
         "firstPrintId": "5d27ddec-716d-47e5-ac48-365e91b88ff1",
         "firstPrintSet": "msh",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wick, the Whorled Mind",
+        "scryfallId": "29089810-d7fb-4abe-b729-bfabed6aed2b",
+        "oracleId": "5af729e8-8a40-4991-8270-612e377451de",
+        "firstSet": "blb",
+        "firstPrintId": "29089810-d7fb-4abe-b729-bfabed6aed2b",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
