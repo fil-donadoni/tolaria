@@ -192,15 +192,15 @@ describe("Threshold activation condition — refused neighbours (fail-closed)", 
     });
 
     it("an ability word alone does not make a line parse: the rest must still read", () => {
-        // Krosan Restorer's "up to three target lands" is its own gap; dropping
-        // "Threshold" must not swallow it.
+        // An effect no rule reads behind the word; dropping "Threshold" must
+        // not swallow it.
         const outcome = compileCard(
             oracleCard({
-                name: "Krosan Restorer",
+                name: "Threshold Probe",
                 manaCost: "{2}{G}",
                 typeLine: "Creature — Human Druid",
                 oracleText:
-                    "{T}: Untap target land.\nThreshold — {T}: Untap up to three target lands. Activate only if there are seven or more cards in your graveyard.",
+                    "{T}: Untap target land.\nThreshold — {T}: Untap all lands your team controls. Activate only if there are seven or more cards in your graveyard.",
                 power: "1",
                 toughness: "2",
             })

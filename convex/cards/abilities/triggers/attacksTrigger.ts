@@ -79,6 +79,11 @@ export interface AttacksTriggerArgs {
      *  matching attacker, because the engine emits one event per declaration
      *  (CR 508.1m). */
     scope: PermanentScope;
+    /** CR 113.6m — "Whenever you attack with one or more Rats, … return this
+     *  card from your graveyard": the ability functions from the graveyard,
+     *  where `collectTriggers`' zone scan reads the declaration as emitted —
+     *  so never beside `perAttacker`. Omitted, the battlefield. */
+    zone?: "graveyard";
     /** CR 508.3a — the attacker's characteristics as it is declared ("a
      *  Samurai or Warrior you control"), tested per declared attacker on top
      *  of `scope`, against the attacker as the trigger state view shows it.
@@ -240,6 +245,7 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
         id: args.id,
         oracleText: args.oracleText,
         event: "ATTACKERS_DECLARED",
+        ...(args.zone !== undefined ? { zone: args.zone } : {}),
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }
             : {}),

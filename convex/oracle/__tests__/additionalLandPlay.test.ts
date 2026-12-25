@@ -80,9 +80,22 @@ describe("additional land play — golden fixture (CR 305.2)", () => {
 });
 
 describe("additional land play — refusals (fail-closed neighbours)", () => {
+    it("refuses a condition: the count of land plays has no place for one", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Test Elf",
+                manaCost: "{G}",
+                typeLine: "Creature — Elf",
+                oracleText:
+                    "As long as you control another Elf, you may play an additional land on each of your turns.",
+                power: "1",
+                toughness: "1",
+            })
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+
     const refused = [
-        // A condition the engine encoding has no place for.
-        "As long as you control another Elf, you may play an additional land on each of your turns.",
         // A count other than one, or an unbounded one.
         "You may play two additional lands on each of your turns.",
         "You may play any number of additional lands on each of your turns.",

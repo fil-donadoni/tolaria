@@ -20878,4 +20878,229 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 113.6m + CR 508.4 — the card returns itself from the graveyard tapped and
+    // attacking.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "77eb76cf-a361-44e0-aeee-e8ef4b695799",
+            name: "Persistent Marshstalker",
+            manaCost: "{1}{B}",
+            typeLine: "Creature — Rat Berserker",
+            oracleText:
+                "This creature gets +1/+0 for each other Rat you control.\nThreshold — Whenever you attack with one or more Rats, if there are seven or more cards in your graveyard, you may pay {2}{B}. If you do, return this card from your graveyard to the battlefield tapped and attacking.",
+            power: "3",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Persistent Marshstalker",
+            types: ["Creature"],
+            subtypes: ["Rat", "Berserker"],
+            manaCost: { X: 1, B: 1 },
+            power: 3,
+            toughness: 1,
+            oracleText:
+                "This creature gets +1/+0 for each other Rat you control.\nThreshold — Whenever you attack with one or more Rats, if there are seven or more cards in your graveyard, you may pay {2}{B}. If you do, return this card from your graveyard to the battlefield tapped and attacking.",
+            triggerDescriptors: [
+                {
+                    id: "persistent-marshstalker-trigger",
+                    oracleText:
+                        "Threshold — Whenever you attack with one or more Rats, if there are seven or more cards in your graveyard, you may pay {2}{B}. If you do, return this card from your graveyard to the battlefield tapped and attacking.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        filter: { subtypes: ["Rat"] },
+                        oncePerEventBatch: true,
+                    },
+                    condition: { kind: "graveyard-count", atLeast: 7 },
+                    zone: "graveyard",
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: { X: 2, B: 1 },
+                            prompt: "You may pay {2}{B}. If you do, return this card from your graveyard to the battlefield tapped and attacking",
+                            bind: "$paid1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$paid1" },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$source" },
+                                    to: "battlefield",
+                                    tapped: true,
+                                    attacking: true,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-buff",
+                    appliesTo: "self",
+                    power: 1,
+                    toughness: 0,
+                    count: {
+                        kind: "controlled-permanents",
+                        filter: {
+                            subtypes: ["Rat"],
+                            excludeSource: true,
+                            controllerRelation: "you",
+                        },
+                    },
+                },
+            ],
+        },
+    },
+    // CR 701.20e + CR 608.2c — the looked-at top card: a land may be put onto the
+    // battlefield, anything still in the library goes to the hand.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "a090be5a-b0f2-4c17-8f7d-e742f9de8f6b",
+            name: "Fecund Greenshell",
+            manaCost: "{3}{G}{G}",
+            typeLine: "Creature — Elemental Turtle",
+            oracleText:
+                "Reach\nAs long as you control ten or more lands, creatures you control get +2/+2.\nWhenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.",
+            power: "4",
+            toughness: "6",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fecund Greenshell",
+            types: ["Creature"],
+            subtypes: ["Elemental", "Turtle"],
+            manaCost: { X: 3, G: 2 },
+            power: 4,
+            toughness: 6,
+            oracleText:
+                "Reach\nAs long as you control ten or more lands, creatures you control get +2/+2.\nWhenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.",
+            staticAbilities: ["reach"],
+            triggerDescriptors: [
+                {
+                    id: "fecund-greenshell-trigger",
+                    oracleText:
+                        "Whenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: {
+                            types: ["Creature"],
+                            toughnessGreaterThanPower: true,
+                        },
+                        orSelf: true,
+                    },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { type: "Land" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may put the land card onto the battlefield tapped.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$window1" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-buff",
+                    filter: { types: ["Creature"], controllerRelation: "you" },
+                    power: 2,
+                    toughness: 2,
+                    condition: {
+                        kind: "controls",
+                        filter: { types: ["Land"] },
+                        atLeast: 10,
+                    },
+                },
+            ],
+        },
+    },
+    // CR 701.20e — the same offer with no fallback: the card stays on top.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "70d6cd9c-6311-4d8e-b74a-8edc11d1c05e",
+            name: "Into the Wilds",
+            manaCost: "{3}{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "At the beginning of your upkeep, look at the top card of your library. If it's a land card, you may put it onto the battlefield.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Into the Wilds",
+            types: ["Enchantment"],
+            manaCost: { X: 3, G: 1 },
+            oracleText:
+                "At the beginning of your upkeep, look at the top card of your library. If it's a land card, you may put it onto the battlefield.",
+            triggerDescriptors: [
+                {
+                    id: "into-the-wilds-trigger",
+                    oracleText:
+                        "At the beginning of your upkeep, look at the top card of your library. If it's a land card, you may put it onto the battlefield.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { type: "Land" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may put the land card onto the battlefield.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
