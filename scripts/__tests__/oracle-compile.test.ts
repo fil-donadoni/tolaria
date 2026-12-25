@@ -491,10 +491,10 @@ describe("the committed lockfile", () => {
         // on their `data/card-index.json` row. Retirement (ADR 0114 §2) moves
         // a card's row to `source: "compiled"` without losing coverage, so
         // each migration wave shrinks the pool by design and lowers this
-        // floor (now 1034, issue #4039).
+        // floor (now 990, issue #4040).
         const premodern = deriveFormats(lock!.cards, poolOracleIds()).premodern;
         expect(premodern.total).toBe(5375);
-        expect(premodern.pool).toBeGreaterThanOrEqual(1034);
+        expect(premodern.pool).toBeGreaterThanOrEqual(990);
     });
 });
 

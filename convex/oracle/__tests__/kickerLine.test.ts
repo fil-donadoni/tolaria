@@ -648,7 +648,7 @@ describe("Kicker gold over the hand-written catalogue", () => {
             "Dralnu's Pet",
             "Thieving Skydiver",
         ]);
-        expect(accepted).toBeGreaterThan(40);
+        expect(accepted).toBeGreaterThan(30);
     });
 });
 
