@@ -39,13 +39,13 @@
 import { tryGetDefinition } from "../cards";
 import { declaresLayer6StaticEffect } from "../cards/registry";
 import { keywordDenotes } from "./hexproofQuality";
-import { staticEffectFunctionsFrom } from "../cards/types";
+import { BASIC_LAND_SUBTYPES, staticEffectFunctionsFrom } from "../cards/types";
 import { tryGetEmblemDefinition } from "../cards/emblems";
 import { sameOrder } from "./constants";
 import { compareContinuousEffects, renderKeyword } from "./continuousEffects";
 import type { DependencyTemplate } from "./dependency";
 import { CDA_STATIC_EFFECT_KINDS } from "./dependency";
-import { orderByDependency } from "./dependency";
+import { orderByDependency, setSubtypesOf } from "./dependency";
 import type { ContinuousEffect } from "./continuousEffects";
 import {
     emblemAsStaticSource,
@@ -91,7 +91,7 @@ type DerivedTemplate = { source: PermanentView; effect: StaticEffect };
 type Layer6Action =
     | { kind: "keyword-grant"; keyword: string }
     | { kind: "keyword-remove"; keyword: string }
-    | { kind: "ability-loss" }
+    | { kind: "ability-loss"; setsLandType: boolean }
     /** ONE `activated-grant` effect can name MANY abilities (issue #2943):
      *  `abilityId` names exactly one template on the source, while
      *  `abilitiesOf` names a whole SET of cards and takes every activated
@@ -162,7 +162,9 @@ export type Layer6Derivation = {
      *  ability (`abilityLossHolds`). This is what `abilitiesSuppressedBy`
      *  becomes: derived output, and the single thing
      *  `grantOutrankedByAbilityLoss` compares a grant against. */
-    abilitiesSuppressedBy: { sourceId: string; seq: number }[];
+    abilitiesSuppressedBy: NonNullable<
+        CardInstanceState["abilitiesSuppressedBy"]
+    >;
     /** CR 613.1f — the removals that are actually taking an occurrence right
      *  now, as the shape `removedKeywords` has always had. Derived output kept
      *  for the consult sites that read the field (`gre/state.ts`'s regenerate
@@ -737,7 +739,10 @@ function resolveLayer6Action(
             case "keyword-remove":
                 return { kind: "keyword-remove", keyword: payload.keyword };
             case "ability-loss":
-                return { kind: "ability-loss" };
+                return {
+                    kind: "ability-loss",
+                    setsLandType: resolvedLandTypeSet(state, entry, target),
+                };
             case "activated-grant":
                 // A STORED inline payload is a runtime grant
                 // (`grantActivatedAbility`) and names exactly one template.
@@ -844,7 +849,10 @@ function resolveLayer6Action(
         case "keyword-remove":
             return { kind: "keyword-remove", keyword: effect.keyword };
         case "ability-loss":
-            return { kind: "ability-loss" };
+            return {
+                kind: "ability-loss",
+                setsLandType: setsBasicLandType(source, target),
+            };
         case "activated-grant":
             return resolveActivatedGrant(state, source, effect);
         case "triggered-grant":
@@ -1073,6 +1081,7 @@ export function deriveLayer6(
                             ? entry.expiry.sourceId
                             : INDEFINITE_SOURCE_ID,
                     seq: entry.timestamp,
+                    ...(action.setsLandType ? { setsLandType: true } : {}),
                 });
                 grantedActivated.length = 0;
                 grantedTriggered.length = 0;
@@ -1195,6 +1204,45 @@ export function migrateLegacyAbilityLossHolds(
         (hold) => !declaresApplyingAbilityLoss(view, hold.sourceId, card)
     );
     if (resolvingArm.length > 0) card.abilityLossHolds = resolvingArm;
+}
+
+/** CR 305.7, 611.2b — the same for a RESOLVED loss: whether the permanent that
+ *  holds `entry` also holds a set of `target`'s land type to a basic one (Tide
+ *  Shaper, whose script is one sentence written as two Ops). */
+function resolvedLandTypeSet(
+    state: LayerStateView,
+    entry: ContinuousEffect,
+    target: PermanentView
+): boolean {
+    const expiry = entry.expiry;
+    if (expiry.kind !== "source") return false;
+    return (state.continuousEffects ?? []).some(
+        ({ expiry: held, affected, payload }) =>
+            held.kind === "source" &&
+            held.sourceId === expiry.sourceId &&
+            affected.kind === "instances" &&
+            affected.instanceIds.includes(target.id) &&
+            payload.kind === "subtype-change" &&
+            payload.set?.some((subtype) =>
+                BASIC_LAND_SUBTYPES.includes(subtype)
+            ) === true
+    );
+}
+
+/** CR 305.7 — whether `source` also SETS the land type of `target` to a basic
+ *  one. Its ability loss is then that rule's own: the land keeps the mana
+ *  ability of the type it was given (Blood Moon, Song of the Dryads). */
+function setsBasicLandType(
+    source: PermanentView,
+    target: PermanentView
+): boolean {
+    return sourceStaticEffects(source).some(
+        (effect) =>
+            effect.kind === "subtype-set" &&
+            setSubtypesOf(effect, target, source, STATIC_EFFECT_CTX)?.some(
+                (subtype) => BASIC_LAND_SUBTYPES.includes(subtype)
+            )
+    );
 }
 
 /** Whether `sourceId` names a live battlefield permanent whose `ability-loss`

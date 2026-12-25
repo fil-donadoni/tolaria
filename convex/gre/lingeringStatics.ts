@@ -303,7 +303,7 @@ function inlinePayloadFor(
                 return undefined;
             }
             const colors = colorSetColors(effect, source);
-            return colors.length > 0
+            return colors !== undefined
                 ? { kind: "color-change", set: colors.slice() }
                 : undefined;
         }

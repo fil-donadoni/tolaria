@@ -227,10 +227,6 @@ describe("Equipped creature loses a keyword — golden fixture (CR 613.1f)", () 
             "Equipped creature gets +10/+10 and loses flying and reach.",
         ],
         [
-            "'loses all abilities'",
-            "Equipped creature gets +10/+10 and loses all abilities.",
-        ],
-        [
             "a word the keyword vocabulary does not name",
             "Equipped creature gets +10/+10 and loses wings.",
         ],

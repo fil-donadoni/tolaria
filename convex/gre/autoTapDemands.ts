@@ -248,9 +248,6 @@ function permanentAbilityDemands(
     perm: CardInstanceState,
     timing: AbilityDemandTiming
 ): Demand[] {
-    // CR 613.1f — a permanent that has lost all abilities exposes none of
-    // its printed activated abilities.
-    if (abilitiesSuppressed(perm)) return [];
     const demands: Demand[] = [];
     // CR 113.1 / 611.2a (issue #1880) — POST-LAYER set: an ability GRANTED
     // to this permanent competes for mana exactly like a printed one, so

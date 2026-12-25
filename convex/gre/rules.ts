@@ -28,7 +28,6 @@ import {
     LAND_DROPS_PER_TURN,
     MANA_COLORS,
     PLACEHOLDER_CARD_ID,
-    abilitiesSuppressed,
     declaresAsEntersMode,
     getManaTapOptionsDetailed,
     hasInstantSpeed,
@@ -2943,7 +2942,6 @@ export function getProducibleManaSourceView(
     // disagree about whether `manaChoiceIndex` is required.
     const hasChoiceAbility =
         !!def &&
-        !abilitiesSuppressed(card) &&
         getEffectiveActivatedAbilities(card).some(
             ({ ability: a }) =>
                 !a.useStack &&

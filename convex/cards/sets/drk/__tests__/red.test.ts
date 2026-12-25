@@ -101,7 +101,11 @@ describe("Blood Moon ({2}{R} Enchantment — CR 305.7 subtype-set + CR 613.1f ab
         const { land } = withBloodMoon();
         expect(abilitiesSuppressed(land)).toBe(true);
         expect(land.abilitiesSuppressedBy).toEqual([
-            { sourceId: "moon-1", seq: expect.any(Number) },
+            {
+                sourceId: "moon-1",
+                seq: expect.any(Number),
+                setsLandType: true,
+            },
         ]);
         // Its {G}/{U} abilities were the intrinsic Forest / Island ones (CR
         // 305.6, issue #5623), gone with the subtypes; no printed one remains.
@@ -164,7 +168,11 @@ describe("Blood Moon ({2}{R} Enchantment — CR 305.7 subtype-set + CR 613.1f ab
         applyExistingGrantsTo(state, newLand);
         expect(newLand.subtypes).toEqual(["Mountain"]);
         expect(newLand.abilitiesSuppressedBy).toEqual([
-            { sourceId: "moon-1", seq: expect.any(Number) },
+            {
+                sourceId: "moon-1",
+                seq: expect.any(Number),
+                setsLandType: true,
+            },
         ]);
         expect(getBasicLandMana(newLand)).toBe("R");
     });
