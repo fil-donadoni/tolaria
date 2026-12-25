@@ -54,6 +54,7 @@ import {
     exileCastRouteChoice,
     graveyardCastMechanism,
     graveyardMechanismKeepsManaCost,
+    ownScopedGraveyardCastId,
     requiredGraveyardAlternativeCostId,
     type ExileCastRouteChoice,
 } from "./gre/castCost";
@@ -240,6 +241,11 @@ export type SlimGraveyardCard = SlimCardInstance & {
      *  permission does not allow: an Adventure or a bestowed cast under a
      *  creature-spell permission. The picker drops them. */
     castOptionsRefused?: string[];
+    /** CR 118.9b — the cast options (by `alternativeCostId`) the card's OWN
+     *  scoped permission licenses rather than the graveyard play permission
+     *  (Detective's Phoenix's bestow cast under a creature-spell permission):
+     *  they owe none of that permission's costs. */
+    castOptionsOwnPermission?: string[];
     /** CR 601.2b / 701.61a — this permission cast owes a forage: the client
      *  asks which half before announcing it. */
     castCostsForage?: true;
@@ -1212,6 +1218,13 @@ function projectGraveyardCardBase(
         );
         // CR 601.3e — the faces and options no permission allows.
         const refusals = graveyardPermissionRefusals(state, player, card);
+        // CR 118.9b — the cast the card's own scoped permission keeps.
+        const ownScopedId = ownScopedGraveyardCastId(player, card);
+        const ownPermissionCast =
+            ownScopedId !== undefined &&
+            selectGraveyardPlayPermission(state, player, "cast", card, {
+                alternativeCostId: ownScopedId,
+            }) === undefined;
         return {
             ...slim,
             legalActions: legalActionsFor(),
@@ -1221,6 +1234,9 @@ function projectGraveyardCardBase(
                 : {}),
             ...(refusals.optionIds.length > 0
                 ? { castOptionsRefused: refusals.optionIds }
+                : {}),
+            ...(ownPermissionCast
+                ? { castOptionsOwnPermission: [ownScopedId] }
                 : {}),
             ...(permission?.additionalCost === "forage"
                 ? { castCostsForage: true as const }

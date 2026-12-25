@@ -398,6 +398,8 @@ export interface CardInstance {
     ownAlternativeCostsClosed?: true;
     /** CR 601.3e — mirrors `SlimGraveyardCard.castOptionsRefused`. */
     castOptionsRefused?: string[];
+    /** CR 118.9b — mirrors `SlimGraveyardCard.castOptionsOwnPermission`. */
+    castOptionsOwnPermission?: string[];
     /** CR 601.2b / 701.61a — mirrors `SlimGraveyardCard.castCostsForage`. */
     castCostsForage?: true;
     /** CR 601.2b / 119.4 — mirrors `SlimGraveyardCard.castAdditionalLife`. */

@@ -30,6 +30,7 @@ import type { PlayerState } from "./state/declarations";
 import { STATIC_EFFECT_CTX } from "./layers";
 import { normalizeManaCost } from "./state";
 import { canPayHandCost, matchingHandCardsForAltCost } from "./alternativeCost";
+import { FORAGE_ADDITIONAL_COST_LEGS } from "./forage";
 
 /** CR 601.2b — flatten the caster's chosen `oneOf` leg onto the declared spec,
  *  producing the EFFECTIVE additional cost for this cast.
@@ -142,6 +143,90 @@ export function withAdditionalLife(
               }
             : {}),
     };
+}
+
+/** CR 118.8a / 601.2b — `spec` with a forage owed beside it: the two forage
+ *  halves as `oneOf` legs, each carrying the card's own cost along, so the
+ *  caster pays both (a graveyard play permission that charges a forage, laid
+ *  over the card by `withPermissionCosts`). A card with its own `oneOf` gets
+ *  one leg per pair of choices.
+ *
+ *  Two graveyard exiles add up into one pick: the cards are disjoint and never
+ *  the spell itself (CR 601.2a), so "exile six" beside the graveyard half
+ *  needs nine other cards (CR 118.3). Two life payments add up too. Any other
+ *  key both sides charge has no single flat form, so that pair is no leg.
+ *  `undefined` when no pair composes: the cast cannot be made that way. */
+export function withForageCost(
+    spec: AdditionalCostSpec | undefined
+): AdditionalCostSpec | undefined {
+    const base: AdditionalCostSpec = { ...spec };
+    delete base.oneOf;
+    const ownLegs: readonly (AdditionalCostLeg | undefined)[] =
+        spec?.oneOf && spec.oneOf.length > 0 ? spec.oneOf : [undefined];
+    const legs = ownLegs.flatMap((own) =>
+        FORAGE_ADDITIONAL_COST_LEGS.flatMap((forage) => {
+            const leg = composeLegs(base, own, forage);
+            return leg ? [leg] : [];
+        })
+    );
+    return legs.length > 0 ? { ...base, oneOf: legs } : undefined;
+}
+
+/** One forage half paid beside `own` (a chosen leg of the card's own, else
+ *  its flat spec `base`), as one leg; `undefined` when the two cannot both be
+ *  carried by a flat spec. */
+function composeLegs(
+    base: AdditionalCostSpec,
+    own: AdditionalCostLeg | undefined,
+    forage: AdditionalCostLeg
+): AdditionalCostLeg | undefined {
+    const ownCost = resolveAdditionalCosts(
+        own ? { ...base, oneOf: [own] } : base,
+        own?.id
+    );
+    const leg: AdditionalCostLeg = {
+        id: own ? `${own.id}+${forage.id}` : forage.id,
+        label: own ? `${own.label}, and ${forage.label}` : forage.label,
+    };
+    for (let i = 0; i < LEG_COST_KEYS.length; i++) {
+        const key = LEG_COST_KEYS[i];
+        if (own?.[key] !== undefined) setLegKey(leg, key, own[key]);
+    }
+    if (
+        (forage.sacrificeFilter !== undefined ||
+            forage.exileFilter !== undefined) &&
+        (ownCost?.sacrificeFilter !== undefined ||
+            ownCost?.exileFilter !== undefined)
+    )
+        return undefined;
+    for (let i = 0; i < LEG_COST_KEYS.length; i++) {
+        const key = LEG_COST_KEYS[i];
+        const theirs = forage[key];
+        if (theirs === undefined) continue;
+        const mine = ownCost?.[key];
+        if (mine === undefined || key === "forage") {
+            setLegKey(leg, key, theirs);
+        } else if (key === "exileFromGraveyard") {
+            leg.exileFromGraveyard = {
+                count:
+                    (mine as { count: number }).count +
+                    (theirs as { count: number }).count,
+            };
+        } else if (key === "payLife") {
+            leg.payLife = (mine as number) + (theirs as number);
+        } else {
+            return undefined;
+        }
+    }
+    return leg;
+}
+
+function setLegKey<K extends (typeof LEG_COST_KEYS)[number]>(
+    leg: AdditionalCostLeg,
+    key: K,
+    value: AdditionalCostLeg[K]
+): void {
+    leg[key] = value;
 }
 
 /** Every COST-bearing key {@link resolveAdditionalCosts} projects off a leg

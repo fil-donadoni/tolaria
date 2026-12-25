@@ -1,5 +1,4 @@
 import { hasKeywordAbility } from "@convex/gre/hexproofQuality";
-import { FORAGE_ADDITIONAL_COST_LEGS } from "@convex/gre/forage";
 import { openForageHalvesInView } from "~/lib/forage-halves";
 import { activationEvidenceUnpayable } from "@convex/gre/collectEvidence";
 import type {
@@ -145,6 +144,7 @@ import {
 import {
     payableAdditionalCostLegs,
     withAdditionalLife,
+    withForageCost,
 } from "@convex/gre/additionalCost";
 // CR 702.33a (ADR 0079) — the server's own kicker-leg affordability check,
 // reused verbatim so the cast-cost dialog and `announceCast` can never disagree.
@@ -5590,24 +5590,34 @@ export function groupByName(cards: CardInstance[]): CardInstance[][] {
 export function payableAdditionalCostLegsForCard(
     card: CardInstance,
     casterId: string,
-    players: ReadonlyArray<Player>
+    players: ReadonlyArray<Player>,
+    /** The cast option already announced, if any. */
+    alternativeCostId?: string
 ): AdditionalCostLeg[] {
     const caster = players.find((p) => p.id === casterId);
     if (!caster) return [];
     const def = tryGetDefinition(card.card.id);
+    // CR 118.9b — a cast the card's own scoped permission licenses owes none
+    // of the graveyard play permission's costs.
+    const ownPermission =
+        alternativeCostId !== undefined &&
+        card.castOptionsOwnPermission?.includes(alternativeCostId) === true;
     return payableAdditionalCostLegs(
         caster as unknown as PlayerState,
         // CR 601.2b — a graveyard permission that charges a forage adds its
-        // two halves; the projection says so, the client has no permission state.
-        // A life charge joins the card's own cost (CR 601.2f) likewise.
-        card.castCostsForage
-            ? { oneOf: [...FORAGE_ADDITIONAL_COST_LEGS] }
-            : card.castAdditionalLife !== undefined
-              ? withAdditionalLife(
-                    def?.additionalCosts,
-                    card.castAdditionalLife
-                )
-              : def?.additionalCosts,
+        // two halves beside the card's own cost (CR 118.8a); the projection
+        // says so, the client has no permission state. A life charge joins
+        // the card's own cost (CR 601.2f) likewise.
+        ownPermission
+            ? def?.additionalCosts
+            : card.castCostsForage
+              ? withForageCost(def?.additionalCosts)
+              : card.castAdditionalLife !== undefined
+                ? withAdditionalLife(
+                      def?.additionalCosts,
+                      card.castAdditionalLife
+                  )
+                : def?.additionalCosts,
         card.id
     );
 }
