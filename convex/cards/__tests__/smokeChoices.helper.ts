@@ -33,8 +33,9 @@ function offersExactly(
  *  players `forEach` body asks under an iteration-scoped id, so its answer is
  *  read under the authored binding and the asking seat
  *  (`eachPlayerAnswerKey`). An answer bound to its candidates
- *  (`exactCandidates`) stands only when the engine offers exactly those. A
- *  choice it does not answer stays pending, and the assertions read that
+ *  (`exactCandidates`) stands only when the engine offers exactly those, and
+ *  every answer only when the engine asks the seat it is for. A choice it does
+ *  not answer stays pending, and the assertions read that
  *  state. */
 export function resolveAnsweringChoices(
     state: GameState,
@@ -64,7 +65,7 @@ export function resolveAnsweringChoices(
                     head.playerId
                 )
             ];
-        if (answer === undefined) return;
+        if (answer === undefined || answer.playerId !== head.playerId) return;
         if (answer.exactCandidates && !offersExactly(head, answer.candidateIds))
             return;
         answered.add(asked);
