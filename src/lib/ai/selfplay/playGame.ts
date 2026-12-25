@@ -240,7 +240,12 @@ export function listCandidates(
     // and every spell on the stack, narrowed by the raise's `candidateIds`.
     // Read from the ONE enumeration mirror of the submit validator, never a
     // second copy of the pool.
-    if (head.zone === "battlefield-or-stack") {
+    // CR 400.1 — a pick over the owner's hand AND graveyard: the same
+    // enumeration mirror, both zones intersected with the raise's allow-list.
+    if (
+        head.zone === "battlefield-or-stack" ||
+        head.zone === "hand-or-graveyard"
+    ) {
         return eligibleZonePickCards(state, head);
     }
     if (head.zone === "battlefield") {

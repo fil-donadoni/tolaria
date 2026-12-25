@@ -37,14 +37,20 @@ export type Phase =
  *  the pool CR 609.7a lets a player choose "a source of damage" from — every
  *  permanent and every spell on the stack (issue #5601, issue #3731); its
  *  single authority is `damageSourceChoicePool` (`gre/damageSourceChoice.ts`)
- *  and it always travels with an explicit `candidateIds` allow-list. */
+ *  and it always travels with an explicit `candidateIds` allow-list.
+ *  `"hand-or-graveyard"` is one pick over TWO of the zone owner's own zones
+ *  at once (CR 400.1 — each player has their own hand and graveyard): "put a
+ *  <descriptor> card from your hand or graveyard onto the battlefield". It is
+ *  `kind: "choose-graveyard-card"`'s second pool and always travels with an
+ *  explicit `candidateIds` allow-list spanning both zones. */
 export type PendingChoiceZone =
     | "battlefield"
     | "hand"
     | "library"
     | "graveyard"
     | "exile"
-    | "battlefield-or-stack";
+    | "battlefield-or-stack"
+    | "hand-or-graveyard";
 
 /** Pending-choice family taxonomy (see `state.ts` `PendingChoice` for the
  *  full doc). Lives here so it can be imported by both `cards/types.ts`

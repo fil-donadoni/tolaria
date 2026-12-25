@@ -2695,8 +2695,38 @@ function isChoiceZone(value: unknown): boolean {
         value === "library" ||
         value === "graveyard" ||
         value === "exile" ||
-        value === "battlefield-or-stack"
+        value === "battlefield-or-stack" ||
+        value === "hand-or-graveyard"
     );
+}
+
+/** CR 400.1 — the two-zone pick ("from your hand or graveyard") is a card
+ *  pick out of the zone owner's own hand and graveyard: `choose-graveyard-card`
+ *  is its one kind, and the battlefield/library narrowings (another player's
+ *  permanents, a revealed set, a ranked stat) have no reading over it. */
+function handOrGraveyardPickErrors(entry: Record<string, unknown>): string[] {
+    if (entry.zone !== "hand-or-graveyard") return [];
+    const errors: string[] = [];
+    if (entry.kind !== "choose-graveyard-card")
+        errors.push(
+            'zone: "hand-or-graveyard" is picked with kind: "choose-graveyard-card" only'
+        );
+    const fieldList = [
+        "allControllers",
+        "candidates",
+        "bindOther",
+        "superlative",
+        "categories",
+        "distinctBy",
+    ];
+    for (let i = 0; i < fieldList.length; i++) {
+        const field = fieldList[i];
+        if (entry[field] !== undefined)
+            errors.push(
+                `"${field}" is not valid with zone: "hand-or-graveyard" — its pool is the zone owner's own hand and graveyard (CR 400.1)`
+            );
+    }
+    return errors;
 }
 
 /** `choice.superlative` — exactly `{ stat, extreme }`, both from their closed
@@ -5670,7 +5700,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             controller: isPlayerRef,
             cards: isBarePicksRef,
             player: isPlayerRef,
-            from: isMovableZone,
+            // CR 400.1 — `"hand-or-graveyard"` is the `cards` shape's
+            // battlefield entry of a two-zone pick, gated in `check`.
+            from: (v) => isMovableZone(v) || v === "hand-or-graveyard",
             tapped: isBoolean,
             // issue #2390 — CR 506.3c: the entering permanent joins the current
             // combat as an attacker ("put this card onto the battlefield from
@@ -5735,6 +5767,17 @@ const OP_SCHEMAS: OpSchemaTable = {
                     'at most one of "target" / "cards" / "fromZones" may be present (omit all three for the whole-zone bulk mode, issue #1279)'
                 );
             }
+            // CR 400.1 — a card picked out of the hand OR the graveyard is
+            // put onto the battlefield from whichever zone holds it; no other
+            // shape or destination reads the two-zone source.
+            if (
+                entry.from === "hand-or-graveyard" &&
+                (!hasCards || entry.to !== "battlefield")
+            ) {
+                errors.push(
+                    'from: "hand-or-graveyard" is only valid with "cards" and to: "battlefield"'
+                );
+            }
             if (hasCards) {
                 if (!("player" in entry)) {
                     errors.push('field "player" is required with "cards"');
@@ -5762,7 +5805,9 @@ const OP_SCHEMAS: OpSchemaTable = {
                 // own put (Sneak Attack), never another player's.
                 if (
                     "controller" in entry &&
-                    (entry.to !== "battlefield" || entry.from === "hand")
+                    (entry.to !== "battlefield" ||
+                        entry.from === "hand" ||
+                        entry.from === "hand-or-graveyard")
                 ) {
                     errors.push(
                         'field "controller" is only valid with "cards", to: "battlefield" and a from other than "hand"'
@@ -5947,18 +5992,15 @@ const OP_SCHEMAS: OpSchemaTable = {
                     'field "entersAs" is only valid with "target" and to: "battlefield" (issue #2993)'
                 );
             }
-            // issue #1372 — `entersWithCounters` rides the entry funnel's
+            // CR 122.6 — `entersWithCounters` rides the entry funnel's
             // `entryCounters` slot, reached by the `target` shape's
-            // reanimation branch and by the `cards` shape's library /
-            // graveyard / exile entries; the hand entry does not carry it.
+            // reanimation branch and by every `cards` shape battlefield entry.
             if (
                 "entersWithCounters" in entry &&
-                (!(hasTarget || hasCards) ||
-                    entry.to !== "battlefield" ||
-                    (hasCards && entry.from === "hand"))
+                (!(hasTarget || hasCards) || entry.to !== "battlefield")
             ) {
                 errors.push(
-                    'field "entersWithCounters" is only valid with to: "battlefield" on "target", or on "cards" from a zone other than "hand" (issue #1372)'
+                    'field "entersWithCounters" is only valid with to: "battlefield" on "target" or "cards"'
                 );
             }
             // CR 303.4f — `attachTo` rides the same reanimation branch as
@@ -7864,6 +7906,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 );
             }
             errors.push(...sourcePickErrors(entry));
+            errors.push(...handOrGraveyardPickErrors(entry));
             return errors;
         },
     },

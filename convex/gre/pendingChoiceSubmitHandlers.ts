@@ -228,6 +228,23 @@ function assertZonePickLegal(
                 throw new Error("Card is not an eligible choice");
             }
         }
+    } else if (head.zone === "hand-or-graveyard") {
+        // CR 400.1 — one pick over the zone owner's own hand and graveyard.
+        // The raise ALWAYS carries the filtered allow-list spanning both, so
+        // an absent one admits nothing (fail closed).
+        const idList5 = args.cardInstanceIds;
+        for (let i = 0; i < idList5.length; i++) {
+            const id = idList5[i];
+            if (
+                !zoneOwner.hand.some((c) => c.id === id) &&
+                !zoneOwner.graveyard.some((c) => c.id === id)
+            ) {
+                throw new Error("Card not in hand or graveyard");
+            }
+            if (!head.candidateIds?.includes(id)) {
+                throw new Error("Card is not an eligible choice");
+            }
+        }
     } else if (head.zone === "hand") {
         const idList3 = args.cardInstanceIds;
         for (let i = 0; i < idList3.length; i++) {

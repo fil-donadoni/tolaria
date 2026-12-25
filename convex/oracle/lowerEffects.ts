@@ -9967,7 +9967,7 @@ function lowerMoveFrame(
             // CR 603.2 — every printed hand→battlefield drop says "you may"
             // (folded into the pick's range by the `optional` wrapper); the
             // bare instruction is not a printed form.
-            if (object.zone === "hand" && to.zone === "battlefield")
+            if (object.zone !== "graveyard" && to.zone === "battlefield")
                 return unlowerable(
                     "an unconditional put from the hand onto the battlefield is not a printed form"
                 );
@@ -11222,7 +11222,9 @@ function lowerOptionalChosenMove(
         frame.tapped,
         "$picked",
         `You may ${clause}.`,
-        { min: 0, max: 1 }
+        { min: 0, max: 1 },
+        "controller",
+        frame.withCounter
     );
     // CR 400.7j — the at-most-one card the pick put onto the battlefield is
     // an object later sentences of this effect can find (Through the
@@ -11273,7 +11275,11 @@ function chosenMoveOps(
     // Issue #1702 — "at random": the PRNG picks the exact count
     // the frame admitted (never a range — the caller refuses one), out of
     // the same pool.
-    if (object.random === true && typeof count === "number")
+    if (
+        object.random === true &&
+        typeof count === "number" &&
+        object.zone !== "hand-or-graveyard"
+    )
         return [
             {
                 op: "selectAtRandom",
@@ -11286,6 +11292,8 @@ function chosenMoveOps(
             },
             move,
         ];
+    // CR 400.1 — the two-zone pick ("from your hand or graveyard") is
+    // `choose-graveyard-card`'s second pool, the one kind it pairs with.
     const choice: Extract<EffectOp, { op: "choice" }> = {
         op: "choice",
         kind:

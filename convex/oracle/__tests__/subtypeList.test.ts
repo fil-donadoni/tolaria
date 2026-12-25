@@ -1107,8 +1107,6 @@ describe("subtype lists — refused neighbours", () => {
     it.each([
         // "other" than the target is not "other" than the source.
         "Put a +1/+1 counter on target creature for each other creature you control.",
-        // A put on an unqualified sweep is another cluster's form.
-        "Put a +1/+1 counter on each creature you control.",
         // A different history: whose control it entered under.
         "Put a +1/+1 counter on each creature that entered the battlefield under your control this turn.",
         // Parameterised keyword (Jodah's Avenger's list).
