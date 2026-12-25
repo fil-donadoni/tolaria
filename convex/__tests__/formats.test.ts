@@ -23,7 +23,6 @@ import {
     MODERN_LEGAL_NAMES,
     PIONEER_BANLIST_SEED,
     STANDARD_BANLIST_SEED,
-    STANDARD_LEGAL_NAMES,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2342,17 +2341,31 @@ describe("Standard Format — pool by Scryfall name, 4-copy, Banned list (issue 
         expect(validateDeck(deck, "pioneer").isLegal).toBe(true);
     });
 
-    // Every seed name must be a Standard pool member: a misspelt one would
-    // never ban anything.
-    it("every seed entry names a card of the Standard pool, banned", () => {
-        expect(
-            STANDARD_BANLIST_SEED.filter(
-                (e) =>
-                    e.status !== "banned" ||
-                    !STANDARD_LEGAL_NAMES.has(e.cardName.toLowerCase())
-            )
-        ).toEqual([]);
-    });
+    // A misspelt seed name would never ban anything: it would read as outside
+    // the pool. Most seed cards are not built, so the resolver stands them in.
+    it.each(STANDARD_BANLIST_SEED.map((e) => e.cardName))(
+        "bans %s and finds it in the pool",
+        (name) => {
+            const banned: DeckCard = { cardId: "test-banned", cardName: name };
+            const resolve: ResolveCard = (id) =>
+                id === banned.cardId
+                    ? {
+                          cardId: banned.cardId,
+                          setCode: "tst",
+                          rarity: "rare",
+                          isBasic: false,
+                          name,
+                      }
+                    : resolveDeckCardMeta(id);
+            const deck = base();
+            deck.cards = [...deck.cards.slice(0, 59), banned];
+            expect(
+                validateDeck(deck, "standard", resolve).reasons.map(
+                    (r) => r.code
+                )
+            ).toEqual(["banned"]);
+        }
+    );
 
     it("the injected DB banlist is the authority over the seed", () => {
         const unbanned: BanlistOverride = {
