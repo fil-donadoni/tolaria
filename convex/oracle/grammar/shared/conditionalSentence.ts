@@ -1,8 +1,8 @@
 /**
  * Shared sub-grammar: SENTENCES WHOSE EFFECT IS AVOIDED, COUNTED OR REPEATED
- * (CR 118.12a, CR 608.2c, issue #14046).
+ * (CR 118.12a, CR 608.2c, issues #14046 and #14047).
  *
- * Four Composition Rules around the ordinary effect sentence. Each reads its
+ * Five Composition Rules around the ordinary effect sentence. Each reads its
  * own words and hands the rest to `inner`, so every effect the sentence table
  * reads is one they compose with:
  *
@@ -13,9 +13,11 @@
  *   - "<effect> for each opponent who <state>" — with one opponent (CR 102.2)
  *     the effect happens once or not at all (`gate` frame);
  *   - "[Then ]for each <kind> counter on it, <effect>" — the effect repeated
- *     (`forEachSourceCounter` frame).
+ *     (`forEachSourceCounter` frame);
+ *   - "Then if creatures you control have total power N or greater,
+ *     <effect>" — the gate on a sum of powers (`gate` frame).
  *
- * Fail-closed: a span carrying none of the four goes to `inner` whole, and one
+ * Fail-closed: a span carrying none of the five goes to `inner` whole, and one
  * whose own words or whose effect is not read fails the span.
  */
 
@@ -256,14 +258,48 @@ export function eachSourceCounterSentenceRule(
     });
 }
 
-/** The four rules, outermost first: the repetition holds the whole sentence
+// ── "Then if creatures you control have total power N or greater, …" ────────
+
+export const TOTAL_POWER = "total power gate";
+
+const IF_TOTAL_POWER =
+    /^Then if creatures you control have total power (\d+) or greater, (.+)$/;
+
+/**
+ * CR 208.1 + CR 608.2h — "Then if creatures you control have total power 10 or
+ * greater, draw a card": the sum of their powers, read as the sentence is
+ * reached, so counters an earlier sentence put on them are in it.
+ *
+ * Only behind "Then": right after a trigger's event the same words are an
+ * intervening "if" (CR 603.4), also checked as the ability would trigger, which
+ * a gate on the resolution alone would drop.
+ */
+export function totalPowerSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(TOTAL_POWER, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(IF_TOTAL_POWER);
+        if (match === null) return inner.run(span, ctx);
+        return gatedBody(
+            { kind: "total-power", atLeast: Number(match[1]) },
+            match[2]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+/** The five rules, outermost first: the repetition holds the whole sentence
  *  behind it, whose own "unless" is about each repetition. */
 export function conditionalSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
-    return eachSourceCounterSentenceRule(
-        playerAvoidsSentenceRule(
-            unlessConditionSentenceRule(eachOpponentWhoSentenceRule(inner))
+    return totalPowerSentenceRule(
+        eachSourceCounterSentenceRule(
+            playerAvoidsSentenceRule(
+                unlessConditionSentenceRule(eachOpponentWhoSentenceRule(inner))
+            )
         )
     );
 }

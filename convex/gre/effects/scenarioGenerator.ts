@@ -1804,6 +1804,11 @@ function isMilledCardGrant(
     );
 }
 
+/** Whether an amount node is a `totalPower` value (CR 208.1). */
+function isTotalPowerValue(node: object): boolean {
+    return "totalPower" in node;
+}
+
 /**
  * ADR 0105 § 7.1 — what an `op-covered` skip must NOT hide: the card-dependent
  * parts of the Op's OWN arguments. An op-covered branch of `analyseOp` stops
@@ -1826,6 +1831,17 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         }
         if (node === null || typeof node !== "object") return;
         if (key !== null && AMOUNT_KEYS.has(key)) {
+            // CR 208.1 — a total power an `if` compares only picks the branch:
+            // the value's own interpreter test reads it off a gate, and the
+            // branches' Ops name their own reasons.
+            if (op.op === "if" && isTotalPowerValue(node)) {
+                skipBecause(
+                    req,
+                    "op-own-tests",
+                    `Op "if" compares the total power of a player's creatures — covered by the value's own interpreter test`
+                );
+                return;
+            }
             // A `choice` count's optional `{ min, max }` range is not itself
             // an amount: `min` is always a literal and only `max` may be
             // computed. Read the ceiling back as the amount — a literal one
@@ -2279,6 +2295,15 @@ function analyseValue(
             req,
             "runtime-amount",
             `amount reads the greatest power among a player's creatures — the canned generator stages no creature to size it`
+        );
+        return;
+    }
+    // totalPower (CR 208.1): the same set, summed — same reason.
+    if ("totalPower" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads the total power of a player's creatures — the canned generator stages no creature to size it`
         );
         return;
     }
@@ -9217,6 +9242,8 @@ interface SweepCardSpec {
     /** CR 400.7 — `true` seats a card stamped as entered on the scenario's
      *  turn, `false` one that entered earlier (`enteredThisTurn` clause). */
     readonly enteredThisTurn?: boolean;
+    /** CR 111.1 — the card is seated as a token. */
+    readonly isToken?: true;
 }
 
 /** A seat's part in the sweep: a `member` shows the body's outcome, a
@@ -9370,6 +9397,7 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeAbility",
     "manaValueAtMost",
     "enteredThisTurn",
+    "any",
 ]);
 /** The turn the canned scenario's state runs on, which a seeded card's
  *  `enteredOnTurn` stamp is compared with (CR 400.7). */
@@ -9605,16 +9633,32 @@ function playerBodyOutcome(
     }
 }
 
-/** CR 613.1f / 613.4c — a body of several Ops the sweep reads together: one
- *  pump and one keyword grant, in either order, each on `$each`. Any other
- *  list is null: its Ops may undo or move what the other one is read off. */
+/** CR 613.1f / 613.4c — a body of several Ops the sweep reads together: at most
+ *  one pump and any number of different keyword grants, in any order, each on
+ *  `$each`. Any other list is null: its Ops may undo or move what another one is
+ *  read off. */
 function compoundBodyOutcome(body: readonly EffectOp[]): SweepOutcome | null {
-    const parts = body.map(permanentBodyOutcome);
-    const kinds = new Set(parts.map((part) => part?.kind));
-    return parts.length === 2 && kinds.has("pump") && kinds.has("grant")
-        ? { kind: "all", parts: parts as SweepOutcome[] }
-        : null;
+    const parts: SweepOutcome[] = [];
+    const granted = new Set<string>();
+    for (let i = 0; i < body.length; i++) {
+        const part = permanentBodyOutcome(body[i]!);
+        if (part?.kind === "grant" && !granted.has(part.ability))
+            granted.add(part.ability);
+        else if (part?.kind !== "pump") return null;
+        parts.push(part);
+    }
+    return granted.size >= parts.length - 1 ? { kind: "all", parts } : null;
 }
+
+/** The outcomes that leave a member on the battlefield, where it shows them. */
+const IN_PLACE_OUTCOMES: ReadonlySet<SweepOutcome["kind"]> = new Set([
+    "all",
+    "counters",
+    "grant",
+    "pump",
+    "tap",
+    "untap",
+]);
 
 /** Whether a member the filler's toughness keeps on the battlefield can show the
  *  outcome: P/T and marked damage are read off a creature (CR 208.1, CR 120.3),
@@ -9625,6 +9669,13 @@ function outcomeReadableOn(
 ): boolean {
     const creatures = members.every((m) => m.types.includes("Creature"));
     const toughness = FILLER_CARD_DEFINITION.toughness!;
+    // CR 111.7 — a token that leaves the battlefield ceases to exist, so no
+    // zone it went to can show it.
+    if (
+        members.some((m) => m.isToken === true) &&
+        !IN_PLACE_OUTCOMES.has(outcome.kind)
+    )
+        return false;
     if (outcome.kind === "all")
         return outcome.parts.every((p) => outcomeReadableOn(p, members));
     if (outcome.kind === "pump")
@@ -9636,6 +9687,47 @@ function outcomeReadableOn(
             (typeof outcome.amount !== "number" || outcome.amount < toughness)
         );
     return true;
+}
+
+/** The seat change that meets one `any` alternative: "a token" (CR 111.1) or
+ *  "a <subtype>". Null for any other clause. */
+function sweepAlternativeSeat(
+    alternative: EffectCardFilter
+): Partial<SweepCardSpec> | null {
+    const { isToken, subtype } = alternative;
+    if (Object.keys(alternative).length !== 1) return null;
+    if (isToken === true) return { isToken };
+    return typeof subtype === "string" ? { subtypes: [subtype] } : null;
+}
+
+/** "Creature you control that's a token or a Rabbit": one member per
+ *  alternative, the card that meets none of them as a bystander, and every
+ *  bystander of the other clauses meeting the first alternative, so only the
+ *  clause it violates spares it. */
+function sweepAlternativeSpecs(
+    filter: EffectCardFilter,
+    battlefield: boolean
+): ReturnType<typeof sweepFilterSpecs> {
+    const { any = [], ...rest } = filter;
+    if (rest.subtype !== undefined || rest.excludeSubtype !== undefined)
+        return null;
+    const specs = sweepFilterSpecs(rest, battlefield);
+    const seats = any.map(sweepAlternativeSeat);
+    if (specs === null || seats.length === 0) return null;
+    const met: Partial<SweepCardSpec>[] = [];
+    for (let i = 0; i < seats.length; i++) {
+        const seat = seats[i]!;
+        if (seat === null) return null;
+        met.push(seat);
+    }
+    return {
+        members: specs.members.flatMap((member) =>
+            met.map((seat) => ({ ...member, ...seat }))
+        ),
+        bystanders: specs.members.concat(
+            specs.bystanders.map((spec) => ({ ...spec, ...met[0]! }))
+        ),
+    };
 }
 
 /** Members and bystanders for a filter: one member per listed alternative (a
@@ -9650,6 +9742,7 @@ function sweepFilterSpecs(
 } | null {
     const f = filter ?? {};
     if (!Object.keys(f).every((key) => SWEEP_FILTER_KEYS.has(key))) return null;
+    if (f.any !== undefined) return sweepAlternativeSpecs(f, battlefield);
     // CR 400.7 — an entry stamp is read off a battlefield permanent: a
     // graveyard or library sweep has none to seed.
     if (f.enteredThisTurn !== undefined && !battlefield) return null;
@@ -10678,6 +10771,7 @@ function seedSweep(
                 ...(seat.spec.enteredThisTurn === true
                     ? { enteredOnTurn: SWEEP_SCENARIO_TURN }
                     : {}),
+                ...(seat.spec.isToken === true ? { isToken: true } : {}),
             })
         );
     });
@@ -11603,6 +11697,7 @@ function predictAmount(
     if ("nontokenCreaturesToGraveyardThisTurn" in value) return null; // skipped earlier
     if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
     if ("greatestPower" in value) return null; // skipped earlier
+    if ("totalPower" in value) return null; // skipped earlier
     if ("opponentsAttackedThisCombat" in value) return null; // skipped earlier
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;

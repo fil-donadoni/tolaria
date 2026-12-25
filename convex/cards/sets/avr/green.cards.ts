@@ -15,10 +15,10 @@ import { defineCard } from "../../types";
 // The ETB is a single `forEach{permanents, controller:"controller",
 // Creature}` (CR 611.2c/608.2i — Garruk Wildspeaker's −4 shape, `lrw/
 // green.ts`, freezes the member SET once at construct entry) whose body
-// grants `trample` (`grantAbility`, layer 6) then `pump`s (layer 7c) each
-// member `+X/+X`, both `duration: { phase: "end-of-turn" }`. X is a
+// `pump`s (layer 7c) each member `+X/+X` and grants it `trample`
+// (`grantAbility`, layer 6), both `duration: { phase: "end-of-turn" }`. X is a
 // non-literal `count` value (`zone: "battlefield", controller: "controller",
-// filter: { type: "Creature" }` — the Bloodtithe Harvester dynamic-pump
+// filter: { type: ["Creature"] }` — the Bloodtithe Harvester dynamic-pump
 // shape, `vow/multicolor.cards.ts`) evaluated per member; since the body only
 // grants an ability and pumps P/T (it never adds/removes a creature), the
 // count is identical on every iteration, which is exactly the "value fixed
@@ -64,28 +64,28 @@ export const craterhoofBehemoth = defineCard(() => ({
                     },
                     effects: [
                         {
-                            op: "grantAbility",
-                            ability: "trample",
-                            target: { ref: "$each" },
-                            duration: { phase: "end-of-turn" },
-                        },
-                        {
                             op: "pump",
                             target: { ref: "$each" },
                             power: {
                                 count: {
                                     zone: "battlefield",
                                     controller: "controller",
-                                    filter: { type: "Creature" },
+                                    filter: { type: ["Creature"] },
                                 },
                             },
                             toughness: {
                                 count: {
                                     zone: "battlefield",
                                     controller: "controller",
-                                    filter: { type: "Creature" },
+                                    filter: { type: ["Creature"] },
                                 },
                             },
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "grantAbility",
+                            ability: "trample",
+                            target: { ref: "$each" },
                             duration: { phase: "end-of-turn" },
                         },
                     ],

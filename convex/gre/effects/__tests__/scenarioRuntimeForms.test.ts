@@ -5,13 +5,18 @@
 // `convex/cards/__tests__/effectScriptSmoke.test.ts`.
 
 import { describe, it, expect } from "vitest";
-import type { EffectOp, TargetRequirement } from "../../../cards/types";
+import type {
+    EffectOp,
+    EffectValue,
+    TargetRequirement,
+} from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
 import {
     announcesEquipmentThenCreature,
     FILLER_CARD_DEFINITION,
     planSmokeBranches,
     planSmokeTest,
+    SMOKE_SKIP_CLASS,
     SPELL_HOST,
     type SmokeHost,
 } from "../scenarioGenerator";
@@ -93,23 +98,21 @@ describe("attach an announced Equipment to an announced creature (CR 701.3a)", (
     });
 });
 
-describe("per-member pump and keyword grant (CR 613.1f / 613.4c)", () => {
-    const body: EffectOp[] = [
-        {
-            op: "pump",
-            target: { ref: "$each" },
-            power: 1,
-            toughness: 0,
-            duration: { phase: "end-of-turn" },
-        },
-        {
-            op: "grantAbility",
-            ability: "deathtouch",
-            target: { ref: "$each" },
-            duration: { phase: "end-of-turn" },
-        },
-    ];
-    const sweep: EffectOp[] = [
+describe("per-member pump and keyword grants (CR 613.1f / 613.4c)", () => {
+    const pump: EffectOp = {
+        op: "pump",
+        target: { ref: "$each" },
+        power: 1,
+        toughness: 0,
+        duration: { phase: "end-of-turn" },
+    };
+    const grant = (ability: string): EffectOp => ({
+        op: "grantAbility",
+        ability,
+        target: { ref: "$each" },
+        duration: { phase: "end-of-turn" },
+    });
+    const sweep = (body: EffectOp[]): EffectOp[] => [
         {
             op: "forEach",
             select: {
@@ -122,8 +125,21 @@ describe("per-member pump and keyword grant (CR 613.1f / 613.4c)", () => {
         },
     ];
 
-    it("runs both outcomes on every member", () => {
-        expect(labelsOf(sweep, SPELL_HOST)).toContain("forEach all hits");
+    it.each([
+        ["a pump and a grant", [pump, grant("deathtouch")]],
+        ["two grants", [grant("flying"), grant("vigilance")]],
+        ["a pump among grants", [grant("flying"), pump, grant("haste")]],
+    ])("runs %s on every member", (_name, body) => {
+        expect(labelsOf(sweep(body), SPELL_HOST)).toContain("forEach all hits");
+    });
+
+    it.each([
+        ["two pumps", [pump, pump]],
+        ["one keyword twice", [grant("flying"), grant("flying")]],
+    ])("does not predict %s", (_name, body) => {
+        expect(planSmokeBranches(sweep(body)).plans).toEqual([
+            expect.objectContaining({ kind: "skip" }),
+        ]);
     });
 });
 
@@ -380,5 +396,59 @@ describe("exile to a total mana value, cast from among them (CR 608.2g)", () => 
             "castDuringResolution offers the exiled cards"
         );
         expect(labelsOf(script(false), SPELL_HOST)).toMatch(/^skip: /);
+    });
+});
+
+describe("a gate on the creatures' total power (CR 208.1)", () => {
+    const gated = (then: EffectOp[]): EffectOp[] => [
+        {
+            op: "if",
+            predicate: {
+                left: { totalPower: { of: "controller" } },
+                op: "ge",
+                right: 10,
+            },
+            then,
+        },
+    ];
+    const cardDependent = (effects: EffectOp[]): string[] =>
+        planSmokeBranches(effects).plans.flatMap((plan) =>
+            plan.kind === "skip"
+                ? plan.skips
+                      .filter(
+                          (skip) =>
+                              SMOKE_SKIP_CLASS[skip.code] === "card-dependent"
+                      )
+                      .map((skip) => skip.reason)
+                : ["ran"]
+        );
+
+    it("is the value's own test's to prove", () => {
+        expect(
+            cardDependent(
+                gated([{ op: "draw", player: "controller", count: 1 }])
+            )
+        ).toEqual([]);
+    });
+
+    it.each<[string, (amount: EffectValue) => EffectOp]>([
+        [
+            "an Op the board reads",
+            (amount) => ({ op: "gainLife", player: "controller", amount }),
+        ],
+        [
+            "an Op whose shield waits",
+            (amount) => ({
+                op: "preventDamage",
+                mode: "next-n",
+                to: { target: 0 },
+                amount,
+                duration: { phase: "end-of-turn" },
+            }),
+        ],
+    ])("still names the total as the amount of %s", (_name, opOf) => {
+        const op = opOf({ totalPower: { of: "controller" } });
+        expect(cardDependent([op])).not.toEqual([]);
+        expect(cardDependent(gated([op]))).not.toEqual([]);
     });
 });

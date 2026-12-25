@@ -36,10 +36,9 @@ import { TEZZERET_CRUEL_CAPTAIN_EMBLEM_ID } from "../../emblems";
 // 0 — "Untap target artifact or creature. If it's an artifact creature, put a
 // +1/+1 counter on it." The target is an OR of two card types (CR 205 — a
 // `TargetRequirement.type` array is OR-of-types), so a plain creature and a
-// plain artifact are both legal. The rider needs the AND, and there is no
-// AND-of-types filter in the engine (issue #974): it is expressed as NESTED
-// `if`s over `objectMatchesFilter` (issue #1747), one per type, which is the
-// composition ADR 0045 asks for instead of a new filter field. Both read the
+// plain artifact are both legal. The rider needs the AND: one `if` over
+// `objectMatchesFilter` (issue #1747) whose filter asks for the first type and,
+// in its `any` clause, the second. It reads the
 // LIVE, layer-materialised type line (CR 613), so an artifact animated into a
 // creature this turn correctly gets the counter, and a creature that stopped
 // being an artifact correctly does not.
@@ -52,7 +51,6 @@ import { TEZZERET_CRUEL_CAPTAIN_EMBLEM_ID } from "../../emblems";
 //
 // −7 — the `emblem` Op naming the registered `EmblemDefinition`
 // (`cards/emblems.ts`), where the granted combat trigger and its art live.
-// compiler-gap: "0: Untap target artifact or creature. If it's an artifact creature, put a +1/+1 counter on it." (#2693)
 // compiler-gap: "-7: You get an emblem with "At the beginning of combat on your turn, put three +1/+1 counters on target artifact you control. If it's not a creature, it becomes a 0/0 Robot artifact creature."" (#2693)
 export const tezzeretCruelCaptain = defineCard(() => ({
     id: "02e8e540-8aa3-4e6a-9a11-c3949cab5f0f",
@@ -97,31 +95,25 @@ export const tezzeretCruelCaptain = defineCard(() => ({
             effects: [
                 // CR 701.26b — untap.
                 { op: "tapUntap", action: "untap", target: { target: 0 } },
-                // CR 205 — "artifact creature" is an AND of two card types; the
-                // engine's type filters are OR-arrays, so the AND is two nested
-                // gates rather than one filter (issue #974).
+                // CR 205 — "artifact creature" is an AND of two card types; a
+                // filter's `type` is an or-list, so the second type is a
+                // clause of `any` beside it.
                 {
                     op: "if",
                     predicate: {
                         objectMatchesFilter: { target: 0 },
-                        filter: { type: "Artifact" },
+                        filter: {
+                            type: "Artifact",
+                            any: [{ type: "Creature" }],
+                        },
                     },
                     then: [
                         {
-                            op: "if",
-                            predicate: {
-                                objectMatchesFilter: { target: 0 },
-                                filter: { type: "Creature" },
-                            },
-                            then: [
-                                {
-                                    op: "counters",
-                                    action: "add",
-                                    counter: "+1/+1",
-                                    target: { target: 0 },
-                                    count: 1,
-                                },
-                            ],
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { target: 0 },
+                            count: 1,
                         },
                     ],
                 },

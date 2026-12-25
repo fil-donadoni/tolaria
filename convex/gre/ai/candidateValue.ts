@@ -67,6 +67,7 @@ import type {
     EffectForEachSelector,
     EffectPlayerRef,
     EffectScaledOperand,
+    EffectTotalPowerValue,
     EffectValue,
 } from "../../cards/types";
 
@@ -1071,6 +1072,23 @@ function resolveForEachCountAgainstBoard(
     }
 }
 
+/** CR 208.1 — the live powers of the Bot's own creatures `filter` matches, or
+ *  `null` when the value names another player's. */
+function ownCreaturePowers(
+    state: GameState,
+    perspectivePlayerId: string,
+    spec: EffectTotalPowerValue["totalPower"]
+): number[] | null {
+    if (spec.of !== "controller") return null;
+    return getPlayer(state, perspectivePlayerId)
+        .battlefield.filter(
+            (c) =>
+                c.types.includes("Creature") &&
+                matchesCountFilter(c, spec.filter)
+        )
+        .map((c) => getEffectivePT(state, c).power);
+}
+
 /** Real magnitude of `v` (`EffectValue`) against the LIVE board where that is
  *  genuinely resolvable pre-cast (`count` — CR 122 counting), representative
  *  fallback everywhere else (an `X`/`ref`/`counters`/`manaValue`/`domain`/
@@ -1155,19 +1173,28 @@ function resolveValueAgainstBoard(
                   ?.creaturesDiedUnderControlThisTurn ?? 0)
             : CF_ASSUMED_REF_FALLBACK;
     }
-    // greatestPower (CR 208.1) — the controller's own creatures are a live
-    // board fact; any other selector needs an announcement that doesn't exist yet.
+    // greatestPower / totalPower (CR 208.1) — the controller's own creatures
+    // are a live board fact; any other selector needs an announcement that
+    // doesn't exist yet.
     if ("greatestPower" in v) {
-        if (v.greatestPower.of !== "controller") return CF_ASSUMED_REF_FALLBACK;
-        let greatest = 0;
-        const battlefield = getPlayer(state, perspectivePlayerId).battlefield;
-        for (let i = 0; i < battlefield.length; i++) {
-            const c = battlefield[i]!;
-            if (!c.types.includes("Creature")) continue;
-            if (!matchesCountFilter(c, v.greatestPower.filter)) continue;
-            greatest = Math.max(greatest, getEffectivePT(state, c).power);
-        }
-        return greatest;
+        const powers = ownCreaturePowers(
+            state,
+            perspectivePlayerId,
+            v.greatestPower
+        );
+        return powers === null
+            ? CF_ASSUMED_REF_FALLBACK
+            : Math.max(0, ...powers);
+    }
+    if ("totalPower" in v) {
+        const powers = ownCreaturePowers(
+            state,
+            perspectivePlayerId,
+            v.totalPower
+        );
+        return powers === null
+            ? CF_ASSUMED_REF_FALLBACK
+            : powers.reduce((sum, power) => sum + power, 0);
     }
     // opponentsAttackedThisCombat (CR 702.121a) — the controller's declaration is a live board
     // fact; any other selector needs an announcement that doesn't exist yet.

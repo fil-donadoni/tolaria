@@ -79,12 +79,23 @@ describe("where-X pump — goldens (CR 107.3 + CR 613.4c)", () => {
                         head: COMBAT_HEAD,
                         targetRequirement: OWN_CREATURE,
                         effects: [
+                            // CR 107.1b — a negative power pumps by 0.
                             {
-                                op: "pump",
-                                target: { target: 0 },
-                                power: { ref: "$source.power" },
-                                toughness: 0,
-                                duration: { phase: "end-of-turn" },
+                                op: "if",
+                                predicate: {
+                                    left: { ref: "$source.power" },
+                                    op: "ge",
+                                    right: 1,
+                                },
+                                then: [
+                                    {
+                                        op: "pump",
+                                        target: { target: 0 },
+                                        power: { ref: "$source.power" },
+                                        toughness: 0,
+                                        duration: { phase: "end-of-turn" },
+                                    },
+                                ],
                             },
                         ],
                     },
@@ -238,20 +249,12 @@ describe("where-X pump — refused neighbours (fail-closed)", () => {
             "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn.",
         ],
         [
-            "X on both stats",
-            "At the beginning of combat on your turn, target creature you control gets +X/+X until end of turn, where X is this creature's power.",
-        ],
-        [
-            "a shrink by X",
-            "At the beginning of combat on your turn, target creature you control gets -X/-0 until end of turn, where X is this creature's power.",
+            "X on toughness alone",
+            "At the beginning of combat on your turn, target creature you control gets +0/+X until end of turn, where X is this creature's power.",
         ],
         [
             "X beside a printed toughness",
             "At the beginning of combat on your turn, target creature you control gets +X/+1 until end of turn, where X is this creature's power.",
-        ],
-        [
-            "a keyword grant riding the X pump",
-            "At the beginning of combat on your turn, target creature you control gets +X/+0 and gains trample until end of turn, where X is this creature's power.",
         ],
         [
             "an amount no fixture reads for a pump",

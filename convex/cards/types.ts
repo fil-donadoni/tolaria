@@ -18573,6 +18573,7 @@ export type EffectValue =
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectGreatestPowerValue
+    | EffectTotalPowerValue
     | EffectLifeTotalValue
     | EffectPlayerCountersValue
     | EffectDifferenceValue
@@ -18803,6 +18804,16 @@ export type EffectSpeedValue = {
  *  printed (CR 107.1b); the consuming Op clamps it. */
 export type EffectGreatestPowerValue = {
     greatestPower: { of: EffectPlayerRef; filter?: EffectCardFilter };
+};
+
+/** totalPower — the SUM of the powers of the creatures a PLAYER controls that
+ *  `filter` matches ("if creatures you control have total power 10 or
+ *  greater"): `greatestPower`'s set, read the same way, added up. A negative
+ *  power is added as it is (CR 107.1b: a calculation that needs a negative
+ *  value uses it). No matching creature reads **0**; an unresolvable `of`
+ *  yields undefined (CR 608.2b). */
+export type EffectTotalPowerValue = {
+    totalPower: { of: EffectPlayerRef; filter?: EffectCardFilter };
 };
 
 /** lifeTotal — a PLAYER's current life total (CR 119.1), a thin JSON-pure skin

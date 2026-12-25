@@ -158,6 +158,7 @@ import {
 import { isSelfPhrase } from "./cost";
 import { durationRule, type DurationIR } from "./duration";
 import {
+    announcedTargetPronounRule,
     capitalise,
     type CoinFlipBranchIR,
     groupSubject,
@@ -187,7 +188,11 @@ import {
     superlativeFromClause,
     zoneChoiceFilterFromDescriptor,
 } from "./targetFilter";
-import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
+import {
+    BASIC_LAND_SUBTYPE_ORDER,
+    CREATURE_SUBTYPES,
+    isPermanentSubtype,
+} from "./subtypes";
 import { readSubtypeList } from "./subtypeList";
 import {
     readBecomeSubtypesFrame,
@@ -1411,15 +1416,21 @@ export type GateConditionIR =
      *  the one opponent of a two-player game. */
     | { readonly kind: "opponent-who"; readonly state: OpponentStateIR }
     /**
-     * CR 608.2c + CR 205.3 — "If that creature is a Bird, Frog, Otter, or
-     * Rat, <effect>": the creature the sentence before put onto the
-     * battlefield has one of `subtypes`, read as it exists after it arrived
-     * (CR 400.7 — the returned permanent is a new object).
+     * CR 608.2c — "If that creature is a Bird, Frog, Otter, or Rat, <effect>",
+     * "If it's legendary, it also gains …": the ONE object the sentences
+     * before put onto the battlefield (CR 400.7 — read as it exists after it
+     * arrived) or announced as a target has the quality as the ability
+     * resolves. Which of the two it is, the lowering says; "that creature" is
+     * one announced as a creature, "it" any permanent.
      */
     | {
           readonly kind: "that-creature-is";
-          readonly subtypes: readonly string[];
+          readonly quality: CreatureQualityIR;
+          readonly printed: "that creature" | "it";
       }
+    /** CR 208.1 — "if creatures you control have total power N or greater":
+     *  the sum of their powers as the ability resolves. */
+    | { readonly kind: "total-power"; readonly atLeast: number }
     /**
      * CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>":
      * the creature the sentence before put onto the battlefield lacks the
@@ -4357,10 +4368,11 @@ const IF_YOU_CONTROL_THAT_CREATURE = /^If you control that creature, (.+)$/;
 const IF_THAT_CREATURE_HAD_POWER =
     /^If that creature had power (\d+) or less, (.+)$/;
 
-/** CR 608.2c + CR 205.3 — "If that creature is a <A>, <B>, or <C>, <effect>":
- *  an or-list of subtypes, the serial comma before its last member. */
+/** CR 608.2c — "If that creature is <quality>, <effect>" / "If it's
+ *  <quality>, <effect>". A serial or-list carries commas of its own, the last
+ *  one before "or". */
 const IF_THAT_CREATURE_IS =
-    /^If that creature is (an?) ((?:[^\s,]+, )+or [^\s,]+), (.+)$/;
+    /^If (?:(that creature) is|it(?:'|’)s) ((?:[^,]+, )+or [^\s,]+|[^,]+), (.+)$/;
 
 /** CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>". */
 const IF_THAT_CREATURE_NOT_LEGENDARY =
@@ -4372,9 +4384,8 @@ const IF_THAT_CREATURE_NOT_LEGENDARY =
  * behind it is read by `inner` like any sentence, so the gate is the same
  * `gate` frame the trailing rule makes around whatever the body reads.
  *
- * Two conditions read here: the controls clause (CR 109.5, the shared
- * `controlsRule`) and the type of the creature the sentence before put onto
- * the battlefield (CR 205.3). A body that is the first half of a fold ("you
+ * The condition read here is the controls clause (CR 109.5, the shared
+ * `controlsRule`). A body that is the first half of a fold ("you
  * may discard a card", whose "If you do" is the next sentence) comes back as
  * a `leading-gate` sentence for `assembleSentences` to close over the fold.
  * Fail-closed: a body ending "instead" is the replacement sentence's
@@ -4405,30 +4416,16 @@ export function leadingGateSentenceRule(
                 ctx
             );
         const controls = span.match(IF_YOU_CONTROL);
-        const creature =
-            controls === null ? span.match(IF_THAT_CREATURE_IS) : null;
-        if (controls === null && creature === null) return inner.run(span, ctx);
-        let condition: GateConditionIR;
-        let body: string;
-        if (controls !== null) {
-            const read = controlsRule.run(controls[1]!, ctx);
-            if (!read.ok) return read;
-            condition = { kind: "you-control", condition: read.value };
-            body = controls[2]!;
-        } else {
-            // The head's own pattern admits only the "or" list.
-            const list = readSubtypeList(creature![2]!);
-            if (list === null || list.number !== "singular")
-                return fail(
-                    `"${creature![2]}" is not an or-list of CR 205.3 subtypes`,
-                    span
-                );
-            if ((creature![1] === "an") !== /^[AEIOU]/.test(list.subtypes[0]!))
-                return fail(`"${creature![1]}" does not agree`, span);
-            condition = { kind: "that-creature-is", subtypes: list.subtypes };
-            body = creature![3]!;
-        }
-        return gatedBody(condition, body, inner, span, ctx);
+        if (controls === null) return inner.run(span, ctx);
+        const read = controlsRule.run(controls[1]!, ctx);
+        if (!read.ok) return read;
+        return gatedBody(
+            { kind: "you-control", condition: read.value },
+            controls[2]!,
+            inner,
+            span,
+            ctx
+        );
     });
 }
 
@@ -4536,13 +4533,63 @@ export function gatedBody(
     });
 }
 
+/** What a gate may ask of "that creature" (CR 109.3). */
+export type CreatureQualityIR =
+    /** CR 111.1 — "a token". */
+    | { readonly is: "token" }
+    /** CR 205.4a — "legendary". */
+    | { readonly is: "legendary" }
+    /** CR 205.2 — "an artifact creature": both types. */
+    | { readonly is: "artifact-creature" }
+    /** CR 205.3 — "a Goblin or Orc": it has at least one of the subtypes. */
+    | { readonly is: "subtype"; readonly subtypes: readonly string[] };
+
+const CREATURE_QUALITIES: ReadonlyMap<string, CreatureQualityIR> = new Map<
+    string,
+    CreatureQualityIR
+>([
+    ["a token", { is: "token" }],
+    ["legendary", { is: "legendary" }],
+    ["an artifact creature", { is: "artifact-creature" }],
+]);
+
+/** "a token", "legendary", "an artifact creature", or one CR 205.3 subtype, or
+ *  an or-list of them, behind its article. */
+function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
+    const listed = CREATURE_QUALITIES.get(span);
+    if (listed !== undefined) return ok(listed);
+    const [, article, noun] = span.match(/^(an?) (.+)$/) ?? [];
+    if (article === undefined || noun === undefined)
+        return fail(`"${span}" is not a quality this gate reads`, span);
+    const list = readSubtypeList(noun);
+    const subtypes =
+        list === null
+            ? isPermanentSubtype(noun)
+                ? [noun]
+                : null
+            : list.number === "singular" && list.conjunction === "or"
+              ? list.subtypes
+              : null;
+    if (subtypes === null)
+        return fail(
+            `"${noun}" is not a CR 205.3 subtype or an or-list of them`,
+            span
+        );
+    if ((article === "an") !== /^[AEIOU]/.test(subtypes[0]!))
+        return fail(`"${article}" does not agree`, span);
+    return ok({ is: "subtype" as const, subtypes });
+}
+
 /** The that-creature gate's label (a fixture's `rule`). */
 export const THAT_CREATURE_GATE = "that creature gate";
 
 /**
  * CR 608.2c — a later sentence gated on the creature an earlier one named,
- * read as the ability resolves. Two heads:
+ * read as the ability resolves. Three heads:
  *
+ * - "If that creature is a token, it also gains …" / "If it's legendary, …":
+ *   it has the quality (`readCreatureQuality`), and the body's leading "it"
+ *   names the same creature.
  * - CR 110.2 — "If you control that creature, draw two cards.": the creature
  *   an earlier sentence announced as a target is under the controller's
  *   control.
@@ -4561,6 +4608,27 @@ export function thatCreatureGateRule(
 ): Rule<SentenceIR> {
     return rule(THAT_CREATURE_GATE, (span, ctx) => {
         if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const is = span.match(IF_THAT_CREATURE_IS);
+        if (is !== null) {
+            // "If it's a land card, …" asks after a card, not a creature: any
+            // head outside the closed set is another reader's.
+            const quality = readCreatureQuality(is[2]!);
+            if (!quality.ok) return inner.run(span, ctx);
+            return gatedBody(
+                {
+                    kind: "that-creature-is",
+                    quality: quality.value,
+                    printed:
+                        is[1] === undefined
+                            ? ("it" as const)
+                            : ("that creature" as const),
+                },
+                is[3]!,
+                announcedTargetPronounRule(inner),
+                span,
+                ctx
+            );
+        }
         const controls = span.match(IF_YOU_CONTROL_THAT_CREATURE);
         if (controls !== null)
             return gatedBody(

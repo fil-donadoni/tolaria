@@ -372,10 +372,6 @@ describe("refusals", () => {
 
     it.each([
         [
-            "counters of a kind the sentence before did not put there",
-            "Whenever this creature attacks, put a charge counter on it. Then for each blight counter on it, each opponent loses 4 life.",
-        ],
-        [
             '"it" once another object is nearer',
             "Whenever this creature attacks, put a blight counter on target creature. Then for each blight counter on it, each opponent loses 4 life.",
         ],

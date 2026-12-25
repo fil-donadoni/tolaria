@@ -3,7 +3,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { preloadDefinitions } from "../../../registry";
-import { alaniaDivergentStorm } from "../multicolor.cards";
+import { alaniaDivergentStorm, finneasAceArcher } from "../multicolor.cards";
 import {
     makeInstance,
     makePlayer,
@@ -17,6 +17,7 @@ import {
     placeTriggersOnStack,
 } from "../../../../gre/triggers";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
+import { emitAttackersDeclaredEvents } from "../../../../gre/phases";
 
 const ALANIA = "436d6a84-4cea-4ca7-94aa-9d08280652af";
 const LIGHTNING_BOLT = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a"; // Instant
@@ -25,7 +26,7 @@ const LUTRI = "fb1189c9-7842-466e-8238-1e02677d8494"; // Elemental Otter
 const LIBRARY_CARD = GRIZZLY_BEARS;
 
 beforeAll(() => {
-    preloadDefinitions([alaniaDivergentStorm()]);
+    preloadDefinitions([alaniaDivergentStorm(), finneasAceArcher()]);
 });
 
 function board(): GameState {
@@ -151,5 +152,93 @@ describe("Alania, Divergent Storm — resolution (CR 707.10, CR 603.5)", () => {
         applyMayPaySubmit(state, { playerId: "p1", accept: true });
         expect(state.players[1].hand).toHaveLength(1);
         expect(state.stack.filter((s) => s.isCopy === true)).toHaveLength(0);
+    });
+});
+
+describe("Finneas, Ace Archer (CR 508.3a, CR 208.1)", () => {
+    const FINNEAS = finneasAceArcher().id;
+
+    /** Finneas attacks beside `others`; returns the state once his trigger has
+     *  resolved. */
+    function attackWith(
+        others: Partial<ReturnType<typeof makeInstance>>[]
+    ): GameState {
+        const mine = { controllerId: "p1", ownerId: "p1" };
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(FINNEAS, { ...mine, id: "finneas" }),
+                        ...others.map((o, i) =>
+                            makeInstance(GRIZZLY_BEARS, {
+                                ...mine,
+                                ...o,
+                                id: `other-${i}`,
+                            })
+                        ),
+                    ],
+                    library: [
+                        makeInstance(LIBRARY_CARD, {
+                            ...mine,
+                            id: "lib",
+                            zone: "library",
+                        }),
+                    ],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        makeInstance(GRIZZLY_BEARS, {
+                            id: "theirs",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                            isToken: true,
+                        }),
+                    ],
+                }),
+            ],
+        });
+        state.phase = "DECLARE_ATTACKERS";
+        state.combat = {
+            attackerIds: ["finneas"],
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+        emitAttackersDeclaredEvents(state);
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    const counters = (state: GameState) =>
+        Object.fromEntries(
+            state.players
+                .flatMap((p) => p.battlefield)
+                .map((c) => [c.id, c.counters?.["+1/+1"] ?? 0])
+        );
+
+    it("puts one counter on each other token or Rabbit of its controller's", () => {
+        const state = attackWith([
+            { isToken: true },
+            { subtypes: ["Rabbit"] },
+            { isToken: true, subtypes: ["Rabbit"] },
+            {},
+        ]);
+        expect(counters(state)).toEqual({
+            finneas: 0,
+            "other-0": 1,
+            "other-1": 1,
+            "other-2": 1,
+            "other-3": 0,
+            theirs: 0,
+        });
+    });
+
+    it("draws at total power 10, counting the counters just put (CR 608.2c)", () => {
+        // 2 + 3 + 3 + 2 = 10 once the two tokens have their counters.
+        const ten = attackWith([{ isToken: true }, { isToken: true }, {}]);
+        expect(ten.players[0].hand).toHaveLength(1);
+        // 2 + 3 + 2 + 2 = 9.
+        const nine = attackWith([{ isToken: true }, {}, {}]);
+        expect(nine.players[0].hand).toHaveLength(0);
     });
 });
