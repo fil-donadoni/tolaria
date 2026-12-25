@@ -163,6 +163,15 @@ import {
 import { keywordVocabulary } from "./keywordVocabulary";
 import { BASIC_LAND_SUBTYPE_ORDER } from "./subtypes";
 import { registerQuotedAbilityReader } from "./quotedAbilityReader";
+import {
+    quotedSentence,
+    readLoss,
+    readTypePhrase,
+    splitPredicates,
+    typeEffects,
+    type CharacteristicEffectIR,
+    type TypePhraseIR,
+} from "./characteristicPredicate";
 import type { KeywordIR, SlotIR } from "../ir";
 import { activatedSlot } from "../slots/activated";
 import { manaAbilitySlot } from "../slots/manaAbility";
@@ -841,14 +850,22 @@ export type StaticClauseIR =
           /** CR 702.16n — "This effect doesn't remove this Aura." */
           readonly keepsThisAura?: true;
       }
+    /** CR 205.1b / 613.1 — "<set> are Food artifacts in addition to their
+     *  other types and have "<ability>"": the host frames' effects over a
+     *  described set. */
+    | {
+          readonly kind: "set-characteristics";
+          readonly filter: PermanentFilter;
+          readonly effects: readonly HostEffectIR[];
+      }
     /**
      * CR 301.5a — effects on the equipped creature ("Equipped creature gets
-     * +1/+0 and has haste"). Only the two shapes the frame reads; the scope
-     * is the Equipment's host, as an Aura's is (CR 301.5f).
+     * +1/+0 and has haste"). The scope is the Equipment's host, as an Aura's is
+     * (CR 301.5f).
      */
     | {
           readonly kind: "equipped-host";
-          readonly effects: readonly (PumpOrKeywordIR | KeywordRemoveIR)[];
+          readonly effects: readonly HostEffectIR[];
       }
     /**
      * CR 702.178a — "Max speed — <static ability>": an ability the object has
@@ -913,6 +930,8 @@ export type QuotedAbilityIR = Extract<
 
 /** One effect a host frame applies to the enchanted permanent. */
 export type HostEffectIR =
+    /** CR 205.1 / 105.3 / 613.4b — what the permanent now IS. */
+    | CharacteristicEffectIR
     /** CR 613.4c layer 7c. */
     | {
           readonly kind: "pt-buff";
@@ -4382,6 +4401,287 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
     }
 );
 
+// ── Frames: what a permanent IS (CR 205.1, 105.3, 613.4b) ──────────────────
+
+const STILL_LAND = /(?:\. It's still a land| that's still a land)$/;
+const PREDICATE_PT = /^gets? ([+-]\d+)\/([+-]\d+)$/;
+const PREDICATE_BASE_PT =
+    /^(?:has|have) base power and toughness (\d+)\/(\d+)$/;
+const PREDICATE_GRANT = /^(?:has|have) (.+)$/;
+const SELF_EQUIPMENT_PHRASE = /\bthis equipment\b/i;
+
+/** The subject of a characteristic sentence, as its predicates need it. */
+interface CharacteristicSubject {
+    /** "Enchanted creature" — the restriction sentences quote it. */
+    readonly printed: string;
+    /** The one card type the subject names, if it names one. */
+    readonly type?: CardType;
+    /** Absent over a set: a restriction names one attached permanent. */
+    readonly host?: HostNoun;
+}
+
+/**
+ * Every predicate of one sentence that says what its subject IS, in the order
+ * the layers apply them (CR 613.1): card types, subtypes, colours, the loss of
+ * abilities, then the grants, so a sentence that both strips and grants keeps
+ * its own grants ("loses all OTHER abilities").
+ *
+ * `undefined` when no predicate names a characteristic — the sentence belongs
+ * to the pump and keyword frames, which own it.
+ */
+function readCharacteristicPredicates(
+    text: string,
+    subject: CharacteristicSubject,
+    ctx: ParseContext
+): RuleResult<readonly HostEffectIR[]> | undefined {
+    const stillLand = subject.type === "Land" && STILL_LAND.test(text);
+    const parts = splitPredicates(
+        stillLand ? text.replace(STILL_LAND, "") : text
+    );
+    let phrase: TypePhraseIR | undefined;
+    let losesAbilities = false;
+    let losesCardTypes = false;
+    let other = false;
+    let characteristic = false;
+    const grants: string[] = [];
+    const effects: HostEffectIR[] = [];
+    for (const part of parts) {
+        if (/^(?:is|are) /.test(part)) {
+            if (phrase !== undefined)
+                return fail("two type phrases on one subject", text);
+            const read = readTypePhrase(part, stillLand);
+            if (!read.ok) return read;
+            phrase = read.value;
+            if (phrase.grant !== undefined) grants.push(phrase.grant);
+            characteristic = true;
+            continue;
+        }
+        const loss = readLoss(part);
+        if (loss !== undefined) {
+            losesAbilities ||= loss.abilities;
+            losesCardTypes ||= loss.cardTypes;
+            other ||= loss.other && loss.abilities;
+            characteristic = true;
+            continue;
+        }
+        const base = part.match(PREDICATE_BASE_PT);
+        if (base !== null) {
+            effects.push({
+                kind: "pt-set",
+                power: Number(base[1]),
+                toughness: Number(base[2]),
+            });
+            characteristic = true;
+            continue;
+        }
+        const pump = part.match(PREDICATE_PT);
+        if (pump !== null) {
+            effects.push({
+                kind: "pt-buff",
+                power: signedModifier(pump[1]!),
+                toughness: signedModifier(pump[2]!),
+            });
+            continue;
+        }
+        const grant = part.match(PREDICATE_GRANT);
+        if (grant !== null) {
+            grants.push(grant[1]!);
+            continue;
+        }
+        if (subject.host === undefined)
+            return fail(`"${part}" is not an effect read on a set`, text);
+        const more = readHostPredicate(
+            part,
+            subject.printed,
+            // CR 502.3 — the untap lock is the same marker on any permanent.
+            part === HOST_DOES_NOT_UNTAP ? "Creature" : subject.host,
+            ctx
+        );
+        if (!more.ok) return more;
+        effects.push(...more.value);
+    }
+    if (!characteristic) return undefined;
+    if (stillLand && phrase === undefined)
+        return fail('"It\'s still a land" on no type phrase', text);
+    const typed: HostEffectIR[] = [];
+    if (phrase !== undefined) {
+        const read = typeEffects(phrase, subject.type, losesCardTypes);
+        if (!read.ok) return read;
+        typed.push(...read.value);
+    } else if (losesCardTypes)
+        return fail("card types lost and none printed (CR 205.1a)", text);
+    // CR 613.1f — "other" abilities are the ones this sentence does not give.
+    if (other && grants.length === 0)
+        return fail('"all other abilities" with no ability printed', text);
+    const granted: HostEffectIR[] = [];
+    // CR 113.1a — a quoted ability is read on the type the permanent HAS once
+    // the sentence applies.
+    const becomes =
+        phrase !== undefined && phrase.types.length > 0
+            ? phrase.types[phrase.types.length - 1]
+            : subject.type;
+    for (const grant of grants) {
+        const read = readPredicateGrant(grant, becomes, ctx);
+        if (!read.ok) return read;
+        granted.push(...read.value);
+    }
+    return ok([
+        ...typed.filter(
+            (e) => e.kind !== "ability-loss" && e.kind !== "pt-set"
+        ),
+        ...(losesAbilities || typed.some((e) => e.kind === "ability-loss")
+            ? [{ kind: "ability-loss" as const }]
+            : []),
+        ...typed.filter((e) => e.kind === "pt-set"),
+        ...effects,
+        ...granted,
+    ]);
+}
+
+/** What stands behind "has" / "with": ONE quoted ability, or keywords. */
+function readPredicateGrant(
+    grant: string,
+    type: CardType | undefined,
+    ctx: ParseContext
+): RuleResult<readonly HostEffectIR[]> {
+    const quoted = grant.match(QUOTED_TAIL);
+    if (quoted === null) {
+        const keywords = readGrantedKeywords(grant);
+        if (!keywords.ok) return keywords;
+        if (keywords.value.some((k) => k.ability === "flash"))
+            return fail("flash does nothing on the battlefield", grant);
+        return ok(
+            keywords.value.map((keyword) => ({
+                kind: "keyword-grant" as const,
+                keyword,
+            }))
+        );
+    }
+    const text = quotedSentence(quoted[1]!);
+    if (SELF_EQUIPMENT_PHRASE.test(text))
+        return fail("a granted ability naming the Equipment itself", grant);
+    const ability = readQuotedAbility(text, type ?? "permanent", ctx);
+    if (!ability.ok) return ability;
+    return ok([
+        {
+            kind:
+                ability.value.kind === "triggered"
+                    ? ("triggered-grant" as const)
+                    : ("activated-grant" as const),
+            text,
+            ability: ability.value,
+        },
+    ]);
+}
+
+/**
+ * "Enchanted <noun> …" / "Equipped creature …" where a predicate says what the
+ * permanent IS: its types, its colours, its base P/T, or that it loses its
+ * abilities (Sugar Coat, Frogify, Imprisoned in the Moon, Dub). A sentence
+ * with no such predicate is refused here: the host frames above own it.
+ */
+const hostCharacteristicsRule: Rule<StaticClauseIR> = rule(
+    "host characteristics",
+    (span, rawCtx): RuleResult<StaticClauseIR> => {
+        const ctx = rawCtx as ParseContext;
+        const enchanted = span.match(ENCHANTED_SUBJECT);
+        const equipped = span.match(EQUIPPED_SUBJECT);
+        if (enchanted === null && equipped === null)
+            return fail('not an "Enchanted" or "Equipped" sentence', span);
+        if (equipped !== null && !ctx.typeLine.subtypes.includes("Equipment"))
+            return fail(
+                '"equipped creature" on a card that is not an Equipment (CR 301.5)',
+                span
+            );
+        const host: HostNoun =
+            enchanted !== null ? HOST_NOUNS.get(enchanted[1]!)! : "Creature";
+        const predicate = enchanted !== null ? enchanted[2]! : equipped![1]!;
+        // CR 305.7 — "Enchanted land is an Island" is the enchanted-host
+        // frame's own reading.
+        if (host === "Land" && HOST_LAND_TYPE.test(predicate))
+            return fail("the land-type set has its own frame", span);
+        const effects = readCharacteristicPredicates(
+            predicate,
+            {
+                printed:
+                    enchanted !== null
+                        ? `Enchanted ${enchanted[1]!}`
+                        : "Equipped creature",
+                host,
+                ...(host !== "permanent" ? { type: host } : {}),
+            },
+            ctx
+        );
+        if (effects === undefined)
+            return fail("no predicate names a characteristic", span);
+        if (!effects.ok) return effects;
+        return enchanted !== null
+            ? ok({
+                  kind: "enchanted-host" as const,
+                  host,
+                  effects: effects.value,
+              })
+            : ok({ kind: "equipped-host" as const, effects: effects.value });
+    }
+);
+
+const SET_PREDICATE = /^(.+?) ((?:are|have|get) .+)$/;
+
+/**
+ * "<Set> are <types> in addition to their other types[ and have …]" (Ygra,
+ * Eater of All; Kudo, King Among Bears; Ragost, Deft Gastronaut). CR 205.1b:
+ * the types are ADDED. A set whose types are replaced is another form.
+ *
+ * CR 613.6 — the effect goes on applying to the set it started with, so a set
+ * described by what the sentence itself changes ("Noncreature artifacts are
+ * creatures …") is refused: the engine asks the set again in each layer.
+ */
+const setCharacteristicsRule: Rule<StaticClauseIR> = rule(
+    "set characteristics",
+    (span, rawCtx): RuleResult<StaticClauseIR> => {
+        const match = span.match(SET_PREDICATE);
+        if (match === null) return fail("not a plural predicate", span);
+        if (!match[2]!.includes(" in addition to their other "))
+            return fail("no types added to a set (CR 205.1b)", span);
+        const subject = match[1]!;
+        const filter = subject.startsWith(OTHER_PREFIX)
+            ? readOtherSubject(subject, "materialised", "admitted")
+            : readSubject(subject, "materialised", "admitted");
+        if (!filter.ok) return filter;
+        const printed = filter.value.types ?? [];
+        const types = typeof printed === "string" ? [printed] : printed;
+        const effects = readCharacteristicPredicates(
+            match[2]!,
+            {
+                printed: subject,
+                ...(types.length === 1 ? { type: types[0] as CardType } : {}),
+            },
+            rawCtx as ParseContext
+        );
+        if (effects === undefined)
+            return fail("no predicate names a characteristic", span);
+        if (!effects.ok) return effects;
+        const excluded = [
+            filter.value.excludeTypes ?? [],
+            filter.value.excludeSubtypes ?? [],
+        ].flat();
+        const added = effects.value.flatMap((e): readonly string[] =>
+            e.kind === "card-types"
+                ? e.add
+                : e.kind === "subtypes"
+                  ? e.subtypes
+                  : []
+        );
+        if (added.some((word) => (excluded as string[]).includes(word)))
+            return fail("a set the sentence itself empties (CR 613.6)", span);
+        return ok({
+            kind: "set-characteristics" as const,
+            filter: filter.value,
+            effects: effects.value,
+        });
+    }
+);
+
 const PUMP_AND_LOSES = /^gets ([+-]\d+)\/([+-]\d+) and loses (.+)$/;
 /** CR 509.1b — the equipped creature's buff and "can't be blocked", whole. */
 const PUMP_AND_UNBLOCKABLE = /^gets ([+-]\d+)\/([+-]\d+) and can't be blocked$/;
@@ -5136,6 +5436,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         enchantedHostRule,
         youControlHostRule,
         equippedHostRule,
+        hostCharacteristicsRule,
+        setCharacteristicsRule,
         maxSpeedStaticRule,
     ])
 );

@@ -11873,7 +11873,7 @@ export interface StaticColorSet extends ZoneScopedStaticEffect {
         source: PermanentView,
         ctx: StaticEffectContext
     ) => boolean;
-    /** The colours the target becomes. `"chosen-color"` reads the SOURCE's
+    /** The colours the target becomes; `[]` is colorless. `"chosen-color"` reads the SOURCE's
      *  stored as-enters colour choice (`chosenModeId`), exactly as
      *  `StaticColorGrant.colors` does; a source with no valid choice sets
      *  nothing. Resolved by {@link colorSetColors}, never read raw. */
@@ -11881,14 +11881,16 @@ export interface StaticColorSet extends ZoneScopedStaticEffect {
 }
 
 /** CR 105.3 — the colours a `color-set` sets, with `"chosen-color"` resolved
- *  against `source`'s stored choice. Empty means the effect sets nothing (no
- *  valid choice was stored) — never "becomes colourless". */
+ *  against `source`'s stored choice. `undefined` means the effect sets nothing
+ *  (no valid choice was stored); an empty list, which only a literal can be,
+ *  makes the object colorless. */
 export function colorSetColors(
     effect: StaticColorSet,
     source: PermanentView
-): Color[] {
+): Color[] | undefined {
     if (effect.colors !== "chosen-color") return effect.colors;
-    return chosenColorOf(source as { chosenModeId?: string });
+    const chosen = chosenColorOf(source as { chosenModeId?: string });
+    return chosen.length > 0 ? chosen : undefined;
 }
 
 /** CR 105.3 — the colours a `color-grant` adds, with `"chosen-color"`

@@ -120,14 +120,17 @@ describe("Forced target choice — golden fixtures (CR 601.2c)", () => {
     });
 
     it("read beside an Aura's other lines, which it leaves alone: Coalition Flag", () => {
-        // "Enchanted creature is a Flagbearer." is its own Grammar Gap (a
-        // layer-4 subtype grant), so the card stays unparsed — and the ONLY
-        // fragment it refuses is that one, never the forced-choice clause.
         const outcome = compileCard(COALITION_FLAG);
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps.map((gap) => gap.fragment)).toEqual([
-            "Enchanted creature is a Flagbearer.",
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(outcome.definition.compiledStaticEffects).toEqual([
+            {
+                kind: "subtype-set",
+                appliesTo: "host",
+                subtypes: ["Flagbearer"],
+                family: "creature",
+            },
+            expect.objectContaining({ kind: "target-choice-requirement" }),
         ]);
     });
 });

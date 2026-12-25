@@ -396,6 +396,19 @@ function hybridPipsEqual(
     return true;
 }
 
+/** CR 305.6 — the basic land types whose intrinsic "{T}: Add [mana symbol]"
+ *  this permanent has now. None while an effect takes all its abilities
+ *  (CR 613.1f, Imprisoned in the Moon on a Forest), unless every such effect is
+ *  the one that SET its land type: that land has the new type's mana ability
+ *  (CR 305.7, Blood Moon). */
+function intrinsicManaSubtypes(card: CardInstanceState): string[] {
+    if (card.abilitiesSuppressedBy?.some((loss) => !loss.setsLandType)) {
+        return [];
+    }
+    const { subtypes } = applySubstitution(card);
+    return (subtypes ?? []).filter((subtype) => subtype in LAND_SUBTYPE_MANA);
+}
+
 /** CR 305.6 — every colour a land's INTRINSIC "{T}: Add [mana symbol]"
  *  abilities produce: one per basic land type, distinct, in subtype order.
  *  Reads the text-change-rewritten subtypes (CR 612) so a land whose type was
@@ -403,13 +416,11 @@ function hybridPipsEqual(
  *  reports every type it has now. Empty for a land with no basic land type.
  *  `?? []` tolerates a slim client `CardInstance` with no `subtypes`. */
 export function getBasicLandManaColors(card: CardInstanceState): Color[] {
-    const { subtypes } = applySubstitution(card);
     const colors: Color[] = [];
-    const subtypeList = subtypes ?? [];
+    const subtypeList = intrinsicManaSubtypes(card);
     for (let i = 0; i < subtypeList.length; i++) {
-        const subtype = subtypeList[i];
-        const color = LAND_SUBTYPE_MANA[subtype];
-        if (color && !colors.includes(color)) colors.push(color);
+        const color = LAND_SUBTYPE_MANA[subtypeList[i]];
+        if (!colors.includes(color)) colors.push(color);
     }
     return colors;
 }
@@ -770,12 +781,10 @@ export function pendingTargetSelfStackItemId(pt: {
 }
 
 /** CR 613.1f — true while the permanent has lost all abilities (Titania's
- *  Song, Blood Moon). Its PRINTED activated mana abilities don't function while
- *  suppressed. Note this does NOT suppress intrinsic basic-land subtype mana
- *  (CR 305.6): that ability is granted by the land's type (set in layer 4),
- *  not a printed ability, so `getBasicLandMana` is intentionally not gated by
- *  this — a nonbasic land turned into a Mountain by Blood Moon still taps for
- *  {R}. */
+ *  Song, Blood Moon). For readers of the PRINTED text only. An activated
+ *  ability is read off `getEffectiveActivatedAbilities`, which also keeps the
+ *  ones granted after the loss (CR 613.7: Imprisoned in the Moon's own
+ *  "{T}: Add {C}"), and a basic land type's mana off `intrinsicManaSubtypes`. */
 export function abilitiesSuppressed(card: CardInstanceState): boolean {
     return (card.abilitiesSuppressedBy?.length ?? 0) > 0;
 }
@@ -854,7 +863,6 @@ export function getActivatedManaProduced(
 export function getFixedSacrificeManaAbility(
     card: CardInstanceState
 ): ActivatedAbility | null {
-    if (abilitiesSuppressed(card)) return null;
     return (
         getEffectiveActivatedAbilities(card).find(
             ({ ability: a }) =>
@@ -911,7 +919,6 @@ export function getFixedSacrificeManaAbility(
 export function getFixedMultiColorTapManaAbility(
     card: CardInstanceState
 ): ActivatedAbility | null {
-    if (abilitiesSuppressed(card)) return null;
     const effective = getEffectiveActivatedAbilities(card);
     const isFixedTapMana = (a: ActivatedAbility): boolean =>
         !a.useStack &&
@@ -1130,7 +1137,6 @@ export function getDynamicManaProduced(
 export function fixedOutputManaAbility(
     card: CardInstanceState
 ): ActivatedAbility | null {
-    if (abilitiesSuppressed(card)) return null;
     return (
         getEffectiveActivatedAbilities(card).find(
             // ADR 0039 / CR 605.1a — a one-shot mana ability is paid by
@@ -1194,7 +1200,6 @@ export function getAbilityDynamicManaProduced(
         battlefield: readonly CardInstanceState[];
     }>
 ): ManaCost | null {
-    if (abilitiesSuppressed(card)) return null;
     // The DECLARATIVE count (CR 608.2h — read as the ability resolves) wins
     // over a closure when a card carries both (`ActivatedAbility
     // .manaAmountSource`).
@@ -1387,7 +1392,6 @@ export function getProducibleColors(
     resolveScaledChoices?: (ability: ActivatedAbility) => ManaCost[] | null
 ): Set<Color> {
     const colors = new Set<Color>();
-    if (abilitiesSuppressed(card)) return colors;
     // CR 305.6 — intrinsic basic-land subtype abilities, one per basic land
     // type (text-change aware). Every type, never the first only (issue
     // #5623): a Badlands could produce {B} AND {R} (CR 106.7).
@@ -1806,7 +1810,6 @@ export function getDynamicManaChoices(
     }>,
     continuousEffects?: readonly ContinuousEffect[]
 ): ManaCost[] | null {
-    if (abilitiesSuppressed(card)) return null;
     const ability = getEffectiveActivatedAbilities(card).find(
         ({ ability: a }) =>
             !a.useStack &&
@@ -2668,7 +2671,6 @@ export function finiteManaCounterLeg(
  *  `{T}` rocks pays one cached definition lookup per permanent and nothing
  *  else. */
 export function finiteManaUsesRemaining(card: CardInstanceState): number {
-    if (abilitiesSuppressed(card)) return 0;
     if (!mayRemoveCountersForMana(card)) return 0;
     let uses = 0;
     const entries = getEffectiveActivatedAbilities(card);
@@ -2870,7 +2872,7 @@ export function getManaTapOptionsDetailed(
     // auto-tap planner and the tap mutations, not merely a client-side menu
     // entry. `def` is still consulted for its EXISTENCE (a slim client
     // instance with no definition exposes no activated options).
-    if (def && !abilitiesSuppressed(card)) {
+    if (def) {
         const entries2 = getEffectiveActivatedAbilities(card);
         for (let i = 0; i < entries2.length; i++) {
             const { ability } = entries2[i];
@@ -3093,17 +3095,13 @@ export function getManaTapOptionsDetailed(
     // subtype (text-change aware, like `getBasicLandMana`). Always a
     // non-destructive alternative. `?? []` tolerates a slim client
     // `CardInstance` whose `subtypes` may be absent; the server always has it.
-    const { subtypes } = applySubstitution(card);
-    const subtypeList = subtypes ?? [];
+    const subtypeList = intrinsicManaSubtypes(card);
     for (let i = 0; i < subtypeList.length; i++) {
         const subtype = subtypeList[i];
-        const color = LAND_SUBTYPE_MANA[subtype];
-        if (color) {
-            nonSacrifice.push({
-                mana: { [color]: 1 } as ManaCost,
-                source: { kind: "basic", subtype },
-            });
-        }
+        nonSacrifice.push({
+            mana: { [LAND_SUBTYPE_MANA[subtype]]: 1 } as ManaCost,
+            source: { kind: "basic", subtype },
+        });
     }
 
     // Prefer non-destructive options; fall back to sacrifice abilities only when
@@ -3698,7 +3696,6 @@ export function applyLandManaReplacement(
 export function getActivatedManaRestriction(
     card: CardInstanceState
 ): ManaRestriction | null {
-    if (abilitiesSuppressed(card)) return null;
     const ability = getEffectiveActivatedAbilities(card).find(
         ({ ability: a }) => a.cost.tap && !a.useStack && a.manaProduced
     )?.ability;
@@ -4043,14 +4040,12 @@ export function functionsOnBattlefield(
  *  (Urza's Saga chapter I) has a real mana ability, and reading only the
  *  printed list left it invisible to the auto-tap solver and the castability
  *  probe while the client menu still offered it — clickable but contributing
- *  nothing. A permanent under a "loses all abilities" suppression (CR 613.1f,
- *  Titania's Song) still has NO mana ability at all: the early return above
- *  drops the granted ones too, matching every other tap-decision site. */
+ *  nothing. A "loses all abilities" effect (CR 613.1f, Titania's Song) takes
+ *  the printed ones and every grant made before it; that set already says so. */
 export function getActivatedManaAbility(
     card: CardInstanceState,
     state?: TriggerStateView
 ) {
-    if (abilitiesSuppressed(card)) return null;
     // CR 702.178a — a "Max speed —" mana ability the permanent does not have
     // right now (its controller's speed is below 4) is skipped, so a land
     // printing an ungated "{T}: Add {C}." beside it still finds that one.
@@ -4252,7 +4247,6 @@ export function isUntappedManaSource(
  *  611.2a, issue #1880) — a GRANTED non-mana ability makes its holder
  *  dual-purpose exactly like a printed one. */
 export function hasNonManaActivatedAbility(card: CardInstanceState): boolean {
-    if (abilitiesSuppressed(card)) return false;
     return getEffectiveActivatedAbilities(card).some(
         ({ ability: a }) => !isManaAbilityDefinition(a)
     );

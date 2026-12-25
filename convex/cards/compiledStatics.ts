@@ -58,6 +58,7 @@ import type { PermanentFilter } from "./filters";
 import {
     AURA_AFFECTS_HOST,
     countGraveyardCardTypes,
+    PERMANENT_TYPES,
     RECONFIGURE_LOSES_CREATURE_WHILE_ATTACHED,
 } from "./types";
 import type {
@@ -65,6 +66,7 @@ import type {
     CardSupertype,
     CardType,
     Color,
+    SubtypeSetFamily,
     CombatCounterpartFilter,
     ContinuousRead,
     GateableStaticEffect,
@@ -471,6 +473,27 @@ export type CompiledStaticEffect =
     | ({
           readonly kind: "subtype-set";
           readonly subtypes: readonly string[];
+          /** CR 205.1a — replace this family's subtypes only. Absent on a
+           *  land-type set, which the engine reads off the card type. */
+          readonly family?: SubtypeSetFamily;
+      } & CompiledStaticScope)
+    /** CR 205.1a layer 4 — "Enchanted permanent is a … artifact": the card
+     *  types the new ones replace. */
+    | {
+          readonly kind: "type-remove";
+          readonly appliesTo: "host";
+          readonly types: readonly CardType[];
+      }
+    /** CR 105.3 layer 5 — "is a blue Frog": the colours are REPLACED. An empty
+     *  list is "colorless". */
+    | ({
+          readonly kind: "color-set";
+          readonly colors: readonly Color[];
+      } & CompiledStaticScope)
+    /** CR 105.3 layer 5 — "in addition to its other colors and types". */
+    | ({
+          readonly kind: "color-grant";
+          readonly colors: readonly Color[];
       } & CompiledStaticScope)
     /** CR 702.151b — the Reconfigure line's "stop being a creature until it
      *  becomes unattached": the permanent removes its own type while attached,
@@ -1202,9 +1225,13 @@ function layerFourReads(scope: CompiledStaticScope): ContinuousRead[] {
     ) => {
         if (values.length > 0) reads.push({ characteristic, values });
     };
+    // A set naming every permanent card type reads none of them: no effect
+    // can put a permanent outside "permanents".
+    const types = list(filter.types);
+    const everyPermanent = PERMANENT_TYPES.every((t) => types.includes(t));
     read(
         "types",
-        list(filter.types)
+        (everyPermanent ? [] : types)
             .concat(list(filter.requireTypes))
             .concat(list(filter.excludeTypes))
     );
@@ -1330,15 +1357,28 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
         case "type-remove":
             return {
                 kind: "type-remove",
-                applies: RECONFIGURE_LOSES_CREATURE_WHILE_ATTACHED,
+                applies:
+                    descriptor.appliesTo === "host"
+                        ? AURA_AFFECTS_HOST
+                        : RECONFIGURE_LOSES_CREATURE_WHILE_ATTACHED,
                 types: descriptor.types.slice(),
             };
-        case "type-add":
+        case "color-set":
+        case "color-grant":
+            return {
+                kind: descriptor.kind,
+                applies: scopePredicate(descriptor),
+                colors: descriptor.colors.slice(),
+            };
+        case "type-add": {
+            const reads = layerFourReads(descriptor);
             return {
                 kind: "type-add",
                 applies: scopePredicate(descriptor),
                 types: descriptor.types.slice(),
+                ...(reads.length > 0 ? { reads } : {}),
             };
+        }
         case "subtype-add": {
             const reads = layerFourReads(descriptor);
             return {
@@ -1354,6 +1394,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 kind: "subtype-set",
                 applies: scopePredicate(descriptor),
                 subtypes: descriptor.subtypes.slice(),
+                ...(descriptor.family !== undefined
+                    ? { family: descriptor.family }
+                    : {}),
                 ...(reads.length > 0 ? { reads } : {}),
             };
         }

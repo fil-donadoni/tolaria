@@ -82,6 +82,7 @@ import {
 import type { PermanentFilter, SpellFilter } from "../cards/filters";
 import type {
     AsEntersChoice,
+    CardType,
     BeholdCost,
     ExpandedCardDefinition,
     DamageLifeFloor,
@@ -1647,6 +1648,7 @@ export function lowerStaticClause(
             };
         case "enchanted-host":
         case "equipped-host":
+        case "set-characteristics":
             return lowerHostClause(clause, nextId);
         case "max-speed":
             return lowerMaxSpeed(clause, oracleText, nextId, kickers);
@@ -2123,9 +2125,16 @@ function gateOnCondition(
     }
 }
 
+/** CR 205.2a — the card types a permanent can have, plus kindred. */
+const PERMANENT_CARD_TYPES: readonly CardType[] = [
+    ...PERMANENT_TYPES,
+    "Kindred",
+];
+
 /**
  * CR 303.4b / CR 301.5a — every effect a host clause names, scoped to the
- * Aura's or the Equipment's host.
+ * Aura's or the Equipment's host, or to the set a characteristic sentence
+ * describes.
  *
  * Emitted in the order the sentence prints them, one descriptor each — the
  * shape the hand-written catalogue writes ("gets +0/+2 and has reach" is a
@@ -2136,10 +2145,16 @@ function gateOnCondition(
 function lowerHostClause(
     clause: Extract<
         StaticClauseIR,
-        { kind: "enchanted-host" } | { kind: "equipped-host" }
+        | { kind: "enchanted-host" }
+        | { kind: "equipped-host" }
+        | { kind: "set-characteristics" }
     >,
     nextId: (suffix: string) => string
 ): LowerStaticResult {
+    const scope =
+        clause.kind === "set-characteristics"
+            ? { filter: clause.filter }
+            : { appliesTo: "host" as const };
     const effects: CompiledStaticEffect[] = [];
     const keywords: { ability: string; status: string }[] = [];
     const quotedAbilities: {
@@ -2152,7 +2167,7 @@ function lowerHostClause(
             case "pt-buff":
                 effects.push({
                     kind: "pt-buff",
-                    appliesTo: "host",
+                    ...scope,
                     power: effect.power,
                     toughness: effect.toughness,
                 });
@@ -2161,7 +2176,7 @@ function lowerHostClause(
                 keywords.push(effect.keyword);
                 effects.push({
                     kind: "keyword-grant",
-                    appliesTo: "host",
+                    ...scope,
                     keyword: effect.keyword.ability,
                 });
                 break;
@@ -2174,7 +2189,7 @@ function lowerHostClause(
                 });
                 effects.push({
                     kind: "activated-grant",
-                    appliesTo: "host",
+                    ...scope,
                     abilityId: id,
                 });
                 break;
@@ -2188,11 +2203,69 @@ function lowerHostClause(
                 });
                 effects.push({
                     kind: "triggered-grant",
-                    appliesTo: "host",
+                    ...scope,
                     abilityId: id,
                 });
                 break;
             }
+            case "card-types": {
+                // CR 205.1a — the replaced card types go first, so the subtypes
+                // correlated with them go too (CR 205.3).
+                const { add, keepOnly } = effect;
+                if (keepOnly !== undefined) {
+                    if (clause.kind === "set-characteristics")
+                        return {
+                            ok: false,
+                            reason: "card types replaced over a set (CR 205.1a)",
+                        };
+                    effects.push({
+                        kind: "type-remove",
+                        appliesTo: "host",
+                        types: PERMANENT_CARD_TYPES.filter(
+                            (type) => !keepOnly.includes(type)
+                        ),
+                    });
+                }
+                if (add.length > 0)
+                    effects.push({ kind: "type-add", ...scope, types: add });
+                break;
+            }
+            case "subtypes":
+                effects.push(
+                    effect.mode === "add"
+                        ? {
+                              kind: "subtype-add",
+                              ...scope,
+                              subtypes: effect.subtypes,
+                          }
+                        : {
+                              kind: "subtype-set",
+                              ...scope,
+                              subtypes: effect.subtypes,
+                              ...(effect.family !== "land"
+                                  ? { family: effect.family }
+                                  : {}),
+                          }
+                );
+                break;
+            case "colors":
+                effects.push({
+                    kind: effect.mode === "add" ? "color-grant" : "color-set",
+                    ...scope,
+                    colors: effect.colors,
+                });
+                break;
+            case "ability-loss":
+                effects.push({ kind: "ability-loss", ...scope });
+                break;
+            case "pt-set":
+                effects.push({
+                    kind: "pt-set",
+                    ...scope,
+                    power: effect.power,
+                    toughness: effect.toughness,
+                });
+                break;
             case "keyword-remove":
                 // CR 613.1f — removing a keyword an expander turns into
                 // triggers or definition fields would strip the word and
@@ -2219,7 +2292,7 @@ function lowerHostClause(
             case "does-not-untap":
                 effects.push({
                     kind: "keyword-grant",
-                    appliesTo: "host",
+                    ...scope,
                     keyword: DOES_NOT_UNTAP_MARKER,
                 });
                 break;
@@ -2233,7 +2306,7 @@ function lowerHostClause(
                     { kind: "ability-loss", appliesTo: "host" },
                     {
                         kind: "subtype-set",
-                        appliesTo: "host",
+                        ...scope,
                         subtypes: [effect.subtype],
                     }
                 );

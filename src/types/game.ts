@@ -329,7 +329,11 @@ export interface CardInstance {
      *  each with the source's layer timestamp. The preview marks a printed or
      *  earlier-granted ability LOST from this; without it the zoom panel keeps
      *  printing a Moon'd land's oracle text as if it still functioned. */
-    abilitiesSuppressedBy?: { sourceId: string; seq: number }[];
+    abilitiesSuppressedBy?: {
+        sourceId: string;
+        seq: number;
+        setsLandType?: true;
+    }[];
     /** Counters on this permanent (CR 122). Map of counter type → count.
      *  Layer 7d folds P/T-modifying types into effective stats; non-PT types
      *  (corpse, mire, vitality, ...) are inert to layers and read by
