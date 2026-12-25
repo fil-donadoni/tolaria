@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { activateAbility, announceCast } from "../game";
 import { locateCastSource } from "../gre/activation";
+import { adventureCastAltCostId } from "../gre/adventure";
 import { getCardByName, registerTokenDefinition } from "../cards";
 import {
     makeInstance,
@@ -197,12 +198,16 @@ describe("what the forage permission does not take (fail-closed)", () => {
         expect(actions(await inGraveyard(RETRACER))).not.toContain("cast");
     });
 
-    // CR 601.3e — its Adventure would be no creature spell.
-    it("an adventurer card is not covered", async () => {
-        const state = await inGraveyard(getCardByName("Bonecrusher Giant")!.id);
-        expect(
-            locateCastSource(state, state.players[0], "other").card
-        ).toBeUndefined();
+    // CR 601.3e — its Adventure is no creature spell; the creature face is.
+    it("an adventurer card's Adventure is not covered", async () => {
+        const giant = getCardByName("Bonecrusher Giant")!;
+        const state = await inGraveyard(giant.id);
+        const locate = (alternativeCostId?: string) =>
+            locateCastSource(state, state.players[0], "other", {
+                alternativeCostId,
+            }).card?.id;
+        expect(locate()).toBe("other");
+        expect(locate(adventureCastAltCostId(giant))).toBeUndefined();
     });
 
     // CR 707.10 — a copy is not cast "this way".

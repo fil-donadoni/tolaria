@@ -625,7 +625,11 @@ export function canPayAlternativeCost(
         const card = player.graveyard.find((c) => c.id === castInstanceId);
         const owed =
             altCost.life +
-            (card ? permissionAdditionalLife(state, playerId, card) : 0);
+            (card
+                ? permissionAdditionalLife(state, playerId, card, {
+                      alternativeCostId: altCost.id,
+                  })
+                : 0);
         if (player.life < owed) return false;
     }
     if (

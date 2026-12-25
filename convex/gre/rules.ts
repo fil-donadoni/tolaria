@@ -122,8 +122,8 @@ import {
     castSubjectDefinition,
     castSubjectView,
     independentCastOptionsFor,
+    castOptionIds,
     ridesManaCostReplacement,
-    castFaceTypeSets,
 } from "./castMode";
 import { landPlayFaces } from "./modalLandPlay";
 import { modalBackCastOptionsFor } from "./modalBackCast";
@@ -417,15 +417,26 @@ function isGraveyardPlayPermissionSpent(
     );
 }
 
+/** How a cast is announced, as far as a permission asks: the option that says
+ *  which spell the card is cast as (absent id = the printed cast). */
+export interface CastAnnouncement {
+    alternativeCostId?: string | undefined;
+}
+
 /** Whether `permission` licenses `action` for `card` (ADR 0093). The
  *  card-shaped axes narrow the CAST action only: `cardTypes` is a plain type
  *  LIST (absent = any castable type), never the fail-open card filter, and
- *  `maxManaValue` caps the card's mana value (absent = uncapped). A land is
- *  played, never cast (CR 305.9), and carries neither restriction. */
+ *  `maxManaValue` caps the mana value (absent = uncapped). A land is played,
+ *  never cast (CR 305.9), and carries neither restriction.
+ *
+ *  CR 601.3e — both axes are asked of the SPELL `announced` names, not of the
+ *  card in the graveyard. Without `announced` the question is whether any way
+ *  of casting the card is covered. */
 export function graveyardPlayPermissionCovers(
     permission: GraveyardPlayPermission,
     action: GraveyardPlayAction,
-    card: CardInstanceState
+    card: CardInstanceState,
+    announced?: CastAnnouncement
 ): boolean {
     if (!permission.actions.includes(action)) return false;
     if (action === "play-land") return true;
@@ -435,16 +446,37 @@ export function graveyardPlayPermissionCovers(
     ) {
         return false;
     }
+    const { cardTypes, maxManaValue } = permission;
+    if (cardTypes === undefined && maxManaValue === undefined) return true;
+    const ids = announced
+        ? [announced.alternativeCostId]
+        : anyFaceCastAnnouncements(card);
+    return ids.some((alternativeCostId) => {
+        const spell = announcedSpellView(card, alternativeCostId);
+        return (
+            (cardTypes === undefined ||
+                cardTypes.some((t) => spell.types.includes(t))) &&
+            (maxManaValue === undefined ||
+                manaValue(getInstanceManaCost(spell)) <= maxManaValue)
+        );
+    });
+}
+
+/** `card` as the spell the announcement makes it: `castSubjectView`, plus the
+ *  one mode that keeps the printed subject there but changes what a permission
+ *  reads. CR 702.103d — "only its characteristics as modified by the bestow
+ *  ability are evaluated": an Aura enchantment, no creature. */
+function announcedSpellView(
+    card: CardInstanceState,
+    alternativeCostId: string | undefined
+): CardInstanceState {
+    const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     if (
-        permission.cardTypes !== undefined &&
-        !permission.cardTypes.some((t) => card.types.includes(t))
-    ) {
-        return false;
-    }
-    return (
-        permission.maxManaValue === undefined ||
-        manaValue(getInstanceManaCost(card)) <= permission.maxManaValue
-    );
+        alternativeCostId !== undefined &&
+        def?.bestow?.id === alternativeCostId
+    )
+        return { ...card, types: ["Enchantment"], subtypes: ["Aura"] };
+    return castSubjectView(card, alternativeCostId);
 }
 
 /** Whether casting under `permission` costs more than the card itself does. */
@@ -456,12 +488,10 @@ function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
 }
 
 /** Whether a permission that charges a cost of its own can take `card`: its
- *  cost is laid over the definition, so every case where the card has another
- *  way to be cast is refused (fail closed) — an intrinsic graveyard
- *  permission, and any way of casting it as a spell the permission's card
- *  types do not name (CR 601.3e: an Adventure or a bestowed Aura is not a
- *  "creature spell"). A forage is laid as `oneOf` legs, which leaves no room
- *  for an additional cost of the card's own; life simply adds to one. */
+ *  cost is laid over the definition, so two cases are refused (fail closed,
+ *  tracked by issue #14654) — an intrinsic graveyard permission, and under a
+ *  forage, which is laid as `oneOf` legs, an additional cost of the card's
+ *  own; life simply adds to one. */
 function composesWithPermissionCost(
     permission: GraveyardPlayPermission,
     card: CardInstanceState
@@ -471,14 +501,7 @@ function composesWithPermissionCost(
     if (permission.additionalCost !== undefined && def.additionalCosts) {
         return false;
     }
-    if (def.castableFromOwnGraveyard || def.bestow) return false;
-    const types = permission.cardTypes;
-    return (
-        types === undefined ||
-        castFaceTypeSets(def).every((face) =>
-            face.some((t) => types.includes(t))
-        )
-    );
+    return !def.castableFromOwnGraveyard;
 }
 
 /** The live permission `player` spends to take `action` with `card`, or
@@ -486,20 +509,31 @@ function composesWithPermissionCost(
  *  play or cast the selection is deterministic, never a prompt (maintainer
  *  decision on issue #2244): a permission that is NOT once-per-turn first —
  *  spending it costs nothing, so it dominates — else the first once-per-turn
- *  permission scanned (battlefield order, then turn-scoped grants). */
+ *  permission scanned (battlefield order, then turn-scoped grants).
+ *
+ *  CR 601.3e — two faces of one card may ride two permissions, so a caller
+ *  that knows the announcement passes it. Without it the printed cast is
+ *  preferred, then any other covered way of casting the card. */
 export function selectGraveyardPlayPermission(
     state: GameState,
     player: PlayerState,
     action: GraveyardPlayAction,
-    card: CardInstanceState
+    card: CardInstanceState,
+    announced?: CastAnnouncement
 ): LiveGraveyardPlayPermission | undefined {
-    const covering = getGraveyardPlayPermissions(state, player).filter(
-        (permission) =>
-            graveyardPlayPermissionCovers(permission, action, card) &&
-            // CR 702.81a — a retrace card keeps its own cast: the two costs
-            // have no composed form (same fail-closed rule as above).
-            (!chargesPermissionCost(permission) || !hasRetrace(state, card))
-    );
+    const live = getGraveyardPlayPermissions(state, player);
+    if (live.length === 0) return undefined;
+    const coveringAs = (as: CastAnnouncement | undefined) =>
+        live.filter(
+            (permission) =>
+                graveyardPlayPermissionCovers(permission, action, card, as) &&
+                // CR 702.81a — a retrace card keeps its own cast: the two costs
+                // have no composed form (same fail-closed rule as above).
+                (!chargesPermissionCost(permission) || !hasRetrace(state, card))
+        );
+    let covering = coveringAs(announced ?? {});
+    if (covering.length === 0 && announced === undefined)
+        covering = coveringAs(undefined);
     // A permission that charges nothing extra dominates one that does.
     const free = covering.filter(
         (permission) => !chargesPermissionCost(permission)
@@ -659,7 +693,7 @@ function libraryTopCastGrants(player: PlayerState): LibraryTopCastGrant[] {
  *  instant half but not the creature). Colours are the subject's own
  *  (`getEffectiveColors` over its cost, CR 202.2), so a colourless split half
  *  of a coloured card is a colourless spell. The library-top announcements
- *  asked of it are {@link libraryTopCastAnnouncements}: the printed cast or a
+ *  asked of it are {@link anyFaceCastAnnouncements}: the printed cast or a
  *  split half, the Adventure and the face-down morph cast.
  *
  *  The single authority every cost site reads the replacement through
@@ -772,7 +806,7 @@ export function libraryTopReplacementDeclinable(
     player: PlayerState,
     card: CardInstanceState
 ): boolean {
-    return libraryTopCastAnnouncements(card).some((altCostId) =>
+    return anyFaceCastAnnouncements(card).some((altCostId) =>
         libraryTopReplacementChoices(state, player, card, altCostId).includes(
             true
         )
@@ -780,7 +814,7 @@ export function libraryTopReplacementDeclinable(
 }
 
 /** CR 601.3e (issue #7526) — every announcement a cast off the top of the
- *  library could make, as the `alternativeCostId` that says which: the
+ *  library or under a graveyard play permission could make, as the `alternativeCostId` that says which: the
  *  non-hand set ({@link nonHandCastAnnouncements} — the printed cast and a
  *  modal card's back face, or a split card's two halves) plus the two casts whose SUBJECT differs from the
  *  card in its zone, and so may be covered by a filtered permission the
@@ -791,16 +825,18 @@ export function libraryTopReplacementDeclinable(
  *  Down and not Giant Killer, Garruk's Horde casts a noncreature morph card
  *  face down.
  *
- *  Library-only on purpose: widening the Adventure to the OTHER non-hand zones
- *  is CR 716.3's question for each of their permissions, not this one's. */
-function libraryTopCastAnnouncements(
+ *  Also the set a graveyard play permission is asked over
+ *  ({@link graveyardPlayPermissionCovers}). The other non-hand zones do not
+ *  read it: widening the Adventure there is CR 716.3's question for each of
+ *  their permissions. */
+function anyFaceCastAnnouncements(
     card: CardInstanceState
 ): (string | undefined)[] {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     const adventure = adventureCastOptionFor(card);
     const morph = morphCastAlternativeCost(def ?? undefined);
     return [
-        // CR 712.8c — a library-top permission names the card, not a face.
+        // CR 712.8c — a player-wide permission names the card, not a face.
         ...nonHandCastAnnouncements(card, true),
         ...(adventure ? [adventure.id] : []),
         ...(morph ? [morph.id] : []),
@@ -808,11 +844,10 @@ function libraryTopCastAnnouncements(
 }
 
 /** CR 716.3a / 702.37c (issue #7526) — the mana an Adventure or face-down
- *  morph announcement pays off the top of the library under a permission that
- *  keeps the mana cost: the option's own cost (the inset spell's printed cost,
+ *  morph announcement pays under a permission that keeps the mana cost: the option's own cost (the inset spell's printed cost,
  *  the rule's {3}). `undefined` for the printed cast and a split half, which
  *  pay the subject's printed cost. */
-function libraryTopOptionManaCost(
+function faceOptionManaCost(
     card: CardInstanceState,
     alternativeCostId: string | undefined
 ): ManaCost | undefined {
@@ -931,7 +966,7 @@ export function isCastableLibraryTopSpell(
         top !== undefined &&
         top.id === cardInstanceId &&
         !top.types.includes("Land") &&
-        libraryTopCastAnnouncements(top).some((altCostId) =>
+        anyFaceCastAnnouncements(top).some((altCostId) =>
             // CR 601.2b (issue #7525) — under EITHER permission choice: a
             // morph cast Bolas's Citadel refuses may ride Mystic Forge.
             libraryTopReplacementChoices(state, player, top, altCostId).some(
@@ -1011,6 +1046,45 @@ export function canCastFromGraveyardByPermission(
     );
 }
 
+/** CR 601.3e — whether a live graveyard play permission covers the spell
+ *  `announced` makes of `card`, and (CR 118.3 / 601.2h) `player` can pay what
+ *  that permission charges for it. */
+function graveyardPermissionAllows(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    announced: CastAnnouncement
+): boolean {
+    return (
+        selectGraveyardPlayPermission(
+            state,
+            player,
+            "cast",
+            card,
+            announced
+        ) !== undefined &&
+        hasPayableAdditionalCost(player, card, state, announced)
+    );
+}
+
+/** The ways of casting `card` that no graveyard play permission of `player`'s
+ *  allows ({@link graveyardPermissionAllows}), for a cast one does license:
+ *  whether the printed cast is among them, and the ids of the others. What the
+ *  wire carries so the client's picker offers no row `announceCast` refuses. */
+export function graveyardPermissionRefusals(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState
+): { printed: boolean; optionIds: string[] } {
+    const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
+    const refused = (alternativeCostId?: string) =>
+        !graveyardPermissionAllows(state, player, card, { alternativeCostId });
+    return {
+        printed: refused(),
+        optionIds: castOptionIds(def ?? undefined).filter(refused),
+    };
+}
+
 /** Spends `permission`'s use for `playerId` this turn (ADR 0093 — keyed by
  *  SOURCE, so another source's use is untouched). A no-op for a permission
  *  that is not once-per-turn. Called ONCE per play or cast, at the commit —
@@ -1064,13 +1138,15 @@ export function spendGraveyardPlayPermission(
     state: GameState,
     player: PlayerState,
     action: GraveyardPlayAction,
-    card: CardInstanceState
+    card: CardInstanceState,
+    announced?: CastAnnouncement
 ): LiveGraveyardPlayPermission | undefined {
     const permission = selectGraveyardPlayPermission(
         state,
         player,
         action,
-        card
+        card,
+        announced
     );
     if (permission)
         markGraveyardPlayPermissionUsed(state, player.id, permission);
@@ -1451,7 +1527,9 @@ function anyCastAnnouncementLegal(
             alternativeCostId: string | undefined
         ) => ManaCost | undefined;
         /** Anything else this mechanism asks OF THE SUBJECT — Bolas's Citadel's
-         *  life total against the half's mana value, and nothing else today. */
+         *  life total against the half's mana value, the graveyard permission
+         *  covering this face and its cost. Asked of the card's own alternative
+         *  costs too, when `ownAlternativeCosts` is set. */
         alsoLegal?: (
             subject: CardInstanceState,
             alternativeCostId: string | undefined
@@ -1514,7 +1592,13 @@ function anyCastAnnouncementLegal(
         }) ||
         (opts.ownAlternativeCosts === true &&
             opts.timingZone !== undefined &&
-            ownAlternativeCostLegal(state, caster, card, opts.timingZone))
+            ownAlternativeCostLegal(
+                state,
+                caster,
+                card,
+                opts.timingZone,
+                opts.alsoLegal
+            ))
     );
 }
 
@@ -1533,7 +1617,11 @@ function ownAlternativeCostLegal(
     state: GameState,
     caster: PlayerState,
     card: CardInstanceState,
-    zone: CastFromZone
+    zone: CastFromZone,
+    alsoLegal?: (
+        subject: CardInstanceState,
+        alternativeCostId: string | undefined
+    ) => boolean
 ): boolean {
     const cardDef =
         tryGetDefinition((card.card as { id?: string }).id ?? "") ?? undefined;
@@ -1549,7 +1637,8 @@ function ownAlternativeCostLegal(
         .filter(
             (alt) =>
                 castSubjectDefinition(cardDef, alt.id)?.id ===
-                (card.card as { id?: string }).id
+                    (card.card as { id?: string }).id &&
+                (alsoLegal?.(castSubjectView(card, alt.id), alt.id) ?? true)
         )
         .some((alt) =>
             canPotentiallyPayCost(
@@ -2030,14 +2119,19 @@ export function getLegalActions(
     if (isPermissionCast) {
         if (
             passesCastPhaseRestriction(state, card) &&
-            // CR 118.3 / 601.2h — a permission that charges a forage needs a
-            // half the caster can pay.
-            hasPayableAdditionalCost(caster, card, state) &&
             anyCastAnnouncementLegal(state, caster, card, {
                 timingZone: "graveyard",
+                announcements: anyFaceCastAnnouncements(card),
                 // CR 709.3a — the permission pays "its mana cost", and the
-                // spell it puts on the stack is the announced HALF.
-                cost: (subject) => getInstanceManaCost(subject),
+                // spell it puts on the stack is the announced HALF; an
+                // Adventure or a face-down cast pays its own.
+                cost: (subject, alternativeCostId) =>
+                    faceOptionManaCost(card, alternativeCostId) ??
+                    getInstanceManaCost(subject),
+                alsoLegal: (_subject, alternativeCostId) =>
+                    graveyardPermissionAllows(state, player, card, {
+                        alternativeCostId,
+                    }),
                 // CR 118.9a (issue #12195) — no alternative cost of its own.
                 ownAlternativeCosts: true,
             })
@@ -2367,7 +2461,7 @@ export function getLegalActions(
                 timingZone: "library",
                 // CR 601.3e (issue #7526) — the Adventure and the face-down
                 // morph cast too: each is judged against its own subject.
-                announcements: libraryTopCastAnnouncements(card),
+                announcements: anyFaceCastAnnouncements(card),
                 // CR 118.9-analog — when the permission REPLACES the mana cost
                 // the probe runs against `{}` (exactly what `castRawManaCost`
                 // returns), because a cost INCREASE and the flash surcharge
@@ -2379,7 +2473,7 @@ export function getLegalActions(
                 cost: (subject, altCostId) =>
                     replacesManaCost(altCostId, decline)
                         ? {}
-                        : (libraryTopOptionManaCost(card, altCostId) ??
+                        : (faceOptionManaCost(card, altCostId) ??
                           getInstanceManaCost(subject)),
                 costOpts: mandatoryCostOpts,
                 // CR 119.4 — a player may pay life only while their life total
@@ -2670,13 +2764,14 @@ function hasPayableAdditionalCost(
     player: PlayerState,
     card: CardInstanceState,
     /** Passed by the branches a graveyard cast reaches. */
-    state?: GameState
+    state?: GameState,
+    announced?: CastAnnouncement
 ): boolean {
     const cardId = (card.card as { id?: string }).id;
     if (!cardId) return true;
     const printed = tryGetDefinition(cardId);
     const def = state
-        ? withPermissionCosts(state, player.id, card, printed)
+        ? withPermissionCosts(state, player.id, card, printed, announced)
         : printed;
     return canPayAnyAdditionalCost(player, def?.additionalCosts, card.id);
 }

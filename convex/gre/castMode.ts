@@ -356,6 +356,35 @@ export function castFaceMarkers(
     };
 }
 
+/** CR 601.3e — which spell a PARKED cast is of, as the id that announced it:
+ *  the inverse of {@link castFaceMarkers} over the markers the park carries,
+ *  plus the two modes whose characteristics a cast permission also reads
+ *  (bestow, CR 702.103d; morph, CR 702.37c). `undefined` = the printed spell,
+ *  whatever price was announced for it. */
+export function parkedCastFaceId(
+    def: CardDefinition | undefined,
+    markers: {
+        bestowed?: boolean;
+        morphed?: boolean;
+        castAsAdventure?: boolean;
+        castAsSplitHalf?: "left" | "right" | "fused";
+        castAsModalBack?: boolean;
+    }
+): string | undefined {
+    const mode: CastMode | undefined = markers.bestowed
+        ? "bestow"
+        : markers.morphed
+          ? "morph"
+          : markers.castAsAdventure
+            ? "adventure"
+            : markers.castAsSplitHalf
+              ? (`split-${markers.castAsSplitHalf}` as const)
+              : markers.castAsModalBack
+                ? "modal-back"
+                : undefined;
+    return mode && CAST_MODE_CENSUS[mode].idOf(def);
+}
+
 /** CR 601.2b (issue #7570) — `true` when the announcement `alternativeCostId`
  *  may ride a permission that replaces the mana cost (Bolas's Citadel), because
  *  it is no second alternative method of casting: a face choice
@@ -413,6 +442,19 @@ function castModeOf(
         if (CAST_MODE_CENSUS[mode].idOf(def) === id) return mode;
     }
     return undefined;
+}
+
+/** Every alternative-cost id `def` itself can be announced with: each cast mode
+ *  it has, plus the costs that change its price alone. Definition-level —
+ *  whether one is payable or licensed right now is a later question. */
+export function castOptionIds(def: CardDefinition | undefined): string[] {
+    return (Object.keys(CAST_MODE_CENSUS) as CastMode[])
+        .map((mode) => CAST_MODE_CENSUS[mode].idOf(def))
+        .concat(
+            def?.emerge?.id,
+            def?.alternativeCosts?.map((a) => a.id)
+        )
+        .filter((id): id is string => id !== undefined);
 }
 
 /** Whether `def` declares at most one cast mode per alt-cost id — the property

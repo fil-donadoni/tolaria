@@ -25,6 +25,7 @@
  */
 
 import { withPermissionCosts } from "./graveyardPermissionCost";
+import { parkedCastFaceId } from "./castMode";
 import { recordsManaSpentToCast } from "../cards/entersWith";
 import { announceChosenX } from "./chosenXAnnouncement";
 import { activationEvidenceUnpayable } from "./collectEvidence";
@@ -113,6 +114,7 @@ import {
     isCastableLibraryTopSpell,
     pendingTargetFiltersFromRequirement,
     selectGraveyardPlayPermission,
+    type CastAnnouncement,
     targetingSourceFromCard,
 } from "./rules";
 import {
@@ -395,7 +397,8 @@ export { castZoneOwner } from "./state";
 function findGraveyardPermissionCastable(
     state: GameState,
     player: PlayerState,
-    instanceId: string
+    instanceId: string,
+    announced?: CastAnnouncement
 ):
     | { card: CardInstanceState; permission: LiveGraveyardPlayPermission }
     | undefined {
@@ -405,7 +408,8 @@ function findGraveyardPermissionCastable(
         state,
         player,
         "cast",
-        card
+        card,
+        announced
     );
     return permission ? { card, permission } : undefined;
 }
@@ -486,7 +490,11 @@ function findCastableLibraryTopSpell(
 export function locateCastSource(
     state: GameState,
     player: PlayerState,
-    instanceId: string
+    instanceId: string,
+    /** CR 601.3e — how the cast is announced. A commit passes it: a graveyard
+     *  permission that does not cover that spell supplies no card. Omitted by
+     *  a caller that only looks the card up. */
+    announced?: CastAnnouncement
 ): {
     card?: CardInstanceState;
     zone: CastFromZone;
@@ -533,7 +541,8 @@ export function locateCastSource(
     const permissionCast = findGraveyardPermissionCastable(
         state,
         player,
-        instanceId
+        instanceId,
+        announced
     );
     if (permissionCast) {
         return {
@@ -2015,8 +2024,7 @@ function commitPendingCastNow(
     const castInstanceId = state.pendingCast!.cardInstanceId;
     // CR 601.3 — the card may be cast from the hand OR from exile (Ice
     // Cauldron's "you may cast that card for as long as it remains exiled").
-    const castSource = locateCastSource(state, player, castInstanceId);
-    const castCard = castSource.card;
+    const castCard = locateCastSource(state, player, castInstanceId).card;
     // CR 702.47a (issue #2394) — the splice seam, the third of the engine's
     // three cast-definition lookups and the one a HUMAN takes most often: the
     // inline commits in `announceCast` / `finalizeTargetSelection` run only
@@ -2033,7 +2041,27 @@ function commitPendingCastNow(
               castInstanceId
           )
         : undefined;
-    const castDef = withPermissionCosts(state, playerId, castCard, printedDef);
+    const announced = {
+        alternativeCostId: parkedCastFaceId(
+            printedDef ?? undefined,
+            state.pendingCast!
+        ),
+    };
+    const castDef = withPermissionCosts(
+        state,
+        playerId,
+        castCard,
+        printedDef,
+        announced
+    );
+    // CR 601.3e — the permission that covers the spell announced, whose use
+    // and rider this commit spends.
+    const castSource = locateCastSource(
+        state,
+        player,
+        castInstanceId,
+        announced
+    );
     const castTypes = castDef?.types ?? [];
     // CR 106.6 / 205.4a (issue #1559) — the printed supertypes of the spell
     // being cast, for the `legendary-spell` restriction's eligibility check

@@ -5693,7 +5693,13 @@ export function finalizeTargetSelection(
     // Spell cast branch (CR 601.2c). CR 601.3 / 702.34 — normally the hand,
     // but Ice Cauldron's noted card is cast from exile, and a Flashback card is
     // cast from the graveyard.
-    const castSource = locateCastSource(state, player, cardInstanceId);
+    const announced = { alternativeCostId: pt.alternativeCostId };
+    const castSource = locateCastSource(
+        state,
+        player,
+        cardInstanceId,
+        announced
+    );
     const castZone = castSource.zone;
     const cardInHand = castSource.card;
     if (!cardInHand) throw new Error("Card not in hand");
@@ -5722,7 +5728,8 @@ export function finalizeTargetSelection(
             getDefinition((cardInHand.card as { id: string }).id),
             player,
             cardInstanceId
-        )
+        ),
+        announced
     );
 
     // CR 118.9 — the caster opted into an ALTERNATIVE casting cost at
@@ -6813,7 +6820,13 @@ export const announceCast = mutation({
         // Cauldron lets the noted card be cast from exile ("You may cast that
         // card for as long as it remains exiled"), and a Flashback card is cast
         // from the graveyard. Check hand, then castable exile, then flashback.
-        const castSource = locateCastSource(state, player, args.cardInstanceId);
+        const announced = { alternativeCostId: args.alternativeCostId };
+        const castSource = locateCastSource(
+            state,
+            player,
+            args.cardInstanceId,
+            announced
+        );
         const cardInHand = castSource.card;
         if (!cardInHand) throw new Error("Card not in hand");
         assertLegalAction(state, player, cardInHand, "cast");
@@ -6868,7 +6881,8 @@ export const announceCast = mutation({
                 getDefinition((cardInHand.card as { id: string }).id),
                 player,
                 args.cardInstanceId
-            )
+            ),
+            announced
         );
         // CR 205.4a (issue #1559) — the spell's printed supertypes, for the
         // `legendary-spell` restriction's eligibility check (Delighted
