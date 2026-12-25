@@ -4701,8 +4701,9 @@ export type AsEntersChoice =
            *  value less than or equal to the amount of mana spent to cast this
            *  creature": keeps only battlefield permanents whose mana value is
            *  at most the total mana spent to cast the spell the entering
-           *  permanent was (`CardInstanceState.notedManaSpentOnCast`, so the
-           *  definition sets `noteManaSpent`). A permanent entering without
+           *  permanent was — the parked spell's `StackItem.notedManaSpent`,
+           *  read before it moves onto the permanent, so the definition sets
+           *  `noteManaSpent`. A permanent entering without
            *  being cast spent no mana and reads 0. Ignored with
            *  `fromGraveyard`. */
           manaValueAtMost?: "manaSpentToCast";
