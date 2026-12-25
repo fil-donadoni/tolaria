@@ -113473,6 +113473,14 @@
         "source": "compiled"
     },
     {
+        "name": "Takklemaggot",
+        "scryfallId": "d8f49b3d-7fcb-4169-9298-cdf7a1dbe3f5",
+        "oracleId": "31d01633-86f8-4a3f-9c28-f6968e056ba3",
+        "firstSet": "leg",
+        "firstPrintId": "d8f49b3d-7fcb-4169-9298-cdf7a1dbe3f5",
+        "firstPrintSet": "leg"
+    },
+    {
         "name": "Tal Shiar Analyst",
         "scryfallId": "66daae4f-8024-4d87-b42f-e5271d29e646",
         "oracleId": "bca4d45d-cae4-46f3-b5ac-22fbac59fe56",
