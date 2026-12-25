@@ -3,7 +3,7 @@
 //
 //  1. GOLDENS — Jackdaw Savior compiled whole; Clement's bounce line.
 //  2. REFUSALS — no single object to compare with, or not a target.
-//  3. THE COMPARISON — strict, on last known information (CR 603.10a), and
+//  3. THE COMPARISON — strict, on last known information (CR 608.2h), and
 //     "another target" is other than the creature that died.
 //  4. RESOLUTION — the target is checked again (CR 608.2b).
 import { describe, expect, it } from "vitest";
@@ -236,7 +236,7 @@ function enter(state: GameState, cardId: string, id: string) {
 const inZone = (state: GameState, zone: "battlefield" | "graveyard" | "hand") =>
     state.players[0][zone].map((c) => c.id).sort();
 
-describe("lesser mana value — the comparison (CR 202.3, CR 603.10a)", () => {
+describe("lesser mana value — the comparison (CR 202.3, CR 608.2h)", () => {
     it("is strict: an equal mana value is no target", () => {
         const state = board(
             [card(SAVIOR, "savior"), card(FLYER3, "flyer")],

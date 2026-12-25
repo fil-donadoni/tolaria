@@ -1441,7 +1441,7 @@ export interface TargetRequirement {
     /** CR 202.3 — "target creature card with LESSER mana value": strictly less
      *  than that of the object the firing event is about
      *  (`eventObjectManaValue`, `gre/eventObject.ts` — last known information
-     *  once it has left, CR 603.10a). A directive like `excludeEventObject`:
+     *  once it has left, CR 608.2h). A directive like `excludeEventObject`:
      *  `triggerTargetLegality` lowers it onto `mvFilter`'s inclusive numeric
      *  `max` (a mana value is an integer), so the offered set, the carried
      *  `PendingTarget` and the client read one bound; it owns that `max`.
@@ -13864,7 +13864,7 @@ export interface CreatureDiedEvent {
      *  left the battlefield (CR 603.10 last known information). Used by
      *  triggers like "deals damage equal to that creature's power". */
     creaturePower: number;
-    /** Mana value (CR 202.3) the creature died with (CR 603.10a last known
+    /** Mana value (CR 202.3) the creature died with (CR 608.2h last known
      *  information): a copy's is the copied one, whatever card lands in the
      *  graveyard. Read by "with lesser mana value". Optional so an older
      *  serialized event reads as "unknown", which admits no target. */

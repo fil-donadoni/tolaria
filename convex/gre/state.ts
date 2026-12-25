@@ -9457,7 +9457,7 @@ export function removePermanentTo(
     const { power: snapshotPower, toughness: snapshotToughness } = wasCreature
         ? getEffectivePT(state, creature)
         : { power: 0, toughness: 0 };
-    // CR 603.10a / 202.3 — the mana value it leaves with, read before the copy,
+    // CR 608.2h / 202.3 — the mana value it leaves with, read before the copy,
     // face-down and transform reverts below put the printed card back.
     const snapshotManaValue = permanentManaValue(creature);
     // CR 603.10 — capture the moment-of-death combat relationship before the

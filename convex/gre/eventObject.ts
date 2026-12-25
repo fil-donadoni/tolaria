@@ -26,7 +26,7 @@ export function eventObjectId(
 }
 
 /** The mana value (CR 202.3) of the object `event` is about: its last known
- *  information once it has left (CR 603.10a, CR 608.2h), its current value
+ *  information once it has left (CR 608.2h), its current value
  *  while it is still on the battlefield. The `departedAs` stamp wins over the
  *  live lookup — a same-id permanent back on the battlefield is a new object
  *  (CR 400.7) — and the entry snapshot answers for one that left before its
