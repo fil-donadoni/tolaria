@@ -1,11 +1,10 @@
 // otj (Outlaws of Thunder Junction) — colorless behavior tests (ADR 0043
 // colour split).
 //
-// Lavaspur Boots (issue #1530, parent PRD #1525) locks the one genuinely NEW
-// composition this cluster introduces: a `triggered-grant` static effect
-// (Energy Flux / The Tabernacle precedent) scoped by `AURA_AFFECTS_HOST`
-// (an attach relationship) instead of a battlefield-wide filter, granting the
-// fully-tested `wardAbility()` triggered ability to an EQUIPPED creature. The
+// Lavaspur Boots (issue #1530, parent PRD #1525) locks a granted ward (CR
+// 702.21a) scoped by an attach relationship: `expandWard` puts the
+// `triggered-grant` of the fully-tested `wardAbility()` beside the Equipment's
+// `keyword-grant` of "ward {1}", so the EQUIPPED creature has the trigger. The
 // `wardAbility` factory's own matches()/target-resolution/effects shape is
 // already the permanent test suite of `abilities/__tests__/ward.test.ts`
 // (issue #1312) — this file only proves the GRANT reaches the right `self`
@@ -121,10 +120,8 @@ describe("Lavaspur Boots (OTJ #243, issue #1530)", () => {
         const trigGrant = lavaspurBoots.staticEffects?.find(
             (e) => e.kind === "triggered-grant"
         ) as { abilityId: string };
-        expect(trigGrant.abilityId).toBe("lavaspur-boots-ward");
-        expect(lavaspurBoots.triggeredGrantTemplates).toHaveLength(1);
-        expect(lavaspurBoots.triggeredGrantTemplates![0].id).toBe(
-            "lavaspur-boots-ward"
+        expect(lavaspurBoots.triggeredGrantTemplates!.map((t) => t.id)).toEqual(
+            [trigGrant.abilityId]
         );
     });
 
@@ -165,7 +162,9 @@ describe("Lavaspur Boots (OTJ #243, issue #1530)", () => {
         // The granted trigger is on the stack above the removal spell, with
         // `self` correctly resolved to the EQUIPPED CREATURE (not the boots).
         const wardTrig = state.stack[state.stack.length - 1];
-        expect(wardTrig.triggeredAbilityId).toBe("lavaspur-boots-ward");
+        expect(wardTrig.triggeredAbilityId).toBe(
+            lavaspurBoots.triggeredGrantTemplates![0]!.id
+        );
         expect(wardTrig.triggerSourceId).toBe("bear1");
         expect(wardTrig.targets).toEqual([
             { type: "spell", id: "removal1", stackSourceId: "removal1" },

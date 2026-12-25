@@ -182,6 +182,8 @@ import type {
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
 import type { GraveyardExileScope } from "../../../cards/compiledReplacements";
+import { parseWard } from "../../../cards/abilities/ward";
+import { readSubtypeList } from "./subtypeList";
 import type { EffectCardFilter, PermanentFilter } from "../../../cards/types";
 import {
     fail,
@@ -219,11 +221,20 @@ export type StaticClauseIR =
            *  `toughness` are the amount PER point of the controller's speed. */
           readonly perYourSpeed?: true;
       }
-    /** CR 613.1f layer 6 — a keyword granted to a matching set. */
+    /** CR 613.1f layer 6 — keywords granted to a matching set. */
     | {
           readonly kind: "keyword-grant";
           readonly filter: PermanentFilter;
-          readonly keyword: KeywordIR;
+          readonly keywords: readonly KeywordIR[];
+      }
+    /** CR 613.4b layer 7b — "<set> have base power and toughness N/N" /
+     *  "<set> have base toughness N": base P/T set, both halves or toughness
+     *  alone. */
+    | {
+          readonly kind: "base-pt-set";
+          readonly filter: PermanentFilter;
+          readonly power?: number;
+          readonly toughness: number;
       }
     /** CR 113.1a + CR 613.1f layer 6 — a quoted triggered ability granted
      *  to a matching set. */
@@ -731,7 +742,16 @@ export type StaticClauseIR =
     /** CR 614.1a — "If a source you control would deal damage to an opponent
      *  or a permanent an opponent controls, it deals that much damage plus N
      *  instead". Lowered to a `damage-bonus` compiled replacement. */
-    | { readonly kind: "damage-bonus-replacement"; readonly amount: number }
+    | {
+          readonly kind: "damage-bonus-replacement";
+          readonly amount: number;
+          /** "a Lizard, Mouse, Otter, or Raccoon you control"; absent, any
+           *  source you control. */
+          readonly sourceSubtypes?: readonly string[];
+          /** "to a permanent or player"; absent, an opponent or a permanent
+           *  an opponent controls. */
+          readonly recipient?: "any";
+      }
     /** CR 614.1a / 111.1 — "If one or more tokens would be created [under
      *  your control], twice that many of those tokens are created instead".
      *  Lowered to a `token-count` compiled replacement. */
@@ -746,6 +766,11 @@ export type StaticClauseIR =
           readonly kind: "counter-count-replacement";
           readonly delta: number;
       }
+    /** CR 614.1a / 122.6a — "If you would put one or more counters on a
+     *  permanent or player, put twice that many of each of those kinds of
+     *  counters on that permanent or player instead". Lowered to a
+     *  `counter-count-you-put` compiled replacement. */
+    | { readonly kind: "counter-count-you-put-replacement" }
     /** CR 614.1a — "If a creature an opponent controls would die, exile it
      *  instead" / "If a card or token would be put into your graveyard from
      *  anywhere, exile it instead". Lowered to a `graveyard-exile` compiled
@@ -1050,6 +1075,54 @@ function readSubjectOfEitherSide(
 
 const OTHER_PREFIX = "Other ";
 
+/** CR 122.1 — "<set> with [<kind>] counters on them". */
+const SET_WITH_COUNTERS = /^(.+) with (?:([^ ]+) )?counters on them$/;
+/** CR 122.1 — "<permanent> with a[n] [<kind>] counter on it". */
+const EACH_WITH_COUNTER = /^(.+) with an? (?:([^ ]+) )?counter on it$/;
+/** A printed counter kind: "+1/+1", "oil". "no counters on them", "two
+ *  counters" and "one or more counters" are other clauses, refused. */
+const COUNTER_KIND = /^(?:[+-]\d+\/[+-]\d+|(?!no$|more$)[a-z]+)$/;
+
+/**
+ * The subject of an anthem or a keyword grant, with the counter clause it may
+ * end in: "Permanents you control with counters on them", "Creatures you
+ * control with +1/+1 counters on them", and the singular "Each [other]
+ * creature you control with a +1/+1 counter on it", which names the same set.
+ * `each` is whether the sentence's verb is singular: a plural
+ * subject behind it, or "each" behind a plural verb, is refused.
+ */
+function readCountedSubject(
+    span: string,
+    each: boolean,
+    evaluation: StaticFilterEvaluation,
+    readPlural: (head: string) => RuleResult<PermanentFilter>
+): RuleResult<PermanentFilter> {
+    const eachHead = span.match(/^Each (other )?(.+)$/);
+    if ((eachHead !== null) !== each)
+        return fail("the subject and its verb disagree in number", span);
+    const counted = span.match(each ? EACH_WITH_COUNTER : SET_WITH_COUNTERS);
+    const kind = counted?.[2];
+    if (
+        kind !== undefined &&
+        (!COUNTER_KIND.test(kind) || readNumberWord(kind) !== null)
+    )
+        return fail(`"${kind}" is not a kind of counter`, kind);
+    const head = counted?.[1] ?? span;
+    const filter =
+        eachHead === null
+            ? readPlural(head)
+            : readEachSubject(
+                  head.replace(/^Each (?:other )?/, ""),
+                  eachHead[1] !== undefined,
+                  evaluation
+              );
+    if (!filter.ok || counted === null) return filter;
+    return ok({
+        ...filter.value,
+        hasCounter: kind === undefined ? {} : { type: kind },
+    });
+}
+
 /**
  * "Other <plural descriptor> you control": the set without the source itself,
  * which is `excludeSource`. The descriptor grammar has no
@@ -1150,9 +1223,15 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
             // either side's battlefield.
             // A printed subtype list is read on the lord's own side only:
             // "Other Rabbits, Bats, Birds, and Mice you control" (CR 205.3).
-            const filter = subject.startsWith(OTHER_PREFIX)
-                ? readOtherSubject(subject, "recomputed", "admitted")
-                : readSubjectOfEitherSide(subject, "recomputed");
+            const filter = readCountedSubject(
+                subject,
+                false,
+                "recomputed",
+                (head) =>
+                    head.startsWith(OTHER_PREFIX)
+                        ? readOtherSubject(head, "recomputed", "admitted")
+                        : readSubjectOfEitherSide(head, "recomputed")
+            );
             if (!filter.ok) return filter;
             if (perSpeed !== null) {
                 // CR 702.179f — the buff follows the controller's speed, read
@@ -1461,25 +1540,68 @@ export const selfPumpPerControlledRule: Rule<StaticClauseIR> = rule(
 export const keywordGrantRule: Rule<StaticClauseIR> = rule(
     "keyword grant",
     (span): RuleResult<StaticClauseIR> =>
-        uniqueSplit("keyword grant", span, " have ", (subject, tail) => {
-            // CR 702.1 — the granted keyword goes through the SAME registry
-            // vocabulary the keyword-line slot reads, so a keyword the engine
-            // does not implement is recorded as a planned mechanic rather than
-            // shipped as an inert grant.
-            const keyword = keywordVocabulary().get(tail.toLowerCase());
-            if (keyword === undefined) return null;
-            // CR 201.5 — "Other enchantments you control have shroud": the
-            // set without the source itself, which is `excludeSource`. The
-            // descriptor grammar has no "other" adjective, so the word is
-            // read here, at the one frame that owes it.
-            const filter = readOtherSubject(subject, "materialised");
-            if (!filter.ok) return filter;
-            return ok({
-                kind: "keyword-grant" as const,
-                filter: filter.value,
-                keyword,
-            });
-        })
+        uniqueSplit(
+            "keyword grant",
+            span,
+            span.startsWith("Each ") ? " has " : " have ",
+            (subject, tail) => {
+                // CR 702.1 — the granted keywords go through the SAME registry
+                // vocabulary the keyword-line slot reads, so a keyword the
+                // engine does not implement is recorded as a planned mechanic
+                // rather than shipped as an inert grant.
+                const keywords = readGrantedKeywords(tail);
+                if (!keywords.ok) return null;
+                // CR 201.5 — "Other enchantments you control have shroud": the
+                // set without the source itself, which is `excludeSource`. The
+                // descriptor grammar has no "other" adjective, so the word is
+                // read here, at the one frame that owes it. "Goblins and Orcs
+                // you control" is a union (CR 205.3).
+                const filter = readCountedSubject(
+                    subject,
+                    span.startsWith("Each "),
+                    "materialised",
+                    (head) => readOtherSubject(head, "materialised", "admitted")
+                );
+                if (!filter.ok) return filter;
+                return ok({
+                    kind: "keyword-grant" as const,
+                    filter: filter.value,
+                    keywords: keywords.value,
+                });
+            }
+        )
+);
+
+// ── Frame: base P/T set over a set (CR 613.4b) ─────────────────────────────
+
+const BASE_PT_SET =
+    /^(.+) have base (?:power and toughness (\d+)\/(\d+)|toughness (\d+))$/;
+
+/**
+ * "Creatures your opponents control have base toughness 1" (Maha, Its Feathers
+ * Night) and "Other creatures have base power and toughness 1/1" (Godhead of
+ * Awe). CR 613.4b: the value is SET in layer 7b, so counters and anthems still
+ * apply on top. The anchored text refuses every neighbour: a value printed as
+ * X, a duration, a second effect behind it ("… and are Bears in addition to
+ * their other types"), and "base power N" alone, which no static line prints.
+ */
+const basePtSetRule: Rule<StaticClauseIR> = pattern(
+    "base P/T set",
+    BASE_PT_SET,
+    (match): RuleResult<StaticClauseIR> => {
+        const subject = match[1]!;
+        const filter = subject.startsWith(OTHER_PREFIX)
+            ? readOtherSubject(subject, "recomputed")
+            : readSubjectOfEitherSide(subject, "recomputed");
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "base-pt-set" as const,
+            filter: filter.value,
+            ...(match[2] !== undefined
+                ? { power: Number(match[2]), toughness: Number(match[3]) }
+                : { toughness: Number(match[4]) }),
+        });
+    }
 );
 
 // ── Frame: triggered ability granted to a set (CR 113.1a, CR 613.1f) ───────
@@ -3305,13 +3427,14 @@ const EACH_ENTERS_WITH_ADDITIONAL = new RegExp(
 /** The permanents of an "Each [other] <singular descriptor>" subject. */
 function readEachSubject(
     descriptor: string,
-    other: boolean
+    other: boolean,
+    evaluation: StaticFilterEvaluation
 ): RuleResult<PermanentFilter> {
     const read = descriptorRule.run(descriptor, undefined);
     if (!read.ok) return read;
     if (read.value.plural === true)
         return fail('"each" names one permanent at a time', descriptor);
-    const filter = staticFilterFromDescriptor(read.value, "recomputed");
+    const filter = staticFilterFromDescriptor(read.value, evaluation);
     if (!filter.ok || !other) return filter;
     return ok({ ...filter.value, excludeSource: true });
 }
@@ -3339,7 +3462,11 @@ const additionalEntryCountersRule: Rule<StaticClauseIR> = rule(
         const filter =
             set !== null
                 ? readOtherSubject(set[1]!, "recomputed")
-                : readEachSubject(each![2]!, each![1] !== undefined);
+                : readEachSubject(
+                      each![2]!,
+                      each![1] !== undefined,
+                      "recomputed"
+                  );
         if (!filter.ok) return filter;
         if (filter.value.controllerRelation !== "you")
             return fail("the permanents of no named controller", span);
@@ -3639,21 +3766,43 @@ const drawCountReplacementRule: Rule<StaticClauseIR> = pattern(
  * opponent controls, it deals that much damage plus N instead." (Behind max
  * speed, Far Fortune.) CR 614.1a: "instead" makes it a replacement effect;
  * no "prevent", so it is neither prevention nor redirection (CR 615.1a). The
- * anchored text refuses every neighbour: a source filter ("a red source",
- * Torbran; "another source", Thor; "a spell", Rem Karolus), "noncombat
- * damage" (Artist's Talent), and a counter-scaled amount (Fated Firepower).
+ * source may be a singular "or" list of subtypes — "a Lizard, Mouse, Otter, or
+ * Raccoon you control" (Valley Flamecaller, CR 205.3) — and the damage may be
+ * "to a permanent or player", either side's. The anchored text refuses every
+ * neighbour: another source filter ("a red source", Torbran; "another source",
+ * Thor; "a spell", Rem Karolus), "noncombat damage" (Artist's Talent), and a
+ * counter-scaled amount (Fated Firepower).
  */
 const DAMAGE_BONUS_REPLACEMENT =
-    /^If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus (\d+) instead$/;
+    /^If an? (.+) you control would deal damage to (an opponent or a permanent an opponent controls|a permanent or player), it deals that much damage plus (\d+) instead$/;
 
 const damageBonusReplacementRule: Rule<StaticClauseIR> = pattern(
     "damage bonus replacement",
     DAMAGE_BONUS_REPLACEMENT,
     (match): RuleResult<StaticClauseIR> => {
-        const amount = Number(match[1]);
+        const amount = Number(match[3]);
         if (amount < 1)
-            return fail(`"plus ${match[1]}" adds nothing`, match[1]!);
-        return ok({ kind: "damage-bonus-replacement" as const, amount });
+            return fail(`"plus ${match[3]}" adds nothing`, match[3]!);
+        const source = match[1]!;
+        const list = source === "source" ? null : readSubtypeList(source);
+        if (
+            source !== "source" &&
+            (list === null ||
+                list.conjunction !== "or" ||
+                list.number !== "singular")
+        )
+            return fail(
+                `"a ${source}" is not a source this frame reads`,
+                source
+            );
+        return ok({
+            kind: "damage-bonus-replacement" as const,
+            amount,
+            ...(list !== null ? { sourceSubtypes: list.subtypes } : {}),
+            ...(match[2] === "a permanent or player"
+                ? { recipient: "any" as const }
+                : {}),
+        });
     }
 );
 
@@ -3725,6 +3874,26 @@ const counterCountReplacementRule: Rule<StaticClauseIR> = pattern(
     COUNTER_COUNT_PLUS_ONE,
     (): RuleResult<StaticClauseIR> =>
         ok({ kind: "counter-count-replacement" as const, delta: 1 })
+);
+
+/**
+ * "If you would put one or more counters on a permanent or player, put twice
+ * that many of each of those kinds of counters on that permanent or player
+ * instead." (Innkeeper's Talent, Vorinclex, Monstrous Raider.) Scoped on the
+ * player who puts the counters (CR 122.6a), not on what gets them. The whole
+ * sentence is one text: a recipient filter ("on a creature you control", Dr.
+ * Joseph M'Benga), another placer ("an effect", Doubling Season) and another
+ * arithmetic ("that many plus one", Doc Samson) are neighbours, refused.
+ */
+const COUNTER_COUNT_YOU_PUT_TWICE =
+    "If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead";
+
+const counterCountYouPutReplacementRule: Rule<StaticClauseIR> = rule(
+    "counter count replacement — you would put",
+    (span): RuleResult<StaticClauseIR> =>
+        span === COUNTER_COUNT_YOU_PUT_TWICE
+            ? ok({ kind: "counter-count-you-put-replacement" as const })
+            : fail('not the "if you would put … counters" sentence', span)
 );
 
 // ── Frame: the graveyard exile replacement (CR 614.1a) ─────────────────────
@@ -3862,6 +4031,11 @@ const SELF_AURA_PHRASE = /\bthis (aura|enchantment)\b/i;
  * exactly how the hand-written catalogue writes it — two `staticAbilities`
  * strings, never one. Anything else fails the list, never drops an item.
  */
+function wardKeywordIR(ability: string): KeywordIR | undefined {
+    const row = keywordVocabulary().get("ward");
+    return row === undefined ? undefined : { ...row, ability };
+}
+
 function readGrantedKeywords(span: string): RuleResult<readonly KeywordIR[]> {
     // A serial list ends in "and" ("flying, first strike, and trample");
     // a bare comma list ("shroud, flying") is not an Oracle keyword list.
@@ -3894,7 +4068,12 @@ function readGrantedKeywords(span: string): RuleResult<readonly KeywordIR[]> {
             continue;
         }
         previousWasProtection = false;
-        const keyword = keywordVocabulary().get(item);
+        // CR 702.21a — a granted "ward {N}", the string `expandWard` reads.
+        const keyword =
+            keywordVocabulary().get(item) ??
+            (item.startsWith("ward {") && parseWard(item) !== null
+                ? wardKeywordIR(item)
+                : undefined);
         if (keyword === undefined)
             return fail(`"${raw}" is not a keyword ability`, raw);
         out.push(keyword);
@@ -4846,6 +5025,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
     oneOf(STATIC_CLAUSE, [
         anthemRule,
         keywordGrantRule,
+        basePtSetRule,
         triggeredGrantRule,
         graveyardKeywordGrantRule,
         fullTextEffectRule,
@@ -4938,6 +5118,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         damageBonusReplacementRule,
         tokenCountReplacementRule,
         counterCountReplacementRule,
+        counterCountYouPutReplacementRule,
         graveyardExileReplacementRule,
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,

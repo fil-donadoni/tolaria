@@ -1857,6 +1857,50 @@ describe("walker — structural constructs (PRD #1423)", () => {
     });
 });
 
+describe("a watch that only blinks the creature it watches (CR 603.7b, issue #14043)", () => {
+    const RETURN: EffectOp = {
+        op: "moveZone",
+        target: { ref: "$exiled" },
+        from: "exile",
+        to: "battlefield",
+    };
+    const EXILE: EffectOp = {
+        op: "exile",
+        target: { ref: "$event.damageSource" },
+        bind: "$exiled",
+    };
+    const watch = (...then: EffectOp[]): EffectOp => ({
+        op: "delayedTrigger",
+        timing: "this-turn-watched-creature-deals-combat-damage",
+        oracleText: "",
+        watch: { target: 0 },
+        effects: [
+            { op: "mayPay", player: "controller", prompt: "", bind: "$may" },
+            { op: "if", predicate: { binding: "$may" }, then },
+        ],
+    });
+
+    it("is worth nothing: the board it leaves is the one already scored", () => {
+        expect(valueEffectScript([watch(EXILE, RETURN)]).points).toBe(0);
+    });
+
+    it("a body that does anything else keeps its value", () => {
+        const draw: EffectOp = { op: "draw", player: "controller", count: 1 };
+        expect(valueEffectScript([watch(draw)]).points).toBeGreaterThan(0);
+        expect(
+            valueEffectScript([watch(EXILE, RETURN, draw)]).points
+        ).toBeGreaterThan(0);
+        expect(
+            valueEffectScript([
+                watch(EXILE, {
+                    ...RETURN,
+                    target: { ref: "$other" },
+                } as EffectOp),
+            ]).points
+        ).not.toBe(0);
+    });
+});
+
 describe("counter bindSource rider (CR 701.6a / 113.7a, issue #5044)", () => {
     // Teferi's Response's shape: a counter that binds the countered ability's
     // source, a destroy of that binding, and an unconditional draw. The

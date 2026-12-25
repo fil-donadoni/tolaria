@@ -214,11 +214,13 @@ describe("keyword grant (CR 613.1f)", () => {
                 subtypes: ["Goblin"],
                 controllerRelation: "you",
             },
-            keyword: {
-                registryId: "haste",
-                ability: "haste",
-                status: "implemented",
-            },
+            keywords: [
+                {
+                    registryId: "haste",
+                    ability: "haste",
+                    status: "implemented",
+                },
+            ],
         });
     });
 
@@ -255,9 +257,12 @@ describe("keyword grant (CR 613.1f)", () => {
         expect(refusal("Goblins you control have moxie.")).toBeTruthy();
     });
 
-    it("REFUSES a parameterised keyword rather than dropping its parameter", () => {
+    it("keeps a keyword's parameter, and REFUSES one it cannot read", () => {
         expect(
-            refusal("Creatures you control have protection from red.")
+            clause("Creatures you control have protection from red.")
+        ).toMatchObject({ keywords: [{ ability: "protection from red" }] });
+        expect(
+            refusal("Creatures you control have protection from Dragons.")
         ).toBeTruthy();
     });
 });

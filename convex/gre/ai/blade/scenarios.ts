@@ -40581,4 +40581,29 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #14529. Seven mana with the plain {C}, nine with the {3} ability: the cast exists only if the planner reaches for the costed one (CR 605.1a / 601.2g).",
     },
+    {
+        label: "enters trigger: casts the body whose combat-damage watch only blinks the watched creature",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Long River Lurker", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Long River Lurker" }],
+        },
+        note: "Issue #14043. Three free mana, a 2/3 body with ward and an unblockable attack this turn, nothing to hold it for. The watch exiles and returns the same creature (CR 603.7b): read as a removal and a reanimation, it made the card worth more in hand than on the battlefield, and the Bot passed.",
+    },
 ];

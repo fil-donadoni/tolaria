@@ -8,6 +8,7 @@
 // has no such twin and stays quarantined by the census (`isDefinitionLevelKeyword`).
 
 import type {
+    CounterGatedStatic,
     ExpandedCardDefinition,
     StaticKeywordGrant,
     TriggeredAbility,
@@ -17,8 +18,8 @@ function isUnconditionalGrantOf(
     keyword: string
 ): (
     effect: NonNullable<ExpandedCardDefinition["staticEffects"]>[number]
-) => effect is StaticKeywordGrant {
-    return (effect): effect is StaticKeywordGrant =>
+) => effect is StaticKeywordGrant & CounterGatedStatic {
+    return (effect): effect is StaticKeywordGrant & CounterGatedStatic =>
         effect.kind === "keyword-grant" &&
         effect.keyword === keyword &&
         effect.condition === undefined;
@@ -48,6 +49,10 @@ export function expandStaticKeywordGrants(
                 kind: "triggered-grant" as const,
                 applies: grant.applies,
                 abilityId: granted.id,
+                // CR 613.5 — the twin reads what the grant reads.
+                ...(grant.dependsOnCounters === true
+                    ? { dependsOnCounters: true }
+                    : {}),
             }))
         ),
         triggeredGrantTemplates: (def.triggeredGrantTemplates ?? []).concat([

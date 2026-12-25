@@ -220,7 +220,7 @@ describe("Tamiyo, Seasoned Scholar — the three loyalty abilities (CR 606)", ()
         const tamiyo = state.players[0].battlefield.find(
             (c) => c.id === "tamiyo"
         )!;
-        payLoyaltyCost(tamiyo, backFaceAbility(state, abilityId));
+        payLoyaltyCost(state, tamiyo, backFaceAbility(state, abilityId));
         state.stack.push({
             ...tamiyo,
             zone: "stack",
@@ -488,7 +488,7 @@ describe("Tamiyo, Seasoned Scholar — the three loyalty abilities (CR 606)", ()
         expect(() =>
             assertLoyaltyActivationLegal(state, tamiyo, plus2)
         ).not.toThrow();
-        payLoyaltyCost(tamiyo, plus2);
+        payLoyaltyCost(state, tamiyo, plus2);
         expect(tamiyo.loyaltyActivationsThisTurn).toBe(1);
         expect(() =>
             assertLoyaltyActivationLegal(state, tamiyo, plus2)

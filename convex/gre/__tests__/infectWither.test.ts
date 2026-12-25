@@ -90,14 +90,18 @@ describe("markInfectWitherDamage helper edge cases", () => {
     it("does not divert on zero damage", () => {
         const bear = creature("bear", 5, 5);
         const state = makeState();
-        expect(markInfectWitherDamage(state, bear, ["infect"], 0)).toBe(false);
+        expect(markInfectWitherDamage(state, bear, ["infect"], 0, "p1")).toBe(
+            false
+        );
         expect(bear.counters).toBeUndefined();
     });
 
     it("does not divert when the source lacks both keywords", () => {
         const bear = creature("bear", 5, 5);
         const state = makeState();
-        expect(markInfectWitherDamage(state, bear, ["flying"], 3)).toBe(false);
+        expect(markInfectWitherDamage(state, bear, ["flying"], 3, "p1")).toBe(
+            false
+        );
         expect(bear.counters).toBeUndefined();
     });
 
@@ -112,7 +116,9 @@ describe("markInfectWitherDamage helper edge cases", () => {
                 makePlayer("p2"),
             ],
         });
-        expect(markInfectWitherDamage(state, bear, ["infect"], 3)).toBe(true);
+        expect(markInfectWitherDamage(state, bear, ["infect"], 3, "p2")).toBe(
+            true
+        );
         expect(bear.counters).toEqual({ "-1/-1": 3 });
         expect(bear.damageMarked ?? 0).toBe(0);
     });
@@ -128,7 +134,9 @@ describe("markInfectWitherDamage helper edge cases", () => {
                 makePlayer("p2"),
             ],
         });
-        expect(markInfectWitherDamage(state, bear, ["wither"], 2)).toBe(true);
+        expect(markInfectWitherDamage(state, bear, ["wither"], 2, "p2")).toBe(
+            true
+        );
         expect(bear.counters).toEqual({ "-1/-1": 2 });
         expect(bear.damageMarked ?? 0).toBe(0);
     });
@@ -137,22 +145,30 @@ describe("markInfectWitherDamage helper edge cases", () => {
 describe("markInfectPoisonDamage helper edge cases", () => {
     it("does not divert on zero damage", () => {
         const state = makeState();
-        expect(markInfectPoisonDamage(state, "p2", ["infect"], 0)).toBe(false);
+        expect(markInfectPoisonDamage(state, "p2", ["infect"], 0, "p1")).toBe(
+            false
+        );
     });
 
     it("does not divert when the source lacks infect", () => {
         const state = makeState();
-        expect(markInfectPoisonDamage(state, "p2", ["flying"], 5)).toBe(false);
+        expect(markInfectPoisonDamage(state, "p2", ["flying"], 5, "p1")).toBe(
+            false
+        );
     });
 
     it("wither alone does NOT divert player damage (CR 702.80a is creature-only)", () => {
         const state = makeState();
-        expect(markInfectPoisonDamage(state, "p2", ["wither"], 5)).toBe(false);
+        expect(markInfectPoisonDamage(state, "p2", ["wither"], 5, "p1")).toBe(
+            false
+        );
     });
 
     it("infect diverts player damage to poison counters", () => {
         const state = makeState();
-        expect(markInfectPoisonDamage(state, "p2", ["infect"], 4)).toBe(true);
+        expect(markInfectPoisonDamage(state, "p2", ["infect"], 4, "p1")).toBe(
+            true
+        );
         expect(state.players[1].poisonCounters).toBe(4);
     });
 });

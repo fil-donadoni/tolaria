@@ -321,8 +321,8 @@ describe("Equipment — refused neighbours", () => {
             'Equipped creature gets +1/+0 and has "Whenever this creature attacks, you may sacrifice Sunfire Torch. When you do, Sunfire Torch deals 2 damage to any target."',
         ],
         [
-            "a parameterised keyword outside the vocabulary (Lightning Rig-style ward)",
-            "Equipped creature gets +1/+0 and has haste and ward {1}.",
+            "a ward whose cost no expander reads",
+            "Equipped creature gets +1/+0 and has haste and ward {X}.",
         ],
         [
             "a type change (Runed Stalactite)",

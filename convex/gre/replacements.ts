@@ -2396,7 +2396,7 @@ function subjectEventHappening(
         case "token-created":
             return `${player(event.controllerId)} would create ${event.count} ${event.tokenName} token${event.count === 1 ? "" : "s"}`;
         case "counter-placed":
-            return `${eventObjectName(state, event.cardInstanceId, undefined)} would get ${event.count} ${event.counterType} counter${event.count === 1 ? "" : "s"}`;
+            return `${event.onPlayer === true ? player(event.controllerId) : eventObjectName(state, event.cardInstanceId, undefined)} would get ${event.count} ${event.counterType} counter${event.count === 1 ? "" : "s"}`;
     }
 }
 

@@ -10655,7 +10655,14 @@ export type StaticPTSet = {
         state: StaticEffectStateView,
         ctx: StaticEffectContext
     ) => boolean;
-} & PTAmount;
+} & PTSetAmount;
+
+/** What a `pt-set` sets (CR 613.4b): both halves, or one alone — "Creatures
+ *  your opponents control have base toughness 1" leaves base power as it is. */
+export type PTSetAmount =
+    | PTAmount
+    | { power: number; toughness?: undefined; computeFor?: undefined }
+    | { power?: undefined; toughness: number; computeFor?: undefined };
 
 /** Continuous static ability that grants a keyword to the enchanted
  *  permanent (CR 611, 113.1). Typical usage: an Aura grants "protection
@@ -15592,6 +15599,12 @@ export interface ClassLevelBarDefinition {
      *  {@link CardDefinition.compiledStaticEffects} exists: rebuilt into it by
      *  `expandCompiledStatics`, before `expandClassLevelBars` gates it. */
     compiledStaticEffects?: CompiledStaticEffect[];
+    /** Replacement effects printed in this section — they apply only at level N
+     *  or greater (CR 717.2a). */
+    replacementEffects?: ReplacementEffect[];
+    /** The compiler's JSON form of `replacementEffects` above, rebuilt into it
+     *  by `expandCompiledReplacements`, before `expandClassLevelBars` gates it. */
+    compiledReplacements?: CompiledReplacementEffect[];
     /** Triggered abilities printed in this section — they function, and so can
      *  trigger, only at level N or greater (CR 717.2a). Rebuilt into
      *  {@link ExpandedClassLevelBar.triggeredAbilities} by
@@ -16649,20 +16662,29 @@ export interface TokenCreatedReplacementEvent {
  *  family applies there too — two replacement effects on one event, ordered by
  *  CR 616.1.
  *
- *  NOT ROUTED, stated so the next family member does not assume otherwise:
- *  LOYALTY is written straight onto `card.counters` by `payLoyaltyCost`
- *  (`gre/loyalty.ts`, a +N loyalty cost) and by the planeswalker entry sites
- *  that stamp starting loyalty (`gre/state.ts`). Neither shipped consumer can
- *  observe that — both scope to +1/+1 counters on creatures — but a
- *  loyalty-counting doubler must route those sites here first, and a
- *  debug/preset board's `placement` deliberately skips this event too.
+ *  LOYALTY is routed too: a +N loyalty cost puts its counters on through the
+ *  mutator (CR 606.4, `payLoyaltyCost`), and a planeswalker's starting loyalty
+ *  is a CR 306.5b "enters with" declaration (`countersPutOnEntering`, `gre/state.ts`).
+ *  Counters given to a PLAYER (CR 122.1) fire the same event with `onPlayer`
+ *  set (`addCountersToPlayer`). A debug/preset board's `placement`
+ *  deliberately skips this event.
  *
  *  Never cancels, for the same reason the token event does not: "no counters
  *  are put on it" is `count: 0`. */
 export interface CounterPlacedReplacementEvent {
     kind: "counter-placed";
-    /** Instance id of the object the counters would be put on. */
+    /** Instance id of the object the counters would be put on, or the player's
+     *  id when `onPlayer` is set. */
     cardInstanceId: string;
+    /** CR 122.1 — the counters would be put on a PLAYER: `cardInstanceId` and
+     *  `controllerId` are that player's id, `types` and `subtypes` are empty. */
+    onPlayer?: true;
+    /** CR 122.6 / 122.6a — the player who would put the counters on: the
+     *  controller of the effect or damage source, the player paying a cost, or
+     *  the entering permanent's controller. "If you WOULD PUT …" reads it;
+     *  "would be put on" does not. Absent where no player is recorded, which
+     *  such a replacement reads as nobody. */
+    placedBy?: string;
     /** CR 110.2 — the object's controller, for a "a creature you control"
      *  scope. For a permanent entering the battlefield this is already its
      *  prospective controller. */

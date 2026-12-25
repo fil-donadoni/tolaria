@@ -89,6 +89,10 @@ const FOR_THE_COMMON_GOOD_TEXT =
 const COILING_REBIRTH_TEXT =
     "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nReturn target creature card from your graveyard to the battlefield. Then if the gift was promised and that creature isn't legendary, create a token that's a copy of that creature, except it's 1/1.";
 
+const LONG_RIVER_LURKER_TRIGGER =
+    "When this creature enters, target creature you control can't be blocked this turn. Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control.";
+const LONG_RIVER_LURKER_TEXT = `Ward {1}\nOther Frogs you control have ward {1}.\n${LONG_RIVER_LURKER_TRIGGER}`;
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -21097,6 +21101,98 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: "controller",
                             from: "library",
                             to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 603.7b — a delayed trigger watching the one creature
+    // targeted before it, whose body exiles and returns that creature: the
+    // exile of an `$event` permanent is a form the canned smoke scenario cannot
+    // seed.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c65c4d01-29da-47e6-993c-a265cf1f198c",
+            name: "Long River Lurker",
+            manaCost: "{2}{U}",
+            typeLine: "Creature — Frog Scout",
+            oracleText: LONG_RIVER_LURKER_TEXT,
+            power: "2",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Long River Lurker",
+            types: ["Creature"],
+            subtypes: ["Frog", "Scout"],
+            manaCost: { X: 2, U: 1 },
+            power: 2,
+            toughness: 3,
+            oracleText: LONG_RIVER_LURKER_TEXT,
+            staticAbilities: ["ward {1}"],
+            compiledStaticEffects: [
+                {
+                    kind: "keyword-grant",
+                    filter: {
+                        types: ["Creature"],
+                        subtypes: ["Frog"],
+                        controllerRelation: "you",
+                        excludeSource: true,
+                    },
+                    keyword: "ward {1}",
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "long-river-lurker-trigger",
+                    oracleText: LONG_RIVER_LURKER_TRIGGER,
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "restrictCombat",
+                            restriction: "cant-be-blocked",
+                            target: { target: 0 },
+                        },
+                        {
+                            op: "delayedTrigger",
+                            timing: "this-turn-watched-creature-deals-combat-damage",
+                            oracleText:
+                                "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control.",
+                            watch: { target: 0 },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Exile it? If you do, return it to the battlefield under its owner's control.",
+                                    bind: "$may",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may" },
+                                    then: [
+                                        {
+                                            op: "exile",
+                                            target: {
+                                                ref: "$event.damageSource",
+                                            },
+                                            bind: "$exiled",
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$exiled" },
+                                            from: "exile",
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                },
+                            ],
                         },
                     ],
                 },

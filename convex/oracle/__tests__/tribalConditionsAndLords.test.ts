@@ -15,8 +15,8 @@
 //     ADR 0105 § 2): a gate body no sentence reads, "that creature" with no
 //     creature put onto the battlefield, an "and" list of subtypes, a subtype
 //     list outside the lord frame, an irregular plural no fixture lists, and
-//     the member gaps out of reach (a granted ward, a count over the
-//     battlefield in a static buff).
+//     the member gap out of reach (a count over the battlefield in a
+//     static buff).
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -318,23 +318,8 @@ describe("refusals — neighbours the rules do not read (ADR 0105 § 2)", () => 
             creature("Rabbits, Bats, Birds, and Mice you control get +1/+1."),
         ],
         [
-            "a subtype list behind a keyword grant",
-            creature(
-                "Other Rabbits, Bats, Birds, and Mice you control have flying."
-            ),
-        ],
-        [
             "an irregular plural no fixture lists",
             creature("Other Elves you control get +1/+1.", "Creature — Elf"),
-        ],
-        // Long River Lurker: a granted ward has no JSON shape (its
-        // trigger's `matches` is a closure, `cards/abilities/ward.ts`).
-        [
-            "a granted ward",
-            creature(
-                "Other Frogs you control have ward {1}.",
-                "Creature — Frog Scout"
-            ),
         ],
         // Persistent Marshstalker: a compiled `pt-buff` counts only the
         // controller's graveyard (`CompiledPtBuffCount`).

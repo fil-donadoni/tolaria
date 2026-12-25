@@ -79,7 +79,7 @@ function activateZero(state: GameState): void {
     const ability = getDefinition(
         (ajani.card as { id: string }).id
     ).activatedAbilities!.find((a) => a.id === AJANI_ZERO)!;
-    payLoyaltyCost(ajani, ability);
+    payLoyaltyCost(state, ajani, ability);
     state.stack.push(
         buildActivatedAbilityStackItem(ajani, {
             castById: "p1",

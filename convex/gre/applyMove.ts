@@ -1205,7 +1205,7 @@ export function applyActivationCostsForSearch(
     // ability's payoff and pays nothing: the walker's counters never move, the
     // lock is never set, and the enumerator (which reads both) offers the
     // ultimate again on the very next ply.
-    payLoyaltyCost(src, ability);
+    payLoyaltyCost(state, src, ability);
     // CR 119.4 — the life leg (fetchland-style "Pay N life", Griselbrand).
     if (ability.cost.life !== undefined && payer) {
         payLifeCost(state, payer, ability.cost.life);

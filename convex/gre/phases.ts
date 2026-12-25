@@ -1579,10 +1579,13 @@ export function applyAllCombatDamage(
     // own damage was computed (attacker loop runs to completion before the
     // blocker loop), the blocker would compute its outgoing damage off an
     // already-shrunk power — wrong. So pending -1/-1 counters are accumulated
-    // here (cardId → total counters) during both loops and applied in ONE
+    // here (cardId → who puts them on → total) during both loops and applied in ONE
     // post-loop flush, alongside `damageReceived`, only after every attacker
     // and blocker has read `getCardPower` for this step.
-    const pendingInfectWitherCounters: Record<string, number> = {};
+    const pendingInfectWitherCounters: Record<
+        string,
+        Record<string, number>
+    > = {};
     const events: GameEvent[] = [];
 
     // Helper: apply one combat damage event from `source` through the full
@@ -1753,7 +1756,8 @@ export function applyAllCombatDamage(
                 state,
                 finalTarget.id,
                 desc.staticAbilities,
-                reduced
+                reduced,
+                source.controllerId
             );
             // CR 120.4c — the life loss is the damage's RESULT; Worship-style
             // floors act on it, not on the damage dealt (`reduced` stays whole
@@ -1889,9 +1893,12 @@ export function applyAllCombatDamage(
                 // would shrink a blocker's power mid-step, before the
                 // blocker loop (which runs after the attacker loop) reads
                 // its own `getCardPower` — undercounting its return damage.
-                pendingInfectWitherCounters[finalTarget.id] =
-                    (pendingInfectWitherCounters[finalTarget.id] ?? 0) +
-                    reduced;
+                // CR 120.3d — keyed by the source's controller, who puts
+                // these counters on.
+                const pending = (pendingInfectWitherCounters[finalTarget.id] ??=
+                    {});
+                pending[source.controllerId] =
+                    (pending[source.controllerId] ?? 0) + reduced;
             } else {
                 damageReceived[finalTarget.id] =
                     (damageReceived[finalTarget.id] ?? 0) + reduced;
@@ -2198,14 +2205,17 @@ export function applyAllCombatDamage(
     // mirrors the `damageReceived` deferral for normal marked damage.
     const entries5 = Object.entries(pendingInfectWitherCounters);
     for (let j = 0; j < entries5.length; j++) {
-        const [cardId, counters] = entries5[j];
+        const [cardId, byPlacer] = entries5[j];
         const card =
             activePlayer.battlefield.find((c) => c.id === cardId) ??
             defender.battlefield.find((c) => c.id === cardId);
         if (!card) continue;
-        // CR 120.3d — the damage source's controller puts these on; no head
-        // reads a placer of -1/-1 counters, so none is recorded.
-        addCounterToCard(state, card, "-1/-1", counters, undefined);
+        // CR 120.3d — the damage source's controller puts these on.
+        const placerList = Object.entries(byPlacer);
+        for (let k = 0; k < placerList.length; k++) {
+            const [placedBy, counters] = placerList[k];
+            addCounterToCard(state, card, "-1/-1", counters, placedBy);
+        }
     }
 
     // CR 615.5 — the prevention riders, now that the combat damage event
