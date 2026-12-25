@@ -2420,8 +2420,18 @@ export function opensTargetPhrase(span: string): boolean {
 
 /** CR 601.2c — each of the group may be of either type. */
 const EITHER_TYPE_NOUN = /^(\w+s) and\/or (\w+s)$/;
+/** CR 601.2c — "creature cards EACH with mana value 2 or less": the bound is
+ *  every member's own, which is what a requirement's filter already says of
+ *  each target it admits. Read behind a plural noun only. */
+const DISTRIBUTED_BOUND = /^(\S.*s) each (with .+)$/;
 /** CR 601.2c — "controlled by different players", said of the group as a whole. */
 const DIFFERENT_CONTROLLERS_TAIL = " controlled by different players";
+
+/** A group's noun phrase with the "each" of {@link DISTRIBUTED_BOUND} folded
+ *  into the plain qualifier it distributes. */
+export function foldDistributedBound(noun: string): string {
+    return noun.replace(DISTRIBUTED_BOUND, "$1 $2");
+}
 
 /**
  * The group a count head announces (CR 601.2c): the plural noun phrase after
@@ -2441,7 +2451,7 @@ function countedTargetGroup(
     if (typeof count === "number" && / or /.test(members))
         return fail('a fixed group joins two types with "and/or"', noun);
     const descriptor = targetDescriptorRule.run(
-        members.replace(EITHER_TYPE_NOUN, "$1 or $2"),
+        foldDistributedBound(members).replace(EITHER_TYPE_NOUN, "$1 or $2"),
         ctx
     );
     if (!descriptor.ok) return descriptor;

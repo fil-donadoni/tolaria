@@ -2624,8 +2624,15 @@ function admits(
                     sweepDestination
                     ? null
                     : "a sweep is returned to its owners' hands only";
-            // CR 601.2c — the X-wide group the same: the one destination the
-            // corpus returns it to is its owners' hands.
+            // CR 601.2c — the X-wide group: permanents to their owners'
+            // hands, cards in your graveyard to the battlefield.
+            if (
+                subject.kind === "target-group" &&
+                subject.requirement.zone === "graveyard"
+            )
+                return verb === "return" && to.zone === "battlefield" && !under
+                    ? null
+                    : "an X-wide group of cards in your graveyard is returned to the battlefield only";
             if (subject.kind === "target-group")
                 return verb === "return" &&
                     to.zone === "hand" &&
