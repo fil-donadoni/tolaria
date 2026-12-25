@@ -5076,6 +5076,11 @@ export interface SeededChoiceAnswer {
      *  widen. Otherwise the choice stays pending, and the move's assertion
      *  reads that. */
     readonly exactCandidates?: true;
+    /** The seat the engine must ask for the answer to stand, where the script
+     *  names a chooser the pick itself does not give away (`planAuraReturn`);
+     *  otherwise the choice stays pending. `playerId` cannot say it: for a
+     *  pick out of another player's zone it is the zone's owner. */
+    readonly askedOf?: string;
 }
 
 /**
@@ -14480,6 +14485,7 @@ function auraReturnRun(
             choiceAnswers: {
                 [shape.choice.bind]: {
                     playerId: EVENT_PLAYER_ID,
+                    askedOf: EVENT_PLAYER_ID,
                     candidateIds,
                     picks,
                 },

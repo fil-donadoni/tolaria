@@ -2,7 +2,7 @@
 // its host: the counter its own trigger puts on the enchanted creature
 // (CR 303.4), its return once that creature has died — attached to a creature
 // that creature's controller chooses, or as a non-Aura enchantment
-// (CR 303.4f, CR 205.1a) — and the granted trigger naming a player frozen when
+// (CR 303.4i, CR 205.1a) — and the granted trigger naming a player frozen when
 // the grant was created (CR 611.2c). The catalogue sweep is
 // `convex/cards/__tests__/effectScriptSmoke.test.ts`.
 
@@ -204,7 +204,7 @@ describe("a granted trigger naming a frozen player (CR 611.2c)", () => {
     });
 });
 
-describe("an Aura returning after its host died (CR 303.4f, CR 205.1a)", () => {
+describe("an Aura returning after its host died (CR 303.4i, CR 205.1a)", () => {
     it("runs the chosen and the declined return, each through the real submit path", () => {
         const site = auraSites().dies;
         const plans = runPlans(site);

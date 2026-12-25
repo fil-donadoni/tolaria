@@ -34,8 +34,8 @@ function offersExactly(
  *  read under the authored binding and the asking seat
  *  (`eachPlayerAnswerKey`). An answer bound to its candidates
  *  (`exactCandidates`) stands only when the engine offers exactly those, and
- *  every answer only when the engine asks the seat it is for. A choice it does
- *  not answer stays pending, and the assertions read that
+ *  one naming its chooser (`askedOf`) only when the engine asks that seat. A
+ *  choice it does not answer stays pending, and the assertions read that
  *  state. */
 export function resolveAnsweringChoices(
     state: GameState,
@@ -65,7 +65,9 @@ export function resolveAnsweringChoices(
                     head.playerId
                 )
             ];
-        if (answer === undefined || answer.playerId !== head.playerId) return;
+        if (answer === undefined) return;
+        if (answer.askedOf !== undefined && answer.askedOf !== head.playerId)
+            return;
         if (answer.exactCandidates && !offersExactly(head, answer.candidateIds))
             return;
         answered.add(asked);
