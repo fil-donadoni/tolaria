@@ -23,7 +23,9 @@ import {
     getEffectiveToughness,
 } from "../../../../gre/layers";
 import { advancePhase } from "../../../../gre/phases";
+import { checkStateBasedActions } from "../../../../gre/sba";
 import {
+    processPendingActionTriggers,
     resolveTopOfStack,
     type CardInstanceState,
     type StackItem,
@@ -34,7 +36,8 @@ import {
     makeState,
     pushSpell,
 } from "../../../__tests__/setup.helper";
-import { getDefinition } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
+import { takklemaggot as takklemaggotCard } from "../black.cards";
 import { STATIC_EFFECT_CTX } from "../../../../gre/layers";
 import { collectTriggers } from "../../../../gre/triggers";
 import { compactState, expandState } from "../../../../gre/serialize";
@@ -1101,5 +1104,116 @@ describe("All Hallow's Eve — counters on an exiled card + a trigger functionin
             const slim = projected.players[0].exile.find((c) => c.id === "eve");
             expect(slim?.counters).toEqual({ scream: 2 });
         }
+    });
+});
+
+describe("Takklemaggot (CR 303.4f / 205.1a / 611.2c / 122.1)", () => {
+    // A clean tree's registry lacks the hand-written card: preload it.
+    const takklemaggot = takklemaggotCard();
+    preloadDefinitions([takklemaggot]);
+
+    /** p1 controls the Aura; it enchants p2's `host`; p2 also controls `spare`. */
+    function board() {
+        const host = makeInstance(grizzlyBears.id, {
+            id: "host",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const spare = makeInstance(grizzlyBears.id, {
+            id: "spare",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const aura = makeInstance(takklemaggot.id, {
+            id: "takk",
+            controllerId: "p1",
+            ownerId: "p1",
+            attachedTo: "host",
+        });
+        return makeState({
+            players: [
+                makePlayer("p1", { battlefield: [aura] }),
+                makePlayer("p2", { battlefield: [host, spare] }),
+            ],
+        });
+    }
+
+    function killHostAndResolveTrigger(state: ReturnType<typeof board>) {
+        pushSpell(state, lightningBolt.id, "p1", [
+            { type: "permanent", id: "host" },
+        ]);
+        resolveTopOfStack(state);
+        checkStateBasedActions(state);
+        expect(state.stack[0]?.triggeredAbilityId).toBe("takklemaggot-dies");
+        resolveTopOfStack(state);
+    }
+
+    function find(state: ReturnType<typeof board>, id: string) {
+        for (const p of state.players) {
+            const c = p.battlefield.find((x) => x.id === id);
+            if (c) return c;
+        }
+        return undefined;
+    }
+
+    it("puts a -0/-1 counter on the host at its controller's upkeep only", () => {
+        const state = board();
+        const upkeep = (activePlayerId: string) => {
+            state.pendingEvents = [
+                ...(state.pendingEvents ?? []),
+                { type: "PHASE_BEGIN", phase: "UPKEEP", activePlayerId },
+            ];
+            processPendingActionTriggers(state);
+        };
+        upkeep("p1");
+        expect(state.stack).toHaveLength(0);
+        upkeep("p2");
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
+        expect(find(state, "host")?.counters?.["-0/-1"]).toBe(1);
+        expect(getEffectiveToughness(state, find(state, "host")!)).toBe(1);
+    });
+
+    it("the dead creature's controller chooses the host; it returns attached under the Aura's controller", () => {
+        const state = board();
+        killHostAndResolveTrigger(state);
+        const head = state.pendingChoices?.[0];
+        expect(head?.playerId).toBe("p2");
+        answerChoice(state, ["spare"]);
+        const back = find(state, "takk");
+        expect(back?.controllerId).toBe("p1");
+        expect(back?.attachedTo).toBe("spare");
+        expect(back?.subtypes).toContain("Aura");
+    });
+
+    it("declined: returns as a non-Aura enchantment that pings the frozen player's upkeep", () => {
+        const state = board();
+        killHostAndResolveTrigger(state);
+        answerChoice(state, []);
+        const back = find(state, "takk")!;
+        expect(back.controllerId).toBe("p1");
+        expect(back.attachedTo).toBeUndefined();
+        expect(back.subtypes).not.toContain("Aura");
+        // survives the Aura state-based action
+        checkStateBasedActions(state);
+        expect(find(state, "takk")).toBeDefined();
+
+        const expanded = expandState(compactState(state));
+        const upkeep = (activePlayerId: string) => {
+            expanded.pendingEvents = [
+                ...(expanded.pendingEvents ?? []),
+                { type: "PHASE_BEGIN", phase: "UPKEEP", activePlayerId },
+            ];
+            processPendingActionTriggers(expanded);
+        };
+        // CR 611.2c — the frozen player is the dead creature's controller (p2),
+        // not the Aura's controller (p1).
+        upkeep("p1");
+        expect(expanded.stack).toHaveLength(0);
+        upkeep("p2");
+        expect(expanded.stack).toHaveLength(1);
+        resolveTopOfStack(expanded);
+        expect(expanded.players[1].life).toBe(19);
+        expect(expanded.players[0].life).toBe(20);
     });
 });
