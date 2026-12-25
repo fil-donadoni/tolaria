@@ -4880,17 +4880,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        // CR 115.1 — the slot is announced; the sentences after it read it.
-        case "announce-target": {
-            const group = selectorsFor(
-                sentence.subject,
-                slots,
-                false,
-                "battlefield",
-                site
-            );
-            return group.ok ? lowered([]) : group;
-        }
         // CR 701.12a — control of the source and of the announced permanent is
         // exchanged, or neither moves: both `gainControl` Ops sit behind one
         // gate that needs the source in play and the announced slot filled
@@ -8894,9 +8883,11 @@ function lowerFrameChain(
             // later sentences that name them by descriptor.
             case "announceTargets": {
                 for (const target of frame.targets) {
-                    const announced = objectSelector(
+                    const announced = selectorsFor(
                         target,
                         walk.targets,
+                        false,
+                        "battlefield",
                         site
                     );
                     if (!announced.ok) return announced;

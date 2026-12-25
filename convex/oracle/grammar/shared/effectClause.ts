@@ -740,7 +740,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "prevent-regeneration-damaged",
     "land-play-lock",
     "player-lock",
-    "announce-target",
     "gain-control",
     "exchange-control",
     "attach",
@@ -1768,12 +1767,6 @@ export type EffectSentenceIR =
           readonly subject: SubjectIR;
           readonly duration?: "while-you-control-source" | "until-end-of-turn";
       }
-    /**
-     * CR 115.1 + CR 601.2c — "Choose target creature." as its own sentence:
-     * the target is announced and nothing happens to it yet; the sentences
-     * after it name it ("that creature", "it").
-     */
-    | { readonly kind: "announce-target"; readonly subject: SubjectIR }
     | {
           /**
            * CR 701.12a — "Exchange control of <this object> and up to one
@@ -13597,9 +13590,18 @@ function effectSentence(
     if (chosenTarget !== null) {
         const subject = permanentTarget(chosenTarget[1]!, ctx, true);
         if (!subject.ok) return subject;
+        if (subject.value.kind !== "target")
+            return fail(
+                `"${chosenTarget[1]}" is not an announced target`,
+                span
+            );
         return ok({
-            kind: "announce-target" as const,
-            subject: subject.value,
+            frames: [
+                {
+                    frame: "announceTargets" as const,
+                    targets: [subject.value],
+                },
+            ],
         } satisfies EffectSentenceIR);
     }
 
