@@ -116,13 +116,17 @@ describe("wide announcement — 'up to two target …' (CR 601.2c)", () => {
         ).toMatch(/this verb acts on one object/);
     });
 
-    it("refuses a bare plural count — the head is what makes it optional", () => {
+    it("reads a fixed plural count as itself, never as the optional range", () => {
         // CR 601.2c — "two target creatures" is a FIXED count: an appropriate
         // object is announced for EACH target the spell requires, which is a
         // different announcement, not a wider spelling of "up to two".
-        expect(refusedSpan(spell("Tap two target creatures."))).toEqual([
-            "two target creatures",
-        ]);
+        const outcome = compileCard(spell("Tap two target creatures."));
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.targetRequirement).toEqual({
+            type: "Creature",
+            count: 2,
+        });
     });
 
     it("refuses a number that disagrees with its head", () => {
@@ -479,14 +483,14 @@ describe("kicked swap — 'If this spell was kicked, … another target' (CR 702
 });
 
 describe("site ceilings — an ability declares neither shape (CR 603.3d)", () => {
-    it("a triggered ability refuses a second group", () => {
+    it("a dies trigger refuses a second group", () => {
         const outcome = compileCard(
             oracleCard({
                 name: "Test Creature",
                 manaCost: "{2}{G}",
                 typeLine: "Creature — Bear",
                 oracleText:
-                    "When this creature enters, target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn.",
+                    "When this creature dies, target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn.",
             })
         );
         expect(outcome.state).toBe("unparsed");

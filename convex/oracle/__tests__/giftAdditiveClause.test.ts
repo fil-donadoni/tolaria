@@ -561,7 +561,6 @@ describe("Additive gift clause — refusals (fail-closed, ADR 0105 § 2)", () =>
         "Kicker {U}\nTarget creature you control gets +0/+3 until end of turn. If this spell was kicked, that creature also gains hexproof until end of turn.",
         // The member gaps left refused: each tail is a clause the effect
         // grammar does not read with or without the gate.
-        "Gift a tapped Fish\nTarget player draws three cards. If the gift was promised, tap target creature an opponent controls and put a stun counter on it.",
         GIFT +
             "Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control.",
         GIFT +

@@ -263,9 +263,9 @@ describe("target filter sub-grammar (CR 115.1)", () => {
         });
     });
 
-    it("refuses a plural target phrase rather than dropping the count", () => {
+    it("refuses a plural target phrase whose count is not printed", () => {
         expect(refuses(targetFilterRule, "target creatures")).toBe(true);
-        expect(refuses(targetFilterRule, "two target creatures")).toBe(true);
+        expect(refuses(targetFilterRule, "two target creature")).toBe(true);
     });
 
     it("refuses a permanent descriptor that names a graveyard", () => {
