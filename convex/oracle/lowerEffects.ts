@@ -1055,6 +1055,12 @@ function lowerPumpX(
                   "a pump's X follows a sentence that changed the source, whose power is read as the script began (CR 608.2h)"
               )
             : lowered<EffectValue>({ ref: "$source.power" });
+    // CR 202.3 + CR 404.1 — the largest mana value in the controller's own
+    // graveyard, read as the pump is applied (CR 608.2h).
+    if (amount.kind === "greatest-graveyard-mana-value")
+        return lowered<EffectValue>({
+            greatestManaValue: { zone: "graveyard", of: "controller" },
+        });
     if (amount.kind !== "counted")
         return unlowerable(
             `a ${amount.kind} amount has no fixture as a pump's X (CR 107.3)`

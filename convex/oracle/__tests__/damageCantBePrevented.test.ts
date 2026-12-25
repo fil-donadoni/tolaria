@@ -99,13 +99,81 @@ describe("Damage can't be prevented — golden fixtures (CR 615.12, CR 611.3a)",
         );
     });
 
-    it("Sunspine Lynx: both lock lines are read; only its trigger line stays a gap", () => {
+    it("Sunspine Lynx: both locks and the per-player damage trigger, whole (CR 120.1, CR 608.2h)", () => {
         const outcome = compileCard(SUNSPINE_LYNX);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        const trigger =
+            "When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.";
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Sunspine Lynx",
+                types: ["Creature"],
+                subtypes: ["Elemental", "Cat"],
+                manaCost: { X: 2, R: 2 },
+                power: 5,
+                toughness: 4,
+                oracleText: SUNSPINE_LYNX.oracleText,
+                compiledStaticEffects: [
+                    {
+                        kind: "player-restriction",
+                        id: "sunspine-lynx-players-cant-gain-life",
+                        restriction: "cantGainLife",
+                        appliesTo: "each-player",
+                    },
+                    {
+                        kind: "damage-unpreventable",
+                        id: "sunspine-lynx-damage-cant-be-prevented",
+                    },
+                ],
+                triggerDescriptors: [
+                    {
+                        id: "sunspine-lynx-trigger",
+                        oracleText: trigger,
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: { set: "players" },
+                                effects: [
+                                    {
+                                        op: "dealDamage",
+                                        amount: {
+                                            count: {
+                                                zone: "battlefield",
+                                                controller: { ref: "$each" },
+                                                filter: {
+                                                    type: ["Land"],
+                                                    excludeSupertype: "Basic",
+                                                },
+                                            },
+                                        },
+                                        to: { player: { ref: "$each" } },
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it('refuses "it deals damage to each player …" where "it" names a creature other than the source', () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Probe",
+                manaCost: "{2}{R}{R}",
+                typeLine: "Creature — Elemental Cat",
+                oracleText:
+                    "Whenever another creature you control dies, it deals damage to each player equal to the number of nonbasic lands that player controls.",
+                power: "5",
+                toughness: "4",
+            })
+        );
         expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps.map((g) => g.line)).toEqual([
-            "When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.",
-        ]);
     });
 });
 
