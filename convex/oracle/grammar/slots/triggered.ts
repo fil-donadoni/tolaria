@@ -68,6 +68,7 @@ import {
     evidenceGatedSentenceRule,
     kickedInsteadSentenceRule,
     optionalSentenceRule,
+    otherwiseSentenceRule,
     pronounFollowerPart,
     sentenceRule,
     objectPronounListRule,
@@ -85,6 +86,7 @@ import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import {
     abilityControlsGateRule,
     controllerLifeGateRule,
+    resolutionCountGateRule,
     thatCreatureGateRule,
 } from "../shared/verbFrames";
 import type { SlotIR } from "../ir";
@@ -99,7 +101,9 @@ export const TRIGGERED_SLOT = "triggered";
  *  controlling the creature an earlier one targeted, on what else the
  *  controller controls (CR 109.5), or on their life total (CR 119.1). */
 const triggerGatesRule = (inner: Rule<SentenceIR>): Rule<SentenceIR> =>
-    thatCreatureGateRule(controllerLifeGateRule(inner));
+    resolutionCountGateRule(
+        thatCreatureGateRule(controllerLifeGateRule(inner))
+    );
 const ungatedSentence: Rule<SentenceIR> = conditionalSentenceRule(sentenceRule);
 const firstSentence = triggerGatesRule(ungatedSentence);
 const gatedSentence = triggerGatesRule(
@@ -127,8 +131,10 @@ const plainSentence: Rule<SentenceIR> = rule(
  * this site and the sentence behind it is capitalised by the rule it wraps —
  * one table, read through one rule, at both casings.
  */
-const triggerSentence: Rule<SentenceIR> = evidenceGatedSentenceRule(
-    kickedInsteadSentenceRule(optionalSentenceRule(plainSentence))
+const triggerSentence: Rule<SentenceIR> = otherwiseSentenceRule(
+    evidenceGatedSentenceRule(
+        kickedInsteadSentenceRule(optionalSentenceRule(plainSentence))
+    )
 );
 
 interface TailIR {

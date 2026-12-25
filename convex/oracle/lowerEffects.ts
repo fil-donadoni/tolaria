@@ -5251,7 +5251,9 @@ function lowerSentenceBody(
             let then: EffectOp[] = [];
             if (
                 sentence.then !== undefined &&
-                (searchesAZone(inner.value) || isLoneDamage(inner.value))
+                (searchesAZone(inner.value) ||
+                    isLoneDamage(inner.value) ||
+                    isWholeHandDiscard(inner.value))
             ) {
                 // CR 118.12b — after an optional search, "If you do" checks
                 // whether the player chose to search, not whether any card
@@ -5259,6 +5261,9 @@ function lowerSentenceBody(
                 // CR 118.12 — so after an optional damage ("you may have it
                 // deal damage …"): dealing damage is always begun once
                 // chosen, "regardless of what events actually occurred".
+                // CR 118.12 + CR 701.9a — so after "you may discard your
+                // hand": the whole hand is discarded once chosen, an empty
+                // one included, so choosing IS paying.
                 const gated =
                     sentence.reflexive === undefined
                         ? gatedSentence(sentence.then, walk, site)
@@ -9195,11 +9200,31 @@ function lowerFrameChain(
                   site
               );
     if (!inner.ok) return inner;
+    // CR 118.12 — "Otherwise, <effect>": the cost was not paid (nothing could
+    // be picked, or the source was already gone), so the other branch runs.
+    const otherwise =
+        sentence.thenOtherwise === undefined
+            ? undefined
+            : gatedSentence(sentence.thenOtherwise, walk, site);
+    if (otherwise !== undefined && !otherwise.ok) return otherwise;
+    const elseBranch = otherwise === undefined ? {} : { else: otherwise.value };
     const evidence = paidEvidence(ops, walk, "sacrificed");
-    if (evidence === null)
-        return unlowerable(
-            '"If you do" follows a chain that leaves no evidence it was done (CR 118.12)'
-        );
+    if (evidence === null) {
+        const returned = ownReturnPick(ops);
+        if (returned === null)
+            return unlowerable(
+                '"If you do" follows a chain that leaves no evidence it was done (CR 118.12)'
+            );
+        return lowered([
+            ...ops,
+            {
+                op: "if",
+                predicate: { picksNonEmpty: { ref: returned } },
+                then: inner.value,
+                ...elseBranch,
+            },
+        ]);
+    }
     return lowered([
         ...evidence.ops,
         {
@@ -9209,8 +9234,38 @@ function lowerFrameChain(
                 filter: {},
             },
             then: inner.value,
+            ...elseBranch,
         },
     ]);
+}
+
+/**
+ * CR 118.12 + CR 400.3 — the evidence "Return another creature you control to
+ * its owner's hand. If you do, …" leaves: the chain ENDS in the pick of one of
+ * the controller's own permanents and the move of that pick to its owner's
+ * hand (the `own-permanent` lowering). A pick that found nothing — no such
+ * permanent — is a cost not paid. The pick's bind, or `null` for any other
+ * ending.
+ */
+function ownReturnPick(ops: readonly EffectOp[]): string | null {
+    const pick = ops[ops.length - 2];
+    const move = ops[ops.length - 1];
+    if (
+        pick?.op !== "choice" ||
+        pick.kind !== "choose-permanents" ||
+        pick.count !== 1 ||
+        move?.op !== "forEach"
+    )
+        return null;
+    const select = move.select as { set?: unknown; ref?: unknown };
+    const body = move.effects[0];
+    return select.set === "bound" &&
+        select.ref === pick.bind &&
+        move.effects.length === 1 &&
+        body?.op === "moveZone" &&
+        body.to === "hand"
+        ? (pick.bind ?? null)
+        : null;
 }
 
 /** CR 701.61a — the sentence is the bare keyword action "forage". */
@@ -9959,6 +10014,18 @@ function isLoneDamage(ops: readonly EffectOp[]): boolean {
     return ops.length === 1 && ops[0]!.op === "dealDamage";
 }
 
+/** CR 701.9a — "discard your hand": the `discard` Op's whole-hand shape, no
+ *  picked set and no filter, alone. */
+function isWholeHandDiscard(ops: readonly EffectOp[]): boolean {
+    const op = ops[0];
+    return (
+        ops.length === 1 &&
+        op?.op === "discard" &&
+        op.cards === undefined &&
+        op.filter === undefined
+    );
+}
+
 /**
  * CR 608.2h — the creature a trigger head named, as the "it" of its body:
  * the source itself, or the one attacker a per-creature firing names
@@ -10313,6 +10380,15 @@ function gatePredicate(
                 controlledBy: "controller",
             });
         }
+        // CR 608.2c — the resolving triggered ability's own tally this turn,
+        // this resolution included (the engine counts it before the effect
+        // runs); an ability with no tally — not a trigger — reads 0.
+        case "ability-resolution-count":
+            return lowered({
+                left: { abilityResolutionCount: true },
+                op: "eq",
+                right: condition.count,
+            });
         // CR 119.1 + CR 103.4 — the controller's life total against half the
         // starting life total; the engine starts every player at
         // `STARTING_LIFE` (no variant with another total is played).
