@@ -16,7 +16,6 @@ import { defineCard } from "../../types";
 // bind. Both halves are one resolution, so the 0/0 tokens carry their counters
 // before state-based actions are checked (CR 704.3). X = 0 creates nothing and
 // puts no counters; the cast still unprepares Jadzi (CR 601.2i).
-// hand-tail: "Create X 0/0 green and blue Fractal creature tokens, then put X +1/+1 counters on each Fractal you control." (#3690)
 export const jadziStewardOfFate = defineCard(() => ({
     id: "a95b6baf-01e6-49c3-9a26-394b127d53c3",
     rarity: "rare",
