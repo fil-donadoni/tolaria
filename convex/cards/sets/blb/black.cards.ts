@@ -81,8 +81,6 @@ export const moonstoneHarbinger = defineCard(() => ({
 // paying either saves them, so it is outcome-identical to one three-way
 // prompt. Declining both loses 3 life (CR 119.3). A leg they cannot afford
 // (no nonland permanent, empty hand) is never offered.
-//
-// hand-tail: When this creature enters, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card. (#13477)
 export const thornplateIntimidator = defineCard(() => ({
     id: "42f66c4a-feaa-4ba6-aa56-955b43329a9e",
     name: "Thornplate Intimidator",
@@ -146,11 +144,21 @@ export const thornplateIntimidator = defineCard(() => ({
                     cost: {
                         permanent: {
                             action: "sacrifice",
-                            filter: { excludeTypes: "Land" },
+                            filter: {
+                                types: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                                excludeTypes: ["Land"],
+                            },
                             count: 1,
                         },
                     },
-                    prompt: "Sacrifice a nonland permanent (or discard a card next) to avoid losing 3 life (Thornplate Intimidator)?",
+                    prompt: 'Sacrifice a nonland permanent to avoid "target opponent loses 3 life"?',
                     bind: "$sacrificed",
                 },
                 {
@@ -166,7 +174,7 @@ export const thornplateIntimidator = defineCard(() => ({
                                     requirements: [{ filter: {}, count: 1 }],
                                 },
                             },
-                            prompt: "Discard a card to avoid losing 3 life (Thornplate Intimidator)?",
+                            prompt: 'Discard a card to avoid "target opponent loses 3 life"?',
                             bind: "$discarded",
                         },
                         {

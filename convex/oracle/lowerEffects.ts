@@ -71,6 +71,8 @@ import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
     capitalise,
+    PRONOUN_MARKER,
+    uncapitalise,
     type ActedOnCharacteristicIR,
     type ActedOnNounIR,
     type AmountIR,
@@ -89,6 +91,7 @@ import {
     ANY_NUMBER_CEILING,
     type FrameChainIR,
     type GateConditionIR,
+    type OpponentStateIR,
     type FrameIR,
     type MoveObjectIR,
     type PairFateIR,
@@ -1910,6 +1913,12 @@ export class SentenceWalk {
      * refused rather than lowered one short.
      */
     sourceModified = false;
+    /**
+     * CR 608.2h — the kind of counter the sentence just before put on the
+     * ability's own source: what "for each <kind> counter on it" in the next
+     * sentence counts on. Any other sentence in between clears it.
+     */
+    countersPutOnSource: string | null = null;
     libraryLookedAt: EffectPlayerRef | null = null;
     /**
      * CR 701.20a — the player whose hand the last "reveals a card at random"
@@ -2786,6 +2795,7 @@ export function lowerSentence(
         )
     );
     if (out.ok && out.value.some(actsOnSource)) walk.sourceModified = true;
+    walk.countersPutOnSource = out.ok ? counterPutOnSource(out.value) : null;
     // CR 608.2h — "that creature" names the object the LAST sentence acted
     // on. A sentence that announced a new target without recording itself
     // (a tap, a pump) makes the older referent stale, so it is dropped rather
@@ -2816,6 +2826,18 @@ export function lowerSentence(
     )
         walk.distributed = null;
     return out;
+}
+
+/** The kind of counter `ops` put on the source, when that is all they do. */
+function counterPutOnSource(ops: readonly EffectOp[]): string | null {
+    const [op, ...rest] = ops;
+    return op?.op === "counters" &&
+        rest.length === 0 &&
+        op.action === "add" &&
+        "ref" in op.target &&
+        op.target.ref === "$source"
+        ? op.counter
+        : null;
 }
 
 /**
@@ -7827,6 +7849,20 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 118.12a — the effect, or the payment that avoids it.
+            case "unlessPlayerPays": {
+                const avoided = lowerUnlessPlayerPays(frame, walk, site);
+                if (!avoided.ok) return avoided;
+                ops.push(...avoided.value);
+                break;
+            }
+            // CR 122.1 — the effect once per counter on the source.
+            case "forEachSourceCounter": {
+                const repeated = lowerForEachSourceCounter(frame, walk, site);
+                if (!repeated.ok) return repeated;
+                ops.push(repeated.value);
+                break;
+            }
             // CR 608.2c — "exiled this way": the exile and what reads it.
             case "exiledCreatureCards": {
                 const read = lowerExiledCreatureCards(frame, walk, site);
@@ -9930,10 +9966,20 @@ function gatePredicate(
                         filter: filter.value,
                     },
                 },
-                op: "ge",
+                op: condition.unless === true ? "lt" : "ge",
                 right: condition.condition.atLeast,
             });
         }
+        case "graveyard-below":
+            return lowered({
+                left: {
+                    count: { zone: "graveyard", controller: "controller" },
+                },
+                op: "lt",
+                right: condition.atLeast,
+            });
+        case "opponent-who":
+            return lowered(opponentStatePredicate(condition.state));
         case "you-control-that-creature": {
             // CR 608.2h — "that creature" is the ONE creature an earlier
             // sentence announced as a target, and only while nothing nearer
@@ -10073,6 +10119,170 @@ function gatedSentence(
     if (walk.actedOn !== actedOn) walk.gatedRemoval = true;
     walk.actedOn = actedOn;
     return inner;
+}
+
+/** CR 102.2 + CR 608.2h — the state of the one opponent, as a comparison. */
+function opponentStatePredicate(state: OpponentStateIR): EffectPredicate {
+    const hand = (controller: "controller" | "opponent"): EffectValue => ({
+        count: { zone: "hand", controller },
+    });
+    const creatures = (controller: "controller" | "opponent"): EffectValue => ({
+        count: {
+            zone: "battlefield",
+            controller,
+            filter: { type: "Creature" },
+        },
+    });
+    switch (state.kind) {
+        case "hand-at-most":
+            return { left: hand("opponent"), op: "le", right: state.count };
+        case "more-cards-in-hand":
+            return {
+                left: hand("opponent"),
+                op: "gt",
+                right: hand("controller"),
+            };
+        case "fewer-creatures":
+            return {
+                left: creatures("opponent"),
+                op: "lt",
+                right: creatures("controller"),
+            };
+        case "lost-life":
+            return {
+                left: { lifeLostThisTurn: { of: "opponent" } },
+                op: "ge",
+                right: 1,
+            };
+    }
+}
+
+/**
+ * CR 118.12a — "<effect> unless they <payment>[ or <payment>]" MEANS "they may
+ * <payment>; if they don't, <effect>": one `mayPay` per payment, each offered
+ * only when the one before was declined, around the effect. The payer is the
+ * player every op of the effect acts on (`actingPlayer`); under "each player"
+ * each of them is offered their own payment inside the sweep.
+ */
+function lowerUnlessPlayerPays(
+    frame: Extract<FrameIR, { frame: "unlessPlayerPays" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const effect = gatedSentence(frame.effect, walk, site);
+    if (!effect.ok) return effect;
+    const sweep = effect.value.length === 1 ? effect.value[0]! : undefined;
+    if (
+        sweep !== undefined &&
+        sweep.op === "forEach" &&
+        "set" in sweep.select &&
+        sweep.select.set === "players"
+    ) {
+        const each = avoidable(frame, sweep.effects, walk, site);
+        return each.ok ? lowered([{ ...sweep, effects: each.value }]) : each;
+    }
+    return avoidable(frame, effect.value, walk, site);
+}
+
+/** `ops`, behind the payments that avoid them. */
+function avoidable(
+    frame: Extract<FrameIR, { frame: "unlessPlayerPays" }>,
+    ops: readonly EffectOp[],
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const payer = actingPlayer(ops);
+    if (payer === null || payer === "controller")
+        return unlowerable(
+            `"unless they …" follows an effect that acts on no one other player ("${frame.text}")`
+        );
+    const binds = frame.payments.map(() => walk.nextBind("may"));
+    return lowered(
+        frame.payments.reduceRight<EffectOp[]>(
+            (declined, { printed, payment }, i) => [
+                {
+                    op: "mayPay",
+                    player: payer,
+                    cost: lowerUnlessPayment(payment),
+                    prompt: `${capitalise(printed)} to avoid "${uncapitalise(frame.text).split(SELF_MARKER).join(site.selfName).split(PRONOUN_MARKER).join("it")}"?`,
+                    bind: binds[i]!,
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: binds[i]! } },
+                    then: declined,
+                },
+            ],
+            [...ops]
+        )
+    );
+}
+
+/** The one player every op of `ops` acts on, or `null`. A `sacrifice` or
+ *  `discard` of picks is its chooser's, already read off the `choice`. */
+function actingPlayer(ops: readonly EffectOp[]): EffectPlayerRef | null {
+    let acting: EffectPlayerRef | null = null;
+    for (const op of ops) {
+        const player: EffectPlayerRef | null | undefined =
+            op.op === "loseLife" ||
+            op.op === "choice" ||
+            op.op === "discard" ||
+            op.op === "mill"
+                ? op.player
+                : op.op === "dealDamage" && "player" in op.to
+                  ? op.to.player
+                  : op.op === "sacrifice" && "permanents" in op
+                    ? acting
+                    : null;
+        if (player === null || player === undefined) return null;
+        if (
+            acting !== null &&
+            JSON.stringify(acting) !== JSON.stringify(player)
+        )
+            return null;
+        acting = player;
+    }
+    return acting;
+}
+
+/**
+ * CR 608.2h + CR 122.1 — "for each blight counter on it, <effect>": the counters
+ * are counted once, as the sentence is reached, and the effect is performed
+ * that many times. "It" must be the ability's source: what the head named, or
+ * the object the sentence just before put a counter of the same kind on.
+ */
+function lowerForEachSourceCounter(
+    frame: Extract<FrameIR, { frame: "forEachSourceCounter" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp> {
+    const holder: Lowered<EffectObjectSelector> =
+        frame.holder.kind === "pronoun" &&
+        walk.countersPutOnSource === frame.counter
+            ? lowered({ ref: "$source" })
+            : objectSelector(frame.holder, walk.targets, site);
+    if (!holder.ok) return holder;
+    if (JSON.stringify(holder.value) !== '{"ref":"$source"}')
+        return unlowerable(
+            `"for each ${frame.counter} counter on it" counts on something other than the source`
+        );
+    const announced = walk.targets.requirements().length;
+    const effect = gatedSentence(frame.effect, walk, site);
+    if (!effect.ok) return effect;
+    // CR 603.3d — "for each counter on it, exile up to one target …" announces
+    // one target PER counter, which one slot repeated would not.
+    if (walk.targets.requirements().length !== announced)
+        return unlowerable(
+            "a repeated effect that announces a target announces one per repetition (CR 603.3d)"
+        );
+    return lowered({
+        op: "forEach",
+        select: {
+            set: "times",
+            count: { counters: { of: holder.value, type: frame.counter } },
+        },
+        effects: effect.value,
+    });
 }
 
 /**

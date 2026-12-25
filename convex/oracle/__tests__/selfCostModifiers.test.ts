@@ -241,12 +241,6 @@ function refusedSpans(card: OracleCard): string[] {
         : [];
 }
 
-/** A real corpus row with only its first line kept, so the refusal is the
- *  cost-modifier clause's own and no other line can mask it. */
-function firstLine(card: OracleCard): OracleCard {
-    return { ...card, oracleText: card.oracleText.split("\n")[0]! };
-}
-
 describe("self cost reductions and token tap costs — refused neighbours", () => {
     it("a count in the controls clause (Arwen's Gift) is another form", () => {
         const arwensGift = oracleCard({
@@ -264,22 +258,6 @@ describe("self cost reductions and token tap costs — refused neighbours", () =
         );
     });
 
-    it("a target condition (Dire Downdraft) is another form", () => {
-        const direDowndraft = oracleCard({
-            oracleId: "a45065e9-951a-4c6d-80b6-bd86a49f7439",
-            name: "Dire Downdraft",
-            manaCost: "{3}{U}",
-            typeLine: "Instant",
-            oracleText:
-                "This spell costs {1} less to cast if it targets an attacking or tapped creature.\nTarget creature's owner puts it on their choice of the top or bottom of their library.",
-            power: undefined,
-            toughness: undefined,
-        });
-        expect(refusedSpans(firstLine(direDowndraft))).toEqual([
-            "This spell costs {1} less to cast if it targets an attacking or tapped creature",
-        ]);
-    });
-
     it("a census with no fixture (Hollow Marauder's creature cards) stays refused", () => {
         const hollowMarauder = oracleCard({
             oracleId: "1a4075f3-6c18-4cbe-99e0-f403dd78a7b0",
@@ -294,34 +272,6 @@ describe("self cost reductions and token tap costs — refused neighbours", () =
         expect(refusedSpans(hollowMarauder)).toEqual([
             "This spell costs {1} less to cast for each creature card in your graveyard",
         ]);
-    });
-
-    it("a reduction per permanent sacrificed as a cost (Rottenmouth Viper) stays refused", () => {
-        const rottenmouthViper = oracleCard({
-            oracleId: "2c75623c-59f4-4449-ab43-9d1225185ad9",
-            name: "Rottenmouth Viper",
-            manaCost: "{5}{B}",
-            typeLine: "Creature — Elemental Snake",
-            oracleText:
-                "As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.",
-            power: "6",
-            toughness: "6",
-        });
-        expect(refusedSpans(rottenmouthViper)).toHaveLength(1);
-    });
-
-    it("a reduction for the first spell each turn (Eluge) stays refused", () => {
-        const eluge = oracleCard({
-            oracleId: "027989e7-20c4-4773-b6b4-20337cc5fe8c",
-            name: "Eluge, the Shoreless Sea",
-            manaCost: "{1}{U}{U}{U}",
-            typeLine: "Legendary Creature — Elemental Fish",
-            oracleText:
-                "The first instant or sorcery spell you cast each turn costs {U} (or {1}) less to cast for each land you control with a flood counter on it.",
-            power: "4",
-            toughness: "4",
-        });
-        expect(refusedSpans(eluge)).toHaveLength(1);
     });
 
     it("tapping untapped CREATURES on a Vehicle (Honeymoon Hearse) still refuses: the source could pay itself", () => {

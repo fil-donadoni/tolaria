@@ -21358,4 +21358,330 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Land", count: 1 },
         },
     },
+    // CR 601.2f + CR 118.12a + CR 122.1 — a cost reduced by the permanents sacrificed
+    // for it, and an effect repeated once per counter on the source, each time
+    // avoided by either of two payments.
+    {
+        rule: "each source counter",
+        card: {
+            name: "Rottenmouth Viper",
+            manaCost: "{5}{B}",
+            typeLine: "Creature — Elemental Snake",
+            oracleText:
+                "As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.\nWhenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+            power: "6",
+            toughness: "6",
+            oracleId: "2c75623c-59f4-4449-ab43-9d1225185ad9",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Rottenmouth Viper",
+            types: ["Creature"],
+            subtypes: ["Elemental", "Snake"],
+            manaCost: { X: 5, B: 1 },
+            power: 6,
+            toughness: 6,
+            oracleText:
+                "As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.\nWhenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+            triggerDescriptors: [
+                {
+                    id: "rottenmouth-viper-trigger",
+                    oracleText:
+                        "Whenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+                    head: { kind: "enters-or-attacks" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "blight",
+                            target: { ref: "$source" },
+                            count: 1,
+                        },
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "times",
+                                count: {
+                                    counters: {
+                                        of: { ref: "$source" },
+                                        type: "blight",
+                                    },
+                                },
+                            },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: "opponent",
+                                    cost: {
+                                        permanent: {
+                                            action: "sacrifice",
+                                            filter: {
+                                                types: [
+                                                    "Artifact",
+                                                    "Battle",
+                                                    "Creature",
+                                                    "Enchantment",
+                                                    "Land",
+                                                    "Planeswalker",
+                                                ],
+                                                excludeTypes: ["Land"],
+                                            },
+                                            count: 1,
+                                        },
+                                    },
+                                    prompt: 'Sacrifice a nonland permanent to avoid "each opponent loses 4 life"?',
+                                    bind: "$may1",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { not: { binding: "$may1" } },
+                                    then: [
+                                        {
+                                            op: "mayPay",
+                                            player: "opponent",
+                                            cost: {
+                                                hand: {
+                                                    action: "discard",
+                                                    requirements: [
+                                                        {
+                                                            filter: {},
+                                                            count: 1,
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                            prompt: 'Discard a card to avoid "each opponent loses 4 life"?',
+                                            bind: "$may2",
+                                        },
+                                        {
+                                            op: "if",
+                                            predicate: {
+                                                not: { binding: "$may2" },
+                                            },
+                                            then: [
+                                                {
+                                                    op: "loseLife",
+                                                    player: "opponent",
+                                                    amount: 4,
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            sacrificeCostReduction: {
+                filter: {
+                    types: [
+                        "Artifact",
+                        "Battle",
+                        "Creature",
+                        "Enchantment",
+                        "Land",
+                        "Planeswalker",
+                    ],
+                    excludeTypes: ["Land"],
+                },
+                perPermanent: 1,
+            },
+        },
+    },
+    // CR 608.2c — a sentence that happens unless the graveyard holds enough cards.
+    {
+        rule: "unless condition",
+        card: {
+            name: "Shoreline Looter",
+            manaCost: "{1}{U}",
+            typeLine: "Creature — Rat Rogue",
+            oracleText:
+                "This creature can't be blocked.\nThreshold — Whenever this creature deals combat damage to a player, draw a card. Then discard a card unless there are seven or more cards in your graveyard.",
+            power: "1",
+            toughness: "1",
+            oracleId: "c15cad77-e70f-42cc-a9f5-50e1fd8c9c96",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Shoreline Looter",
+            types: ["Creature"],
+            subtypes: ["Rat", "Rogue"],
+            manaCost: { X: 1, U: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "This creature can't be blocked.\nThreshold — Whenever this creature deals combat damage to a player, draw a card. Then discard a card unless there are seven or more cards in your graveyard.",
+            staticAbilities: ["unblockable"],
+            triggerDescriptors: [
+                {
+                    id: "shoreline-looter-trigger",
+                    oracleText:
+                        "Threshold — Whenever this creature deals combat damage to a player, draw a card. Then discard a card unless there are seven or more cards in your graveyard.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        { op: "draw", player: "controller", count: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "graveyard",
+                                        controller: "controller",
+                                    },
+                                },
+                                op: "lt",
+                                right: 7,
+                            },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-hand-card",
+                                    player: "controller",
+                                    zone: "hand",
+                                    count: 1,
+                                    prompt: "Discard a card.",
+                                    bind: "$discard1",
+                                },
+                                {
+                                    op: "discard",
+                                    player: "controller",
+                                    cards: { ref: "$discard1" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 118.12a — each player is offered their own payment.
+    {
+        rule: "player avoids",
+        card: {
+            name: "Bellowing Mauler",
+            manaCost: "{4}{B}",
+            typeLine: "Creature — Ogre Warrior",
+            oracleText:
+                "At the beginning of your end step, each player loses 4 life unless they sacrifice a nontoken creature of their choice.",
+            power: "4",
+            toughness: "6",
+            oracleId: "fa0a4765-5799-4464-88b6-6d1b15889eb5",
+            layout: "normal",
+            legalIn: ["legacy", "vintage", "commander"],
+            poolIn: ["legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Bellowing Mauler",
+            types: ["Creature"],
+            subtypes: ["Ogre", "Warrior"],
+            manaCost: { X: 4, B: 1 },
+            power: 4,
+            toughness: 6,
+            oracleText:
+                "At the beginning of your end step, each player loses 4 life unless they sacrifice a nontoken creature of their choice.",
+            triggerDescriptors: [
+                {
+                    id: "bellowing-mauler-trigger",
+                    oracleText:
+                        "At the beginning of your end step, each player loses 4 life unless they sacrifice a nontoken creature of their choice.",
+                    head: { kind: "phase", phase: "END_STEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "players" },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: { ref: "$each" },
+                                    cost: {
+                                        permanent: {
+                                            action: "sacrifice",
+                                            filter: {
+                                                types: ["Creature"],
+                                                isToken: false,
+                                            },
+                                            count: 1,
+                                        },
+                                    },
+                                    prompt: 'Sacrifice a nontoken creature to avoid "each player loses 4 life"?',
+                                    bind: "$may1",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { not: { binding: "$may1" } },
+                                    then: [
+                                        {
+                                            op: "loseLife",
+                                            player: { ref: "$each" },
+                                            amount: 4,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 118.12a — the payer is the player the trigger event names.
+    {
+        rule: "player avoids",
+        card: {
+            name: "Painful Quandary",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever an opponent casts a spell, that player loses 5 life unless they discard a card.",
+            oracleId: "c37051cc-6683-4dbb-b5ff-5c3a5bdab1df",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Painful Quandary",
+            types: ["Enchantment"],
+            manaCost: { X: 3, B: 2 },
+            oracleText:
+                "Whenever an opponent casts a spell, that player loses 5 life unless they discard a card.",
+            triggerDescriptors: [
+                {
+                    id: "painful-quandary-trigger",
+                    oracleText:
+                        "Whenever an opponent casts a spell, that player loses 5 life unless they discard a card.",
+                    head: { kind: "spell-cast", scope: "opponent" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: { ref: "$event.caster" },
+                            cost: {
+                                hand: {
+                                    action: "discard",
+                                    requirements: [{ filter: {}, count: 1 }],
+                                },
+                            },
+                            prompt: 'Discard a card to avoid "that player loses 5 life"?',
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { not: { binding: "$may1" } },
+                            then: [
+                                {
+                                    op: "loseLife",
+                                    player: { ref: "$event.caster" },
+                                    amount: 5,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

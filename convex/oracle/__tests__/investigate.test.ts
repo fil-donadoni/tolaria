@@ -186,7 +186,7 @@ describe("investigate — refusals (fail-closed)", () => {
         ['"that many times"', "Investigate that many times."],
         [
             '"for each" (a count the rule does not bind)',
-            "Investigate for each opponent who lost life this turn.",
+            "Investigate for each opponent who has the initiative.",
         ],
         [
             '"once for each"',

@@ -21,7 +21,7 @@ import {
 } from "./state";
 import type { Color } from "../cards/types";
 import type { PermanentFilter } from "../cards/filters";
-import { matchesPermanentFilter } from "../cards/filters";
+import { permanentsMatching } from "./permanentsMatching";
 import { STATIC_EFFECT_CTX, getEffectivePT } from "./layers";
 // CR 202.3 — the single mana-value authority (hybrid + Phyrexian pips, CR 202.3f).
 import { manaValue } from "./constants";
@@ -203,14 +203,7 @@ export function sacrificeCandidates(
     playerId: string,
     filter: PermanentFilter
 ): CardInstanceState[] {
-    const player = getPlayer(state, playerId);
-    return player.battlefield.filter((c) => {
-        const view = { ...c, colors: STATIC_EFFECT_CTX.getColors(c) };
-        return matchesPermanentFilter(view, filter, {
-            selfControllerId: playerId,
-            supertypesOf: liveSupertypesOf,
-        });
-    });
+    return permanentsMatching(getPlayer(state, playerId), filter);
 }
 
 /** The legal victims for ONE requirement: its filter's matches, narrowed by

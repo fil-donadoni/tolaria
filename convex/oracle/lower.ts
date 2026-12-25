@@ -161,6 +161,8 @@ interface Accumulator {
     castAsThoughFlash: boolean;
     /** CR 601.3c — "… as though it had flash if you pay {N} more to cast it." */
     flashSurcharge: ManaCost | undefined;
+    sacrificeCostReduction: CardDefinition["sacrificeCostReduction"];
+    handExileCostReduction: CardDefinition["handExileCostReduction"];
     /** CR 601.2f — the spell's own cost reduction. */
     selfCostReduction: SelfCostReduction | undefined;
     damagePreventionCounterRemoval: boolean;
@@ -393,6 +395,11 @@ function censusGrantedKeywords(
                             : [frame.effect, frame.otherwise],
                         acc
                     );
+                if (
+                    frame.frame === "unlessPlayerPays" ||
+                    frame.frame === "forEachSourceCounter"
+                )
+                    censusGrantedKeywords([frame.effect], acc);
                 if (frame.frame === "exiledCreatureCards")
                     censusGrantedKeywords([frame.exile, frame.effect], acc);
                 if (frame.frame === "controlledPermanentsKeyword")
@@ -1012,6 +1019,18 @@ function lowerLine(
             if (out.castAsThoughFlash === true) acc.castAsThoughFlash = true;
             if (out.flashSurcharge !== undefined)
                 acc.flashSurcharge = out.flashSurcharge;
+            if (
+                out.sacrificeCostReduction !== undefined ||
+                out.handExileCostReduction !== undefined
+            ) {
+                if (
+                    acc.sacrificeCostReduction !== undefined ||
+                    acc.handExileCostReduction !== undefined
+                )
+                    return "a card declares two optional cost reductions (one picker)";
+                acc.sacrificeCostReduction = out.sacrificeCostReduction;
+                acc.handExileCostReduction = out.handExileCostReduction;
+            }
             if (out.selfCostReduction !== undefined) {
                 if (acc.selfCostReduction !== undefined)
                     return "a card declares two self cost reductions (one field)";
@@ -1776,6 +1795,8 @@ export function lowerCard(
         playsFromLibraryTop: undefined,
         castAsThoughFlash: false,
         flashSurcharge: undefined,
+        sacrificeCostReduction: undefined,
+        handExileCostReduction: undefined,
         selfCostReduction: undefined,
         damagePreventionCounterRemoval: false,
         preventsDamageToController: false,
@@ -2026,6 +2047,10 @@ export function lowerCard(
     // (`flashSurchargeRequired`) both read this field off the card.
     if (acc.flashSurcharge !== undefined)
         definition.flashSurcharge = acc.flashSurcharge;
+    if (acc.sacrificeCostReduction !== undefined)
+        definition.sacrificeCostReduction = acc.sacrificeCostReduction;
+    if (acc.handExileCostReduction !== undefined)
+        definition.handExileCostReduction = acc.handExileCostReduction;
     // CR 601.2f — folded by `getCostModifiers` as the spell is announced.
     if (acc.selfCostReduction !== undefined)
         definition.selfCostReduction = acc.selfCostReduction;

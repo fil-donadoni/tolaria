@@ -165,7 +165,7 @@ import {
     consumeColoredAndHybridPips,
     greedyDistinctColorMatch,
     creatureConvokeColors,
-    genericFuelCards,
+    additionalFuelCards,
     genericFuelOf,
     spellHasConvoke,
 } from "./payWith";
@@ -3393,12 +3393,13 @@ export function buildManaSourceUnits(
     // by the solver. Without it `getLegalActions` would drop "cast" for a spell
     // payable only by delving (Treasure Cruise off two lands) and the client
     // would gray it out.
-    // A `handExileCostReduction` spell rides the same seam: each matching hand
-    // card pays `perCard` generic points (CR 601.2f), so it adds that many
-    // generic-only pseudo-sources.
+    // A `handExileCostReduction` / `sacrificeCostReduction` spell rides the same
+    // seam: each matching hand card or permanent pays `perCard` generic points
+    // (CR 601.2f), so it adds that many generic-only pseudo-sources.
     const probeFuel = includePayWith ? genericFuelOf(card) : undefined;
     if (probeFuel) {
-        const fuel = genericFuelCards(player, card).length * probeFuel.perCard;
+        const fuel =
+            additionalFuelCards(player, card).length * probeFuel.perCard;
         for (let i = 0; i < fuel; i++) sources.push(new Set<Color>());
     }
 
@@ -3474,7 +3475,7 @@ function coloredCostLeftover(
     const delveFuel = (opts.payWith ?? true) ? genericFuelOf(card) : undefined;
     const delved = delveFuel
         ? Math.min(
-              genericFuelCards(player, card).length * delveFuel.perCard,
+              additionalFuelCards(player, card).length * delveFuel.perCard,
               restrictedXPipCount(cost)
           )
         : 0;

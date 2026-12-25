@@ -191,6 +191,37 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #14045: the reduction reads the target requirement the clause names, a permanent as well as a spell, so the enumerator offers the spell at two mana for the tapped Craw Wurm and not at all for the untapped Grizzly Bears.",
     },
     {
+        // CR 601.2f — "you may sacrifice any number of nonland permanents. This
+        // spell costs {1} less to cast for each permanent sacrificed this way":
+        // five Swamps are one short of the 6/6, and the Memnite is worth far
+        // less than a body that stops the Hill Giant, which the enters trigger
+        // makes its controller sacrifice or pay four life for.
+        label: "Sacrifice reduction: gives up a 1/1 for the last mana of a 6/6",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Memnite", owner: "me", zone: "battlefield" },
+                { name: "Rottenmouth Viper", owner: "me", zone: "hand" },
+                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            turn: 5,
+            priority: "me",
+            landsPlayed: { me: 1 },
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Rottenmouth Viper" }],
+        },
+        note: "Issue #14046: the enumerator takes the forced number of sacrifices off the tap plan, and the search pays them with the cheapest permanents, so the cast is offered at five lands and priced with the Memnite gone.",
+    },
+    {
         // Overlapping duals (CR 601.2h, issue #10325). The bot's postcombat
         // main, its land drop spent, Psychic Frog ({U}{B}) in hand and two
         // untapped duals that each make {U}: Undercity Sewers (Island Swamp)

@@ -45,7 +45,10 @@ import type {
     TargetSelection,
 } from "../cards/types";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
-import type { PoolDrawUnit } from "./searchTapPlan";
+import {
+    searchTapSacrificingAbility,
+    type PoolDrawUnit,
+} from "./searchTapPlan";
 import type { ShortcutStep } from "./types";
 import {
     normalizeManaCost,
@@ -195,7 +198,7 @@ import {
     applyGenericOffset,
     consumeColoredAndHybridPips,
     costPipSequence,
-    genericFuelCards,
+    additionalFuelCards,
     genericFuelOf,
     genericPortion,
     greedyDistinctColorMatch,
@@ -5233,9 +5236,11 @@ function enumerateCastMovesFromZone(
                         chosenX: x,
                     }
                 )
-                    ? genericFuelCards(player, card).length
-                    : 0;
-            if (payWithFuel && delveFuel > 0) {
+                    ? additionalFuelCards(player, card)
+                    : [];
+            // CR 701.21a — the permanents a `sacrificeCostReduction` gives up.
+            let reductionVictims: string[] = [];
+            if (payWithFuel && delveFuel.length > 0) {
                 const shortfall = genericManaShortfall(
                     player,
                     card,
@@ -5245,7 +5250,7 @@ function enumerateCastMovesFromZone(
                 // CR 601.2f — a card pays `perCard` generic points, so the
                 // forced exile count is the shortfall rounded UP to whole cards.
                 const forcedCards = Math.min(
-                    delveFuel,
+                    delveFuel.length,
                     Math.ceil(
                         Math.min(
                             genericPortion(normCost),
@@ -5254,6 +5259,10 @@ function enumerateCastMovesFromZone(
                     )
                 );
                 applyGenericOffset(normCost, forcedCards * payWithFuel.perCard);
+                if (payWithFuel.zone === "battlefield")
+                    reductionVictims = delveFuel
+                        .slice(0, forcedCards)
+                        .map((c) => c.id);
             }
             const castCostPicks = withKickerEvidencePicks(
                 exilePlanDependsOnX
@@ -5318,6 +5327,20 @@ function enumerateCastMovesFromZone(
                     normCost.X = (normCost.X ?? 0) - forced;
                 }
             }
+            const sacrificedForMana = (tap: ManaTapPlan[number]): boolean => {
+                const source = player.battlefield.find(
+                    (c) => c.id === tap.cardInstanceId
+                );
+                return (
+                    source !== undefined &&
+                    searchTapSacrificingAbility(
+                        state,
+                        player.id,
+                        source,
+                        tap
+                    ) !== null
+                );
+            };
             const tapPlans = castTapPlans(state, player, normCost, {
                 cardInstanceId: card.id,
                 cardDef: def,
@@ -5328,7 +5351,13 @@ function enumerateCastMovesFromZone(
                         (tap) =>
                             tapLegPicks?.has(tap.cardInstanceId) ||
                             tap.cardInstanceId === harmonizeCreature?.id ||
-                            improviseArtifactIds?.includes(tap.cardInstanceId)
+                            improviseArtifactIds?.includes(
+                                tap.cardInstanceId
+                            ) ||
+                            // CR 601.2h — one permanent can't be sacrificed for
+                            // its mana and for the reduction.
+                            (reductionVictims.includes(tap.cardInstanceId) &&
+                                sacrificedForMana(tap))
                     )
             );
             if (tapPlans.length === 0) continue;
