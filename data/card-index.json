@@ -15456,6 +15456,16 @@
         "source": "compiled"
     },
     {
+        "name": "Byway Barterer",
+        "scryfallId": "f41fc718-641b-4f32-a8c1-3e5591a05bf8",
+        "oracleId": "a864b032-6e1a-4211-ad6e-54a5a5c7321b",
+        "firstSet": "blb",
+        "firstPrintId": "f41fc718-641b-4f32-a8c1-3e5591a05bf8",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Byway Courier",
         "scryfallId": "2f243a51-bbd3-4028-a469-469ab5591aae",
         "oracleId": "e186cc6f-8c11-4475-a704-0b4c3a9eade9",
@@ -16317,6 +16327,16 @@
         "firstPrintId": "efc25013-9477-4eb7-8b16-87e5685876ca",
         "firstPrintSet": "msc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Captain Michael Burnham",
+        "scryfallId": "e10d6d71-9360-4ecf-97c8-22afb22aaeb7",
+        "oracleId": "9a71aa6c-2d5f-468d-b588-252fae37ccbb",
+        "firstSet": "trk",
+        "firstPrintId": "e10d6d71-9360-4ecf-97c8-22afb22aaeb7",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -51348,6 +51368,16 @@
         "source": "compiled"
     },
     {
+        "name": "Harvestrite Host",
+        "scryfallId": "41762689-0c13-4d45-9d81-ba2afad980f8",
+        "oracleId": "56208bdc-2eed-4ccc-8c34-c0eba9db0aa9",
+        "firstSet": "blb",
+        "firstPrintId": "41762689-0c13-4d45-9d81-ba2afad980f8",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Harvesttide Infiltrator // Harvesttide Assailant",
         "scryfallId": "35fdb976-291c-4824-9518-dd8c9f93fcde",
         "oracleId": "8669f2e1-3e98-4fa5-ba4f-a0860b92c609",
@@ -58340,6 +58370,16 @@
         "firstPrintSet": "tmp"
     },
     {
+        "name": "Jackdaw",
+        "scryfallId": "55196729-4a74-49b9-acd0-07b8f2d632bb",
+        "oracleId": "ac161100-46b7-4f0f-a72b-84aaa45980ad",
+        "firstSet": "acr",
+        "firstPrintId": "55196729-4a74-49b9-acd0-07b8f2d632bb",
+        "firstPrintSet": "acr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Jacked Rabbit",
         "scryfallId": "2c695df6-6bf2-4e6b-8500-e3116137ca27",
         "oracleId": "5a343a5f-3f9b-43c3-8532-8391de7a5443",
@@ -58485,6 +58525,16 @@
         "firstPrintId": "bd4e933b-de65-4089-877f-c598004b8e7e",
         "firstPrintSet": "wwk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Jake Sisko, War Correspondent",
+        "scryfallId": "9e47c6b6-f99b-46be-98a1-92c98416aefe",
+        "oracleId": "f0c1c97f-b8e1-49ec-b369-3d2694c33f29",
+        "firstSet": "trk",
+        "firstPrintId": "9e47c6b6-f99b-46be-98a1-92c98416aefe",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -71643,6 +71693,16 @@
         "firstSet": "mh1",
         "firstPrintId": "65c8f074-e260-4f8e-85d1-1904ca928b51",
         "firstPrintSet": "mh1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Mistbreath Elder",
+        "scryfallId": "e5246540-5a84-41d8-9e30-8e7a6c0e84e1",
+        "oracleId": "bf9221f5-a4b2-4074-901c-0fa3c2bda80c",
+        "firstSet": "blb",
+        "firstPrintId": "e5246540-5a84-41d8-9e30-8e7a6c0e84e1",
+        "firstPrintSet": "blb",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -84813,6 +84873,16 @@
         "firstSet": "lea",
         "firstPrintId": "f3f5b68a-6b0e-431e-89f0-ff60f17687a5",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Psychic Whorl",
+        "scryfallId": "df900308-8432-4a0a-be21-17482026012b",
+        "oracleId": "3df4eb80-e8dd-4a9e-bd8a-b4b23fb9de6c",
+        "firstSet": "blb",
+        "firstPrintId": "df900308-8432-4a0a-be21-17482026012b",
+        "firstPrintSet": "blb",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Psychotic Fury",
@@ -105003,6 +105073,16 @@
         "source": "compiled"
     },
     {
+        "name": "South Pole Voyager",
+        "scryfallId": "4b5ad895-be8d-476b-91ca-22fad7a3cc58",
+        "oracleId": "c5173332-68ad-456e-ad85-dd7475464d94",
+        "firstSet": "tla",
+        "firstPrintId": "4b5ad895-be8d-476b-91ca-22fad7a3cc58",
+        "firstPrintSet": "tla",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Southern Elephant",
         "scryfallId": "87e138c7-1166-4e20-b039-e94c1319ad42",
         "oracleId": "79de2319-078d-46db-9044-0088c623b73f",
@@ -113233,6 +113313,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tannuk, Memorial Ensign",
+        "scryfallId": "52498b7b-0389-4e7b-b29f-7ac86aab9229",
+        "oracleId": "76cb1912-3791-44b8-b594-b92dab21bafc",
+        "firstSet": "eoe",
+        "firstPrintId": "52498b7b-0389-4e7b-b29f-7ac86aab9229",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Taoist Hermit",
         "scryfallId": "d818c231-8d66-4024-91de-fe29f8622902",
         "oracleId": "960b1251-12af-4766-8df1-bb98e7e967f5",
@@ -113688,6 +113778,16 @@
         "firstPrintId": "ad57c2f3-d9cb-4165-bb39-897b5b12689e",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Teething Wurmlet",
+        "scryfallId": "2350027a-f3a4-4cba-9dfc-27e33bddb3be",
+        "oracleId": "a44ceede-9934-4d4e-8b8c-e087b3ef74d4",
+        "firstSet": "bro",
+        "firstPrintId": "2350027a-f3a4-4cba-9dfc-27e33bddb3be",
+        "firstPrintSet": "bro",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -123775,6 +123875,16 @@
         "firstPrintSet": "big"
     },
     {
+        "name": "Vaultguard Trooper",
+        "scryfallId": "36afe3b1-43a2-47b4-bc0a-24efb1e2e5a0",
+        "oracleId": "e15c78d4-6fb1-4bd3-8219-c66b83fcaba1",
+        "firstSet": "eoe",
+        "firstPrintId": "36afe3b1-43a2-47b4-bc0a-24efb1e2e5a0",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Vectis Silencers",
         "scryfallId": "c0198220-073f-4479-a1c4-1bd626891e28",
         "oracleId": "e132bba0-40c5-4095-99a3-02cad520ca99",
@@ -124135,6 +124245,16 @@
         "firstSet": "drk",
         "firstPrintId": "bb0480f5-6aae-4297-afa6-3f7a5801bf95",
         "firstPrintSet": "drk"
+    },
+    {
+        "name": "Venom Connoisseur",
+        "scryfallId": "04897d8c-ee05-45eb-80f7-76487dbcc449",
+        "oracleId": "03ebc100-68ac-4d53-adc2-d537212f7d31",
+        "firstSet": "snc",
+        "firstPrintId": "04897d8c-ee05-45eb-80f7-76487dbcc449",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Venom Sliver",
