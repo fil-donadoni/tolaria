@@ -89185,6 +89185,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Recruitment Officer",
+        "scryfallId": "c226656b-68d5-4df2-b313-a323a728c520",
+        "oracleId": "97dfc025-afc2-42d8-a20a-f29d60754a2e",
+        "firstSet": "bro",
+        "firstPrintId": "c226656b-68d5-4df2-b313-a323a728c520",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Recuperate",
         "scryfallId": "a5945397-0906-48dd-80d1-c65bfa2b31a6",
         "oracleId": "07d7f9d2-5414-4aaf-b6f2-1fedf16c3af7",
@@ -130274,6 +130284,16 @@
         "firstPrintId": "da653996-9bd4-40bd-afb4-48c7e070a269",
         "firstPrintSet": "blb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Whiskervale Forerunner",
+        "scryfallId": "60a78d59-af31-4af9-95aa-2573fe553925",
+        "oracleId": "861e427f-cbb4-4ed5-8356-747ac638ac34",
+        "firstSet": "blb",
+        "firstPrintId": "60a78d59-af31-4af9-95aa-2573fe553925",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

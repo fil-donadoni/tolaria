@@ -990,6 +990,13 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
         if (!playerId) return false;
         return ctx.hasEnduringStory(playerId);
     }
+    // isActivePlayer (CR 102.1) — "if it's your turn": the active player is
+    // the first of the APNAP order (CR 101.4). `false` for an unresolvable
+    // player ref.
+    if ("isActivePlayer" in pred) {
+        const playerId = resolvePlayerRef(ctx, pred.isActivePlayer);
+        return playerId !== undefined && ctx.apNapOrder()[0] === playerId;
+    }
     // landEnteredThisTurn — Landfall, an ability word (CR 207.2c): true iff a
     // land entered the battlefield under the resolved player's control this
     // turn, even one that has since left it. A pure per-turn player-state read;

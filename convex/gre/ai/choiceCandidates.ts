@@ -2881,6 +2881,84 @@ const lookDistributeCandidates: ChoiceCandidateGenerator = (state, choice) => {
 };
 
 // ---------------------------------------------------------------------------
+// Pick from a known library window (choose-library-card)
+// ---------------------------------------------------------------------------
+
+/** The `choose-library-card` picks this generator answers: the chooser picks
+ *  from its OWN library. Another player's window is an ADVERSARIAL pick
+ *  (Intuition asks the opponent which card its caster keeps) and a categorised
+ *  one owes a card per category; both stay on the `brain.ts` policy. */
+function ownLibraryPickIsSearchable(choice: PendingChoice): boolean {
+    return (
+        (choice.zoneOwnerId ?? choice.playerId) === choice.playerId &&
+        choice.categories === undefined
+    );
+}
+
+/** `choose-library-card` (CR 701.20e, issue #14640): pick among the cards of
+ *  the chooser's own library that an earlier Op of the same effect showed it
+ *  ("you may reveal a creature card … from among them", "you may put it onto
+ *  the battlefield").
+ *
+ *  Without a generator the minimal-legal default answered it: nothing for a
+ *  "you may", and the WORST card for a mandatory pick, the adversarial answer
+ *  another player's window wants.
+ *
+ *  The answers are the look-and-distribute ones: one candidate led by each
+ *  distinct identity, best first, the remaining slots filled by the same
+ *  ranking, and the empty pick last when the count admits it (the prior is flat
+ *  for this kind, so the order written here is the order the node opens). The
+ *  pool is `candidateIds` alone: the engine already applied the effect's
+ *  filter, so the candidates need not be the library's top run. */
+const libraryPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    if (!ownLibraryPickIsSearchable(choice)) return [];
+    const allow = new Set(choice.candidateIds ?? []);
+    const pool = getPlayer(state, choice.playerId).library.filter((c) =>
+        allow.has(c.id)
+    );
+    const submit = (cards: CardInstanceState[]): Move => ({
+        kind: "resolution-choice",
+        stackItemId: choice.stackItemId,
+        step: choice.step,
+        choiceId: choice.choiceId,
+        cardInstanceIds: cards.map((c) => c.id),
+    });
+
+    const min = getPendingChoiceMin(choice.count);
+    const none: Omit<ChoiceCandidate, "prior">[] =
+        min <= 0 ? [{ key: "choose-library-card:none", move: submit([]) }] : [];
+    const take = Math.min(getPendingChoiceMax(choice.count), pool.length);
+    if (take <= 0 || take < min) return none;
+
+    const ranked = pool
+        .map((card) => ({
+            card,
+            identity: stableCardIdentity(card),
+            worth: libraryTargetWorth(state, choice.playerId, card),
+        }))
+        .sort(
+            (a, b) =>
+                b.worth - a.worth ||
+                (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0)
+        );
+    const out: Omit<ChoiceCandidate, "prior">[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < ranked.length; i++) {
+        const lead = ranked[i];
+        // The empty pick keeps its slot under the cap.
+        if (out.length >= CHOICE_TOP_K - none.length) break;
+        const cards = [lead, ...ranked.filter((r) => r !== lead)]
+            .slice(0, take)
+            .map((r) => r.card);
+        const key = `choose-library-card:${stableSetIdentity(cards)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ key, move: submit(cards) });
+    }
+    return out.concat(none);
+};
+
+// ---------------------------------------------------------------------------
 // Simultaneous-trigger ordering (trigger-order)
 // ---------------------------------------------------------------------------
 
@@ -4043,6 +4121,9 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     // generator the settle stopped at the keep, and every Op of the same
     // resolution after it (Thassa's Oracle's win check) was never scored.
     "look-distribute": lookDistributeCandidates,
+    // CR 701.20e (issue #14640) — see `libraryPickCandidates`: without a
+    // generator every "you may" pick from a looked-at window took nothing.
+    "choose-library-card": libraryPickCandidates,
     // CR 603.3b (ADR 0058, issue #3222) — the degenerate ordering, registered
     // so a simultaneous-trigger batch is a node the search can DESCEND past
     // rather than a wall it leaf-scores at. See the generator's own header.
@@ -4114,6 +4195,7 @@ const CHOICE_GENERATOR_APPLIES: Partial<
     // it, so the client-side `searchable` gate must say so too rather than pay
     // a Worker round-trip that enumerates nothing.
     "order-top": orderTopIsSearchable,
+    "choose-library-card": ownLibraryPickIsSearchable,
     "sacrifice-permanents": sacrificePermanentsIsSearchable,
     // Issue #3545 — excludes the as-enters `copy` family, which stays on its
     // own `brain.ts` policy; see `choosePermanentsIsSearchable`.
