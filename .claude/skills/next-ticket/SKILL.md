@@ -118,10 +118,10 @@ replace §§ 0–2's commands.
 
 ## 1. Model check
 
-The issue's tier, first match: its `model:*` label; the tier
-`tolaria.config.json` `modelRouting.areas` gives its `area:*` label; else
-Sonnet. Criterion for a label, and the area rule: `docs/agents/triage-labels.md` § Model-routing labels
-escalate by exception — never judge a tier yourself from what an issue touches.
+The issue's tier, first match: its `model:*` label; its `area:*` label's tier
+in `tolaria.config.json` `modelRouting.areas`; else Sonnet. Criterion for a
+label: `docs/agents/triage-labels.md` § Model-routing labels escalate by
+exception — never judge a tier from what an issue touches.
 Say the tier in one line, then:
 
 - A tier above this session's, by label or by area → **stop**; tell the
