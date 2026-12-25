@@ -38,6 +38,7 @@ const formatValidator = v.union(
     v.literal("premodern"),
     v.literal("modern"),
     v.literal("pioneer"),
+    v.literal("standard"),
     v.literal("limited"),
     v.literal("manual")
 );

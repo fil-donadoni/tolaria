@@ -361,7 +361,7 @@ describe("parseTargetRegistry rejects a malformed registry", () => {
         ],
         [
             "an unknown format",
-            { targets: [{ id: "a", kind: "format", source: "standard" }] },
+            { targets: [{ id: "a", kind: "format", source: "not-a-format" }] },
             /unknown format/,
         ],
         [

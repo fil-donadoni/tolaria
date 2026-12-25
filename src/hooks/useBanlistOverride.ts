@@ -47,8 +47,15 @@ export function useBanlistOverridesByFormat(): Partial<
     const oldSchool = useBanlistOverride("old-school");
     const modern = useBanlistOverride("modern");
     const pioneer = useBanlistOverride("pioneer");
+    const standard = useBanlistOverride("standard");
     return useMemo(
-        () => ({ premodern, "old-school": oldSchool, modern, pioneer }),
-        [premodern, oldSchool, modern, pioneer]
+        () => ({
+            premodern,
+            "old-school": oldSchool,
+            modern,
+            pioneer,
+            standard,
+        }),
+        [premodern, oldSchool, modern, pioneer, standard]
     );
 }

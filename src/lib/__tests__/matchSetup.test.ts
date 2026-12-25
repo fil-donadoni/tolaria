@@ -199,9 +199,11 @@ describe("matchFormatOptions — step 3", () => {
             ["alpha-40", 0],
             ["old-school", 1],
             ["premodern", 2],
-            // Modern and Pioneer are offered too; no fixture deck is either.
+            // Modern, Pioneer and Standard are offered too; no fixture deck
+            // is any of them.
             ["modern", 0],
             ["pioneer", 0],
+            ["standard", 0],
         ]);
         expect(options[0].hint).toBe("Admits every Arena deck · 3 decks");
         expect(options[2].hint).toBe("1 deck");

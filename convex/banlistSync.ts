@@ -189,6 +189,8 @@ const SCRYFALL_QUERIES: Record<
     modern: [{ status: "banned", query: "banned:modern" }],
     // Pioneer, like Modern, has a Banned list only.
     pioneer: [{ status: "banned", query: "banned:pioneer" }],
+    // Standard too.
+    standard: [{ status: "banned", query: "banned:standard" }],
 };
 
 /** Injected dependencies for `runBanlistSync`, mirroring the existing

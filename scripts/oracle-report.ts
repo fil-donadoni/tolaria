@@ -88,6 +88,7 @@ import {
     modernDeckLine,
     MODERN_METAGAME_DECKS_PATH,
     PIONEER_METAGAME_DECKS_PATH,
+    STANDARD_METAGAME_DECKS_PATH,
     readTier1Decks,
     summaryLine,
     tier1Reports,
@@ -100,6 +101,7 @@ import {
     readMetagameDecks,
     readModernMetagameDecks,
     readPioneerMetagameDecks,
+    readStandardMetagameDecks,
     type MetagameDeckFile,
 } from "./premodern-metagame-import";
 import {
@@ -248,7 +250,7 @@ function reportMetagame(lock: ReturnType<typeof parseLockfile>): void {
 
 /**
  * An owner-supplied metagame section (Modern: issue #8454, PRD #8445;
- * Pioneer): one row per archetype over its 60 + 15 lists, beside the
+ * Pioneer; Standard): one row per archetype over its 60 + 15 lists, beside the
  * premodern tables.
  */
 function reportOwnerMetagame(
@@ -810,6 +812,12 @@ async function main(): Promise<void> {
             "Pioneer",
             readPioneerMetagameDecks(ROOT),
             PIONEER_METAGAME_DECKS_PATH
+        );
+        reportOwnerMetagame(
+            lock,
+            "Standard",
+            readStandardMetagameDecks(ROOT),
+            STANDARD_METAGAME_DECKS_PATH
         );
         return;
     }
