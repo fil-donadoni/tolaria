@@ -457,13 +457,12 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         built.cards.some((c) => c.cardId === id);
 
     it("cuts a weak-in-isolation enabler when nothing knows what it does (the DEFECT)", () => {
-        // No Card Profiles: Flash is a 2-mana instant whose `cardValueById`
+        // No Card Profiles: Flash is a 2-mana instant whose pinned base rating
         // sits just below the filler's, so it loses its slot — exactly the
         // failure the issue names. This is the mutation-guard for the test
         // below: if Flash were maindecked here too, the positive test would
         // pass for free.
         const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
-            getPickRating,
             getPickRating,
         });
         expect(inMaindeck(built, wurm.cardId)).toBe(true);
@@ -480,7 +479,6 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // `cardName`, since every filler copy shares the same `cardId`)
         // present in the no-profile build is gone from this one.
         const withoutProfile = autoBuildDeck(pool, getMeta, resolveBasicLand, {
-            getPickRating,
             getPickRating,
         });
         const built = autoBuildDeck(pool, getMeta, resolveBasicLand, {
@@ -521,7 +519,7 @@ describe("Capability-aware spell selection (issue #1615)", () => {
         // numbers: a half-weight (unreviewed) Capability match must not close
         // Flash's standalone-quality gap to the filler, while a full-weight
         // (reviewed) match — proven by the FIX test above — does. Deriving
-        // both sides from the actual metas (rather than a comment asserting
+        // both fits from `capabilityFitTerm` (rather than a comment asserting
         // "0.075 < 0.11 < 0.150") means a retune of the Capability weights
         // can't leave this test silently passing (or failing) for the wrong
         // reason — it re-derives both fits against the fixture's pinned gap.
