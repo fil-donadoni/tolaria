@@ -615,25 +615,6 @@ export const coldSnap = defineCard(() => ({
         },
     ],
 }));
-// Cooperation — Aura that grants the enchanted creature banding (CR 702.22,
-// 611 keyword-grant on the host). Same shape as LEA's Flight.
-export const cooperation = defineCard(() => ({
-    id: "21a815ed-c8b4-4414-8b27-ea612e2977e2",
-    name: "Cooperation",
-    rarity: "common",
-    oracleText: "Enchant creature\nEnchanted creature has banding.",
-    manaCost: { X: 2, W: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "banding",
-        },
-    ],
-}));
 // Disenchant — ICE reprint of the LEA instant (destroy target artifact or
 // Drought — the upkeep "sacrifice unless you pay {W}{W}" clause is the Elder
 // Dragons' pay-or-sacrifice body (CR 118.12a). Its board-wide, static,

@@ -80,33 +80,6 @@ export const alabasterLeech = defineCard(() => ({
 // Kicker (CR 702.33) — entersWith.counters
 // ─────────────────────────────────────────────────────────────────────────
 
-// Ardent Soldier — "Kicker {2}. Vigilance. If this creature was kicked, it
-// enters with a +1/+1 counter on it." `entersWith.counters` with
-// `count: "kicker"` reads the Kicker tally (0/1 for a single, non-Multi
-// kicker) directly at ETB — no triggered ability needed (Everflowing
-// Chalice precedent, `EffectKickerCountValue` doc, types.ts).
-export const ardentSoldier = defineCard(() => ({
-    id: "39dce974-846f-4365-b0a5-851e38668e7d",
-    rarity: "common",
-    name: "Ardent Soldier",
-    oracleText:
-        "Kicker {2} (You may pay an additional {2} as you cast this spell.)\nVigilance\nIf this creature was kicked, it enters with a +1/+1 counter on it.",
-    manaCost: { X: 1, W: 1 },
-    types: ["Creature"],
-    subtypes: ["Human", "Soldier"],
-    power: 1,
-    toughness: 2,
-    staticAbilities: ["vigilance"],
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {2}",
-            mana: { X: 2 },
-        },
-    ],
-    entersWith: { counters: [{ type: "+1/+1", count: "kicker" }] },
-}));
-
 // ─────────────────────────────────────────────────────────────────────────
 // Activated abilities (CR 605)
 // ─────────────────────────────────────────────────────────────────────────
@@ -771,59 +744,6 @@ export const teferisCare = defineCard(() => ({
 // wide (Pouncing Kavu, Duskwalker, Waterspout Elemental). No new Op or
 // construct — see each card's own comment for its exact template.
 // ─────────────────────────────────────────────────────────────────────────
-
-// Benalish Lancer — {2}{W} Creature — Human Knight, 2/2. "Kicker {2}{W}. If
-// this creature was kicked, it enters with two +1/+1 counters on it and
-// with first strike." (CR 702.33 Kicker, CR 702.7 first strike, CR
-// 122.1/614.1c ETB counters — the exact Pouncing Kavu / Duskwalker template,
-// `inv/red.cards.ts` / `inv/black.cards.ts`: two `entersWith` counter entries each
-// `count: "kicker"`, plus a `keyword-grant` gated on the permanent's own
-// `wasKicked` flag (`CardInstanceState.wasKicked`, gre/state.ts) — a
-// one-shot fact snapshotted from the resolving stack item's `kickerCount` at
-// ETB, issue #1716/#1753. Closed by issue #1328; swap `haste`/`fear` for
-// `first strike` from the shared template.
-export const benalishLancer = defineCard(() => ({
-    id: "3a38d40a-e745-4fee-b179-f8c27e9b2fbd", // INV 7
-    rarity: "common",
-    name: "Benalish Lancer",
-    oracleText:
-        "Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)\nIf this creature was kicked, it enters with two +1/+1 counters on it and with first strike.",
-    manaCost: { X: 2, W: 1 },
-    types: ["Creature"],
-    subtypes: ["Human", "Knight"],
-    power: 2,
-    toughness: 2,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {2}{W}",
-            mana: { X: 2, W: 1 },
-        },
-    ],
-    entersWith: {
-        counters: [
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-        ],
-    },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            // `wasKicked` is a one-shot fact fixed at CR 614.1c ETB
-            // replacement time (CR 702.33) and not mutated by anything else
-            // while this permanent stays on the battlefield — see the
-            // Pouncing Kavu / Duskwalker precedent comments for the full
-            // counter-count-as-proxy anti-pattern (issue #1716) this
-            // replaced. Cleared on a CR 400.7 zone change
-            // (`resetBattlefieldTransientState`, issue #1753), so a
-            // bounced-then-recast-unkicked or reanimated Lancer reads
-            // `undefined`, not a stale `true`.
-            applies: (target, source) =>
-                target.id === source.id && target.wasKicked === true,
-            keyword: "first strike",
-        },
-    ],
-}));
 
 // Prison Barricade — {1}{W} Creature — Wall, 1/3, Defender. "Kicker {1}{W}.
 // If this creature was kicked, it enters with a +1/+1 counter on it and

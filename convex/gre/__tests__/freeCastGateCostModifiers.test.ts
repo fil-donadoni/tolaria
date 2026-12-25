@@ -43,7 +43,6 @@ import {
 import { getPlayer, type CardInstanceState, type GameState } from "../state";
 import { figureOfDestiny } from "../../cards/sets/eve/multicolor.cards";
 import { firebolt } from "../../cards/sets/ody/red.cards";
-import { thaliaGuardianOfThraben } from "../../cards/sets/dka/white.cards";
 import {
     makeMutationCtx,
     gameStateSeed,
@@ -57,6 +56,10 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const thaliaGuardianOfThraben = () =>
+    getDefinition("824423ff-6441-4be6-b754-810adf9ca6a2");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");

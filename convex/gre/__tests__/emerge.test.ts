@@ -43,9 +43,12 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { juggernaut } from "../../cards/sets/lea/index.cards";
 import { triskelion } from "../../cards/sets/atq/colorless.cards";
-import { thaliaGuardianOfThraben } from "../../cards/sets/dka/white.cards";
 import { drought } from "../../cards/sets/ice/white.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const thaliaGuardianOfThraben = () =>
+    getDefinition("824423ff-6441-4be6-b754-810adf9ca6a2");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

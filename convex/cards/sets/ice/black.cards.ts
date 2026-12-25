@@ -10,11 +10,7 @@ import type {
 } from "../../types";
 import { controlsSnowSubtype } from "../../snowReads";
 import { creatureCardsAboveInGraveyard } from "../../graveyardOrder";
-import {
-    defineCard,
-    AURA_AFFECTS_HOST,
-    EFFECT_AFFECTS_SELF,
-} from "../../types";
+import { defineCard, AURA_AFFECTS_HOST } from "../../types";
 import { legalTargetSlots } from "../../types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -695,45 +691,6 @@ export const dreadWight = defineCard(() => ({
                         },
                     });
                 }
-            },
-        },
-    ],
-}));
-// Drift of the Dead — Defender Wall whose P/T is a characteristic-defining
-// ability (CR 604.3, layer 7b) equal to the number of SNOW lands its controller
-// controls (CR 205.4a). Base 0/0; the `pt-cda` counts live snow lands via
-// `ctx.hasSupertype` (Melting / Arcum's Weathervane honored). Mirrors
-// Nightmare's Swamp-count CDA.
-export const driftOfTheDead = defineCard(() => ({
-    id: "d8b65656-9f8c-4179-81aa-4b15d8280baa",
-    name: "Drift of the Dead",
-    rarity: "uncommon",
-    oracleText:
-        "Defender (This creature can't attack.)\nDrift of the Dead's power and toughness are each equal to the number of snow lands you control.",
-    manaCost: { X: 3, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Wall"],
-    power: 0,
-    toughness: 0,
-    staticAbilities: ["defender"],
-    staticEffects: [
-        {
-            kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (source, state, ctx) => {
-                let snow = 0;
-                for (const player of state.players) {
-                    for (const p of player.battlefield) {
-                        if (
-                            p.controllerId === source.controllerId &&
-                            p.types.includes("Land") &&
-                            ctx.hasSupertype(p, "Snow")
-                        ) {
-                            snow++;
-                        }
-                    }
-                }
-                return { power: snow, toughness: snow };
             },
         },
     ],
@@ -1572,26 +1529,6 @@ export const legionsOfLimDL = defineCard(() => ({
     power: 2,
     toughness: 3,
     staticAbilities: ["snow swampwalk"],
-}));
-// Leshrac's Rite — Aura that grants swampwalk to its host (CR 702.14 landwalk,
-// CR 611 keyword grant via `keyword-grant` staticEffect on the host).
-export const leshracsRite = defineCard(() => ({
-    id: "4e0a6b4e-95b4-40f6-bb19-568dbd908a2b",
-    name: "Leshrac's Rite",
-    rarity: "uncommon",
-    oracleText:
-        "Enchant creature\nEnchanted creature has swampwalk. (It can't be blocked as long as defending player controls a Swamp.)",
-    manaCost: { B: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "swampwalk",
-        },
-    ],
 }));
 // Leshrac's Sigil — "Whenever an opponent casts a green spell, you may pay
 // {B}{B}. If you do, look at that player's hand and choose a card from it. The

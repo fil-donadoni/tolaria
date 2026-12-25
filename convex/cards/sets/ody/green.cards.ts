@@ -60,35 +60,3 @@ export const squirrelNest = defineCard(() => ({
         },
     ],
 }));
-
-// Terravore — {1}{G}{G} Creature — Lhurgoyf with trample (CR 702.19a) whose
-// power AND toughness are each the number of land cards in ALL graveyards
-// (CR 604.3 characteristic-defining ability, applied in layer 7a per
-// CR 613.4a). Same `pt-cda` shape as its ICE ancestor Lhurgoyf
-// (`ice/green.cards.ts`), counting `Land`-typed cards instead of `Creature`-typed
-// ones and with power === toughness (no +1 rider). The printed `*/*` is a 0/0
-// base so the CDA yields exactly `{ n, n }`; `.types` survives
-// `projectPublicState` (slimCard strips only `card`), so the count is
-// identical on the wire — the mandatory wire-format test re-asserts it after
-// projection.
-//
-export const terravore = defineCard(() => ({
-    id: "c39c412b-2f21-483a-b744-5d55bc007c0d",
-    name: "Terravore",
-    rarity: "rare",
-    oracleText:
-        "Trample\nTerravore's power and toughness are each equal to the number of land cards in all graveyards.",
-    manaCost: { X: 1, G: 2 },
-    types: ["Creature"],
-    subtypes: ["Lhurgoyf"],
-    power: 0,
-    toughness: 0,
-    staticAbilities: ["trample"],
-    compiledStaticEffects: [
-        {
-            kind: "pt-cda",
-            appliesTo: "self",
-            count: { kind: "graveyard-cards", types: ["Land"] },
-        },
-    ],
-}));

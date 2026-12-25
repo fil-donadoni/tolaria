@@ -440,64 +440,6 @@ export const kavuMonarch = defineCard(() => ({
     ],
 }));
 
-// Pouncing Kavu — {1}{R} Creature — Kavu, 1/1. "Kicker {2}{R}. First strike.
-// If this creature was kicked, it enters with two +1/+1 counters on it and
-// with haste." (CR 702.33 Kicker, CR 702.7 first strike, CR 122.1/614.1c ETB
-// counters — the exact Duskwalker template, inv/black.cards.ts: two `entersWith`
-// counter entries each `count: "kicker"`, plus a `keyword-grant` gated on the
-// permanent's own `wasKicked` flag, CardInstanceState.wasKicked, gre/state.ts
-// — a one-shot fact snapshotted from the resolving stack item's
-// `kickerCount` at ETB, issue #1716. Previously this read the `+1/+1` counter
-// count the same `entersWith` had just placed as a PROXY for "was kicked",
-// which is safe ONLY at the instant of ETB — see the counter-gated statics
-// guard, cards/__tests__/counterGatedStatics.test.ts, for the two failure
-// modes that made it a proxy and not a live condition.)
-export const pouncingKavu = defineCard(() => ({
-    id: "7e6e2e49-7bde-43c1-8caf-43d237dfc052",
-    rarity: "common",
-    name: "Pouncing Kavu",
-    oracleText:
-        "Kicker {2}{R} (You may pay an additional {2}{R} as you cast this spell.)\nFirst strike\nIf this creature was kicked, it enters with two +1/+1 counters on it and with haste.",
-    manaCost: { X: 1, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Kavu"],
-    power: 1,
-    toughness: 1,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {2}{R}",
-            mana: { X: 2, R: 1 },
-        },
-    ],
-    staticAbilities: ["first strike"],
-    entersWith: {
-        counters: [
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-        ],
-    },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            // No `dependsOnCounters` needed (CR 613.5 / issue #1711) — this
-            // predicate no longer reads counters at all. `wasKicked` is a
-            // one-shot fact fixed at CR 614.1c ETB replacement time (CR
-            // 702.33) and not mutated by anything else while this permanent
-            // stays on the battlefield (`CardInstanceState.wasKicked`,
-            // gre/state.ts), so it is safe to read whether or not the grant
-            // is ever re-evaluated during that time — unlike the `+1/+1`
-            // counter count it replaces (issue #1716). It IS cleared on a CR
-            // 400.7 zone change (`resetBattlefieldTransientState`, issue
-            // #1753), so a bounced-then-recast-unkicked or reanimated Kavu
-            // reads `undefined`, not a stale `true`.
-            applies: (target, source) =>
-                target.id === source.id && target.wasKicked === true,
-            keyword: "haste",
-        },
-    ],
-}));
-
 // Rage Weaver — {1}{R} Creature — Human Wizard, 2/1. "{2}: Target black or
 // green creature gains haste until end of turn." (CR 702.10 haste grant via
 // the shipped `grantAbility` Op; `colorFilterAny` restricts legal targets.)

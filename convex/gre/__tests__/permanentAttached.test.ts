@@ -26,7 +26,6 @@ import {
     pushSpell,
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
-import { unholyStrength } from "../../cards/sets/lea/index.cards";
 import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { runEffectScript } from "../effects/interpreter";
@@ -38,6 +37,10 @@ import {
     type GameState,
 } from "../state";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const unholyStrength = () =>
+    getDefinition("90563f90-0127-4164-b43b-f0321dc63a1d");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

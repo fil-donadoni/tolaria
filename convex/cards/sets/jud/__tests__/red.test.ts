@@ -22,8 +22,10 @@ import {
 } from "../../../../gre/state";
 import { checkStateBasedActions } from "../../../../gre/sba";
 import { projectPublicState } from "../../../../gameProjections";
-import { anger } from "../red.cards";
 import { getDefinition } from "../../../index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const anger = () => getDefinition("fa2920af-e6a1-4939-ab59-67af4430e5b8");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
