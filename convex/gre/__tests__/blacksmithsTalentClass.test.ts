@@ -12,7 +12,7 @@ import {
 import { getCardByName } from "../../cards";
 import { getDefinition, withTemporaryDefinition } from "../../cards/registry";
 import { blacksmithsTalent } from "../../cards/sets/blb/red.cards";
-import { TOKEN_STATIC_EFFECT_FACTORIES } from "../../cards/tokenStaticEffects";
+import { resolveTokenStaticEffects } from "../../cards/tokenStaticEffects";
 import type { CardDefinition } from "../../cards/types";
 import { syncLayer6 } from "../layer6";
 import { checkStateBasedActions } from "../sba";
@@ -116,16 +116,16 @@ describe("Blacksmith's Talent level 3 (CR 717.2a, CR 301.5a, CR 613.1f)", () => 
 
 describe("Sword token static (CR 613.4c)", () => {
     it("is a +1/+1 buff on the attached host only", () => {
-        const buff =
-            TOKEN_STATIC_EFFECT_FACTORIES[
-                "equipped-creature-plus-one-plus-one"
-            ]();
-        expect(buff.kind).toBe("pt-buff");
+        const [buff] = resolveTokenStaticEffects([
+            "equipped-creature-gets=1/1",
+        ]);
+        expect(buff!.kind).toBe("pt-buff");
         const sword = { id: "s", attachedTo: "h" } as never;
         const host = { id: "h" } as never;
         const other = { id: "o" } as never;
-        const applies = (buff as { applies: (...a: never[]) => boolean })
-            .applies;
+        const applies = (
+            buff as unknown as { applies: (...a: never[]) => boolean }
+        ).applies;
         expect(applies(host, sword)).toBe(true);
         expect(applies(other, sword)).toBe(false);
     });

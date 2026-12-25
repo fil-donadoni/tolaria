@@ -1453,6 +1453,16 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getCreaturesDiedUnderControlThisTurn(playerId);
     }
+    // creaturesExiledUnderControlThisTurn (CR 406.2 + 603.10a) — the exile
+    // twin of the death tally above.
+    if ("creaturesExiledUnderControlThisTurn" in value) {
+        const playerId = resolvePlayerRef(
+            ctx,
+            value.creaturesExiledUnderControlThisTurn.of
+        );
+        if (playerId === undefined) return undefined;
+        return ctx.getCreaturesExiledUnderControlThisTurn(playerId);
+    }
     // opponentsAttackedThisCombat (CR 702.121a) — a thin skin over the declaration's record.
     // `of` is the attacking player, resolved through the SAME resolvePlayerRef
     // path; undefined when it cannot be resolved (CR 608.2b).

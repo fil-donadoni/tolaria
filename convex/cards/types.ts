@@ -4042,7 +4042,7 @@ export interface EffectCardBackFace {
  *  factory. See `cards/tokenStaticEffects.ts` for the full rationale and the
  *  bug this shape closes (Urza's Saga's Construct decoding as a bare 0/0 and
  *  dying to the CR 704.5f SBA). */
-export type TokenStaticEffectKey =
+export type FixedTokenStaticEffectKey =
     | "cant-be-enchanted-self"
     | "pt-cda-artifacts-you-control"
     | "vigilance-land-creatures-you-control"
@@ -4051,9 +4051,23 @@ export type TokenStaticEffectKey =
     | "can-block-only-flying-self"
     | "loyalty-activation-twice"
     | "opponents-cant-cast-during-your-turn"
-    | "equipped-creature-plus-one-plus-one"
     | "enchanted-creature-plus-one-plus-one"
     | "enchanted-creature-trample";
+
+/** Keys that carry their own numbers or word (issue #14598), so one token
+ *  static covers every printed size. The value rides the key, and the key
+ *  rides the content-derived definition id. */
+export type ParametricTokenStaticEffectKey =
+    /** CR 613.4c — "Equipped creature gets +P/+T." */
+    | `equipped-creature-gets=${number}/${number}`
+    /** CR 613.1f — "Equipped creature has <keyword>." */
+    | `equipped-creature-has=${string}`
+    /** CR 613.4c — "This token gets +P/+T for each other <subtype> you control." */
+    | `self-gets-per-other=${number}/${number}/${string}`;
+
+export type TokenStaticEffectKey =
+    | FixedTokenStaticEffectKey
+    | ParametricTokenStaticEffectKey;
 
 /** Characteristics a card takes on in every zone OTHER than the battlefield
  *  (CR 113.6c — "an ability that states which zones it doesn't function in
@@ -6977,6 +6991,10 @@ export interface SpellContext {
      *  player's control this turn. Reads `PlayerState.creaturesDiedUnderControlThisTurn`.
      *  Used by the `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue member. */
     getCreaturesDiedUnderControlThisTurn: (playerId: string) => number;
+    /** CR 406.2 + CR 603.10a — creatures (tokens included) exiled from the
+     *  battlefield under the player's control this turn. Used by the
+     *  `{ creaturesExiledUnderControlThisTurn: { of } }` EffectValue member. */
+    getCreaturesExiledUnderControlThisTurn: (playerId: string) => number;
     /** CR 702.121a — how many opponents `playerId` attacked with a creature this
      *  combat. Used by the `{ opponentsAttackedThisCombat: { of } }` EffectValue member. */
     getOpponentsAttackedThisCombat: (playerId: string) => number;
@@ -18600,6 +18618,7 @@ export type EffectValue =
     | EffectSpellsCastThisTurnValue
     | EffectNontokenCreaturesToGraveyardThisTurnValue
     | EffectCreaturesDiedUnderControlThisTurnValue
+    | EffectCreaturesExiledUnderControlThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectGreatestPowerValue
@@ -18793,6 +18812,15 @@ export type EffectNontokenCreaturesToGraveyardThisTurnValue = {
  *  and counts tokens. It does NOT read the global `deathsThisTurn`. */
 export type EffectCreaturesDiedUnderControlThisTurnValue = {
     creaturesDiedUnderControlThisTurn: { of: EffectPlayerRef };
+};
+
+/** creaturesExiledUnderControlThisTurn — how many creatures were exiled from
+ *  the battlefield while a PLAYER controlled them this turn (CR 406.2, last
+ *  known information CR 603.10a), tokens included. A thin JSON-pure skin over
+ *  `SpellContext.getCreaturesExiledUnderControlThisTurn`; `of` is a PLAYER
+ *  selector, unresolvable yields undefined. */
+export type EffectCreaturesExiledUnderControlThisTurnValue = {
+    creaturesExiledUnderControlThisTurn: { of: EffectPlayerRef };
 };
 
 /** opponentsAttackedThisCombat — how many opponents a PLAYER attacked with a creature this

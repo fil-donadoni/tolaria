@@ -58,6 +58,16 @@
  *    looked up in the engine's Role table (`ROLE_TOKEN_SPECS`); the object is
  *    returned as printed for `effectClause.ts` to read.
  *
+ *  - `Create <Name>, a legendary colorless Equipment artifact token with
+ *    "<static>" and equip {N}` and `Create a colorless Equipment artifact
+ *    token named <Name> with "<static>" and equip {N}` — a named Equipment
+ *    token (CR 111.3, CR 301.5). The quoted static is `Equipped creature gets
+ *    +P/+T[ and has <keywords>]`; the equip cost is CR 702.6a's.
+ *  - `Create X … creature tokens with "This token gets +P/+T for each other
+ *    <Subtype> you control," where X is the number of creatures that were
+ *    exiled under your opponents' control this turn` — a quoted static on the
+ *    created tokens (CR 613.4c).
+ *
  * Singular and plural must agree with the count ("a … token", "two …
  * tokens"): a disagreement is a line we have misread, not a typo to forgive.
  */
@@ -68,7 +78,8 @@ import {
     type PredefinedTokenName,
     type RoleTokenName,
 } from "../../../cards/sharedTokens";
-import type { Color } from "../../../cards/types";
+import type { Color, ManaCost } from "../../../cards/types";
+import { readManaCost } from "../../manaCost";
 import type { KeywordIR } from "../ir";
 import { fail, ok, rule, type Rule, type RuleResult } from "../../rule";
 import { keywordVocabulary } from "./keywordVocabulary";
@@ -90,6 +101,15 @@ export interface TokenIR {
     /** CR 205.3m — creature subtypes, in printed order. Never empty. */
     readonly subtypes: readonly string[];
     readonly keyword: KeywordIR | null;
+    /** CR 613.4c — the quoted "This token gets +P/+T for each other <Subtype>
+     *  you control". */
+    readonly perOther?: PerOtherIR;
+}
+
+export interface PerOtherIR {
+    readonly power: number;
+    readonly toughness: number;
+    readonly subtype: string;
 }
 
 /** How many tokens (CR 107.1). */
@@ -112,7 +132,10 @@ export type TokenCountIR =
      * into your graveyard from the battlefield this turn": one token per
      * nontoken creature that died into the controller's graveyard this turn.
      */
-    | { readonly kind: "nontoken-creatures-to-your-graveyard-this-turn" };
+    | { readonly kind: "nontoken-creatures-to-your-graveyard-this-turn" }
+    /** CR 406.2 — "where X is the number of creatures that were exiled under
+     *  your opponents' control this turn". */
+    | { readonly kind: "creatures-exiled-under-opponents-control-this-turn" };
 
 /** A creature token the sentence defines characteristic by characteristic. */
 export interface CreateDefinedTokenIR {
@@ -146,7 +169,23 @@ export interface CreatePredefinedTokenIR {
     readonly tapped: boolean;
 }
 
-export type CreateTokenIR = CreateDefinedTokenIR | CreatePredefinedTokenIR;
+/** CR 111.3 + CR 301.5 — a named Equipment token the sentence defines whole. */
+export interface CreateEquipmentTokenIR {
+    readonly equipment: {
+        readonly name: string;
+        readonly legendary: boolean;
+        readonly power: number;
+        readonly toughness: number;
+        readonly keywords: readonly KeywordIR[];
+        /** CR 702.6a — the token's equip cost. */
+        readonly equip: ManaCost;
+    };
+}
+
+export type CreateTokenIR =
+    | CreateDefinedTokenIR
+    | CreatePredefinedTokenIR
+    | CreateEquipmentTokenIR;
 
 /** What the descriptor words between P/T and "creature" define. */
 interface DescribedToken {
@@ -185,7 +224,92 @@ const CREATE_FOR_EACH_NONTOKEN_DEATH =
  */
 const CREATE_PREDEFINED = /^Create (\S+) (tapped )?([A-Z][a-z]+) (tokens?)$/;
 
+/** CR 111.3 — the legendary form: the name leads ("Create Cragflame, a …"). */
+const CREATE_EQUIPMENT_LEGENDARY =
+    /^Create ([A-Z][^,"]*), a legendary colorless Equipment artifact token with "([^"]+)" and equip ((?:\{[^}]+\})+)$/;
+
+/** The plain form: the name follows "named". */
+const CREATE_EQUIPMENT_NAMED =
+    /^Create a colorless Equipment artifact token named ([A-Z][^,"]*?) with "([^"]+)" and equip ((?:\{[^}]+\})+)$/;
+
+const EQUIPPED_STATIC =
+    /^Equipped creature gets ([+-]\d+)\/([+-]\d+)(?: and has (.+))?$/;
+
+/** The quoted creature-token static (CR 613.4c). A comma may close it, when the
+ *  sentence goes on ("…you control," where X is…). */
+const QUOTED_PER_OTHER =
+    /^"This token gets ([+-]\d+)\/([+-]\d+) for each other ([A-Z][a-z]+) you control[.,]?"$/;
+
+/** CR 406.2 — X counted off this turn's exiles. */
+const CREATE_X_EXILED =
+    /^Create X (\d+)\/(\d+) (.+) creature tokens with ("[^"]*"),? where X is the number of creatures that were exiled under your opponents(?:'|’)s? control this turn$/;
+
 const KEYWORDS = keywordVocabulary();
+
+/** "vigilance, trample, and haste" → its keywords, or the reason one is not. */
+function readKeywordList(phrase: string): KeywordIR[] | string {
+    const out: KeywordIR[] = [];
+    for (const word of phrase.split(/, and |, | and /)) {
+        const found = KEYWORDS.get(word.toLowerCase());
+        if (found === undefined)
+            return `"${word}" is not a Mechanics Registry keyword`;
+        out.push(found);
+    }
+    return out;
+}
+
+function readEquipment(
+    span: string,
+    name: string,
+    legendary: boolean,
+    quoted: string,
+    equipText: string
+): RuleResult<CreateTokenIR> {
+    const buff = quoted.match(EQUIPPED_STATIC);
+    if (buff === null) return fail(`"${quoted}" is not a read static`, span);
+    let keywords: KeywordIR[] = [];
+    if (buff[3] !== undefined) {
+        const read = readKeywordList(buff[3]);
+        if (typeof read === "string") return fail(read, span);
+        keywords = read;
+    }
+    const equip = readManaCost(equipText);
+    if (!equip.ok) return fail(equip.reason, span);
+    return ok({
+        equipment: {
+            name,
+            legendary,
+            power: Number(buff[1]),
+            toughness: Number(buff[2]),
+            keywords,
+            equip: equip.cost,
+        },
+    });
+}
+
+/** The token with its quoted per-other static, or the reason it is not read. */
+function readQuotedToken(
+    power: string,
+    toughness: string,
+    descriptor: string,
+    quoted: string
+): TokenIR | string {
+    const match = quoted.match(QUOTED_PER_OTHER);
+    if (match === null) return `"${quoted}" is not a read token static`;
+    const subtype = match[3]!;
+    if (!CREATURE_SUBTYPES.has(subtype))
+        return `"${subtype}" is not a creature type`;
+    const token = readToken(power, toughness, descriptor, undefined);
+    if (typeof token === "string") return token;
+    return {
+        ...token,
+        perOther: {
+            power: Number(match[1]),
+            toughness: Number(match[2]),
+            subtype,
+        },
+    };
+}
 
 /**
  * "<colour>[ and <colour>] <Subtype>…[ artifact]" or "colorless <Subtype>…
@@ -267,6 +391,36 @@ function readToken(
 export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
     "create token",
     (span) => {
+        const legendary = span.match(CREATE_EQUIPMENT_LEGENDARY);
+        if (legendary !== null)
+            return readEquipment(
+                span,
+                legendary[1]!,
+                true,
+                legendary[2]!,
+                legendary[3]!
+            );
+        const named = span.match(CREATE_EQUIPMENT_NAMED);
+        if (named !== null)
+            return readEquipment(span, named[1]!, false, named[2]!, named[3]!);
+        const exiled = span.match(CREATE_X_EXILED);
+        if (exiled !== null) {
+            const token = readQuotedToken(
+                exiled[1]!,
+                exiled[2]!,
+                exiled[3]!,
+                exiled[4]!
+            );
+            if (typeof token === "string") return fail(token, span);
+            if (token.artifact)
+                return fail('"artifact" is not read on this X token', span);
+            return ok({
+                count: {
+                    kind: "creatures-exiled-under-opponents-control-this-turn" as const,
+                },
+                token,
+            });
+        }
         const predefined = span.match(CREATE_PREDEFINED);
         if (predefined !== null) return readPredefined(span, predefined);
         const x = span.match(CREATE_X_THAT);

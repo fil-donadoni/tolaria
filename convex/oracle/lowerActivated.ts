@@ -8,6 +8,7 @@
  * file's header for why one walk has to own the target indexes.
  */
 
+import { CREATURE_SUBTYPES } from "./grammar/shared/subtypes";
 import type { PermanentFilter } from "../cards/filters";
 import type {
     ActivatedAbility,
@@ -370,6 +371,9 @@ export function lowerActivatedAbility(input: {
             input.cost.atoms.every((a) => SNAPSHOT_FREE_COST_ATOMS.has(a.kind))
                 ? { costExiledTopCard: true as const }
                 : {}),
+            ...(sacrificesOneCreature(input.cost.atoms)
+                ? { costSacrificedCreature: true as const }
+                : {}),
         });
         if (!result.ok) return { ok: false, reason: result.reason };
         ops.push(...result.value);
@@ -476,6 +480,34 @@ export function lowerActivatedAbility(input: {
     if (restrictionError !== null)
         return { ok: false, reason: restrictionError };
     return { ok: true, ability };
+}
+
+/** CR 608.2h — the cost's ONE chosen sacrifice is a creature, and no other
+ *  leg writes the victim snapshot. A creature type names a creature (CR
+ *  205.3m); any other filter is not read. */
+function sacrificesOneCreature(atoms: readonly CostAtomIR[]): boolean {
+    const chosen = atoms.filter((a) => a.kind === "sacrifice-other");
+    const [only] = chosen;
+    if (chosen.length !== 1 || only?.kind !== "sacrifice-other") return false;
+    if (
+        !atoms.every(
+            (a) =>
+                a.kind === "sacrifice-other" ||
+                SNAPSHOT_FREE_COST_ATOMS.has(a.kind)
+        )
+    )
+        return false;
+    const { filter, count } = only as typeof only & { count?: number };
+    if (count !== undefined && count !== 1) return false;
+    const types = [filter.types ?? []].flat();
+    const subtypes = [filter.subtypes ?? []].flat();
+    return (
+        types.includes("Creature") ||
+        (subtypes.length > 0 &&
+            subtypes.every(
+                (s) => typeof s === "string" && CREATURE_SUBTYPES.has(s)
+            ))
+    );
 }
 
 /** Cost atoms that write no cost-victim snapshot, so the exiled top card's

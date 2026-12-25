@@ -320,6 +320,16 @@ export type AmountIR =
           readonly characteristic: "power";
       }
     /**
+     * CR 608.2h — "the sacrificed creature's power": the permanent this
+     * ability's own cost sacrificed, its last known characteristics riding on
+     * the stack item. Only a site whose cost sacrificed one creature binds it
+     * (`SiteOptions.costSacrificedCreature`).
+     */
+    | {
+          readonly kind: "cost-victim-characteristic";
+          readonly characteristic: "power";
+      }
+    /**
      * CR 202.3 + CR 608.2h — "the exiled card's mana value" where the card is
      * the one the ability's own "Exile the top card of your library" cost
      * exiled: its last known characteristics ride on the stack item. Read as
@@ -3656,6 +3666,19 @@ function endsInOwnSacrifice(chain: FrameChainIR): boolean {
     );
 }
 
+/** The lone `gate` frame a chain is, or null. */
+function gateOf(
+    chain: EffectSentenceIR | undefined
+): Extract<FrameChainIR["frames"][number], { frame: "gate" }> | null {
+    if (chain === undefined || chain.kind !== undefined) return null;
+    const [frame] = chain.frames;
+    return chain.continuation === undefined &&
+        chain.frames.length === 1 &&
+        frame?.frame === "gate"
+        ? frame
+        : null;
+}
+
 /** CR 400.3 — the chain ends in the return of a permanent the controller
  *  picks among their own to its owner's hand. */
 function endsInOwnReturn(chain: FrameChainIR): boolean {
@@ -4584,9 +4607,18 @@ export function assembleSentences(
                 };
                 continue;
             }
+            // CR 608.2c — "<effect> if you don't control a Snail. Otherwise,
+            // <effect>": the other branch of a gate folded just before.
+            const gate = gateOf(last);
+            if (gate !== null && gate.otherwise === undefined) {
+                effects[effects.length - 1] = {
+                    frames: [{ ...gate, otherwise: sentence.effect }],
+                };
+                continue;
+            }
             return {
                 ok: false,
-                reason: '"Otherwise, …" follows no "If you do" on your own action',
+                reason: '"Otherwise, …" follows no "If you do" on your own action and no gate',
             };
         }
         if (sentence.role === "when-you-do") {
@@ -8457,6 +8489,14 @@ const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
 const DAMAGE_EQUAL_COUNT =
     /^(.+) deals damage to (.+?) equal to (the number of .+)$/;
+/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
+ *  creature's power to <recipient>". */
+const DAMAGE_EQUAL_VICTIM_POWER =
+    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
+/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
+ *  power." */
+const DRAW_EQUAL_VICTIM_POWER =
+    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 /**
  * CR 608.2h + CR 208.1 — "{self} deals damage equal to its power to target
  * creature" (Cinder Shade): the dealer's OWN power, last known because the
@@ -10429,6 +10469,24 @@ const readSentence: Rule<SentenceIR> = subGrammar(
     })
 );
 
+/** "Create … token … "<quoted ability>" …", read whole or not at all. */
+function readQuotedTokenSentence(
+    span: string,
+    ctx: Parameters<typeof createTokenRule.run>[1]
+): RuleResult<SentenceIR> | null {
+    if (!span.startsWith("Create ") || !span.includes('"')) return null;
+    const created = createTokenRule.run(span, ctx);
+    if (!created.ok) return null;
+    return ok({
+        role: "effect" as const,
+        effect: {
+            kind: "create-token" as const,
+            ...created.value,
+        } satisfies EffectSentenceIR,
+        text: span,
+    });
+}
+
 /**
  * One effect sentence. A plain `effect` keeps the words it was read from
  * (`text`): a sentence after "When you do, …" is part of the reflexive
@@ -10437,6 +10495,11 @@ const readSentence: Rule<SentenceIR> = subGrammar(
 export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
     readSentence.label,
     (span, ctx) => {
+        // CR 111.3 — a token whose ability is quoted: the quote's own words
+        // ("gets +1/+1", "where X is") would be read as this sentence's
+        // verb, so the token rule reads the whole sentence first.
+        const quotedToken = readQuotedTokenSentence(span, ctx);
+        if (quotedToken !== null) return quotedToken;
         const read = readSentence.run(span, ctx);
         if (!read.ok || read.value.role !== "effect") return read;
         return ok({ ...read.value, text: span });
@@ -12724,6 +12787,34 @@ function effectSentence(
     }
 
     // ── damage equal to the dealer's own power (CR 608.2h) ────────────────
+    const damageVictim = span.match(DAMAGE_EQUAL_VICTIM_POWER);
+    if (damageVictim !== null) {
+        const dealer = uncapitalise(damageVictim[1]!);
+        if (!isSelfPhrase(dealer))
+            return fail(
+                `"${dealer}" deals no damage by the sacrificed creature's power`,
+                span
+            );
+        const to = subjectRule.run(damageVictim[2]!, ctx);
+        if (!to.ok) return to;
+        return ok({
+            kind: "deal-damage" as const,
+            amount: {
+                kind: "cost-victim-characteristic" as const,
+                characteristic: "power" as const,
+            },
+            to: to.value,
+        } satisfies EffectSentenceIR);
+    }
+    if (DRAW_EQUAL_VICTIM_POWER.test(span))
+        return ok({
+            kind: "draw" as const,
+            player: { kind: "you" as const },
+            count: {
+                kind: "cost-victim-characteristic" as const,
+                characteristic: "power" as const,
+            },
+        } satisfies EffectSentenceIR);
     const damageOwnPower = span.match(DAMAGE_EQUAL_OWN_POWER);
     if (damageOwnPower !== null) {
         const dealer = uncapitalise(damageOwnPower[1]!);

@@ -37,7 +37,7 @@ import {
     PERMANENT_TYPES,
     PLAYER_COUNTER_KINDS,
 } from "../../cards/types";
-import { TOKEN_STATIC_EFFECT_FACTORIES } from "../../cards/tokenStaticEffects";
+import { isTokenStaticEffectKey } from "../../cards/tokenStaticEffects";
 import {
     EFFECT_OP_REGISTRY,
     TARGET_INFORMATION_READS,
@@ -993,13 +993,6 @@ const TOKEN_SUPERTYPES = new Set([
 /** Valid `EffectTokenSpec.colors` members (CR 105.1, the five colors + C). */
 const TOKEN_COLORS = new Set(["W", "U", "B", "R", "G", "C"]);
 
-/** Valid `staticEffectKeys` on a `createToken` spec (issue #3242) — read off
- *  the factory table itself, so a key the decoder cannot rebuild never
- *  validates. */
-const TOKEN_STATIC_EFFECT_KEYS = new Set<string>(
-    Object.keys(TOKEN_STATIC_EFFECT_FACTORIES)
-);
-
 /** Valid colours in a source-scoped `preventDamage` shield's `match.colors`
  *  (issue #1955) — WUBRG only (CR 105.1). */
 const SHIELD_MATCH_COLORS = new Set(["W", "U", "B", "R", "G"]);
@@ -1496,7 +1489,10 @@ function isEffectTokenSpec(value: unknown): boolean {
     // issue #3242 — CR 611 static effects named by `TokenStaticEffectKey`.
     if (
         "staticEffectKeys" in s &&
-        !isStringArray(s.staticEffectKeys, TOKEN_STATIC_EFFECT_KEYS)
+        !(
+            isStringArray(s.staticEffectKeys) &&
+            (s.staticEffectKeys as string[]).every(isTokenStaticEffectKey)
+        )
     ) {
         return false;
     }
@@ -2083,6 +2079,21 @@ function isCreaturesDiedUnderControlThisTurnValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ creaturesExiledUnderControlThisTurn: { of } }` — SHAPE of the per-turn
+ *  "creatures exiled under a player's control" count (CR 406.2, 603.10a). */
+function isCreaturesExiledUnderControlThisTurnValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "creaturesExiledUnderControlThisTurn")
+        return false;
+    const spec = (value as { creaturesExiledUnderControlThisTurn: unknown })
+        .creaturesExiledUnderControlThisTurn;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of")) return false;
+    return isPlayerRef(s.of);
+}
+
 /** `{ opponentsAttackedThisCombat: { of } }` — SHAPE of the "opponents you attacked with a
  *  creature this combat" count (CR 702.121a). `of` is a PLAYER selector,
  *  family-checked as a PLAYER position by the ordered ref pass (the
@@ -2492,6 +2503,7 @@ function isEffectValue(value: unknown): boolean {
         isSpellsCastThisTurnValue(value) ||
         isNontokenCreaturesToGraveyardThisTurnValue(value) ||
         isCreaturesDiedUnderControlThisTurnValue(value) ||
+        isCreaturesExiledUnderControlThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
         isCreaturePowerValue(value) ||
@@ -9045,6 +9057,15 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
     // position, routed before the generic recursion like `cardsDrawnThisTurn`.
     if (
         keyHint === "creaturesDiedUnderControlThisTurn" &&
+        keys.length === 1 &&
+        keys[0] === "of"
+    ) {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // creaturesExiledUnderControlThisTurn (CR 406.2): `of` is a PLAYER position.
+    if (
+        keyHint === "creaturesExiledUnderControlThisTurn" &&
         keys.length === 1 &&
         keys[0] === "of"
     ) {

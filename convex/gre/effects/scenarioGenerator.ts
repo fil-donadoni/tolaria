@@ -2258,6 +2258,16 @@ function analyseValue(
         );
         return;
     }
+    // creaturesExiledUnderControlThisTurn (CR 406.2): same shape, nothing is
+    // exiled by the canned turn.
+    if ("creaturesExiledUnderControlThisTurn" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads creatures exiled under a player's control this turn — the canned generator exiles nothing before resolving`
+        );
+        return;
+    }
     // opponentsAttackedThisCombat (CR 702.121a): the amount reads the combat's declaration.
     // The canned generator declares no attackers, so it cannot size a declared
     // outcome; skip-with-reason — the value member's own test is the behavioural
@@ -11708,6 +11718,7 @@ function predictAmount(
     if ("spellsCastThisTurn" in value) return null; // skipped earlier
     if ("nontokenCreaturesToGraveyardThisTurn" in value) return null; // skipped earlier
     if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
+    if ("creaturesExiledUnderControlThisTurn" in value) return null; // skipped earlier
     if ("greatestPower" in value) return null; // skipped earlier
     if ("totalPower" in value) return null; // skipped earlier
     if ("greatestManaValue" in value) return null; // skipped earlier
