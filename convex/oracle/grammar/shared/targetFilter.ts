@@ -146,6 +146,9 @@ export interface DescriptorIR {
      *  it sits beside the clauses and each converter either encodes it
      *  (`excludeSource`, the flag the hand-written catalogue uses) or refuses. */
     readonly excludeSource?: true;
+    /** CR 109.2 — "other than that creature": the permanent the trigger head
+     *  saw become a target (`TargetRequirement.excludeEventTarget`). */
+    readonly excludeHeadTarget?: true;
     readonly tapped?: "tapped" | "untapped";
     /** Several are an OR. "tapped" is a member only inside a printed
      *  disjunction ("attacking or tapped"); alone it is `tapped`. */
@@ -330,6 +333,8 @@ export interface DescriptorState {
     /** CR 102.2 — `controller` came from "that player controls" / "that
      *  opponent controls". */
     headOpponent?: true;
+    /** See `DescriptorIR.excludeHeadTarget`. */
+    excludeHeadTarget?: true;
     tapped?: "tapped" | "untapped";
     combatRole?: ("attacking" | "blocking" | "tapped")[];
     requireAbility?: string;
@@ -625,6 +630,7 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
         (noun) => [` other than this ${noun}`, setExcludeSource] as const
     ),
     [` other than ${SELF_MARKER}`, setExcludeSource],
+    [" other than that creature", setExcludeHeadTarget],
     // CR 120.3 — "that was dealt damage this turn": singular only, the one
     // form the corpus prints on a target ("target creature an opponent
     // controls that was dealt damage this turn").
@@ -669,6 +675,14 @@ function setHeadOpponent(into: DescriptorState): string | null {
 function setExcludeSource(into: DescriptorState): string | null {
     if (into.excludeSource === true) return "two source exclusions";
     into.excludeSource = true;
+    return null;
+}
+
+/** CR 109.2 — "other than that creature": the permanent the trigger head saw
+ *  become a target. */
+function setExcludeHeadTarget(into: DescriptorState): string | null {
+    if (into.excludeHeadTarget === true) return "two head-object exclusions";
+    into.excludeHeadTarget = true;
     return null;
 }
 
@@ -1157,6 +1171,15 @@ export function descriptorRuleWith(
                 '"that player controls" / "that opponent controls" is read only behind a head naming an opponent',
                 span
             );
+        if (
+            withQualifiers.excludeHeadTarget === true &&
+            (ctx as { headNamesTargeted?: true } | null)?.headNamesTargeted !==
+                true
+        )
+            return fail(
+                '"other than that creature" is read only behind a head watching a creature become a target',
+                span
+            );
         const tokens = joinCombatRoleDisjunctions(
             joinTypeDisjunctions(
                 joinColourDisjunctions(
@@ -1446,6 +1469,7 @@ function finish(
     if (state.token === true) out.token = true;
     if (state.controller !== undefined) out.controller = state.controller;
     if (state.excludeSource === true) out.excludeSource = true;
+    if (state.excludeHeadTarget === true) out.excludeHeadTarget = true;
     if (state.tapped !== undefined) out.tapped = state.tapped;
     if (state.combatRole !== undefined) out.combatRole = state.combatRole;
     if (state.requireAbility !== undefined)
@@ -1670,6 +1694,8 @@ export function targetRequirementFromDescriptor(
     if (descriptor.token === true) requirement.isToken = true;
     // CR 201.5 — "other creature" / "creature other than this creature".
     if (descriptor.excludeSource === true) requirement.excludeSource = true;
+    if (descriptor.excludeHeadTarget === true)
+        requirement.excludeEventTarget = true;
     // CR 120.3 — "that was dealt damage this turn": the permanent's history.
     if (descriptor.dealtDamageThisTurn === true)
         requirement.dealtDamageThisTurn = true;

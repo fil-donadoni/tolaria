@@ -255,4 +255,10 @@ export interface ParseContext {
      * Absent at every other site, so each of them keeps refusing the phrase.
      */
     readonly headNamesOpponent?: true;
+    /**
+     * CR 603.2 — set by the triggered slot, and ONLY behind a head watching a
+     * permanent become a target (`headNamesTargeted`): "other than that
+     * creature" in its body excludes that permanent.
+     */
+    readonly headNamesTargeted?: true;
 }

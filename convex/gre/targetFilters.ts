@@ -356,6 +356,10 @@ type StructuralKey =
     // (the real, registered filter) — never itself checked against a
     // candidate.
     | "excludeSource"
+    // The same directive for the permanent whose becoming a target fired the
+    // ability, read by `triggerTargetLegality` (`rules.ts`) into
+    // `excludeInstanceIds` — never itself checked against a candidate.
+    | "excludeEventTarget"
     // CR 115.3 "another target" (issue #3236) — a directive read when the
     // target walk ADVANCES to this group (`advanceTargetGroupOrFinalize`,
     // `game.ts`), merging the earlier groups' picks into `excludeInstanceIds`

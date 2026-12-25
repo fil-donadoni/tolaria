@@ -5377,6 +5377,16 @@ export function triggerTargetLegality(
             item.triggerSourceId
         );
     }
+    // CR 109.2 — "other than that creature": the permanent the firing event
+    // saw become a target is no candidate either.
+    if (req.excludeEventTarget && item.triggerEvent?.type === "BECAME_TARGET") {
+        effectiveReq = {
+            ...effectiveReq,
+            excludeInstanceIds: (effectiveReq.excludeInstanceIds ?? []).concat([
+                item.triggerEvent.target.id,
+            ]),
+        };
+    }
 
     // A triggered ability's source characteristics come from the on-stack
     // trigger item (a `...self` snapshot of the source), read the same way

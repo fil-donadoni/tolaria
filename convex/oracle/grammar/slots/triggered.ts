@@ -76,6 +76,7 @@ import {
 } from "../shared/effectClause";
 import {
     headNamesOpponent,
+    headNamesTargeted,
     headPronounReferent,
     triggerHeadRule,
     type TriggerHeadIR,
@@ -248,12 +249,20 @@ const triggerTail: Rule<TailIR> = oneOf("trigger tail", [
 ]);
 
 /** The body's context: the head decides what "that player controls" may read
- *  ({@link headNamesOpponent}). No head of that kind prints a comma. */
+ *  ({@link headNamesOpponent}), and whether "that creature" is a permanent that
+ *  became a target ({@link headNamesTargeted}). No head of that kind prints a comma. */
 function bodyContext(span: string, ctx: ParseContext): ParseContext {
     const head = triggerHeadRule.run(span.split(", ", 1)[0]!, ctx);
-    return head.ok && headNamesOpponent(head.value)
-        ? { ...ctx, headNamesOpponent: true as const }
-        : ctx;
+    if (!head.ok) return ctx;
+    return {
+        ...ctx,
+        ...(headNamesOpponent(head.value)
+            ? { headNamesOpponent: true as const }
+            : {}),
+        ...(headNamesTargeted(head.value)
+            ? { headNamesTargeted: true as const }
+            : {}),
+    };
 }
 
 const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {

@@ -1429,6 +1429,14 @@ export interface TargetRequirement {
      *  BACK FACE's JSON-encoded definition id, and `enumerateAbilityMoves`
      *  skips any ability that carries one, hiding it from the bot entirely. */
     excludeSource?: boolean;
+    /** CR 109.2 — "target creature you control other than THAT creature": the
+     *  permanent whose becoming a target fired the ability (the
+     *  `BECAME_TARGET` event's own target) is merged into
+     *  `excludeInstanceIds` as the ability's targets are chosen
+     *  (`triggerTargetLegality`, `gre/rules.ts`). A directive like
+     *  `excludeSource`, read on a triggered ability only: every other source
+     *  has no event to read. */
+    excludeEventTarget?: boolean;
     /** "target creature blocking or blocked by {self}" (Cromat, issue #4320).
      *  A directive, not a filter (the `excludeSource` shape): the source's own
      *  instance id is bound into `combatPartnerOf` — the registered filter —
