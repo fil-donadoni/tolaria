@@ -332,6 +332,10 @@ describe("refusals", () => {
         "Draw a card. If that creature is a token, it also gains haste until end of turn.",
         "Two target creatures each get +1/+1 until end of turn. If that creature is a token, it also gains haste until end of turn.",
         "Destroy target creature. If that creature is a token, it also gains haste until end of turn.",
+        // A nearer creature or card the pronoun may mean (CR 608.2h).
+        "Target creature gets +1/+0 until end of turn. Sacrifice a creature. If it's a Goblin, draw a card.",
+        "Target creature gets +1/+0 until end of turn. Discard a card. If it's a Goblin, draw a card.",
+        "Target creature gets +1/+0 until end of turn. Mill a card. If it's a Goblin, draw a card.",
         // The article, the type, the noun.
         "Target creature gets +1/+0 until end of turn. If it's an Goblin, it gains haste until end of turn.",
         "Target creature gets +1/+0 until end of turn. If it's a Nonsense, it gains haste until end of turn.",
@@ -351,6 +355,7 @@ describe("refusals", () => {
         "Whenever this creature attacks, if creatures you control have total power 8 or greater, draw a card.",
         // The source's power, after a sentence that changed it.
         "{T}: Put a +1/+1 counter on this creature. Target creature gets +X/+X until end of turn, where X is this creature's power.",
+        "Whenever this creature attacks, creatures you control get +1/+1 until end of turn. Target creature gets +X/+X until end of turn, where X is this creature's power.",
         // A power the pump changes as the sweep goes is no single amount.
         "{T}: Creatures you control get +X/+X until end of turn, where X is the number of creatures you control with power 4 or greater.",
     ])("refuses an ability reading %s", (text) => {
@@ -455,4 +460,54 @@ describe("engine — the compiled text on a board", () => {
                 keywords: ["trample"],
             });
     });
+
+    // CR 107.1b — "It remains a -2/4 creature. It doesn't become -4/2."
+    it.each([
+        ["+X/+X", 0, "4/4"],
+        ["+X/+X", 3, "2/2"],
+        ["-X/-X", 1, "1/1"],
+        ["-X/-X", 3, "2/2"],
+    ])(
+        "%s by the power of a 2/2 source under %i -1/-0 counters leaves %s",
+        (step, counters, stats) => {
+            const definition = expandDefinition({
+                ...compiled(
+                    creature(
+                        `{T}: Target creature gets ${step} until end of turn, where X is this creature's power.`
+                    )
+                ),
+                id: "test-creature",
+                rarity: "common",
+            });
+            withTemporaryDefinition(definition, () => {
+                const source = makeInstance("test-creature", {
+                    id: "source",
+                    counters: { "-1/-0": counters },
+                });
+                const state = makeState({
+                    players: [
+                        makePlayer("p1", {
+                            battlefield: [
+                                makeInstance(
+                                    getCardByName("Grizzly Bears").id,
+                                    { id: "c0" }
+                                ),
+                                source,
+                            ],
+                        }),
+                        makePlayer("p2"),
+                    ],
+                });
+                state.stack.push({
+                    ...source,
+                    zone: "stack",
+                    castById: "p1",
+                    abilityId: definition.activatedAbilities![0]!.id,
+                    targets: [{ type: "permanent", id: "c0" }],
+                });
+                resolveTopOfStack(state);
+                expect(read(state, "c0").stats).toBe(stats);
+            });
+        }
+    );
 });

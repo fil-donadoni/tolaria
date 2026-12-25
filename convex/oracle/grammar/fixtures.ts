@@ -18789,11 +18789,21 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     },
                     effects: [
                         {
-                            op: "pump",
-                            target: { target: 0 },
-                            power: { ref: "$source.power" },
-                            toughness: 0,
-                            duration: { phase: "end-of-turn" },
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$source.power" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "pump",
+                                    target: { target: 0 },
+                                    power: { ref: "$source.power" },
+                                    toughness: 0,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
                         },
                     ],
                 },
@@ -21990,11 +22000,21 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     },
                     effects: [
                         {
-                            op: "pump",
-                            target: { target: 0 },
-                            power: { ref: "$source.power" },
-                            toughness: { ref: "$source.power" },
-                            duration: { phase: "end-of-turn" },
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$source.power" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "pump",
+                                    target: { target: 0 },
+                                    power: { ref: "$source.power" },
+                                    toughness: { ref: "$source.power" },
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
                         },
                         {
                             op: "grantAbility",

@@ -478,3 +478,43 @@ describe("plus grounds to the sum of its operands, not a flat constant (issue #1
         ).toBe(5);
     });
 });
+
+describe("the powers of the Bot's own creatures ground against the live board (CR 208.1, issue #14047)", () => {
+    const creature = (id: string, owner: string, counters = 0) =>
+        makeInstance(getCardByName("Grizzly Bears").id, {
+            id,
+            controllerId: owner,
+            ownerId: owner,
+            counters: { "+1/+1": counters },
+        });
+    const amountOf = (v: EffectValue) =>
+        contextAwareGroundingForChoice(
+            makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            creature("a", "p1"),
+                            creature("b", "p1", 3),
+                            makeInstance(getCardByName("Forest").id, {
+                                id: "land",
+                            }),
+                        ],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [creature("c", "p2", 9)],
+                    }),
+                ],
+            }),
+            "p1"
+        ).value(v).amount;
+
+    it("sums the total and picks the greatest", () => {
+        expect(amountOf({ totalPower: { of: "controller" } })).toBe(7);
+        expect(amountOf({ greatestPower: { of: "controller" } })).toBe(5);
+    });
+
+    it("takes the floor for a player not announced yet", () => {
+        const v: EffectValue = { totalPower: { of: "opponent" } };
+        expect(amountOf(v)).toBe(cf.value(v).amount);
+    });
+});

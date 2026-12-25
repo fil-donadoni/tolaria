@@ -79,12 +79,23 @@ describe("where-X pump — goldens (CR 107.3 + CR 613.4c)", () => {
                         head: COMBAT_HEAD,
                         targetRequirement: OWN_CREATURE,
                         effects: [
+                            // CR 107.1b — a negative power pumps by 0.
                             {
-                                op: "pump",
-                                target: { target: 0 },
-                                power: { ref: "$source.power" },
-                                toughness: 0,
-                                duration: { phase: "end-of-turn" },
+                                op: "if",
+                                predicate: {
+                                    left: { ref: "$source.power" },
+                                    op: "ge",
+                                    right: 1,
+                                },
+                                then: [
+                                    {
+                                        op: "pump",
+                                        target: { target: 0 },
+                                        power: { ref: "$source.power" },
+                                        toughness: 0,
+                                        duration: { phase: "end-of-turn" },
+                                    },
+                                ],
                             },
                         ],
                     },

@@ -1076,6 +1076,22 @@ function readsPower(node: unknown): boolean {
     );
 }
 
+/**
+ * CR 107.1b — a pump's X read off a creature's power is 0 when the power is
+ * negative, so the pump happens only from 1 up: raw, a -2/-2 source would turn
+ * "+X/+X" into a shrink and "-X/-X" into a growth. A counted X is never
+ * negative.
+ */
+function fromPositiveX(pump: EffectOp, x: EffectValue | null): EffectOp {
+    return x !== null && typeof x !== "number" && "ref" in x
+        ? {
+              op: "if",
+              predicate: { left: x, op: "ge", right: 1 },
+              then: [pump],
+          }
+        : pump;
+}
+
 /** One stat of a pump scaled by X: nothing for a printed 0, negated for a
  *  shrink. */
 function xStep(step: number, x: EffectValue): EffectSignedValue {
@@ -1932,6 +1948,10 @@ export class SentenceWalk {
      * between clears it.
      */
     lastActedOn: EffectObjectSelector | null = null;
+    /** CR 608.2h — an earlier sentence handled an object other than the first
+     *  announced target (`leavesAnnouncedObjectNearest`): a later "If it's a
+     *  Goblin" may mean that one, and is refused. */
+    handledAnother = false;
     libraryLookedAt: EffectPlayerRef | null = null;
     /**
      * CR 701.20a — the player whose hand the last "reveals a card at random"
@@ -2764,9 +2784,19 @@ function lowerDamageByPower(
     ]);
 }
 
-/** CR 608.2h — an Op that changes the ability's own source (`$source`). */
+/** CR 608.2h — an Op that changes the ability's own source: `$source` by name,
+ *  or a battlefield sweep the source may be a member of. */
 function actsOnSource(op: EffectOp): boolean {
     if (op.op === "dealDamage") return false;
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].some(actsOnSource);
+    if (op.op === "forEach")
+        return (
+            op.select.set === "permanents" &&
+            op.select.controller !== "opponent" &&
+            op.select.excludeSource !== true &&
+            op.effects.some((inner) => inner.op !== "dealDamage")
+        );
     const target = (op as { target?: unknown }).target;
     return (
         typeof target === "object" &&
@@ -2812,6 +2842,8 @@ export function lowerSentence(
         )
     );
     walk.lastActedOn = out.ok ? soleOwnObject(out.value) : null;
+    if (out.ok && !out.value.every(leavesAnnouncedObjectNearest))
+        walk.handledAnother = true;
     if (out.ok && out.value.some(actsOnSource)) walk.sourceModified = true;
     // CR 608.2h — "that creature" names the object the LAST sentence acted
     // on. A sentence that announced a new target without recording itself
@@ -2867,6 +2899,23 @@ function lastActedOnSite(
         ...site,
         antecedents: { ...site.antecedents, object: walk.lastActedOn },
     };
+}
+
+/** Whether `op` handles no object beside the first announced target, so a later
+ *  "it" still names that target. An allowlist: any other Op may have handled a
+ *  nearer object (a creature sacrificed, a card discarded or milled). */
+function leavesAnnouncedObjectNearest(op: EffectOp): boolean {
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].every(
+            leavesAnnouncedObjectNearest
+        );
+    if (op.op === "gainLife" || op.op === "loseLife") return true;
+    const { target } = op as { target?: unknown };
+    return (
+        typeof target === "object" &&
+        target !== null &&
+        (target as { target?: unknown }).target === 0
+    );
 }
 
 /** The one object every one of `ops` puts counters on, pumps or grants an
@@ -3375,13 +3424,16 @@ function lowerSentenceBody(
             const pumpAndGrants = (
                 target: EffectObjectSelector
             ): EffectOp[] => [
-                {
-                    op: "pump",
-                    target,
-                    power: step(sentence.power),
-                    toughness: step(sentence.toughness),
-                    duration: durationSpec(sentence.duration),
-                },
+                fromPositiveX(
+                    {
+                        op: "pump",
+                        target,
+                        power: step(sentence.power),
+                        toughness: step(sentence.toughness),
+                        duration: durationSpec(sentence.duration),
+                    },
+                    x === null ? null : x.value
+                ),
                 ...(sentence.grants ?? []).map(({ ability }) => ({
                     op: "grantAbility" as const,
                     target,
@@ -10170,7 +10222,9 @@ function gatedObject(
         printed === "it"
             ? soleAnnouncedPermanent(walk)
             : soleAnnouncedCreatureUpToOne(walk);
-    return announced === null || mayNameAnotherObject(walk, site)
+    return announced === null ||
+        walk.handledAnother ||
+        mayNameAnotherObject(walk, site)
         ? null
         : { target: 0 };
 }
