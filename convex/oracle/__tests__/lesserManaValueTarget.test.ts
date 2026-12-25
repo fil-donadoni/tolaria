@@ -29,6 +29,10 @@ import {
 import { projectPublicState } from "../../gameProjections";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
+import {
+    descriptorRule,
+    targetDescriptorRule,
+} from "../grammar/shared/targetFilter";
 import { oracleCard } from "./oracle.fixture";
 
 const JACKDAW_LINE =
@@ -144,6 +148,15 @@ describe("lesser mana value — refused neighbours", () => {
             })
         );
         expect(outcome.state).toBe("unparsed");
+    });
+});
+
+describe("lesser mana value — the descriptor reader", () => {
+    it("only a target reads it: every other site would drop the comparison", () => {
+        const behindDies = { headNamesMovedPermanent: true };
+        const span = "creature you control with lesser mana value";
+        expect(targetDescriptorRule.run(span, behindDies).ok).toBe(true);
+        expect(descriptorRule.run(span, behindDies).ok).toBe(false);
     });
 });
 
