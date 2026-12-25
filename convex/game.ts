@@ -6828,7 +6828,14 @@ export const announceCast = mutation({
             announced
         );
         const cardInHand = castSource.card;
-        if (!cardInHand) throw new Error("Card not in hand");
+        if (!cardInHand) {
+            // CR 601.3e — castable from there, but not as the spell announced.
+            throw new Error(
+                locateCastSource(state, player, args.cardInstanceId).card
+                    ? "No permission lets you cast that spell from your graveyard (CR 601.3e / CR 712.8c)"
+                    : "Card not in hand"
+            );
+        }
         assertLegalAction(state, player, cardInHand, "cast");
         // CR 601.3 / 702.34 — the zone this cast originates from (hand, exile
         // for Ice Cauldron, or graveyard for Flashback). Used at commit for

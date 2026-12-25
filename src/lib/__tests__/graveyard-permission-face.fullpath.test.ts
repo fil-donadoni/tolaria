@@ -165,7 +165,7 @@ describe("a creature-spell permission that charges a forage (CR 601.3e)", () => 
                 alternativeCostId: STOMP,
                 ...FORAGED,
             })
-        ).rejects.toThrow(/Card not in hand/);
+        ).rejects.toThrow(/601\.3e/);
     });
 
     it("casts a bestow card as a creature spell, never bestowed (CR 702.103d)", async () => {
@@ -176,7 +176,7 @@ describe("a creature-spell permission that charges a forage (CR 601.3e)", () => 
 
         await expect(
             cast(state, { alternativeCostId: "bestow", ...FORAGED })
-        ).rejects.toThrow(/Card not in hand/);
+        ).rejects.toThrow(/601\.3e/);
     });
 });
 
@@ -191,7 +191,7 @@ describe("an instant-and-sorcery permission that charges life (CR 601.3e)", () =
         });
         expect(after.stack.map((s) => s.id)).toEqual(["card"]);
         expect(after.players[0].life).toBe(19);
-        await expect(cast(state, {})).rejects.toThrow(/Card not in hand/);
+        await expect(cast(state, {})).rejects.toThrow(/601\.3e/);
     });
 
     it("is not castable when only the uncovered face is payable", () => {
