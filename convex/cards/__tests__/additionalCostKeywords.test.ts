@@ -31,6 +31,7 @@ import {
 } from "../../gre/kicker";
 import { maxModeCount } from "../../gre/modeSelection";
 import type { AdditionalCostKeyword } from "../types";
+import { getAllCatalogueCards } from "../catalogue";
 import { getAllCards } from "../index";
 
 /** Union members whose Mechanics Registry row is not `implemented` yet, each
@@ -208,7 +209,7 @@ describe("shipped kickers[] entries obey their keyword's table row (ADR 0085)", 
     // of a spree spell lists one: an unlinked entry is a cost never owed, an
     // unlisted mode a free one.
     it("a spree spell links exactly one cost entry to each mode (CR 702.172a)", () => {
-        const spree = getAllCards().filter((def) =>
+        const spree = getAllCatalogueCards().filter((def) =>
             (def.kickers ?? []).some(isPaidPerChosenMode)
         );
         expect(spree.length).toBeGreaterThan(0);

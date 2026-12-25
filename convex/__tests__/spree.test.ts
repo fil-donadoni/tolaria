@@ -113,15 +113,31 @@ describe("Spree — castability (CR 702.172a / 700.2a)", () => {
         expect(canCast(board({ islands }))).toBe(castable);
     });
 
-    it("a mode that can't be chosen does not make the spell castable", () => {
-        // {U} + {1}{U} would pay for the counter mode, but only once there is
-        // a spell to counter; the draw mode needs a third mana of any kind.
-        const state = board({ pool: { U: 2 } });
-        const p1 = getPlayer(state, "p1");
-        expect(canCast(state)).toBe(false);
-        p1.manaPool.C = 1;
-        expect(canCast(state)).toBe(true);
-    });
+    // Phantom Interference: {U} + {3} makes a token, {U} + {1} counters target
+    // spell. Two or three mana pay only for the counter mode, which can't be
+    // chosen with no spell to target.
+    it.each([
+        [3, false, false],
+        [3, true, true],
+        [4, false, true],
+    ])(
+        "%i Islands, a spell to counter %s: castable %s",
+        (islands, spellOnStack, castable) => {
+            const state = board({ islands });
+            const p1 = getPlayer(state, "p1");
+            p1.hand = [
+                makeInstance(getCardByName("Phantom Interference").id, {
+                    id: "phantom",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone: "hand",
+                }),
+            ];
+            if (spellOnStack)
+                pushSpell(state, getCardByName("Grizzly Bears").id, "p2");
+            expect(canCast(state)).toBe(castable);
+        }
+    );
 });
 
 describe("Spree — announcement through the real cast path", () => {
