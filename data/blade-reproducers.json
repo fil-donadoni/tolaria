@@ -7782,6 +7782,72 @@
     "split second pair: pumps in response to Shock on the bot's creature": null,
     "stack target: Counterspell off Chandra counters the Bears beside a smaller spell": null,
     "starved search: pumps toughness in response to damage removal": null,
+    "steal until end of turn: keeps the spell after combat, when the creature goes back untouched": {
+        "cards": [
+            {
+                "name": "Act of Treason",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 6
+        }
+    },
+    "steal until end of turn: takes the only blocker and swings with it for lethal": {
+        "cards": [
+            {
+                "name": "Act of Treason",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 4,
+            "opp": 6
+        }
+    },
     "storm: casts Tendrils of Agony when the count is lethal": {
         "phase": "PRECOMBAT_MAIN",
         "turn": 5,

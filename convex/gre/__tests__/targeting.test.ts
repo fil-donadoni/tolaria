@@ -3104,11 +3104,20 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         ownerId: "p2",
     });
 
+    /** Another permanent of SUBJECT's own controller, the earlier pick the
+     *  `differentControllers` case points at. */
+    const OWN_SIBLING = makeCard({
+        id: "own-sibling",
+        types: ["Creature"],
+        controllerId: "p1",
+        ownerId: "p1",
+    });
+
     const state = makeGameState({
         turn: TURN,
         activePlayerId: "p1",
         players: [
-            makePlayer({ id: "p1", battlefield: [SUBJECT] }),
+            makePlayer({ id: "p1", battlefield: [SUBJECT, OWN_SIBLING] }),
             makePlayer({ id: "p2", battlefield: [SIBLING] }),
         ],
         controlChangedThisTurn: [],
@@ -3120,6 +3129,7 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         /** CR 601.2c cross-slot cases only. */
         alreadySelected?: TargetSelection[];
         siblingControllerId?: string;
+        pickedControllerIds?: string[];
     };
 
     const CASES = {
@@ -3164,6 +3174,12 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
             req: { sameController: true },
             alreadySelected: [{ type: "permanent", id: "sibling" }],
             siblingControllerId: "p2",
+        },
+        // The "sibling" pick shares SUBJECT's controller (`OWN_SIBLING`).
+        differentControllers: {
+            req: { differentControllers: true },
+            alreadySelected: [{ type: "permanent", id: "own-sibling" }],
+            pickedControllerIds: ["p1"],
         },
         // A handle no player has — the fail-closed lowering of a group with no
         // earlier player pick (issue #11230); SUBJECT's controller is real.
@@ -3220,6 +3236,9 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
                 activePlayerId: state.activePlayerId,
                 ...(testCase.siblingControllerId
                     ? { siblingControllerId: testCase.siblingControllerId }
+                    : {}),
+                ...(testCase.pickedControllerIds
+                    ? { pickedControllerIds: testCase.pickedControllerIds }
                     : {}),
             };
             // (a) The fixture is honest: the shared authority really does

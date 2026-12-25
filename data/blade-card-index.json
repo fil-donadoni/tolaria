@@ -18,6 +18,13 @@
             "needsSetup": false
         }
     ],
+    "Act of Treason": [
+        {
+            "label": "steal until end of turn: takes the only blocker and swings with it for lethal",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Aladdin's Ring": [
         {
             "label": "cast-invariance: casts an affordable creature off a base its curve already justifies (issue #2928)",

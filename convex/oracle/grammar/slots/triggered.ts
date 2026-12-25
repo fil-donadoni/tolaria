@@ -76,12 +76,14 @@ import {
 } from "../shared/effectClause";
 import {
     headNamesOpponent,
+    headNamesTargeted,
     headPronounReferent,
     triggerHeadRule,
     type TriggerHeadIR,
 } from "../shared/triggerHead";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import {
+    abilityControlsGateRule,
     controllerLifeGateRule,
     thatCreatureGateRule,
 } from "../shared/verbFrames";
@@ -94,15 +96,28 @@ export const TRIGGERED_SLOT = "triggered";
 
 /** One tail sentence: the shared effect sentence, read at trigger casing. */
 /** CR 608.2c — a later sentence may be gated on the controller still
- *  controlling the creature an earlier one targeted, or on the controller's
- *  life total (CR 119.1). */
-const gatedSentenceRule: Rule<SentenceIR> = thatCreatureGateRule(
-    controllerLifeGateRule(conditionalSentenceRule(sentenceRule))
+ *  controlling the creature an earlier one targeted, on what else the
+ *  controller controls (CR 109.5), or on their life total (CR 119.1). */
+const triggerGatesRule = (inner: Rule<SentenceIR>): Rule<SentenceIR> =>
+    thatCreatureGateRule(controllerLifeGateRule(inner));
+const ungatedSentence: Rule<SentenceIR> = conditionalSentenceRule(sentenceRule);
+const firstSentence = triggerGatesRule(ungatedSentence);
+const gatedSentence = triggerGatesRule(
+    abilityControlsGateRule(ungatedSentence)
 );
+
+/** CR 603.4 — a lowercase "if you control …" opens the clause right behind the
+ *  head: an intervening "if", which `conditionalTail` reads and re-checks,
+ *  never a gate on the resolution alone. */
+const INTERVENING_CONTROLS = /^if you control /;
 
 const plainSentence: Rule<SentenceIR> = rule(
     "trigger effect sentence",
-    (span, ctx) => gatedSentenceRule.run(capitalise(span), ctx)
+    (span, ctx) =>
+        (INTERVENING_CONTROLS.test(span) ? firstSentence : gatedSentence).run(
+            capitalise(span),
+            ctx
+        )
 );
 
 /**
@@ -234,12 +249,20 @@ const triggerTail: Rule<TailIR> = oneOf("trigger tail", [
 ]);
 
 /** The body's context: the head decides what "that player controls" may read
- *  ({@link headNamesOpponent}). No head of that kind prints a comma. */
+ *  ({@link headNamesOpponent}), and whether "that creature" is a permanent that
+ *  became a target ({@link headNamesTargeted}). No head of that kind prints a comma. */
 function bodyContext(span: string, ctx: ParseContext): ParseContext {
     const head = triggerHeadRule.run(span.split(", ", 1)[0]!, ctx);
-    return head.ok && headNamesOpponent(head.value)
-        ? { ...ctx, headNamesOpponent: true as const }
-        : ctx;
+    if (!head.ok) return ctx;
+    return {
+        ...ctx,
+        ...(headNamesOpponent(head.value)
+            ? { headNamesOpponent: true as const }
+            : {}),
+        ...(headNamesTargeted(head.value)
+            ? { headNamesTargeted: true as const }
+            : {}),
+    };
 }
 
 const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {

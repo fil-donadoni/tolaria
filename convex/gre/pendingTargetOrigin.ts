@@ -62,6 +62,7 @@ import { writeFinalModeSpans } from "./modeSelection";
 import { findPermanent } from "./lookup";
 import {
     isAlreadySelectedTarget,
+    pickedControllerIdsFor,
     siblingControllerIdFor,
 } from "./targetFilters";
 
@@ -384,7 +385,8 @@ function emitNewlyTargeted(
 /** CR 115.7d — would a new target the player already chose make `kept` illegal?
  *  Only the constraints that read a sibling can: "another target" (CR 115.3,
  *  lowered to `excludeInstanceIds`), a graveyard named by an earlier pick
- *  (`zoneOwnerId`), and "same controller" within the group. */
+ *  (`zoneOwnerId`), and "same controller" / "different players" within the
+ *  group. */
 function newTargetsBreakKept(
     state: GameState,
     pt: PendingTarget,
@@ -398,6 +400,17 @@ function newTargetsBreakKept(
         kept.playerId !== pt.zoneOwnerId
     ) {
         return true;
+    }
+    // CR 601.2c — "controlled by different players": a new pick under the kept
+    // target's controller breaks the pair.
+    if (kept.type === "permanent") {
+        const held = findPermanent(state, kept.id)?.controllerId;
+        const taken = pickedControllerIdsFor(
+            state,
+            pt.differentControllers,
+            newInGroup
+        );
+        if (held !== undefined && taken?.includes(held)) return true;
     }
     const sibling = siblingControllerIdFor(
         state,

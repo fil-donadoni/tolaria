@@ -22027,4 +22027,423 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 601.2c + CR 608.2c — a pair "controlled by different players", announced by
+    // its own sentence and named back as "those creatures".
+    {
+        rule: "effect clause",
+        card: {
+            name: "Run Away Together",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.",
+            oracleId: "290faa28-450e-4797-9a8f-642d8af3f82a",
+            layout: "normal",
+        },
+        expected: {
+            name: "Run Away Together",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.",
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "hand" },
+                { op: "moveZone", target: { target: 1 }, to: "hand" },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 2,
+                differentControllers: true,
+            },
+        },
+    },
+    // CR 608.2c — "If that creature's power is 2 or less or if you control another
+    // Lizard, …": a gate on the announced creature or on a count without the source.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Reptilian Recruiter",
+            manaCost: "{3}{R}{R}",
+            typeLine: "Creature — Lizard Warrior",
+            oracleText:
+                "Trample\nWhen this creature enters, choose target creature. If that creature's power is 2 or less or if you control another Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
+            power: "4",
+            toughness: "2",
+            oracleId: "a12a66b5-ea4a-4a58-b0f0-13152598b7e6",
+            layout: "normal",
+        },
+        expected: {
+            name: "Reptilian Recruiter",
+            types: ["Creature"],
+            subtypes: ["Lizard", "Warrior"],
+            manaCost: { X: 3, R: 2 },
+            power: 4,
+            toughness: 2,
+            oracleText:
+                "Trample\nWhen this creature enters, choose target creature. If that creature's power is 2 or less or if you control another Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
+            staticAbilities: ["trample"],
+            triggerDescriptors: [
+                {
+                    id: "reptilian-recruiter-trigger",
+                    oracleText:
+                        "When this creature enters, choose target creature. If that creature's power is 2 or less or if you control another Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: { type: "Creature", count: 1 },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: { target: 0 },
+                                filter: { powerAtMost: 2 },
+                            },
+                            then: [
+                                {
+                                    op: "gainControl",
+                                    target: { target: 0 },
+                                    controller: "controller",
+                                    duration: "until-end-of-turn",
+                                },
+                                {
+                                    op: "tapUntap",
+                                    action: "untap",
+                                    target: { target: 0 },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { target: 0 },
+                                    ability: "haste",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: {
+                                            count: {
+                                                zone: "battlefield",
+                                                controller: "controller",
+                                                filter: {
+                                                    subtype: "Lizard",
+                                                    excludeSource: true,
+                                                },
+                                            },
+                                        },
+                                        op: "ge",
+                                        right: 1,
+                                    },
+                                    then: [
+                                        {
+                                            op: "gainControl",
+                                            target: { target: 0 },
+                                            controller: "controller",
+                                            duration: "until-end-of-turn",
+                                        },
+                                        {
+                                            op: "tapUntap",
+                                            action: "untap",
+                                            target: { target: 0 },
+                                        },
+                                        {
+                                            op: "grantAbility",
+                                            target: { target: 0 },
+                                            ability: "haste",
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.3d — two target groups announced by one enters trigger.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Hunter's Talent",
+            manaCost: "{1}{G}",
+            typeLine: "Enchantment — Class",
+            oracleText:
+                "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, target creature you control deals damage equal to its power to target creature you don't control.\n{1}{G}: Level 2\nWhenever you attack, target attacking creature gets +1/+0 and gains trample until end of turn.\n{3}{G}: Level 3\nAt the beginning of your end step, if you control a creature with power 4 or greater, draw a card.",
+            oracleId: "a8a9b103-0cb8-4810-a2d7-42f6a10f80bd",
+            layout: "class",
+        },
+        expected: {
+            name: "Hunter's Talent",
+            types: ["Enchantment"],
+            subtypes: ["Class"],
+            manaCost: { X: 1, G: 1 },
+            oracleText:
+                "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, target creature you control deals damage equal to its power to target creature you don't control.\n{1}{G}: Level 2\nWhenever you attack, target attacking creature gets +1/+0 and gains trample until end of turn.\n{3}{G}: Level 3\nAt the beginning of your end step, if you control a creature with power 4 or greater, draw a card.",
+            triggerDescriptors: [
+                {
+                    id: "hunter-s-talent-trigger",
+                    oracleText:
+                        "When this Class enters, target creature you control deals damage equal to its power to target creature you don't control.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    additionalTargetRequirements: [
+                        { type: "Creature", count: 1, controller: "opponent" },
+                    ],
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$target0.power" },
+                            to: { target: 1 },
+                            source: { target: 0 },
+                        },
+                    ],
+                },
+            ],
+            classLevelBars: [
+                {
+                    level: 2,
+                    cost: { X: 1, G: 1 },
+                    costLabel: "{1}{G}",
+                    triggerDescriptors: [
+                        {
+                            id: "hunter-s-talent-trigger-level-2",
+                            oracleText:
+                                "Whenever you attack, target attacking creature gets +1/+0 and gains trample until end of turn.",
+                            head: {
+                                kind: "attacks",
+                                scope: "yours",
+                                oncePerEventBatch: true,
+                            },
+                            targetRequirement: {
+                                type: "Creature",
+                                count: 1,
+                                combatRoleFilter: ["attacking"],
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { target: 0 },
+                                    power: 1,
+                                    toughness: 0,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { target: 0 },
+                                    ability: "trample",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    level: 3,
+                    cost: { X: 3, G: 1 },
+                    costLabel: "{3}{G}",
+                    triggerDescriptors: [
+                        {
+                            id: "hunter-s-talent-trigger-level-3",
+                            oracleText:
+                                "At the beginning of your end step, if you control a creature with power 4 or greater, draw a card.",
+                            head: {
+                                kind: "phase",
+                                phase: "END_STEP",
+                                scope: "your",
+                            },
+                            condition: {
+                                kind: "controls",
+                                filter: {
+                                    types: ["Creature"],
+                                    powerAtLeast: 4,
+                                },
+                                atLeast: 1,
+                            },
+                            effects: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 109.1 + CR 608.2c — "put a stun counter on it" past an announced player: the
+    // one object is the second slot.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Mind Spiral",
+            manaCost: "{4}{U}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nTarget player draws three cards. If the gift was promised, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+            oracleId: "03e356ae-f1e8-4730-8d2b-b9e2f32db915",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mind Spiral",
+            types: ["Sorcery"],
+            manaCost: { X: 4, U: 1 },
+            oracleText:
+                "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nTarget player draws three cards. If the gift was promised, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+            kickers: [
+                {
+                    id: "gift",
+                    keyword: "gift",
+                    description: "Gift a tapped Fish",
+                },
+            ],
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Fish",
+                                types: ["Creature"],
+                                subtypes: ["Fish"],
+                                power: 1,
+                                toughness: 1,
+                                colors: ["U"],
+                                entersTapped: true,
+                            },
+                            controller: "opponent",
+                        },
+                    ],
+                },
+                { op: "draw", player: { target: 0 }, count: 3 },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { target: 1 },
+                        },
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "stun",
+                            target: { target: 1 },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+            additionalTargetRequirements: [
+                {
+                    type: "Creature",
+                    count: 1,
+                    controller: "opponent",
+                    announcedOnlyIfKicked: true,
+                },
+            ],
+        },
+    },
+    // CR 601.2c — "other than that creature": the creature that became a target.
+    {
+        rule: "target filter",
+        card: {
+            name: "Pawpatch Recruit",
+            manaCost: "{G}",
+            typeLine: "Creature — Rabbit Warrior",
+            oracleText:
+                "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nTrample\nWhenever a creature you control becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on target creature you control other than that creature.",
+            power: "2",
+            toughness: "1",
+            oracleId: "50ab0194-c7dc-4f11-abc0-1a82393cc42e",
+            layout: "normal",
+        },
+        expected: {
+            name: "Pawpatch Recruit",
+            types: ["Creature"],
+            subtypes: ["Rabbit", "Warrior"],
+            manaCost: { G: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nTrample\nWhenever a creature you control becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on target creature you control other than that creature.",
+            staticAbilities: ["trample"],
+            triggerDescriptors: [
+                {
+                    id: "offspring-token-copy-offspring",
+                    oracleText:
+                        "When Pawpatch Recruit enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1.",
+                    head: { kind: "entered", scope: "self" },
+                    condition: { kind: "kicker-paid", kickerId: "offspring" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { additionalCostPaid: "offspring" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "createTokenCopy",
+                                    source: { ref: "$source" },
+                                    controller: "controller",
+                                    except: { basePower: 1, baseToughness: 1 },
+                                },
+                            ],
+                        },
+                    ],
+                    additionalCostTwin: {
+                        keyword: "offspring",
+                        costId: "offspring",
+                    },
+                },
+                {
+                    id: "pawpatch-recruit-trigger-2",
+                    oracleText:
+                        "Whenever a creature you control becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on target creature you control other than that creature.",
+                    head: {
+                        kind: "became-target",
+                        scope: "yours",
+                        by: "opponent",
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        excludeEventTarget: true,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { target: 0 },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            kickers: [
+                {
+                    id: "offspring",
+                    keyword: "offspring",
+                    description: "Offspring {2}",
+                    mana: { X: 2 },
+                },
+            ],
+        },
+    },
 ]);

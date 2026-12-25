@@ -101,14 +101,14 @@ describe("one-sided bite damage (CR 120.1, CR 208.1)", () => {
         );
     });
 
-    // Hunter's Talent's enters trigger: a triggered site announces one target
-    // group, and the bite needs two.
-    it("refuses the bite on a trigger — two target groups at a one-group site", () => {
+    // A dies trigger announces one target group (`TARGET_GROUP_HEADS`), and the
+    // bite needs two.
+    it("refuses the bite on a dies trigger — two target groups at a one-group site", () => {
         expect(
             unparsedReason(
                 "Test Talent",
                 "Creature — Bear",
-                "When this creature enters, target creature you control deals damage equal to its power to target creature you don't control."
+                "When this creature dies, target creature you control deals damage equal to its power to target creature you don't control."
             )
         ).toMatch(/2 target groups/);
     });

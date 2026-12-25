@@ -864,6 +864,10 @@ function lowerLine(
                     ...linkedCostKickers(acc),
                 });
                 if (!body.ok) return body.reason;
+                // CR 601.2c — a trigger mode declares one group: a second
+                // one would leave its Ops pointing at a slot nothing fills.
+                if (body.ability.additionalTargetRequirements !== undefined)
+                    return "a mode of a triggered ability announces one target group at most (CR 601.2c)";
                 // CR 201.5 — the marker in both display strings becomes the
                 // printed name in `restorePrintedSelf` (issue #10429).
                 modes.push({

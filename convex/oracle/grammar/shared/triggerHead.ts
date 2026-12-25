@@ -1970,6 +1970,14 @@ export function headNamesOpponent(head: TriggerHeadIR): boolean {
     );
 }
 
+/**
+ * CR 603.2 — true when the head watches ONE permanent of yours become a
+ * target, so "that creature" in "other than that creature" is that permanent.
+ */
+export function headNamesTargeted(head: TriggerHeadIR): boolean {
+    return head.kind === "becomes-target" && head.scope === "yours";
+}
+
 /** CR 700.14 — "whenever you expend N": the numeral is the threshold. Only
  *  "you" is printed; the leading-zero and multi-digit-zero forms are no
  *  printed N and stay refused. */

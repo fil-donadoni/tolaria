@@ -25,7 +25,10 @@ import {
 import { flattenForageCost, type ForageHalf } from "./forage";
 import { openForageHalvesFor } from "./activation";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
-import { isAlreadySelectedTarget } from "./targetFilters";
+import {
+    isAlreadySelectedTarget,
+    pickedControllerIdsFor,
+} from "./targetFilters";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { findPermanent } from "./lookup";
 import { playerNamedByPriorTarget } from "./targetGroupWalk";
@@ -3468,9 +3471,7 @@ function enumerateTargetTuples(
             // of that relation, so it's enforced as a post-filter here,
             // mirroring the single-authority check `selectTarget` runs
             // per-pick (`sameControllerDescriptor`, `gre/targetFilters.ts`).
-            if (effReq.sameController && !comboSharesController(state, combo)) {
-                continue;
-            }
+            if (!comboMeetsControllerRelation(state, effReq, combo)) continue;
             // CR 601.2c (issue #4193) — an ordered group's arrangements are
             // different announcements of the same spell, so each is its own
             // Move. A size-1 group allocates nothing extra. A symmetric group
@@ -3776,6 +3777,30 @@ function enumerateTargetGroupTuples(
     return acc;
 }
 
+/** CR 601.2c — whether `combo` obeys the requirement's cross-slot controller
+ *  relation: one shared controller (`sameController`), or no two targets under
+ *  one player (`differentControllers`, issue #14048). A requirement stating
+ *  neither accepts any combo. */
+function comboMeetsControllerRelation(
+    state: GameState,
+    requirement: Pick<
+        TargetRequirement,
+        "sameController" | "differentControllers"
+    >,
+    combo: TargetSelection[]
+): boolean {
+    if (requirement.sameController && !comboSharesController(state, combo))
+        return false;
+    const controllers = pickedControllerIdsFor(
+        state,
+        requirement.differentControllers,
+        combo
+    );
+    return (
+        controllers === undefined || new Set(controllers).size === combo.length
+    );
+}
+
 /** CR 601.2c (issue #1104) — true iff every PERMANENT-type target in `combo`
  *  shares one live controllerId (Barrin's Spite's "two target creatures
  *  controlled by the same player"), and every GRAVEYARD-card target shares one
@@ -3902,9 +3927,8 @@ export function enumerateRaisedTargetMoves(
             // post-filter `enumerateTargetTuples` applies for casts.
             // Targets all left unchanged owe it nothing (CR 115.7d).
             if (
-                pt.sameController &&
                 !combo.every(isKept) &&
-                !comboSharesController(state, combo)
+                !comboMeetsControllerRelation(state, pt, combo)
             ) {
                 continue;
             }

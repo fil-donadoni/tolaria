@@ -164,6 +164,7 @@ import {
     checkSpellTargetFilters,
     isAlreadySelectedTarget,
     permanentFilterValuesFromCarrier,
+    pickedControllerIdsFor,
     playerFilterValuesFromCarrier,
     shorthandArray,
     spellFilterValuesFromCarrier,
@@ -1892,6 +1893,13 @@ export function matchesPermanentTargetFilters(
         chooserId: pendingTarget.playerId,
         activePlayerId,
         siblingControllerId,
+        // CR 601.2c — "controlled by different players": the server's own
+        // helper, over the viewed battlefields.
+        pickedControllerIds: pickedControllerIdsFor(
+            state,
+            pendingTarget.differentControllers,
+            pendingTarget.selected
+        ),
     };
     // Derived by iterating `PERMANENT_FILTER_KEYS`, never spelled out field by
     // field: `PermanentFilterValues` is a `Partial<>`, so a hand-written map

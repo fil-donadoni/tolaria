@@ -69,21 +69,11 @@ describe("Gift clauses — refusals (fail-closed, ADR 0105 § 2)", () => {
         "Counter target creature spell. If the gift was promised, instead counter target spell.",
         // A gift is not a kicker (CR 702.33d).
         GIFT + "Draw a card. If this spell was kicked, draw a card.",
-        // The exact pair is read inside the promised clause only.
-        "Destroy two target artifacts and/or enchantments.",
-        "Return two target permanent cards from your graveyard to your hand.",
-        GIFT +
-            "Destroy two target artifacts and/or enchantments. If the gift was promised, instead destroy target permanent.",
         GIFT +
             "Destroy target artifact. If the gift was promised, instead destroy two target artifacts or enchantments.",
-        GIFT +
-            "Exile target creature card from your graveyard. If the gift was promised, instead exile two target creature cards from your graveyard.",
         // Nothing follows the replaced effect: its announced object is two.
         GIFT +
             "Destroy target creature. If the gift was promised, instead destroy target permanent. Draw a card.",
-        // A nearby count nobody prints.
-        GIFT +
-            "Destroy target artifact. If the gift was promised, instead destroy three target artifacts and/or enchantments.",
         // The counter rider names one counter.
         "Exile target nontoken creature. Return that card to the battlefield under its owner's control with two +1/+1 counters on it at the beginning of the next end step.",
         // The two-amount damage pins both recipients.

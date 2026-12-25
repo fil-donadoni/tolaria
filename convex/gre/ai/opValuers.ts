@@ -95,6 +95,9 @@ const REMOVAL_COMPLETENESS = {
     edict: { num: 3, den: 4 },
     /** Stealing a permanent: denial plus a body, but revertible. */
     gainControl: { num: 15, den: 16 },
+    /** The same steal "until end of turn" (CR 611.2a): one attack and one
+     *  blocker fewer, and the permanent goes back. */
+    gainControlThisTurn: { num: 1, den: 4 },
     /** A fight (CR 701.14a) the lens cannot read as a pair: the victim dies
      *  only when the fighter's power reaches its toughness, and the fighter
      *  takes damage back — a conditional half of a removal, not the whole. */
@@ -3217,7 +3220,9 @@ const gainControl: Valuer<"gainControl"> = (op, ctx) => ({
     points: pricedFraction(
         ctx,
         "boardRemoval",
-        REMOVAL_COMPLETENESS.gainControl,
+        op.duration === "until-end-of-turn"
+            ? REMOVAL_COMPLETENESS.gainControlThisTurn
+            : REMOVAL_COMPLETENESS.gainControl,
         victimUnitsFor(op.target, ctx)
     ),
     tags: isAnnouncedTarget(op.target)

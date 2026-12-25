@@ -20,6 +20,7 @@ import {
 import { refreshRequiredTargetChoiceIds } from "./targetChoiceRequirements";
 import { pendingTargetCountMaxReached } from "./pendingTargetOrigin";
 import { findPermanent } from "./lookup";
+import { targetsAnnounceableTogether } from "./targetFilters";
 
 /** Loads the next INDEPENDENT target group of a multi-group spell (CR 601.2c —
  *  Fumarole) into `pt` in place: clears every group-specific filter field and
@@ -257,7 +258,8 @@ export function advancePendingTargetGroup(
         typeof pt.count === "number"
             ? pt.count
             : (pt.count.max ?? Number.MAX_SAFE_INTEGER),
-        pt.divideTotal !== undefined
+        pt.divideTotal !== undefined,
+        targetsAnnounceableTogether(state, pt, triggerLegality.effectiveLegal)
     );
     if (forced === undefined) return "advanced";
     if (forced === "unfillable") {

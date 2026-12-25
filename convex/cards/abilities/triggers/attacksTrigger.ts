@@ -131,6 +131,9 @@ export interface AttacksTriggerArgs {
      *  `raiseTriggerTargetSelection` (`gre/rules.ts`) drives the choice; the
      *  script reads the announced slot as `{ target: 0 }`. */
     targetRequirement?: TargetRequirement;
+    /** CR 603.3d + CR 601.2c — further target groups announced beside
+     *  `targetRequirement`, in order; the script reads them by position. */
+    additionalTargetRequirements?: TargetRequirement[];
     /** CR 603.2 per-turn TRIGGER cap — "for the first time each turn" /
      *  "triggers only once each turn". Passed through verbatim; the tally is
      *  kept per source object on `CardInstanceState.triggersThisTurn` and reset
@@ -248,6 +251,12 @@ export function attacksTrigger(args: AttacksTriggerArgs): TriggeredAbility {
         ...(args.zone !== undefined ? { zone: args.zone } : {}),
         ...(args.targetRequirement
             ? { targetRequirement: args.targetRequirement }
+            : {}),
+        ...(args.additionalTargetRequirements
+            ? {
+                  additionalTargetRequirements:
+                      args.additionalTargetRequirements,
+              }
             : {}),
         ...(args.maxTriggersPerTurn !== undefined
             ? { maxTriggersPerTurn: args.maxTriggersPerTurn }

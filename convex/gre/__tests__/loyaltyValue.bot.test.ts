@@ -98,6 +98,9 @@ const EXPECTED_CEILING: Record<string, number> = {
     // start 5, spends 3/9; compiled `ready` once the shared target filter
     // read "target player or planeswalker" (issue #4589)
     "Sarkhan, Dragonsoul": 10,
+    // start 4, spends 2/6 — its -2 compiled once the steal until end of turn
+    // did (issue #14048)
+    "Sarkhan Vol": 7,
     // start 4, spends 2/7 — compiled `ready` once the creature sweep read
     // "each creature your opponents control" (issue #11569)
     "Ral, Caller of Storms": 8,

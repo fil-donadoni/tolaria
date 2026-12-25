@@ -190,6 +190,60 @@ describe("Gain control — golden fixtures (CR 613.1b, CR 611.2b)", () => {
     });
 });
 
+describe("Gain control until end of turn (CR 611.2a, issue #14048)", () => {
+    const steal = {
+        op: "gainControl",
+        target: { target: 0 },
+        controller: "controller",
+        duration: "until-end-of-turn",
+    };
+    const untap = { op: "tapUntap", action: "untap", target: { target: 0 } };
+
+    it("a spell steals, untaps and hastens the creature it announced: Act of Treason", () => {
+        const text =
+            "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)";
+        const definition = compiled(
+            oracleCard({
+                name: "Act of Treason",
+                manaCost: "{2}{R}",
+                typeLine: "Sorcery",
+                oracleText: text,
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(definition.targetRequirement).toEqual({
+            type: "Creature",
+            count: 1,
+        });
+        expect(definition.effects?.slice(0, 2)).toEqual([steal, untap]);
+        expect(definition.effects?.[2]).toMatchObject({
+            op: "grantAbility",
+            ability: "haste",
+            target: { target: 0 },
+        });
+    });
+
+    it("an artifact is named back by its own type: Metallic Mastery", () => {
+        const definition = compiled(
+            oracleCard({
+                name: "Metallic Mastery",
+                manaCost: "{2}{R}",
+                typeLine: "Sorcery",
+                oracleText:
+                    "Gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn.",
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(definition.targetRequirement).toEqual({
+            type: "Artifact",
+            count: 1,
+        });
+        expect(definition.effects?.slice(0, 2)).toEqual([steal, untap]);
+    });
+});
+
 describe("Attach this Aura — golden fixture (CR 701.3a)", () => {
     it("activated, an Aura with a bare Enchant line: Felidar Umbra", () => {
         const text =
@@ -294,8 +348,8 @@ describe("Control and attachment — refused neighbours", () => {
     // sentence's: each is the opening sentence of a real corpus card.
     it.each([
         [
-            "an 'until end of turn' steal (Act of Treason)",
-            "Gain control of target creature until end of turn",
+            "a steal 'until the end of your next turn'",
+            "Gain control of target creature until the end of your next turn",
         ],
         [
             "a variable-count target group (Mass Manipulation)",

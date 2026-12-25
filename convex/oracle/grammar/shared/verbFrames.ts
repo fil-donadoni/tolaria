@@ -198,7 +198,12 @@ import {
     readBecomeSubtypesFrame,
     type BecomeGrantIR,
 } from "./becomeSubtypesFrame";
-import { controlsRule, type ConditionIR, type KickedRefIR } from "./condition";
+import {
+    abilityControlsRule,
+    controlsRule,
+    type ConditionIR,
+    type KickedRefIR,
+} from "./condition";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { hexproofFromKeywordsRule } from "./hexproofFromKeyword";
 import type { KeywordIR } from "../ir";
@@ -1104,9 +1109,11 @@ export type FrameIR =
            * CR 115.1 + CR 601.2c — targets announced by a sentence that does
            * nothing to them ("Choose target creature you control and target
            * creature you don't control."): the slots, in printed order, that
-           * later sentences name by descriptor. No Op; folded by
-           * `assembleSentences` from a `choose-target-pair` head, never read
-           * from a member, so it has no `VERB_FRAMES` opener.
+           * later sentences name by descriptor, or the one group they name
+           * back ("Choose target creature." … "that creature"). No Op; built by
+           * the sentence rule or folded by `assembleSentences` from a
+           * `choose-target-pair` head, never read from a member, so it has no
+           * `VERB_FRAMES` opener.
            */
           readonly frame: "announceTargets";
           readonly targets: readonly Extract<SubjectIR, { kind: "target" }>[];
@@ -1427,6 +1434,18 @@ export type GateConditionIR =
           readonly kind: "that-creature-is";
           readonly quality: CreatureQualityIR;
           readonly printed: "that creature" | "it";
+      }
+    /**
+     * CR 608.2c + CR 208.1 — "If that creature's power is 2 or less,
+     * <effect>": the power, as the ability resolves, of the ONE
+     * creature an earlier sentence announced. `orControls` — "… or if you
+     * control another Lizard": either condition opens the gate.
+     */
+    | {
+          readonly kind: "that-creature-power";
+          readonly is: "at-most" | "at-least";
+          readonly power: number;
+          readonly orControls?: ConditionIR;
       }
     /** CR 208.1 — "if creatures you control have total power N or greater":
      *  the sum of their powers as the ability resolves. */
@@ -2205,7 +2224,14 @@ function readMoveObject(
         return xTargets.ok
             ? ok({ kind: "subject", subject: xTargets.value })
             : xTargets;
-    if (opensTargetPhrase(span, ctx) || span.startsWith("another target ")) {
+    if (opensTargetPhrase(span) || span.startsWith("another target ")) {
+        const subject = subjectRule.run(span, ctx);
+        return subject.ok
+            ? ok({ kind: "subject", subject: subject.value })
+            : subject;
+    }
+    // CR 608.2c — "those creatures": the group an earlier sentence announced.
+    if (/^those \w+$/.test(span)) {
         const subject = subjectRule.run(span, ctx);
         return subject.ok
             ? ok({ kind: "subject", subject: subject.value })
@@ -2409,6 +2435,8 @@ function admits(
             object.kind === "subject" &&
             (object.subject.kind === "mass" ||
                 object.subject.kind === "target-group" ||
+                (object.subject.kind === "announced-by-type" &&
+                    object.subject.plural === true) ||
                 (object.subject.kind === "target" &&
                     announcesMany(object.subject.requirement.count)))
         )
@@ -4357,6 +4385,16 @@ export const LEADING_GATE = "leading gate";
 /** CR 608.2c — "If you control <a descriptor>, <effect>". */
 const IF_YOU_CONTROL = /^If (you control an? [^,]+), (.+)$/;
 
+/** CR 608.2c — the same gate behind an earlier sentence of an ability, in
+ *  every count `abilityControlsRule` reads, with or without the "Then" the
+ *  sentence order already says. */
+const ABILITY_IF_YOU_CONTROL = /^(?:Then i|I)f (you control [^,]+), (.+)$/;
+
+/** CR 608.2c + CR 208.1 — "If that creature's power is N or less, <effect>",
+ *  or "… or if you control <a descriptor>, <effect>": either is enough. */
+const IF_THAT_CREATURE_POWER =
+    /^(?:Then i|I)f that creature(?:'|’)s power is (\d+) or (less|greater)(?: or if (you control [^,]+))?, (.+)$/;
+
 /** CR 601.2a — "If this spell was cast from anywhere other than your hand, <effect>". */
 const IF_CAST_NOT_FROM_HAND =
     /^If this spell was cast from anywhere other than your hand, (.+)$/;
@@ -4419,6 +4457,35 @@ export function leadingGateSentenceRule(
         if (controls === null) return inner.run(span, ctx);
         const read = controlsRule.run(controls[1]!, ctx);
         if (!read.ok) return read;
+        return gatedBody(
+            { kind: "you-control", condition: read.value },
+            controls[2]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+/** The ability twin of the leading gate (a fixture's `rule`). */
+export const ABILITY_CONTROLS_GATE = "ability controls gate";
+
+/**
+ * CR 608.2c — {@link leadingGateSentenceRule}'s controls gate at an ABILITY
+ * site: "If you control another Hero, you gain 2 life.", "Then if you control
+ * three or more Bears, draw two cards.". The count is taken as the ability
+ * resolves. A descriptor the condition does not read hands the span to
+ * `inner`, whose own readers ("If you control that creature, …") may.
+ */
+export function abilityControlsGateRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(ABILITY_CONTROLS_GATE, (span, ctx) => {
+        if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const controls = span.match(ABILITY_IF_YOU_CONTROL);
+        if (controls === null) return inner.run(span, ctx);
+        const read = abilityControlsRule.run(controls[1]!, ctx);
+        if (!read.ok) return inner.run(span, ctx);
         return gatedBody(
             { kind: "you-control", condition: read.value },
             controls[2]!,
@@ -4585,7 +4652,7 @@ export const THAT_CREATURE_GATE = "that creature gate";
 
 /**
  * CR 608.2c — a later sentence gated on the creature an earlier one named,
- * read as the ability resolves. Three heads:
+ * read as the ability resolves. Four heads:
  *
  * - "If that creature is a token, it also gains …" / "If it's legendary, …":
  *   it has the quality (`readCreatureQuality`), and the body's leading "it"
@@ -4593,6 +4660,8 @@ export const THAT_CREATURE_GATE = "that creature gate";
  * - CR 110.2 — "If you control that creature, draw two cards.": the creature
  *   an earlier sentence announced as a target is under the controller's
  *   control.
+ * - CR 208.1 — "If that creature's power is 2 or less, …", alone or beside "or
+ *   if you control another Lizard": the announced creature's live value.
  * - CR 608.2h + CR 208.1 — "If that creature had power 2 or less, put a
  *   +1/+1 counter on this creature.": the creature an earlier sentence acted
  *   on had at most that power as it last existed.
@@ -4624,6 +4693,29 @@ export function thatCreatureGateRule(
                             : ("that creature" as const),
                 },
                 is[3]!,
+                announcedTargetPronounRule(inner),
+                span,
+                ctx
+            );
+        }
+        const livePower = span.match(IF_THAT_CREATURE_POWER);
+        if (livePower !== null) {
+            const [, bound, side, alternative, body] = livePower;
+            const controls =
+                alternative === undefined
+                    ? undefined
+                    : abilityControlsRule.run(alternative, ctx);
+            if (controls !== undefined && !controls.ok) return controls;
+            return gatedBody(
+                {
+                    kind: "that-creature-power",
+                    is: side === "less" ? "at-most" : "at-least",
+                    power: Number(bound),
+                    ...(controls === undefined
+                        ? {}
+                        : { orControls: controls.value }),
+                },
+                body!,
                 announcedTargetPronounRule(inner),
                 span,
                 ctx
