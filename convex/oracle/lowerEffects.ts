@@ -2012,6 +2012,18 @@ export class SentenceWalk {
     } | null = null;
 
     /**
+     * CR 400.7j — the `destroy` Op of the sweep the sentence just before
+     * lowered to, when nothing came before that sweep: the antecedent of "put
+     * into your graveyard this way". The Op is kept so the reader can give it
+     * the `bindAll` that records the cards that arrived. Only a sweep that
+     * OPENS the effect is recorded — behind another sentence "this way" may
+     * name what that one did too — and any later sentence forgets it.
+     */
+    sweptDestroy: { bindAll?: string } | null = null;
+    /** Whether some sentence of this effect was already lowered. */
+    anyLowered = false;
+
+    /**
      * CR 608.2c — an earlier sentence dealt damage to the ONE announced target
      * (slot 0): the antecedent of "dealt damage this way". Set by the
      * `deal-damage` lowering only.
@@ -2886,6 +2898,7 @@ export function lowerSentence(
     const actedOn = walk.actedOn;
     const introduced = walk.introduced;
     const distributed = walk.distributed;
+    const sweptDestroy = walk.sweptDestroy;
     const out = lowerSentenceBody(
         sentence,
         walk,
@@ -2941,6 +2954,8 @@ export function lowerSentence(
         sentence.kind !== "delayed-remove-distributed-counters"
     )
         walk.distributed = null;
+    if (walk.sweptDestroy === sweptDestroy) walk.sweptDestroy = null;
+    walk.lowered = true;
     return out;
 }
 
@@ -4440,13 +4455,17 @@ function lowerSentenceBody(
             if (isSwept(sentence.subject))
                 // CR 701.19c — "They can't be regenerated" rides every
                 // destroy the sweep fans out.
-                return sweepOps(sentence.subject, site, slots, (target) => ({
-                    op: "destroy",
-                    target,
-                    ...(sentence.cantBeRegenerated
-                        ? { cantBeRegenerated: true as const }
-                        : {}),
-                }));
+                return sweepOps(sentence.subject, site, slots, (target) => {
+                    const op: Extract<EffectOp, { op: "destroy" }> = {
+                        op: "destroy",
+                        target,
+                        ...(sentence.cantBeRegenerated
+                            ? { cantBeRegenerated: true as const }
+                            : {}),
+                    };
+                    if (!walk.lowered) walk.sweptDestroy = op;
+                    return op;
+                });
             // CR 601.2c — an exact group ("two target artifacts and/or
             // enchantments"): one destroy per announced slot, each carrying
             // the plural "They can't be regenerated" (CR 701.19c). A mana-value
@@ -9983,6 +10002,39 @@ function lowerMoveFrame(
                     frame.withCounter
                 )
             );
+        case "swept-card": {
+            // CR 400.7j — the pick is out of what the sweep before put into
+            // the controller's graveyard, never what was already there.
+            const swept = walk.sweptDestroy;
+            if (swept === null)
+                return unlowerable(
+                    '"put into your graveyard this way" follows no sweep that opens the effect'
+                );
+            swept.bindAll ??= walk.nextBind("destroyed");
+            const bind = walk.nextBind("picked");
+            return lowered([
+                {
+                    op: "choice",
+                    kind: "choose-graveyard-card",
+                    player: "controller",
+                    zone: "graveyard",
+                    candidates: [{ ref: swept.bindAll }],
+                    filter: object.filter,
+                    count: 1,
+                    prompt: `${capitalise(frame.phrase)}.`,
+                    bind,
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: bind },
+                    player: "controller",
+                    from: "graveyard",
+                    // CR 110.2a — "under your control": `player` puts it there,
+                    // so it enters under theirs.
+                    to: "battlefield",
+                },
+            ]);
+        }
         case "own-permanent": {
             // CR 400.3 — the controller picks one of their own permanents and
             // it returns to its owner's hand. The pick is routed through
@@ -10669,6 +10721,8 @@ function gatedSentence(
     // one put there before it may no longer be the nearest antecedent: no
     // later sentence names either.
     walk.introduced = null;
+    // CR 608.2c — a sweep behind the gate may not have happened either.
+    walk.sweptDestroy = null;
     // A removal behind the gate may or may not have happened, and the restore
     // below forgets it: remember that the announced object's fate is unknown.
     if (walk.actedOn !== actedOn) walk.gatedRemoval = true;
