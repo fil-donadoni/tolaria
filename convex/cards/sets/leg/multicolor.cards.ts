@@ -419,8 +419,7 @@ export const bartelRuneaxe = defineCard(() => ({
 //     exactly like Energy Flux grants its tax to every artifact. Each creature's
 //     own controller pays at their own upkeep (CR 603.6a, `scope: "your"`).
 //
-// Deferred (need a primitive not yet built): Takklemaggot (blocked on CR 613
-//   continuous-effect capabilities, not on counters, tracked-by: #2228). Pit Scorpion is no longer deferred — poison
+// Pit Scorpion is no longer deferred — poison
 //   and the damage-dealt trigger both ship (tracked-by: #2230).
 // ─────────────────────────────────────────────────────────────────────────────
 

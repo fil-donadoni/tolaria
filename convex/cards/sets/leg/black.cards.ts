@@ -588,14 +588,6 @@ export const moldDemon = defineCard(() => ({
     ],
 }));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// C7 residue — each lands when its primitive ships:
-//   • Takklemaggot — an Aura that relocates itself when its host dies, or
-//     returns as a non-Aura enchantment with rewritten text; not the
-//     pay-or-sacrifice pattern, and blocked on CR 613 continuous-effect
-//     capabilities rather than on counters — tracked-by: #2228.
-// ─────────────────────────────────────────────────────────────────────────────
-
 // ═════════════════════════════════════════════════════════════════════════════
 // C5 — Named counters + counter-driven triggers (#384, CR 122).
 //
@@ -619,8 +611,8 @@ export const moldDemon = defineCard(() => ({
 //     turn" = new turn-scoped per-instance flags (CR 502.1 / 120.3).
 //
 // Deferred (need a primitive owned by another cluster; documented at the end of
-// this section): Glyph of Delusion (tracked-by: #2227), plus the C7-noted
-// Takklemaggot (tracked-by: #2228). All Hallow's Eve ships below it.
+// this section): Glyph of Delusion (tracked-by: #2227). Takklemaggot and
+// All Hallow's Eve ship below it.
 // ═════════════════════════════════════════════════════════════════════════════
 
 // Spirit Shackle — {B}{B} Aura. "Whenever enchanted creature becomes tapped,
@@ -686,12 +678,132 @@ export const spiritShackle = defineCard(() => ({
 //     Chromatic Armor). The one residual gap is that {X}{X} is TWICE the pin
 //     count and that descriptor has no multiplier. Deferred (tracked-by: #2225) until it does,
 //     rather than shipping a wrong cost.
-//   • Takklemaggot (tracked-by: #2228) — an Aura that, when its host dies,
-//     returns either attached to a creature chosen by the DYING CREATURE'S
-//     controller (not its own), or as a NON-AURA enchantment that loses
-//     "enchant creature" and gains a new upkeep trigger. Blocked on four
-//     continuous-effect capabilities (CR 613), none of them counter-related.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// Takklemaggot — {2}{B}{B} Aura. "Enchant creature / At the beginning of the
+// upkeep of enchanted creature's controller, put a -0/-1 counter on that
+// creature. / When enchanted creature dies, that creature's controller chooses a
+// creature that this card could enchant. If the player does, return this card to
+// the battlefield under your control attached to that creature. If they don't,
+// return this card to the battlefield under your control as a non-Aura
+// enchantment. It loses "enchant creature" and gains "At the beginning of that
+// player's upkeep, this enchantment deals 1 damage to that player.""
+//
+// CR 303.4f does not apply: the effect names the host (the chosen creature), so
+// the Aura enters already attached through `moveZone.attachTo` and nobody is
+// prompted for it. The CHOOSER is the dead creature's controller (`choice.player`,
+// read off the death's last-known information, CR 603.10a), while the Aura
+// returns under ITS controller's control (`controller: "controller"`).
+// Declined: the Aura enters with the whole-line type replacement
+// `Enchantment` / no subtype (CR 205.1a), which is also what ends
+// "enchant creature" — the clause is an Aura's alone (CR 704.5m stops applying),
+// so it needs no `loseAbility`. The granted upkeep trigger freezes the dead
+// creature's controller when the grant is made (CR 611.2c).
+// The host pool is every creature, not only the ones this Aura could enchant:
+// no filter key names that legality yet (tracked-by: #14665).
+// hand-tail: "When enchanted creature dies, that creature's controller chooses a creature that this card could enchant. If the player does, return this card to the battlefield under your control attached to that creature. If they don't, return this card to the battlefield under your control as a non-Aura enchantment. It loses "enchant creature" and gains "At the beginning of that player's upkeep, this enchantment deals 1 damage to that player."" (#2228)
+export const takklemaggot = defineCard(() => ({
+    id: "d8f49b3d-7fcb-4169-9298-cdf7a1dbe3f5",
+    rarity: "uncommon",
+    name: "Takklemaggot",
+    oracleText:
+        "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, put a -0/-1 counter on that creature.\nWhen enchanted creature dies, that creature's controller chooses a creature that this card could enchant. If the player does, return this card to the battlefield under your control attached to that creature. If they don't, return this card to the battlefield under your control as a non-Aura enchantment. It loses \"enchant creature\" and gains \"At the beginning of that player's upkeep, this enchantment deals 1 damage to that player.\"",
+    manaCost: { X: 2, B: 2 },
+    types: ["Enchantment"],
+    subtypes: ["Aura"],
+    targetRequirement: { type: "Creature", count: 1 },
+    // CR 611.2c — the template the declined branch grants (`grantedTriggeredId`).
+    triggerGrantDescriptors: [
+        {
+            id: "takklemaggot-bound-upkeep",
+            oracleText:
+                "At the beginning of that player's upkeep, this enchantment deals 1 damage to that player.",
+            head: {
+                kind: "phase",
+                phase: "UPKEEP",
+                scope: { boundPlayer: "$p" },
+            },
+            effects: [
+                { op: "dealDamage", amount: 1, to: { player: { ref: "$p" } } },
+            ],
+        },
+    ],
+    triggerDescriptors: [
+        {
+            id: "takklemaggot-upkeep",
+            oracleText:
+                "At the beginning of the upkeep of enchanted creature's controller, put a -0/-1 counter on that creature.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "-0/-1",
+                    target: { ref: "$host" },
+                    count: 1,
+                },
+            ],
+        },
+        {
+            id: "takklemaggot-dies",
+            oracleText:
+                'When enchanted creature dies, that creature\'s controller chooses a creature that this card could enchant. If the player does, return this card to the battlefield under your control attached to that creature. If they don\'t, return this card to the battlefield under your control as a non-Aura enchantment. It loses "enchant creature" and gains "At the beginning of that player\'s upkeep, this enchantment deals 1 damage to that player."',
+            head: { kind: "died", scope: "host" },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    zone: "battlefield",
+                    player: { ref: "$event.controllerId" },
+                    allControllers: true,
+                    filter: { type: "Creature" },
+                    count: { min: 0, max: 1 },
+                    prompt: "Choose a creature for Takklemaggot to enchant",
+                    bind: "$newHost",
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: "$newHost" } },
+                    // A `choice` binds PICKS, not an object snapshot: iterate
+                    // the (single) pick so `$each` names the host.
+                    then: [
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$newHost" },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$source" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    controller: "controller",
+                                    attachTo: { ref: "$each" },
+                                },
+                            ],
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            from: "graveyard",
+                            to: "battlefield",
+                            controller: "controller",
+                            entersAs: { types: ["Enchantment"], subtypes: [] },
+                            bind: "$returned",
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$returned" },
+                            grantedTriggeredId: "takklemaggot-bound-upkeep",
+                            capture: { $p: { ref: "$event.controllerId" } },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
 
 // All Hallow's Eve — {2}{B}{B} Sorcery. A card that waits in exile carrying
 // counters, ticked by its own upkeep trigger from there. CR 608.2n's
