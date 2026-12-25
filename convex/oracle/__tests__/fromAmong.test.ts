@@ -312,6 +312,54 @@ describe("From among them — golden fixtures (CR 608.2c, CR 701.20a)", () => {
         });
     });
 
+    it("a mana-value ceiling (CR 202.3), on an activated ability: Recruitment Officer", () => {
+        const ability =
+            "{3}{W}: Look at the top four cards of your library. You may reveal a creature card with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.";
+        expectDefinition(
+            oracleCard({
+                name: "Recruitment Officer",
+                manaCost: "{W}",
+                typeLine: "Creature — Human Soldier",
+                oracleText: ability,
+                power: "2",
+                toughness: "1",
+            }),
+            {
+                name: "Recruitment Officer",
+                types: ["Creature"],
+                subtypes: ["Human", "Soldier"],
+                manaCost: { W: 1 },
+                power: 2,
+                toughness: 1,
+                oracleText: ability,
+                activatedAbilities: [
+                    {
+                        id: "recruitment-officer-ability",
+                        oracleText: ability,
+                        cost: { mana: { X: 3, W: 1 } },
+                        useStack: true,
+                        effects: [
+                            {
+                                op: "lookDistribute",
+                                keepTo: "hand",
+                                player: "controller",
+                                look: 4,
+                                take: 1,
+                                filter: {
+                                    type: "Creature",
+                                    manaValueAtMost: 3,
+                                },
+                                optional: true,
+                                reveal: "kept",
+                                randomBottom: true,
+                            },
+                        ],
+                    },
+                ],
+            }
+        );
+    });
+
     it('"a permanent card" (CR 110.4a), on an activated ability: Beastrider Vanguard', () => {
         const ability =
             "{4}{G}: Look at the top three cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in any order.";
@@ -499,8 +547,16 @@ describe("From among them — refusals (fail-closed, ADR 0105 § 2)", () => {
             `${LOOK} You may reveal a creature card with power 4 or greater from among them and put it into your hand. ${REST}`,
         ],
         [
-            "a mana-value clause no fixture pins",
-            `${LOOK} You may reveal a creature card with mana value 3 or less from among them and put it into your hand. ${REST}`,
+            "stacked card types (CR 205.2b: one object with both, never either)",
+            `${LOOK} You may reveal an artifact creature card from among them and put it into your hand. ${REST}`,
+        ],
+        [
+            "a mana-value floor no fixture pins",
+            `${LOOK} You may reveal a creature card with mana value 3 or greater from among them and put it into your hand. ${REST}`,
+        ],
+        [
+            "a mana-value bound of X (CR 107.3: the pick announces none)",
+            `${LOOK} You may reveal a creature card with mana value X or less from among them and put it into your hand. ${REST}`,
         ],
         [
             "a plural pick",

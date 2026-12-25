@@ -11804,6 +11804,8 @@ function lowerLookDistribute(
         return lowerWindowSplit(look.value, route.play, walk);
     if (route.kind === "top-card-onto-battlefield")
         return lowerTopCardOntoBattlefield(look.value, route, walk);
+    if (route.kind === "revealed-pick-offer")
+        return lowerRevealedPickOffer(look.value, route, walk);
     if (route.kind === "all-of-subtype")
         return lowered([
             {
@@ -12039,6 +12041,86 @@ function lowerTopCardOntoBattlefield(
             : []),
     ];
     return lowered(ops);
+}
+
+/**
+ * CR 608.2c + CR 701.20a — "You may reveal a creature card … from among them.
+ * You may put it onto the battlefield if it's your turn. If you don't put it
+ * onto the battlefield, put it into your hand. Put the rest …": the look is
+ * private and binds the window, the pick of zero or one is shown to every
+ * player, and the offer is asked only for a card that was revealed while the
+ * controller is the active player (CR 102.1). Each later move takes what is
+ * still in the library: the revealed card if it was not put onto the
+ * battlefield, for whatever reason, then the rest of the window.
+ */
+function lowerRevealedPickOffer(
+    look: EffectValue,
+    route: Extract<LibraryRouteIR, { kind: "revealed-pick-offer" }>,
+    walk: SentenceWalk
+): Lowered<EffectOp[]> {
+    if (route.rest !== "bottom-random-order")
+        return unlowerable(
+            "a revealed pick offered to the battlefield is read only with the rest on the bottom in a random order"
+        );
+    const window = walk.nextBind("window");
+    const revealed = walk.nextBind("revealed");
+    const put = walk.nextBind("put");
+    const move = (
+        ref: string,
+        to: "battlefield" | "hand" | "library-bottom-random"
+    ): EffectOp => ({
+        op: "moveZone",
+        cards: { ref },
+        player: "controller",
+        from: "library",
+        to,
+    });
+    return lowered([
+        {
+            op: "libraryLook",
+            action: "look",
+            player: "controller",
+            count: look,
+            bind: window,
+        },
+        {
+            op: "choice",
+            kind: "choose-library-card",
+            player: "controller",
+            zone: "library",
+            candidates: [{ ref: window }],
+            filter: route.pick.filter,
+            count: { min: 0, max: 1 },
+            prompt: `You may reveal ${route.pick.card}.`,
+            bind: revealed,
+        },
+        { op: "reveal", player: "controller", cards: { ref: revealed } },
+        {
+            op: "if",
+            predicate: { picksNonEmpty: { ref: revealed } },
+            then: [
+                {
+                    op: "if",
+                    predicate: { isActivePlayer: "controller" },
+                    then: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Put the revealed card onto the battlefield?",
+                            bind: put,
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: put },
+                            then: [move(revealed, "battlefield")],
+                        },
+                    ],
+                },
+            ],
+        },
+        move(revealed, "hand"),
+        move(window, "library-bottom-random"),
+    ]);
 }
 
 /**

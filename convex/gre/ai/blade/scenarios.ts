@@ -40818,4 +40818,93 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "pass" }] },
         note: "Issue #14048. No attack is left this turn, so the control change ends at cleanup with nothing gained (CR 514.2) and the card is spent.",
     },
+    {
+        label: "library pick: reveals the creature card among the looked-at cards",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Whiskervale Forerunner",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Giant Growth", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 3 },
+                ...["Forest", "Hill Giant", "Grizzly Bears", "Forest"].map(
+                    (name, i) => ({
+                        name,
+                        owner: "me" as const,
+                        zone: "library" as const,
+                        position: i + 1,
+                    })
+                ),
+                { name: "Forest", owner: "me", zone: "library", count: 16 },
+                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            {
+                kind: "cast",
+                card: "Giant Growth",
+                target: "Whiskervale Forerunner",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Grizzly Bears" }],
+        },
+        note: "Issue #14640. The optional `choose-library-card` pick (CR 608.2c) over the Bot's own looked-at window had no candidate generator, so the minimal-legal default answered every such pick with nothing: the trigger only ever bottomed five cards. Revealing the Bears costs nothing and is worth a card at least.",
+    },
+    {
+        label: "library pick: puts the revealed creature onto the battlefield on its own turn",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Whiskervale Forerunner",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Giant Growth", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 3 },
+                ...["Forest", "Hill Giant", "Grizzly Bears", "Forest"].map(
+                    (name, i) => ({
+                        name,
+                        owner: "me" as const,
+                        zone: "library" as const,
+                        position: i + 1,
+                    })
+                ),
+                { name: "Forest", owner: "me", zone: "library", count: 16 },
+                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            {
+                kind: "cast",
+                card: "Giant Growth",
+                target: "Whiskervale Forerunner",
+            },
+            { kind: "resolve-top" },
+            { kind: "choose", cards: ["Grizzly Bears"] },
+        ],
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "may-pay", accept: true }] },
+        note: "Issue #14640. The offer behind the reveal: a free 2/2 body now against the same card in hand for two mana.",
+    },
 ];

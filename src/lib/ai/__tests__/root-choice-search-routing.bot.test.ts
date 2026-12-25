@@ -168,6 +168,32 @@ function stateWithBotLookDistribute(top: string[], rest: string[]): GameState {
     );
 }
 
+/** CR 701.20e (issue #14640) — "you may" pick one of the bot's own looked-at
+ *  cards: the window is known to it alone, and the pick's candidates are the
+ *  cards the effect's filter admits, not the whole window. */
+function stateWithBotLibraryPick(): GameState {
+    const library = ["Forest", "Craw Wurm", "Ornithopter", "Island"].map(
+        (name, i) =>
+            makeInstance(getCardByName(name).id, {
+                id: `lib-${i}`,
+                controllerId: BOT,
+                ownerId: BOT,
+                zone: "library",
+                ...(i < 3 ? { knownTo: [BOT] } : {}),
+            })
+    );
+    return stateWithBotChoice(
+        {
+            kind: "choose-library-card",
+            zone: "library",
+            candidateIds: ["lib-1", "lib-2"],
+            count: { min: 0, max: 1 },
+            prompt: "You may reveal a creature card.",
+        },
+        { library }
+    );
+}
+
 /** CR 603.3c (issue #2461) — a modal TRIGGERED ability's announce-time mode
  *  choice (Deceiver Exarch's "untap yours / tap an opponent's"), raised by the
  *  ENGINE itself as the trigger goes on the stack rather than hand-written
@@ -758,6 +784,8 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
             ["Ornithopter", "Craw Wurm", "Forest"],
             ["Island", "Island"]
         ),
+    // CR 701.20e (issue #14640) — a pick from the bot's own looked-at window.
+    "choose-library-card": stateWithBotLibraryPick,
     // CR 603.3b (ADR 0058, issue #3222) — ordering one's own simultaneous
     // triggers. The generator emits a single canonical permutation, so the
     // value of routing it is not a better answer but a search that can DESCEND
