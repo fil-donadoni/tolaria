@@ -21,7 +21,11 @@ const base: Pick<CardDefinition, "rarity" | "manaCost" | "types"> = {
     types: ["Instant"],
 };
 
-function castable(def: CardDefinition, creatures: number): boolean {
+function castable(
+    def: CardDefinition,
+    creatures: number,
+    ownCreatures = 0
+): boolean {
     const spell = makeInstance(def.id, {
         id: "spell",
         controllerId: "p1",
@@ -30,7 +34,12 @@ function castable(def: CardDefinition, creatures: number): boolean {
     });
     const state = makeState({
         players: [
-            makePlayer("p1", { hand: [spell] }),
+            makePlayer("p1", {
+                hand: [spell],
+                battlefield: Array.from({ length: ownCreatures }, (_, i) =>
+                    makeInstance(BEARS, { id: `own-${i}`, controllerId: "p1" })
+                ),
+            }),
             makePlayer("p2", {
                 battlefield: Array.from({ length: creatures }, (_, i) =>
                     makeInstance(BEARS, { id: `bear-${i}`, controllerId: "p2" })
@@ -138,6 +147,29 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
         };
         withTemporaryDefinition(def, () => {
             expect(castable(def, 1)).toBe(true);
+        });
+    });
+
+    it("a pair bound by its controllers is measured by how many fit together", () => {
+        const pair = (
+            relation: "sameController" | "differentControllers"
+        ): CardDefinition => ({
+            ...base,
+            id: `cast-gate-test:${relation}`,
+            name: `Gate ${relation}`,
+            targetRequirement: { type: "Creature", count: 2, [relation]: true },
+            effects: [],
+        });
+        const apart = pair("differentControllers");
+        withTemporaryDefinition(apart, () => {
+            expect(castable(apart, 2, 0)).toBe(false);
+            expect(castable(apart, 0, 2)).toBe(false);
+            expect(castable(apart, 1, 1)).toBe(true);
+        });
+        const together = pair("sameController");
+        withTemporaryDefinition(together, () => {
+            expect(castable(together, 1, 1)).toBe(false);
+            expect(castable(together, 2, 0)).toBe(true);
         });
     });
 
