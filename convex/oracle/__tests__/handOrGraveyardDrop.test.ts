@@ -164,6 +164,7 @@ describe("a pick from your hand or graveyard — refusals (ADR 0105 § 2)", () =
                 oracleText: text,
             })
         );
-        expect(out.state).not.toBe("ready");
+        // Refused by the grammar itself, never left to a later gate.
+        expect(out.state).toBe("unparsed");
     });
 });

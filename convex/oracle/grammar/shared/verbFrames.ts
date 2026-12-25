@@ -2059,8 +2059,7 @@ const LIBRARY_TOP_CARDS = /^the top (?:\S+ )?cards? of (?:your|.+?) library$/;
 const LIBRARY_TOP_EXACT =
     /^the top (?:(card)|(\S+) cards) of (your|target player's|target opponent's) library$/;
 /** CR 400.7 — "<quantity> <descriptor> from <zone>". */
-const FROM_ZONE =
-    /^(.+) from (your hand or graveyard|your hand|your graveyard|a graveyard|.+)$/;
+const FROM_ZONE = /^(.+) from (your hand|your graveyard|a graveyard|.+)$/;
 /** Issue #1702 — the "at random" that closes a chosen card's quantity phrase. */
 const AT_RANDOM = /^(.+) at random$/;
 /** CR 608.2c — "<A> card or a <B> card", two singular card nouns. */
