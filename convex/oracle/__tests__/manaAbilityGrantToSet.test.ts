@@ -6,10 +6,11 @@
 //     WHOLE Compiled Definition: a creature-type set with a two-colour choice
 //     under the creature-spell permission (Clement), a card-type set with any
 //     colour under the instant-or-sorcery permission (Galazeth), a fixed
-//     production (Citanul Hierophants), a land set (Joiner Adept), and every
+//     production (Citanul Hierophants), a land set (Joiner Adept), every
+//     Sliver on the battlefield (Gemhide Sliver), and every
 //     permanent but the source (A Realm Reborn).
 //  2. REFUSALS — a cost beyond {T}, a restriction no reader names, a
-//     production that reads its own source or board, the granter's name.
+//     production that reads its own source or the board.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -197,6 +198,50 @@ describe("mana ability granted to a set — golden fixtures", () => {
                 grantTemplates: [
                     {
                         id: "joiner-adept-granted",
+                        oracleText: "{T}: Add one mana of any color.",
+                        cost: { tap: true },
+                        useStack: false,
+                        manaChoices: ANY_COLOR,
+                    },
+                ],
+            })
+        );
+    });
+
+    it("a set on every side of the board: Gemhide Sliver", () => {
+        const oracleText = 'All Slivers have "{T}: Add one mana of any color."';
+        expect(
+            sortKeys(
+                definitionOf(
+                    oracleCard({
+                        name: "Gemhide Sliver",
+                        manaCost: "{1}{G}",
+                        typeLine: "Creature — Sliver",
+                        power: "1",
+                        toughness: "1",
+                        oracleText,
+                    })
+                )
+            )
+        ).toEqual(
+            sortKeys({
+                name: "Gemhide Sliver",
+                types: ["Creature"],
+                subtypes: ["Sliver"],
+                manaCost: { X: 1, G: 1 },
+                power: 1,
+                toughness: 1,
+                oracleText,
+                compiledStaticEffects: [
+                    {
+                        kind: "activated-grant",
+                        filter: { types: ["Creature"], subtypes: ["Sliver"] },
+                        abilityId: "gemhide-sliver-granted",
+                    },
+                ],
+                grantTemplates: [
+                    {
+                        id: "gemhide-sliver-granted",
                         oracleText: "{T}: Add one mana of any color.",
                         cost: { tap: true },
                         useStack: false,
