@@ -28526,6 +28526,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dewdrop Cure",
+        "scryfallId": "666aefc2-44e0-4c27-88d5-7906f245a71f",
+        "oracleId": "07634620-a83a-4ca0-8a60-2a21368a2661",
+        "firstSet": "blb",
+        "firstPrintId": "666aefc2-44e0-4c27-88d5-7906f245a71f",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dhund Operative",
         "scryfallId": "98f91094-5214-4268-8f91-5ba0b891256d",
         "oracleId": "e025c802-9862-4dee-8c2a-b875eb001714",
@@ -90821,6 +90831,16 @@
         "source": "compiled"
     },
     {
+        "name": "Return to the Ranks",
+        "scryfallId": "9fccce64-abac-4b90-bbe5-dbba8434b3b4",
+        "oracleId": "0d4ee553-f206-4e70-a7b2-a3670440aee7",
+        "firstSet": "m15",
+        "firstPrintId": "9fccce64-abac-4b90-bbe5-dbba8434b3b4",
+        "firstPrintSet": "m15",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Returned Centaur",
         "scryfallId": "1067cf71-a270-4b1b-aa06-0ec0e732ed16",
         "oracleId": "223c97fb-dc96-41ba-be9d-bad9b5e4876f",
@@ -101314,6 +101334,16 @@
         "firstPrintId": "f8e798c7-0cbc-444e-8033-629baec7dca8",
         "firstPrintSet": "emn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sigardian Savior",
+        "scryfallId": "b1a2b41a-34b0-428e-80ec-3ffd601093a2",
+        "oracleId": "14bc9e20-a6ad-4eca-8c5c-5459ce078d9a",
+        "firstSet": "mid",
+        "firstPrintId": "b1a2b41a-34b0-428e-80ec-3ffd601093a2",
+        "firstPrintSet": "mid",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -132212,6 +132242,16 @@
         "firstPrintId": "44670666-9028-4b4a-a5af-a3bf35fc6a21",
         "firstPrintSet": "jud",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wondrous Revival",
+        "scryfallId": "39733bf4-44f9-41e6-adf5-35199571df81",
+        "oracleId": "19cab267-3c51-4322-b1af-22941bbbdadf",
+        "firstSet": "msc",
+        "firstPrintId": "39733bf4-44f9-41e6-adf5-35199571df81",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

@@ -113,3 +113,85 @@ describe("Bot enumeration follows the gift's promise (CR 702.174m)", () => {
         });
     });
 });
+
+// The promise WIDENS the group: "up to two target creature cards …, instead up
+// to three" — the bound of every member is the same on both sides.
+const GROUP_RETURN: CardDefinition = {
+    id: "3a0e1b52-7a66-4f2b-9d57-146740000013",
+    name: "Gift Group Return Probe",
+    rarity: "uncommon",
+    oracleText: "Gift a card",
+    manaCost: {},
+    types: ["Sorcery"],
+    kickers: [giftCost("card")],
+    targetRequirement: {
+        type: "Creature",
+        count: { min: 0, max: 2 },
+        zone: "graveyard",
+        controller: "you",
+        mvFilter: { max: 2 },
+    },
+    kickedTargetRequirement: {
+        type: "Creature",
+        count: { min: 0, max: 3 },
+        zone: "graveyard",
+        controller: "you",
+        mvFilter: { max: 2 },
+    },
+    effects: [
+        ...giftSpellOps("card"),
+        {
+            op: "forEach",
+            select: { set: "targets", zone: "graveyard" },
+            simultaneous: true,
+            effects: [
+                { op: "moveZone", target: { ref: "$each" }, to: "battlefield" },
+            ],
+        },
+    ],
+};
+
+describe("a promised gift changes the number of targets (CR 702.174m, CR 601.2c)", () => {
+    it("the promised cast may name three cards, the unpromised one two", () => {
+        withTemporaryDefinition(GROUP_RETURN, () => {
+            const card = (
+                defId: string,
+                id: string,
+                zone: "hand" | "graveyard"
+            ) =>
+                makeInstance(defId, {
+                    id,
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone,
+                });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        hand: [card(GROUP_RETURN.id, "probe", "hand")],
+                        graveyard: ["b1", "b2", "b3"].map((id) =>
+                            card(grizzlyBears().id, id, "graveyard")
+                        ),
+                    }),
+                    makePlayer("p2"),
+                ],
+                phase: "PRECOMBAT_MAIN",
+                activePlayerId: "p1",
+                priorityPlayerId: "p1",
+            });
+            const widest = (paid: boolean) =>
+                Math.max(
+                    ...enumerateMoves(state, "p1")
+                        .filter(
+                            (m): m is CastMove =>
+                                m.kind === "cast-spell" &&
+                                m.cardInstanceId === "probe" &&
+                                (m.kickerPayments?.gift ?? 0) > 0 === paid
+                        )
+                        .map((m) => m.targets.length)
+                );
+            expect(widest(true)).toBe(3);
+            expect(widest(false)).toBe(2);
+        });
+    });
+});
