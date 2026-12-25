@@ -81,6 +81,7 @@ const KIND_MATERIALIZATION: Record<
     "landwalk-negation": "recomputed",
     "enters-tapped-restriction": "recomputed",
     "enters-untapped-replacement": "recomputed",
+    "additional-entry-counters": "recomputed",
     "attack-requirement": "recomputed",
     "block-requirement": "recomputed",
     "target-choice-requirement": "recomputed",

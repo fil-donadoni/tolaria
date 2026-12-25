@@ -43,6 +43,11 @@ import {
 import { getCardsExiledWith } from "../gre/exileLinks";
 import { hasMaxSpeed, speedOf } from "../gre/speed";
 import { hasEnduringStory } from "../gre/enduringStory";
+import {
+    lifeChangedThisTurn,
+    opponentsWhoLostLifeThisTurn,
+    type LifeChangedThisTurnCondition,
+} from "./lifeChangedThisTurn";
 import { opponentsCantCastDuringYourTurn } from "./tokenStaticEffects";
 import {
     isEquippedOnBoard,
@@ -303,7 +308,17 @@ export type CompiledStaticCondition =
      *  `dashed` marker the cast stamped on the stack item that became the
      *  permanent, read off the SOURCE itself. Cleared as it leaves the
      *  battlefield (CR 400.7), so a new object never carries it. */
-    | { readonly kind: "dash-cost-paid" };
+    | { readonly kind: "dash-cost-paid" }
+    /** CR 119.3 — "as long as you've lost life this turn", "as long as an
+     *  opponent lost life this turn": the condition a trigger's intervening-if
+     *  reads, over the same per-turn tallies. */
+    | LifeChangedThisTurnCondition;
+
+/** CR 614.1c — how many additional counters: a printed number, or that many
+ *  for each opponent of the source's controller who lost life this turn. */
+export type CompiledEntryCounterCount =
+    | number
+    | { readonly perOpponentWhoLostLifeThisTurn: number };
 
 /**
  * CR 604.3 — what a compiled characteristic-defining P/T counts. Each member
@@ -622,6 +637,21 @@ export type CompiledStaticEffect =
           readonly oracleText: string;
           readonly filter: PermanentFilter;
       }
+    /**
+     * CR 614.1c — "Other creatures you control enter with an additional +1/+1
+     * counter on them[ for each opponent who lost life this turn]": rebuilds
+     * into the engine's `additional-entry-counters`, whose `applies` is the
+     * filter evaluated against the entering permanent.
+     */
+    | {
+          readonly kind: "additional-entry-counters";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly filter: PermanentFilter;
+          readonly counterType: string;
+          readonly count: CompiledEntryCounterCount;
+          readonly condition?: CompiledStaticCondition;
+      }
     /** CR 601.2f — "<spells> cost {N} more/less to cast", or (CR 602.2b)
      *  "Activated abilities of <permanents> cost {N} more to activate". */
     | ({
@@ -801,6 +831,9 @@ function staticConditionHolds(
     }
     if (condition.kind === "dash-cost-paid") {
         return source.dashed === true;
+    }
+    if (condition.kind === "life-changed-this-turn") {
+        return lifeChangedThisTurn(condition, source.controllerId, state);
     }
     if (condition.kind === "opponent-controls") {
         let matched = 0;
@@ -1420,6 +1453,26 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 oracleText: descriptor.oracleText,
                 forcesUntapped: (entering, source, _state, ctx) =>
                     filterMatches(filter, entering, source, ctx),
+            };
+        }
+        case "additional-entry-counters": {
+            const { filter, count } = descriptor;
+            return {
+                kind: "additional-entry-counters",
+                id: descriptor.id,
+                oracleText: descriptor.oracleText,
+                counterType: descriptor.counterType,
+                applies: (entering, source, state, ctx) =>
+                    filterMatches(filter, entering, source, ctx, state),
+                countFor: (source, state) =>
+                    typeof count === "number"
+                        ? count
+                        : count.perOpponentWhoLostLifeThisTurn *
+                          opponentsWhoLostLifeThisTurn(
+                              source.controllerId,
+                              state
+                          ),
+                ...conditionOf(descriptor.condition),
             };
         }
         case "cost-modifier": {

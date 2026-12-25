@@ -141,7 +141,7 @@ import {
     type ConditionIR,
     type YouControlAtMostIR,
     type StaticConditionIR,
-    type GraveyardCountIR,
+    lifeChangedAsLongAsRule,
 } from "./condition";
 import {
     assembleSentences,
@@ -555,6 +555,17 @@ export type StaticClauseIR =
           readonly kind: "enters-untapped-replacement";
           readonly filter: PermanentFilter;
       }
+    /** CR 614.1c — "Other creatures you control enter with an additional +1/+1
+     *  counter on them[ for each opponent who lost life this turn]": a
+     *  replacement on every matching permanent the source's controller
+     *  controls as it enters. */
+    | {
+          readonly kind: "additional-entry-counters";
+          readonly filter: PermanentFilter;
+          readonly counterType: string;
+          readonly count: number;
+          readonly perOpponentWhoLostLife?: true;
+      }
     /** CR 704.5j — "The "legend rule" doesn't apply to creatures you
      *  control": the matching permanents are left out of that state-based
      *  action. */
@@ -813,16 +824,17 @@ export type StaticClauseIR =
           readonly others: readonly StaticClauseIR[];
       }
     /**
-     * CR 207.2c + CR 611.3a — "Threshold — As long as there are seven or more
-     * cards in your graveyard, <static ability>": the ability word heads a
-     * condition printed in FRONT of the effect. `effects` is the permanent's
-     * own buff and "can't be blocked" (CR 509.1b, "This creature gets +1/+0
-     * and can't be blocked"); `others` is a set-wide anthem ("creatures your
-     * opponents control get -1/-0"). Lowering gates every effect on the count.
+     * CR 611.3a — "As long as <condition>, <static ability>": the condition
+     * printed in FRONT of the effect ("Threshold — As long as there are seven
+     * or more cards in your graveyard, …", "As long as you've lost life this
+     * turn, …"). `effects` is the permanent's own buff, keywords and "can't be
+     * blocked" (CR 509.1b); `others` is another static clause ("creatures your
+     * opponents control get -1/-0"). Lowering gates every effect on the
+     * condition.
      */
     | {
-          readonly kind: "graveyard-threshold";
-          readonly condition: GraveyardCountIR;
+          readonly kind: "as-long-as";
+          readonly condition: StaticConditionIR;
           readonly effects: readonly PumpOrKeywordIR[];
           readonly others: readonly StaticClauseIR[];
       };
@@ -1153,8 +1165,19 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
 
 // ── Frame: conditional self P/T (CR 611.3a) ────────────────────────────────
 
+/** CR 207.2c — whether `condition` is the one the ability word heads:
+ *  Threshold a graveyard count, Infusion "you gained life this turn". */
+function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
+    if (word === "Threshold") return condition.kind === "graveyard-count";
+    return (
+        condition.kind === "life-changed-this-turn" &&
+        condition.player === "you" &&
+        condition.directions.includes("gained")
+    );
+}
+
 const SELF_PUMP_AS_LONG_AS =
-    /^(Threshold \u2014 )?(.+) gets ([+-]\d+)\/([+-]\d+) as long as (.+)$/;
+    /^(?:(Threshold|Infusion) \u2014 )?(.+) gets ([+-]\d+)\/([+-]\d+) as long as (.+)$/;
 
 /**
  * "This creature gets +1/+1 as long as you control a blue creature." — the
@@ -1171,22 +1194,24 @@ export const selfConditionalPumpRule: Rule<StaticClauseIR> = rule(
         if (!isSelfPhrase(uncapitalise(match[2]!)))
             return fail(`"${match[2]}" is not the permanent itself`, span);
         const tail = match[5]!;
-        // CR 207.2c — Threshold is an ability word naming the graveyard
-        // count; it is printed only in front of that condition, so any other
-        // tail behind it is a line we have misread.
+        // CR 207.2c — an ability word is printed only in front of the one
+        // condition it names, so any other tail behind it is a line we have
+        // misread (`abilityWordNames`).
         const condition: RuleResult<StaticConditionIR> = tail.startsWith(
             "you control "
         )
             ? controlsRule.run(tail, ctx)
             : tail.startsWith("an opponent controls ")
               ? opponentControlsRule.run(tail, ctx)
-              : graveyardCountRule.run(tail, ctx);
+              : tail.endsWith(" life this turn")
+                ? lifeChangedAsLongAsRule.run(tail, ctx)
+                : graveyardCountRule.run(tail, ctx);
         if (!condition.ok) return condition;
         if (
             match[1] !== undefined &&
-            condition.value.kind !== "graveyard-count"
+            !abilityWordNames(match[1], condition.value)
         )
-            return fail('"Threshold" names a graveyard count', span);
+            return fail(`"${match[1]}" does not name this condition`, span);
         return ok({
             kind: "self-pt-buff-conditional" as const,
             power: signedModifier(match[3]!),
@@ -1240,7 +1265,7 @@ export const graveyardThresholdStaticRule: Rule<StaticClauseIR> = rule(
                 effects.push({ kind: "keyword-grant", keyword: unblockable });
             }
             return ok({
-                kind: "graveyard-threshold" as const,
+                kind: "as-long-as" as const,
                 condition: condition.value,
                 effects,
                 others: [],
@@ -1249,10 +1274,58 @@ export const graveyardThresholdStaticRule: Rule<StaticClauseIR> = rule(
         const anthem = anthemRule.run(capitalise(body), ctx);
         if (!anthem.ok) return fail(anthem.reason, span);
         return ok({
-            kind: "graveyard-threshold" as const,
+            kind: "as-long-as" as const,
             condition: condition.value,
             effects: [],
             others: [anthem.value],
+        });
+    }
+);
+
+// ── Frame: a static ability behind "As long as …" (CR 611.3a) ─────────────
+
+const AS_LONG_AS = /^As long as ([^,]+), (.+)$/;
+
+/**
+ * "As long as you've lost life this turn, this creature has flying and
+ * vigilance" (Essence Channeler); "As long as an opponent lost life this turn,
+ * each other Vampire you control enters with an additional +1/+1 counter on
+ * it" (Vampire Socialite). The condition is a life-this-turn phrase; the body
+ * is the permanent's own buff and keywords, or any other static clause the
+ * grammar reads. Whether that clause's effects can be gated is lowering's
+ * question: one with no condition slot fails there, never ships ungated.
+ */
+const asLongAsStaticRule: Rule<StaticClauseIR> = rule(
+    "as long as static",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const head = span.match(AS_LONG_AS);
+        if (head === null)
+            return fail('not "As long as <condition>, <static>"', span);
+        const condition = lifeChangedAsLongAsRule.run(head[1]!, ctx);
+        if (!condition.ok) return condition;
+        const body = head[2]!;
+        const self = body.match(SELF_PREDICATE);
+        if (self !== null && isSelfPhrase(uncapitalise(self[1]!))) {
+            const effects = readPumpAndKeywords(
+                self[2]!,
+                "the permanent itself",
+                span
+            );
+            if (!effects.ok) return effects;
+            return ok({
+                kind: "as-long-as" as const,
+                condition: condition.value,
+                effects: effects.value,
+                others: [],
+            });
+        }
+        const inner = staticClauseRule.run(capitalise(body), ctx);
+        if (!inner.ok) return fail(inner.reason, span);
+        return ok({
+            kind: "as-long-as" as const,
+            condition: condition.value,
+            effects: [],
+            others: [inner.value],
         });
     }
 );
@@ -3104,6 +3177,76 @@ const landsEnterUntappedRule: Rule<StaticClauseIR> = pattern(
         })
 );
 
+// ── Frame: additional counters on other permanents (CR 614.1c) ────────────
+
+const PER_OPPONENT_WHO_LOST_LIFE =
+    "( for each opponent who lost life this turn)?";
+const SET_ENTERS_WITH_ADDITIONAL = new RegExp(
+    `^(.+) enter with (\\S+) additional (\\S+) counters? on them${PER_OPPONENT_WHO_LOST_LIFE}$`
+);
+const EACH_ENTERS_WITH_ADDITIONAL = new RegExp(
+    `^Each (other )?(.+) enters with (\\S+) additional (\\S+) counters? on it${PER_OPPONENT_WHO_LOST_LIFE}$`
+);
+
+/** The permanents of an "Each [other] <singular descriptor>" subject. */
+function readEachSubject(
+    descriptor: string,
+    other: boolean
+): RuleResult<PermanentFilter> {
+    const read = descriptorRule.run(descriptor, undefined);
+    if (!read.ok) return read;
+    if (read.value.plural === true)
+        return fail('"each" names one permanent at a time', descriptor);
+    const filter = staticFilterFromDescriptor(read.value, "recomputed");
+    if (!filter.ok || !other) return filter;
+    return ok({ ...filter.value, excludeSource: true });
+}
+
+/**
+ * "Other creatures you control enter with an additional +1/+1 counter on
+ * them[ for each opponent who lost life this turn]" and "Each [other]
+ * <permanent> you control enters with an additional <kind> counter on it" —
+ * a replacement effect on how OTHER permanents enter (CR 614.1c, CR 614.12).
+ * The subject names its controller's own permanents; a set of everybody's, an
+ * opponent's, a count of anything else, "X additional" and any rider fail
+ * whole.
+ */
+const additionalEntryCountersRule: Rule<StaticClauseIR> = rule(
+    "additional entry counters",
+    (span): RuleResult<StaticClauseIR> => {
+        const set = span.match(SET_ENTERS_WITH_ADDITIONAL);
+        const each =
+            set === null ? span.match(EACH_ENTERS_WITH_ADDITIONAL) : null;
+        if (set === null && each === null)
+            return fail(
+                'not "<permanents> enter with an additional <kind> counter on them"',
+                span
+            );
+        const filter =
+            set !== null
+                ? readOtherSubject(set[1]!, "recomputed")
+                : readEachSubject(each![2]!, each![1] !== undefined);
+        if (!filter.ok) return filter;
+        if (filter.value.controllerRelation !== "you")
+            return fail("the permanents of no named controller", span);
+        const [word, counterType, perOpponent] = (
+            set !== null ? set.slice(2) : each!.slice(3)
+        ) as [string, string, string | undefined];
+        const count = readNumberWord(word);
+        if (count === null || count < 1)
+            return fail(`"${word}" is not a printed count`, word);
+        return ok({
+            kind: "additional-entry-counters" as const,
+            filter: filter.value,
+            counterType,
+            count,
+            ...(perOpponent !== undefined
+                ? { perOpponentWhoLostLife: true as const }
+                : {}),
+        });
+    }
+);
+
 // ── Frame: a forced target choice (CR 601.2c) ──────────────────────────────
 
 /**
@@ -4642,6 +4785,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         skipUntapStepsRule,
         setEntersTappedRule,
         landsEnterUntappedRule,
+        additionalEntryCountersRule,
         targetChoiceRequirementRule,
         skipDrawStepRule,
         optionalDrawSkipRule,
@@ -4677,6 +4821,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         graveyardExileReplacementRule,
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,
+        asLongAsStaticRule,
         selfPumpPerGraveyardCardRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,

@@ -4,6 +4,7 @@ import {
     PromptCollapsedContext,
 } from "~/hooks/usePromptCollapsed";
 import { usePromptCollapseHotkey } from "~/hooks/usePromptCollapseHotkey";
+import { playersWithLifeTallies } from "~/lib/effective-stats";
 import { matchScoreOf } from "~/lib/seat-match-score";
 import { promptCollapseKey } from "~/lib/prompt-collapse-key";
 import { useResilientQuery } from "~/hooks/useResilientQuery";
@@ -272,6 +273,17 @@ export default function Board({
                 : residentState,
         [residentState, actingLocked, playerId]
     );
+    // One identity per snapshot, so nothing keyed on the player list re-runs
+    // on an unrelated render.
+    const allPlayers = useMemo<Player[]>(
+        () =>
+            playersWithLifeTallies<Player>(
+                state?.players ?? [],
+                state?.lifeGainedThisTurn,
+                state?.lifeLostThisTurn
+            ),
+        [state]
+    );
     useEffect(() => {
         if (stateIds) preloadCardImages(stateIds);
     }, [stateIds]);
@@ -452,7 +464,6 @@ export default function Board({
         );
     }
 
-    const allPlayers: Player[] = state.players;
     const activePlayerId = state.activePlayerId;
     const priorityPlayerId = state.priorityPlayerId ?? activePlayerId;
     const phase = state.phase ?? "UPKEEP";

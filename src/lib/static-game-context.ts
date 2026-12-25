@@ -14,6 +14,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { Phase } from "@convex/gre/types";
 import type { GameContextValue } from "~/hooks/useGameContext";
 import type { CardInstance, Player, StackItem } from "~/types/game";
+import { playersWithLifeTallies } from "~/lib/effective-stats";
 import { readPositionTurn, type PositionTurn } from "~/lib/position-turn";
 
 /** The slice of the public projection the read-only board reads. */
@@ -33,6 +34,9 @@ export type StaticBoardState = {
     monarchId?: string;
     cityBlessingIds?: string[];
     dayNight?: "day" | "night";
+    /** CR 119.3 — life gained / lost this turn, by player id. */
+    lifeGainedThisTurn?: Record<string, number>;
+    lifeLostThisTurn?: Record<string, number>;
     /** Turn-scoped extra land drops a resolved effect granted. */
     extraLandDropsThisTurn?: { playerId: string; count: number }[];
 };
@@ -78,7 +82,11 @@ export function makeStaticGameContext(
         stackCount: stackItems.length,
         stackItems,
         combat: state.combat,
-        allPlayers: state.players,
+        allPlayers: playersWithLifeTallies(
+            state.players,
+            state.lifeGainedThisTurn,
+            state.lifeLostThisTurn
+        ),
         emblems: state.emblems,
         continuousEffects: state.continuousEffects,
         phasedOutCards: (state.phasedOut ?? []).flatMap((b) => b.cards),

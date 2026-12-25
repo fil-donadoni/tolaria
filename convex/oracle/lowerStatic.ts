@@ -95,6 +95,7 @@ import type {
     QuotedAbilityIR,
     StaticClauseIR,
 } from "./grammar/shared/staticClause";
+import type { StaticConditionIR } from "./grammar/shared/condition";
 
 /** Where one lowered static clause lands. All fields are optional and merged. */
 export interface LoweredStatic {
@@ -454,36 +455,8 @@ export function lowerStaticClause(
                 },
             };
         case "self-pt-buff-conditional": {
-            const { condition } = clause;
-            // CR 611.3a — a graveyard count needs no filter to be readable.
-            if (condition.kind === "graveyard-count")
-                return {
-                    ok: true,
-                    lowered: {
-                        effects: [
-                            {
-                                kind: "pt-buff",
-                                appliesTo: "self",
-                                power: clause.power,
-                                toughness: clause.toughness,
-                                condition: {
-                                    kind: "graveyard-count",
-                                    atLeast: condition.atLeast,
-                                },
-                            },
-                        ],
-                    },
-                };
-            // CR 611.3a — the condition is read off the LAYER view, so its
-            // filter may only name fields that view can answer.
-            const unreadable = Object.keys(condition.filter).find(
-                (field) => !MATERIALISED_FILTER_FIELDS.has(field)
-            );
-            if (unreadable !== undefined)
-                return {
-                    ok: false,
-                    reason: `a "${unreadable}" clause cannot be read by a static condition`,
-                };
+            const condition = lowerStaticCondition(clause.condition);
+            if (!condition.ok) return condition;
             return {
                 ok: true,
                 lowered: {
@@ -493,18 +466,7 @@ export function lowerStaticClause(
                             appliesTo: "self",
                             power: clause.power,
                             toughness: clause.toughness,
-                            condition:
-                                condition.kind === "controls"
-                                    ? {
-                                          kind: "controls",
-                                          filter: condition.filter,
-                                          atLeast: condition.atLeast,
-                                      }
-                                    : {
-                                          kind: "opponent-controls",
-                                          filter: condition.filter,
-                                          atLeast: condition.atLeast,
-                                      },
+                            condition: condition.condition,
                         },
                     ],
                 },
@@ -1250,6 +1212,29 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 614.1c — the engine's `additional-entry-counters`.
+        case "additional-entry-counters":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "additional-entry-counters",
+                            id: nextId("additional-entry-counters"),
+                            oracleText,
+                            filter: catalogueSpelling(clause.filter),
+                            counterType: clause.counterType,
+                            count:
+                                clause.perOpponentWhoLostLife === true
+                                    ? {
+                                          perOpponentWhoLostLifeThisTurn:
+                                              clause.count,
+                                      }
+                                    : clause.count,
+                        },
+                    ],
+                },
+            };
         // CR 704.5j — the engine's `legend-rule-exemption`.
         case "legend-rule-exemption":
             return {
@@ -1583,8 +1568,8 @@ export function lowerStaticClause(
             return lowerHostClause(clause, nextId);
         case "max-speed":
             return lowerMaxSpeed(clause, oracleText, nextId, kickers);
-        case "graveyard-threshold":
-            return lowerGraveyardThreshold(clause, oracleText, nextId, kickers);
+        case "as-long-as":
+            return lowerAsLongAs(clause, oracleText, nextId, kickers);
         default: {
             const never: never = clause;
             return {
@@ -1901,25 +1886,72 @@ function lowerMaxSpeed(
 }
 
 /**
- * CR 207.2c + CR 611.3a — "Threshold — As long as there are seven or more
- * cards in your graveyard, <static ability>": every effect the body names
- * exists only while the source controller's graveyard holds the count. The
- * permanent's own buff and "can't be blocked" (CR 509.1b, the `unblockable`
- * keyword) are self-scoped; an anthem body is lowered by the ordinary clause
- * lowering and then gated. A body lowering to anything but continuous
- * effects (a replacement, a cast permission) has no condition slot and fails
- * rather than shipping ungated.
+ * CR 611.3a — the condition of a static as the compiled one its effects carry.
+ * It is read off the LAYER view, so a permanent filter may only name fields
+ * that view can answer.
  */
-function lowerGraveyardThreshold(
-    clause: Extract<StaticClauseIR, { kind: "graveyard-threshold" }>,
+function lowerStaticCondition(
+    condition: StaticConditionIR
+):
+    | { readonly ok: true; readonly condition: CompiledStaticCondition }
+    | { readonly ok: false; readonly reason: string } {
+    switch (condition.kind) {
+        case "graveyard-count":
+            return {
+                ok: true,
+                condition: {
+                    kind: "graveyard-count",
+                    atLeast: condition.atLeast,
+                },
+            };
+        case "life-changed-this-turn":
+            return {
+                ok: true,
+                condition: {
+                    kind: "life-changed-this-turn",
+                    player: condition.player,
+                    directions: [...condition.directions],
+                    combine: condition.combine,
+                },
+            };
+        default: {
+            const unreadable = Object.keys(condition.filter).find(
+                (field) => !MATERIALISED_FILTER_FIELDS.has(field)
+            );
+            if (unreadable !== undefined)
+                return {
+                    ok: false,
+                    reason: `a "${unreadable}" clause cannot be read by a static condition`,
+                };
+            const { filter, atLeast } = condition;
+            return {
+                ok: true,
+                condition:
+                    condition.kind === "controls"
+                        ? { kind: "controls", filter, atLeast }
+                        : { kind: "opponent-controls", filter, atLeast },
+            };
+        }
+    }
+}
+
+/**
+ * CR 611.3a — "As long as <condition>, <static ability>": every effect the body
+ * names exists only while the condition holds. The permanent's own buff,
+ * keywords and "can't be blocked" (CR 509.1b, the `unblockable` keyword) are
+ * self-scoped; any other body is lowered by the ordinary clause lowering and
+ * then gated. An effect with no condition slot (a cast permission, an
+ * "enter untapped" replacement) fails rather than shipping ungated.
+ */
+function lowerAsLongAs(
+    clause: Extract<StaticClauseIR, { kind: "as-long-as" }>,
     oracleText: string,
     nextId: (suffix: string) => string,
     kickers: readonly KickerCost[]
 ): LowerStaticResult {
-    const condition: CompiledStaticCondition = {
-        kind: "graveyard-count",
-        atLeast: clause.condition.atLeast,
-    };
+    const lowered = lowerStaticCondition(clause.condition);
+    if (!lowered.ok) return lowered;
+    const { condition } = lowered;
     const effects: CompiledStaticEffect[] = [];
     const granted: { ability: string; implemented: boolean }[] = [];
     for (const effect of clause.effects) {
@@ -1952,14 +1984,14 @@ function lowerGraveyardThreshold(
         if (extra.length > 0)
             return {
                 ok: false,
-                reason: `a graveyard count cannot gate "${extra.join(", ")}" (CR 611.3a)`,
+                reason: `"as long as" cannot gate "${extra.join(", ")}" (CR 611.3a)`,
             };
         for (const effect of inner) {
             const gated = gateOnCondition(effect, condition);
             if (gated === undefined)
                 return {
                     ok: false,
-                    reason: `a graveyard count cannot gate a "${effect.kind}" effect (CR 611.3a)`,
+                    reason: `"as long as" cannot gate a "${effect.kind}" effect (CR 611.3a)`,
                 };
             effects.push(gated);
         }
@@ -1984,6 +2016,7 @@ function gateOnCondition(
         case "pt-buff":
         case "keyword-grant":
         case "cost-modifier":
+        case "additional-entry-counters":
             return effect.condition === undefined
                 ? { ...effect, condition }
                 : undefined;
