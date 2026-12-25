@@ -100,6 +100,56 @@
             "source": "data/pioneer-metagame-decks.json#izzet-phoenix"
         },
         {
+            "id": "standard-metagame",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json"
+        },
+        {
+            "id": "standard-4c-control",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#4c-control"
+        },
+        {
+            "id": "standard-azorius-momo",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#azorius-momo"
+        },
+        {
+            "id": "standard-mono-green-landfall",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#mono-green-landfall"
+        },
+        {
+            "id": "standard-jund-sacrifice",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#jund-sacrifice"
+        },
+        {
+            "id": "standard-izzet-spellementals",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#izzet-spellementals"
+        },
+        {
+            "id": "standard-dimir-reanimator",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#dimir-reanimator"
+        },
+        {
+            "id": "standard-mono-red-aggro",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#mono-red-aggro"
+        },
+        {
+            "id": "standard-dimir-control",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#dimir-control"
+        },
+        {
+            "id": "standard-lifegain",
+            "kind": "deck-list",
+            "source": "data/standard-metagame-decks.json#lifegain"
+        },
+        {
             "id": "tier1-goblin",
             "kind": "deck-list",
             "source": "data/premodern-tier1-decks.json#goblin"

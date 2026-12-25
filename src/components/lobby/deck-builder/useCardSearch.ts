@@ -425,7 +425,7 @@ export function useCardSearch(
     // never hardcodes set codes - it reads them from the Format registry.
     const allowedSets =
         format === undefined ? null : FORMAT_RULES[format].allowedSets;
-    // A name-map Format's (Premodern, Modern, Pioneer) search gate is a NAME
+    // A name-map Format's (`ORACLE_LEGAL_NAMES`) search gate is a NAME
     // join against the same pool-membership map `checkOracleLegality`
     // validates against (issue #2695 review, finding 1) - never
     // `allowedSets`, which the validator stopped reading entirely. A second, set-based gate here would

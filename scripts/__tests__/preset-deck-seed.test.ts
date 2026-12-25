@@ -507,7 +507,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
         );
         // Whatever each format's list holds, none is refused for a shared
         // slug or an unresolvable name.
-        for (const format of ["modern", "pioneer"]) {
+        for (const format of ["modern", "pioneer", "standard"]) {
             const ofFormat = all.filter((d) => d.source.format === format);
             expect(ofFormat.filter((d) => d.refusal !== undefined)).toEqual([]);
         }

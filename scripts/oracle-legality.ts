@@ -88,6 +88,7 @@ import {
     readPin,
     type CorpusCard,
     type CorpusPin,
+    type ReportedFormat,
 } from "./oracle-corpus";
 
 const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
@@ -102,45 +103,49 @@ export const LEGALITY_PATH = join(ROOT, "data", "oracle-legality.json");
 // @2, hence the bump.
 // @4: `pioneer[]` joins them (the Pioneer Format) and `contentHash` covers all
 // three arrays.
-export const LEGALITY_GENERATOR = "oracle-legality@4";
+// @5: `standard[]` joins them (the Standard Format, issue #14294); `contentHash`
+// covers every array of `LEGALITY_FORMATS`.
+export const LEGALITY_GENERATOR = "oracle-legality@5";
 
-/** The one format this ticket (#2695) consumes. Extending to the rest of
- *  `REPORTED_FORMATS` is straightforward (the corpus already carries every
- *  format's legality) but out of THIS ticket's scope — Premodern is the only
- *  format whose validator reads a generated legality map today. */
-export interface OracleLegalityFile {
+/** The Formats the generated map covers, in file order: every Format whose
+ *  validator reads its pool from here (`ORACLE_LEGAL_NAMES`,
+ *  `convex/formats.ts`). A new one is a row here plus its reader there. */
+export const LEGALITY_FORMATS = [
+    "premodern",
+    "modern",
+    "pioneer",
+    "standard",
+] as const satisfies readonly ReportedFormat[];
+export type LegalityFormat = (typeof LEGALITY_FORMATS)[number];
+
+/** One pool-name array per Format. An array holds the card names (Scryfall
+ *  `name`, original casing) that are POOL MEMBERS of the Format —
+ *  `legalities.<format>` is `legal`, `banned` or `restricted` (never
+ *  `not_legal`/absent) on at least one oracle id sharing the name.
+ *  Deliberately NOT "legal only" — see the file header's "Pool membership,
+ *  not legal" section. Sorted, deduped case-insensitively. Consumed by
+ *  `checkOracleLegality` (`convex/formats.ts`) for POOL membership only;
+ *  `checkBanned` remains the sole ban authority. */
+export type LegalityPools = Readonly<Record<LegalityFormat, readonly string[]>>;
+
+/** The generated file: a header, then one pool-name array per Format. */
+export interface OracleLegalityFile extends LegalityPools {
     readonly generator: string;
     /** The corpus pin this file was built from — lets a reader (and the
      *  drift guard) tell whether the committed artifact still matches the
      *  committed corpus pin without needing the corpus cache itself. */
     readonly corpus: CorpusPin;
     /**
-     * sha256 of `JSON.stringify(premodern)` (see `legalityContentHash`). A
+     * sha256 over every pool array (see `legalityContentHash`). A
      * self-contained integrity check independent of the corpus cache (issue
      * #2695 review, finding 4): the `corpus` pin above proves the file
      * CLAIMS to come from a given Scryfall snapshot, but never confirms
-     * `premodern[]` itself still matches that claim — a hand-edit (or a bad
-     * merge-conflict resolution) that touches only the array passes the pin
+     * the arrays themselves still match that claim — a hand-edit (or a bad
+     * merge-conflict resolution) that touches only an array passes the pin
      * check silently. This catches exactly that, on every checkout, corpus
      * cache present or not.
      */
     readonly contentHash: string;
-    /** Card names (Scryfall `name`, original casing) that are Premodern POOL
-     *  MEMBERS — `legalities.premodern` is `legal`, `banned` or `restricted`
-     *  (never `not_legal`/absent) on at least one oracle id sharing the name.
-     *  Deliberately NOT "legal only" — see the file header's "Pool
-     *  membership, not legal" section. Sorted, deduped case-insensitively.
-     *  Consumed by `checkOracleLegality` (`convex/formats.ts`) for POOL
-     *  membership only; `checkBanned` remains the sole ban authority. */
-    readonly premodern: readonly string[];
-    /** Card names that are Modern POOL MEMBERS (`legalities.modern` is
-     *  `legal` or `banned`), with exactly `premodern`'s semantics, sort and
-     *  dedup (issue #8453). Consumed by `checkOracleLegality` for the Modern
-     *  Format. */
-    readonly modern: readonly string[];
-    /** Card names that are Pioneer POOL MEMBERS (`legalities.pioneer` is
-     *  `legal` or `banned`), with `modern`'s semantics, sort and dedup. */
-    readonly pioneer: readonly string[];
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -161,7 +166,7 @@ export function buildPremodernLegalNames(
  *  union-by-name and pool-not-legal, for any reported format (issue #8453). */
 export function buildPoolNames(
     corpus: readonly CorpusCard[],
-    format: "premodern" | "modern" | "pioneer"
+    format: LegalityFormat
 ): string[] {
     const byKey = new Map<string, string>(); // lower(name) -> original-cased name
     for (const card of corpus) {
@@ -174,18 +179,24 @@ export function buildPoolNames(
     return [...byKey.values()].sort(cmp);
 }
 
-/** sha256 hex digest of the exact JSON the three name arrays serialize to,
- *  as `{ premodern, modern, pioneer }`. Pure and order-sensitive by design —
- *  all are fixed, sorted arrays, so two builds from the same logical sets
- *  hash identically, and a hand-edit (add/remove/reorder a name in ANY array)
- *  changes the digest. */
-export function legalityContentHash(
-    premodern: readonly string[],
-    modern: readonly string[],
-    pioneer: readonly string[]
-): string {
+/** `of` applied to every Format, as an object in `LEGALITY_FORMATS` order. */
+function mapFormats<T>(
+    of: (format: LegalityFormat) => T
+): Record<LegalityFormat, T> {
+    return Object.fromEntries(
+        LEGALITY_FORMATS.map((format) => [format, of(format)])
+    ) as Record<LegalityFormat, T>;
+}
+
+/** sha256 hex digest of the exact JSON the pool arrays serialize to, keyed by
+ *  Format in `LEGALITY_FORMATS` order whatever order the caller's object has.
+ *  Pure and sensitive to the order of the names by design — all are fixed,
+ *  sorted arrays, so two builds from the same logical sets hash identically,
+ *  and a hand-edit (add/remove/reorder a name in ANY array) changes the
+ *  digest. */
+export function legalityContentHash(pools: LegalityPools): string {
     return createHash("sha256")
-        .update(JSON.stringify({ premodern, modern, pioneer }))
+        .update(JSON.stringify(mapFormats((format) => pools[format])))
         .digest("hex");
 }
 
@@ -193,16 +204,12 @@ export function buildLegalityFile(
     corpus: readonly CorpusCard[],
     pin: CorpusPin
 ): OracleLegalityFile {
-    const premodern = buildPremodernLegalNames(corpus);
-    const modern = buildPoolNames(corpus, "modern");
-    const pioneer = buildPoolNames(corpus, "pioneer");
+    const pools = mapFormats((format) => buildPoolNames(corpus, format));
     return {
         generator: LEGALITY_GENERATOR,
         corpus: pin,
-        contentHash: legalityContentHash(premodern, modern, pioneer),
-        premodern,
-        modern,
-        pioneer,
+        contentHash: legalityContentHash(pools),
+        ...pools,
     };
 }
 
@@ -214,11 +221,17 @@ export function serializeLegalityFile(file: OracleLegalityFile): string {
         generator: file.generator,
         corpus: file.corpus,
         contentHash: file.contentHash,
-        premodern: file.premodern,
-        modern: file.modern,
-        pioneer: file.pioneer,
+        ...mapFormats((format) => file[format]),
     };
     return JSON.stringify(ordered, null, 4) + "\n";
+}
+
+/** "N premodern, M modern, …" — the count line both the generator and
+ *  `check:oracle` print. */
+export function legalityCounts(pools: LegalityPools): string {
+    return LEGALITY_FORMATS.map(
+        (format) => `${pools[format].length} ${format}`
+    ).join(", ");
 }
 
 async function main(): Promise<void> {
@@ -246,7 +259,7 @@ async function main(): Promise<void> {
     writeFileSync(LEGALITY_PATH, text);
     const parsed = JSON.parse(text) as OracleLegalityFile;
     process.stderr.write(
-        `oracle:legality — ${parsed.premodern.length} Premodern, ${parsed.modern.length} Modern, ${parsed.pioneer.length} Pioneer pool names -> data/oracle-legality.json\n`
+        `oracle:legality — ${legalityCounts(parsed)} pool names -> data/oracle-legality.json\n`
     );
 }
 

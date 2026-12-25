@@ -22,6 +22,8 @@ import {
     MODERN_BANLIST_SEED,
     MODERN_LEGAL_NAMES,
     PIONEER_BANLIST_SEED,
+    STANDARD_BANLIST_SEED,
+    STANDARD_LEGAL_NAMES,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2275,5 +2277,106 @@ describe("Pioneer Format — pool by Scryfall name, 4-copy, Banned list", () => 
             isLegal: true,
             reasons: [],
         });
+    });
+});
+
+// --- Standard ----------------------------------------------------------------
+//
+// Real registry, real generated map, the validator Modern and Pioneer share:
+// the pool is `legalities.standard` by name.
+describe("Standard Format — pool by Scryfall name, 4-copy, Banned list (issue #14294)", () => {
+    const card = (name: string): DeckCard => {
+        const def = tryGetCardByName(name);
+        if (!def) throw new Error(`${name} is not built`);
+        return { cardId: def.id, cardName: def.name };
+    };
+    const copies = (name: string, n: number): DeckCard[] =>
+        Array.from({ length: n }, () => card(name));
+    /** 4 Opt + 4 Duress + 52 Swamps; 4 Negate + 11 Swamps side. */
+    const base = (): ValidatableDeck => ({
+        cards: [
+            ...copies("Opt", 4),
+            ...copies("Duress", 4),
+            ...copies("Swamp", 52),
+        ],
+        sideboard: [...copies("Negate", 4), ...copies("Swamp", 11)],
+    });
+    /** `base()` with its last maindeck Swamp replaced by `name`. */
+    const withOne = (name: string): ValidatableDeck => {
+        const deck = base();
+        return { ...deck, cards: [...deck.cards.slice(0, 59), card(name)] };
+    };
+
+    it("accepts a legal 60 + 15, and refuses 59 main or 16 side", () => {
+        expect(validateDeck(base(), "standard")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+        const short = { ...base(), cards: base().cards.slice(0, 59) };
+        expect(validateDeck(short, "standard").isLegal).toBe(false);
+        const wide = {
+            ...base(),
+            sideboard: [...copies("Negate", 4), ...copies("Swamp", 12)],
+        };
+        expect(validateDeck(wide, "standard").isLegal).toBe(false);
+    });
+
+    it("refuses a Pioneer-legal card outside the Standard pool, naming the Format", () => {
+        const deck = withOne("Fatal Push");
+        expect(validateDeck(deck, "standard").reasons).toEqual([
+            {
+                code: "standard-illegal",
+                message: "Fatal Push: not Standard-legal per Scryfall.",
+            },
+        ]);
+        expect(validateDeck(deck, "pioneer").isLegal).toBe(true);
+    });
+
+    // Gran-Gran is banned in Standard and legal in Pioneer, so the same deck
+    // splits on the Format: the seed read is Standard's own.
+    it("bans a seed-listed card with no banlist injected, from Standard's seed", () => {
+        const deck = withOne("Gran-Gran");
+        expect(
+            validateDeck(deck, "standard").reasons.map((r) => r.code)
+        ).toEqual(["banned"]);
+        expect(validateDeck(deck, "pioneer").isLegal).toBe(true);
+    });
+
+    // Every seed name must be a Standard pool member: a misspelt one would
+    // never ban anything.
+    it("every seed entry names a card of the Standard pool, banned", () => {
+        expect(
+            STANDARD_BANLIST_SEED.filter(
+                (e) =>
+                    e.status !== "banned" ||
+                    !STANDARD_LEGAL_NAMES.has(e.cardName.toLowerCase())
+            )
+        ).toEqual([]);
+    });
+
+    it("the injected DB banlist is the authority over the seed", () => {
+        const unbanned: BanlistOverride = {
+            banned: new Set(),
+            restricted: new Set(),
+        };
+        expect(
+            validateDeck(withOne("Gran-Gran"), "standard", undefined, unbanned)
+                .isLegal
+        ).toBe(true);
+        const optBanned: BanlistOverride = {
+            banned: new Set([card("Opt").cardId]),
+            restricted: new Set(),
+        };
+        expect(
+            validateDeck(base(), "standard", undefined, optBanned).reasons.map(
+                (r) => r.code
+            )
+        ).toEqual(["banned"]);
+    });
+
+    it("refuses a 5th copy", () => {
+        expect(
+            validateDeck(withOne("Opt"), "standard").reasons.map((r) => r.code)
+        ).toEqual(["copy-limit"]);
     });
 });

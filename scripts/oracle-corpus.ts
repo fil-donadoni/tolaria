@@ -71,6 +71,7 @@ const MIN_PLAUSIBLE_BYTES = 1_000_000;
 export const REPORTED_FORMATS = [
     "premodern",
     "pauper",
+    "standard",
     "pioneer",
     "modern",
     "legacy",
