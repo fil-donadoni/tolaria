@@ -4312,6 +4312,8 @@ function advanceTurn(state: GameState): void {
         p.creaturesDiedUnderControlThisTurn = undefined;
         // CR 701.21a — "you've sacrificed … this turn" looks back one turn.
         p.sacrificedThisTurn = undefined;
+        // CR 603.6a — "entered … this turn" looks back one turn too.
+        p.enteredUnderControlThisTurn = undefined;
     }
     // CR 614 — Aladdin's Lamp's draw replacement is "this turn"; any entry not
     // consumed by a draw expires when the next turn begins.

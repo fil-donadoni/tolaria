@@ -62,7 +62,7 @@
  */
 
 import { PERMANENT_TYPES } from "../../../cards/types";
-import { isOwnName } from "../shared/characteristicStatic";
+import { isOwnName } from "../shared/ownName";
 import type { BoardManaAmountSource, ManaCost } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
 import {

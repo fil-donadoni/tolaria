@@ -5894,6 +5894,45 @@ export function canLandEnterBattlefield(
     return !landPlayLockActive(state);
 }
 
+/** CR 603.6a — counts one entering permanent in its controller's per-turn
+ *  tally (`PlayerState.enteredUnderControlThisTurn`), on the row of its exact
+ *  type line. A new row goes in type-line order, not entry order: two lines of
+ *  play that put the same permanents down leave the same state
+ *  (`ai/sequencingDominance.ts` compares them). */
+function noteEntered(
+    state: GameState,
+    controllerId: string,
+    types: ReadonlyArray<CardType>,
+    subtypes: ReadonlyArray<string>
+): void {
+    const controller = state.players.find((p) => p.id === controllerId);
+    if (!controller) return;
+    const rows = controller.enteredUnderControlThisTurn ?? [];
+    const key = typeLineKey({ types, subtypes });
+    const at = rows.findIndex((r) => typeLineKey(r) >= key);
+    if (at >= 0 && typeLineKey(rows[at]) === key) {
+        controller.enteredUnderControlThisTurn = rows.map((r, i) =>
+            i === at ? { ...r, count: r.count + 1 } : r
+        );
+        return;
+    }
+    const before = at < 0 ? rows.length : at;
+    controller.enteredUnderControlThisTurn = [
+        ...rows.slice(0, before),
+        { types: types.slice(), subtypes: subtypes.slice(), count: 1 },
+        ...rows.slice(before),
+    ];
+}
+
+/** One type line as a string: equal exactly when types and subtypes are the
+ *  same words in the same order. */
+export function typeLineKey(row: {
+    types: ReadonlyArray<string>;
+    subtypes: ReadonlyArray<string>;
+}): string {
+    return `${row.types.join(" ")}|${row.subtypes.join(" ")}`;
+}
+
 /** Emits PERMANENT_ENTERED for a card that has just been placed on the
  *  battlefield (CR 603.6). Snapshots last-known type info so the trigger
  *  matcher can filter without a registry lookup. */
@@ -5980,6 +6019,7 @@ export function emitPermanentEntered(
     // path has run `applyExistingGrantsTo` (whose `syncLayer6` composes layer
     // 6 over the new arrival) before this emit, as for the P/T above.
     const keywordsOnEntry: readonly string[] = entered?.staticAbilities ?? [];
+    noteEntered(state, card.controllerId, card.types, entered?.subtypes ?? []);
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {

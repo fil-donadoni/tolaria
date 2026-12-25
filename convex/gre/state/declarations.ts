@@ -2291,12 +2291,20 @@ export type GameCounts = {
     creaturesLost: number;
 };
 
-/** One sacrificed permanent's last known card types and subtypes
- *  (CR 400.7, CR 205.2a / 205.3a), as `PlayerState.sacrificedThisTurn` keeps
- *  it. */
-export interface SacrificeRecord {
+/** One permanent's card types and subtypes at the moment an event happened to
+ *  it (CR 205.2a / 205.3a): its last known ones as it was sacrificed
+ *  (CR 400.7, `PlayerState.sacrificedThisTurn`), or the ones it entered with
+ *  (`EnteredPermanentTally`). */
+export interface PermanentTypeRecord {
     types: CardType[];
     subtypes: string[];
+}
+
+/** How many permanents of one exact type line entered (CR 603.6a). One row
+ *  per distinct type line, not per permanent, so a turn that makes a hundred
+ *  tokens of one kind adds one row to the saved game. */
+export interface EnteredPermanentTally extends PermanentTypeRecord {
+    count: number;
 }
 
 export type PlayerState = {
@@ -2472,7 +2480,15 @@ export type PlayerState = {
      *  cleared at the turn boundary. Read by an activation condition's
      *  `sacrificedThisTurn` operand ("if you've sacrificed a Food this
      *  turn"). */
-    sacrificedThisTurn?: SacrificeRecord[];
+    sacrificedThisTurn?: PermanentTypeRecord[];
+    /** Every permanent, tokens included, that entered the battlefield under
+     *  THIS player's control this turn (CR 603.6a), tallied by the types and
+     *  subtypes it entered with. Written in `emitPermanentEntered`, the one
+     *  entry funnel; a permanent that leaves again stays counted, and the
+     *  turn boundary clears it. Read by an activation condition's
+     *  `enteredThisTurn` operand ("if a Bird entered the battlefield under
+     *  your control this turn"). */
+    enteredUnderControlThisTurn?: EnteredPermanentTally[];
     /** Count of turns this player has taken so far in the game (CR 500.1).
      *  Starting player begins at 1 once UNTAP begins; the non-starting player
      *  reaches 1 when their first turn starts. Extra turns (CR 500.7)

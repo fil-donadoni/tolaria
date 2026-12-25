@@ -126,6 +126,7 @@ export default function GreHandCard({
         pendingActivation,
         pendingTarget,
         cannotActivateAbilitiesThisTurn,
+        lifeLostThisTurn,
         combat,
         continuousEffects,
         emblems,
@@ -231,7 +232,8 @@ export default function GreHandCard({
                   emblems,
                   // CR 307.1 (issue #10318) — the sorcery window's stack and
                   // priority halves, as the battlefield menu reads them.
-                  { stack: stackItems, priorityPlayerId }
+                  { stack: stackItems, priorityPlayerId },
+                  lifeLostThisTurn
               )
             : null;
     const stackAbilities =

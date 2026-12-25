@@ -29,9 +29,9 @@
  * different verb, quantity or characteristic is refused, never partly read.
  */
 
-import { shortNameOf } from "../../normalize";
 import { isSelfPhrase } from "./cost";
 import { signedModifier } from "./effectClause";
+import { isOwnName } from "./ownName";
 import { descriptorRule, staticFilterFromDescriptor } from "./targetFilter";
 import {
     fail,
@@ -260,21 +260,6 @@ export const selfPtCdaGraveyardsRule: Rule<CharacteristicStaticIR> = rule(
 
 const SELF_CDA_CONTROLLED =
     /^(.+)'s power and toughness are each equal to the number of (.+ you control)$/;
-
-/**
- * The permanent itself, by its printed name or the shortened name a legend's
- * own text uses for it (CR 201.5, 201.5c). The possessive keeps either out of
- * `normalize`'s substitution, so the name is compared here.
- */
-export function isOwnName(subject: string, ctx: unknown): boolean {
-    if (isSelfPhrase(subject)) return true;
-    const card = (ctx as Partial<ParseContext> | undefined)?.card;
-    if (card === undefined) return false;
-    return (
-        subject === card.name ||
-        subject === shortNameOf(card.name, card.typeLine)
-    );
-}
 
 /**
  * Burrowguard Mentor, Lumra, Eluge. A characteristic-defining ability (CR

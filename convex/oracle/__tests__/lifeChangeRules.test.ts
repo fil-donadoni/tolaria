@@ -361,7 +361,7 @@ describe("refused neighbours stay unparsed (ADR 0105 § 2)", () => {
         // surfaces this cluster does not build.
         "Other creatures you control enter with an additional +1/+1 counter on them for each opponent who lost life this turn.",
         "As long as you've lost life this turn, this creature has flying and vigilance.",
-        "{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
+        "{1}{R}: Put a +1/+1 counter on this creature. Activate only if you lost life this turn.",
     ])("refuses %s", (text) => {
         expect(refusal(text)).not.toBeNull();
     });

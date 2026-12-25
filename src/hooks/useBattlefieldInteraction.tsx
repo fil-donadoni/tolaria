@@ -152,6 +152,7 @@ export function useBattlefieldInteraction(player: Player) {
         blocksDeclaredByAttacker,
         allPlayers,
         cannotActivateAbilitiesThisTurn,
+        lifeLostThisTurn,
         lifeGainedThisTurn,
         emblems,
         stackItems,
@@ -503,7 +504,8 @@ export function useBattlefieldInteraction(player: Player) {
         // holder: the same facts the server's gate reads, so Equip or a
         // loyalty ability is not offered in your own main phase while a spell
         // waits on the stack (issues #10397, #10318).
-        { stack: stackItems, priorityPlayerId }
+        { stack: stackItems, priorityPlayerId },
+        lifeLostThisTurn
     );
 
     // CR 613.4 — every player with the board's layer input, so the mana helpers

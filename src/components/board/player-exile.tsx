@@ -38,6 +38,7 @@ export default function PlayerExile({
         phase,
         activePlayerId,
         cannotActivateAbilitiesThisTurn,
+        lifeLostThisTurn,
         continuousEffects,
         emblems,
         stackItems,
@@ -148,7 +149,8 @@ export default function PlayerExile({
         undefined,
         continuousEffects,
         emblems,
-        { stack: stackItems, priorityPlayerId }
+        { stack: stackItems, priorityPlayerId },
+        lifeLostThisTurn
     );
     const viewerHand = (
         allPlayers.find((p) => p.id === playerId)?.hand ?? []

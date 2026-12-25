@@ -815,6 +815,7 @@ type CompactPlayer = {
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
     sacrificedThisTurn?: PlayerState["sacrificedThisTurn"];
+    enteredUnderControlThisTurn?: PlayerState["enteredUnderControlThisTurn"];
     turnsTaken?: number;
     grantedAbilities?: PlayerState["grantedAbilities"];
     /** COUNT of pending skipped turns (CR 614.10a, issue #1957) — see
@@ -943,6 +944,10 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     // save/load must keep it.
     if (player.sacrificedThisTurn?.length) {
         out.sacrificedThisTurn = player.sacrificedThisTurn;
+    }
+    // CR 603.6a — its entry twin, same reason; one row per distinct type line.
+    if (player.enteredUnderControlThisTurn?.length) {
+        out.enteredUnderControlThisTurn = player.enteredUnderControlThisTurn;
     }
     if (player.turnsTaken) out.turnsTaken = player.turnsTaken;
     if (player.grantedAbilities?.length) {
@@ -1103,6 +1108,14 @@ function expandPlayer(
             types: r.types.slice(),
             subtypes: r.subtypes.slice(),
         }));
+    }
+    if (player.enteredUnderControlThisTurn !== undefined) {
+        result.enteredUnderControlThisTurn =
+            player.enteredUnderControlThisTurn.map((r) => ({
+                types: r.types.slice(),
+                subtypes: r.subtypes.slice(),
+                count: r.count,
+            }));
     }
     if (player.turnsTaken !== undefined) {
         result.turnsTaken = player.turnsTaken;

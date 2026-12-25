@@ -300,12 +300,8 @@ const BODY = ", put a +1/+1 counter on this creature.";
 const REFUSED: readonly (readonly [string, string])[] = [
     // CR 603.2c — the batched enters over a plural list (Valley Questcaller)
     // and the batched combat-damage head (Kastral, the Windcrested) are read
-    // by the shared trigger subject now (oneOrMoreHeads.test.ts).
-    // CR 508.3a — the player's batched attack narrowed by subtype.
-    [
-        "a batched attack declaration narrowed by subtype (Hired Claw)",
-        "Whenever you attack with one or more Lizards",
-    ],
+    // by the shared trigger subject now (oneOrMoreHeads.test.ts), as is the
+    // player's batched attack (Hired Claw).
     // CR 205.3k — Arcane is a spell type, not a creature type.
     [
         "a spell type in a cast head",
