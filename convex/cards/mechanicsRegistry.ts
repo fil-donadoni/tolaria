@@ -4842,7 +4842,8 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  multiplication operator, `difference`'s sibling (subtraction). Same
  *  non-Op, non-ADR-0045-reopening status: a value member, not a structural
  *  construct. Its operand type, `EffectScaledOperand`, is
- *  `EffectDifferenceOperand` PLUS the chosen-cost `X` — a SEPARATE type, not a
+ *  `EffectDifferenceOperand` PLUS the chosen-cost `X`, a numeric ref and a
+ *  bound set's `setSize` — a SEPARATE type, not a
  *  widening of `EffectDifferenceOperand` in place, because `difference` was
  *  deliberately shipped X-free (its own test rejects an `X` operand) and
  *  `scaled` exists specifically to give X a multiplier
@@ -4946,7 +4947,8 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  — the cardinality sibling of `sum` (#3243) — with the same non-Op,
  *  non-ADR-0045-reopening status: HOW MANY ids a picks binding holds, the X of
  *  a resolution-time "you may tap X untapped <things>" cost (CR 118.12, Myr
- *  Battlesphere). Uncaptured reads 0. The same slice added two non-value
+ *  Battlesphere). Uncaptured reads 0. It is also a legal `scaled` operand ("2
+ *  damage for each of those cards that are still exiled"). The same slice added two non-value
  *  shapes, neither an Op: the `dealDamage.to` recipient
  *  `{ attackTargetOf }` (CR 506.2 — "the player or planeswalker it's
  *  attacking", untargeted, over `SpellContext.getAttackTarget`) and the

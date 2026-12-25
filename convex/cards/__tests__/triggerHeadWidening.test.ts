@@ -819,6 +819,50 @@ const CASES: readonly Case[] = [
         ],
     },
     {
+        name: "spell-cast: under the cap it fires (CR 603.2)",
+        head: { kind: "spell-cast", scope: "you" },
+        extra: { maxTriggersPerTurn: 2 },
+        source: { triggersThisTurn: { [ABILITY_ID]: 1 } },
+        answers: [
+            [
+                [
+                    {
+                        type: "SPELL_CAST",
+                        casterId: "p1",
+                        spellInstanceId: "cast",
+                        spellCardId: BEARS_ID,
+                        spellTypes: ["Creature"],
+                        spellSubtypes: ["Bear"],
+                        spellColors: ["G"],
+                    } as unknown as GameEvent,
+                ],
+                1,
+            ],
+        ],
+    },
+    {
+        name: "spell-cast: a per-turn cap stops it at the cap (CR 603.2)",
+        head: { kind: "spell-cast", scope: "you" },
+        extra: { maxTriggersPerTurn: 1 },
+        source: { triggersThisTurn: { [ABILITY_ID]: 1 } },
+        answers: [
+            [
+                [
+                    {
+                        type: "SPELL_CAST",
+                        casterId: "p1",
+                        spellInstanceId: "cast",
+                        spellCardId: BEARS_ID,
+                        spellTypes: ["Creature"],
+                        spellSubtypes: ["Bear"],
+                        spellColors: ["G"],
+                    } as unknown as GameEvent,
+                ],
+                0,
+            ],
+        ],
+    },
+    {
         name: "entered: a per-turn cap stops it at the cap (CR 603.2)",
         head: { kind: "entered", scope: "another-yours" },
         extra: { maxTriggersPerTurn: 1 },

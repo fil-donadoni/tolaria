@@ -1426,7 +1426,11 @@ export function lowerTriggeredAbility(input: {
                 input.head.kind !== "becomes-target" &&
                 input.head.kind !== "life-gained" &&
                 input.head.kind !== "life-gained-or-lost" &&
-                input.head.kind !== "cards-exiled"))
+                input.head.kind !== "cards-exiled" &&
+                // The tally lives on a permanent; "when you cast this spell"
+                // triggers from the stack.
+                (input.head.kind !== "spell-cast" ||
+                    input.head.scope === "self")))
     )
         return {
             ok: false,

@@ -4138,6 +4138,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arabella, Abandoned Doll",
+        "scryfallId": "f683d5a1-b8bf-446f-9fe3-88a4398bf3cf",
+        "oracleId": "7c4bbb1b-29c4-4e06-aed0-b361293a585b",
+        "firstSet": "dsk",
+        "firstPrintId": "f683d5a1-b8bf-446f-9fe3-88a4398bf3cf",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Arachnoid",
         "scryfallId": "836d5ce6-d5c9-4fb5-8302-53d25b5531b5",
         "oracleId": "7116db6d-82ea-4675-a0cd-73aaf94be43f",
@@ -5985,6 +5995,16 @@
         "firstPrintId": "7c341df3-177c-49b4-91fe-38f73c64ef88",
         "firstPrintSet": "frf",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Atlas, Sizable Stooge",
+        "scryfallId": "36ab3eff-348c-480a-a964-88d118b099c8",
+        "oracleId": "efd5f51f-931d-46a9-9773-f74cfc318c23",
+        "firstSet": "msc",
+        "firstPrintId": "36ab3eff-348c-480a-a964-88d118b099c8",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -28950,6 +28970,14 @@
         "source": "compiled"
     },
     {
+        "name": "Dragonhawk, Fate's Tempest",
+        "scryfallId": "8659789c-6a2c-439f-a348-b9b1b06c55b8",
+        "oracleId": "f7f435bc-1716-4412-9505-a1f2f2d83d08",
+        "firstSet": "blb",
+        "firstPrintId": "8659789c-6a2c-439f-a348-b9b1b06c55b8",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Dragonlair Spider",
         "scryfallId": "56a23047-04c8-4f37-8296-f489370859aa",
         "oracleId": "f17d3aa4-6e88-4973-b2a4-942098a1c463",
@@ -37894,6 +37922,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fireglass Mentor",
+        "scryfallId": "b78fbaa3-c580-4290-9c28-b74169aab2fc",
+        "oracleId": "b173245e-2009-48ff-ac42-5f28d12aec79",
+        "firstSet": "blb",
+        "firstPrintId": "b78fbaa3-c580-4290-9c28-b74169aab2fc",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Firehoof Cavalry",
         "scryfallId": "edb2b284-f79c-41eb-a25f-4710d4a5228f",
         "oracleId": "487de0df-0496-4b5d-8050-27b8e617582b",
@@ -43037,6 +43075,16 @@
         "firstPrintId": "c402ef0e-51e7-4da6-a434-b99c5d435698",
         "firstPrintSet": "jud",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Giant-Man, Gargantuan Genius",
+        "scryfallId": "45c6871c-0b6a-4ae1-a2b6-e1049b2225ea",
+        "oracleId": "effa84e6-0aee-422f-81e9-3feeca38eda2",
+        "firstSet": "msc",
+        "firstPrintId": "45c6871c-0b6a-4ae1-a2b6-e1049b2225ea",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -48903,6 +48951,16 @@
         "firstPrintId": "617208ff-dd9b-44fd-a740-d3188081e5cc",
         "firstPrintSet": "sos",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Harnesser of Storms",
+        "scryfallId": "b56beeb6-88ca-475e-8654-1d4e8b4aa3c0",
+        "oracleId": "fb8f7047-280b-464f-aca2-6add3e21df8f",
+        "firstSet": "blb",
+        "firstPrintId": "b56beeb6-88ca-475e-8654-1d4e8b4aa3c0",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -68445,6 +68503,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mishra's Research Desk",
+        "scryfallId": "bb142d99-b210-47c8-897c-be62f90d2192",
+        "oracleId": "95ac482c-c6ad-49b4-937e-460241ae355f",
+        "firstSet": "bro",
+        "firstPrintId": "bb142d99-b210-47c8-897c-be62f90d2192",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Mishra's War Machine",
         "scryfallId": "8f6b4652-a1d4-418f-a89b-6a977a920a9e",
         "oracleId": "18b1f96f-de35-4f0a-8b0e-81576471fd15",
@@ -87463,6 +87531,16 @@
         "source": "compiled"
     },
     {
+        "name": "Riverwheel Sweep",
+        "scryfallId": "686fe623-ee50-407d-87c9-664fb039f4d9",
+        "oracleId": "917aef2b-0e6d-460e-8745-8da8423d1592",
+        "firstSet": "tdm",
+        "firstPrintId": "686fe623-ee50-407d-87c9-664fb039f4d9",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Riverwise Augur",
         "scryfallId": "3ea5ac8f-f83d-47ca-a20e-3d129afb34d2",
         "oracleId": "eac79f15-3b63-457a-b6a8-f9237439c93c",
@@ -94478,6 +94556,16 @@
         "firstPrintId": "8e974df6-d78a-43ea-ada5-17c53fcca97b",
         "firstPrintSet": "m15",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Shamanic Revelation",
+        "scryfallId": "5c7f2c73-26d8-42a6-acde-2c5a2f4e21a1",
+        "oracleId": "d1d171de-1c6d-4fb9-817a-9c689c709f3d",
+        "firstSet": "frf",
+        "firstPrintId": "5c7f2c73-26d8-42a6-acde-2c5a2f4e21a1",
+        "firstPrintSet": "frf",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -110395,6 +110483,16 @@
         "source": "compiled"
     },
     {
+        "name": "The Boulder, Ready to Rumble",
+        "scryfallId": "ec27a466-5457-44c6-a842-1de7d3788d66",
+        "oracleId": "d33ee141-a880-4368-a274-a6ae2f2c624b",
+        "firstSet": "tla",
+        "firstPrintId": "ec27a466-5457-44c6-a842-1de7d3788d66",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "The Brute",
         "scryfallId": "f9ffb265-872f-47b3-974c-92bcbebd557e",
         "oracleId": "99587b7a-cbd0-4ade-b517-50aaf0635fb1",
@@ -124118,6 +124216,16 @@
         "firstPrintId": "5fbfdc2a-7bf3-4461-bef7-fa499d29d1b8",
         "firstPrintSet": "ody",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Whispering Wizard",
+        "scryfallId": "54fb422d-71f2-44ed-9589-32630ab87050",
+        "oracleId": "321e101c-a426-4d18-be0b-c26c5348b70d",
+        "firstSet": "vow",
+        "firstPrintId": "54fb422d-71f2-44ed-9589-32630ab87050",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

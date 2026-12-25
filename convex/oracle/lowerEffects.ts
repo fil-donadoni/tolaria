@@ -758,7 +758,13 @@ function lowerCountedSet(
         // CR 111.1 — "for each token you control": the permanents that are
         // tokens. Tokens exist on the battlefield only (CR 111.8).
         else if (key === "token" && !inGraveyard) filter.isToken = true;
-        else
+        // CR 208.1 — "creatures you control with power 4 or greater": the
+        // effective power (CR 613.4), so only permanents are bounded by it.
+        else if (key === "powerFilter" && !inGraveyard) {
+            const bound = value as NonNullable<DescriptorIR["powerFilter"]>;
+            if (bound.min !== undefined) filter.powerAtLeast = bound.min;
+            if (bound.max !== undefined) filter.powerAtMost = bound.max;
+        } else
             return unlowerable(
                 `a "${key}" clause has no resolution-time count here`
             );
@@ -855,8 +861,10 @@ function lowerLifeAmount(
 }
 
 /**
- * How many counters a put places (CR 122.6): everything `lowerAmount` reads,
- * plus a counted set ("a +1/+1 counter … for each Elf you control").
+ * How many counters a put places (CR 122.6), or cards an exile of a library's
+ * top moves: everything `lowerAmount` reads, plus a counted set ("a +1/+1
+ * counter … for each Elf you control", "the top X cards …, where X is the
+ * number of creatures you control").
  */
 function lowerCounterAmount(
     amount: AmountIR,
@@ -7477,6 +7485,11 @@ function lowerFrameChain(
             walk,
             site
         );
+    // CR 608.2d — a pick no later sentence reads back chooses for nothing.
+    if (sentence.chooseOneExiled === true && sentence.play === undefined)
+        return unlowerable(
+            '"Choose one of them" is read only with "you may play that card" behind it'
+        );
     const ops: EffectOp[] = [];
     let found: string | null = null;
     // CR 701.58a — the `cloak` Op of the chain, whose permanent a later
@@ -7616,10 +7629,29 @@ function lowerFrameChain(
                 );
                 if (!moved.ok) return moved;
                 ops.push(...moved.value);
-                if (exiledBind !== undefined && sentence.play !== undefined)
+                // CR 608.2d — "Choose one of them.": the pick is among the
+                // cards THIS exile moved, never one already in exile.
+                let playable = exiledBind;
+                if (
+                    exiledBind !== undefined &&
+                    sentence.chooseOneExiled === true
+                ) {
+                    playable = walk.nextBind("chosen");
+                    ops.push({
+                        op: "choice",
+                        kind: "choose-exile-card",
+                        player: "controller",
+                        zone: "exile",
+                        candidates: [{ ref: exiledBind }],
+                        count: 1,
+                        prompt: "Choose one of the exiled cards.",
+                        bind: playable,
+                    });
+                }
+                if (playable !== undefined && sentence.play !== undefined)
                     ops.push({
                         op: "grantCastFromExile",
-                        card: { ref: exiledBind },
+                        card: { ref: playable },
                         player: "controller",
                         window: sentence.play.window,
                         // CR 305.1 — "play", not "cast": a land among the
@@ -9353,7 +9385,7 @@ function lowerMoveFrame(
             // exiled card back ("you may play that card").
             const owner = playerRef(object.owner, slots, site);
             if (!owner.ok) return owner;
-            const count = lowerAmount(object.count, site);
+            const count = lowerCounterAmount(object.count, slots, site);
             if (!count.ok) return count;
             return lowered([
                 {

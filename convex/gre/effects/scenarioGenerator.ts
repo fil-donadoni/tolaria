@@ -1125,6 +1125,23 @@ function spawnMatching(
 interface CountFillerFilter {
     type?: string | string[];
     subtype?: string | string[] | { ref: string };
+    powerAtLeast?: number;
+    powerAtMost?: number;
+}
+
+/** CR 208.1 — the power of a creature filler: 1, or the nearest one inside the
+ *  filter's bounds. */
+function countFillerPower(filter: CountFillerFilter): number {
+    const atLeast = Math.max(1, filter.powerAtLeast ?? 1);
+    return Math.min(atLeast, filter.powerAtMost ?? atLeast);
+}
+
+/** CR 208.1 — a power one step outside the filter's bounds, for the decoy a
+ *  count that ignored them would read. Undefined for a filter with none. */
+function outsidePowerBounds(filter: CountFillerFilter): number | undefined {
+    if (filter.powerAtMost !== undefined) return filter.powerAtMost + 1;
+    if (filter.powerAtLeast !== undefined) return filter.powerAtLeast - 1;
+    return undefined;
 }
 
 /** The type and subtype the count filler for a filter is hydrated from. */
@@ -1158,9 +1175,12 @@ function countFillerKind(filter: CountFillerFilter): {
  *  `getBattlefieldIds` matches live instance state hydrated from it), so the
  *  seeded set is counted only when the definition matches — a generic vanilla
  *  bear would silently count as zero against a "for each Shrine" filter. */
-function countFillerId(filter: CountFillerFilter): string {
+function countFillerId(
+    filter: CountFillerFilter,
+    power = countFillerPower(filter)
+): string {
     const { type, subtype } = countFillerKind(filter);
-    const id = `gen-count-filler-${type}-${subtype}`;
+    const id = `gen-count-filler-${type}-${subtype}${power === 1 ? "" : `-power${power}`}`;
     registerTokenDefinition({
         id,
         name: id,
@@ -1168,7 +1188,7 @@ function countFillerId(filter: CountFillerFilter): string {
         manaCost: { C: 1 },
         types: [type as CardInstanceState["types"][number]],
         subtypes: [subtype],
-        ...(type === "Creature" ? { power: 1, toughness: 1 } : {}),
+        ...(type === "Creature" ? { power, toughness: 1 } : {}),
     });
     return id;
 }
@@ -1177,11 +1197,15 @@ function countFillerId(filter: CountFillerFilter): string {
  *  filler's own type and subtype plus the first excluded supertype, so it
  *  passes every clause but the exclusion. The filler carries no supertype and
  *  is counted; seeded beside it, the decoy makes the exclusion observable — a
- *  count that ignored it would read one more. None for a filter that excludes
- *  no supertype. */
+ *  count that ignored it would read one more. A power bound ("with power 4 or
+ *  greater", CR 208.1) gets the same decoy one step outside it. None for a
+ *  filter with neither. */
 function countDecoyId(filter: EffectCountSpec["filter"]): string | undefined {
-    const excluded = asList<string>(filter?.excludeSupertype)[0];
-    if (filter === undefined || excluded === undefined) return undefined;
+    if (filter === undefined) return undefined;
+    const power = outsidePowerBounds(filter);
+    if (power !== undefined) return countFillerId(filter, power);
+    const excluded = asList<string>(filter.excludeSupertype)[0];
+    if (excluded === undefined) return undefined;
     return zonePickCardId({ ...countFillerKind(filter), supertype: excluded });
 }
 
@@ -1387,6 +1411,11 @@ interface Requirements {
      *  land-inclusive graveyard play grant may name as its `card` without a
      *  card-dependent skip (`isMilledCardGrant`). */
     milledOps: EffectOp[];
+    /** The bindings that hold the cards an `exileTopOfLibrary` of the script
+     *  exiled: its `bindAll`, and each `delayedTrigger` list capture of one
+     *  (`exiledTopBindings`). A play grant may name one as its `card`, and a
+     *  `setSize` one as its set, without a card-dependent skip. */
+    exiledTopBindings: ReadonlySet<string>;
     /** The `bind` of each `choose-graveyard-card` choice whose candidates are
      *  a preceding `mill`'s `bindAll` ("mill four cards. You may put a
      *  permanent card from among them into your hand"): the refs the moving
@@ -1501,6 +1530,51 @@ function isSourceMoveGate(op: EffectOp, req: Requirements): boolean {
 
 function isMilledBinding(ref: string, req: Requirements): boolean {
     return req.milledOps.some((m) => m.op === "mill" && m.bindAll === ref);
+}
+
+/** CR 701.13a — the bindings of `effects` that hold the cards the script itself
+ *  exiled off a library: every `exileTopOfLibrary` `bindAll`, and every
+ *  `delayedTrigger` capture freezing one ("each of those cards that are still
+ *  exiled", CR 603.7c). */
+function exiledTopBindings(effects: readonly EffectOp[]): ReadonlySet<string> {
+    const found = new Set<string>();
+    const opList = effects.concat(nestedOps(effects));
+    // One Op alone has no other Op to name its binding.
+    if (opList.length < 2) return found;
+    for (let i = 0; i < opList.length; i++) {
+        const op = opList[i]!;
+        if (op.op === "exileTopOfLibrary" && op.bindAll !== undefined)
+            found.add(op.bindAll);
+    }
+    for (let i = 0; i < opList.length; i++) {
+        const op = opList[i]!;
+        if (op.op !== "delayedTrigger") continue;
+        const captures = Object.entries(op.capture ?? {});
+        for (let j = 0; j < captures.length; j++) {
+            const [name, source] = captures[j]!;
+            if (
+                typeof source === "object" &&
+                "select" in source &&
+                source.select.set === "bound" &&
+                found.has(source.select.ref)
+            )
+                found.add(name);
+        }
+    }
+    return found;
+}
+
+/** CR 601.2 + CR 305.1 — a `grantCastFromExile` whose `card` is what the same
+ *  script's `exileTopOfLibrary` exiled: the authored "exile the top N cards.
+ *  You may play them" pair, covered by the Ops' own tests. A ref bound by any
+ *  other Op (a choice's pick) stays walked, fail-closed. */
+function isExiledTopGrant(op: EffectOp, req: Requirements): boolean {
+    return (
+        op.op === "grantCastFromExile" &&
+        op.card !== undefined &&
+        "ref" in op.card &&
+        req.exiledTopBindings.has(op.card.ref)
+    );
 }
 
 /** CR 701.17a — a `choose-graveyard-card` choice whose every candidate is the
@@ -1773,6 +1847,15 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
             } catch {
                 req.skips.length = before;
             }
+            // An exile of as many cards as a count set the bank sizes: the
+            // number is known, and what the exile does with it is the Op's own
+            // tests'.
+            if (
+                req.skips.length === before &&
+                op.op === "exileTopOfLibrary" &&
+                "count" in node
+            )
+                return;
             if (req.skips.length === before)
                 skipBecause(
                     req,
@@ -1829,6 +1912,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         if (isChosenSourceShieldSource(op, key, req)) continue;
         if (key === "predicate" && isSourceMoveGate(op, req)) continue;
         if (isMilledCardGrant(op, key, req)) continue;
+        if (key === "card" && isExiledTopGrant(op, req)) continue;
         if (key === "candidates" && isMilledPickChoice(op, req)) continue;
         if (key === "cards" && isMilledPickMove(op, req)) continue;
         walk(value, key);
@@ -2267,6 +2351,22 @@ function analyseValue(
     // the member's own interpreter test is the behavioural guarantor
     // (new-grammar-member regime, matching `difference`'s own skip above).
     if ("scaled" in value) {
+        const operand = value.scaled.value;
+        // The size of a set the script itself fixed, times a literal: the
+        // canned run never exiles the cards, but nothing about the amount
+        // depends on the card beyond that Op.
+        if (
+            typeof operand === "object" &&
+            "setSize" in operand &&
+            req.exiledTopBindings.has(operand.setSize.of.ref)
+        ) {
+            skipBecause(
+                req,
+                "op-own-tests",
+                "amount scales the number of cards an exileTopOfLibrary of the script exiled — covered by the Ops' interpreter tests"
+            );
+            return;
+        }
         skipBecause(
             req,
             "runtime-amount",
@@ -2499,7 +2599,9 @@ function analyseValue(
  *  (the latter beside a `countDecoyId` it must not count); `excludeSource` drops only the source,
  *  which no banked filler is (a seeded source is `sourceContributesTo`'s).
  *  `isAttacking` (CR 508.1k — a battlefield-only flag) is seeded on the bank
- *  itself, beside one decoy in the other combat role (`seedCountBank`). */
+ *  itself, beside one decoy in the other combat role (`seedCountBank`). A power
+ *  bound sizes the filler (`countFillerPower`) in a script that changes no
+ *  power (`changesPower`). */
 const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "type",
     "subtype",
@@ -2508,7 +2610,41 @@ const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "name",
     "excludeSupertype",
     "color",
+    "powerAtLeast",
+    "powerAtMost",
 ]);
+
+/** The Ops that leave every creature's power, and which creatures a seat
+ *  controls, as they were (CR 613.4, CR 208.1). An allowlist: an Op it does not
+ *  name may move a creature across a power bound the script counts by. */
+const POWER_NEUTRAL_OPS: ReadonlySet<EffectOp["op"]> = new Set([
+    "dealDamage",
+    "gainLife",
+    "loseLife",
+    "draw",
+    "addMana",
+    "exileTopOfLibrary",
+    "grantCastFromExile",
+    "delayedTrigger",
+]);
+
+/** Whether some count set bounded by power is read by a script with an Op that
+ *  could change what it counts: its size is then no longer the seeded one. */
+function powerCountDisturbed(
+    countSets: readonly (EffectCountSpec | undefined)[],
+    effects: readonly EffectOp[]
+): boolean {
+    return (
+        countSets.some(
+            (spec) =>
+                spec?.filter !== undefined &&
+                outsidePowerBounds(spec.filter) !== undefined
+        ) &&
+        effects
+            .concat(nestedOps(effects))
+            .some((op) => !POWER_NEUTRAL_OPS.has(op.op))
+    );
+}
 
 /** The `EffectCountSpec` fields under which the count is a plain cardinality
  *  the filler bank sizes (or that raise their own skip in `analyseValue`). An
@@ -7093,6 +7229,17 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         );
         return;
     }
+    // The same grant over the cards this script exiled off a library: the
+    // canned run never exiles them, so no permission is stamped to assert.
+    // Which cards it reaches is fixed by the script, not by a pick.
+    if (isExiledTopGrant(op, req)) {
+        skipBecause(
+            req,
+            "op-own-tests",
+            `Op "grantCastFromExile" grants a permission off the cards a preceding exileTopOfLibrary bound (CR 601.2) — covered by the Op's interpreter tests`
+        );
+        return;
+    }
     // CR 305.1 / 116.2a — `grantCastFromGraveyard { includesLand }` is the
     // "you may PLAY that card this turn" form over a card a preceding `mill`
     // `bindAll` put into the graveyard: the canned run never runs the mill, so
@@ -11378,11 +11525,12 @@ function kindMatchesCountFilter(
     kind: {
         readonly types: readonly string[];
         readonly subtypes?: readonly string[];
+        readonly power?: EffectValue;
     },
     filter: EffectCountSpec["filter"]
 ): boolean | "undecidable" {
     if (filter === undefined) return true;
-    const { type, subtype, ...rest } = filter;
+    const { type, subtype, powerAtLeast, powerAtMost, ...rest } = filter;
     if (Object.keys(rest).length > 0) return "undecidable";
     // issue #3721 — a `{ ref }` subtype names a `chooseCreatureType` binding
     // whose value only exists mid-resolution, so this static reader cannot
@@ -11405,7 +11553,15 @@ function kindMatchesCountFilter(
     const own = kind.subtypes ?? [];
     if (subtypes.length > 0 && !subtypes.some((s) => own.includes(s)))
         return false;
-    return true;
+    // CR 208.1 — only a creature has a power; one whose printed power the kind
+    // does not name (a "*"), or computes as it resolves, is not decided here.
+    if (powerAtLeast === undefined && powerAtMost === undefined) return true;
+    if (!kind.types.includes("Creature")) return false;
+    if (typeof kind.power !== "number") return "undecidable";
+    return (
+        kind.power >= (powerAtLeast ?? kind.power) &&
+        kind.power <= (powerAtMost ?? kind.power)
+    );
 }
 
 /** Reads the size of a count set in the scenario: COUNT_SET_SIZE per
@@ -13949,6 +14105,7 @@ function planWith(
     req.sourceRefCount = countSourceRefs(effects);
     req.scriptLength = effects.length;
     req.prePickReveals = revealsBeforePick(effects);
+    req.exiledTopBindings = exiledTopBindings(effects);
     if (askedPick !== undefined) req.askedPick = askedPick;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -13958,6 +14115,12 @@ function planWith(
         seedOperand(seededCounts[i]!, req);
     analyseSweepCompanions(effects, req);
 
+    if (powerCountDisturbed(req.countSets, effects))
+        skipBecause(
+            req,
+            "runtime-amount",
+            "count set filters by power beside an Op that may change what it counts — the filler's power is the seeded one"
+        );
     const built = buildScenario(req);
     if ("skip" in built) {
         // ADR 0105 § 7.1 — a skipped script's NESTED Ops are analysed too.
@@ -13985,6 +14148,7 @@ function planWith(
             announcedSpell
         );
         nested.sweepsRun = false;
+        nested.exiledTopBindings = req.exiledTopBindings;
         // A nested clause reading a top-level Op's announced-slot snapshot
         // (`$b.controller`) names the same recipient it would at top level.
         req.slotBindings.forEach((slot, name) =>
@@ -14193,6 +14357,7 @@ function emptyRequirements(
         sourceMoveBindings: new Set(),
         pickSacrificeBindings: new Set(),
         milledOps: [],
+        exiledTopBindings: new Set(),
         milledPickBindings: new Set(),
         pendingMills: new Map(),
         handCounts: [],

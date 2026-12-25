@@ -1272,7 +1272,10 @@ function resolveScaledOperandAgainstBoard(
     // issue #3813 — a bound numeric ref (`$flips`) has no value before the
     // Op that binds it runs: the same representative floor every other
     // dynamic ref read takes in `resolveValueAgainstBoard`.
-    if ("ref" in operand) return CF_ASSUMED_REF_FALLBACK;
+    // A bound set's size likewise: nothing has bound the set yet.
+    if ("ref" in operand || "setSize" in operand) {
+        return CF_ASSUMED_REF_FALLBACK;
+    }
     return resolveCountSpecAgainstBoard(
         state,
         perspectivePlayerId,

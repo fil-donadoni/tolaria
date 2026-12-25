@@ -137,12 +137,6 @@ describe("draw a card for each — refused neighbours (fail-closed)", () => {
             "Draw a card for each attacking creature.",
             'permanents "you control"',
         ],
-        // Shaman of the Great Hunt — a power bound the count cannot carry.
-        [
-            "a power-bounded set",
-            "Draw a card for each creature you control with power 4 or greater.",
-            '"powerFilter"',
-        ],
     ])("refuses %s at lowering", (_form, text, word) => {
         const outcome = compileCard(
             oracleCard({
