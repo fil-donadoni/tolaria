@@ -95,11 +95,11 @@ const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
 export const LEGALITY_PATH = join(ROOT, "data", "oracle-legality.json");
 
 // @2: `premodern` now gates on pool membership (legal ∪ banned ∪ restricted),
-// not `legalIn` (legal only) — issue #2695 review finding 3 — and the file
-// carries a `contentHash` self-check (finding 4). Both are schema/semantics
+// not `legalIn` (legal only), and the file carries a `contentHash`
+// self-check. Both are schema/semantics
 // changes over @1, hence the bump.
-// @3: the file carries `modern[]` beside `premodern[]` (issue #8453, the
-// Modern Format) and `contentHash` covers BOTH arrays — a schema change over
+// @3: the file carries `modern[]` beside `premodern[]` (the Modern Format)
+// and `contentHash` covers BOTH arrays — a schema change over
 // @2, hence the bump.
 // @4: `pioneer[]` joins them (the Pioneer Format) and `contentHash` covers all
 // three arrays.

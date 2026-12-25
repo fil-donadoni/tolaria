@@ -9918,7 +9918,8 @@ function lowerMoveFrame(
                 site,
                 frame.under,
                 tapped,
-                frame.withCounter
+                frame.withCounter,
+                frame.attacking === true
             );
             // CR 608.2h — "that creature" names ONE object, so a WIDE group
             // (an "up to N" head fanned out over several ops) leaves no
@@ -12281,13 +12282,31 @@ function lowerMoveZone(
     site: SiteOptions,
     under?: "you",
     tapped = false,
-    withCounter?: string
+    withCounter?: string,
+    attacking = false
 ): Lowered<EffectOp[]> {
     // CR 110.5b — "onto the battlefield tapped": the entering permanent.
+    // CR 508.4 — "… and attacking": it enters into the combat as well.
     const entering = (
         op: Extract<EffectOp, { op: "moveZone" }>
-    ): Extract<EffectOp, { op: "moveZone" }> =>
-        tapped ? { ...op, tapped: true } : op;
+    ): Extract<EffectOp, { op: "moveZone" }> => ({
+        ...op,
+        ...(tapped ? { tapped: true } : {}),
+        ...(attacking ? { attacking: true } : {}),
+    });
+    // CR 508.4 — the attacking entry rides only the reanimation of one
+    // announced card from your graveyard (the frame admits no other object);
+    // every other zone pair below would drop it, so it is refused there.
+    if (
+        attacking &&
+        (zone.zone !== "battlefield" ||
+            under !== undefined ||
+            subject.kind !== "target" ||
+            subject.requirement.zone !== "graveyard")
+    )
+        return unlowerable(
+            '"tapped and attacking" rides only an announced card returned from your graveyard to the battlefield'
+        );
     // CR 122.6 + CR 122.1b — "return target … card from your graveyard to
     // the battlefield with an indestructible counter on it": the counter is
     // placed AS the card enters (`entersWithCounters`). Read on the
@@ -12304,7 +12323,16 @@ function lowerMoveZone(
             return unlowerable(
                 "an entry counter rides only one announced card returned from your graveyard to the battlefield"
             );
-        const plain = lowerMoveZone(subject, zone, slots, site, under, tapped);
+        const plain = lowerMoveZone(
+            subject,
+            zone,
+            slots,
+            site,
+            under,
+            tapped,
+            undefined,
+            attacking
+        );
         if (!plain.ok) return plain;
         return lowered(
             plain.value.map((op) =>

@@ -240,8 +240,8 @@ describe("legalityContentHash — self-integrity for the offline drift-guard tie
         );
     });
 
-    // The hash covers EVERY array: a hand-edit in any one of them is caught
-    // (Modern: issue #8453; Pioneer: issue #11545; Standard: issue #14294).
+    // The hash covers EVERY array (Modern, Pioneer, Standard): a hand-edit in
+    // any one of them is caught (issue #14294).
     it.each(LEGALITY_FORMATS)(
         "changes when a %s name is removed, added, replaced or reordered",
         (format) => {
