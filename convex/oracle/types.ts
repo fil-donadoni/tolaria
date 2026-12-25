@@ -261,4 +261,10 @@ export interface ParseContext {
      * creature" in its body excludes that permanent.
      */
     readonly headNamesTargeted?: true;
+    /**
+     * CR 603.2 — set by the triggered slot, and ONLY behind a head watching ONE
+     * permanent enter or die (`headNamesMovedPermanent`): "with lesser mana
+     * value" in its body compares with that permanent.
+     */
+    readonly headNamesMovedPermanent?: true;
 }

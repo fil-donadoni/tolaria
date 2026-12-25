@@ -354,16 +354,8 @@ describe("self-or-another trigger heads with a keyword — golden fixtures (CR 2
         });
     });
 
-    it("Jackdaw Savior stops on its body, not its head", () => {
-        const outcome = compileCard(JACKDAW_SAVIOR);
-        expect(outcome.state).toBe("unparsed");
-        const paths =
-            outcome.state === "unparsed"
-                ? outcome.gaps.map((g) => g.attribution?.path ?? [])
-                : [];
-        expect(paths).toEqual([
-            ["effect clause", "target filter", "object descriptor"],
-        ]);
+    it("Jackdaw Savior compiles whole (its body: lesserManaValueTarget.test.ts)", () => {
+        expect(compileCard(JACKDAW_SAVIOR).state).toBe("ready");
     });
 });
 

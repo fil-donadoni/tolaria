@@ -76,6 +76,7 @@ import {
     type SentenceIR,
 } from "../shared/effectClause";
 import {
+    headNamesMovedPermanent,
     headNamesOpponent,
     headNamesTargeted,
     headPronounReferent,
@@ -258,8 +259,11 @@ const triggerTail: Rule<TailIR> = oneOf("trigger tail", [
 ]);
 
 /** The body's context: the head decides what "that player controls" may read
- *  ({@link headNamesOpponent}), and whether "that creature" is a permanent that
- *  became a target ({@link headNamesTargeted}). No head of that kind prints a comma. */
+ *  ({@link headNamesOpponent}), whether "that creature" is a permanent that
+ *  became a target ({@link headNamesTargeted}), and whether one permanent
+ *  entered or died for "with lesser mana value" to compare with
+ *  ({@link headNamesMovedPermanent}). No head of the first two kinds prints a
+ *  comma; one of the third that does leaves the phrase unread. */
 function bodyContext(span: string, ctx: ParseContext): ParseContext {
     const head = triggerHeadRule.run(span.split(", ", 1)[0]!, ctx);
     if (!head.ok) return ctx;
@@ -270,6 +274,9 @@ function bodyContext(span: string, ctx: ParseContext): ParseContext {
             : {}),
         ...(headNamesTargeted(head.value)
             ? { headNamesTargeted: true as const }
+            : {}),
+        ...(headNamesMovedPermanent(head.value)
+            ? { headNamesMovedPermanent: true as const }
             : {}),
     };
 }

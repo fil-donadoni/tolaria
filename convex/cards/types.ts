@@ -1429,14 +1429,26 @@ export interface TargetRequirement {
      *  BACK FACE's JSON-encoded definition id, and `enumerateAbilityMoves`
      *  skips any ability that carries one, hiding it from the bot entirely. */
     excludeSource?: boolean;
-    /** CR 601.2c — "target creature you control other than THAT creature": the
-     *  permanent whose becoming a target fired the ability (the
-     *  `BECAME_TARGET` event's own target) is merged into
-     *  `excludeInstanceIds` as the ability's targets are chosen
-     *  (`triggerTargetLegality`, `gre/rules.ts`). A directive like
+    /** CR 601.2c — "target creature you control other than THAT creature", and
+     *  "ANOTHER target creature card" behind "this creature or another creature
+     *  dies": the object the firing event is about (`eventObjectId`,
+     *  `gre/eventObject.ts` — the permanent that became a target, entered or
+     *  left) is merged into `excludeInstanceIds` as the ability's targets are
+     *  chosen (`triggerTargetLegality`, `gre/rules.ts`). A directive like
      *  `excludeSource`, read on a triggered ability only: every other source
      *  has no event to read. */
-    excludeEventTarget?: boolean;
+    excludeEventObject?: boolean;
+    /** CR 202.3 — "target creature card with LESSER mana value": strictly less
+     *  than that of the object the firing event is about
+     *  (`eventObjectManaValue`, `gre/eventObject.ts` — last known information
+     *  once it has left, CR 608.2h). A directive like `excludeEventObject`:
+     *  `triggerTargetLegality` lowers it onto `mvFilter`'s inclusive numeric
+     *  `max` (a mana value is an integer), so the offered set, the carried
+     *  `PendingTarget` and the client read one bound; it owns that `max`.
+     *  Unlike `mvFilter`'s `"X"` / `"sourcePower"`, the comparison is re-read
+     *  at resolution (CR 608.2b). An event about no such object admits no
+     *  target. */
+    mvBelowEventObject?: true;
     /** "target creature blocking or blocked by {self}" (Cromat, issue #4320).
      *  A directive, not a filter (the `excludeSource` shape): the source's own
      *  instance id is bound into `combatPartnerOf` — the registered filter —
@@ -13852,6 +13864,11 @@ export interface CreatureDiedEvent {
      *  left the battlefield (CR 603.10 last known information). Used by
      *  triggers like "deals damage equal to that creature's power". */
     creaturePower: number;
+    /** Mana value (CR 202.3) the creature died with (CR 608.2h last known
+     *  information): a copy's is the copied one, whatever card lands in the
+     *  graveyard. Read by "with lesser mana value". Optional so an older
+     *  serialized event reads as "unknown", which admits no target. */
+    creatureManaValue?: number;
     /** Effective toughness snapshotted at the moment the creature left the
      *  battlefield (CR 603.10). Used by triggers like Creature Bond. */
     creatureToughness: number;
@@ -13896,7 +13913,13 @@ export interface PermanentEnteredEvent {
      *  stamped by `removePermanentTo` on the stack item holding this event once
      *  that object has left. Its presence is also the CR 400.7 gate: a same-id
      *  permanent back on the battlefield is a new object. */
-    departedAs?: { isCreature: boolean; power: number; toughness: number };
+    departedAs?: {
+        isCreature: boolean;
+        power: number;
+        toughness: number;
+        /** CR 202.3 — optional: an older serialized stamp has none. */
+        manaValue?: number;
+    };
     instanceId: string;
     controllerId: string;
     cardId?: string;
@@ -14027,6 +14050,9 @@ export interface PermanentLeftEvent {
      *  filter. Omitted when it had none; an older serialized event reads as
      *  "no keywords". */
     keywords?: ReadonlyArray<string>;
+    /** Mana value the permanent left with — `CREATURE_DIED`'s
+     *  `creatureManaValue` twin. */
+    manaValue?: number;
     /** Whether the leaving permanent was an Aura (CR 303.4). */
     wasAura: boolean;
     /** The counters the permanent had at the moment it left the battlefield

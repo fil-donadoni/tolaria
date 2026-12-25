@@ -147,7 +147,7 @@ export interface DescriptorIR {
      *  (`excludeSource`, the flag the hand-written catalogue uses) or refuses. */
     readonly excludeSource?: true;
     /** CR 601.2c — "other than that creature": the permanent the trigger head
-     *  saw become a target (`TargetRequirement.excludeEventTarget`). */
+     *  saw become a target (`TargetRequirement.excludeEventObject`). */
     readonly excludeHeadTarget?: true;
     readonly tapped?: "tapped" | "untapped";
     /** Several are an OR. "tapped" is a member only inside a printed
@@ -175,6 +175,11 @@ export interface DescriptorIR {
          *  announced, resolved when the target is chosen. */
         readonly equals?: "X";
     };
+    /** CR 202.3 — "with lesser mana value": less than that of the permanent the
+     *  trigger head saw enter or die (`TargetRequirement.mvBelowEventObject`).
+     *  Only `targetDescriptorRule` reads it: a target is the only thing that
+     *  can carry the comparison. Never beside `mvFilter`. */
+    readonly mvBelowHeadObject?: true;
     /** CR 120.3 — "that was dealt damage this turn": a look-back at the
      *  permanent's own damage history (`TargetRequirement.dealtDamageThisTurn`).
      *  Only the target reader lowers it; every other reader refuses it. */
@@ -344,6 +349,8 @@ export interface DescriptorState {
     /** See `DescriptorIR.powerOrToughnessFilter`. */
     powerOrToughnessFilter?: { min?: number; max?: number };
     mvFilter?: { min?: number; max?: number | "X"; equals?: "X" };
+    /** See `DescriptorIR.mvBelowHeadObject`. */
+    mvBelowHeadObject?: true;
     /** See `DescriptorIR.dealtDamageThisTurn`. */
     dealtDamageThisTurn?: true;
     zone?: "graveyard";
@@ -640,6 +647,15 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
             if (into.dealtDamageThisTurn === true)
                 return "two damage-history clauses";
             into.dealtDamageThisTurn = true;
+            return null;
+        },
+    ],
+    [
+        " with lesser mana value",
+        (into) => {
+            if (into.mvBelowHeadObject === true)
+                return "two mana-value comparisons";
+            into.mvBelowHeadObject = true;
             return null;
         },
     ],
@@ -1089,6 +1105,8 @@ export interface DescriptorReaders {
         tokens: readonly string[],
         into: DescriptorState
     ) => string | null;
+    /** The site lowers "with lesser mana value" (`mvBelowHeadObject`). */
+    readonly headComparison?: true;
 }
 
 /** The vocabulary this grammar actually ships. */
@@ -1178,6 +1196,18 @@ export function descriptorRuleWith(
         )
             return fail(
                 '"other than that creature" is read only behind a head watching a creature become a target',
+                span
+            );
+        // CR 202.3 — the comparison's unnamed second term is the one permanent
+        // the head saw enter or die, and only a target can carry it.
+        if (
+            withQualifiers.mvBelowHeadObject === true &&
+            (readers.headComparison !== true ||
+                (ctx as { headNamesMovedPermanent?: true } | null)
+                    ?.headNamesMovedPermanent !== true)
+        )
+            return fail(
+                '"with lesser mana value" is read only on a target behind a head watching one permanent enter or die',
                 span
             );
         const tokens = joinCombatRoleDisjunctions(
@@ -1372,6 +1402,7 @@ export const targetDescriptorRule: Rule<DescriptorIR> = subGrammar(
     descriptorRuleWith({
         adjective: readAdjective,
         noun: (tokens, into) => readNoun(tokens, into, { typeOrSubtype: true }),
+        headComparison: true,
     })
 );
 
@@ -1482,6 +1513,13 @@ function finish(
     if (state.powerOrToughnessFilter !== undefined)
         out.powerOrToughnessFilter = state.powerOrToughnessFilter;
     if (state.mvFilter !== undefined) out.mvFilter = state.mvFilter;
+    if (state.mvBelowHeadObject === true) {
+        if (state.mvFilter !== undefined)
+            return fail("two mana-value clauses", span);
+        if (state.player !== undefined || state.anyTarget === true)
+            return fail("a player has no mana value", span);
+        out.mvBelowHeadObject = true;
+    }
     if (state.dealtDamageThisTurn === true) {
         // A permanent's history: a card in a zone or a player has none, so
         // each is refused where both halves are known.
@@ -1695,7 +1733,9 @@ export function targetRequirementFromDescriptor(
     // CR 201.5 — "other creature" / "creature other than this creature".
     if (descriptor.excludeSource === true) requirement.excludeSource = true;
     if (descriptor.excludeHeadTarget === true)
-        requirement.excludeEventTarget = true;
+        requirement.excludeEventObject = true;
+    if (descriptor.mvBelowHeadObject === true)
+        requirement.mvBelowEventObject = true;
     // CR 120.3 — "that was dealt damage this turn": the permanent's history.
     if (descriptor.dealtDamageThisTurn === true)
         requirement.dealtDamageThisTurn = true;
