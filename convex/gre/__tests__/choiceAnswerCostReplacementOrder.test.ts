@@ -22,7 +22,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { restInPeace } from "../../cards/sets/big/white.cards";
 import { zursWeirding } from "../../cards/sets/ice/blue.cards";
-import { blightsteelColossus } from "../../cards/sets/mbs/colorless.cards";
 import { projectPublicState } from "../../gameProjections";
 import { advancePhase, finalizeDrawReplacementPay } from "../phases";
 import {
@@ -37,6 +36,10 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const blightsteelColossus = () =>
+    getDefinition("7928bb14-7631-4830-a756-26d1ea832ba2");
 
 /** Grizzly Bears — a plain green 2/2. */
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";

@@ -25,7 +25,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { restInPeace } from "../../cards/sets/big/white.cards";
 import { containmentPriest } from "../../cards/sets/c14/white.cards";
-import { blightsteelColossus } from "../../cards/sets/mbs/colorless.cards";
 import { dauthiVoidwalker } from "../../cards/sets/mh2/black.cards";
 import { phyrexianMetamorph } from "../../cards/sets/nph/blue.cards";
 import {
@@ -45,6 +44,11 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const blightsteelColossus = () =>
+    getDefinition("7928bb14-7631-4830-a756-26d1ea832ba2");
 
 /** Grizzly Bears — a plain card to mill. */
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";

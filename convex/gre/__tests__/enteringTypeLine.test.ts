@@ -17,8 +17,12 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { unholyStrength } from "../../cards/sets/lea/index.cards";
 import type { EntryTypeLine } from "../../cards/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const unholyStrength = () =>
+    getDefinition("90563f90-0127-4164-b43b-f0321dc63a1d");
 
 const AS_ENCHANTMENT: EntryTypeLine = { types: ["Enchantment"], subtypes: [] };
 

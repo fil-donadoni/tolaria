@@ -2,7 +2,7 @@
 # A local Convex backend for one job on a GitHub-hosted runner (issue #12422
 # measured it: functions ready in 12–18 s, issue #12433 uses it): the backend
 # in anonymous agent mode (no Convex login, no cloud project), throwaway auth
-# keys, the Preset Decks. It writes `.env.local` (CONVEX_DEPLOYMENT,
+# keys, the Preset Decks (after a `catalogue:pack`, which is its first step). It writes `.env.local` (CONVEX_DEPLOYMENT,
 # VITE_CONVEX_URL) and leaves the backend running for the job's later steps.
 #
 #   scripts/ci/local-backend.sh            # start, auth keys, seed
@@ -13,6 +13,16 @@ set -euo pipefail
 
 tmp="${RUNNER_TEMP:?RUNNER_TEMP is the job temp directory}"
 log="$tmp/convex-dev.log"
+
+# The tree's committed Definition Index is the base's, and a PR that retires a
+# hand-written twin (ADR 0114) leaves it listing a card its module no longer
+# exports: the push and the seed both throw "stale". Derived state never rides a
+# PR, so the job rebuilds it from this tree's sources.
+bun run catalogue:pack >"$tmp/catalogue-pack.log" 2>&1 || {
+    echo "local-backend: catalogue:pack failed"
+    tail -30 "$tmp/catalogue-pack.log"
+    exit 1
+}
 
 start=$(date +%s)
 CONVEX_AGENT_MODE=anonymous nohup bunx convex dev --local --typecheck disable --tail-logs disable >"$log" 2>&1 &

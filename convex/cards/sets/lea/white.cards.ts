@@ -281,17 +281,6 @@ function balanceEdictShadow(
     };
 }
 
-export const blackWard = defineCard(() =>
-    makeColorWard({
-        id: "15967a39-303f-457d-bcde-51837c8d63e1",
-        rarity: "uncommon",
-        name: "Black Ward",
-        oracleText:
-            "Enchant creature\nEnchanted creature has protection from black. This effect doesn't remove this Aura.",
-        color: "black",
-    })
-);
-
 // Blaze of Glory — "Cast this spell only during combat before blockers are
 // declared. Target creature defending player controls can block any number
 // of creatures this turn. It blocks each attacking creature this turn if
@@ -351,17 +340,6 @@ export const blessing = defineCard(() => ({
         },
     ],
 }));
-
-export const blueWard = defineCard(() =>
-    makeColorWard({
-        id: "93f9f0f2-e1cc-4740-888c-1336c6de0a27",
-        rarity: "uncommon",
-        name: "Blue Ward",
-        oracleText:
-            "Enchant creature\nEnchanted creature has protection from blue. This effect doesn't remove this Aura.",
-        color: "blue",
-    })
-);
 
 // Circle of Protection — "{1}: The next time a source of your choice of
 // [color] would deal damage to you this turn, prevent that damage." The
@@ -529,71 +507,6 @@ export const disenchant = defineCard(() => ({
     effects: [{ op: "destroy", target: { target: 0 } }],
 }));
 
-// Farmstead — "Enchant land\nEnchanted land has \"At the beginning of your
-// upkeep, you may pay {W}{W}. If you do, you gain 1 life.\"" (modern Scryfall
-// Oracle; CR 303.4 aura attachment, 603.6a beginning-of-step trigger, 117.3a
-// optional cost). CR 613.1f — the LAND has the ability: a `triggered-grant`
-// static pushes the granted Trigger Descriptor onto the host (the compiled
-// twin's encoding), where "your upkeep" and "you" are the land's controller —
-// so a host that changes controllers (Control Magic, etc.) follows the new
-// controller automatically. (The pre-Oracle Alpha printing gained 2 life
-// unconditionally with no cost — issue #960 corrected it to the modern
-// optional-{W}{W} gain 1.)
-export const farmstead = defineCard(() => ({
-    id: "3455b006-9ea5-4aef-8ad2-d0701eb0cacf",
-    rarity: "rare",
-    name: "Farmstead",
-    oracleText:
-        'Enchant land\nEnchanted land has "At the beginning of your upkeep, you may pay {W}{W}. If you do, you gain 1 life."',
-    manaCost: { W: 3 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    // CR 702.5a — "Enchant land": any land, per the modern Oracle. The Alpha
-    // printing's "Enchant Plains" had leaked into this filter (issue #3825).
-    targetRequirement: { type: "Land", count: 1 },
-    staticEffects: [
-        {
-            kind: "triggered-grant",
-            applies: AURA_AFFECTS_HOST,
-            abilityId: "farmstead-granted",
-        },
-    ],
-    triggerGrantDescriptors: [
-        {
-            id: "farmstead-granted",
-            oracleText:
-                "At the beginning of your upkeep, you may pay {W}{W}. If you do, you gain 1 life.",
-            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
-            // CR 117.3a optional cost — may pay {W}{W}; gain 1 life on pay.
-            effects: [
-                {
-                    op: "mayPay",
-                    player: "controller",
-                    cost: { W: 2 },
-                    prompt: "Pay {W}{W} to gain 1 life? (Farmstead)",
-                    bind: "$paid",
-                },
-                {
-                    op: "if",
-                    predicate: { binding: "$paid" },
-                    then: [{ op: "gainLife", player: "controller", amount: 1 }],
-                },
-            ],
-        },
-    ],
-}));
-
-export const greenWard = defineCard(() =>
-    makeColorWard({
-        id: "1f6118b2-fe01-425a-a2ed-6d7c42286c8e",
-        rarity: "uncommon",
-        name: "Green Ward",
-        oracleText:
-            "Enchant creature\nEnchanted creature has protection from green. This effect doesn't remove this Aura.",
-        color: "green",
-    })
-);
-
 export const guardianAngel = defineCard(() => ({
     id: "0f84d676-5327-454c-a033-b4498a9d28e2",
     rarity: "common",
@@ -719,28 +632,6 @@ export const holyArmor = defineCard(() => ({
     ],
 }));
 
-// Holy Strength — "Enchant creature. Enchanted creature gets +1/+2." (CR 303.4
-// aura attachment, 611 static layer 7c). Plain pt-buff aura — same shape as
-// the future Unholy Strength / Weakness, all reusing AURA_AFFECTS_HOST.
-export const holyStrength = defineCard(() => ({
-    id: "e945a4cd-0eb1-4f54-898d-169ce2748a03",
-    rarity: "common",
-    name: "Holy Strength",
-    oracleText: "Enchant creature\nEnchanted creature gets +1/+2.",
-    manaCost: { W: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: AURA_AFFECTS_HOST,
-            power: 1,
-            toughness: 2,
-        },
-    ],
-}));
-
 // Island Sanctuary — "If you would draw a card during your draw step, instead
 // you may skip that draw. If you do, until your next turn, you can't be
 // attacked except by creatures with flying and/or islandwalk." (CR 614 draw
@@ -836,26 +727,6 @@ export const karma = defineCard(() => ({
                     to: { player: { ref: "$event.activePlayerId" } },
                 },
             ],
-        },
-    ],
-}));
-
-// Lance — "Enchant creature. Enchanted creature has first strike." (CR 303.4
-// aura attachment, 702.7 first strike, 611.2 keyword grant via static effect).
-export const lance = defineCard(() => ({
-    id: "ddb633f5-cc4d-4157-8217-def90cb15e24",
-    rarity: "uncommon",
-    name: "Lance",
-    oracleText: "Enchant creature\nEnchanted creature has first strike.",
-    manaCost: { W: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "first strike",
         },
     ],
 }));
@@ -969,52 +840,6 @@ export const purelace = defineCard(() =>
             "Target spell or permanent becomes white. (Mana symbols on that permanent remain unchanged.)",
         manaCost: { W: 1 },
         color: "W",
-    })
-);
-
-// Color Ward cycle — {W} Enchant creature; enchanted creature has protection
-// from <color>. All five wards are structurally identical (white-costed
-// auras, CR 611.2 keyword grant). They all carry the 702.16n rider "This
-// effect doesn't remove this Aura" — load-bearing only for White Ward,
-// where aura-color (W) matches granted protection (pro-white) and 702.16c
-// would otherwise detach the aura. The other four are safe either way, but
-// we set the flag faithfully to the oracle text.
-function makeColorWard(args: {
-    id: string;
-    name: string;
-    rarity: Rarity;
-    oracleText?: string;
-    color: "white" | "blue" | "black" | "red" | "green";
-}): CardDefinition {
-    const keyword = `protection from ${args.color}`;
-    return {
-        id: args.id,
-        name: args.name,
-        rarity: args.rarity,
-        oracleText: args.oracleText,
-        manaCost: { W: 1 },
-        types: ["Enchantment"],
-        subtypes: ["Aura"],
-        targetRequirement: { type: "Creature", count: 1 },
-        staticEffects: [
-            {
-                kind: "keyword-grant",
-                applies: AURA_AFFECTS_HOST,
-                keyword,
-            },
-        ],
-        exemptFromProtectionDetach: true,
-    };
-}
-
-export const redWard = defineCard(() =>
-    makeColorWard({
-        id: "e0c64c01-c2aa-470b-88c6-3d3e4a969649",
-        rarity: "uncommon",
-        name: "Red Ward",
-        oracleText:
-            "Enchant creature\nEnchanted creature has protection from red. This effect doesn't remove this Aura.",
-        color: "red",
     })
 );
 
@@ -1220,17 +1045,6 @@ export const veteranBodyguard = defineCard(() => ({
         },
     ],
 }));
-
-export const whiteWard = defineCard(() =>
-    makeColorWard({
-        id: "49b22665-1501-420a-82ad-f71f6768bcf8",
-        rarity: "uncommon",
-        name: "White Ward",
-        oracleText:
-            "Enchant creature\nEnchanted creature has protection from white. This effect doesn't remove this Aura.",
-        color: "white",
-    })
-);
 
 // Wrath of God — "Destroy all creatures. They can't be regenerated."
 // (CR 701.7, 701.19c). The `cantBeRegenerated` rider suppresses any

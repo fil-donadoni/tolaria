@@ -34,6 +34,19 @@ describe("the browser smoke's preset is seeded on the CI backend (issue #12637)"
         expect(smoke).toBeGreaterThan(sweep);
     });
 
+    it("local-backend.sh packs the catalogue before the backend starts", () => {
+        // The draft's committed Definition Index is the base's: a retired
+        // hand-written twin is still listed there, and the seed throws "stale".
+        const sh = readFileSync(
+            join(ROOT, "scripts/ci/local-backend.sh"),
+            "utf8"
+        );
+        const pack = sh.indexOf("bun run catalogue:pack");
+        const backend = sh.indexOf("convex dev --local");
+        expect(pack).toBeGreaterThan(-1);
+        expect(backend).toBeGreaterThan(pack);
+    });
+
     it("the smoke selects the seeded preset by its name", () => {
         const src = readFileSync(
             join(ROOT, "scripts/browser-smoke.ts"),

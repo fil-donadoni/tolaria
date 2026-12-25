@@ -99,7 +99,7 @@ function setup(): {
 
 describe("Lavaspur Boots (OTJ #243, issue #1530)", () => {
     it("definition sanity — cost, types, equip cost, static grants", () => {
-        expect(lavaspurBoots.manaCost).toEqual({ generic: 1 });
+        expect(lavaspurBoots.manaCost).toEqual({ X: 1 });
         expect(lavaspurBoots.types).toEqual(["Artifact"]);
         expect(lavaspurBoots.subtypes).toEqual(["Equipment"]);
         const equip = lavaspurBoots.activatedAbilities![0];

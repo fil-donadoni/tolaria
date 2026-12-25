@@ -57,7 +57,6 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
-import { flight } from "../../cards/sets/lea/blue.cards";
 import { gravitySphere } from "../../cards/sets/leg/red.cards";
 import { titaniasSong } from "../../cards/sets/atq/green.cards";
 import { ashnodsBattleGear } from "../../cards/sets/atq/colorless.cards";
@@ -66,6 +65,9 @@ import {
     PHASE_EVENT_EOC,
     resolveTrigger,
 } from "../../cards/sets/ice/__tests__/set.helper";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const flight = () => getDefinition("67c7784b-6b79-4268-a714-895c82809aff");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

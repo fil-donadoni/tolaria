@@ -478,7 +478,7 @@ walk, and the walk never blocks or delays a release.
 
 | Step                | Does                                                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| local backend       | `scripts/ci/local-backend.sh`: `convex dev --local` (anonymous), throwaway auth keys, `seed:preset --all`                                                                       |
+| local backend       | `scripts/ci/local-backend.sh`: `catalogue:pack` (a retired twin leaves the base's Definition Index stale), `convex dev --local` (anonymous), throwaway auth keys, `seed:preset --all`                                                                       |
 | the previous night  | the newest `ui-nightly` artifact of a scheduled or dispatched run on the base: last night's shots and `state.json`; none = every shot new                                       |
 | `check:ui --all`    | every surface at every viewport, `--report=walk.json` (the verdict rows) and `--shots=shots/` (every measured cell, plain)                                                      |
 | `ui:nightly-report` | one `health-red` issue per surface family with a red cell, through Scheduled Health's filer (`still red` comment, close when green); `index.html` + `changed/`: the visual diff |

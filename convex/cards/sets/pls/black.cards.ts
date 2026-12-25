@@ -473,40 +473,6 @@ export const nightscapeFamiliar = defineCard(() => ({
     ],
 }));
 
-// Phyrexian Scuta — {3}{B} Creature — Phyrexian Zombie, 3/3. "Kicker—Pay 3
-// life. If this creature was kicked, it enters with two +1/+1 counters on
-// it." (CR 702.33a Kicker with a non-mana LIFE leg, ADR 0079 — the second
-// leg PLS's own PRD names as a headline non-mana Kicker card, alongside Bog
-// Down; `kicker.test.ts`'s "Kicker — LIFE leg" probe is this exact
-// `life: 3` shape. CR 122.1/614.1c ETB counters via `entersWith`'s
-// `count: "kicker"`, the Duskwalker shape (`inv/black.cards.ts`) — TWO entries so
-// the placement loop sums them to exactly 0 or 2.)
-export const phyrexianScuta = defineCard(() => ({
-    id: "eb57e656-c94e-4cc2-ae8d-9300f51f941f", // PLS 51
-    name: "Phyrexian Scuta",
-    rarity: "rare",
-    oracleText:
-        "Kicker—Pay 3 life. (You may pay 3 life in addition to any other costs as you cast this spell.)\nIf this creature was kicked, it enters with two +1/+1 counters on it.",
-    manaCost: { X: 3, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Phyrexian", "Zombie"],
-    power: 3,
-    toughness: 3,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker—Pay 3 life",
-            life: 3,
-        },
-    ],
-    entersWith: {
-        counters: [
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-        ],
-    },
-}));
-
 // Planeswalker's Scorn — {2}{B} Enchantment. "{3}{B}: Target opponent
 // reveals a card at random from their hand. Target creature gets -X/-X until
 // end of turn, where X is the revealed card's mana value. Activate only as a

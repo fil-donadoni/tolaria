@@ -32,11 +32,14 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { controlMagic } from "../../cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../cards";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
 import type { ExpandedCardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const controlMagic = () =>
+    getDefinition("7b52f459-c703-4a0b-9114-ff69eec61287");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
