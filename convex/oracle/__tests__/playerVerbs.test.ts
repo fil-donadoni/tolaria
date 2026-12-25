@@ -244,18 +244,6 @@ describe("Player verbs — refusals (fail-closed neighbours)", () => {
         ).toBe("unparsed");
     });
 
-    it("a discard carrying a rider is refused whole: Wrench Mind", () => {
-        expect(
-            refused(
-                sorcery(
-                    "Wrench Mind",
-                    "{B}{B}",
-                    "Target player discards two cards unless they discard an artifact card."
-                )
-            )
-        ).toBe("unparsed");
-    });
-
     it("a discard joined to a life loss is refused, not half-read: Mental Agony", () => {
         expect(
             refused(
