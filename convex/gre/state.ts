@@ -3099,8 +3099,9 @@ function graveyardTargetStillMeetsRestrictions(
  *  silently re-derive a wrong bound (falling back to 0) rather than the one
  *  the target was legally chosen under, and could wrongly fizzle a
  *  correctly-targeted resolution instead of only ever adding illegality this
- *  gate can prove. The one bound it CAN prove, `mvBelowEventObject`, is put
- *  back (`rebindManaValueBound`).
+ *  gate can prove. The bounds it CAN prove, `mvBelowEventObject` and the
+ *  source's counter tally (`manaValueRecheck`), are put back
+ *  (`rebindManaValueBound`).
  *
  *  Fails OPEN (returns `true`) whenever the resolving requirement can't be
  *  reconstructed, or reconstructs with no permanent filter set at all — this
