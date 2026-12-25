@@ -142,7 +142,7 @@ of the Verdict Lock until an admin decides (issue #3582, ADR 0128 §6). The
 decision is a [resolution](#g-resolution), and it is resolved at
 `/admin/verdicts`:
 
-1. The page lists every contested position and every resolved one. On a
+1. Its **Contested** tab lists every contested position and every resolved one. On a
    deployment holding the write [key](#g-key), or a local backend holding the
    reader [key](#g-key) in its environment (issue #3746), it reads the whole
    [bucket](#g-bucket) plus the rows its [outbox](#g-outbox) has not stored
@@ -171,10 +171,6 @@ and why go in `RETIRED_VERDICTS` (`convex/gre/ai/verdicts/retired.ts`, issue
 #13839). The objects stay in the [bucket](#g-bucket); the review corpus never
 reads the verdict or its attestations, and `verdicts:validate` lists it as
 `retired`, never promotable.
-
-The same page opens any single verdict by id to judge it cold. That judgement
-goes through `verdicts:submit` like a quiz answer: agreeing attests the
-verdict, disagreeing contests the position.
 
 ## Rationale decompositions
 

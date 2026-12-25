@@ -752,8 +752,10 @@ const ROUTE_ROOTS: Record<
         files: [{ rel: "components/admin/admin-page-frame.tsx" }],
     },
     AdminVerdictsRoute: {
+        // A tool page with no page frame (issue #13801): its own root fills
+        // `<main>`.
         routePath: "/admin/verdicts",
-        files: [{ rel: "components/admin/admin-page-frame.tsx" }],
+        files: [{ rel: "routes/admin/admin-verdicts.route.tsx" }],
     },
     AdminVerdictsLayoutRoute: {
         // PRD issue #11330: the layout holds the loaded judge file in a

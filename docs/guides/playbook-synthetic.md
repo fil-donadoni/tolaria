@@ -54,9 +54,13 @@ bun run playbook:synthetic report --run $RUN               # counts, usage, the 
 ```
 
 The owner reads the sample on the board: upload `$RUN/owner-sample.md` to
-the **Playbook review** section of `/admin/verdicts`. It draws each position
-with the disagreement review's board, takes a ruling per position (the model
-was right / another move is right / both stand, with an optional note) and
+the **Playbook review** tab of `/admin/verdicts`, the page's default. It draws
+each position with the disagreement review's board and rules it with one press
+on the right move, by click or by its number key: the model's own move means
+the model was right, any other that another move is right. **Both stand** (key
+B), the last row, keeps the model's move right beside the one pressed; a file
+where no model answered does not offer it. The optional note is saved with the
+press, and the next unruled position opens. The download
 hands back `owner-sample.ruled.md`, the same text with a `playbook-ruling`
 block beside each ruled position. Nothing is stored in Tolaria's backend:
 the file is read in the browser and the board comes from a stateless admin

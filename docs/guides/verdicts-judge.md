@@ -133,8 +133,8 @@ the gate's figures, not this command's.
 
 ## <a id="review"></a>Review the disagreements
 
-Open `/admin/verdicts` and load the [result file](#g-result-file) in
-**Disagreements with the model**. The file is read in the browser; only the
+Open the **Disagreements** tab of `/admin/verdicts` and load the
+[result file](#g-result-file) there. The file is read in the browser; only the
 Verdict ids it names go to the server. The page lists exactly the exam
 Verdicts where the no-guidance [arm](#g-arm) picked a move the player's answer
 does not allow, on any [pass](#g-pass). An answer that never came is not a

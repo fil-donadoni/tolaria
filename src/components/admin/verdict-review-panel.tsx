@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAction } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { VerdictReview } from "@convex/verdictReview";
@@ -14,9 +14,9 @@ import VerdictPositionRow from "./verdict-position-row";
  *
  * An ACTION, not a reactive query: the positions are read from the Verdict
  * Store, which only a `"use node"` action can reach. So the list is a snapshot
- * taken on the first expand and on Reload, and resolving reloads it. The
- * panel starts collapsed: the read lists the whole store, and most visits to
- * the page are for the panels below it.
+ * taken when the panel mounts and on Reload, and resolving reloads it. The
+ * read lists the whole store, so the page mounts the panel only under its own
+ * tab (issue #13801).
  *
  * Renders nothing new for a regular player — the `/admin` section is behind
  * `AdminRouteGate`, and every function behind this panel asserts admin
@@ -25,8 +25,7 @@ import VerdictPositionRow from "./verdict-position-row";
 export default function VerdictReviewPanel() {
     const loadReview = useAction(api.verdictReviewActions.review);
     const [review, setReview] = useState<VerdictReview | undefined>(undefined);
-    const [collapsed, setCollapsed] = useState(true);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -51,11 +50,9 @@ export default function VerdictReviewPanel() {
         [loadReview]
     );
 
-    function toggleCollapse() {
-        const expanding = collapsed;
-        setCollapsed(!collapsed);
-        if (expanding && review === undefined && !loading) reload();
-    }
+    useEffect(() => {
+        void fetchReview();
+    }, [fetchReview]);
 
     function reload() {
         if (loading) return;
@@ -74,79 +71,79 @@ export default function VerdictReviewPanel() {
                 `check:ui`'s settle wait it is in flight (issue #3644). */}
             {!loading && <SurfaceReadyMarker />}
             <PanelHeader
-                title="Positions"
-                collapsible
-                collapsed={collapsed}
-                onToggleCollapse={toggleCollapse}
+                title="Contested positions"
                 subtitle={
                     review === undefined
                         ? loading
                             ? "Loading…"
-                            : "Contested positions between testers — expand to read the store"
+                            : "Not read"
                         : `${contested} contested · ${positions.length - contested} resolved · ${review.promotable} promotable`
                 }
             />
-            {!collapsed && (
-                <PanelBody className="flex flex-col gap-3">
-                    {error && (
-                        <p className="break-words text-sm text-danger-strong">
-                            {error}
-                        </p>
-                    )}
-                    {open !== null ? (
-                        <VerdictPositionDetail
-                            key={open.positionKey}
-                            position={open}
-                            onBack={() => setOpenKey(null)}
-                            onResolved={reload}
-                        />
-                    ) : (
-                        <>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-xs text-text-muted">
-                                    {review === undefined
-                                        ? "Reading the verdicts…"
-                                        : review.storeRead
-                                          ? "Read from the Verdict Store and this deployment's outbox."
-                                          : "This deployment holds no store key: only its own outbox was read."}
+            <PanelBody className="flex flex-col gap-3">
+                <p className="type-secondary text-text-muted">
+                    Two testers who judged one position differently keep both
+                    judgements out of the Verdict Lock until someone looks at
+                    the board and decides. Nothing is deleted.
+                </p>
+                {error && (
+                    <p className="break-words text-sm text-danger-strong">
+                        {error}
+                    </p>
+                )}
+                {open !== null ? (
+                    <VerdictPositionDetail
+                        key={open.positionKey}
+                        position={open}
+                        onBack={() => setOpenKey(null)}
+                        onResolved={reload}
+                    />
+                ) : (
+                    <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-text-muted">
+                                {review === undefined
+                                    ? "Reading the verdicts…"
+                                    : review.storeRead
+                                      ? "Read from the Verdict Store and this deployment's outbox."
+                                      : "This deployment holds no store key: only its own outbox was read."}
+                            </p>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={reload}
+                                disabled={loading}
+                            >
+                                {loading ? "Loading…" : "Reload"}
+                            </Button>
+                        </div>
+                        {review !== undefined &&
+                            review.unreadable.length > 0 && (
+                                <p className="text-xs text-danger-strong">
+                                    {review.unreadable.length} outbox row(s)
+                                    could not be read as a judgement.
                                 </p>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={reload}
-                                    disabled={loading}
-                                >
-                                    {loading ? "Loading…" : "Reload"}
-                                </Button>
-                            </div>
-                            {review !== undefined &&
-                                review.unreadable.length > 0 && (
-                                    <p className="text-xs text-danger-strong">
-                                        {review.unreadable.length} outbox row(s)
-                                        could not be read as a judgement.
-                                    </p>
-                                )}
-                            {review !== undefined && positions.length === 0 ? (
-                                <span className="text-sm text-text-disabled">
-                                    No judgements disagree.
-                                </span>
-                            ) : (
-                                <ul className="flex flex-col gap-2">
-                                    {positions.map((position) => (
-                                        <VerdictPositionRow
-                                            key={position.positionKey}
-                                            position={position}
-                                            onOpen={() =>
-                                                setOpenKey(position.positionKey)
-                                            }
-                                        />
-                                    ))}
-                                </ul>
                             )}
-                        </>
-                    )}
-                </PanelBody>
-            )}
+                        {review !== undefined && positions.length === 0 ? (
+                            <span className="text-sm text-text-disabled">
+                                No judgements disagree.
+                            </span>
+                        ) : (
+                            <ul className="flex flex-col gap-2">
+                                {positions.map((position) => (
+                                    <VerdictPositionRow
+                                        key={position.positionKey}
+                                        position={position}
+                                        onOpen={() =>
+                                            setOpenKey(position.positionKey)
+                                        }
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                    </>
+                )}
+            </PanelBody>
         </Panel>
     );
 }

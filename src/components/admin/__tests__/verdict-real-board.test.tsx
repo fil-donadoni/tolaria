@@ -105,6 +105,10 @@ describe("VerdictRealBoard (issue #11452)", () => {
         expect(bar.textContent).toContain(phaseLabel("DECLARE_BLOCKERS"));
         expect(bar.textContent).toContain("Your turn");
         expect(bar.textContent).toContain("You're on the play");
+        // The owner's order (issue #13801).
+        expect(bar.textContent).toMatch(
+            /^Your turn.*Turn 3You're on the playLand drops/
+        );
     });
 
     it("numbers the turn by the active seat's own count, and says the bottom seat is on the draw (issue #12383)", async () => {
