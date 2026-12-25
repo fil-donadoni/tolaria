@@ -27,8 +27,8 @@ import {
 
 const BUDGET = { iterations: THREE_CREATURES.budget.iterations, seeds: SEEDS };
 
-/** The three-creature board as a verdict: casting the mana dork is right. */
-function dorkVerdict(): Verdict {
+/** The three-creature board as a verdict: casting a one-drop is right. */
+function oneDropVerdict(): Verdict {
     const v = verdictsFromRegistry([THREE_CREATURES]).verdicts[0];
     if (!v) throw new Error("the fixture yields no verdict");
     return v;
@@ -48,7 +48,7 @@ afterEach(() => setSearchVariant(null));
 
 describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
     it("with no weight, the searches are today's and the proposal is read beside them", () => {
-        const verdict = dorkVerdict();
+        const verdict = oneDropVerdict();
         const alone = searchVerdict(verdict, BUDGET);
         const read = searchVerdict(verdict, BUDGET, bearsPlaybook());
         expect(read.picks).toEqual(alone.picks);
@@ -68,14 +68,14 @@ describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
 
     // The search records a consultation only when it was handed the
     // Playbook; the pick stays its own (issue #12077: the Bears are
-    // outcome-equal with the dork and lose the tie-break, and the visits the
+    // outcome-equal with the one-drops and lose the tie-break, and the visits the
     // pull buys them never decide it).
     it("under the reading's variant, the search is handed the Playbook and keeps its own pick", () => {
         const consulted = (): number => {
             const records: RootDecisionRecord[] = [];
             setRootDecisionSink((r) => records.push(r));
             try {
-                searchVerdict(dorkVerdict(), BUDGET, bearsPlaybook());
+                searchVerdict(oneDropVerdict(), BUDGET, bearsPlaybook());
             } finally {
                 setRootDecisionSink(null);
             }
@@ -84,7 +84,7 @@ describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
         expect(consulted()).toBe(0);
         setSearchVariant(LADDER_VARIANTS["playbook-root-weight-1"]);
         expect(consulted()).toBe(SEEDS.length);
-        const read = searchVerdict(dorkVerdict(), BUDGET, bearsPlaybook());
+        const read = searchVerdict(oneDropVerdict(), BUDGET, bearsPlaybook());
         expect(read.agreed).toBe(SEEDS.length);
         expect(read.playbook!.pickIsProposal).toEqual(SEEDS.map(() => false));
         // Issue #14269: what the pull cost the other moves, seed by seed.

@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { runBladeScenario } from "../../blade/runner";
-import type { BladeScenario } from "../../blade/types";
 import type { SearchVariant } from "../../searchVariant";
 import { getSearchVariant, setSearchVariant } from "../../searchVariant";
 import {
@@ -29,13 +28,6 @@ import {
 } from "./playbook.fixture";
 
 const BEARS = { kind: "cast-spell", card: "Grizzly Bears" } as const;
-
-/** THREE_CREATURES with the Bears mustNot: the search's own pick is the
- *  mana dork or, within its tie-break's noise, the Savannah Lions. */
-const NEVER_THE_BEARS: BladeScenario = {
-    ...THREE_CREATURES,
-    expect: { mustNot: [BEARS] },
-};
 
 function bearsPlaybook() {
     return fullPullPlaybook([entryProposing(THREE_CREATURES, BEARS)]);
@@ -67,12 +59,12 @@ function bearsVisits(variant: SearchVariant): number {
 }
 
 describe("Playbook root preference: the pull steers exploration (ADR 0187 Decision 2)", () => {
-    it("the search alone casts the mana dork, not the Grizzly Bears", () => {
+    it("the search alone casts a one-drop, not the Grizzly Bears", () => {
         const alone = runBladeScenario(THREE_CREATURES);
         expect(alone.ok, alone.failureMessage).toBe(true);
     }, 120_000);
 
-    // Issue #12077: the Bears are outcome-equal with the dork (within
+    // Issue #12077: the Bears are outcome-equal with the one-drops (within
     // `outcomeEps`) and lose the material tie-break. The pull buys them
     // visits; the tie-break still decides.
     it("the pull buys the proposal visits, and the tie-break keeps the pick", () => {
@@ -95,7 +87,7 @@ describe("Playbook root preference: the pull steers exploration (ADR 0187 Decisi
     it("the UCB1 control arm keeps the pick too", () => {
         const control: SearchVariant = { name: "ucb1", actionPriors: null };
         const steered = runBladeScenario(
-            NEVER_THE_BEARS,
+            THREE_CREATURES,
             { ...STEERING, actionPriors: null },
             "search",
             bearsPlaybook()
