@@ -92,7 +92,7 @@ function colorSlots(card: CardInstanceState): CardSlot[] {
     });
 }
 
-/** CR 611.2c / 613.7b: the animate call is one effect with one timestamp, and
+/** CR 613.7b: the animate call is one effect with one timestamp, and
  *  the colour it set carries the same one. */
 function animationSlots(card: CardInstanceState): CardSlot[] {
     const animation = card.animation;
