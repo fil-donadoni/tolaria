@@ -167,6 +167,29 @@ describe("additional entry counters from another permanent (CR 614.1c)", () => {
         });
     });
 
+    it("CR 614.12 — nor when it is already on the battlefield as its counters are placed", () => {
+        const land = {
+            ...lord(LORD, { filter: { controllerRelation: "you" } }),
+            types: ["Land"],
+        } as CardDefinition;
+        withTemporaryDefinition(land, () => {
+            const state = board([]);
+            const me = getPlayer(state, "p1");
+            me.hand = [
+                makeInstance(LORD, {
+                    id: "land",
+                    ownerId: "p1",
+                    controllerId: "p1",
+                    zone: "hand",
+                    types: ["Land"],
+                }),
+            ];
+            applyPlayLand(state, me, "land");
+            expect(me.battlefield.map((c) => c.id)).toEqual(["land"]);
+            expect(countersOf(state, "land")).toBeUndefined();
+        });
+    });
+
     it("CR 614.12 — nor does it reach what enters at the same time", () => {
         withTemporaryDefinition(lord(LORD), () => {
             const state = board([]);
