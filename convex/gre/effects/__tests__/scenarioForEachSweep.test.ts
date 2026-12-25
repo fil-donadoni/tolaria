@@ -500,11 +500,11 @@ describe("each player's amount counts that player's own zone (CR 608.2h)", () =>
             skipReasons(
                 eachPlayerCount(EACH, "battlefield", {
                     type: "Creature",
-                    color: "B",
+                    name: "Bear",
                 })
             )
         ).toEqual([
-            'count set filters by color "B" — the filler doesn\'t model color',
+            'count set filters by card name "Bear" — filler doesn\'t synthesize an exact name',
         ]);
     });
 });
