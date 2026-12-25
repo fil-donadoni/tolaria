@@ -85,6 +85,7 @@ import {
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import {
     abilityControlsGateRule,
+    trailingGateSentenceRule,
     controllerLifeGateRule,
     resolutionCountGateRule,
     thatCreatureGateRule,
@@ -104,7 +105,9 @@ const triggerGatesRule = (inner: Rule<SentenceIR>): Rule<SentenceIR> =>
     resolutionCountGateRule(
         thatCreatureGateRule(controllerLifeGateRule(inner))
     );
-const ungatedSentence: Rule<SentenceIR> = conditionalSentenceRule(sentenceRule);
+const ungatedSentence: Rule<SentenceIR> = trailingGateSentenceRule(
+    conditionalSentenceRule(sentenceRule)
+);
 const firstSentence = triggerGatesRule(ungatedSentence);
 const gatedSentence = triggerGatesRule(
     abilityControlsGateRule(ungatedSentence)

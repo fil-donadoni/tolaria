@@ -4479,7 +4479,7 @@ const OPPONENT_CAST_SPELL_THIS_TURN =
 
 /** CR 608.2c + CR 109.5 — "<effect> if you control <a descriptor>". */
 const TRAILING_IF_YOU_CONTROL =
-    /^(?!If |You may )(.+)(?<! instead) if (you control an? [^,]+)$/;
+    /^(?!If |You may )(.+)(?<! instead) if (you (?:don(?:'|’)t )?control an? [^,]+)$/;
 
 /**
  * CR 608.2c — the trailing-gate Composition Rule: "Draw a card if an opponent
@@ -4499,10 +4499,20 @@ export function trailingGateSentenceRule(
     return rule(TRAILING_GATE, (span, ctx): RuleResult<SentenceIR> => {
         const controls = span.match(TRAILING_IF_YOU_CONTROL);
         if (controls !== null) {
-            const read = controlsRule.run(controls[2]!, ctx);
+            // CR 608.2c — "if you don't control a Snail": the same count, the
+            // gate inverted.
+            const unless = /^you don(?:'|’)t /.test(controls[2]!);
+            const read = controlsRule.run(
+                controls[2]!.replace(/^you don(?:'|’)t /, "you "),
+                ctx
+            );
             if (!read.ok) return read;
             return gatedBody(
-                { kind: "you-control", condition: read.value },
+                {
+                    kind: "you-control",
+                    condition: read.value,
+                    ...(unless ? { unless: true as const } : {}),
+                },
                 controls[1]!,
                 inner,
                 span,

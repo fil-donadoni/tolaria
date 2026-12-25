@@ -2034,7 +2034,7 @@ export function ownPermanentChoiceFilterFromDescriptor(
 ): RuleResult<EffectCardFilter> {
     for (const [field, value] of Object.entries(descriptor)) {
         if (value === undefined) continue;
-        if (!["types", "colors", "controller"].includes(field))
+        if (!["types", "subtypes", "colors", "controller"].includes(field))
             return fail(
                 `"${field}" is not expressible as an own-permanent choice filter`,
                 field
@@ -2046,11 +2046,28 @@ export function ownPermanentChoiceFilterFromDescriptor(
             "controller"
         );
     const types = descriptor.types;
-    if (types === undefined || !types.every((t) => SACRIFICABLE_TYPES.has(t)))
+    const subtypes = descriptor.subtypes ?? [];
+    // CR 205.3m — "a Snail you control": one creature type, naming the
+    // permanent on its own.
+    if (subtypes.length > 0) {
+        if (
+            types !== undefined ||
+            subtypes.length > 1 ||
+            !CREATURE_SUBTYPES.has(subtypes[0]!)
+        )
+            return fail(
+                "an own-permanent choice reads one creature type alone",
+                "subtypes"
+            );
+    } else if (
+        types === undefined ||
+        !types.every((t) => SACRIFICABLE_TYPES.has(t))
+    )
         return fail("an own-permanent choice names a permanent type", "types");
-    const filter: EffectCardFilter = {
-        type: types.length === 1 ? types[0]! : [...types],
-    };
+    const filter: EffectCardFilter =
+        types === undefined
+            ? { subtype: subtypes[0]! }
+            : { type: types.length === 1 ? types[0]! : [...types] };
     if (descriptor.colors !== undefined) filter.color = [...descriptor.colors];
     return ok(filter);
 }
