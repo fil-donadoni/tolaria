@@ -76,6 +76,14 @@ const LEGS = define("test-gy-life-legs", {
     effects: [{ op: "draw", player: "controller", count: 1 }],
 });
 
+/** Castable for 4 life instead of its mana cost (CR 118.9). */
+const LIFE_INSTEAD = define("test-gy-life-alternative", {
+    types: ["Sorcery"],
+    manaCost: { R: 5 },
+    alternativeCosts: [{ id: "life", description: "Pay 4 life", life: 4 }],
+    effects: [{ op: "draw", player: "controller", count: 1 }],
+});
+
 function position(
     cardId: string,
     opts: { life?: number; active?: string; hand?: number } = {}
@@ -120,7 +128,11 @@ const castable = (state: GameState) =>
         "p1"
     ).players[0].graveyard[0].legalActions?.includes("cast") ?? false;
 
-async function cast(state: GameState, legId?: string): Promise<GameState> {
+async function cast(
+    state: GameState,
+    legId?: string,
+    alternativeCostId?: string
+): Promise<GameState> {
     const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
     await runMutation(
         announceCast as unknown as Handler<never, void>,
@@ -130,6 +142,7 @@ async function cast(state: GameState, legId?: string): Promise<GameState> {
             playerId: "p1",
             cardInstanceId: "spell",
             ...(legId ? { additionalCostLegId: legId } : {}),
+            ...(alternativeCostId ? { alternativeCostId } : {}),
         } as never
     );
     return harness.state();
@@ -165,6 +178,16 @@ describe("graveyard cast that costs life (CR 601.2b, CR 119.4)", () => {
         const discarded = (await cast(state, "discard")).players[0];
         expect(discarded.life).toBe(17);
         expect(discarded.hand).toHaveLength(0);
+    });
+
+    it("adds to a life paid instead of the mana cost (CR 118.9d)", async () => {
+        const after = await cast(position(LIFE_INSTEAD), undefined, "life");
+        expect(after.players[0].life).toBe(13);
+        await expect(
+            cast(position(LIFE_INSTEAD, { life: 6 }), undefined, "life")
+        ).rejects.toThrow();
+        expect(castable(position(LIFE_INSTEAD, { life: 7 }))).toBe(true);
+        expect(castable(position(LIFE_INSTEAD, { life: 6 }))).toBe(false);
     });
 
     it("a permission that charges nothing is used first", () => {

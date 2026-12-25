@@ -7428,6 +7428,9 @@ export const announceCast = mutation({
         // the cast is illegal if the caster's life is below N.
         const fixedPayLife =
             (effectiveAdditionalCosts?.payLife ?? 0) +
+            // CR 118.9d — an additional cost is owed on top of an alternative
+            // cost's own life, so the two are one payment to be able to make.
+            (chosenAltCost?.life ?? 0) +
             // CR 702.34a / 119.4 — flashback's "Pay N life" leg, gated at
             // announcement like the card's own fixed life cost.
             flashbackLifeCost(state, cardInHand, castFromZone);

@@ -52,6 +52,18 @@ registerTokenDefinition({
     effects: [{ op: "gainLife", player: "controller", amount: 1 }],
 } satisfies CardDefinition);
 
+/** Castable for 4 life instead of its mana cost (CR 118.9). */
+const LIFE_INSTEAD = "test-gy-life-bot-alternative";
+registerTokenDefinition({
+    id: LIFE_INSTEAD,
+    name: LIFE_INSTEAD,
+    rarity: "common",
+    manaCost: { R: 5 },
+    types: ["Sorcery"],
+    alternativeCosts: [{ id: "life", description: "Pay 4 life", life: 4 }],
+    effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+} satisfies CardDefinition);
+
 const mine = { ownerId: "p1", controllerId: "p1" } as const;
 
 const position = (cardId: string, life = 20) =>
@@ -102,5 +114,12 @@ describe("Bot — graveyard cast that costs life", () => {
         const next = applyMoveForSearch(state, "p1", casts[0]!);
         // 20 − (2 + 3), + 1 from the spell.
         expect(next.players[0].life).toBe(16);
+    });
+
+    it("adds to a life paid instead of the mana cost (CR 118.9d)", () => {
+        expect(castsOf(position(LIFE_INSTEAD, 6))).toHaveLength(0);
+        const casts = castsOf(position(LIFE_INSTEAD, 7));
+        expect(casts).toHaveLength(1);
+        expect(casts[0]).toMatchObject({ payLife: 7 });
     });
 });
