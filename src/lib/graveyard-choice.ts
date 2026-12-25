@@ -27,7 +27,10 @@ export function isGraveyardChoiceActive(
     )
         return false;
     if (choice.playerId !== viewerId) return false;
-    if (choice.zone !== "graveyard") return false;
+    // CR 400.1 — a pick from the hand OR the graveyard is asked in the same
+    // pile: its grid shows the chooser's hand beside the graveyard.
+    if (choice.zone !== "graveyard" && choice.zone !== "hand-or-graveyard")
+        return false;
     // The chooser picks from their OWN graveyard (zoneOwnerId defaults to the
     // chooser). Only that pile becomes selectable.
     const zoneOwner = choice.zoneOwnerId ?? choice.playerId;
@@ -37,12 +40,18 @@ export function isGraveyardChoiceActive(
 /** The cards a graveyard pick shows in the chooser's pile. A pick spanning every
  *  graveyard (`allControllers`, an as-enters copy of "any creature card in a
  *  graveyard", CR 707.2) still has ONE surface: the chooser's own forced grid,
- *  so that two piles never fight over one modal. */
+ *  so that two piles never fight over one modal. A pick from the hand or the
+ *  graveyard (CR 400.1) shows the chooser's own hand first, then the pile. */
 export function graveyardChoiceCards<C>(
-    choice: Pick<PendingChoice, "allControllers"> | undefined,
-    player: { graveyard: C[] },
+    choice: Pick<PendingChoice, "allControllers" | "zone"> | undefined,
+    player: { graveyard: C[]; hand?: readonly (C | null)[] },
     allPlayers: readonly { graveyard: C[] }[]
 ): C[] {
+    if (choice?.zone === "hand-or-graveyard")
+        return [
+            ...(player.hand ?? []).filter((c): c is C => c !== null),
+            ...player.graveyard,
+        ];
     return choice?.allControllers
         ? allPlayers.flatMap((p) => p.graveyard)
         : player.graveyard;
