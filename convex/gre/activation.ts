@@ -55,7 +55,11 @@ import { buildActivationSacrificeSelection } from "./activationCostPicks";
 import { refreshRequiredTargetChoiceIds } from "./targetChoiceRequirements";
 import { commitCast } from "./castCommit";
 import { handCardMatchesFilter } from "./alternativeCost";
-import { exileCastPermitted, intrinsicGraveyardCastScope } from "./castCost";
+import {
+    exileCastPermitted,
+    intrinsicGraveyardCastScope,
+    ownScopedGraveyardCastId,
+} from "./castCost";
 import type { CastFromZone } from "./castCost";
 import { findOutsideGamePlayable } from "./outsideGame";
 import {
@@ -442,13 +446,22 @@ function findGraveyardGrantCastable(
  *  checks those first, so this is only reached for a card with none of them. */
 function findIntrinsicGraveyardCastable(
     player: PlayerState,
-    instanceId: string
+    instanceId: string,
+    scoped: boolean,
+    announced: CastAnnouncement | undefined
 ): CardInstanceState | undefined {
     const card = player.graveyard.find((c) => c.id === instanceId);
     if (!card || card.types.includes("Land")) return undefined;
     // CR 702.178a — a permission behind max speed is read through the one
     // reader, against the graveyard's owner.
-    return intrinsicGraveyardCastScope(player, card) ? card : undefined;
+    const scope = intrinsicGraveyardCastScope(player, card);
+    if (!scope) return undefined;
+    if (!scoped) return scope === true ? card : undefined;
+    // CR 118.9b — the scoped form licenses its one announcement only.
+    return announced === undefined ||
+        announced.alternativeCostId === ownScopedGraveyardCastId(player, card)
+        ? card
+        : undefined;
 }
 
 /** CR 601.3 (issue #2398, Bolas's Citadel) — the cast-from-top-of-
@@ -527,7 +540,9 @@ export function locateCastSource(
     // specific grant. Resolves normally (no exile-on-resolve).
     const intrinsicGraveyardCast = findIntrinsicGraveyardCastable(
         player,
-        instanceId
+        instanceId,
+        false,
+        announced
     );
     if (intrinsicGraveyardCast) {
         return { card: intrinsicGraveyardCast, zone: "graveyard" };
@@ -550,6 +565,19 @@ export function locateCastSource(
             zone: "graveyard",
             graveyardPermission: permissionCast.permission,
         };
+    }
+    // CR 118.9b — the card's own permission SCOPED to one cast (Detective's
+    // Phoenix: its bestow cast), after the graveyard play permission, the
+    // order `graveyardCastMechanism` asks them in: a cast that permission
+    // does not cover is this one's.
+    const scopedIntrinsicCast = findIntrinsicGraveyardCastable(
+        player,
+        instanceId,
+        true,
+        announced
+    );
+    if (scopedIntrinsicCast) {
+        return { card: scopedIntrinsicCast, zone: "graveyard" };
     }
     // CR 601.3 (issue #2398, Bolas's Citadel) — the NONLAND card on
     // top of the caster's OWN library, under the player-wide cast-from-top

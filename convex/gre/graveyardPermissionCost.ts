@@ -1,14 +1,13 @@
 // The additional cost a graveyard play permission charges on top of a spell's
 // own costs (CR 601.2b). It is laid over the card definition — a forage as
-// `oneOf` legs, life as `payLife` — so the announcement, the pickers, the
+// `oneOf` legs carrying the card's own cost, life as `payLife` — so the announcement, the pickers, the
 // commit and the Bot all pay it through the machinery `additionalCosts` has.
 import type {
     CardDefinition,
     LiveGraveyardPlayPermission,
 } from "../cards/types";
-import { withAdditionalLife } from "./additionalCost";
+import { withAdditionalLife, withForageCost } from "./additionalCost";
 import { graveyardCastMechanism } from "./castCost";
-import { FORAGE_ADDITIONAL_COST_LEGS } from "./forage";
 import { selectGraveyardPlayPermission, type CastAnnouncement } from "./rules";
 import type { CardInstanceState, GameState } from "./state/declarations";
 
@@ -62,7 +61,7 @@ export function withPermissionCosts<
     if (!permission) return def;
     const base =
         permission.additionalCost === "forage"
-            ? { oneOf: [...FORAGE_ADDITIONAL_COST_LEGS] }
+            ? withForageCost(def.additionalCosts)
             : def.additionalCosts;
     if (permission.additionalLife !== undefined)
         return {

@@ -847,6 +847,19 @@ export function requiredGraveyardAlternativeCostId(
     if (graveyardCastMechanism(state, player, card, casterId) !== "intrinsic") {
         return undefined;
     }
+    return ownScopedGraveyardCastId(player, card);
+}
+
+/** CR 118.9b — the one announcement `card`'s OWN scoped graveyard permission
+ *  licenses (Detective's Phoenix: its bestow cast), whichever mechanism the
+ *  card's other casts run under, or `undefined` for a card without one. A
+ *  graveyard play permission that does not cover that cast leaves it to this
+ *  one: the legality gate, `locateCastSource`, the projection and the Bot
+ *  read it. */
+export function ownScopedGraveyardCastId(
+    player: Pick<PlayerState, "speed">,
+    card: CardInstanceState
+): string | undefined {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     const scope = intrinsicGraveyardCastScope(player, card);
     if (typeof scope !== "object") return undefined;
