@@ -315,7 +315,13 @@ function readModeLines(
             listOf(
                 "effect sentences",
                 ". ",
-                announcedTargetPronounRule(sentenceRule)
+                // CR 608.2d — a mode may offer the optional drop onto the
+                // battlefield ("• You may put a Bird creature card from your
+                // hand or graveyard onto the battlefield …"), the one "you
+                // may" sentence a mode line reads.
+                optionalHandDropSentenceRule(
+                    announcedTargetPronounRule(sentenceRule)
+                )
             )
         ).run(body, ctx);
         // The head and every mode read before this one are progress the

@@ -7016,9 +7016,8 @@ export function xTargetsSubject(
 
 /**
  * CR 122.1 — the sweeps a counter put reads: "each <permanent> that entered
- * this turn" (CR 400.7) and "each other <permanent> you control". `null` =
- * another subject ("each creature you control" included: a put on an
- * unqualified sweep is its own printed form).
+ * this turn" (CR 400.7) and "each [other] <permanent> you control". `null` =
+ * another subject.
  */
 function counterSweep(
     span: string,
@@ -7027,14 +7026,11 @@ function counterSweep(
     const mass = massSubjectRule.run(span, ctx);
     if (!mass.ok) return null;
     const { select, targetPlayerControls } = mass.value;
-    // CR 109.5 — "each other <permanent> you control" (Camellia): the
-    // controller's sweep minus the source.
-    const eachOtherYouControl =
-        select.excludeSource === true &&
-        select.controller === "controller" &&
-        targetPlayerControls !== true;
-    if (select.filter?.enteredThisTurn !== true && !eachOtherYouControl)
-        return null;
+    // CR 109.5 — "each [other] <permanent> you control" (Camellia, Kastral):
+    // the controller's sweep, minus the source when "other" is printed.
+    const eachYouControl =
+        select.controller === "controller" && targetPlayerControls !== true;
+    if (select.filter?.enteredThisTurn !== true && !eachYouControl) return null;
     return ok({ kind: "mass" as const, ...mass.value } as SubjectIR);
 }
 
@@ -7317,7 +7313,7 @@ export function optionalSentenceRule(
 
 /** The printed optional drop, at an ability's sentence-initial casing. */
 const OPTIONAL_HAND_DROP =
-    /^You may put .+ from your hand onto the battlefield(?: tapped)?$/;
+    /^You may put .+ from your hand(?: or graveyard)? onto the battlefield(?: tapped)?(?: with an? [^ ]+(?: [^ ]+)? counter on it)?$/;
 
 /**
  * Wrap a sentence rule so it also reads "You may put a <descriptor> card from

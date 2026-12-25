@@ -276,7 +276,9 @@ export type MoveObjectIR =
      */
     | {
           readonly kind: "chosen";
-          readonly zone: "hand" | "graveyard";
+          /** CR 400.1 — `"hand-or-graveyard"`: "from your hand or
+           *  graveyard", one pick over both of the controller's zones. */
+          readonly zone: "hand" | "graveyard" | "hand-or-graveyard";
           readonly filter: EffectCardFilter;
           readonly count: number | { readonly min: 0; readonly max: number };
           readonly random?: true;
@@ -2057,7 +2059,8 @@ const LIBRARY_TOP_CARDS = /^the top (?:\S+ )?cards? of (?:your|.+?) library$/;
 const LIBRARY_TOP_EXACT =
     /^the top (?:(card)|(\S+) cards) of (your|target player's|target opponent's) library$/;
 /** CR 400.7 — "<quantity> <descriptor> from <zone>". */
-const FROM_ZONE = /^(.+) from (your hand|your graveyard|a graveyard|.+)$/;
+const FROM_ZONE =
+    /^(.+) from (your hand or graveyard|your hand|your graveyard|a graveyard|.+)$/;
 /** Issue #1702 — the "at random" that closes a chosen card's quantity phrase. */
 const AT_RANDOM = /^(.+) at random$/;
 /** CR 608.2c — "<A> card or a <B> card", two singular card nouns. */
@@ -2352,9 +2355,13 @@ function readMoveObject(
     const from = span.match(FROM_ZONE);
     if (from !== null) {
         const zone = from[2]!;
-        if (zone !== "your hand" && zone !== "your graveyard")
+        if (
+            zone !== "your hand" &&
+            zone !== "your graveyard" &&
+            zone !== "your hand or graveyard"
+        )
             return fail(
-                `"from ${zone}" is not a zone the moveZone frame picks a card from (your hand, your graveyard)`,
+                `"from ${zone}" is not a zone the moveZone frame picks a card from (your hand, your graveyard, your hand or graveyard)`,
                 span
             );
         // Issue #1702 — "two creature cards at random from your
@@ -2404,7 +2411,12 @@ function readMoveObject(
         // pick is the filter's `any` over the halves.
         return ok({
             kind: "chosen",
-            zone: zone === "your hand" ? "hand" : "graveyard",
+            zone:
+                zone === "your hand"
+                    ? "hand"
+                    : zone === "your graveyard"
+                      ? "graveyard"
+                      : "hand-or-graveyard",
             filter: filters.length === 1 ? filters[0]! : { any: filters },
             count: quantity.count,
             ...(randomPick !== null ? { random: true as const } : {}),
@@ -2530,6 +2542,13 @@ function admits(
             if (to.zone === "hand" && to.owner === "you") return null;
             return `"${dest}" is not where the moveZone frame puts a graveyard's end card`;
         case "chosen":
+            // CR 400.1 — the two-zone pick is read onto the battlefield only,
+            // the one destination its `moveZone` source enters.
+            if (
+                object.zone === "hand-or-graveyard" &&
+                to.zone !== "battlefield"
+            )
+                return "a card from your hand or graveyard is put onto the battlefield only";
             if (to.zone === "exile") return null;
             // CR 110.4 — only a permanent card can be put onto the
             // battlefield: a filter naming a permanent type, or the
