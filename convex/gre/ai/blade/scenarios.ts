@@ -194,8 +194,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // CR 601.2f — "you may sacrifice any number of nonland permanents. This
         // spell costs {1} less to cast for each permanent sacrificed this way":
         // five Swamps are one short of the 6/6, and the Memnite is worth far
-        // less than the body and the four life its enters trigger takes from an
-        // opponent with nothing to pay with.
+        // less than a body that stops the Hill Giant, which the enters trigger
+        // makes its controller sacrifice or pay four life for.
         label: "Sacrifice reduction: gives up a 1/1 for the last mana of a 6/6",
         classification: { kind: "absolute" },
         spec: {
@@ -203,6 +203,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { name: "Swamp", owner: "me", zone: "battlefield", count: 5 },
                 { name: "Memnite", owner: "me", zone: "battlefield" },
                 { name: "Rottenmouth Viper", owner: "me", zone: "hand" },
+                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
             ],
             phase: "PRECOMBAT_MAIN",
             activePlayer: "me",

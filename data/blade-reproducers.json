@@ -7442,6 +7442,11 @@
                 "name": "Rottenmouth Viper",
                 "owner": "me",
                 "zone": "hand"
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "opp",
+                "zone": "battlefield"
             }
         ],
         "phase": "PRECOMBAT_MAIN",

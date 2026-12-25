@@ -113,7 +113,7 @@ function readPlayerPayments(
  * CR 118.12a — "Each opponent loses 4 life unless that player sacrifices a
  * nonland permanent of their choice or discards a card": the player the effect
  * acts on may pay, and the effect happens if they don't. Which player that is
- * comes from the lowered effect (`payerOf`), never from the words: "they" and
+ * comes from the lowered effect (`actingPlayer`), never from the words: "they" and
  * "that player" both name it.
  */
 export function playerAvoidsSentenceRule(
