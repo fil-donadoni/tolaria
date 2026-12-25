@@ -64,6 +64,17 @@ registerTokenDefinition({
     effects: [{ op: "gainLife", player: "controller", amount: 1 }],
 } satisfies CardDefinition);
 
+const PAY_X = "test-gy-life-bot-pay-x";
+registerTokenDefinition({
+    id: PAY_X,
+    name: PAY_X,
+    rarity: "common",
+    manaCost: { R: 1 },
+    types: ["Sorcery"],
+    additionalCosts: { payXLife: true },
+    effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+} satisfies CardDefinition);
+
 const mine = { ownerId: "p1", controllerId: "p1" } as const;
 
 const position = (cardId: string, life = 20) =>
@@ -114,6 +125,14 @@ describe("Bot — graveyard cast that costs life", () => {
         const next = applyMoveForSearch(state, "p1", casts[0]!);
         // 20 − (2 + 3), + 1 from the spell.
         expect(next.players[0].life).toBe(16);
+    });
+
+    it("caps a chosen X at the life the permission leaves (CR 119.4)", () => {
+        const paid = castsOf(position(PAY_X, 5)).map((m) =>
+            m.kind === "cast-spell" ? m.payLife : undefined
+        );
+        expect(paid.length).toBeGreaterThan(0);
+        expect(Math.max(...paid.map((life) => life ?? 0))).toBe(5);
     });
 
     it("adds to a life paid instead of the mana cost (CR 118.9d)", () => {

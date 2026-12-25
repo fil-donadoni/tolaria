@@ -84,6 +84,14 @@ const LIFE_INSTEAD = define("test-gy-life-alternative", {
     effects: [{ op: "draw", player: "controller", count: 1 }],
 });
 
+/** "As an additional cost to cast this spell, pay X life." */
+const PAY_X = define("test-gy-life-pay-x", {
+    types: ["Sorcery"],
+    manaCost: { R: 1 },
+    additionalCosts: { payXLife: true },
+    effects: [{ op: "draw", player: "controller", count: 1 }],
+});
+
 function position(
     cardId: string,
     opts: { life?: number; active?: string; hand?: number } = {}
@@ -131,7 +139,8 @@ const castable = (state: GameState) =>
 async function cast(
     state: GameState,
     legId?: string,
-    alternativeCostId?: string
+    alternativeCostId?: string,
+    chosenX?: number
 ): Promise<GameState> {
     const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
     await runMutation(
@@ -143,6 +152,7 @@ async function cast(
             cardInstanceId: "spell",
             ...(legId ? { additionalCostLegId: legId } : {}),
             ...(alternativeCostId ? { alternativeCostId } : {}),
+            ...(chosenX !== undefined ? { chosenX } : {}),
         } as never
     );
     return harness.state();
@@ -188,6 +198,13 @@ describe("graveyard cast that costs life (CR 601.2b, CR 119.4)", () => {
         ).rejects.toThrow();
         expect(castable(position(LIFE_INSTEAD, { life: 7 }))).toBe(true);
         expect(castable(position(LIFE_INSTEAD, { life: 6 }))).toBe(false);
+    });
+
+    it("adds to a chosen X life: one payment, one life total (CR 119.4)", async () => {
+        const withX = (x: number) =>
+            cast(position(PAY_X, { life: 4 }), undefined, undefined, x);
+        expect((await withX(1)).players[0].life).toBe(0);
+        await expect(withX(2)).rejects.toThrow(/more life than you have/);
     });
 
     it("a permission that charges nothing is used first", () => {

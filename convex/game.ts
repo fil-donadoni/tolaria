@@ -7427,7 +7427,8 @@ export const announceCast = mutation({
         // CR 601.2b / 118.4 — a FIXED "pay N life" additional cost (Fumarole):
         // the cast is illegal if the caster's life is below N.
         const fixedPayLife =
-            (effectiveAdditionalCosts?.payLife ?? 0) +
+            // CR 119.4 — a chosen X life is part of the same payment.
+            additionalCostLifePayment(effectiveAdditionalCosts, args.chosenX) +
             // CR 118.9d — an additional cost is owed on top of an alternative
             // cost's own life, so the two are one payment to be able to make.
             (chosenAltCost?.life ?? 0) +
