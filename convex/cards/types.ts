@@ -18818,7 +18818,7 @@ export type EffectCreaturesDiedUnderControlThisTurnValue = {
  *  the battlefield while a PLAYER controlled them this turn (CR 406.2, last
  *  known information CR 603.10a), tokens included. A thin JSON-pure skin over
  *  `SpellContext.getCreaturesExiledUnderControlThisTurn`; `of` is a PLAYER
- *  selector, unresolvable yields undefined (CR 608.2b). */
+ *  selector, unresolvable yields undefined. */
 export type EffectCreaturesExiledUnderControlThisTurnValue = {
     creaturesExiledUnderControlThisTurn: { of: EffectPlayerRef };
 };
