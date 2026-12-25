@@ -212,7 +212,7 @@ describe("the term through the real search (issue #14280)", () => {
         expect(read.picks).toEqual(alone.picks);
         const gaps = read.playbook!.scoreGaps!;
         expect(gaps).toHaveLength(2);
-        // Outcome-equal with the dork: a small gap, never a missing one.
+        // Outcome-equal with the one-drops: a small gap, never a missing one.
         for (let i = 0; i < gaps.length; i++) {
             expect(gaps[i]).not.toBeNull();
             expect(Math.abs(gaps[i]!)).toBeLessThan(0.1);

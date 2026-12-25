@@ -71,8 +71,11 @@ export const STEERING: SearchVariant = {
     evalWeights: { playbookRootWeight: 1 },
 };
 
-/** Three castable creatures and two lands: alone, the search casts the mana
- *  dork; a Grizzly Bears is a move it would not make. */
+/** Three castable creatures and two lands: alone, the search casts a one-drop,
+ *  the mana dork or the Savannah Lions. The two tie on the material tie-break,
+ *  so which one wins is the refit's and the seed's, never a test's claim
+ *  (issue #14650). The Grizzly Bears and `pass` lose that tie-break by far: a
+ *  move the search would not make. */
 export const THREE_CREATURES: BladeScenario = {
     label: "playbook: three castable creatures on an empty board",
     spec: {
@@ -90,7 +93,12 @@ export const THREE_CREATURES: BladeScenario = {
     budget: { iterations: 300 },
     tier: "must",
     seeds: SEEDS,
-    expect: { moves: [{ kind: "cast-spell", card: "Elvish Mystic" }] },
+    expect: {
+        moves: [
+            { kind: "cast-spell", card: "Elvish Mystic" },
+            { kind: "cast-spell", card: "Savannah Lions" },
+        ],
+    },
     note: "test fixture",
 } as BladeScenario;
 
