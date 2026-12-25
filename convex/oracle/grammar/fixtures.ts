@@ -22428,7 +22428,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     targetRequirement: {
                         type: "Creature",
                         count: 1,
-                        excludeEventTarget: true,
+                        excludeEventObject: true,
                         controller: "you",
                     },
                     effects: [

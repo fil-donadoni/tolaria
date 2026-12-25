@@ -1992,6 +1992,18 @@ export function headNamesTargeted(head: TriggerHeadIR): boolean {
     return head.kind === "becomes-target" && head.scope === "yours";
 }
 
+/**
+ * CR 603.2 — true when the head watches ONE permanent enter or die, the object
+ * an unnamed comparison in the body ("with lesser mana value") is made with. A
+ * "one or more" head names a set (CR 603.2c), so it stays out.
+ */
+export function headNamesMovedPermanent(head: TriggerHeadIR): boolean {
+    return (
+        (head.kind === "dies" || head.kind === "enters") &&
+        head.oneOrMore !== true
+    );
+}
+
 /** CR 700.14 — "whenever you expend N": the numeral is the threshold. Only
  *  "you" is printed; the leading-zero and multi-digit-zero forms are no
  *  printed N and stay refused. */

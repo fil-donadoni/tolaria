@@ -4402,12 +4402,12 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › object descriptor › creature card with lesser mana value from your graveyard",
-            "issue": 14033
+            "issue": 14672
         },
         {
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › object descriptor › creature you control with lesser mana value",
-            "issue": 14033
+            "issue": 14672
         },
         {
             "kind": "grammar",
