@@ -3720,12 +3720,30 @@ export function getManaTapOptionRestriction(
     source: ManaTapOptionSource
 ): ManaRestriction | null {
     if (source.kind !== "activated") return null;
+    return abilityBehindOption(card, source.abilityId)?.manaRestriction ?? null;
+}
+
+/** The ability a mana-tap option names, printed on the card or GRANTED to it
+ *  (CR 113.1a) — the option list is built from the post-layer set, so a lookup
+ *  in the printed definition alone reads a granted ability's restriction and
+ *  costs as absent. The printed list is asked first: it is the common case, and
+ *  this runs per option on the search's hot path. */
+function abilityBehindOption(
+    card: CardInstanceState,
+    abilityId: string
+): ActivatedAbility | undefined {
     const cardId = (card.card as { id?: string }).id;
-    const cardDef = cardId ? tryGetDefinition(cardId) : undefined;
-    const ability = cardDef?.activatedAbilities?.find(
-        (a) => a.id === source.abilityId
+    const printed = cardId
+        ? tryGetDefinition(cardId)?.activatedAbilities?.find(
+              (a) => a.id === abilityId
+          )
+        : undefined;
+    return (
+        printed ??
+        getEffectiveActivatedAbilities(card).find(
+            ({ ability }) => ability.id === abilityId
+        )?.ability
     );
-    return ability?.manaRestriction ?? null;
 }
 
 /** CR 601.2g / 106.6 — what an AUTOMATIC mana plan is being built FOR, so an
@@ -3938,11 +3956,7 @@ export function getManaChoiceCounterCost(
     source: ManaTapOptionSource
 ): { counterType: string; count: number } | null {
     if (source.kind !== "activated" || !source.choiceIndex) return null;
-    const cardId = (card.card as { id?: string }).id;
-    const cardDef = cardId ? tryGetDefinition(cardId) : undefined;
-    const ability = cardDef?.activatedAbilities?.find(
-        (a) => a.id === source.abilityId
-    );
+    const ability = abilityBehindOption(card, source.abilityId);
     if (!ability?.manaChoiceRemovesCounters) return null;
     return {
         counterType: ability.manaChoiceRemovesCounters,

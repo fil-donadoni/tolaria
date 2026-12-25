@@ -174,7 +174,7 @@ import {
     type CharacteristicEffectIR,
     type TypePhraseIR,
 } from "./characteristicPredicate";
-import type { KeywordIR, SlotIR } from "../ir";
+import type { KeywordIR, ManaRiderIR, SlotIR } from "../ir";
 import { activatedSlot } from "../slots/activated";
 import { manaAbilitySlot } from "../slots/manaAbility";
 import { triggeredSlot } from "../slots/triggered";
@@ -253,6 +253,16 @@ export type StaticClauseIR =
      *  to a matching set. */
     | {
           readonly kind: "triggered-grant";
+          readonly filter: PermanentFilter;
+          /** The quoted text, full stop included — the granted ability's own
+           *  Oracle text. */
+          readonly text: string;
+          readonly ability: QuotedAbilityIR;
+      }
+    /** CR 113.1a + CR 613.1f layer 6 — a quoted mana ability granted to a
+     *  matching set (CR 605.1a). */
+    | {
+          readonly kind: "mana-ability-grant";
           readonly filter: PermanentFilter;
           /** The quoted text, full stop included — the granted ability's own
            *  Oracle text. */
@@ -1681,8 +1691,9 @@ const basePtSetRule: Rule<StaticClauseIR> = pattern(
  * is read by the SAME slot a printed triggered ability is, with the type line
  * of the recipients, so "this creature" inside the quote is the recipient (the
  * engine resolves a granted ability with the recipient as its source). Only a
- * triggered quote is read here: an activated or mana quote names a cost the
- * set-wide grant has no fixture for, and stays in the backlog.
+ * triggered quote is read here: a mana quote is `manaAbilityGrantRule`'s, and
+ * any other activated quote names a cost the set-wide grant has no fixture
+ * for, and stays in the backlog.
  */
 export const triggeredGrantRule: Rule<StaticClauseIR> = rule(
     "triggered grant",
@@ -1737,6 +1748,95 @@ export const triggeredGrantRule: Rule<StaticClauseIR> = rule(
                 filter: filter.value,
                 text: quoted[1]!,
                 ability: ability.value,
+            });
+        })
+);
+
+// ── Frame: mana ability granted to a set (CR 113.1a, CR 605.1a) ────────────
+
+/**
+ * CR 106.6 — which rider sentences say only what the mana may be SPENT on.
+ * Every other rider acts on the permanent that made the mana, and a set-wide
+ * grant has no fixture for one.
+ */
+const IS_SPEND_RESTRICTION: Readonly<Record<ManaRiderIR["kind"], boolean>> = {
+    "creature-spells-only": true,
+    "instant-or-sorcery-spells-only": true,
+    "creature-spells-mv4-or-x-only": true,
+    "not-nonartifact-spells": true,
+    "damage-to-controller": false,
+    "draw-card": false,
+    "sacrifice-without-counters": false,
+    "return-source-at-next-untap": false,
+    "once-per-turn": false,
+    "instant-only": false,
+};
+
+/**
+ * CR 113.1a + CR 613.1f — '<plural descriptor> have "{T}: Add …"': a mana
+ * ability granted to every permanent of a set, "other" included. The quote is
+ * read by the SAME slot a printed mana ability is, so its spending restriction
+ * (CR 106.6) is read exactly where a printed one is.
+ *
+ * What the quote may say is closed: {T} alone as the cost, a production that is
+ * fixed or a plain colour choice, and spending restrictions as the only riders.
+ * None of those names the recipient or reads its characteristics, so the card
+ * type the slot is handed is not observable: the set's own, or a creature's for
+ * a set naming none ("permanents").
+ */
+export const manaAbilityGrantRule: Rule<StaticClauseIR> = rule(
+    "mana ability grant",
+    (span, rawCtx): RuleResult<StaticClauseIR> =>
+        uniqueSplit("mana ability grant", span, " have ", (subject, tail) => {
+            const quoted = tail.match(QUOTED_TAIL);
+            if (quoted === null) return null;
+            const text = quoted[1]!;
+            const filter = readOtherSubject(subject, "materialised");
+            if (!filter.ok) return filter;
+            const types = filter.value.types ?? [];
+            const ability = readQuotedAbilityIn(text, {
+                ...(rawCtx as ParseContext),
+                typeLine: {
+                    types: [(types[0] ?? "Creature") as CardType],
+                    supertypes: [],
+                    subtypes: [],
+                    hostTypeOnly: true,
+                },
+            });
+            if (!ability.ok) return ability;
+            const granted = ability.value;
+            if (granted.kind !== "mana-ability")
+                return fail(
+                    "a quoted ability granted to a set that is not a mana ability",
+                    span
+                );
+            if (granted.maxSpeed === true || granted.exhaust === true)
+                return fail("a gated mana ability granted to a set", span);
+            const legs = granted.cost.atoms;
+            if (legs.length !== 1 || legs[0]!.kind !== "tap")
+                return fail(
+                    "a mana ability granted to a set that costs more than {T}",
+                    span
+                );
+            const { produces } = granted;
+            if (
+                (produces.kind !== "fixed" && produces.kind !== "choice") ||
+                (produces.kind === "choice" &&
+                    produces.dealsDamageToControllerOnColoredTap !==
+                        undefined) ||
+                (produces.riders ?? []).some(
+                    (rider) => !IS_SPEND_RESTRICTION[rider.kind]
+                )
+            )
+                return fail(
+                    "a mana ability granted to a set that does more than add mana with a spending restriction",
+                    span
+                );
+            return ok({
+                kind: "mana-ability-grant" as const,
+                filter: filter.value,
+                text,
+                ability: granted,
             });
         })
 );
@@ -5656,6 +5756,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         keywordGrantRule,
         basePtSetRule,
         triggeredGrantRule,
+        manaAbilityGrantRule,
         graveyardKeywordGrantRule,
         fullTextEffectRule,
         costModifierRule,

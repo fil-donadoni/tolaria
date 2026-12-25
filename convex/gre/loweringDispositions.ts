@@ -681,6 +681,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     chosenMana: inert(
         "tap undo bookkeeping: read only by the reversal of a tap the rebuilt position never made"
     ),
+    chosenManaGrant: inert(
+        "tap undo bookkeeping: read only by the reversal of a tap the rebuilt position never made"
+    ),
     tapBonusMana: inert(
         "tap undo bookkeeping: read only by the reversal of a tap the rebuilt position never made"
     ),

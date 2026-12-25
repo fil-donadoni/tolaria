@@ -27,6 +27,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         power: 5,
         toughness: 6,
         chosenMana: { G: 1 },
+        chosenManaGrant: { sourceCardId: "granter", abilityId: "granted" },
         manaCounterRemoval: { type: "charge", count: 1 },
         lifePaidThisTap: 2,
         exertedThisTap: true,
