@@ -21,9 +21,9 @@ import {
 
 const BUDGET = { iterations: THREE_CREATURES.budget.iterations, seeds: [1] };
 
-/** The three-creature board as a game-less Verdict: casting the mana dork
+/** The three-creature board as a game-less Verdict: casting a one-drop
  *  is right. On the exam exactly when the exam split holds its id. */
-function dorkVerdict(): Verdict {
+function oneDropVerdict(): Verdict {
     const v = verdictsFromRegistry([THREE_CREATURES]).verdicts[0];
     if (!v) throw new Error("the fixture yields no verdict");
     return v;
@@ -31,7 +31,7 @@ function dorkVerdict(): Verdict {
 
 describe("an exam Verdict as a row (PRD issue #12502)", () => {
     it("carries the entry's shape, the Brain's pick and the likeness pick", () => {
-        const verdict = dorkVerdict();
+        const verdict = oneDropVerdict();
         const bears = fullPullPlaybook([
             entryProposing(THREE_CREATURES, {
                 kind: "cast-spell",
@@ -51,16 +51,20 @@ describe("an exam Verdict as a row (PRD issue #12502)", () => {
         expect(row.catalogueVersion).toBe("test");
         expect(row.vectors.position.length).toBeGreaterThan(0);
         expect(row.vectors.candidates).toHaveLength(verdict.candidates.length);
-        const dork = verdict.candidates.findIndex((c) =>
-            /Elvish Mystic/.test(c.description)
+        const oneDrops = verdict.candidates.flatMap((c, i) =>
+            /Elvish Mystic|Savannah Lions/.test(c.description) ? [i] : []
         );
-        expect(row.rightIndexes).toEqual([dork]);
-        expect(row.brain).toEqual({
+        expect(oneDrops).toHaveLength(2);
+        expect(row.rightIndexes).toEqual(oneDrops);
+        // Which of the two tied one-drops wins is the refit's (issue #14650).
+        const { picks, ...brain } = row.brain;
+        expect(brain).toEqual({
             iterations: BUDGET.iterations,
             seeds: BUDGET.seeds,
-            picks: [dork],
             agreed: 1,
         });
+        expect(picks).toHaveLength(1);
+        expect(oneDrops).toContain(picks[0]);
         const proposed = row.likeness?.proposed;
         expect(proposed).not.toBeNull();
         expect(verdict.candidates[proposed as number].description).toMatch(
@@ -70,7 +74,7 @@ describe("an exam Verdict as a row (PRD issue #12502)", () => {
     }, 240_000);
 
     it("carries no likeness pick when no store is read", () => {
-        const verdict = dorkVerdict();
+        const verdict = oneDropVerdict();
         const out = playbookExamRowOf(verdict, new Set([verdict.id]), {
             catalogueVersion: "test",
             budget: BUDGET,
@@ -81,7 +85,7 @@ describe("an exam Verdict as a row (PRD issue #12502)", () => {
     }, 240_000);
 
     it("refuses a store-side Verdict", () => {
-        const verdict = dorkVerdict();
+        const verdict = oneDropVerdict();
         const out = playbookExamRowOf(verdict, new Set(), {
             catalogueVersion: "test",
             budget: BUDGET,
