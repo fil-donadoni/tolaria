@@ -30,6 +30,9 @@ export interface GoldenFixture {
     readonly expected: CompiledDefinition;
 }
 
+const STARFALL_INVOCATION_TEXT =
+    "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nDestroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control.";
+
 const TOLARIA_WEST_TEXT =
     "This land enters tapped.\n{T}: Add {U}.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with mana value 0, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)";
 
@@ -23175,6 +23178,83 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     count: 1,
                                 },
                             ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 400.7j — "a creature card put into your graveyard this way": the pick
+    // is out of what the sweep's `destroy.bindAll` recorded, behind a promised
+    // gift (CR 702.174b). The canned scenario seeds no sweep whose cards a
+    // later pick reads; the binding is proven by `destroyBindAll.test.ts`.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "7024532b-f99b-43a7-b0ed-5b3e7ec7592b",
+            name: "Starfall Invocation",
+            manaCost: "{3}{W}{W}",
+            typeLine: "Sorcery",
+            oracleText: STARFALL_INVOCATION_TEXT,
+        },
+        expected: {
+            name: "Starfall Invocation",
+            types: ["Sorcery"],
+            manaCost: { X: 3, W: 2 },
+            oracleText: STARFALL_INVOCATION_TEXT,
+            kickers: [
+                { id: "gift", keyword: "gift", description: "Gift a card" },
+            ],
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "draw", player: "opponent", count: 1 }],
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            bindAll: "$destroyed1",
+                        },
+                    ],
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "gift" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "choose-graveyard-card",
+                            player: "controller",
+                            zone: "graveyard",
+                            candidates: [{ ref: "$destroyed1" }],
+                            filter: { type: "Creature" },
+                            count: 1,
+                            prompt: "Return a creature card put into your graveyard this way to the battlefield under your control.",
+                            bind: "$picked2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked2" },
+                            player: "controller",
+                            from: "graveyard",
+                            to: "battlefield",
                         },
                     ],
                 },

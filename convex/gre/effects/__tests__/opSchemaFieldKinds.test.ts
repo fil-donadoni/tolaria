@@ -39,6 +39,7 @@ const DECLARATIONS = [
     "dealDamage.bind:snapshot",
     "dealDamage.bindDamagedPlayer:player",
     "destroy.bind:snapshot",
+    "destroy.bindAll:picks",
     "digMatchingToHand.bind:snapshot",
     "discardAtRandom.bind:snapshot",
     "distributeCountersAsChosen.bind:picks",

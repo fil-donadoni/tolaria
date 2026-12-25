@@ -284,6 +284,14 @@ export type MoveObjectIR =
           readonly random?: true;
       }
     /**
+     * CR 400.7j — "a creature card put into your graveyard this way": the
+     * controller picks one of the cards the sweep of the sentence before put
+     * into their graveyard, as the effect resolves. A class of its own, not a
+     * `chosen` card: a reader of that one would drop the "this way" and pick
+     * from the whole graveyard.
+     */
+    | { readonly kind: "swept-card"; readonly filter: EffectCardFilter }
+    /**
      * CR 404.1 + CR 701.13a — "all graveyards": every card in every player's
      * graveyard, none of them announced (CR 115.1). Exiled only.
      */
@@ -2060,6 +2068,10 @@ const LIBRARY_TOP_EXACT =
     /^the top (?:(card)|(\S+) cards) of (your|target player's|target opponent's) library$/;
 /** CR 400.7 — "<quantity> <descriptor> from <zone>". */
 const FROM_ZONE = /^(.+) from (your hand|your graveyard|a graveyard|.+)$/;
+/** CR 400.7j — "a <descriptor> put into your graveyard this way". The "a
+ *  graveyard" spelling picks over every player's pile, another pool. */
+const PUT_INTO_YOUR_GRAVEYARD_THIS_WAY =
+    /^an? (.+) put into your graveyard this way$/;
 /** Issue #1702 — the "at random" that closes a chosen card's quantity phrase. */
 const AT_RANDOM = /^(.+) at random$/;
 /** CR 608.2c — "<A> card or a <B> card", two singular card nouns. */
@@ -2351,6 +2363,17 @@ function readMoveObject(
     const own = readOwnPermanentChoice(span, ctx);
     if (own !== null)
         return own.ok ? ok({ kind: "own-permanent", filter: own.value }) : own;
+    const swept = span.match(PUT_INTO_YOUR_GRAVEYARD_THIS_WAY);
+    if (swept !== null) {
+        const descriptor = descriptorRule.run(swept[1]!, ctx);
+        if (!descriptor.ok) return descriptor;
+        if (descriptor.value.plural === true)
+            return fail(`"${span}" is not one card`, span);
+        const filter = zoneChoiceFilterFromDescriptor(descriptor.value);
+        return filter.ok
+            ? ok({ kind: "swept-card", filter: filter.value })
+            : filter;
+    }
     const from = span.match(FROM_ZONE);
     if (from !== null) {
         const zone = from[2]!;
@@ -2571,6 +2594,15 @@ function admits(
             )
                 return null;
             return `"${dest}" is not where the moveZone frame puts a chosen card from your ${object.zone}`;
+        case "swept-card":
+            // CR 110.4 — a permanent card, returned under your control: the
+            // one tail printed.
+            return to.zone === "battlefield" &&
+                under &&
+                !tapped &&
+                isPermanentCardFilter(object.filter)
+                ? null
+                : "a card put into your graveyard this way is only returned to the battlefield under your control";
         case "own-permanent":
             return to.zone === "hand" && to.owner === "its-owner"
                 ? null

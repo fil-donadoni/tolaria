@@ -5592,6 +5592,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         required: { target: isObjectSelector },
         optional: {
             bind: bindingDeclaration("snapshot"),
+            bindAll: bindingDeclaration("picks"),
             cantBeRegenerated: isBoolean,
         },
     },
@@ -9216,6 +9217,25 @@ function holdsSnapshot(family: BindingKind): boolean {
     return family === "snapshot" || family === "target";
 }
 
+/** The zone owner of a public-zone set whose cards each sit in their OWN
+ *  owner's zone (CR 400.3) — a sweep's. Never equal to a serialized player ref. */
+const ANY_ZONE_OWNER = "*";
+
+/** The `destroy.bindAll` names a `forEach` body declares, directly or under an
+ *  `if` (an iteration whose branch did not run captured nothing). */
+function destroyedCardSets(body: readonly unknown[]): string[] {
+    return body.flatMap((raw) => {
+        if (typeof raw !== "object" || raw === null) return [];
+        const op = raw as Record<string, unknown>;
+        if (op.op === "destroy")
+            return typeof op.bindAll === "string" ? [op.bindAll] : [];
+        if (op.op !== "if") return [];
+        return [op.then, op.else].flatMap((branch) =>
+            Array.isArray(branch) ? destroyedCardSets(branch) : []
+        );
+    });
+}
+
 /** Declares, in `declared`, every UNSCOPED binding `entry`'s Op declares — each
  *  field its schema tags `bindingDeclaration(kind)`, in schema order, in the
  *  family the tag names (issue #4451; a scoped pile binding is declared in its
@@ -10670,6 +10690,13 @@ function checkOpListRefs(
                 if (family === "snapshot") declared.set(name, "iterated");
                 if (family === "picks") declared.set(name, "picks");
             });
+            // CR 400.7j — a sweep's `destroy.bindAll` reads past the
+            // construct too, still a set of graveyard cards.
+            const destroyed = destroyedCardSets(entry.effects);
+            for (let j = 0; j < destroyed.length; j++) {
+                publicZoneBindings.set(destroyed[j], ANY_ZONE_OWNER);
+                publicZoneBindingZones.set(destroyed[j], "graveyard");
+            }
         }
 
         // Recurse into the delayedTrigger body (ADR 0048) with a FRESH scope:
@@ -10892,6 +10919,16 @@ function checkOpListRefs(
                 entry.bindAll,
                 JSON.stringify(entry.player ?? null)
             );
+        }
+        // CR 701.8a — a destroy puts each card into ITS OWNER's graveyard:
+        // `destroy.bindAll` holds only cards that arrived in one.
+        if (
+            entry.op === "destroy" &&
+            typeof entry.bindAll === "string" &&
+            newlyDeclared.has(entry.bindAll)
+        ) {
+            publicZoneBindings.set(entry.bindAll, ANY_ZONE_OWNER);
+            publicZoneBindingZones.set(entry.bindAll, "graveyard");
         }
         // CR 406.3 — a FACE-UP `exileTopOfLibrary` puts the exiled cards in
         // the exiled player's exile, an open zone: its `bindAll` is a
@@ -11178,7 +11215,7 @@ function checkOpListRefs(
                 const boundZoneOwner = publicZoneBindings.get(ref);
                 if (boundZoneOwner === undefined) {
                     errors.push(
-                        `${at}: zone "${entry.zone}" candidate "${ref}" names a picks binding whose cards are not known to be in a public zone — only a mill's bindAll or an earlier graveyard/exile choice's bind can source one (a nameCard bind, for instance, stores a card NAME and would match nothing)`
+                        `${at}: zone "${entry.zone}" candidate "${ref}" names a picks binding whose cards are not known to be in a public zone — only a mill's or destroy's bindAll or an earlier graveyard/exile choice's bind can source one (a nameCard bind, for instance, stores a card NAME and would match nothing)`
                     );
                     continue;
                 }
@@ -11192,7 +11229,12 @@ function checkOpListRefs(
                 const pickZoneOwner = JSON.stringify(
                     entry.zoneOwnerId ?? entry.player ?? null
                 );
-                if (boundZoneOwner !== pickZoneOwner) {
+                // A set spread over its cards' owners' graveyards has no one
+                // zone to match: the pick's own graveyard IS the narrowing.
+                if (
+                    boundZoneOwner !== ANY_ZONE_OWNER &&
+                    boundZoneOwner !== pickZoneOwner
+                ) {
                     errors.push(
                         `${at}: zone "${entry.zone}" candidate "${ref}" holds cards in a DIFFERENT player's ${entry.zone} than the one being picked from — set the pick's "zoneOwnerId" to the player whose zone the binding filled, or the two sets never intersect`
                     );

@@ -20532,11 +20532,22 @@ export type EffectOp =
      *  (Terror, Disintegrate already use it imperatively) — suppresses the
      *  regeneration-shield replacement (CR 701.19c) while indestructible
      *  still protects. Omitted/false is the default preventable-by-regen path
-     *  every other `destroy` card uses. */
+     *  every other `destroy` card uses.
+     *
+     *  `bindAll` names a PICKS binding holding the CARDS this destroy put into
+     *  a graveyard (CR 400.7j), `mill.bindAll`'s shape: "return a creature
+     *  card put into your graveyard this way". Read AFTER the move, so a
+     *  permanent that was indestructible, regenerated or exiled instead
+     *  (CR 614.6) is not in it, and neither is a token (CR 111.7 — no card);
+     *  a melded permanent is both its cards (CR 713.8c). Inside a `forEach`
+     *  sweep it reads past the construct as the union of every member's
+     *  cards, whoever's graveyard they are in: a `choice` over one player's
+     *  graveyard finds the ones there. Uncaptured when no card arrived. */
     | {
           op: "destroy";
           target: EffectObjectSelector;
           bind?: string;
+          bindAll?: string;
           cantBeRegenerated?: boolean;
       }
     /** CR 701.13 — exile the announced target permanent (or the current

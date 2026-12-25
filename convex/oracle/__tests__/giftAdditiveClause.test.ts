@@ -559,10 +559,8 @@ describe("Additive gift clause — refusals (fail-closed, ADR 0105 § 2)", () =>
             "Target creature gets +2/+2 until end of turn. If the gift was promised, that creature also gets +1/+1 until end of turn.",
         // The kicker's "also" is not this rule's.
         "Kicker {U}\nTarget creature you control gets +0/+3 until end of turn. If this spell was kicked, that creature also gains hexproof until end of turn.",
-        // The member gaps left refused: each tail is a clause the effect
+        // The member gap left refused: its tail is a clause the effect
         // grammar does not read with or without the gate.
-        GIFT +
-            "Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control.",
         GIFT +
             "Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If the gift was promised, you may cast that card for as long as it remains exiled, and mana of any type can be spent to cast it.",
     ])("%s", (oracleText) => {

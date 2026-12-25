@@ -5105,7 +5105,20 @@ export const OP_EXECUTORS: {
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         if (op.bind) bindSnapshot(ctx, op.bind, target);
+        // CR 111.7 — a token put into a graveyard is no card there; read
+        // before the move, while it is still a permanent.
+        const leavesCard =
+            op.bindAll !== undefined && !isTokenPermanent(ctx, target.id);
         ctx.destroy(target, { cantBeRegenerated: op.cantBeRegenerated });
+        if (op.bindAll === undefined || !leavesCard) return;
+        // CR 400.7j — the cards that reached a graveyard, found there: one
+        // that was not destroyed, or that a replacement sent elsewhere
+        // (CR 614.6), is in none. CR 713.8c — a melded permanent is two cards.
+        const cards = [target]
+            .concat(ctx.meldGroupPartners(target.id))
+            .map(({ id }) => id)
+            .filter((id) => ctx.getGraveyardCardOwner(id) !== undefined);
+        if (cards.length > 0) ctx.noteChoice(op.bindAll, cards);
     },
     // CR 701.13 — exile to the target's owner's exile zone (CR 406). The
     // snapshot is taken before the move, so "its controller / its power"
@@ -10472,6 +10485,13 @@ function destroysEachMember(body: readonly EffectOp[]): boolean {
             op.target.ref === "$each"
         );
     });
+}
+
+/** Whether the permanent `id` is a token (CR 111.1). */
+function isTokenPermanent(ctx: SpellContext, id: string): boolean {
+    return ctx.allPlayerIds.some((playerId) =>
+        ctx.getBattlefieldIds(playerId, { isToken: true }).includes(id)
+    );
 }
 
 /** Whether a `forEach` body destroys or exiles the member it iterates on,
