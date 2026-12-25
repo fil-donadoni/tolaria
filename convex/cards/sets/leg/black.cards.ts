@@ -696,7 +696,7 @@ export const spiritShackle = defineCard(() => ({
 // read off the death's last-known information, CR 603.10a), while the Aura
 // returns under ITS controller's control (`controller: "controller"`).
 // Declined: the Aura enters with the whole-line type replacement
-// `Enchantment` / no subtype (CR 205.1a, CR 303.4g), which is also what ends
+// `Enchantment` / no subtype (CR 205.1a), which is also what ends
 // "enchant creature" — the clause is an Aura's alone (CR 704.5m stops applying),
 // so it needs no `loseAbility`. The granted upkeep trigger freezes the dead
 // creature's controller when the grant is made (CR 611.2c).

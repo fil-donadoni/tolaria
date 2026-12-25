@@ -1107,7 +1107,7 @@ describe("All Hallow's Eve — counters on an exiled card + a trigger functionin
     });
 });
 
-describe("Takklemaggot (CR 303.4f / 303.4g / 205.1a / 611.2c / 122.1)", () => {
+describe("Takklemaggot (CR 303.4f / 205.1a / 611.2c / 122.1)", () => {
     // A clean tree's registry lacks the hand-written card: preload it.
     const takklemaggot = takklemaggotCard();
     preloadDefinitions([takklemaggot]);
