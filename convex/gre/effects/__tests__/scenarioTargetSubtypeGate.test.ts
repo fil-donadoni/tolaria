@@ -26,6 +26,21 @@ const gated = (filter: Record<string, unknown>): EffectOp[] =>
         },
     ] as EffectOp[];
 
+describe("an if on the announced target's power (CR 208.1, CR 608.2h)", () => {
+    /** The one branch the canned target decides, for a power bound. */
+    const branchesOf = (filter: Record<string, unknown>) =>
+        planSmokeBranches(gated(filter)).plans.map(
+            (p) => p.kind === "run" && p.branch
+        );
+
+    it("reads the bound off the canned target's own power", () => {
+        const [low] = branchesOf({ powerAtMost: 0 });
+        const [high] = branchesOf({ powerAtLeast: 1 });
+        expect(low).toContain("[0:false]");
+        expect(high).toContain("[0:true]");
+    });
+});
+
 describe("an if on the announced target's type and subtype (CR 608.2h)", () => {
     it("runs the branch where the filler target is not that subtype and reports the other", () => {
         const { plans, skipped } = planSmokeBranches(
