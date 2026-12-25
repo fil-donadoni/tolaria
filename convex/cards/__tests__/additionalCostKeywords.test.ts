@@ -26,6 +26,7 @@ import { MECHANICS_REGISTRY } from "../mechanicsRegistry";
 import {
     ADDITIONAL_COST_KEYWORDS,
     additionalCostKeywordOf,
+    isPaidPerChosenMode,
     isPaidPerExtraMode,
 } from "../../gre/kicker";
 import { maxModeCount } from "../../gre/modeSelection";
@@ -201,6 +202,26 @@ describe("shipped kickers[] entries obey their keyword's table row (ADR 0085)", 
         expect(shippedEntries.some((e) => isPaidPerExtraMode(e.entry))).toBe(
             true
         );
+    });
+
+    // CR 700.2h / 702.172a — each spree cost belongs to one mode and each mode
+    // of a spree spell lists one: an unlinked entry is a cost never owed, an
+    // unlisted mode a free one.
+    it("a spree spell links exactly one cost entry to each mode (CR 702.172a)", () => {
+        const spree = getAllCards().filter((def) =>
+            (def.kickers ?? []).some(isPaidPerChosenMode)
+        );
+        expect(spree.length).toBeGreaterThan(0);
+        const offenders = spree.filter((def) => {
+            const linked = (def.kickers ?? [])
+                .filter(isPaidPerChosenMode)
+                .map((k) => k.forMode);
+            return (
+                JSON.stringify(linked) !==
+                JSON.stringify((def.modes ?? []).map((m) => m.id))
+            );
+        });
+        expect(offenders.map((def) => def.name)).toEqual([]);
     });
 
     // ADR 0085 § Decision 4, delivered by issue #2079: both directions of the
