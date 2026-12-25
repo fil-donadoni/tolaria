@@ -258,6 +258,12 @@ describe("the bound announced by an activated ability (CR 602.2b, issue #14673)"
         });
     });
 
+    it("announces the tally as a plain number (CR 601.2c)", () => {
+        withTemporaryDefinition(DIRECT, () => {
+            expect(activate(1).pendingTarget?.mvFilter).toEqual({ equals: 1 });
+        });
+    });
+
     it("re-reads the tally at resolution (CR 608.2b)", () => {
         withTemporaryDefinition(DIRECT, () => {
             const state = position(2);
