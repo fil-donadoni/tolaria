@@ -17,6 +17,10 @@ import {
     FILLER_CARD_DEFINITION,
     GRANTED_ABILITY_HOST,
     OPPONENT_ID,
+    announcedSlotZone,
+    announcedSpellRequirement,
+    announcedTargetTypes,
+    planSmokeBranches,
     planSmokeTest,
     SMOKE_SKIP_CLASS,
     SOURCE_PERMANENT_ID,
@@ -284,5 +288,46 @@ describe("counter — a spell seeded on the stack (CR 701.6a, issue #11298)", ()
             expect(plan.skips[0]!.code).toBe("unmodelled-object-or-zone");
             expect(plan.skips[0]!.reason).toMatch(reason);
         }
+    });
+});
+
+describe("a counter before an `if` on a battlefield count (CR 701.6a, CR 608.2c)", () => {
+    it("plans and holds both outcomes: the countered spell moves no permanent", () => {
+        const effects: EffectOp[] = [
+            ...counter(),
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: ["Creature"] },
+                        },
+                    },
+                    op: "ge",
+                    right: 1,
+                },
+                then: [{ op: "draw", player: "controller", count: 1 }],
+            },
+        ];
+        const { plans } = planSmokeBranches(
+            effects,
+            SPELL_HOST,
+            announcedSlotZone(TARGET_SPELL, undefined),
+            announcedTargetTypes(TARGET_SPELL, undefined),
+            announcedSpellRequirement(TARGET_SPELL, undefined)
+        );
+        expect(plans.map((plan) => plan.kind)).toEqual(["run", "run"]);
+        plans.forEach((plan, i) => {
+            const run = runPlan(plan);
+            resolveCounterspell(
+                run,
+                effects,
+                `gen-counter-then-count-${i}`,
+                TARGET_SPELL
+            );
+            expect(failed(run)).toEqual([]);
+        });
     });
 });
