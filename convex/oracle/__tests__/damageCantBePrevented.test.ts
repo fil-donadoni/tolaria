@@ -168,7 +168,7 @@ describe("Damage can't be prevented — golden fixtures (CR 615.12, CR 611.3a)",
                 manaCost: "{2}{R}{R}",
                 typeLine: "Creature — Elemental Cat",
                 oracleText:
-                    "Whenever another creature you control dies, it deals damage to each player equal to the number of nonbasic lands that player controls.",
+                    "Whenever a creature you control attacks, it deals damage to each player equal to the number of nonbasic lands that player controls.",
                 power: "5",
                 toughness: "4",
             })
