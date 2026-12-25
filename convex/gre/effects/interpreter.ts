@@ -12087,7 +12087,7 @@ function castPickedCard(
                 : ctx.requestChoice({
                       playerId,
                       choiceId: `cdr:discard${idSuffix}`,
-                      kind: "choose-hand-card",
+                      kind: "discard-hand",
                       zone: "hand",
                       candidateIds,
                       count: alternativeDiscard,

@@ -128,7 +128,7 @@ describe("cast during resolution by discarding a card (CR 118.9)", () => {
         expect(optionIds(state)).toContain("cast");
         submit(state, "cast");
         const pick = state.pendingChoices![0];
-        expect(pick.kind).toBe("choose-hand-card");
+        expect(pick.kind).toBe("discard-hand");
         submit(state, "hand-1");
         const [p1] = state.players;
         expect(p1.hand.map((c) => c.id)).toEqual(["hand-0"]);
@@ -176,7 +176,7 @@ describe("cast during resolution by discarding a card (CR 118.9)", () => {
         submit(state, "cast");
         expect(state.pendingChoices![0].candidateIds).toEqual(["bear"]);
         submit(state, "bear");
-        expect(state.pendingChoices![0].kind).toBe("choose-hand-card");
+        expect(state.pendingChoices![0].kind).toBe("discard-hand");
         expect(state.players[0].hand).toHaveLength(2);
         submit(state, "hand-0");
         expect(
