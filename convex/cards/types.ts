@@ -5991,6 +5991,11 @@ export interface SpellContext {
             /** CR 110.5b — the effect's own "enters tapped", applied inside
              *  the entry funnel so PERMANENT_ENTERED sees `enteredTapped`. */
             authoredEntry?: AuthoredEntryState;
+            /** CR 614.12 — every card the same instruction puts onto the
+             *  battlefield, when the caller moves them one by one: a card
+             *  that went first is not on the battlefield yet as far as the
+             *  next one's "enters with an additional counter" is concerned. */
+            enteringTogether?: readonly string[];
         }
     ) => boolean;
     /** CR 400.7 / 614-batch (issue #1094) — the SIMULTANEOUS twin of
@@ -6056,6 +6061,8 @@ export interface SpellContext {
             controllerId?: string;
             /** CR 122.6 — see `returnToBattlefield`'s `entryCounters`. */
             entryCounters?: Readonly<Record<string, number>>;
+            /** CR 614.12 — see `returnToBattlefield`'s `enteringTogether`. */
+            enteringTogether?: readonly string[];
         }
     ) => boolean;
     /** Puts a card from `playerId`'s HAND onto their battlefield (CR 400.7 — a
@@ -6071,7 +6078,9 @@ export interface SpellContext {
         playerId: string,
         cardInstanceId: string,
         /** CR 110.5b — see `returnToBattlefield`'s `authoredEntry`. */
-        authoredEntry?: AuthoredEntryState
+        authoredEntry?: AuthoredEntryState,
+        /** CR 614.12 — see `returnToBattlefield`'s `enteringTogether`. */
+        enteringTogether?: readonly string[]
     ) => boolean;
     /** PLAYS a land from `playerId`'s hand under their control "if able"
      *  (CR 305.2 / 116.2a). Distinct from `putFromHandOntoBattlefield` (a free

@@ -1940,9 +1940,8 @@ function lowerStaticCondition(
  * names exists only while the condition holds. The permanent's own buff,
  * keywords and "can't be blocked" (CR 509.1b, the `unblockable` keyword) are
  * self-scoped; any other body is lowered by the ordinary clause lowering and
- * then gated. A body lowering to anything but continuous effects (a
- * replacement, a cast permission) has no condition slot and fails rather than
- * shipping ungated.
+ * then gated. An effect with no condition slot (a cast permission, an
+ * "enter untapped" replacement) fails rather than shipping ungated.
  */
 function lowerAsLongAs(
     clause: Extract<StaticClauseIR, { kind: "as-long-as" }>,

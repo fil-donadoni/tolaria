@@ -199,7 +199,7 @@ describe("the intervening-if (CR 603.4)", () => {
         // must fail, not just the clause.
         expect(
             refusalReason(
-                "At the beginning of your upkeep, if you gained life this turn, draw a card."
+                "At the beginning of your upkeep, if you didn't gain life this turn, draw a card."
             )
         ).toMatch(/no slot consumed the line/);
     });

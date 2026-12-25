@@ -15,6 +15,7 @@ import {
     makePlayer,
     makeState,
     pushSpell,
+    submitChoice,
 } from "../../cards/__tests__/setup.helper";
 import { applyPlayLand } from "../playLand";
 import {
@@ -304,6 +305,107 @@ describe("additional entry counters from another permanent (CR 614.1c)", () => {
                 doubler,
             ]);
             expect(countersOf(state, castBear(state))).toEqual({ "+1/+1": 4 });
+        });
+    });
+
+    describe("CR 614.12 — cards one instruction puts onto the battlefield enter at once", () => {
+        /** `lord` first in every zone, so a one-by-one entry would hand the
+         *  bear its counter. */
+        const both = (zone: "library" | "graveyard" | "hand") => [
+            { ...lordPermanent(), zone },
+            { ...bearCard("sibling"), zone },
+        ];
+        const move = (from: "library" | "graveyard" | "hand") => [
+            {
+                op: "choice",
+                kind: {
+                    library: "search-library",
+                    graveyard: "choose-graveyard-card",
+                    hand: "choose-hand-card",
+                }[from],
+                player: "controller",
+                zone: from,
+                filter: { type: "Creature" },
+                count: { min: 0, max: 2 },
+                prompt: "probe",
+                bind: "$cards",
+            },
+            {
+                op: "moveZone",
+                cards: { ref: "$cards" },
+                player: "controller",
+                from,
+                to: "battlefield",
+            },
+        ];
+        it.each([
+            ["library", move("library")],
+            ["graveyard", move("graveyard")],
+            ["hand", move("hand")],
+            [
+                "library",
+                [
+                    {
+                        op: "revealTopAndRoute",
+                        player: "controller",
+                        count: 2,
+                        routes: [
+                            { filter: { type: "Creature" }, to: "battlefield" },
+                        ],
+                        fallback: "hand",
+                    },
+                ],
+            ],
+            [
+                "library",
+                [
+                    {
+                        op: "revealUntilMatch",
+                        player: "controller",
+                        filter: { type: "Creature" },
+                        matchCount: 2,
+                        match: "battlefield",
+                        rest: "libraryBottomRandom",
+                    },
+                ],
+            ],
+            [
+                "library",
+                [
+                    {
+                        op: "lookDistribute",
+                        player: "controller",
+                        look: 2,
+                        take: 2,
+                        keepTo: "battlefield",
+                        randomBottom: true,
+                    },
+                ],
+            ],
+        ] as const)("from the %s, by %j", (zone, effects) => {
+            const spell = {
+                id: "test-put-both",
+                name: "test-put-both",
+                types: ["Sorcery"],
+                manaCost: { G: 1 },
+                effects,
+            } as unknown as CardDefinition;
+            withTemporaryDefinition(spell, () =>
+                withTemporaryDefinition(lord(LORD), () => {
+                    const state = board([]);
+                    getPlayer(state, "p1")[zone] = both(zone);
+                    pushSpell(state, spell.id, "p1");
+                    resolveTopOfStack(state);
+                    if (state.pendingChoices?.length)
+                        submitChoice(state, ["lord", "sibling"]);
+                    const entered = getPlayer(state, "p1").battlefield;
+                    expect(entered.map((c) => c.id)).toEqual([
+                        "lord",
+                        "sibling",
+                    ]);
+                    expect(countersOf(state, "sibling")).toBeUndefined();
+                })
+            );
         });
     });
 });

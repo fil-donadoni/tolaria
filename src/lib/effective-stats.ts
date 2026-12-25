@@ -74,13 +74,27 @@ export function playersWithLifeTallies<P extends { id: string }>(
     });
 }
 
-/** One tally of `playersWithLifeTallies` back as the record the layer view
- *  reads, by player id. */
-function tallyRecord(
-    players: LayerPlayersInput,
-    key: "lifeGainedThisTurn" | "lifeLostThisTurn"
-): Record<string, number> {
-    return Object.fromEntries(players.map((p) => [p.id, p[key] ?? 0]));
+/** The tallies of `playersWithLifeTallies` back as the two records every
+ *  engine view reads, by player id (`StaticEffectStateView`). */
+export function lifeTallyRecords(
+    players: ReadonlyArray<
+        Pick<
+            LayerPlayersInput[number],
+            "id" | "lifeGainedThisTurn" | "lifeLostThisTurn"
+        >
+    >
+): {
+    lifeGainedThisTurn: Record<string, number>;
+    lifeLostThisTurn: Record<string, number>;
+} {
+    return {
+        lifeGainedThisTurn: Object.fromEntries(
+            players.map((p) => [p.id, p.lifeGainedThisTurn ?? 0])
+        ),
+        lifeLostThisTurn: Object.fromEntries(
+            players.map((p) => [p.id, p.lifeLostThisTurn ?? 0])
+        ),
+    };
 }
 
 export function toLayerState(
@@ -165,8 +179,7 @@ export function toLayerState(
         // CR 119.3 / 611.3a — an "as long as you gained life this turn" static
         // reads the tallies; dropped here, the client would draw the creature
         // without the buff the server applies.
-        lifeGainedThisTurn: tallyRecord(players, "lifeGainedThisTurn"),
-        lifeLostThisTurn: tallyRecord(players, "lifeLostThisTurn"),
+        ...lifeTallyRecords(players),
     };
 }
 

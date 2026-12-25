@@ -13475,7 +13475,10 @@ function putReanimatedOnBattlefield(
      *  permanent as it enters; see `stageReanimatedOnBattlefield`. */
     entryCounters?: Readonly<Record<string, number>>,
     /** CR 508.4 — the putting effect's "tapped and attacking". */
-    authoredEntry?: AuthoredEntryState
+    authoredEntry?: AuthoredEntryState,
+    /** CR 614.12 — the ids the same instruction puts onto the battlefield; see
+     *  `stageReanimatedOnBattlefield`. */
+    enteringTogether?: readonly string[]
 ): boolean {
     // Returns whether the card is actually on the battlefield now. A staging
     // redirect (Containment Priest → exile, Worms of the Earth → graveyard) or
@@ -13487,6 +13490,9 @@ function putReanimatedOnBattlefield(
             enteredFromGraveyard,
             ...(entryCounters ? { entryCounters } : {}),
             ...(authoredEntry ? { authoredEntry } : {}),
+            ...(enteringTogether
+                ? { enteringTogether: new Set(enteringTogether) }
+                : {}),
         })
     ) {
         finishReanimatedEntry(state, card, enteredFromGraveyard, authoredEntry);
@@ -13632,7 +13638,10 @@ export function putReanimatedSetOnBattlefield(
     enteredFromGraveyard?: boolean,
     /** CR 110.5b — "return … to the battlefield tapped": part of every
      *  member's entry, never a tap after it (CR 603.2e). */
-    authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
+    authoredEntry?: Pick<AuthoredEntryState, "entersTapped">,
+    /** CR 614.12 — the ids the same instruction puts onto the battlefield,
+     *  when `cards` is only part of them. */
+    alsoEntering: readonly string[] = []
 ): string[] {
     if (cards.length === 0) return [];
 
@@ -13695,7 +13704,12 @@ export function putReanimatedSetOnBattlefield(
               };
     };
 
-    const enteringTogether = new Set(cards.map((c) => c.card.id));
+    // CR 614.12 — a member parked on an as-enters choice resumes without this
+    // set, the same narrow gap as `untappedByMember` above.
+    const enteringTogether = new Set([
+        ...cards.map((c) => c.card.id),
+        ...alsoEntering,
+    ]);
     const staged: CardInstanceState[] = [];
     for (let i = 0; i < nonAuras.length; i++) {
         const { card, controllerId } = nonAuras[i];
@@ -18011,6 +18025,7 @@ export function buildSpellContext(
                 attachTo?: string;
                 entryCounters?: Readonly<Record<string, number>>;
                 authoredEntry?: AuthoredEntryState;
+                enteringTogether?: readonly string[];
             }
         ): boolean {
             const player = getPlayer(state, playerId);
@@ -18070,7 +18085,8 @@ export function buildSpellContext(
                         },
                     ],
                     fromZone === "graveyard",
-                    opts?.authoredEntry
+                    opts?.authoredEntry,
+                    opts?.enteringTogether
                 );
                 return entered.length > 0;
             }
@@ -18085,7 +18101,8 @@ export function buildSpellContext(
                 controllerId ?? playerId,
                 fromZone === "graveyard",
                 opts?.entryCounters,
-                opts?.authoredEntry
+                opts?.authoredEntry,
+                opts?.enteringTogether
             );
         },
         // CR 400.7 / 614-batch (issue #1094) — the simultaneous twin of
@@ -18171,6 +18188,7 @@ export function buildSpellContext(
                 authoredEntry?: AuthoredEntryState;
                 controllerId?: string;
                 entryCounters?: Readonly<Record<string, number>>;
+                enteringTogether?: readonly string[];
             }
         ): boolean {
             const player = getPlayer(state, playerId);
@@ -18194,7 +18212,8 @@ export function buildSpellContext(
                 undefined,
                 // CR 122.6 — counters the putting effect gives it as it enters.
                 opts?.entryCounters,
-                opts?.authoredEntry
+                opts?.authoredEntry,
+                opts?.enteringTogether
             );
             // CR 701.40f — a card that did not enter was never manifested:
             // wherever an entry replacement sent it, it is the real card.
@@ -18211,7 +18230,8 @@ export function buildSpellContext(
         putFromHandOntoBattlefield(
             playerId: string,
             cardInstanceId: string,
-            authoredEntry?: AuthoredEntryState
+            authoredEntry?: AuthoredEntryState,
+            enteringTogether?: readonly string[]
         ): boolean {
             const player = getPlayer(state, playerId);
             const idx = player.hand.findIndex((c) => c.id === cardInstanceId);
@@ -18223,7 +18243,8 @@ export function buildSpellContext(
                 playerId,
                 undefined,
                 undefined,
-                authoredEntry
+                authoredEntry,
+                enteringTogether
             );
         },
         // CR 305.2 / 116.2a — PLAY a land from `playerId`'s hand (or, issue
