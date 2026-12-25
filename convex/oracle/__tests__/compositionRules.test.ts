@@ -244,17 +244,31 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
         expect(
             refusal("Sacrifice two creatures. If you do, draw a card.")
         ).toContain("leaves no evidence");
+        // The optional pair is a `mayPay` permanent leg instead: paid in
+        // full or not at all, so the gate reads the payment.
         const optional = compileCard(
             creature(
                 "Probe",
                 "When this creature enters, you may sacrifice two creatures. If you do, draw a card."
             )
         );
-        expect(optional.state).toBe("unparsed");
-        if (optional.state === "unparsed")
-            expect(JSON.stringify(optional.gaps)).toContain(
-                "leaves no evidence"
-            );
+        expect(optional.state).not.toBe("unparsed");
+        if (optional.state !== "unparsed")
+            expect(
+                optional.definition.triggerDescriptors?.[0]?.effects?.[0]
+            ).toEqual({
+                op: "mayPay",
+                player: "controller",
+                cost: {
+                    permanent: {
+                        action: "sacrifice",
+                        filter: { types: "Creature" },
+                        count: 2,
+                    },
+                },
+                prompt: "Sacrifice two creatures?",
+                bind: "$paid2",
+            });
         // A sacrifice already gated on a payment is no cost of yours either.
         expect(
             refusal(

@@ -1795,10 +1795,9 @@ describe("sacrifice frame — the object argument (CR 701.21a)", () => {
         ).toBe("Sacrifice a creature other than that creature");
     });
 
-    it("refuses an undeclared object class by name, the span the whole member: 'all …', 'two other …', a named card, 'half the creatures'", () => {
+    it("refuses an undeclared object class by name, the span the whole member: 'all …', a named card, 'half the creatures'", () => {
         for (const text of [
             "Sacrifice all creatures you control.",
-            "Sacrifice two other creatures.",
             "Sacrifice a creature named Spitting Drake.",
             "Target opponent sacrifices half the creatures they control of their choice.",
         ]) {

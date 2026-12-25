@@ -1460,10 +1460,11 @@ export function lowerTriggeredAbility(input: {
                 input.head.kind !== "life-gained" &&
                 input.head.kind !== "life-gained-or-lost" &&
                 input.head.kind !== "cards-exiled" &&
-                // CR 603.2c — "one or more <permanents> enter / die": the
-                // batch fires once, and the cap counts those firings on the
-                // watching permanent. The source's own entry or death is a
-                // new object each time, so a cap there counts nothing.
+                // CR 603.2c — another permanent entering or dying, one at a
+                // time or "one or more" as a batch: the cap counts the
+                // firings on the watching permanent. The source's own entry
+                // or death is a new object each time, so a cap there counts
+                // nothing.
                 !(
                     (input.head.kind === "enters" ||
                         input.head.kind === "dies") &&
