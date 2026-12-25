@@ -37,6 +37,7 @@ import type { CardInstanceState, GameState, PlayerState } from "./state";
 import { normalizeManaCost } from "./state";
 import { STATIC_EFFECT_CTX } from "./layers";
 import { splicedCardIdsOfEntries } from "./splice";
+import { targetsAnnounceableTogether } from "./targetFilters";
 import {
     autoResolveFungible,
     type SacrificeRequirement,
@@ -1377,21 +1378,29 @@ export interface CastGroupShortfall {
  *
  *  `groups` is {@link castAnnouncedTargetGroups}' output (primary first).
  *  `candidatesOf` answers a group's legal candidates, `requiredOf` its minimum
- *  count (the callers differ only in how X resolves). A group marked
+ *  count (the callers differ only in how X resolves). A group whose picks are
+ *  bound to one controller, or to different ones, is measured by how many of
+ *  its candidates fit one announcement. A group marked
  *  `excludePriorTargets` ("another target") needs enough candidates DISTINCT
  *  from the primary group's, when `sameInstanceAsPrimary` says the pair
  *  belongs together (ADR 0094: another mode instance may re-pick, CR 700.2d).
  *  Returns `undefined` when every group can be filled. */
 export function firstUnfillableCastGroup(
+    state: GameState,
     groups: readonly TargetRequirement[],
-    candidatesOf: (req: TargetRequirement) => readonly { id: string }[],
+    candidatesOf: (
+        req: TargetRequirement
+    ) => readonly { type?: string; id: string; playerId?: string }[],
     requiredOf: (req: TargetRequirement, index: number) => number,
     sameInstanceAsPrimary: (index: number) => boolean = () => true
 ): CastGroupShortfall | undefined {
     if (groups.length === 0) return undefined;
     const primaryLegal = candidatesOf(groups[0]);
     const primaryRequired = requiredOf(groups[0], 0);
-    if (primaryLegal.length < primaryRequired) {
+    if (
+        targetsAnnounceableTogether(state, groups[0], primaryLegal) <
+        primaryRequired
+    ) {
         return {
             group: 0,
             kind: primaryLegal.length === 0 ? "none" : "short",
@@ -1401,7 +1410,10 @@ export function firstUnfillableCastGroup(
         const extra = groups[i];
         const extraLegal = candidatesOf(extra);
         const extraRequired = requiredOf(extra, i);
-        if (extraLegal.length < extraRequired) {
+        if (
+            targetsAnnounceableTogether(state, extra, extraLegal) <
+            extraRequired
+        ) {
             return { group: i, kind: "short" };
         }
         if (extra.excludePriorTargets && sameInstanceAsPrimary(i)) {

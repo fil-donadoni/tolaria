@@ -62,7 +62,11 @@ import {
 } from "../shared/effectClause";
 import type { SelfActivationReductionIR, SlotIR } from "../ir";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
-import { selfIsGateRule, thatCreatureGateRule } from "../shared/verbFrames";
+import {
+    abilityControlsGateRule,
+    selfIsGateRule,
+    thatCreatureGateRule,
+} from "../shared/verbFrames";
 import { descriptorRule } from "../shared/targetFilter";
 
 export const ACTIVATED_SLOT = "activated";
@@ -91,10 +95,13 @@ const plainActivatedSentence: Rule<SentenceIR> = disowning(
  * — a level ladder's rung is gated on the source's own creature type ("If
  * this creature is a Spirit, …", `selfIsGateRule`), and a rider on what the
  * announced creature is ("If it's a Vampire, it also gains …",
- * `thatCreatureGateRule`).
+ * `thatCreatureGateRule`), or on what the controller controls
+ * (`abilityControlsGateRule`).
  */
 const activatedSentence: Rule<SentenceIR> = optionalHandDropSentenceRule(
-    thatCreatureGateRule(selfIsGateRule(plainActivatedSentence))
+    thatCreatureGateRule(
+        selfIsGateRule(abilityControlsGateRule(plainActivatedSentence))
+    )
 );
 
 /**

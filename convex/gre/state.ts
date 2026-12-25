@@ -1610,6 +1610,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     powerOrToughnessFilter: true,
     mvFilter: true,
     sameController: true,
+    differentControllers: true,
     zoneOwnerId: true,
     controlledByPlayerId: true,
     putIntoGraveyardThisTurn: true,

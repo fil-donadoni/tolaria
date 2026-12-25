@@ -149,6 +149,7 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
         ] as const;
         expect(
             firstUnfillableCastGroup(
+                makeState(),
                 groups,
                 () => one,
                 () => 1

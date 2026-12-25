@@ -206,6 +206,8 @@ import {
     checkCardTargetFilters,
     lowerCardFilters,
     siblingControllerIdFor,
+    pickedControllerIdsFor,
+    targetsAnnounceableTogether,
     isAlreadySelectedTarget,
     requirementAdmitsSpellTarget,
     shorthandArray,
@@ -246,6 +248,8 @@ export {
     spellMatchesCreaturePtFilter,
     spellWouldDestroyLandControlledBy,
     siblingControllerIdFor,
+    pickedControllerIdsFor,
+    targetsAnnounceableTogether,
     isAlreadySelectedTarget,
     type TargetFilterCtx,
     type PermanentFilterValues,
@@ -2875,6 +2879,7 @@ function hasEnoughLegalTargets(
             }
             return (
                 firstUnfillableCastGroup(
+                    state,
                     groups,
                     (req) =>
                         getLegalTargets(
@@ -4551,6 +4556,13 @@ export function getLegalTargets(
         requirement.sameController,
         alreadySelected
     );
+    // CR 601.2c — "controlled by different players": the controllers the
+    // earlier picks of this requirement already took.
+    const pickedControllerIds = pickedControllerIdsFor(
+        state,
+        requirement.differentControllers,
+        alreadySelected
+    );
 
     const reqTypes = Array.isArray(requirement.type)
         ? requirement.type
@@ -4719,6 +4731,7 @@ export function getLegalTargets(
                     activePlayerId: state.activePlayerId,
                     sourceIsSpell,
                     siblingControllerId,
+                    pickedControllerIds,
                 };
                 if (
                     checkPermanentTargetFilters(
@@ -5494,10 +5507,13 @@ export function forcedTriggerGroupAnswer(
     legal: TargetSelection[],
     min: number,
     max: number,
-    divides: boolean
+    divides: boolean,
+    /** How many of `legal` can be announced together
+     *  (`targetsAnnounceableTogether`). */
+    together: number
 ): TargetSelection[] | "unfillable" | undefined {
     if (max === 0) return [];
-    if (legal.length < min) return "unfillable";
+    if (together < min) return "unfillable";
     if (legal.length === 0) return [];
     if (min === 1 && max === 1 && legal.length === 1 && !divides) {
         return [legal[0]];
@@ -5711,7 +5727,8 @@ export function raiseTriggerTargetSelection(state: GameState): boolean {
             effectiveLegal,
             min,
             max,
-            !!req.divideAsChosen
+            !!req.divideAsChosen,
+            targetsAnnounceableTogether(state, req, effectiveLegal)
         );
 
         // CR 603.3d — required target(s), none legal, in ANY group: "no legal

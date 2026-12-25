@@ -14598,7 +14598,23 @@ function isSizableCount(spec: EffectCountSpec): boolean {
         return false;
     // An empty kind decides every clause the reader models (type, literal
     // subtype); only an unmodelled one is undecidable.
-    return kindMatchesCountFilter({ types: [] }, spec.filter) !== "undecidable";
+    return (
+        kindMatchesCountFilter(
+            { types: [] },
+            withoutSourceExclusion(spec.filter)
+        ) !== "undecidable"
+    );
+}
+
+/** CR 109.2 — "another": which object is the source is no fact of a card's
+ *  kind, so the clause leaves the kind test and `scenarioCount` drops the
+ *  seeded source itself. */
+function withoutSourceExclusion(
+    filter: EffectCountSpec["filter"]
+): EffectCountSpec["filter"] {
+    if (filter === undefined) return undefined;
+    const { excludeSource: _excluded, ...kind } = filter;
+    return kind;
 }
 
 /** The size of a sizable count in the scenario as built: the matching cards
@@ -14620,8 +14636,14 @@ function scenarioCount(
               ? findPlayer(scenario.state, seat).hand
               : findPlayer(scenario.state, seat).graveyard;
     let size = 0;
+    const kind = withoutSourceExclusion(spec.filter);
     for (let i = 0; i < cards.length; i++) {
-        const hit = kindMatchesCountFilter(cards[i]!, spec.filter);
+        if (
+            spec.filter?.excludeSource === true &&
+            cards[i]!.id === scenario.sourcePermanentId
+        )
+            continue;
+        const hit = kindMatchesCountFilter(cards[i]!, kind);
         if (hit === "undecidable") return null;
         if (hit) size++;
     }
@@ -14721,6 +14743,12 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
         case "choice":
             // CR 608.2d — a choice made on resolution; any move is its own Op.
             return false;
+        // CR 122.1a — counters change a creature's power, no type or zone.
+        case "counters":
+            return (
+                filter?.powerAtLeast !== undefined ||
+                filter?.powerAtMost !== undefined
+            );
         // CR 704.3 — a creature dealt lethal damage leaves only when
         // state-based actions are next checked, after the resolution.
         case "dealDamage":
@@ -14818,9 +14846,7 @@ function targetedMovesSpareCounts(
     };
     for (let i = 0; i < reached.length; i++) {
         const target = reached[i]!;
-        const index = effects.indexOf(target);
-        if (index < 0) continue;
-        const moves = targetedMovesIn(effects.slice(0, index));
+        const moves = targetedMovesIn(opsBefore(effects, target) ?? []);
         if (moves.length === 0) continue;
         const counts = seedableOperandsRead([target]).flatMap((v) =>
             typeof v !== "number" && "count" in v ? [v.count] : []
@@ -14850,19 +14876,35 @@ function targetedMovesSpareCounts(
     return true;
 }
 
+/** The Ops performed before `target` is reached (CR 608.2c): the ones printed
+ *  before it, and before each `if` whose branch holds it. Undefined when no
+ *  `then` / `else` chain reaches it. */
+function opsBefore(
+    effects: readonly EffectOp[],
+    target: IfOp
+): EffectOp[] | undefined {
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i]!;
+        if (op === target) return effects.slice(0, i);
+        if (op.op !== "if") continue;
+        const inner =
+            opsBefore(op.then, target) ?? opsBefore(op.else ?? [], target);
+        if (inner !== undefined) return [...effects.slice(0, i), ...inner];
+    }
+    return undefined;
+}
+
 /** Whether every seedable operand `target` reads is still what the scenario
- *  as built holds when `target` is performed: a top-level `if` no earlier Op
- *  of the script (either branch of an earlier `if`) can change. A nested
- *  `if` reading one is never read off the board. */
+ *  as built holds when `target` is performed: no Op performed before it
+ *  (either branch of an earlier `if`) can change one. */
 function operandsReadAsBuilt(
     effects: readonly EffectOp[],
     target: IfOp
 ): boolean {
     const operands = seedableOperandsRead([target]);
     if (operands.length === 0) return true;
-    const index = effects.indexOf(target);
-    if (index < 0) return false;
-    const before = effects.slice(0, index);
+    const before = opsBefore(effects, target);
+    if (before === undefined) return false;
     return operands.every((operand) =>
         before.every((op) => !opMayChangeOperand(op, operand))
     );
@@ -15067,6 +15109,7 @@ function isBranchPredicate(
 ): boolean {
     if ("targetIsAnother" in predicate) return true;
     if (targetTypeSubtypeRead(predicate) !== undefined) return true;
+    if (targetPowerRead(predicate) !== undefined) return true;
     if (askedPickRead(predicate, reads) !== undefined) return true;
     if (sacrificedAnyRead(predicate, reads.sacrificed) !== undefined)
         return true;
@@ -15261,6 +15304,33 @@ function targetTypeSubtypeRead(
     };
 }
 
+/** CR 208.1 — "if that creature's power is 2 or less": an
+ *  `objectMatchesFilter` on an announced target slot whose filter bounds the
+ *  power and nothing else, read off the canned target the scenario seeded. */
+function targetPowerRead(predicate: EffectPredicate):
+    | {
+          readonly slot: number;
+          readonly atLeast?: number;
+          readonly atMost?: number;
+      }
+    | undefined {
+    if (!("objectMatchesFilter" in predicate)) return undefined;
+    const selector = predicate.objectMatchesFilter;
+    const { filter } = predicate;
+    if (
+        !("target" in selector) ||
+        !holdsOnlyKeys(predicate, ["objectMatchesFilter", "filter"]) ||
+        !holdsOnlyKeys(filter, ["powerAtLeast", "powerAtMost"]) ||
+        (filter.powerAtLeast === undefined && filter.powerAtMost === undefined)
+    )
+        return undefined;
+    return {
+        slot: selector.target,
+        atLeast: filter.powerAtLeast,
+        atMost: filter.powerAtMost,
+    };
+}
+
 function branchPredicateHolds(
     predicate: EffectPredicate,
     scenario: Scenario,
@@ -15319,6 +15389,18 @@ function branchPredicateHolds(
     // canned target is a generic filler of the announced type, which carries
     // no subtype, so "that permanent is a <subtype> <type>" reads false.
     if (targetTypeSubtypeRead(predicate) !== undefined) return false;
+    const bound = targetPowerRead(predicate);
+    if (bound !== undefined) {
+        const id = scenario.targetPermanentIds[bound.slot];
+        const card = scenario.state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === id);
+        if (card?.power === undefined) return null;
+        return (
+            card.power >= (bound.atLeast ?? card.power) &&
+            card.power <= (bound.atMost ?? card.power)
+        );
+    }
     if ("targetIsAnother" in predicate) {
         // CR 702.165a — "another" permanent: the announced target is a
         // permanent other than the source. The canned target is a filler on

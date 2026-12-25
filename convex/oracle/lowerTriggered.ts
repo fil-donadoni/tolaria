@@ -17,6 +17,7 @@
 
 import type { PermanentFilter } from "../cards/filters";
 import { namesHost } from "./grammar/shared/effectClause";
+import { TARGET_GROUP_HEADS } from "../cards/compiledTriggers";
 import type {
     TriggerCondition,
     TriggerHead,
@@ -1603,11 +1604,18 @@ export function lowerTriggeredAbility(input: {
             reason: "an ability cannot announce a target only if kicked (CR 702.33g)",
         };
     // CR 603.3d — a triggered ability's targets are announced as it goes on
-    // the stack. `declareTargets` writes at most one and REFUSES more: the
-    // engine can walk a trigger's `additionalTargetRequirements` (issue #8475),
-    // but no compiled descriptor carries them yet.
-    const declared: { targetRequirement?: TargetRequirement } = {};
-    const targetError = declareTargets(declared, walk.targets.requirements());
+    // the stack. A second group is declared only behind a head whose factory
+    // carries it (`TARGET_GROUP_HEADS`); `declareTargets` refuses it elsewhere.
+    const head = lowerHead(input.head);
+    const declared: {
+        targetRequirement?: TargetRequirement;
+        additionalTargetRequirements?: TargetRequirement[];
+    } = {};
+    const targetError = declareTargets(
+        declared,
+        walk.targets.requirements(),
+        TARGET_GROUP_HEADS.has(head.kind)
+    );
     if (targetError !== null) return { ok: false, reason: targetError };
     // CR 603.2h — the indicated action is the body's ONE "you may" decision,
     // a top-level `mayPay`: its bind is what a "yes" records. A body with no
@@ -1668,7 +1676,7 @@ export function lowerTriggeredAbility(input: {
         ability: {
             id: input.id,
             oracleText: input.oracleText,
-            head: lowerHead(input.head),
+            head,
             ...(condition !== undefined ? { condition } : {}),
             ...(firstTimeEachTurn ? { maxTriggersPerTurn: 1 } : {}),
             ...(input.maxTriggersPerTurn !== undefined
@@ -1689,6 +1697,12 @@ export function lowerTriggeredAbility(input: {
                 : {}),
             ...(declared.targetRequirement !== undefined
                 ? { targetRequirement: declared.targetRequirement }
+                : {}),
+            ...(declared.additionalTargetRequirements !== undefined
+                ? {
+                      additionalTargetRequirements:
+                          declared.additionalTargetRequirements,
+                  }
                 : {}),
             effects:
                 condition?.kind === "kicker-paid" ||

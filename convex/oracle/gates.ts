@@ -326,8 +326,8 @@ export function smokeSkipForm(
 }
 
 /** Whether the branch planner proves `site`'s script: every outcome it
- *  builds a world for either runs or raises only an op-covered skip, and at
- *  least one runs. A script with no `if` falls back to the single-scenario
+ *  builds a world for either runs or raises only an op-covered skip — the
+ *  skip that clears the same Op printed with no `if` around it. A script with no `if` falls back to the single-scenario
  *  plan, so this clears an `if` whose operands that plan cannot size — "if
  *  you control a <kind>" (CR 608.2c: the count is read when its sentence is
  *  performed, in the world the planner built).
@@ -343,7 +343,7 @@ function branchPlannerProves(site: ScriptSite): boolean {
         announcedSpellRequirement(req, more),
         announcedSlotController(req, more)
     );
-    if (!plans.some((plan) => plan.kind === "run")) return false;
+    if (plans.length === 0) return false;
     const skips = [
         ...skipped,
         ...plans.flatMap((plan) => (plan.kind === "skip" ? plan.skips : [])),

@@ -540,6 +540,19 @@ export type SubjectIR =
      */
     | { readonly kind: "announced-pronoun" }
     /**
+     * CR 608.2c — "that artifact" / "that permanent" after an earlier sentence
+     * announced it: the one permanent target, named by its card type
+     * (`noun: null` for "that permanent"). `plural`: "those creatures", every
+     * member of the one group announced (CR 601.2c). Which slots they are, and
+     * whether the group was announced as that type, is the lowering's to
+     * decide.
+     */
+    | {
+          readonly kind: "announced-by-type";
+          readonly noun: CardType | null;
+          readonly plural?: true;
+      }
+    /**
      * CR 115.1 + CR 608.2c — "the creature you control": an object a target
      * phrase of the same spell already announced, named again by that
      * phrase's descriptor ("Choose target creature you control and target
@@ -727,6 +740,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "prevent-regeneration-damaged",
     "land-play-lock",
     "player-lock",
+    "announce-target",
     "gain-control",
     "exchange-control",
     "attach",
@@ -1742,17 +1756,24 @@ export type EffectSentenceIR =
           /**
            * CR 613.1b — "Gain control of target <permanent>": the effect's
            * controller becomes the announced permanent's controller (layer
-           * 2). `whileYouControlSource` is CR 611.2b's one "for as long as"
-           * duration this grammar reads — "… for as long as you control
-           * <this object>"; absent, the change is indefinite. Every other
-           * duration ("until end of turn", "for as long as <this> remains
-           * tapped / on the battlefield") is refused: each is a different
-           * engine condition, and a dropped one would be a permanent steal.
+           * 2). `duration`: "while-you-control-source" is CR 611.2b's one
+           * "for as long as" this grammar reads — "… for as long as you
+           * control <this object>"; "until-end-of-turn" is CR 611.2a's;
+           * absent, the change is indefinite. Every other duration ("for as
+           * long as <this> remains tapped / on the battlefield", "until the
+           * end of your next turn") is refused: each is a different engine
+           * condition, and a dropped one would be a permanent steal.
            */
           readonly kind: "gain-control";
           readonly subject: SubjectIR;
-          readonly whileYouControlSource: boolean;
+          readonly duration?: "while-you-control-source" | "until-end-of-turn";
       }
+    /**
+     * CR 115.1 + CR 601.2c — "Choose target creature." as its own sentence:
+     * the target is announced and nothing happens to it yet; the sentences
+     * after it name it ("that creature", "it").
+     */
+    | { readonly kind: "announce-target"; readonly subject: SubjectIR }
     | {
           /**
            * CR 701.12a — "Exchange control of <this object> and up to one
@@ -6515,6 +6536,30 @@ function foldLibraryRoute(
  * an exact table lookup; `targetFilterRule` and `playerRefRule` consume their
  * whole span).
  */
+/** CR 608.2c — the nouns naming back an announced permanent by its type
+ *  (`announced-by-type`); "that creature" is `that-creature`, which a head
+ *  may answer too. */
+const THAT_PERMANENT_NOUNS: ReadonlyMap<string, CardType | null> = new Map<
+    string,
+    CardType | null
+>([
+    ["that permanent", null],
+    ["that artifact", "Artifact"],
+    ["that enchantment", "Enchantment"],
+    ["that land", "Land"],
+    ["that planeswalker", "Planeswalker"],
+]);
+/** CR 608.2c + CR 601.2c — the plural nouns, naming the whole announced group. */
+const THOSE_PERMANENT_NOUNS: ReadonlyMap<string, CardType | null> = new Map<
+    string,
+    CardType | null
+>([
+    ["those permanents", null],
+    ["those creatures", "Creature"],
+    ["those artifacts", "Artifact"],
+    ["those lands", "Land"],
+]);
+
 /** The object pronoun, lowercase (see `subjectRule`): "it" and its gendered spellings. */
 const OBJECT_PRONOUNS: ReadonlySet<string> = new Set(["it", "him", "her"]);
 
@@ -6531,6 +6576,16 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
         if (probe === "that card") return ok({ kind: "that-card" as const });
         if (probe === "that creature")
             return ok({ kind: "that-creature" as const });
+        const typed = THAT_PERMANENT_NOUNS.get(probe);
+        if (typed !== undefined)
+            return ok({ kind: "announced-by-type" as const, noun: typed });
+        const group = THOSE_PERMANENT_NOUNS.get(probe);
+        if (group !== undefined)
+            return ok({
+                kind: "announced-by-type" as const,
+                noun: group,
+                plural: true as const,
+            });
         // CR 120.3 — read as ONE exact phrase, not a general coordination of
         // two subjects: the grammar has no "X and Y" combinator, and widening
         // to one would read neighbours no fixture covers (e.g. "each
@@ -6587,7 +6642,7 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
         const phrase = another ? probe.slice("another ".length) : probe;
         // CR 601.2c — the "up to N target …" heads are `targetFilterRule`'s
         // own; `opensTargetPhrase` is the single list both dispatch on.
-        if (opensTargetPhrase(phrase, ctx)) {
+        if (opensTargetPhrase(phrase)) {
             const requirement = targetFilterRule.run(phrase, ctx);
             if (!requirement.ok) return requirement;
             return ok({
@@ -6761,7 +6816,12 @@ function attachableTypes(
  * player, a card in another zone or a multi-target group is refused here,
  * not left for the Op to ignore at resolution.
  */
-function permanentTarget(span: string, ctx: unknown): RuleResult<SubjectIR> {
+function permanentTarget(
+    span: string,
+    ctx: unknown,
+    /** CR 115.1 — "Choose two target creatures.": a group is announced too. */
+    group = false
+): RuleResult<SubjectIR> {
     const subject = subjectRule.run(span, ctx);
     if (!subject.ok) return subject;
     const value = subject.value;
@@ -6771,7 +6831,7 @@ function permanentTarget(span: string, ctx: unknown): RuleResult<SubjectIR> {
     const types = requirementTypes(requirement);
     if (
         requirement.zone !== undefined ||
-        requirement.count !== 1 ||
+        (requirement.count !== 1 && !group) ||
         !types.every((t) => (PERMANENT_TYPES as readonly string[]).includes(t))
     )
         return fail(`"${span}" is not one target permanent`, span);
@@ -7358,9 +7418,6 @@ function spellKickedInstead(
 }
 
 const GIFT_PROMISED_INSTEAD = "If the gift was promised, instead ";
-/** CR 601.2c — the two clauses the corpus prints an exact pair of targets in. */
-const EXACT_PAIR_CLAUSE =
-    /^(?:destroy two target .+|return two target .+ to your hand)$/;
 const GIFT_NOT_PROMISED = /^If the gift wasn(?:'|’)t promised, (.+)$/;
 const GIFT_PROMISED_ADDS = "If the gift was promised, ";
 /** CR 702.174k + CR 608.2c — the additive clause whose promise is joined to
@@ -7448,12 +7505,7 @@ export function giftSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
               : adds
                 ? withoutAlso(span.slice(GIFT_PROMISED_ADDS.length))
                 : unpromised![1]!;
-        const parsed = inner.run(
-            capitalise(clause),
-            replaces && EXACT_PAIR_CLAUSE.test(clause)
-                ? { ...(ctx as ParseContext), exactPairTargets: true as const }
-                : ctx
-        );
+        const parsed = inner.run(capitalise(clause), ctx);
         if (!parsed.ok) return parsed;
         if (parsed.value.role !== "effect")
             return fail(
@@ -8609,6 +8661,15 @@ const EXCHANGE_FALLBACK_SACRIFICE =
 const RESOLVES_IF_TARGET_ILLEGAL =
     "This ability still resolves if its target becomes illegal";
 const WHILE_YOU_CONTROL = " for as long as you control ";
+const UNTIL_END_OF_TURN_TAIL = " until end of turn";
+/** CR 608.2c — "gain control of …, untap it, and it gains haste until end of
+ *  turn": three instructions on one creature in one sentence. */
+const GAIN_CONTROL_UNTAP_AND_GRANT =
+    /^(Gain control of .+ until end of turn), (untap (?:it|that creature)), and it (gains .+ until end of turn)$/;
+/** CR 115.1 — "Choose target creature." announces and does nothing else; the
+ *  sentences after it act on that target. */
+const CHOOSE_TARGET_PERMANENT =
+    /^Choose ((?:(?:up to )?(?:two|three) )?target .+)$/;
 const ATTACH_SELF = /^Attach (.+?) to (.+)$/;
 const ENCHANT_HEAD = "Enchant ";
 /** CR 701.44a — "<subject> explores". */
@@ -11936,6 +11997,25 @@ function effectSentence(
                 : {}),
         });
 
+    // ── gain control, untap, grant (CR 608.2c) ─────────────────────────────
+    const stealChain = span.match(GAIN_CONTROL_UNTAP_AND_GRANT);
+    if (stealChain !== null) {
+        const effects: EffectSentenceIR[] = [];
+        for (const clause of [
+            stealChain[1]!,
+            capitalise(stealChain[2]!),
+            `${ANNOUNCED_PRONOUN_MARKER} ${stealChain[3]!}`,
+        ]) {
+            const read = effectSentence(clause, ctx);
+            if (!read.ok) return read;
+            effects.push(read.value);
+        }
+        return ok({
+            kind: "conjunction" as const,
+            effects,
+        } satisfies EffectSentenceIR);
+    }
+
     // ── the duration printed first (CR 611.2a) ─────────────────────────────
     // "Until end of turn, <subject> gains … and gets …" is the same sentence
     // with its duration at the tail. Only on a pump or a keyword grant.
@@ -13093,11 +13173,7 @@ function effectSentence(
                             ? span.length - UNLESS_COLORS_DIFFER.length
                             : undefined
                   ),
-            // CR 601.2c — "either one … the other" is the one clause that
-            // announces an exact pair here ("two target <plural>").
-            sameColorsGate
-                ? { ...(ctx as ParseContext), exactPairTargets: true as const }
-                : ctx
+            ctx
         );
         if (!subject.ok) return subject;
         if (bound !== null && subject.value.kind !== "target")
@@ -13516,15 +13592,32 @@ function effectSentence(
         } satisfies EffectSentenceIR);
     }
 
+    // ── choose a target, for the sentences after it (CR 115.1) ─────────────
+    const chosenTarget = span.match(CHOOSE_TARGET_PERMANENT);
+    if (chosenTarget !== null) {
+        const subject = permanentTarget(chosenTarget[1]!, ctx, true);
+        if (!subject.ok) return subject;
+        return ok({
+            kind: "announce-target" as const,
+            subject: subject.value,
+        } satisfies EffectSentenceIR);
+    }
+
     // ── gain control (CR 613.1b, CR 611.2b) ────────────────────────────────
     if (span.startsWith(GAIN_CONTROL_VERB)) {
         const rest = span.slice(GAIN_CONTROL_VERB.length);
         const tailAt = rest.indexOf(WHILE_YOU_CONTROL);
-        const object = tailAt === -1 ? rest : rest.slice(0, tailAt);
+        const untilEndOfTurn = rest.endsWith(UNTIL_END_OF_TURN_TAIL);
+        const object = untilEndOfTurn
+            ? rest.slice(0, -UNTIL_END_OF_TURN_TAIL.length)
+            : tailAt === -1
+              ? rest
+              : rest.slice(0, tailAt);
         // CR 611.2b — the tail names the SOURCE ("this creature", the card's
         // own name); a duration tied to any other object is another engine
         // condition, and is refused rather than read as this one.
         if (
+            !untilEndOfTurn &&
             tailAt !== -1 &&
             !isSelfPhrase(rest.slice(tailAt + WHILE_YOU_CONTROL.length))
         )
@@ -13532,12 +13625,20 @@ function effectSentence(
                 `"${rest.slice(tailAt + 1)}" is not "for as long as you control" this object`,
                 span
             );
-        const subject = permanentTarget(object, ctx);
+        // CR 608.2c — "that creature", announced or named before.
+        const subject =
+            object === "that creature"
+                ? subjectRule.run(object, ctx)
+                : permanentTarget(object, ctx);
         if (!subject.ok) return subject;
         return ok({
             kind: "gain-control" as const,
             subject: subject.value,
-            whileYouControlSource: tailAt !== -1,
+            ...(untilEndOfTurn
+                ? { duration: "until-end-of-turn" as const }
+                : tailAt !== -1
+                  ? { duration: "while-you-control-source" as const }
+                  : {}),
         } satisfies EffectSentenceIR);
     }
 

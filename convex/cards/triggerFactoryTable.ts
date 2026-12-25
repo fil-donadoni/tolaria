@@ -225,6 +225,9 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             },
             interveningIf: CONDITION,
             targetRequirement: TARGET,
+            additionalTargetRequirements: {
+                descriptor: "additionalTargetRequirements",
+            },
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             effects: EFFECTS,
             modes: MODES,

@@ -292,10 +292,12 @@ function deferrableSlots(
         // non-satisfier never removes a satisfier from a later slot", and a
         // CROSS-SLOT constraint breaks exactly that: under `sameController`
         // (Barrin's Spite's "two target creatures controlled by the same
-        // player") the first pick decides the second slot's controller, so
+        // player") or `differentControllers` (Run Away Together's opposite)
+        // the first pick decides the second slot's controller, so
         // deferring can make the requirement unsatisfiable and the whole
         // announcement escapes it. Fail CLOSED — bind here instead.
         !pt.sameController &&
+        !pt.differentControllers &&
         satisfiable(legalCandidatesForCurrentSlot(state, pt, chooserId))
     )
         slots += owedHere;

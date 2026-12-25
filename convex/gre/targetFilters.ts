@@ -422,6 +422,11 @@ export interface TargetFilterCtx {
      *  registry's per-candidate `checks.permanent` has no access to
      *  `selected`/`alreadySelected`, only this ctx. */
     siblingControllerId?: string;
+    /** CR 601.2c (issue #14048) — the live controllers of the targets ALREADY
+     *  chosen under a `differentControllers` requirement (Run Away Together),
+     *  threaded in like `siblingControllerId` via `pickedControllerIdsFor`;
+     *  undefined or empty when none is picked. */
+    pickedControllerIds?: readonly string[];
     /** CR 115.5 — the id of the stack item whose targets are being chosen,
      *  when that item is already on the stack (`pendingTargetSelfStackItemId`,
      *  `gre/constants.ts`). `checkSpellTargetFilters` refuses that candidate:
@@ -1287,6 +1292,20 @@ const sameControllerDescriptor = defineFilter<boolean>({
     },
 });
 
+// CR 601.2c (issue #14048) — "two target creatures controlled by different
+// players" (Run Away Together): no two picks of the requirement share a live
+// controller. Like `sameController` it reads the earlier picks off the ctx, so
+// the first pick is unconstrained.
+const differentControllersDescriptor = defineFilter<boolean>({
+    lower: (req) => req.differentControllers,
+    checks: {
+        permanent: (card, value, ctx) =>
+            value && ctx.pickedControllerIds?.includes(card.controllerId)
+                ? "Must target a permanent controlled by a different player than the other chosen target"
+                : null,
+    },
+});
+
 // CR 601.2c + CR 404.1 (issue #2912) — cross-slot zone-owner constraint:
 // "target artifact cards from target player's graveyard". The value is the
 // player an EARLIER group announced, lowered into the requirement at the group
@@ -1365,6 +1384,62 @@ export function siblingControllerIdFor(
         if (card) return card.controllerId;
     }
     return undefined;
+}
+
+/** The live controllers of the permanents already picked under a
+ *  `differentControllers` requirement (CR 601.2c), the ones its next pick must
+ *  avoid. Undefined for any other requirement; a picked permanent that has
+ *  left the battlefield names nobody. Shared by the offered and the accepted
+ *  set, like `siblingControllerIdFor`. */
+export function pickedControllerIdsFor(
+    state: Pick<GameState, "players">,
+    differentControllers: boolean | undefined,
+    selected: ReadonlyArray<{ type: string; id: string }>
+): string[] | undefined {
+    if (!differentControllers) return undefined;
+    const found: string[] = [];
+    for (let i = 0; i < selected.length; i++) {
+        const pick = selected[i]!;
+        if (pick.type !== "permanent") continue;
+        const controller = findPermanent(
+            state as GameState,
+            pick.id
+        )?.controllerId;
+        if (controller !== undefined) found.push(controller);
+    }
+    return found;
+}
+
+/** CR 601.2c — how many of `legal`, one requirement's candidates, can be
+ *  announced together: a cross-slot controller relation caps the group below
+ *  the number of candidates (one per controller for `differentControllers`,
+ *  the largest single controller's share for `sameController`). A spell or
+ *  ability whose required count exceeds it has no legal announcement. */
+export function targetsAnnounceableTogether(
+    state: GameState,
+    requirement: Pick<
+        TargetRequirement,
+        "sameController" | "differentControllers"
+    >,
+    legal: ReadonlyArray<{ type?: string; id: string; playerId?: string }>
+): number {
+    if (!requirement.sameController && !requirement.differentControllers)
+        return legal.length;
+    const perController = new Map<string, number>();
+    for (let i = 0; i < legal.length; i++) {
+        const t = legal[i]!;
+        // CR 108.4a — a card in a graveyard is held by its owner.
+        const holder =
+            t.playerId ??
+            findPermanent(state, t.id)?.controllerId ??
+            state.players.find((p) => p.graveyard.some((c) => c.id === t.id))
+                ?.id;
+        if (holder === undefined) continue;
+        perController.set(holder, (perController.get(holder) ?? 0) + 1);
+    }
+    return requirement.differentControllers
+        ? perController.size
+        : Math.max(0, ...perController.values());
 }
 
 /** CR 601.2c — every target chosen for a SINGLE instance of the word
@@ -1821,6 +1896,7 @@ export const PERMANENT_FILTER_KEYS = [
     "powerOrToughnessFilter",
     "mvFilter",
     "sameController",
+    "differentControllers",
     "controlledByPlayerId",
     "isToken",
     "dealtDamageThisTurn",
@@ -1935,6 +2011,8 @@ export const REGISTRY = {
     playerControlsMoreThan:
         playerControlsMoreThanDescriptor as FilterDescriptor<unknown>,
     sameController: sameControllerDescriptor as FilterDescriptor<unknown>,
+    differentControllers:
+        differentControllersDescriptor as FilterDescriptor<unknown>,
     zoneOwnerId: zoneOwnerIdDescriptor as FilterDescriptor<unknown>,
     controlledByPlayerId:
         controlledByPlayerIdDescriptor as FilterDescriptor<unknown>,
@@ -1983,6 +2061,7 @@ export type PermanentFilterValues = Partial<{
     powerOrToughnessFilter: { min?: number; max?: number };
     mvFilter: { min?: number; max?: number; equals?: number };
     sameController: boolean;
+    differentControllers: boolean;
     controlledByPlayerId: string;
     isToken: boolean;
     dealtDamageThisTurn: true;

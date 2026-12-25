@@ -14746,6 +14746,46 @@ describe("Effect Script Op: gainControl (CR 613.1b, layer 2, issue #848)", () =>
         ).toBe("p2");
     });
 
+    // CR 611.2a + CR 514.2 (issue #14048) — "gain control of target creature
+    // until end of turn": no condition the SBA could read, and the cleanup
+    // step hands the creature back.
+    it("until-end-of-turn holds through the turn and reverts at cleanup", () => {
+        const id = registerScript("test-op-gaincontrol-eot", [
+            {
+                op: "gainControl",
+                target: { target: 0 },
+                controller: "controller",
+                duration: "until-end-of-turn",
+            },
+        ]);
+        const bear = makeInstance(BEAR_ID, {
+            controllerId: "p2",
+            ownerId: "p2",
+            id: "bear1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", { battlefield: [bear] }),
+            ],
+        });
+        pushSpell(state, id, "p1", [{ type: "permanent", id: "bear1" }]);
+        resolveTopOfStack(state);
+        checkConditionalControlChanges(state);
+        const stolen = state.players[0].battlefield.find(
+            (c) => c.id === "bear1"
+        );
+        expect(stolen?.controllerId).toBe("p1");
+        expect(stolen?.controlChanges?.[0].condition).toBeUndefined();
+        state.phase = "CLEANUP";
+        finalizeCleanup(state);
+        expect(
+            state.players[1].battlefield.find((c) => c.id === "bear1")
+                ?.controllerId
+        ).toBe("p2");
+        expect(state.players[0].battlefield).toHaveLength(0);
+    });
+
     // CR 608.2b — an announced target gone at resolution makes the Op a no-op.
     it("skips when the target has left the battlefield (CR 608.2b)", () => {
         const id = registerScript("test-op-gaincontrol-gone", [

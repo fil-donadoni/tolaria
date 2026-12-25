@@ -1567,6 +1567,13 @@ export interface TargetRequirement {
      *  every pick shares the first pick's graveyard, "up to three target
      *  cards from a single graveyard". */
     sameController?: boolean;
+    /** CR 601.2c (issue #14048) — "two target creatures controlled by different
+     *  players" (Run Away Together): the opposite cross-slot relation. Every
+     *  LATER pick under this requirement must be controlled by a player none
+     *  of the earlier picks is controlled by (`pickedControllerIdsFor`), so a
+     *  board whose candidates all share one controller fills one slot at most
+     *  (`targetsAnnounceableTogether`). Permanent targets only. */
+    differentControllers?: boolean;
     /** Restricts legal permanent targets by token-ness (CR 111.5, issue
      *  #1195). `true` keeps ONLY tokens; `false` keeps ONLY NONTOKEN
      *  permanents ("target nontoken creature", Dance of Many / Satya,
@@ -1671,7 +1678,7 @@ export type ControlChangeCondition =
     | { kind: "source-tapped" };
 
 /** JSON-pure "for as long as" duration discriminator for the `gainControl`
- *  Effect Script Op (ADR 0045, issue #848). Each member maps 1:1 onto a
+ *  Effect Script Op (ADR 0045, issue #848). Each `while-…` member maps 1:1 onto a
  *  `ControlChangeCondition` kind that the conditional-control SBA re-evaluates
  *  (CR 611.2b); the Op interpreter builds the runtime condition (filling in the
  *  new controller id where the kind needs it). Omitting `duration` on the Op is
@@ -1685,10 +1692,12 @@ export type ControlChangeCondition =
  *    long as this creature remains tapped").
  *  - `while-source-tapped-and-power-ge` → `source-tapped-and-power-ge` (Old Man
  *    of the Sea — tapped AND the target's power ≤ the source's power).
- *  There is deliberately NO "until end of turn" member: `ControlChangeCondition`
- *  has no EOT variant (Ray of Command / Magus of the Unseen stay `resolve()`,
- *  issue #730). */
+ *  - `until-end-of-turn` → no condition: a duration the cleanup step ends
+ *    (CR 611.2a + CR 514.2, Act of Treason — `gainControlUntilEndOfTurn`).
+ *    The "when you lose control of it, tap it" rider (Ray of Command) has no
+ *    member and stays `resolve()`. */
 export type GainControlDuration =
+    | "until-end-of-turn"
     | "while-you-control-source"
     | "while-source-tapped"
     | "while-source-tapped-and-power-ge";
@@ -23517,11 +23526,10 @@ export type EffectOp =
      *  omitted = an INDEFINITE reassignment (no condition, the Ghazbán Ogre
      *  shape — control never reverts on its own); the three named durations
      *  install a conditional-control SBA that reverts the change the moment the
-     *  condition lapses. SCOPE (issue #848): only the durations the primitive's
-     *  `ControlChangeCondition` supports are expressible — an "until end of
-     *  turn" control change (Ray of Command / Magus of the Unseen) has NO
-     *  `ControlChangeCondition` variant and additionally wants an EOT tap
-     *  rider, so it stays `resolve()` (a distinct capability, issue #730). */
+     *  condition lapses; `until-end-of-turn` installs none and ends at the
+     *  cleanup step (CR 514.2). The "when you lose control of it, tap it"
+     *  rider (Ray of Command / Magus of the Unseen) is not expressible and
+     *  stays `resolve()`. */
     | {
           op: "gainControl";
           target: EffectObjectSelector;
