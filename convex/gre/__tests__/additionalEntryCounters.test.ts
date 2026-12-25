@@ -110,7 +110,6 @@ describe("additional entry counters from another permanent (CR 614.1c)", () => {
         withTemporaryDefinition(lord(LORD), () => {
             const state = board([lordPermanent()]);
             expect(countersOf(state, castBear(state))).toEqual({ "+1/+1": 1 });
-            // CR 122.6 — announced like any counter put on as it enters.
             expect(countersOf(state, "lord")).toBeUndefined();
         });
     });
@@ -290,7 +289,7 @@ describe("additional entry counters from another permanent (CR 614.1c)", () => {
         );
     });
 
-    it("CR 616.1 — a counter-doubling replacement sees one event with every source's counters", () => {
+    it("CR 616.1 — a counter doubler applies after both sources' counters, the order its controller would choose", () => {
         withTemporaryDefinition(lord(LORD), () => {
             const doubler = makeInstance(loadingZone().id, {
                 id: "doubler",
