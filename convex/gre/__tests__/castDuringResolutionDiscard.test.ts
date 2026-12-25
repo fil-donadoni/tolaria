@@ -10,7 +10,8 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, EffectOp } from "../../cards/types";
+import { validateEffectScript } from "../effects/validate";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { resolveTopOfStack } from "../state";
 import type { CardInstanceState, GameState } from "../state";
@@ -188,6 +189,28 @@ describe("cast during resolution by discarding a card (CR 118.9)", () => {
             mine: [own("tax", TAX, "battlefield")],
         });
         expect(optionIds(taxed)).not.toContain("cast");
+    });
+
+    it("is one payment only: the validator refuses a second one (CR 118.9a)", () => {
+        const errors = (extra: object) =>
+            validateEffectScript({
+                id: "t-cdr-discard",
+                name: "t-cdr-discard",
+                effects: [
+                    {
+                        op: "castDuringResolution",
+                        fromTopOfLibrary: true,
+                        player: "controller",
+                        alternativeDiscard: 1,
+                        ...extra,
+                    },
+                ] as unknown as EffectOp[],
+            }).length;
+        expect(errors({})).toBe(0);
+        expect(errors({ alternativeDiscard: 0 })).toBeGreaterThan(0);
+        expect(errors({ free: true })).toBeGreaterThan(0);
+        expect(errors({ alternativeCost: { R: 1 } })).toBeGreaterThan(0);
+        expect(errors({ includesLand: true })).toBeGreaterThan(0);
     });
 
     it("either half of a split card can be cast for the discard (CR 709.3)", () => {
