@@ -78,8 +78,8 @@ describe("activated self-reanimation from the graveyard (CR 113.6m)", () => {
         // The hand and attached forms have no fixture on this slot.
         "{1}{B}: Return this card from your graveyard to your hand.",
         "{1}{B}: Return this card from your graveyard to the battlefield attached to that creature.",
-        // Fail-closed: the rider is "tapped", nothing else.
-        "{1}{B}: Return this card from your graveyard to the battlefield tapped and attacking.",
+        // Fail-closed: the rider is "tapped" or "tapped and attacking".
+        "{1}{B}: Return this card from your graveyard to the battlefield attacking.",
         "{1}{B}: Return this card from your graveyard to the battlefield under your control.",
     ])("refuses %s", (line) => {
         expect(creature(line).state).toBe("unparsed");

@@ -196,6 +196,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "manaValueAtLeast",
                 "manaValueAtMost",
                 "requireAbility",
+                "toughnessGreaterThanPower",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: false,

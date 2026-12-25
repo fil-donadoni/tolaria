@@ -150,6 +150,7 @@ interface Accumulator {
     entersTappedUnlessPay?: { life: number } | { behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …". */
     entersTappedUnlessControls?: CompiledControlsCondition;
+    entersTappedUnlessYourTurn?: true;
     /** CR 723.3a — "This creature enters prepared." */
     entersPrepared: boolean;
     drawStepReplacement: boolean;
@@ -951,6 +952,8 @@ function lowerLine(
                 acc.entersTappedUnlessPay = out.entersTappedUnlessPay;
             if (out.entersTappedUnlessControls !== undefined)
                 acc.entersTappedUnlessControls = out.entersTappedUnlessControls;
+            if (out.entersTappedUnlessYourTurn === true)
+                acc.entersTappedUnlessYourTurn = true;
             if (out.entersPrepared === true) acc.entersPrepared = true;
             if (out.drawStepReplacement === true)
                 acc.drawStepReplacement = true;
@@ -1996,6 +1999,9 @@ export function lowerCard(
     // CR 614.1d — the board-conditional sibling, read AS the land enters.
     if (acc.entersTappedUnlessControls)
         definition.entersTappedUnlessControls = acc.entersTappedUnlessControls;
+    // CR 614.1d — the turn-conditional sibling, read at the same moment.
+    if (acc.entersTappedUnlessYourTurn)
+        definition.entersTappedUnlessYourTurn = true;
     // CR 723.3a — "enters prepared", the same as-it-enters slot.
     if (acc.entersPrepared) definition.entersPrepared = true;
     // CR 614.10 — "Skip your draw step" is a replacement effect the phase code

@@ -339,9 +339,9 @@ describe("refusals — neighbours the rules do not read (ADR 0105 § 2)", () => 
         // Persistent Marshstalker: a compiled `pt-buff` counts only the
         // controller's graveyard (`CompiledPtBuffCount`).
         [
-            "a static buff counted over the battlefield",
+            "a static buff counted over every battlefield",
             creature(
-                "This creature gets +1/+0 for each other Rat you control.",
+                "This creature gets +1/+0 for each other Rat on the battlefield.",
                 "Creature — Rat Berserker"
             ),
         ],

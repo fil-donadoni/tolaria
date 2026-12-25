@@ -62,14 +62,14 @@
  *
  * ── What v1 refuses, and why each refusal is the point ────────────────────
  *
- * CONDITIONAL statics ("… as long as …", CR 611.3a) are refused whole, with
- * ONE exception: "<self> gets +N/+N as long as you control a <descriptor>"
- * and its opponent twin "… as long as an opponent controls a
- * <descriptor>". The condition is not a second vocabulary — it
- * IS the `controls` condition a trigger's intervening-if carries, read by the
- * shared `controlsRule` / `opponentControlsRule`, and the descriptor rebuilds
- * it into `StaticPTBuff.condition`. Every other "as long as" tail ("it's
- * untapped", "you have …") still fails the line.
+ * CONDITIONAL statics ("… as long as …", CR 611.3a) are read in both word
+ * orders behind one closed set of conditions (`readStaticCondition`): what a
+ * player controls, life gained or lost this turn. A graveyard count is read
+ * behind its ability word only ("Threshold — …").
+ * The controls count is not a second vocabulary — it is the `controls`
+ * condition a trigger's intervening-if carries, over the shared descriptor.
+ * Every other "as long as" ("it's untapped", "you have …") still fails the
+ * line.
  *
  * ENCHANTED-scope statics are read by their own frames, which lean on the
  * Aura's "Enchant <filter>" line:
@@ -134,7 +134,6 @@ import {
 import {
     controlsRule,
     graveyardCountRule,
-    opponentControlsRule,
     atLeastOtherControlledFilter,
     atMostControlledFilter,
     singularControlledFilter,
@@ -142,6 +141,7 @@ import {
     type YouControlAtMostIR,
     type StaticConditionIR,
     lifeChangedAsLongAsRule,
+    staticControlsRule,
 } from "./condition";
 import {
     assembleSentences,
@@ -154,6 +154,7 @@ import {
 import {
     COLOR_WORDS,
     descriptorRule,
+    permanentFilterFromDescriptor,
     staticSetDescriptorRule,
     staticFilterFromDescriptor,
     type DescriptorIR,
@@ -189,6 +190,7 @@ import {
     pattern,
     rule,
     type Rule,
+    type RuleContext,
     type RuleResult,
     subGrammar,
 } from "../../rule";
@@ -356,6 +358,9 @@ export type StaticClauseIR =
           readonly kind: "enters-tapped-unless-controls";
           readonly condition: ConditionIR | YouControlAtMostIR;
       }
+    /** CR 614.1d — "<self> enters tapped if it's not your turn": the entry
+     *  replacement conditioned on whose turn it is as the permanent enters. */
+    | { readonly kind: "enters-tapped-if-not-your-turn" }
     /** CR 723.3a — "<self> enters prepared": the designation, given as the
      *  permanent enters (the `enters-tapped` shape). */
     | { readonly kind: "enters-prepared" }
@@ -787,6 +792,18 @@ export type StaticClauseIR =
           readonly cardTypes: readonly CardType[];
       }
     /**
+     * CR 613.4c — "This creature gets +N/+N for each [other] <descriptor> you
+     * control": the permanent's own layer-7c buff, per permanent of its
+     * controller's that `filter` matches. "Other" is the filter's
+     * `excludeSource`.
+     */
+    | {
+          readonly kind: "self-pt-buff-per-controlled";
+          readonly power: number;
+          readonly toughness: number;
+          readonly filter: PermanentFilter;
+      }
+    /**
      * CR 303.4b — one or more effects on the Aura's host ("Enchanted creature
      * gets +2/+2 and has flying", "You control enchanted creature"). `host`
      * is the printed noun, kept so lowering can check it against the Aura's
@@ -1166,9 +1183,16 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
 // ── Frame: conditional self P/T (CR 611.3a) ────────────────────────────────
 
 /** CR 207.2c — whether `condition` is the one the ability word heads:
- *  Threshold a graveyard count, Infusion "you gained life this turn". */
+ *  Threshold a graveyard count, Metalcraft "you control three or more
+ *  artifacts", Infusion "you gained life this turn". */
 function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
     if (word === "Threshold") return condition.kind === "graveyard-count";
+    if (word === "Metalcraft")
+        return (
+            condition.kind === "controls" &&
+            condition.atLeast === 3 &&
+            JSON.stringify(condition.filter) === '{"types":["Artifact"]}'
+        );
     return (
         condition.kind === "life-changed-this-turn" &&
         condition.player === "you" &&
@@ -1176,47 +1200,78 @@ function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
     );
 }
 
-const SELF_PUMP_AS_LONG_AS =
-    /^(?:(Threshold|Infusion) \u2014 )?(.+) gets ([+-]\d+)\/([+-]\d+) as long as (.+)$/;
+/**
+ * CR 611.3a — the condition an "as long as" names, in front of its static or
+ * behind it: a controls count (`staticControlsRule`) or a life-this-turn
+ * phrase (CR 119.3). One reader for both word orders, so a condition one of
+ * them accepts is never refused by the other. The graveyard count is not here:
+ * it is printed behind its ability word only.
+ */
+function readStaticCondition(
+    span: string,
+    ctx: RuleContext
+): RuleResult<StaticConditionIR> {
+    if (
+        span.startsWith("you control ") ||
+        span.startsWith("an opponent controls ")
+    )
+        return staticControlsRule.run(span, ctx);
+    return lifeChangedAsLongAsRule.run(span, ctx);
+}
+
+const SELF_STATIC_AS_LONG_AS =
+    /^(?:(Threshold|Infusion|Metalcraft) \u2014 )?(.+?) ((?:gets|has) .+) as long as (.+)$/;
 
 /**
- * "This creature gets +1/+1 as long as you control a blue creature." — the
- * one conditional static read: its subject is the permanent itself, and its
- * condition is the shared "you control a <descriptor>" clause every other
- * controls site reads (`condition.ts`). Any other "as long as" tail fails.
+ * "This creature gets +1/+1 as long as you control a blue creature.", "This
+ * creature has flying as long as you control an artifact.", "Metalcraft —
+ * This creature gets +2/+2 and has trample as long as you control three or
+ * more artifacts.": the permanent's own buff and keywords, their condition
+ * behind them (`readStaticCondition`). Any other tail fails.
  */
 export const selfConditionalPumpRule: Rule<StaticClauseIR> = rule(
     "conditional self pump",
     (span, ctx): RuleResult<StaticClauseIR> => {
-        const match = span.match(SELF_PUMP_AS_LONG_AS);
+        const match = span.match(SELF_STATIC_AS_LONG_AS);
         if (match === null)
-            return fail('not "<self> gets +N/+N as long as …"', span);
+            return fail(
+                'not "<self> gets +N/+N[ and has …] as long as …"',
+                span
+            );
         if (!isSelfPhrase(uncapitalise(match[2]!)))
             return fail(`"${match[2]}" is not the permanent itself`, span);
-        const tail = match[5]!;
+        const effects = readPumpAndKeywords(
+            match[3]!,
+            "the permanent itself",
+            span
+        );
+        if (!effects.ok) return effects;
         // CR 207.2c — an ability word is printed only in front of the one
         // condition it names, so any other tail behind it is a line we have
         // misread (`abilityWordNames`).
-        const condition: RuleResult<StaticConditionIR> = tail.startsWith(
-            "you control "
-        )
-            ? controlsRule.run(tail, ctx)
-            : tail.startsWith("an opponent controls ")
-              ? opponentControlsRule.run(tail, ctx)
-              : tail.endsWith(" life this turn")
-                ? lifeChangedAsLongAsRule.run(tail, ctx)
-                : graveyardCountRule.run(tail, ctx);
+        const condition: RuleResult<StaticConditionIR> =
+            match[1] === "Threshold"
+                ? graveyardCountRule.run(match[4]!, ctx)
+                : readStaticCondition(match[4]!, ctx);
         if (!condition.ok) return condition;
         if (
             match[1] !== undefined &&
             !abilityWordNames(match[1], condition.value)
         )
             return fail(`"${match[1]}" does not name this condition`, span);
+        const [only, ...rest] = effects.value;
+        if (only?.kind === "pt-buff" && rest.length === 0)
+            return ok({
+                kind: "self-pt-buff-conditional" as const,
+                power: only.power,
+                toughness: only.toughness,
+                condition: condition.value,
+            });
         return ok({
-            kind: "self-pt-buff-conditional" as const,
-            power: signedModifier(match[3]!),
-            toughness: signedModifier(match[4]!),
+            kind: "as-long-as" as const,
             condition: condition.value,
+            effects: effects.value,
+            others: [],
         });
     }
 );
@@ -1290,9 +1345,11 @@ const AS_LONG_AS = /^As long as ([^,]+), (.+)$/;
  * "As long as you've lost life this turn, this creature has flying and
  * vigilance" (Essence Channeler); "As long as an opponent lost life this turn,
  * each other Vampire you control enters with an additional +1/+1 counter on
- * it" (Vampire Socialite). The condition is a life-this-turn phrase; the body
- * is the permanent's own buff and keywords, or any other static clause the
- * grammar reads. Whether that clause's effects can be gated is lowering's
+ * it" (Vampire Socialite); "As long as you control ten or more lands,
+ * creatures you control get +2/+2" (Fecund Greenshell). The condition is the
+ * one the reversed word order reads (`readStaticCondition`); the body is the
+ * permanent's own buff and keywords, or any other static clause the grammar
+ * reads. Whether that clause's effects can be gated is lowering's
  * question: one with no condition slot fails there, never ships ungated.
  */
 const asLongAsStaticRule: Rule<StaticClauseIR> = rule(
@@ -1301,7 +1358,7 @@ const asLongAsStaticRule: Rule<StaticClauseIR> = rule(
         const head = span.match(AS_LONG_AS);
         if (head === null)
             return fail('not "As long as <condition>, <static>"', span);
-        const condition = lifeChangedAsLongAsRule.run(head[1]!, ctx);
+        const condition = readStaticCondition(head[1]!, ctx);
         if (!condition.ok) return condition;
         const body = head[2]!;
         const self = body.match(SELF_PREDICATE);
@@ -1355,6 +1412,46 @@ export const selfPumpPerGraveyardCardRule: Rule<StaticClauseIR> = rule(
             power: signedModifier(match[1]!),
             toughness: signedModifier(match[2]!),
             cardTypes: ["Creature"],
+        });
+    }
+);
+
+const SELF_PUMP_PER_CONTROLLED =
+    /^(.+) gets ([+-]\d+)\/([+-]\d+) for each (.+) you control$/;
+
+/**
+ * "This creature gets +1/+0 for each other Rat you control." The counted
+ * object is one singular descriptor on the source's own side; two counts
+ * joined ("and each creature card in your graveyard"), a named card, a count
+ * on every battlefield and any rider behind the count are forms of their own
+ * and fail here.
+ */
+export const selfPumpPerControlledRule: Rule<StaticClauseIR> = rule(
+    "self pump per controlled permanent",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(SELF_PUMP_PER_CONTROLLED);
+        if (match === null)
+            return fail(
+                'not "<self> gets +N/+N for each <descriptor> you control"',
+                span
+            );
+        if (!isSelfPhrase(uncapitalise(match[1]!)))
+            return fail(`"${match[1]}" is not the permanent itself`, span);
+        const descriptor = descriptorRule.run(match[4]!, ctx);
+        if (!descriptor.ok) return descriptor;
+        if (descriptor.value.plural === true)
+            return fail('"each" introduces a singular descriptor', span);
+        const filter = permanentFilterFromDescriptor(descriptor.value, {
+            colors: true,
+            excludeSource: true,
+            tapped: true,
+        });
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "self-pt-buff-per-controlled" as const,
+            power: signedModifier(match[2]!),
+            toughness: signedModifier(match[3]!),
+            filter: filter.value,
         });
     }
 );
@@ -2315,6 +2412,23 @@ const entersTappedIfControlsMore: Rule<StaticClauseIR> = rule(
             },
         });
     }
+);
+
+const ENTERS_TAPPED_IF_NOT_YOUR_TURN =
+    /^(.+) enters tapped if it's not your turn$/;
+
+/**
+ * CR 614.1d — "This creature enters tapped if it's not your turn": "you" is
+ * the controller the permanent enters under (CR 109.5). Self only, and that
+ * one condition: every other "enters tapped if" is a form of its own.
+ */
+const entersTappedIfNotYourTurn: Rule<StaticClauseIR> = pattern(
+    "enters tapped if not your turn",
+    ENTERS_TAPPED_IF_NOT_YOUR_TURN,
+    (match): RuleResult<StaticClauseIR> =>
+        isSelfPhrase(uncapitalise(match[1]!))
+            ? ok({ kind: "enters-tapped-if-not-your-turn" as const })
+            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
 /**
@@ -4159,6 +4273,11 @@ function readPumpAndKeywords(
             );
         const keywords = readGrantedKeywords(rest.slice("has ".length));
         if (!keywords.ok) return keywords;
+        // CR 702.8a — flash functions in the zones a card is played from: a
+        // permanent on the battlefield that "has flash" gains nothing, so
+        // "this creature has flash as long as …" is about the card elsewhere.
+        if (keywords.value.some((k) => k.ability === "flash"))
+            return fail("flash does nothing on the battlefield", span);
         for (const keyword of keywords.value)
             effects.push({ kind: "keyword-grant", keyword });
     }
@@ -4751,6 +4870,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         entersTappedUnlessBehold,
         entersTappedUnlessControls,
         entersTappedIfControlsMore,
+        entersTappedIfNotYourTurn,
         entersPrepared,
         cantBeCounteredRule,
         beginOnBattlefieldRule,
@@ -4823,6 +4943,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         graveyardThresholdStaticRule,
         asLongAsStaticRule,
         selfPumpPerGraveyardCardRule,
+        selfPumpPerControlledRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,
         chosenTypeYouControlPumpRule,

@@ -1181,6 +1181,11 @@ const countedConditionRule: Rule<CountedControlsIR> = countedControlsRuleFrom(
     { supertypes: true }
 );
 
+/** CR 611.3a — the counted form behind "as long as": from two up, since "one
+ *  or more" is the singular article's reading. */
+const staticCountedControlsRule: Rule<CountedControlsIR> =
+    countedControlsRuleFrom(2, { supertypes: true });
+
 /**
  * `"you control a Goblin"` — the controls clause itself, without the word that
  * introduces it. Shared by the three sites that print it: the intervening "if"
@@ -1255,6 +1260,81 @@ export const opponentControlsRule: Rule<OpponentControlsIR> = rule(
         });
     }
 );
+
+/**
+ * The controls clause of a static's "as long as" (CR 611.3a), in every count
+ * the corpus prints: "you control a token", "you control another Goblin", "you
+ * control ten or more lands", "you control three or more other Rats", "an
+ * opponent controls a Human", "an opponent controls four or more lands". One
+ * reader for the condition in front of its static and for the one behind it.
+ *
+ * The layer view answers a supertype (CR 205.4a) and hands the filter its
+ * source, so "another" and "other" are readable here too. An upper
+ * bound ("no", "exactly one") is another question and fails.
+ */
+export const staticControlsRule: Rule<ConditionIR | OpponentControlsIR> = rule(
+    "static controls",
+    (span, ctx): RuleResult<ConditionIR | OpponentControlsIR> => {
+        const live = { supertypes: true } as const;
+        const counted = COUNTED_CONTROLS.exec(span);
+        if (counted === null) {
+            if (span.startsWith("an opponent controls "))
+                return opponentControlsRule.run(span, ctx);
+            if (!span.startsWith("you control "))
+                return fail("not a condition this grammar knows", span);
+            const object = span.slice("you control ".length);
+            const filter = object.startsWith("another ")
+                ? anotherControlledFilter(object, span, ctx)
+                : singularControlledFilter(object, span, ctx, live);
+            if (!filter.ok) return filter;
+            return ok({
+                kind: "controls" as const,
+                filter: filter.value,
+                atLeast: 1,
+            });
+        }
+        if (counted[1] === "you control" && counted[3]!.startsWith("other "))
+            return atLeastOtherControlledFilter(
+                span.slice("you control ".length),
+                span,
+                ctx,
+                live
+            );
+        const several = staticCountedControlsRule.run(span, ctx);
+        if (!several.ok) return several;
+        const { player, filter, atLeast } = several.value;
+        return ok({
+            kind:
+                player === "you"
+                    ? ("controls" as const)
+                    : ("opponent-controls" as const),
+            filter,
+            atLeast,
+        });
+    }
+);
+
+/** `"another Goblin"`: a singular descriptor that excludes the
+ *  source, read only where the count honours the filter's `excludeSource`.
+ *  "Another" is "other" with its article, the word the descriptor reads. */
+function anotherControlledFilter(
+    object: string,
+    span: string,
+    ctx: RuleContext
+): RuleResult<PermanentFilter> {
+    const descriptor = descriptorRule.run(object.slice("an".length), ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.plural === true)
+        return fail('"another" introduces a singular descriptor', span);
+    const filter = controlledFilter(descriptor.value, span, {
+        supertypes: true,
+        excludeSource: true,
+    });
+    if (!filter.ok) return filter;
+    return filter.value.excludeSource === true
+        ? filter
+        : fail('"another" excludes the source', span);
+}
 
 /**
  * `"a Goblin"` — the object of a controls clause, whoever the controller is:

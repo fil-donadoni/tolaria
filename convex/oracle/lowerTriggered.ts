@@ -106,8 +106,8 @@ function batched(head: { readonly oneOrMore?: true }): {
 
 /**
  * CR 201.5 + CR 702.1d — "this creature or another creature you control with
- * flying": the keyword narrows the OTHER creatures alone, so the source's own
- * event is exempt from the filter (the engine head's `orSelf`). A type-line
+ * flying", "… with toughness greater than its power" (CR 208.1): the
+ * narrowing is the OTHER creatures' alone, so the source's own event is exempt from the filter (the engine head's `orSelf`). A type-line
  * narrowing needs no exemption — the lowering refuses a source whose printed
  * type line lacks it (`lower.ts`, `selfOrAnotherRefusal`) — so its heads keep
  * the plain filter they have always compiled to.
@@ -116,7 +116,9 @@ function sourceExempt(head: {
     readonly orSelf?: true;
     readonly filter?: SubjectFilterIR;
 }): { readonly orSelf?: true } {
-    return head.orSelf === true && head.filter?.requireAbility !== undefined
+    return head.orSelf === true &&
+        (head.filter?.requireAbility !== undefined ||
+            head.filter?.toughnessGreaterThanPower !== undefined)
         ? { orSelf: true }
         : {};
 }
@@ -1283,24 +1285,28 @@ function readsHost(sentence: EffectSentenceIR): boolean {
     return namesHost(sentence);
 }
 
-/** CR 303.4f — a (possibly optional) "return this card from your graveyard to
- *  the battlefield" naming no host: the activated site's form only. A trigger
- *  printing it on an Aura would owe the host choice the effect leaves open. */
+/** CR 303.4f — a (possibly optional or paid) "return this card from your
+ *  graveyard to the battlefield" naming no host: the activated site's form
+ *  only. A trigger printing it on an Aura would owe the host choice the effect
+ *  leaves open. A return that enters ATTACKING is a creature's (CR 508.4), so
+ *  it owes none. */
 function returnsSelfToBattlefieldUnattached(
     sentence: EffectSentenceIR
 ): boolean {
-    if (sentence.kind === "optional")
+    if (sentence.kind === "optional" || sentence.kind === "pay-mana-then")
         return returnsSelfToBattlefieldUnattached(sentence.effect);
     return (
         sentence.kind === "return-self-from-graveyard" &&
         sentence.to === "battlefield" &&
+        sentence.attacking !== true &&
         sentence.attachedTo === undefined
     );
 }
 
-/** CR 113.6b — a (possibly optional) "return this card from your graveyard". */
+/** CR 113.6m — a (possibly optional or paid) "return this card from your
+ *  graveyard". */
 function returnsSelfFromGraveyard(sentence: EffectSentenceIR): boolean {
-    if (sentence.kind === "optional")
+    if (sentence.kind === "optional" || sentence.kind === "pay-mana-then")
         return returnsSelfFromGraveyard(sentence.effect);
     return sentence.kind === "return-self-from-graveyard";
 }
@@ -1369,6 +1375,12 @@ export function lowerTriggeredAbility(input: {
     const graveyardCapableHead =
         input.head.kind === "phase" ||
         (input.head.kind === "enters" && input.head.scope !== "self") ||
+        // CR 508.3d — "whenever you attack with one or more <objects>": one
+        // event for the declaration, watched from the graveyard. The per-
+        // creature form is fanned out for battlefield sources only.
+        (input.head.kind === "attacks" &&
+            input.head.scope === "yours" &&
+            input.head.oneOrMore === true) ||
         untilEndOfTurnHead;
     if (input.effects.some(returnsSelfToBattlefieldUnattached))
         return {
@@ -1378,7 +1390,7 @@ export function lowerTriggeredAbility(input: {
     if (fromGraveyard && !graveyardCapableHead)
         return {
             ok: false,
-            reason: 'a graveyard-zone ability needs an "at the beginning of" or another-permanent "enters" head (CR 113.6b)',
+            reason: 'a graveyard-zone ability needs an "at the beginning of", another-permanent "enters" or "you attack with one or more" head (CR 113.6m)',
         };
     // CR 603.4 — the cycled factory takes no intervening-if, so a condition
     // behind this head would be dropped silently: refuse it instead.

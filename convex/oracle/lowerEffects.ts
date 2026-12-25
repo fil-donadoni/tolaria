@@ -77,6 +77,7 @@ import {
     type CoinFlipBranchIR,
     type EffectSentenceIR,
     type LibraryRestIR,
+    type LibraryRouteIR,
     type SubjectIR,
 } from "./grammar/shared/effectClause";
 import {
@@ -4505,15 +4506,24 @@ function lowerSentenceBody(
                     { op: "drainManaPool", player: controller },
                 ]);
             }
-            const target = objectSelector(sentence.subject, slots, site);
-            if (!target.ok) return target;
-            return lowered([
-                {
-                    op: "tapUntap",
+            // CR 601.2c — a group of targets ("tap up to two target
+            // creatures") is one tap per announced slot; a slot the player
+            // left empty names nothing.
+            const targets = selectorsFor(
+                sentence.subject,
+                slots,
+                false,
+                "battlefield",
+                site
+            );
+            if (!targets.ok) return targets;
+            return lowered(
+                targets.value.map((target) => ({
+                    op: "tapUntap" as const,
                     action: sentence.action,
-                    target: target.value,
-                },
-            ]);
+                    target,
+                }))
+            );
         }
         case "skip-next-untap": {
             // CR 502.3 — effects can keep a permanent from untapping; one-shot flag.
@@ -4895,6 +4905,10 @@ function lowerSentenceBody(
                         to: sentence.to,
                         // CR 110.5b — "… to the battlefield tapped".
                         ...(sentence.tapped === true ? { tapped: true } : {}),
+                        // CR 508.4 — "… and attacking".
+                        ...(sentence.attacking === true
+                            ? { attacking: true }
+                            : {}),
                     },
                 ]);
             // CR 303.4f — the effect specifies the host, so no prompt is raised.
@@ -10842,6 +10856,8 @@ function lowerLookDistribute(
     const route = sentence.route;
     if (route.kind === "split-hand-bottom-exile")
         return lowerWindowSplit(look.value, route.play, walk);
+    if (route.kind === "top-card-onto-battlefield")
+        return lowerTopCardOntoBattlefield(look.value, route, walk);
     if (route.kind === "all-of-subtype")
         return lowered([
             {
@@ -11019,6 +11035,64 @@ function lowerWindowSplit(
             to: "library-bottom-random",
         },
     ]);
+}
+
+/**
+ * CR 701.20e + CR 608.2c — "Look at the top card of your library. If it's a
+ * land card, you may put it onto the battlefield tapped. Otherwise, put it
+ * into your hand.": the look is private and binds the card, the offer is a
+ * pick of zero or one land out of it (declining picks nothing; a card that is
+ * no land is never offered), and the fallback moves whatever of the look is
+ * still in the library.
+ */
+function lowerTopCardOntoBattlefield(
+    look: EffectValue,
+    route: Extract<LibraryRouteIR, { kind: "top-card-onto-battlefield" }>,
+    walk: SentenceWalk
+): Lowered<EffectOp[]> {
+    const window = walk.nextBind("window");
+    const put = walk.nextBind("put");
+    const state = route.tapped ? " tapped" : "";
+    const ops: EffectOp[] = [
+        {
+            op: "libraryLook",
+            action: "look",
+            player: "controller",
+            count: look,
+            bind: window,
+        },
+        {
+            op: "choice",
+            kind: "choose-library-card",
+            player: "controller",
+            zone: "library",
+            candidates: [{ ref: window }],
+            filter: route.filter,
+            count: { min: 0, max: 1 },
+            prompt: `You may put the land card onto the battlefield${state}.`,
+            bind: put,
+        },
+        {
+            op: "moveZone",
+            cards: { ref: put },
+            player: "controller",
+            from: "library",
+            to: "battlefield",
+            ...(route.tapped ? { tapped: true } : {}),
+        },
+        ...(route.otherwise === "hand"
+            ? ([
+                  {
+                      op: "moveZone",
+                      cards: { ref: window },
+                      player: "controller",
+                      from: "library",
+                      to: "hand",
+                  },
+              ] satisfies EffectOp[])
+            : []),
+    ];
+    return lowered(ops);
 }
 
 /**

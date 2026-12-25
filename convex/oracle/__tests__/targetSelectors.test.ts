@@ -108,14 +108,12 @@ describe("wide announcement — 'up to two target …' (CR 601.2c)", () => {
     });
 
     it("refuses a wide group under a verb that does not fan out", () => {
-        // "Tap up to two target creatures" (27 corpus cards) and "Destroy up
-        // to two target creatures" (2) are real printed forms whose verbs have
-        // no fan-out here. Acting on the first slot only would be a card that
-        // reads as printed and does half of what it says, so they stay refused
-        // under their own gap keys.
-        expect(refusalReason(spell("Tap up to two target creatures."))).toMatch(
-            /this verb acts on one object/
-        );
+        // Acting on the first slot only would be a card that reads as printed
+        // and does half of what it says, so a verb with no fan-out stays
+        // refused under its own gap key.
+        expect(
+            refusalReason(spell("Regenerate up to two target creatures."))
+        ).toMatch(/this verb acts on one object/);
     });
 
     it("refuses a bare plural count — the head is what makes it optional", () => {

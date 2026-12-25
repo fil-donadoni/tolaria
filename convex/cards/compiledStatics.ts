@@ -140,6 +140,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "supertypes",
     "excludeSupertypes",
     "colors",
+    "colorCountAtLeast",
     "controllerRelation",
     "tapped",
     "isAttacking",
@@ -159,8 +160,8 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
  * target's `staticAbilities` ONCE, when the source or the target enters the
  * battlefield, and the only later sweep (`recomputeContinuousEffects`) re-runs
  * an effect solely when it declares `dependsOnCounters` or is a
- * `keyword-grant` carrying a `condition` — neither of which a compiled
- * descriptor sets.
+ * `keyword-grant` carrying a `condition` — which an unconditional compiled
+ * grant is not.
  *
  * So "Attacking creatures you control have double strike" evaluated at
  * materialisation time asks whether anything was attacking when the enchantment
@@ -181,6 +182,17 @@ export const MATERIALISED_FILTER_FIELDS: ReadonlySet<string> = new Set(
             !["tapped", "isAttacking", "isBlocking", "isToken"].includes(field)
     )
 );
+
+/**
+ * The fields the filter of a CONDITION may carry (CR 611.3a). A conditioned
+ * grant is re-asked by every `recomputeContinuousEffects`, so token-ness —
+ * fixed for as long as the object exists (CR 111.1) — is answered live. Combat
+ * and tap state stay out: they change between two such passes.
+ */
+export const CONDITION_FILTER_FIELDS: ReadonlySet<string> = new Set([
+    ...MATERIALISED_FILTER_FIELDS,
+    "isToken",
+]);
 
 /** CR 205.4a — the whole supertype vocabulary, materialised per predicate call. */
 const SUPERTYPES: readonly CardSupertype[] = [
@@ -371,6 +383,14 @@ export type CompiledPtBuffCount =
           readonly kind: "controller-graveyard-cards";
           readonly types?: readonly CardType[];
           readonly per?: number;
+      }
+    /** "[other] <permanent> you control": the battlefield permanents matching
+     *  `filter`, judged from the SOURCE — `controllerRelation: "you"` reads
+     *  its current controller (CR 109.5), `excludeSource` leaves it
+     *  out. */
+    | {
+          readonly kind: "controlled-permanents";
+          readonly filter: PermanentFilter;
       }
     | CompiledControllerSpeedCount;
 
@@ -1077,6 +1097,26 @@ function countControllerGraveyardCards(
     ).length;
 }
 
+/** CR 613.4c — how many times a counted `pt-buff` applies its pair. */
+function ptBuffCount(
+    count: CompiledPtBuffCount,
+    source: PermanentView,
+    state: StaticEffectStateView,
+    ctx: StaticEffectContext
+): number {
+    switch (count.kind) {
+        case "controller-speed":
+            return controllerSpeed(source, state);
+        case "controlled-permanents":
+            return countMatchingPermanents(count.filter, source, state, ctx);
+        case "controller-graveyard-cards":
+            return Math.floor(
+                countControllerGraveyardCards(count, source, state) /
+                    (count.per ?? 1)
+            );
+    }
+}
+
 /** A compiled `pt-buff`'s amount: its literal pair, or that pair per count. */
 function ptBuffAmount(
     descriptor: Extract<CompiledStaticEffect, { kind: "pt-buff" }>
@@ -1084,14 +1124,8 @@ function ptBuffAmount(
     const { power, toughness, count } = descriptor;
     if (count === undefined) return { power, toughness };
     return {
-        computeFor: (source, state) => {
-            const n =
-                count.kind === "controller-speed"
-                    ? controllerSpeed(source, state)
-                    : Math.floor(
-                          countControllerGraveyardCards(count, source, state) /
-                              (count.per ?? 1)
-                      );
+        computeFor: (source, state, ctx) => {
+            const n = ptBuffCount(count, source, state, ctx);
             return { power: power * n, toughness: toughness * n };
         },
     };

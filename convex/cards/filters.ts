@@ -275,6 +275,13 @@ export interface PermanentFilter {
      *  `toughnessAtLeast`, an exact toughness ("a 1/1 creature"). Mirror of
      *  `powerAtMost`, FAIL-CLOSED on a missing toughness the same way. */
     toughnessAtMost?: number;
+    /** "With toughness greater than its power" (CR 208.1): the permanent's
+     *  effective toughness against its own effective power. FAIL-CLOSED when
+     *  either is missing, like the bounds above. Read against an entry event's
+     *  snapshot, which carries both effective numbers; the battlefield scans
+     *  (`countControlledMatching`, `getBattlefieldIds`) hand over the raw
+     *  toughness, so a counted form owes them the layered one first. */
+    toughnessGreaterThanPower?: true;
     /** Controller relation between the permanent and the trigger's source
      *  (resolved via `FilterMatchContext`). "self" — the permanent IS the
      *  source; "you" — same controller as the source; "opponents" — different
@@ -776,6 +783,11 @@ export function matchesPermanentFilter(
     if (filter.toughnessAtMost !== undefined) {
         if (card.toughness === undefined) return false;
         if (card.toughness > filter.toughnessAtMost) return false;
+    }
+    if (filter.toughnessGreaterThanPower === true) {
+        if (card.power === undefined || card.toughness === undefined)
+            return false;
+        if (card.toughness <= card.power) return false;
     }
     if (
         filter.controllerRelation !== undefined &&
