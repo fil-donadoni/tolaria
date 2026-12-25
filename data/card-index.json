@@ -111621,6 +111621,14 @@
         "source": "compiled"
     },
     {
+        "name": "Sunbillow Verge",
+        "scryfallId": "94ed132f-b818-4dbf-9b4a-e5acb067e0a4",
+        "oracleId": "a202276b-1f1b-4277-95ee-26877a204f5e",
+        "firstSet": "dft",
+        "firstPrintId": "94ed132f-b818-4dbf-9b4a-e5acb067e0a4",
+        "firstPrintSet": "dft"
+    },
+    {
         "name": "Sunblade Angel",
         "scryfallId": "407041c4-0154-42ee-a736-7815024d1719",
         "oracleId": "be37ef9d-955a-417e-bde8-bb9e0bdf3612",
