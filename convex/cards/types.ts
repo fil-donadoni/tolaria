@@ -19311,7 +19311,9 @@ export type EffectForEachSelector =
            *  GRAVEYARD cards ("Return up to X target cards from your
            *  graveyard"): an earlier group's player pick (the opponent whose
            *  permanents bound X) is not a member. Absent = the permanent and
-           *  player members above. */
+           *  player members above. The one `targets` shape that takes
+           *  `simultaneous`: the announced cards returned to the battlefield
+           *  as one event (CR 603.6a). */
           zone?: "graveyard";
       }
     /** CR 607.2a — every card in any exile zone linked to the resolving
@@ -25011,7 +25013,7 @@ export type EffectOp =
      *  actions happen simultaneously". `forEach` does not nest (the validator
      *  rejects it).
      *
-     *  `simultaneous` names ONE of exactly three selector/body pairings; the
+     *  `simultaneous` names ONE of a closed set of selector/body pairings; the
      *  validator rejects anything else rather than falling back silently.
      *
      *  `{ set: "graveyard" }` (CR 400.7 / 614-batch, issue #1094) — ONLY with
@@ -25023,6 +25025,11 @@ export type EffectOp =
      *  reanimated permanent enters as a single event — none of their static-
      *  effect grants or ETB triggers observe only some of the others already
      *  on the battlefield (Replenish; Living Death would set it too).
+     *
+     *  `{ set: "targets", zone: "graveyard" }` (CR 601.2c + CR 603.6a) — the
+     *  same body and the same batch over the ANNOUNCED graveyard cards:
+     *  "return up to two target creature cards from your graveyard to the
+     *  battlefield". A target that left the graveyard is skipped (CR 608.2b).
      *
      *  `{ set: "exiledWithSource" }` (CR 607.2a) — the same batch over the
      *  linked exile pile, ONLY with `[{ op: "moveZone", target: { ref:

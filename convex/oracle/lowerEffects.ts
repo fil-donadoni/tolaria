@@ -1245,6 +1245,12 @@ function xTargetsOps(
         return unlowerable(
             "an X-wide target group needs a source that announces {X} (CR 107.3a)"
         );
+    // The sweep below reads permanents; a graveyard group is only returned to
+    // the battlefield (`lowerGroupReturn`).
+    if (subject.requirement.zone === "graveyard")
+        return unlowerable(
+            "a group of graveyard cards is only returned to the battlefield"
+        );
     const index = slots.allocate(subject.requirement, false, true);
     if (!index.ok) return index;
     return lowered([
@@ -1581,6 +1587,11 @@ export class TargetSlots {
             return unlowerable(
                 "a swept graveyard group after another graveyard group would sweep both (CR 601.2c)"
             );
+        // … and so would a later one.
+        if (this.sweptGraveyard && requirement.zone === "graveyard")
+            return unlowerable(
+                "a graveyard group after a swept graveyard group would be swept with it (CR 601.2c)"
+            );
         if (sweptSet === true && this.groups.length > 0)
             return unlowerable(
                 "a swept target group after another target group would sweep both (CR 601.2c)"
@@ -1636,8 +1647,13 @@ export class TargetSlots {
         this.firsts.push(this.width);
         this.width += slots ?? 0;
         if (!fixedWidth(requirement.count)) this.openEnded = true;
+        if (sweptSet === "narrowed") this.sweptGraveyard = true;
         return lowered(this.firsts[this.firsts.length - 1]!);
     }
+
+    /** Does a `forEach { set: "targets", zone: "graveyard" }` read this
+     *  announcement? It reads EVERY graveyard card of it, whichever group. */
+    private sweptGraveyard = false;
 
     /**
      * Is the announcement's total width already decided by the CARD rather
@@ -12289,14 +12305,89 @@ function withLibraryRest(
 }
 
 /**
+ * CR 404.1 + CR 110.4 — does the requirement announce permanent cards in YOUR
+ * graveyard? ONE permanent type: a list in `requirement.type` is an OR to the
+ * engine ("artifact creature card" would admit any artifact card or any
+ * creature card), and a non-permanent type ("card", instant, sorcery) names an
+ * object that cannot enter the battlefield.
+ */
+function namesYourReanimableCard(requirement: TargetRequirement): boolean {
+    return (
+        requirement.zone === "graveyard" &&
+        requirement.controller === "you" &&
+        (typeof requirement.type === "string"
+            ? ACTED_ON_PERMANENT_TYPES.has(requirement.type) ||
+              namesArtifactSubtypeCard(requirement)
+            : namesEveryPermanentType(requirement.type))
+    );
+}
+
+/**
+ * CR 601.2c + CR 603.6a — "Return up to two target creature cards from your
+ * graveyard to the battlefield": ONE instruction over every announced card, so
+ * the cards enter as one event and each sees the others enter. The batch reads
+ * the announced graveyard set, so the group takes no positional slot whatever
+ * its width ("two", "up to three", X).
+ */
+function lowerGroupReturn(
+    subject: Extract<SubjectIR, { kind: "target" | "target-group" }>,
+    slots: TargetSlots,
+    site: SiteOptions,
+    tapped: boolean,
+    attacking: boolean
+): Lowered<EffectOp[]> {
+    const { requirement } = subject;
+    if (!namesYourReanimableCard(requirement))
+        return unlowerable(
+            "a group returned to the battlefield names permanent cards in your graveyard (CR 110.4)"
+        );
+    if (attacking)
+        return unlowerable(
+            "a group returned to the battlefield attacking has no encoding (CR 508.4)"
+        );
+    // CR 107.3 — the width, or the bound, reads the X the source announced.
+    if (
+        (requirement.count === "X" ||
+            requirement.mvFilter?.equals === "X" ||
+            requirement.mvFilter?.max === "X") &&
+        !site.allowX
+    )
+        return unlowerable(
+            "a returned group reads X but its source announces no {X} (CR 107.3)"
+        );
+    const index = slots.allocate(
+        requirement,
+        subject.kind === "target" && subject.another === true,
+        "narrowed"
+    );
+    if (!index.ok) return index;
+    return lowered([
+        {
+            op: "forEach",
+            select: { set: "targets", zone: "graveyard" },
+            simultaneous: true,
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$each" },
+                    to: "battlefield",
+                    // CR 110.5b — part of every member's entry.
+                    ...(tapped ? { tapped: true } : {}),
+                },
+            ],
+        },
+    ]);
+}
+
+/**
  * CR 400.6 — a zone change of an object already in play.
  *
  * Only the destinations whose `moveZone` shape is unambiguous are lowered.
  * "to the top of your library" exists in the engine but reads a DIFFERENT
  * source zone than the one this sentence implies, and guessing the source is
  * how a recursion effect becomes a reanimation one. "To the battlefield" is
- * lowered for exactly ONE source: a target in YOUR graveyard, where the sentence
- * itself names the zone it leaves.
+ * lowered for exactly ONE source: a target, or a group of them, in YOUR
+ * graveyard, where the sentence itself names the zone it leaves.
  */
 function lowerMoveZone(
     subject: SubjectIR,
@@ -12435,6 +12526,17 @@ function lowerMoveZone(
             );
         return lowered([{ op: "moveZone", target: card, to: "hand" }]);
     }
+    // CR 603.6a — several announced cards from your graveyard to the
+    // battlefield enter as ONE event, which one `moveZone` per slot does not
+    // say.
+    if (
+        zone.zone === "battlefield" &&
+        (subject.kind === "target-group" ||
+            (subject.kind === "target" &&
+                !namesAtMostOneObject(subject.requirement.count))) &&
+        subject.requirement.zone === "graveyard"
+    )
+        return lowerGroupReturn(subject, slots, site, tapped, attacking);
     // CR 400.3 + CR 110.1 — "Return all permanents to their owners' hands":
     // one `moveZone` to the hand per swept permanent. Only the hand: it is the
     // one destination a printed sweep return asks for. CR 601.2c — an X-wide
@@ -12474,22 +12576,12 @@ function lowerMoveZone(
     // controller the engine gives a reanimated card coincide. Any other source
     // (a graveyard that is not yours, a library, a hand, exile) names a
     // different owner/controller question this rule does not answer. Exactly
-    // ONE target: N cards returned by one instruction enter together, which a
-    // sequence of single `moveZone` Ops does not say, and no corpus card prints
-    // it. ONE permanent type: a list in `requirement.type` is an OR to the
-    // engine ("artifact creature card" would admit any artifact card or any
-    // creature card), and a non-permanent type ("card", instant, sorcery) names
-    // an object that cannot enter the battlefield.
+    // ONE target here: several enter together (`lowerGroupReturn`, above).
     const reanimated =
         zone.zone === "battlefield" &&
         subject.kind === "target" &&
-        subject.requirement.zone === "graveyard" &&
-        subject.requirement.controller === "you" &&
         subject.requirement.count === 1 &&
-        (typeof subject.requirement.type === "string"
-            ? ACTED_ON_PERMANENT_TYPES.has(subject.requirement.type) ||
-              namesArtifactSubtypeCard(subject.requirement)
-            : namesEveryPermanentType(subject.requirement.type));
+        namesYourReanimableCard(subject.requirement);
     const each = (
         to: "hand" | "graveyard" | "exile" | "battlefield"
     ): Lowered<EffectOp[]> =>

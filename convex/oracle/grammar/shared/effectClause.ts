@@ -119,6 +119,7 @@ import {
     descriptorRule,
     dividedTargetsRule,
     narrowedStackRequirement,
+    foldDistributedBound,
     opensTargetPhrase,
     sacrificeFilterFromDescriptor,
     unqualifiedPermanentChoiceFilter,
@@ -608,7 +609,8 @@ export type SubjectIR =
      * CR 601.2c + CR 107.3a — "X target nonland permanents": ONE announced
      * group whose width is the cast's X ("the number of targets will be
      * defined by the spell's text"), every member a battlefield permanent the
-     * plural descriptor matches. The width is a fact about the cast, so no
+     * plural descriptor matches — or a card in your graveyard, for the return
+     * to the battlefield alone. The width is a fact about the cast, so no
      * positional slot can name a member: like `mass`, it is read only by the
      * verbs whose lowering fans out (destroy, tap, the hand return), which
      * iterate the announced set (`forEach { set: "targets" }`).
@@ -7098,9 +7100,9 @@ export function eachOfTargetsSubject(
 /**
  * CR 601.2c + CR 107.3a — "X target <plural permanent descriptor>": the group
  * whose width the cast's X defines (`target-group`). `null` = another subject.
- * Battlefield permanents only: "X target creature cards from your graveyard"
- * is a graveyard group whose sweep would need its own zone reading, and stays
- * refused under its own reason.
+ * Battlefield permanents, or cards in YOUR graveyard ("X target creature cards
+ * from your graveyard"), which only the return to the battlefield reads
+ * (`lowerGroupReturn`); every other verb refuses the graveyard group.
  */
 export function xTargetsSubject(
     span: string,
@@ -7108,17 +7110,23 @@ export function xTargetsSubject(
 ): RuleResult<SubjectIR> | null {
     if (!span.startsWith(X_TARGETS_HEAD)) return null;
     const descriptor = targetDescriptorRule.run(
-        span.slice(X_TARGETS_HEAD.length),
+        foldDistributedBound(span.slice(X_TARGETS_HEAD.length)),
         ctx
     );
     if (!descriptor.ok) return descriptor;
-    if (descriptor.value.card === true || descriptor.value.zone !== undefined)
-        return fail(
-            "an X-wide target group is read over battlefield permanents only",
-            span
-        );
     const requirement = targetRequirementFromDescriptor(descriptor.value, "X");
     if (!requirement.ok) return requirement;
+    const inYourGraveyard =
+        requirement.value.zone === "graveyard" &&
+        requirement.value.controller === "you";
+    if (
+        !inYourGraveyard &&
+        (descriptor.value.card === true || descriptor.value.zone !== undefined)
+    )
+        return fail(
+            "an X-wide target group is read over battlefield permanents or cards in your graveyard",
+            span
+        );
     return ok({
         kind: "target-group" as const,
         requirement: requirement.value,
