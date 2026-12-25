@@ -19,6 +19,7 @@ import AppShell from "./components/chrome/app-shell";
 import UserPreferencesEffect from "./components/settings/user-preferences-effect";
 import NotFoundPage from "./components/ui/not-found-page";
 import OfflineBanner from "./components/ui/offline-banner";
+import { verdictsSearch } from "./lib/verdictsTab";
 import { buildUiSeamRoutes } from "./lib/uiSeam/ui-seam-routes";
 
 // Route components are fetched on first navigation, never bundled into the
@@ -346,8 +347,8 @@ const adminTestersRoute = createRoute({
     ),
 });
 
-// Verdict review (issue #3582, PRD #3574, ADR 0128 §6): contested positions
-// rebuilt from their spec and resolved, and any verdict judged cold.
+// Verdict review (issue #3582, PRD #3574, ADR 0128 §6): `?tab=` names the
+// section (issue #13801), the Playbook review when absent.
 // A layout: the disagreement review's loaded judge file is held above the
 // page and each disagreement it opens at `$verdictId` (PRD issue #11330).
 const adminVerdictsRoute = createRoute({
@@ -361,6 +362,7 @@ const adminVerdictsRoute = createRoute({
 const adminVerdictsIndexRoute = createRoute({
     getParentRoute: () => adminVerdictsRoute,
     path: "/",
+    validateSearch: verdictsSearch,
     component: lazyRouteComponent(
         () => import("./routes/admin/admin-verdicts.route")
     ),

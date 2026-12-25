@@ -7,6 +7,7 @@ import {
     ariaKeyShortcuts,
     hotkeysForScope,
     matchesHotkey,
+    REVIEW_MOVE_HOTKEYS,
     type Hotkey,
 } from "../hotkeys";
 
@@ -51,6 +52,15 @@ describe("matchesHotkey", () => {
         expect(matchesHotkey(key({ key: "`" }), HOTKEYS.toggleDebugSheet)).toBe(
             true
         );
+    });
+
+    it("a digit presses its own numbered move, never a chord of it (issue #13801)", () => {
+        const hits = (init: object) =>
+            REVIEW_MOVE_HOTKEYS.flatMap((h, i) =>
+                matchesHotkey({ ...key({ key: "3" }), ...init }, h) ? [i] : []
+            );
+        expect(hits({})).toEqual([2]);
+        expect(hits({ metaKey: true })).toEqual([]);
     });
 
     it("a chord or a pointer gesture never matches a bare keystroke", () => {
