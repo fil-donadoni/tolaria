@@ -308,44 +308,6 @@ export const kavuLair = defineCard(() => ({
     ],
 }));
 
-// Llanowar Elite — {G} Creature — Elf, 1/1. "Kicker {8}. Trample\nIf this
-// creature was kicked, it enters with five +1/+1 counters on it." (CR 702.33
-// Kicker; CR 702.19e trample; CR 122.1 ETB counters.) Trample is unconditional
-// (own `staticAbilities`, not tied to kicker). Five COUNT-"kicker" entries
-// (`entersWith.counters`, CR 702.33e) each read the single, non-multi kicker's
-// 0-or-1 paid count and sum — 0 unkicked, 5 kicked — reusing the existing
-// per-kick counter primitive five times rather than adding a multiplier field
-// (ADR 0045 "generalize, don't add" via repetition, not a new shape).
-export const llanowarElite = defineCard(() => ({
-    id: "3e207863-de68-47e1-8c63-413b5fa48943",
-    rarity: "common",
-    name: "Llanowar Elite",
-    oracleText:
-        "Kicker {8} (You may pay an additional {8} as you cast this spell.)\nTrample\nIf this creature was kicked, it enters with five +1/+1 counters on it.",
-    manaCost: { G: 1 },
-    types: ["Creature"],
-    subtypes: ["Elf"],
-    power: 1,
-    toughness: 1,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {8}",
-            mana: { X: 8 },
-        },
-    ],
-    staticAbilities: ["trample"],
-    entersWith: {
-        counters: [
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-        ],
-    },
-}));
-
 // Might Weaver — {1}{G} Creature — Human Wizard, 2/1. "{2}: Target red or
 // white creature gains trample until end of turn." (CR 613.1f keyword grant;
 // `colorFilterAny` OR-matches the two colors.)
@@ -382,72 +344,6 @@ export const mightWeaver = defineCard(() => ({
             ],
         },
     ],
-}));
-
-// Molimo, Maro-Sorcerer — {4}{G}{G}{G} Legendary Creature — Elemental
-// Sorcerer, */*. "Trample. Molimo's power and toughness are each equal to the
-// number of lands you control." (CR 702.19e trample; CR 613.4b layer 7b
-// characteristic-defining P/T.) `pt-cda` compute mirrors the ICE snow-land
-// counting CDA (`ice/black.cards.ts`), generalized to every land (no snow filter).
-export const molimoMaroSorcerer = defineCard(() => ({
-    id: "750d3475-ae72-42c1-ae4d-638f8e7c6d1a",
-    rarity: "rare",
-    name: "Molimo, Maro-Sorcerer",
-    oracleText:
-        "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nMolimo's power and toughness are each equal to the number of lands you control.",
-    manaCost: { X: 4, G: 3 },
-    types: ["Creature"],
-    supertypes: ["Legendary"],
-    subtypes: ["Elemental", "Sorcerer"],
-    power: 0,
-    toughness: 0,
-    staticAbilities: ["trample"],
-    staticEffects: [
-        {
-            kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (source, state) => {
-                let lands = 0;
-                for (const player of state.players) {
-                    for (const card of player.battlefield) {
-                        if (
-                            card.controllerId === source.controllerId &&
-                            card.types.includes("Land")
-                        ) {
-                            lands++;
-                        }
-                    }
-                }
-                return { power: lands, toughness: lands };
-            },
-        },
-    ],
-}));
-
-// Pincer Spider — {2}{G} Creature — Spider, 2/3. "Kicker {3}. Reach\nIf this
-// creature was kicked, it enters with a +1/+1 counter on it." (CR 702.33
-// Kicker; CR 702.17b reach; CR 122.1 ETB counter via `entersWith.counters`,
-// CR 702.33e "kicker" count.)
-export const pincerSpider = defineCard(() => ({
-    id: "23271658-19ae-420d-beeb-4bed4fdbb891",
-    rarity: "common",
-    name: "Pincer Spider",
-    oracleText:
-        "Kicker {3} (You may pay an additional {3} as you cast this spell.)\nReach (This creature can block creatures with flying.)\nIf this creature was kicked, it enters with a +1/+1 counter on it.",
-    manaCost: { X: 2, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Spider"],
-    power: 2,
-    toughness: 3,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {3}",
-            mana: { X: 3 },
-        },
-    ],
-    staticAbilities: ["reach"],
-    entersWith: { counters: [{ type: "+1/+1", count: "kicker" }] },
 }));
 
 // Quirion Sentinel — {1}{G} Creature — Elf Druid, 2/1. "When this creature
@@ -700,63 +596,6 @@ export const wallop = defineCard(() => ({
         requireAbility: "flying",
     },
     effects: [{ op: "destroy", target: { target: 0 } }],
-}));
-
-// Kavu Titan — {1}{G} Creature — Kavu, 2/2. "Kicker {2}{G}. If this creature
-// was kicked, it enters with three +1/+1 counters on it and with trample."
-// The counters half composes via three `entersWith.counters` entries each
-// `count: "kicker"` (see Llanowar Elite / Pincer Spider above).
-//
-// FREED 2026-08-25 (#1841 audit, shipped by #2761): the old marker read "the
-// conditional PERMANENT trample grant has no declarative path —
-// `grantAbility`'s `duration` is mandatory". WRONG at HEAD — but the CORRECT
-// fix is not the `grantAbility` Op either: CR 614.1c/614.12 makes "if this
-// creature was kicked, it enters with ... and with trample" ONE replacement
-// effect governing how the object enters — exactly like the counters half,
-// which is already `entersWith.counters` (a replacement, NOT a `PERMANENT_
-// ENTERED` triggered ability carrying a `counters` Op — that shape is a bug,
-// issue #1693) rather than a stack-based trigger. Wiring the ability grant as
-// an `enteredTrigger` would reopen the identical bug for keywords: a window
-// where the creature is on the battlefield without trample before the trigger
-// resolves. The already-shipped, CR-exact, and simpler fix is Pouncing Kavu's
-// OWN template (`inv/red.cards.ts`, issue #1716): a `staticEffects` `keyword-grant`
-// gated on `CardInstanceState.wasKicked` — a one-shot fact fixed at CR 614.1c
-// ETB replacement time, materialized into `staticAbilities` continuously, no
-// stack window. Same correction applies to Faerie Squadron (`inv/blue.cards.ts`),
-// which carried the identical wrong claim.
-export const kavuTitan = defineCard(() => ({
-    id: "2c5fb86d-1d9a-4da2-bb5b-4266faa20197",
-    name: "Kavu Titan",
-    rarity: "rare",
-    oracleText:
-        "Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)\nIf this creature was kicked, it enters with three +1/+1 counters on it and with trample.",
-    manaCost: { X: 1, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Kavu"],
-    power: 2,
-    toughness: 2,
-    kickers: [
-        {
-            id: "kicker",
-            description: "Kicker {2}{G}",
-            mana: { X: 2, G: 1 },
-        },
-    ],
-    entersWith: {
-        counters: [
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-            { type: "+1/+1", count: "kicker" },
-        ],
-    },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: (target, source) =>
-                target.id === source.id && target.wasKicked === true,
-            keyword: "trample",
-        },
-    ],
 }));
 
 // Rooting Kavu — {2}{G}{G} Creature — Kavu, 4/3. "When this creature dies,

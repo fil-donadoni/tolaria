@@ -19,27 +19,6 @@ import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { makeLace } from "./white.cards";
 import { makeElementalBlast } from "./blue.cards";
 
-// Burrowing — "Enchant creature. Enchanted creature has mountainwalk." (CR
-// 303.4 aura attachment, 702.13c landwalk, 611.2 keyword grant).
-export const burrowing = defineCard(() => ({
-    id: "a14c05e4-8df3-450b-8a98-5028e73b14c1",
-    rarity: "uncommon",
-    name: "Burrowing",
-    oracleText:
-        "Enchant creature\nEnchanted creature has mountainwalk. (It can't be blocked as long as defending player controls a Mountain.)",
-    manaCost: { R: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "mountainwalk",
-        },
-    ],
-}));
-
 export const chaoslace = defineCard(() =>
     makeLace({
         id: "72ea2048-57bc-43d5-8987-33ca727f1a97",

@@ -18,16 +18,18 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import {
-    unholyStrength,
-    controlMagic,
-    warpArtifact,
-} from "../../cards/sets/lea/index.cards";
+import { warpArtifact } from "../../cards/sets/lea/index.cards";
 import { guardianBeast } from "../../cards/sets/arn/index.cards";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const unholyStrength = () =>
+    getDefinition("90563f90-0127-4164-b43b-f0321dc63a1d");
+const controlMagic = () =>
+    getDefinition("7b52f459-c703-4a0b-9114-ff69eec61287");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

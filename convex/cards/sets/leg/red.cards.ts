@@ -169,69 +169,9 @@ export const koboldDrillSergeant = defineCard(() => ({
     ],
 }));
 
-// Kobold Overlord — first strike (CR 702.7) + "Other Kobold creatures you
-// control have first strike." (CR 611 keyword grant, excluding self.)
-export const koboldOverlord = defineCard(() => ({
-    id: "490eeedb-9c03-4dc7-81fd-ae54a7932e4d",
-    rarity: "rare",
-    name: "Kobold Overlord",
-    oracleText:
-        "First strike\nOther Kobold creatures you control have first strike.",
-    manaCost: { X: 1, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Kobold"],
-    power: 1,
-    toughness: 2,
-    staticAbilities: ["first strike"],
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: (target, source) =>
-                target.id !== source.id &&
-                target.controllerId === source.controllerId &&
-                target.subtypes.includes("Kobold"),
-            keyword: "first strike",
-        },
-    ],
-}));
-
 // Beasts of Bogardan — protection from red (CR 702.16) + "gets +1/+1 as long as
 // an opponent controls a nontoken white permanent." (CR 611.2c conditional
 // self-anthem.)
-const BEASTS_OF_BOGARDAN_ID = "f885d776-2953-4ed4-b63f-91dc2b42783b";
-
-export const beastsOfBogardan = defineCard(() => ({
-    id: BEASTS_OF_BOGARDAN_ID,
-    rarity: "uncommon",
-    name: "Beasts of Bogardan",
-    oracleText:
-        "Protection from red\nThis creature gets +1/+1 as long as an opponent controls a nontoken white permanent.",
-    manaCost: { X: 4, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Beast"],
-    power: 3,
-    toughness: 3,
-    staticAbilities: ["protection from red"],
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            // "This creature" — only the source itself (CR 611.2c).
-            applies: (target, source) => target.id === source.id,
-            condition: (source, state, ctx) =>
-                state.players.some((p) =>
-                    p.battlefield.some(
-                        (c) =>
-                            c.controllerId !== source.controllerId &&
-                            !c.isToken &&
-                            ctx.getColors(c).includes("W")
-                    )
-                ),
-            power: 1,
-            toughness: 1,
-        },
-    ],
-}));
-
 // --- Activated-ability creatures (CR 605) ----------------------------------
 
 // Hyperion Blacksmith — "{T}: You may tap or untap target artifact an opponent
@@ -302,66 +242,6 @@ export const hyperionBlacksmith = defineCard(() => ({
 }));
 
 // --- Auras (CR 303 — Enchant creature) ------------------------------------
-
-// Giant Strength — Enchanted creature gets +2/+2 (CR 303.4, 611).
-export const giantStrength = defineCard(() => ({
-    id: "a86190bb-1f41-4128-b9fb-dfb1d178359d",
-    rarity: "common",
-    name: "Giant Strength",
-    oracleText: "Enchant creature\nEnchanted creature gets +2/+2.",
-    manaCost: { R: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: (target, source) => target.id === source.attachedTo,
-            power: 2,
-            toughness: 2,
-        },
-    ],
-}));
-
-// Immolation — Enchanted creature gets +2/-2 (CR 303.4, 611).
-export const immolation = defineCard(() => ({
-    id: "9b3d34fa-398c-4ea0-a392-6690bd3a615c",
-    rarity: "common",
-    name: "Immolation",
-    oracleText: "Enchant creature\nEnchanted creature gets +2/-2.",
-    manaCost: { R: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: (target, source) => target.id === source.attachedTo,
-            power: 2,
-            toughness: -2,
-        },
-    ],
-}));
-
-// Eternal Warrior — Enchanted creature has vigilance (CR 303.4 keyword grant,
-// CR 702.21).
-export const eternalWarrior = defineCard(() => ({
-    id: "97cdc38e-1d96-4de2-98e2-713f5d4d2180",
-    rarity: "uncommon",
-    name: "Eternal Warrior",
-    oracleText: "Enchant creature\nEnchanted creature has vigilance.",
-    manaCost: { R: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: (target, source) => target.id === source.attachedTo,
-            keyword: "vigilance",
-        },
-    ],
-}));
 
 // The Brute — "Enchanted creature gets +1/+0." + "{R}{R}{R}: Regenerate
 // enchanted creature." (CR 303.4 pt-buff + a host-aware regeneration ability,

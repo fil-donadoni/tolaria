@@ -46,7 +46,6 @@ import {
 } from "../state";
 import { registerTokenDefinition } from "../../cards";
 import { snuffOut } from "../../cards/sets/mmq/black.cards";
-import { thaliaGuardianOfThraben } from "../../cards/sets/dka/white.cards";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
 import { exaltedAngel } from "../../cards/sets/ons/white.cards";
 import { MORPH_CAST_ALT_COST_ID } from "../morph";
@@ -66,6 +65,10 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const thaliaGuardianOfThraben = () =>
+    getDefinition("824423ff-6441-4be6-b754-810adf9ca6a2");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");

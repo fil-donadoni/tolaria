@@ -330,24 +330,3 @@ export const draco = defineCard(() => ({
         },
     ],
 }));
-
-// Stratadon — {10} Artifact Creature — Beast, 5/5 (PLS, uncommon). Modern
-// Scryfall Oracle text is authoritative (ADR 0004). The same self-host Domain
-// reduction as Draco at {1} per basic land type (so {5} at Domain 5), plus
-// plain trample — no upkeep leg.
-export const stratadon = defineCard(() => ({
-    id: "324bc757-9942-4862-b691-5af42e07f682", // PLS 135
-    rarity: "uncommon",
-    name: "Stratadon",
-    oracleText:
-        "Domain — This spell costs {1} less to cast for each basic land type among lands you control.\nTrample",
-    manaCost: { X: 10 },
-    types: ["Artifact", "Creature"],
-    subtypes: ["Beast"],
-    power: 5,
-    toughness: 5,
-    staticAbilities: ["trample"],
-    selfCostReduction: {
-        costReduction: { perCount: { X: 1 }, countMode: "domain" },
-    },
-}));

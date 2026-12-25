@@ -122,7 +122,10 @@ import {
 import { miracleWorker } from "@convex/cards/sets/drk/index.cards";
 import { cutDown } from "@convex/cards/sets/dmu/index.cards";
 import { warpingWail } from "@convex/cards/sets/ogw/index.cards";
-import { holyStrength } from "@convex/cards/sets/lea/white.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const holyStrength = () =>
+    getDefinition("e945a4cd-0eb1-4f54-898d-169ce2748a03");
 import {
     pendingTargetFiltersFromRequirement,
     raiseTriggerTargetSelection,

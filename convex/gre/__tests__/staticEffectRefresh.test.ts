@@ -42,9 +42,11 @@ import { cyclopeanTomb } from "../../cards/sets/lea/colorless.cards";
 import { yavimayaCradleOfGrowth } from "../../cards/sets/mh2/colorless.cards";
 import { mishrasFactory } from "../../cards/sets/atq/colorless.cards";
 import { gravitySphere } from "../../cards/sets/leg/red.cards";
-import { flight } from "../../cards/sets/lea/blue.cards";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const flight = () => getDefinition("67c7784b-6b79-4268-a714-895c82809aff");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const airElemental = () =>

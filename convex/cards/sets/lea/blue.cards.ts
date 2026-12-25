@@ -186,26 +186,6 @@ export const clone = defineCard(() => ({
     entersWith: { asEnters: [{ kind: "copy", filter: { types: "Creature" } }] },
 }));
 
-// Control Magic — "Enchant creature. You control enchanted creature."
-// (CR 303.4 aura attachment, 611.2 continuous static ability, 613.1b layer 2
-// control-changing effect, 702.10c summoning sickness reset on control change)
-export const controlMagic = defineCard(() => ({
-    id: "7b52f459-c703-4a0b-9114-ff69eec61287",
-    rarity: "uncommon",
-    name: "Control Magic",
-    oracleText: "Enchant creature\nYou control enchanted creature.",
-    manaCost: { X: 2, U: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "control-change",
-            applies: AURA_AFFECTS_HOST,
-        },
-    ],
-}));
-
 // Copy Artifact — "You may have Copy Artifact enter the battlefield as a copy
 // of any artifact on the battlefield, except it's an enchantment in addition
 // to its other types." (CR 707.2 copy effect with a type-adding exception,
@@ -321,26 +301,6 @@ export const feedback = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        },
-    ],
-}));
-
-// Flight — "Enchant creature. Enchanted creature has flying." (CR 303.4 aura
-// attachment, 702.9 flying, 611.2 keyword grant via static effect).
-export const flight = defineCard(() => ({
-    id: "67c7784b-6b79-4268-a714-895c82809aff",
-    rarity: "common",
-    name: "Flight",
-    oracleText: "Enchant creature\nEnchanted creature has flying.",
-    manaCost: { U: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "flying",
         },
     ],
 }));
@@ -1181,28 +1141,6 @@ export const stasis = defineCard(() => ({
                 if (accept === undefined) return;
                 if (!accept) ctx.sacrifice(ctx.sourceInstanceId);
             },
-        },
-    ],
-}));
-
-// Steal Artifact — "Enchant artifact. You control enchanted artifact."
-// (CR 303.4 aura attachment, 611.2 continuous static ability, 613.1b layer 2
-// control-changing effect). Mirrors Control Magic but targets an artifact
-// instead of a creature — artifacts don't get summoning sickness on a
-// control flip, so 702.10c doesn't fire.
-export const stealArtifact = defineCard(() => ({
-    id: "83316930-d6ad-46ce-9b40-48eea856d95b",
-    rarity: "uncommon",
-    name: "Steal Artifact",
-    oracleText: "Enchant artifact\nYou control enchanted artifact.",
-    manaCost: { X: 2, U: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Artifact", count: 1 },
-    staticEffects: [
-        {
-            kind: "control-change",
-            applies: AURA_AFFECTS_HOST,
         },
     ],
 }));
