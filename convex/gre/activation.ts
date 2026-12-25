@@ -30,6 +30,7 @@ import { recordsManaSpentToCast } from "../cards/entersWith";
 import { announceChosenX } from "./chosenXAnnouncement";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { getDefinition, tryGetDefinition } from "../cards";
+import { bindSourceCounterBounds } from "./targetFilters";
 import { classLevelActivationViolation } from "../cards/abilities/classLevels";
 import { activationCapViolation } from "./activationCap";
 import { activationPreconditionViolation } from "./activationPrecondition";
@@ -2854,7 +2855,12 @@ export function activateAbilityOnState(
     // reconstruct the IDENTICAL effective requirement instead of drifting
     // from this announcement-time computation.
     const effectiveRequirement = (req: TargetRequirement): TargetRequirement =>
-        effectiveRequirementForSource(req, card, card.id);
+        // CR 122.1 + CR 601.2c — a counter-tally bound is read as the target
+        // is announced; resolution re-reads it from the unbound requirement.
+        bindSourceCounterBounds(
+            effectiveRequirementForSource(req, card, card.id),
+            card.counters ?? {}
+        );
     // Reflexive self-EXCLUDE (issue #2399) — "ANOTHER target nonlegendary
     // creature you control" (Reflection of Kiki-Jiki). An activated ability's
     // source is always the on-battlefield `card` itself (unlike a triggered

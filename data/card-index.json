@@ -131887,6 +131887,16 @@
         "source": "compiled"
     },
     {
+        "name": "Wishing Well",
+        "scryfallId": "edeb20aa-b253-49b8-9947-c397a3a4002a",
+        "oracleId": "78dbbc15-9304-4178-b9b2-1db6c64ca11a",
+        "firstSet": "blb",
+        "firstPrintId": "edeb20aa-b253-49b8-9947-c397a3a4002a",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Wispweaver Angel",
         "scryfallId": "57300d02-faad-43b2-afa9-023d1c3a0901",
         "oracleId": "f8a88521-80e5-419b-ab4e-f4b3aba8afa0",

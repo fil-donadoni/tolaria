@@ -1840,6 +1840,15 @@ export type EffectSentenceIR =
           readonly subject: SubjectIR;
           readonly counter: string;
           readonly count: AmountIR;
+          /**
+           * CR 603.12 — "Put a counter on this permanent. When you do,
+           * <effect>.": the reflexive ability the controller's own put on the
+           * source triggers, folded on by `assembleSentences`, with the same
+           * three fields a mill carries.
+           */
+          readonly then?: EffectSentenceIR;
+          readonly reflexive?: string;
+          readonly reflexiveFollowers?: readonly EffectSentenceIR[];
       }
     | {
           /**
@@ -3763,6 +3772,21 @@ function joinReflexiveFollower(
     last: EffectSentenceIR | undefined,
     sentence: SentenceIR
 ): EffectSentenceIR | string {
+    // CR 614.1a — the graveyard-cast exile rider belongs to the cast the
+    // reflexive ability's first sentence offers.
+    if (
+        sentence.role === "cast-exile-rider" &&
+        last !== undefined &&
+        "reflexive" in last &&
+        last.reflexive !== undefined &&
+        last.reflexiveFollowers === undefined &&
+        "then" in last
+    ) {
+        const riding = withCastExileRider(last.then);
+        if (riding === null) return CAST_EXILE_RIDER_UNBOUND;
+        const reflexive = `${last.reflexive}. ${CAST_EXILE_RIDER_TEXT}`;
+        return { ...last, then: riding, reflexive } as EffectSentenceIR;
+    }
     if (sentence.role !== "effect" || sentence.text === undefined)
         return '"When you do, …" is followed by a sentence the reflexive ability cannot read';
     if (
@@ -3784,6 +3808,31 @@ function joinReflexiveFollower(
             reflexiveFollowers,
         };
     return { ...last, reflexive, reflexiveFollowers };
+}
+
+const CAST_EXILE_RIDER_UNBOUND =
+    '"If that spell would be put into your graveyard, exile it instead" follows no graveyard cast grant';
+
+/** CR 614.1a — `previous` with its closing graveyard cast marked to exile the
+ *  spell, or null when it does not end in one ("that spell" names nothing). */
+function withCastExileRider(
+    previous: EffectSentenceIR | undefined
+): EffectSentenceIR | null {
+    if (previous === undefined || previous.kind !== undefined) return null;
+    const last = previous.frames[previous.frames.length - 1];
+    if (
+        (last?.frame !== "grantCastFromGraveyard" &&
+            last?.frame !== "castDuringResolution") ||
+        last.exilesOnResolve !== undefined
+    )
+        return null;
+    return {
+        ...previous,
+        frames: [
+            ...previous.frames.slice(0, -1),
+            { ...last, exilesOnResolve: true },
+        ],
+    };
 }
 
 type LibraryTopExileFrame = Extract<FrameIR, { frame: "moveZone" }> & {
@@ -4127,7 +4176,9 @@ export function assembleSentences(
             exileUntil = null;
             continue;
         }
-        if (afterReflexive) {
+        // CR 602.5d — an activation restriction is the ability's, never the
+        // reflexive one's.
+        if (afterReflexive && sentence.role !== "restriction") {
             const joined = joinReflexiveFollower(
                 effects[effects.length - 1],
                 sentence
@@ -4684,6 +4735,22 @@ export function assembleSentences(
                 last.player.kind === "you" &&
                 last.pick === undefined &&
                 last.battlefieldPick === undefined &&
+                last.then === undefined
+            ) {
+                effects[effects.length - 1] = {
+                    ...last,
+                    then: sentence.effect,
+                    reflexive: sentence.text,
+                };
+                afterReflexive = true;
+                continue;
+            }
+            // CR 603.12 + CR 122.1 — putting counters on the source is an
+            // action performed as the ability resolves too.
+            if (
+                last !== undefined &&
+                last.kind === "counters" &&
+                last.subject.kind === "self" &&
                 last.then === undefined
             ) {
                 effects[effects.length - 1] = {
@@ -5813,29 +5880,10 @@ export function assembleSentences(
         if (sentence.role === "cast-exile-rider") {
             // CR 614.1 — "that spell" is the one the grant before it lets the
             // controller cast; after anything else it names no spell.
-            const previous = effects[effects.length - 1];
-            const last =
-                previous !== undefined && previous.kind === undefined
-                    ? previous.frames[previous.frames.length - 1]
-                    : undefined;
-            if (
-                previous === undefined ||
-                previous.kind !== undefined ||
-                (last?.frame !== "grantCastFromGraveyard" &&
-                    last?.frame !== "castDuringResolution") ||
-                last.exilesOnResolve !== undefined
-            )
-                return {
-                    ok: false,
-                    reason: '"If that spell would be put into your graveyard, exile it instead" follows no graveyard cast grant',
-                };
-            effects[effects.length - 1] = {
-                ...previous,
-                frames: [
-                    ...previous.frames.slice(0, -1),
-                    { ...last, exilesOnResolve: true },
-                ],
-            };
+            const riding = withCastExileRider(effects[effects.length - 1]);
+            if (riding === null)
+                return { ok: false, reason: CAST_EXILE_RIDER_UNBOUND };
+            effects[effects.length - 1] = riding;
             continue;
         }
         if (sentence.role === "library-rest")
@@ -9025,8 +9073,9 @@ function chosenPlayerBranchBody(body: string): EffectSentenceIR | string {
 /** CR 701.14a — the fight the chosen pair feeds (`pair-fight`). */
 const PAIR_FIGHT = "Then those creatures fight each other";
 /** CR 614.1 — the exile rider of a graveyard cast grant (`cast-exile-rider`). */
-const CAST_EXILE_RIDER =
-    /^If that spell would be put into your graveyard, exile it instead$/;
+const CAST_EXILE_RIDER_TEXT =
+    "If that spell would be put into your graveyard, exile it instead";
+const CAST_EXILE_RIDER = new RegExp(`^${CAST_EXILE_RIDER_TEXT}$`);
 const INSTEAD =
     /^If (you control .+?|there are .+? in your graveyard), (?:instead (.+)|(.+) instead)$/;
 /** CR 608.2c — spell mastery's count, the one card filter the corpus prints in

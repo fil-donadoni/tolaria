@@ -1492,12 +1492,12 @@
         {
             "kind": "grammar",
             "key": "activated › effect clause › effect clause › target filter › object descriptor › instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard",
-            "issue": 14033
+            "issue": 14673
         },
         {
             "kind": "grammar",
             "key": "activated › effect clause › effect clause › verb frame › You may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost",
-            "issue": 10358
+            "issue": 14673
         },
         {
             "kind": "grammar",
