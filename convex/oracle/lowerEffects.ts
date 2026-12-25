@@ -2015,6 +2015,10 @@ export class SentenceWalk {
     /** A destroy/exile/move sat behind a gate, so no live read of its target is safe. */
     gatedRemoval = false;
 
+    /** CR 400.7 — an earlier sentence moved a member of an announced group, so
+     *  "those creatures" no longer names the group's slots. */
+    groupMoved = false;
+
     /**
      * CR 608.2d + CR 608.2c — the body of the `forEach` over the ONE own
      * permanent the LAST sentence picked as it applied ("Put a +1/+1 counter
@@ -2059,10 +2063,10 @@ function announcedCreatureSelector(
     site: SiteOptions
 ): Lowered<EffectObjectSelector> {
     if (subject.kind === "announced-pronoun") {
-        const announced = slots.requirements();
+        const only = soleObjectGroup(slots);
         if (
-            announced.length !== 1 ||
-            announcedTypes(announced[0]!).join() !== "Creature"
+            only === null ||
+            announcedTypes(only.requirement).join() !== "Creature"
         )
             return unlowerable(
                 '"it" under a creature-only lock names one target announced as a creature (CR 608.2h)'
@@ -2112,6 +2116,29 @@ function slotReachRefusal(
     return null;
 }
 
+/** An announced group and the first positional slot it fills. */
+interface AnnouncedGroup {
+    readonly requirement: TargetRequirement;
+    readonly slot: number;
+}
+
+/**
+ * CR 608.2c + CR 109.1 — the ONE announced group a later "it" or "that
+ * creature" can mean. A player is not an object, so a player announced beside
+ * it ("Target player draws three cards. … tap target creature …") is no second
+ * candidate; every other group is, and two candidates are none.
+ */
+function soleObjectGroup(slots: TargetSlots): AnnouncedGroup | null {
+    const groups = slots.requirements();
+    const objects = groups.flatMap((group, index) =>
+        announcedTypes(group).every((type) => type === "player") ? [] : [index]
+    );
+    const slot = objects.length === 1 ? slots.firstSlotOf(objects[0]!) : null;
+    return slot === null || slot === undefined
+        ? null
+        : { requirement: groups[objects[0]!]!, slot };
+}
+
 /**
  * CR 608.2c — whether an announced group is ONE object a later "it" can name:
  * exactly one target, or "up to one" (nothing chosen → "it" names nothing and
@@ -2159,14 +2186,14 @@ function selectorsFor(
         // creature, not the head's subject) and the site's referent is the
         // wrong one. Refused rather than guessed — the same rule the
         // intervening-if pronoun guard applies one layer up.
-        const announced = slots.requirements();
+        const only = soleObjectGroup(slots);
         if (
             site.pronounNamesAnnouncedTarget === true &&
-            announced.length === 1 &&
-            namesAtMostOneObject(announced[0]!.count)
+            only !== null &&
+            namesAtMostOneObject(only.requirement.count)
         )
-            return lowered([{ target: 0 }]);
-        if (announced.length > 0)
+            return lowered([{ target: only.slot }]);
+        if (slots.requirements().length > 0)
             return unlowerable(
                 '"it" follows an announced target, which is the nearer antecedent (CR 608.2h)'
             );
@@ -2251,23 +2278,56 @@ function selectorsFor(
                   "a target named by its descriptor names exactly one group announced before it (CR 608.2c)"
               );
     }
+    // CR 608.2c — "that artifact": the one permanent announced before it, and
+    // only when the announcement promised that type.
+    if (subject.kind === "announced-by-type") {
+        const group = soleObjectGroup(slots);
+        const types = group === null ? [] : announcedTypes(group.requirement);
+        const named =
+            !headNamesAnotherObject(site) &&
+            site.antecedents?.headSubjectIsObject !== true &&
+            group !== null &&
+            slotReachRefusal(group.requirement, "battlefield") === null &&
+            !types.some((t) => t === "spell" || t === "spell-or-permanent") &&
+            (subject.noun === null || types.join() === subject.noun);
+        // CR 601.2c — "those creatures": every slot of a group of two or more.
+        if (subject.plural === true) {
+            const width =
+                group === null ? null : announcedSlots(group.requirement.count);
+            return named && !single && width !== null && width > 1
+                ? lowered(
+                      Array.from({ length: width }, (_, i) => ({
+                          target: group.slot + i,
+                      }))
+                  )
+                : unlowerable(
+                      `"those ${(subject.noun ?? "permanent").toLowerCase()}s" names no one group of targets announced as such (CR 608.2c)`
+                  );
+        }
+        return named && namesAtMostOneObject(group.requirement.count)
+            ? lowered([{ target: group.slot }])
+            : unlowerable(
+                  `"that ${(subject.noun ?? "permanent").toLowerCase()}" names no one target announced as such (CR 608.2c)`
+              );
+    }
     if (subject.kind === "announced-pronoun") {
         if (
             site.chosenPermanent !== undefined &&
             slots.requirements().length === 0
         )
             return lowered([site.chosenPermanent]);
-        const announced = slots.requirements();
-        const only = announced.length === 1 ? announced[0]! : null;
+        const group = soleObjectGroup(slots);
+        const only = group?.requirement;
         // CR 110.1 — the pronoun names a PERMANENT on the battlefield; a
-        // player, a spell or a card in another zone is not that object.
-        return only !== null &&
+        // spell or a card in another zone is not that object.
+        return group !== null &&
+            only !== undefined &&
             namesAtMostOneObject(only.count) &&
             (only.zone === undefined || only.zone === "battlefield") &&
             announcedTypes(only).every((type) =>
                 ACTED_ON_PERMANENT_TYPES.has(type)
             )
-            ? lowered([{ target: 0 }])
+            ? lowered([{ target: group.slot }])
             : unlowerable(
                   '"it" names the one permanent target announced before it, and there is not exactly one (CR 608.2h)'
               );
@@ -2845,6 +2905,7 @@ export function lowerSentence(
     if (out.ok && !out.value.every(leavesAnnouncedObjectNearest))
         walk.handledAnother = true;
     if (out.ok && out.value.some(actsOnSource)) walk.sourceModified = true;
+    if (out.ok && out.value.some(movesAnnouncedObject)) walk.groupMoved = true;
     // CR 608.2h — "that creature" names the object the LAST sentence acted
     // on. A sentence that announced a new target without recording itself
     // (a tap, a pump) makes the older referent stale, so it is dropped rather
@@ -2899,6 +2960,22 @@ function lastActedOnSite(
         ...site,
         antecedents: { ...site.antecedents, object: walk.lastActedOn },
     };
+}
+
+/** Whether `op`, or an Op it holds, moves an announced slot's object to
+ *  another zone (CR 400.7 — a new object there). */
+function movesAnnouncedObject(op: EffectOp): boolean {
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].some(movesAnnouncedObject);
+    if (
+        op.op !== "destroy" &&
+        op.op !== "exile" &&
+        op.op !== "moveZone" &&
+        op.op !== "sacrifice"
+    )
+        return false;
+    const { target } = op as { target?: unknown };
+    return typeof target === "object" && target !== null && "target" in target;
 }
 
 /** Whether `op` handles no object beside the first announced target, so a later
@@ -2977,7 +3054,7 @@ function staleAnnouncedPronoun(
     walk: SentenceWalk
 ): string | null {
     if (!mentionsAnnouncedPronoun(sentence)) return null;
-    if (walk.actedOn !== null)
+    if (walk.actedOn !== null || walk.groupMoved)
         return '"it" follows a sentence that moved the announced target, so the slot no longer names it (CR 400.7)';
     if (walk.introduced !== null)
         return '"it" follows an object put onto the battlefield, a nearer antecedent than the announced target (CR 608.2h)';
@@ -2988,7 +3065,9 @@ function staleAnnouncedPronoun(
 
 function mentionsAnnouncedPronoun(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    if ((node as { kind?: unknown }).kind === "announced-pronoun") return true;
+    const { kind } = node as { kind?: unknown };
+    if (kind === "announced-pronoun" || kind === "announced-by-type")
+        return true;
     return Object.values(node).some(mentionsAnnouncedPronoun);
 }
 
@@ -3095,17 +3174,18 @@ function announcedCreatureSite(
         walk.introduced !== null ||
         walk.actedOn !== null ||
         !mentionsThatCreature(sentence) ||
-        headNamesAnObject(site) ||
-        site.antecedents?.headSubjectIsObject === true ||
-        soleAnnouncedCreature(walk) === null
+        headNamesAnotherObject(site) ||
+        site.antecedents?.headSubjectIsObject === true
     )
         return site;
+    const only = soleAnnouncedCreature(walk);
+    if (only === null) return site;
     return {
         ...site,
         antecedents: {
             ...site.antecedents,
-            creature: { target: 0 },
-            creatureAfterSlots: 1,
+            creature: { target: only.slot },
+            creatureAfterSlots: walk.targets.requirements().length,
         },
     };
 }
@@ -3144,11 +3224,11 @@ function announcedPronounSite(
  * or "up to one"): the referent of a later sentence's "it". Null when the
  * walk announced anything else.
  */
-function soleAnnouncedPermanent(walk: SentenceWalk): TargetRequirement | null {
-    const announced = walk.targets.requirements();
-    const only = announced.length === 1 ? announced[0]! : null;
+function soleAnnouncedPermanent(walk: SentenceWalk): AnnouncedGroup | null {
+    const group = soleObjectGroup(walk.targets);
+    const only = group?.requirement;
     if (
-        only === null ||
+        only === undefined ||
         !namesAtMostOneObject(only.count) ||
         only.announcedOnlyIfKicked === true ||
         announcedTypes(only).some(
@@ -3157,13 +3237,15 @@ function soleAnnouncedPermanent(walk: SentenceWalk): TargetRequirement | null {
         slotReachRefusal(only, "battlefield") !== null
     )
         return null;
-    return only;
+    return group;
 }
 
-/** True when a pronoun (`it`) subject sits anywhere in the sentence's IR. */
+/** True when a pronoun (`it`) subject, or a noun standing for it ("that
+ *  artifact"), sits anywhere in the sentence's IR. */
 function mentionsPronoun(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    if ((node as { kind?: unknown }).kind === "pronoun") return true;
+    const { kind } = node as { kind?: unknown };
+    if (kind === "pronoun" || kind === "announced-by-type") return true;
     return Object.values(node).some(mentionsPronoun);
 }
 
@@ -3238,19 +3320,20 @@ function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
  * the only announcement and no gate sits in front of a removal of it: the
  * referent of a later "that creature". Null on every other walk.
  */
-function soleAnnouncedCreature(walk: SentenceWalk): TargetRequirement | null {
-    const announced = walk.targets.requirements();
-    const only = announced.length === 1 ? announced[0]! : null;
+function soleAnnouncedCreature(walk: SentenceWalk): AnnouncedGroup | null {
+    const group = soleObjectGroup(walk.targets);
+    const only = group?.requirement;
     if (
-        only === null ||
+        only === undefined ||
         only.type !== "Creature" ||
         only.count !== 1 ||
         only.zone !== undefined ||
         only.announcedOnlyIfKicked === true ||
-        walk.gatedRemoval
+        walk.gatedRemoval ||
+        walk.groupMoved
     )
         return null;
-    return only;
+    return group;
 }
 
 /**
@@ -3260,18 +3343,18 @@ function soleAnnouncedCreature(walk: SentenceWalk): TargetRequirement | null {
  */
 function soleAnnouncedCreatureUpToOne(
     walk: SentenceWalk
-): TargetRequirement | null {
-    const announced = walk.targets.requirements();
-    const only = announced.length === 1 ? announced[0]! : null;
+): AnnouncedGroup | null {
+    const group = soleObjectGroup(walk.targets);
+    const only = group?.requirement;
     if (
-        only === null ||
+        only === undefined ||
         only.type !== "Creature" ||
         !namesAtMostOneObject(only.count) ||
         only.zone !== undefined ||
         only.announcedOnlyIfKicked === true
     )
         return null;
-    return only;
+    return group;
 }
 
 /** CR 608.2h — the site's own text named a creature or object a later
@@ -3290,7 +3373,8 @@ function headNamesAnObject(site: SiteOptions): boolean {
  *  Oracle text, so a head naming only it leaves no second candidate. */
 function headNamesAnotherObject(site: SiteOptions): boolean {
     const named = site.antecedents;
-    if (named?.creature !== undefined) return true;
+    // An announced slot is the body's own target (`announcedCreatureSite`).
+    if (named?.creature !== undefined) return !("target" in named.creature);
     if (named?.object !== undefined)
         return !("ref" in named.object && named.object.ref === "$source");
     return named?.headNamedObject === true && named.headNamedSource !== true;
@@ -4784,8 +4868,7 @@ function lowerSentenceBody(
             return lowered([{ op: "restrictLandPlay", player: player.value }]);
         }
         // CR 613.1b — the effect's controller gains control of the announced
-        // permanent; CR 611.2b's "for as long as you control <this>" is the
-        // `while-you-control-source` condition, absent = indefinite.
+        // permanent, for the printed duration (absent = indefinite).
         case "gain-control": {
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
@@ -4794,8 +4877,8 @@ function lowerSentenceBody(
                     op: "gainControl",
                     target: target.value,
                     controller: "controller",
-                    ...(sentence.whileYouControlSource
-                        ? { duration: "while-you-control-source" as const }
+                    ...(sentence.duration !== undefined
+                        ? { duration: sentence.duration }
                         : {}),
                 },
             ]);
@@ -5868,11 +5951,14 @@ function lowerSentenceBody(
         case "exile-if-dies": {
             // CR 614.1a + CR 608.2h — the replacement lands on "that
             // creature", the ONE creature target announced before it.
-            if (soleAnnouncedCreature(walk) === null)
+            const only = soleAnnouncedCreature(walk);
+            if (only === null)
                 return unlowerable(
                     '"that creature" names no single creature target announced before it (CR 608.2h)'
                 );
-            return lowered([{ op: "exileOnDeath", target: { target: 0 } }]);
+            return lowered([
+                { op: "exileOnDeath", target: { target: only.slot } },
+            ]);
         }
         case "prevent-regeneration-damaged": {
             // CR 701.19c + CR 608.2c — "a creature dealt damage this way" is
@@ -7938,6 +8024,39 @@ function lowerFrameChain(
                 if (!predicate.ok) return predicate;
                 const inner = gatedSentence(frame.effect, walk, site);
                 if (!inner.ok) return inner;
+                // CR 608.2c — "… or if you control another Lizard": the same
+                // effect when only the second condition holds.
+                if (
+                    frame.condition.kind === "that-creature-power" &&
+                    frame.condition.orControls !== undefined
+                ) {
+                    const second = gatePredicate(
+                        {
+                            kind: "you-control",
+                            condition: frame.condition.orControls,
+                        },
+                        walk,
+                        site
+                    );
+                    if (!second.ok) return second;
+                    if (frame.otherwise !== undefined)
+                        return unlowerable(
+                            'an "Otherwise" behind two alternative conditions is not read (CR 608.2c)'
+                        );
+                    ops.push({
+                        op: "if",
+                        predicate: predicate.value,
+                        then: inner.value,
+                        else: [
+                            {
+                                op: "if",
+                                predicate: second.value,
+                                then: inner.value,
+                            },
+                        ],
+                    });
+                    break;
+                }
                 // CR 608.2c — "Otherwise": the branch taken when the
                 // condition fails, through the same walk.
                 const otherwise =
@@ -8767,9 +8886,11 @@ function lowerFrameChain(
             // later sentences that name them by descriptor.
             case "announceTargets": {
                 for (const target of frame.targets) {
-                    const announced = objectSelector(
+                    const announced = selectorsFor(
                         target,
                         walk.targets,
+                        false,
+                        "battlefield",
                         site
                     );
                     if (!announced.ok) return announced;
@@ -10063,6 +10184,7 @@ function gatePredicate(
         case "you-control": {
             const filter = countFilterOf(condition.condition.filter, {
                 subtypes: true,
+                excludeSource: true,
             });
             if (!filter.ok) return filter;
             return lowered({
@@ -10088,10 +10210,8 @@ function gatePredicate(
         case "opponent-who":
             return lowered(opponentStatePredicate(condition.state));
         case "you-control-that-creature": {
-            if (
-                mayNameAnotherObject(walk, site) ||
-                soleAnnouncedCreatureUpToOne(walk) === null
-            )
+            const only = soleAnnouncedCreatureUpToOne(walk);
+            if (mayNameAnotherObject(walk, site) || only === null)
                 return unlowerable(
                     '"If you control that creature" names no single creature target announced before it (CR 608.2h)'
                 );
@@ -10099,7 +10219,7 @@ function gatePredicate(
             // from the battlefield, reads false: there is no creature to
             // control.
             return lowered({
-                objectMatchesFilter: { target: 0 },
+                objectMatchesFilter: { target: only.slot },
                 filter: {},
                 controlledBy: "controller",
             });
@@ -10178,6 +10298,20 @@ function gatePredicate(
                 filter: { excludeSupertype: "Legendary" },
             });
         }
+        case "that-creature-power": {
+            const object = gatedObject("that creature", walk, site);
+            if (object === null)
+                return unlowerable(
+                    '"that creature\'s power" names no single creature the sentences before put onto the battlefield or announced (CR 608.2h)'
+                );
+            return lowered({
+                objectMatchesFilter: object,
+                filter:
+                    condition.is === "at-most"
+                        ? { powerAtMost: condition.power }
+                        : { powerAtLeast: condition.power },
+            });
+        }
         case "that-creature-is": {
             const object = gatedObject(condition.printed, walk, site);
             if (object === null)
@@ -10226,7 +10360,7 @@ function gatedObject(
         walk.handledAnother ||
         mayNameAnotherObject(walk, site)
         ? null
-        : { target: 0 };
+        : { target: announced.slot };
 }
 
 /** CR 608.2h — "that creature" or "it" may be something other than the target
@@ -10237,6 +10371,7 @@ function mayNameAnotherObject(walk: SentenceWalk, site: SiteOptions): boolean {
     return (
         walk.introduced !== null ||
         walk.actedOn !== null ||
+        walk.groupMoved ||
         walk.gatedRemoval ||
         headNamesAnotherObject(site) ||
         site.antecedents?.headSubjectIsObject === true
@@ -10591,6 +10726,9 @@ export function countFilterOf(
         /** CR 205.3 — ONE subtype ("you control a Bird"), at the sites that
          *  have a fixture for it. */
         readonly subtypes?: true;
+        /** CR 608.2c — "another": the count drops the resolving ability's own
+         *  source. */
+        readonly excludeSource?: true;
     } = {}
 ): Lowered<EffectCardFilter> {
     const out: EffectCardFilter = {};
@@ -10604,6 +10742,8 @@ export function countFilterOf(
             (value as string[]).length === 1
         )
             out.subtype = (value as string[])[0]!;
+        else if (key === "excludeSource" && admits.excludeSource === true)
+            out.excludeSource = true;
         else
             return unlowerable(
                 `a "${key}" clause has no resolution-time count here`
@@ -11944,10 +12084,9 @@ function lowerMoveZone(
  * `groups` is the site's own answer to "can I carry a SECOND instance of the
  * word target?" (CR 115.3), and it is a fact about the engine shape the site
  * writes onto, not about the sentence: a spell and an activated ability each
- * lower onto an `additionalTargetRequirements` list. A TRIGGERED ability has
- * the engine field too (issue #8475), but no Grammar Rule emits it and
- * `compiledTriggers.ts` carries no such descriptor field, so the trigger site
- * keeps the one-group ceiling and says so by omitting the flag.
+ * lower onto an `additionalTargetRequirements` list, and so does a triggered
+ * ability whose head's factory forwards one (`TARGET_GROUP_HEADS`,
+ * `compiledTriggers.ts`). Every other head keeps the one-group ceiling.
  */
 export function declareTargets(
     ability: {

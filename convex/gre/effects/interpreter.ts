@@ -3077,7 +3077,7 @@ function resolveMayPayCost(
     return cost;
 }
 
-/** Maps a `gainControl` Op's JSON-pure `duration` discriminator onto the
+/** Maps a `gainControl` Op's `while-…` duration discriminator onto the
  *  runtime `ControlChangeCondition` the conditional-control SBA re-evaluates
  *  (CR 611.2b, issue #848). An omitted duration is the INDEFINITE reassignment
  *  (CR 611.2a; no condition — control never reverts on its own, the Ghazbán
@@ -3086,7 +3086,7 @@ function resolveMayPayCost(
  *  holds "for as long as YOU control the source", where YOU is who just gained
  *  control). */
 function gainControlCondition(
-    duration: GainControlDuration | undefined,
+    duration: Exclude<GainControlDuration, "until-end-of-turn"> | undefined,
     newControllerId: string
 ): ControlChangeCondition | undefined {
     switch (duration) {
@@ -8350,6 +8350,12 @@ export const OP_EXECUTORS: {
         const controllerId = resolvePlayerRef(ctx, op.controller);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (controllerId === undefined) return;
+        // CR 611.2a + CR 514.2 — a turn-long change ends at the cleanup step,
+        // with no condition for the SBA to watch.
+        if (op.duration === "until-end-of-turn") {
+            ctx.gainControlUntilEndOfTurn(target, controllerId);
+            return;
+        }
         ctx.gainControl(
             target,
             controllerId,

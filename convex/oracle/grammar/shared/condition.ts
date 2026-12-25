@@ -1217,22 +1217,47 @@ export const controlsRule: Rule<ConditionIR> = controlsRuleWith({});
 const triggerControlsRule: Rule<ConditionIR> = controlsRuleWith({
     power: true,
     supertypes: true,
+    another: true,
+});
+
+/**
+ * CR 608.2c — the controls clause of a sentence an ABILITY's own text gates
+ * ("If you control another Hero, you gain 2 life.", "Then if you control nine
+ * or more Wraiths, …"), counted as the ability resolves. "Another" excludes
+ * the ability's source, which a spell on the stack has no permanent for.
+ */
+export const abilityControlsRule: Rule<ConditionIR> = rule(
+    "ability controls",
+    (span, ctx) => {
+        const counted = countedControlsRule.run(span, ctx);
+        if (!counted.ok) return singularAbilityControls.run(span, ctx);
+        const { player, filter, atLeast } = counted.value;
+        return player === "you"
+            ? ok({ kind: "controls" as const, filter, atLeast })
+            : fail("an opponent's count gates no sentence here", span);
+    }
+);
+
+const singularAbilityControls: Rule<ConditionIR> = controlsRuleWith({
+    another: true,
 });
 
 function controlsRuleWith(allow: {
     readonly power?: true;
     readonly supertypes?: true;
+    /** "another Goblin": only a site whose count honours the filter's
+     *  `excludeSource` opts in. */
+    readonly another?: true;
 }): Rule<ConditionIR> {
     return rule("controls", (span, ctx) => {
         const opener = "you control ";
         if (!span.startsWith(opener))
             return fail("not a condition this grammar knows", span);
-        const filter = singularControlledFilter(
-            span.slice(opener.length),
-            span,
-            ctx,
-            allow
-        );
+        const object = span.slice(opener.length);
+        const filter =
+            allow.another === true && object.startsWith("another ")
+                ? anotherControlledFilter(object, span, ctx, allow)
+                : singularControlledFilter(object, span, ctx, allow);
         if (!filter.ok) return filter;
         return ok({
             kind: "controls" as const,
@@ -1294,7 +1319,7 @@ export const staticControlsRule: Rule<ConditionIR | OpponentControlsIR> = rule(
                 return fail("not a condition this grammar knows", span);
             const object = span.slice("you control ".length);
             const filter = object.startsWith("another ")
-                ? anotherControlledFilter(object, span, ctx)
+                ? anotherControlledFilter(object, span, ctx, live)
                 : singularControlledFilter(object, span, ctx, live);
             if (!filter.ok) return filter;
             return ok({
@@ -1330,14 +1355,17 @@ export const staticControlsRule: Rule<ConditionIR | OpponentControlsIR> = rule(
 function anotherControlledFilter(
     object: string,
     span: string,
-    ctx: RuleContext
+    ctx: RuleContext,
+    /** As {@link singularControlledFilter}. */
+    allow: { readonly supertypes?: true; readonly power?: true }
 ): RuleResult<PermanentFilter> {
     const descriptor = descriptorRule.run(object.slice("an".length), ctx);
     if (!descriptor.ok) return descriptor;
     if (descriptor.value.plural === true)
         return fail('"another" introduces a singular descriptor', span);
     const filter = controlledFilter(descriptor.value, span, {
-        supertypes: true,
+        ...(allow.supertypes === true ? { supertypes: true as const } : {}),
+        ...(allow.power === true ? { power: true as const } : {}),
         excludeSource: true,
     });
     if (!filter.ok) return filter;

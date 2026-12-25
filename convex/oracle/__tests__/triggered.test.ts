@@ -378,7 +378,7 @@ describe("targets are announced, not invented (CR 603.3d)", () => {
         // dropping a requirement ships a script pointing at nothing.
         expect(
             refusalReason(
-                "When this creature enters, destroy target creature. Tap target land."
+                "When this creature dies, destroy target creature. Tap target land."
             )
         ).toMatch(
             /2 target groups were announced but this site declares at most one/

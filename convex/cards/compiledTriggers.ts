@@ -1498,8 +1498,8 @@ export interface TriggerDescriptor {
     /** CR 603.3d — announced as the trigger goes on the stack. */
     readonly targetRequirement?: TargetRequirement;
     /** CR 603.3d + CR 601.2c — further target requirements announced beside
-     *  `targetRequirement` ("target creature and target player"). Entered
-     *  heads only (`enteredTrigger`). */
+     *  `targetRequirement` ("target creature and target player"). Only on
+     *  the heads `TARGET_GROUP_HEADS` names. */
     readonly additionalTargetRequirements?: readonly TargetRequirement[];
     /** CR 608.2b — "This ability still resolves if its target becomes
      *  illegal." Entered heads only (`resolveCompiledTrigger` refuses the
@@ -1611,6 +1611,13 @@ type TriggerDescriptorBody =
 export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
 >(["entered", "attacks", "enters-or-attacks", "tapped", "damage-dealt"]);
+
+/** CR 603.3d + CR 601.2c — the head kinds whose trigger factories take
+ *  `additionalTargetRequirements`, a second instance of the word "target": the
+ *  one authority the expansion's check and the compiler share. */
+export const TARGET_GROUP_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
+    TriggerHead["kind"]
+>(["entered", "phase", "attacks"]);
 
 export type HeadedTriggerDescriptor = Omit<TriggerDescriptor, "effects"> &
     TriggerDescriptorBody & {
@@ -2624,11 +2631,10 @@ function resolveTriggerHead(
         );
     if (
         descriptor.additionalTargetRequirements !== undefined &&
-        head.kind !== "entered" &&
-        head.kind !== "phase"
+        !TARGET_GROUP_HEADS.has(head.kind)
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: additionalTargetRequirements need an entered or phase head`
+            `compiled trigger ${descriptor.id}: additionalTargetRequirements need an entered, phase or attacks head`
         );
     refuseUnplacedFields(descriptor);
     // CR 700.2b — the chosen mode carries the body, so the ability-level
@@ -2921,6 +2927,12 @@ function resolveTriggerHead(
             return attacksTrigger({
                 ...common,
                 ...modal,
+                ...(descriptor.additionalTargetRequirements !== undefined
+                    ? {
+                          additionalTargetRequirements:
+                              descriptor.additionalTargetRequirements.slice(),
+                      }
+                    : {}),
                 ...(descriptor.zone !== undefined
                     ? { zone: attacksZone(descriptor, head) }
                     : {}),

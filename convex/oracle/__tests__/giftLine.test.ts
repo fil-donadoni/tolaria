@@ -99,32 +99,6 @@ describe("Gift — accepted forms (CR 702.174d/e/f/h)", () => {
         if (!parsed.ok) return;
         expect(parsed.value).toEqual({ kind: "gift", gift });
     });
-
-    it.each([
-        // CR 702.174f on a sorcery: the gift line is read, the body is not.
-        [
-            "Mind Spiral",
-            "{4}{U}",
-            "Sorcery",
-            "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nTarget player draws three cards. If the gift was promised, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
-        ],
-    ])(
-        "%s: its gift line is never the refused one",
-        (name, manaCost, typeLine, oracleText) => {
-            const lines = unparsedLines(
-                oracleCard({
-                    name,
-                    manaCost,
-                    typeLine,
-                    oracleText,
-                    power: undefined,
-                    toughness: undefined,
-                })
-            );
-            expect(lines.length).toBeGreaterThan(0);
-            expect(lines.filter((l) => l.startsWith("Gift"))).toEqual([]);
-        }
-    );
 });
 
 // CR 702.174f on an Equipment: since issue #10592 read its keyword-loss

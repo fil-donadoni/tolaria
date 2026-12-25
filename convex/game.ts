@@ -299,6 +299,7 @@ import {
     solveHybridGenericLegs,
     solvePhyrexianSplit,
     siblingControllerIdFor,
+    pickedControllerIdsFor,
     isAlreadySelectedTarget,
     genericManaShortfall,
     flashSurchargeRequired,
@@ -7836,6 +7837,7 @@ export const announceCast = mutation({
             // ADR 0094 — with several mode instances the "another target" pair
             // is only meaningful inside one instance (CR 700.2d).
             const shortfall = firstUnfillableCastGroup(
+                state,
                 announcedGroups,
                 (req) =>
                     getLegalTargets(
@@ -11336,6 +11338,12 @@ function assertNewTargetLegal(
             chooserId: playerId,
             activePlayerId: state.activePlayerId,
             siblingControllerId,
+            // CR 601.2c — "controlled by different players".
+            pickedControllerIds: pickedControllerIdsFor(
+                state,
+                pt.differentControllers,
+                pt.selected
+            ),
         };
         const filterViolation = checkPermanentTargetFilters(
             filterCtx,

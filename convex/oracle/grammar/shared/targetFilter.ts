@@ -67,7 +67,6 @@ import {
     type RuleResult,
     subGrammar,
 } from "../../rule";
-import type { ParseContext } from "../../types";
 import { SELF_MARKER } from "../../normalize";
 import { keywordVocabulary } from "./keywordVocabulary";
 import {
@@ -147,6 +146,9 @@ export interface DescriptorIR {
      *  it sits beside the clauses and each converter either encodes it
      *  (`excludeSource`, the flag the hand-written catalogue uses) or refuses. */
     readonly excludeSource?: true;
+    /** CR 601.2c — "other than that creature": the permanent the trigger head
+     *  saw become a target (`TargetRequirement.excludeEventTarget`). */
+    readonly excludeHeadTarget?: true;
     readonly tapped?: "tapped" | "untapped";
     /** Several are an OR. "tapped" is a member only inside a printed
      *  disjunction ("attacking or tapped"); alone it is `tapped`. */
@@ -331,6 +333,8 @@ export interface DescriptorState {
     /** CR 102.2 — `controller` came from "that player controls" / "that
      *  opponent controls". */
     headOpponent?: true;
+    /** See `DescriptorIR.excludeHeadTarget`. */
+    excludeHeadTarget?: true;
     tapped?: "tapped" | "untapped";
     combatRole?: ("attacking" | "blocking" | "tapped")[];
     requireAbility?: string;
@@ -626,6 +630,7 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
         (noun) => [` other than this ${noun}`, setExcludeSource] as const
     ),
     [` other than ${SELF_MARKER}`, setExcludeSource],
+    [" other than that creature", setExcludeHeadTarget],
     // CR 120.3 — "that was dealt damage this turn": singular only, the one
     // form the corpus prints on a target ("target creature an opponent
     // controls that was dealt damage this turn").
@@ -670,6 +675,14 @@ function setHeadOpponent(into: DescriptorState): string | null {
 function setExcludeSource(into: DescriptorState): string | null {
     if (into.excludeSource === true) return "two source exclusions";
     into.excludeSource = true;
+    return null;
+}
+
+/** CR 601.2c — "other than that creature": the permanent the trigger head saw
+ *  become a target. */
+function setExcludeHeadTarget(into: DescriptorState): string | null {
+    if (into.excludeHeadTarget === true) return "two head-object exclusions";
+    into.excludeHeadTarget = true;
     return null;
 }
 
@@ -1158,6 +1171,15 @@ export function descriptorRuleWith(
                 '"that player controls" / "that opponent controls" is read only behind a head naming an opponent',
                 span
             );
+        if (
+            withQualifiers.excludeHeadTarget === true &&
+            (ctx as { headNamesTargeted?: true } | null)?.headNamesTargeted !==
+                true
+        )
+            return fail(
+                '"other than that creature" is read only behind a head watching a creature become a target',
+                span
+            );
         const tokens = joinCombatRoleDisjunctions(
             joinTypeDisjunctions(
                 joinColourDisjunctions(
@@ -1447,6 +1469,7 @@ function finish(
     if (state.token === true) out.token = true;
     if (state.controller !== undefined) out.controller = state.controller;
     if (state.excludeSource === true) out.excludeSource = true;
+    if (state.excludeHeadTarget === true) out.excludeHeadTarget = true;
     if (state.tapped !== undefined) out.tapped = state.tapped;
     if (state.combatRole !== undefined) out.combatRole = state.combatRole;
     if (state.requireAbility !== undefined)
@@ -1671,6 +1694,8 @@ export function targetRequirementFromDescriptor(
     if (descriptor.token === true) requirement.isToken = true;
     // CR 201.5 — "other creature" / "creature other than this creature".
     if (descriptor.excludeSource === true) requirement.excludeSource = true;
+    if (descriptor.excludeHeadTarget === true)
+        requirement.excludeEventTarget = true;
     // CR 120.3 — "that was dealt damage this turn": the permanent's history.
     if (descriptor.dealtDamageThisTurn === true)
         requirement.dealtDamageThisTurn = true;
@@ -2290,54 +2315,83 @@ export function superlativeFromClause(
  * announced X), not about the sentence, so neither the fan-out nor a later
  * group's first index can be written down at compile time (`announcedSlots`).
  */
-const OPTIONAL_COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> =
-    new Map<string, TargetRequirement["count"]>([
-        ["up to one target ", { min: 0, max: 1 }],
-        ["up to two target ", { min: 0, max: 2 }],
-        ["up to three target ", { min: 0, max: 3 }],
-    ]);
+const COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> = new Map<
+    string,
+    TargetRequirement["count"]
+>([
+    ["two target ", 2],
+    ["three target ", 3],
+    ["up to one target ", { min: 0, max: 1 }],
+    ["up to two target ", { min: 0, max: 2 }],
+    ["up to three target ", { min: 0, max: 3 }],
+]);
 
 /**
  * `"target creature you control"`, `"any target"`, `"up to one target
  * creature or planeswalker"`, `"up to two target creature cards from your
  * graveyard"` — a descriptor introduced by the word "target" (CR 115.1),
- * optionally under a CR 601.2c "up to N" head.
- *
- * A BARE plural ("two target creatures", "each target creature") is refused:
- * the optional heads above announce a RANGE from zero, whereas a fixed plural
- * count demands an appropriate object for EACH target the spell requires
- * (CR 601.2c) — a different announcement, not a wider spelling of this one.
- * The one site that reads it says so (`ParseContext.exactPairTargets`).
+ * optionally under a CR 601.2c count head: "up to N", a RANGE from zero, or a
+ * fixed "two" / "three", which demands an appropriate object for EACH target.
  */
 /**
  * Does this span OPEN a target phrase (CR 115.1)?
  *
  * Exported because `subjectRule` dispatches on the same openings and must not
- * keep its own copy of them: a head added to `OPTIONAL_COUNT_HEADS` that a
+ * keep its own copy of them: a head added to `COUNT_HEADS` that a
  * second prefix list did not learn is a phrase this file reads and the subject
  * cascade hands to the player-reference rule instead, which is a refusal
  * attributed to the wrong span.
  */
-export function opensTargetPhrase(span: string, ctx: RuleContext): boolean {
+export function opensTargetPhrase(span: string): boolean {
     if (span === "any target" || span.startsWith("target ")) return true;
-    if (readsExactPair(span, ctx)) return true;
-    for (const head of OPTIONAL_COUNT_HEADS.keys())
+    for (const head of COUNT_HEADS.keys())
         if (span.startsWith(head) || span.startsWith(otherHead(head)))
             return true;
     return false;
 }
 
-/** CR 601.2c — exactly two targets, "two target artifacts and/or enchantments". */
-const EXACT_PAIR_HEAD = "two target ";
-/** CR 601.2c — each of the two may be of either type. */
+/** CR 601.2c — each of the group may be of either type. */
 const EITHER_TYPE_NOUN = /^(\w+s) and\/or (\w+s)$/;
+/** CR 601.2c — "controlled by different players", said of the group as a whole. */
+const DIFFERENT_CONTROLLERS_TAIL = " controlled by different players";
 
-/** Is this the exact-pair head, at the one site that reads it? */
-function readsExactPair(span: string, ctx: RuleContext): boolean {
-    return (
-        (ctx as ParseContext).exactPairTargets === true &&
-        span.startsWith(EXACT_PAIR_HEAD)
+/**
+ * The group a count head announces (CR 601.2c): the plural noun phrase after
+ * the word "target", each of whose members may be of either of two types, and
+ * the relation the members' controllers are bound by.
+ */
+function countedTargetGroup(
+    noun: string,
+    count: TargetRequirement["count"],
+    ctx: RuleContext
+): RuleResult<TargetRequirement> {
+    const apart = noun.endsWith(DIFFERENT_CONTROLLERS_TAIL);
+    const members = apart
+        ? noun.slice(0, -DIFFERENT_CONTROLLERS_TAIL.length)
+        : noun;
+    // "A or B" under a fixed plural count is a spelling no card prints.
+    if (typeof count === "number" && / or /.test(members))
+        return fail('a fixed group joins two types with "and/or"', noun);
+    const descriptor = targetDescriptorRule.run(
+        members.replace(EITHER_TYPE_NOUN, "$1 or $2"),
+        ctx
     );
+    if (!descriptor.ok) return descriptor;
+    const requirement = targetRequirementFromDescriptor(
+        descriptor.value,
+        count
+    );
+    if (!requirement.ok || !apart) return requirement;
+    // The clause names a permanent's controller, and relates two or more.
+    if (
+        requirement.value.zone !== undefined ||
+        requirement.value.controller !== undefined
+    )
+        return fail(
+            '"controlled by different players" bounds a group of permanents nothing else assigns a controller to',
+            noun
+        );
+    return ok({ ...requirement.value, differentControllers: true });
 }
 
 /**
@@ -2526,16 +2580,11 @@ export const targetFilterRule: Rule<TargetRequirement> = subGrammar(
                 type: "spell-or-permanent",
                 count: 1,
             } as TargetRequirement);
-        for (const [head, count] of OPTIONAL_COUNT_HEADS) {
+        for (const [head, count] of COUNT_HEADS) {
             if (!span.startsWith(head)) continue;
-            const descriptor = targetDescriptorRule.run(
-                span.slice(head.length),
-                ctx
-            );
-            if (!descriptor.ok) return descriptor;
-            return targetRequirementFromDescriptor(descriptor.value, count);
+            return countedTargetGroup(span.slice(head.length), count, ctx);
         }
-        for (const [head, count] of OPTIONAL_COUNT_HEADS) {
+        for (const [head, count] of COUNT_HEADS) {
             const other = otherHead(head);
             if (!span.startsWith(other)) continue;
             const descriptor = targetDescriptorRule.run(
@@ -2549,21 +2598,6 @@ export const targetFilterRule: Rule<TargetRequirement> = subGrammar(
                 { ...descriptor.value, excludeSource: true },
                 count
             );
-        }
-        if (readsExactPair(span, ctx)) {
-            const noun = span.slice(EXACT_PAIR_HEAD.length);
-            // "A or B" under a plural count is a spelling no card prints.
-            if (noun.includes(" or "))
-                return fail(
-                    'an exact pair joins two types with "and/or"',
-                    span
-                );
-            const descriptor = targetDescriptorRule.run(
-                noun.replace(EITHER_TYPE_NOUN, "$1 or $2"),
-                ctx
-            );
-            if (!descriptor.ok) return descriptor;
-            return targetRequirementFromDescriptor(descriptor.value, 2);
         }
         // CR 115.1 + CR 120.3 — "target player or planeswalker": the two
         // recipients damage can be dealt to by a burn effect, one announced

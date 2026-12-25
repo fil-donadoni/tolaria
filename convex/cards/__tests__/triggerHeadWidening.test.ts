@@ -1391,9 +1391,9 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             { head: { kind: "died", scope: "self" }, modes: [MODE] },
         ],
         [
-            "further targets on a non-entered head",
+            "further targets on a head whose factory takes none",
             {
-                head: { kind: "attacks", scope: "self" },
+                head: { kind: "died", scope: "self" },
                 additionalTargetRequirements: [TARGET_PLAYER],
             },
         ],

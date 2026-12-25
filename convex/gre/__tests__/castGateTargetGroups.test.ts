@@ -10,7 +10,8 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import type { CardDefinition } from "../../cards/types";
-import { getLegalActions } from "../rules";
+import { getLegalActions, targetingSourceFromCard } from "../rules";
+import { modeHasLegalTargets } from "../modeAnnouncement";
 import { firstUnfillableCastGroup } from "../kicker";
 
 const BEARS = getCardByName("Grizzly Bears").id;
@@ -21,7 +22,11 @@ const base: Pick<CardDefinition, "rarity" | "manaCost" | "types"> = {
     types: ["Instant"],
 };
 
-function castable(def: CardDefinition, creatures: number): boolean {
+function castable(
+    def: CardDefinition,
+    creatures: number,
+    ownCreatures = 0
+): boolean {
     const spell = makeInstance(def.id, {
         id: "spell",
         controllerId: "p1",
@@ -30,7 +35,12 @@ function castable(def: CardDefinition, creatures: number): boolean {
     });
     const state = makeState({
         players: [
-            makePlayer("p1", { hand: [spell] }),
+            makePlayer("p1", {
+                hand: [spell],
+                battlefield: Array.from({ length: ownCreatures }, (_, i) =>
+                    makeInstance(BEARS, { id: `own-${i}`, controllerId: "p1" })
+                ),
+            }),
             makePlayer("p2", {
                 battlefield: Array.from({ length: creatures }, (_, i) =>
                     makeInstance(BEARS, { id: `bear-${i}`, controllerId: "p2" })
@@ -141,6 +151,63 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
         });
     });
 
+    it("a pair bound by its controllers is measured by how many fit together", () => {
+        const pair = (
+            relation: "sameController" | "differentControllers"
+        ): CardDefinition => ({
+            ...base,
+            id: `cast-gate-test:${relation}`,
+            name: `Gate ${relation}`,
+            targetRequirement: { type: "Creature", count: 2, [relation]: true },
+            effects: [],
+        });
+        const apart = pair("differentControllers");
+        withTemporaryDefinition(apart, () => {
+            expect(castable(apart, 2, 0)).toBe(false);
+            expect(castable(apart, 0, 2)).toBe(false);
+            expect(castable(apart, 1, 1)).toBe(true);
+        });
+        const together = pair("sameController");
+        withTemporaryDefinition(together, () => {
+            expect(castable(together, 1, 1)).toBe(false);
+            expect(castable(together, 2, 0)).toBe(true);
+        });
+    });
+
+    it("a mode whose pair no board can fill is not choosable (CR 700.2a)", () => {
+        const choosable = (controllers: [string, string]) => {
+            const state = makeState({
+                players: [makePlayer("p1"), makePlayer("p2")],
+            });
+            controllers.forEach((controllerId, at) =>
+                state.players
+                    .find((p) => p.id === controllerId)!
+                    .battlefield.push(
+                        makeInstance(BEARS, { id: `b${at}`, controllerId })
+                    )
+            );
+            return modeHasLegalTargets(
+                state,
+                {
+                    id: "pair",
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 2,
+                        differentControllers: true,
+                    },
+                },
+                targetingSourceFromCard(
+                    makeInstance(BEARS, { id: "source", controllerId: "p1" }),
+                    false
+                ),
+                "p1",
+                undefined
+            );
+        };
+        expect(choosable(["p2", "p2"])).toBe(false);
+        expect(choosable(["p1", "p2"])).toBe(true);
+    });
+
     it("the shared predicate reports the first short group", () => {
         const one = [{ id: "a" }];
         const groups = [
@@ -149,6 +216,7 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
         ] as const;
         expect(
             firstUnfillableCastGroup(
+                makeState(),
                 groups,
                 () => one,
                 () => 1

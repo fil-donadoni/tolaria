@@ -109,6 +109,7 @@ import {
     abilityTargetRequirement,
     effectiveRequirementForSource,
     getLegalTargets,
+    targetsAnnounceableTogether,
     isCastableLibraryTopSpell,
     pendingTargetFiltersFromRequirement,
     selectGraveyardPlayPermission,
@@ -2929,7 +2930,10 @@ export function activateAbilityOnState(
         // reject Teferi's -3 outright on an empty board, losing its
         // unconditional "Draw a card" rider (issue #2369 review round 2).
         const abilityRequired = minTargetCount(abilityCount);
-        if (legal.length < abilityRequired) {
+        if (
+            targetsAnnounceableTogether(state, effectiveTargetReq, legal) <
+            abilityRequired
+        ) {
             throw new Error(
                 legal.length === 0
                     ? "No legal targets available"
@@ -2964,7 +2968,10 @@ export function activateAbilityOnState(
             const extraRequired = minTargetCount(
                 resolveTargetCount(extra.count, targetChosenX)
             );
-            if (extraLegal.length < extraRequired) {
+            if (
+                targetsAnnounceableTogether(state, extra, extraLegal) <
+                extraRequired
+            ) {
                 throw new Error("Not enough legal targets");
             }
             // CR 115.3 "another target" (issue #3236) — a group that may not

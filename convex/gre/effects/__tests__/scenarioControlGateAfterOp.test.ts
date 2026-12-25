@@ -170,6 +170,74 @@ describe("a battlefield-count if after an Op that leaves the count alone (CR 608
         ).toEqual(["[0:true] count set seeded", "[0:false] count set empty"]);
     });
 
+    it("'another <kind>' leaves the source out of the count (CR 608.2c)", () => {
+        const pump: EffectOp = {
+            op: "pump",
+            target: { target: 0 },
+            power: 1,
+            toughness: 1,
+            duration: { phase: "end-of-turn" },
+        };
+        expect(
+            resolveEachBranch(
+                gated(
+                    pump,
+                    youControl({ subtype: "Lizard", excludeSource: true })
+                ),
+                "gate-another"
+            )
+        ).toEqual(BOTH);
+    });
+
+    it("an if nested in an earlier if's else reads the same board", () => {
+        const draw = (count: number): EffectOp =>
+            ({ op: "draw", player: "controller", count }) as EffectOp;
+        const nested = (first: EffectOp[]): EffectOp[] =>
+            [
+                {
+                    op: "if",
+                    predicate: {
+                        left: youControl({ type: "Enchantment" }),
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [draw(2)],
+                    else: [
+                        ...first,
+                        {
+                            op: "if",
+                            predicate: {
+                                left: youControl({ type: "Artifact" }),
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [draw(1)],
+                        },
+                    ],
+                },
+            ] as EffectOp[];
+        const drawn = resolveEachBranch(nested([]), "gate-nested").map(
+            (b) => b.drew
+        );
+        expect(new Set(drawn)).toEqual(new Set([2, 1, 0]));
+        // A creature token made in front of it can be the counted artifact.
+        const token = {
+            op: "createToken",
+            token: {
+                name: "Thopter",
+                types: ["Artifact", "Creature"],
+                power: 1,
+                toughness: 1,
+            },
+            controller: "controller",
+        } as EffectOp;
+        expect(
+            planSmokeBranches(nested([token])).plans.every(
+                (p) => p.kind === "skip"
+            )
+        ).toBe(true);
+    });
+
     it("destroying a target the count does not read (CR 701.8a)", () => {
         const destroy: EffectOp = { op: "destroy", target: { target: 0 } };
         expect(resolveEachBranch(gated(destroy), "gate-destroy")).toEqual(BOTH);

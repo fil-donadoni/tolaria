@@ -11,9 +11,8 @@
 //    destroy the exact pair fans out to (CR 701.19c), as it already does
 //    behind a sweep.
 //
-// The exact pair ("two target <plural>") opens ONLY under the identity gate,
-// as it opens only inside a promised gift elsewhere: a bare pair stays refused
-// under its own gap key.
+// "Either one … the other" needs the exact pair ("two target <plural>"): any
+// other group stays refused.
 //
 // GOLDEN fixtures (a real corpus card compiled whole) + REFUSALS (fail-closed,
 // ADR 0105 § 2).
@@ -124,12 +123,6 @@ describe("colour-identity group destroy (CR 105.2) — refusals", () => {
     it("the singular regeneration pronoun has no referent behind the pair", () => {
         expectUnparsed(
             "Destroy two target nonblack creatures unless either one is a color the other isn't. It can't be regenerated."
-        );
-    });
-
-    it("the exact pair opens only under the identity gate", () => {
-        expectUnparsed(
-            "Destroy two target nonblack creatures. They can't be regenerated."
         );
     });
 

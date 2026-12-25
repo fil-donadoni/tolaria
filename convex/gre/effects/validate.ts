@@ -2724,11 +2724,12 @@ function isCounterAction(value: unknown): boolean {
 }
 
 /** The JSON-pure `duration` discriminator of a `gainControl` Op (issue #848,
- *  `GainControlDuration`) — one of the three "for as long as" conditions the
- *  `ControlChangeCondition` grammar supports. Absent = an indefinite
- *  reassignment; there is deliberately no "until end of turn" member. */
+ *  `GainControlDuration`) — "until end of turn" or one of the three "for as
+ *  long as" conditions of `ControlChangeCondition`. Absent = an indefinite
+ *  reassignment. */
 function isGainControlDuration(value: unknown): boolean {
     return (
+        value === "until-end-of-turn" ||
         value === "while-you-control-source" ||
         value === "while-source-tapped" ||
         value === "while-source-tapped-and-power-ge"

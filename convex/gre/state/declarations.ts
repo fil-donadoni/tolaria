@@ -4852,6 +4852,10 @@ export type PendingTarget = {
      *  (`game.ts`) alongside `selected` to compute the sibling's live
      *  controllerId via `siblingControllerIdFor`. */
     sameController?: boolean;
+    /** CR 601.2c (issue #14048) — cross-slot "controlled by different players"
+     *  constraint (Run Away Together). Propagated from
+     *  TargetRequirement.differentControllers. */
+    differentControllers?: boolean;
     /** CR 601.2c (issue #2912) — the player whose graveyard a card candidate
      *  must sit in, lowered from `zoneOwnerOfPriorPlayerTarget` at the group
      *  hand-off. Propagated from TargetRequirement.zoneOwnerId. */
