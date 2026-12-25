@@ -1063,33 +1063,6 @@ export const wanderlust = defineCard(() => ({
     ],
 }));
 
-// Web — "Enchant creature. Enchanted creature gets +0/+2 and has reach."
-// (CR 303.4 aura, 611 layer 7c, 702.17 reach grant via static effect).
-export const web = defineCard(() => ({
-    id: "37c7890a-86dc-4a97-a7ce-1436fa22d0c0",
-    rarity: "rare",
-    name: "Web",
-    oracleText:
-        "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nEnchanted creature gets +0/+2 and has reach. (It can block creatures with flying.)",
-    manaCost: { G: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: AURA_AFFECTS_HOST,
-            power: 0,
-            toughness: 2,
-        },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "reach",
-        },
-    ],
-}));
-
 // Wild Growth — "Enchant land. Whenever enchanted land is tapped for mana,
 // its controller adds an additional {G}." (CR 303.4 aura attachment, 603.2
 // PERMANENT_TAPPED trigger, 605 mana ability). The aura's host is the

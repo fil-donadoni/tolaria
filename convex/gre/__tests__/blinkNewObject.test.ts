@@ -46,10 +46,13 @@ import type { CardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
-import { holyStrength } from "../../cards/sets/lea/white.cards";
 import { ironManArmor } from "../../cards/sets/msh/colorless.cards";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { projectPublicState } from "../../gameProjections";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const holyStrength = () =>
+    getDefinition("e945a4cd-0eb1-4f54-898d-169ce2748a03");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

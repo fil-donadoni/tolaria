@@ -408,31 +408,6 @@ export const teferisMoat = defineCard(() => ({
     ],
 }));
 
-// Wings of Hope — {W}{U} Enchantment — Aura. "Enchant creature. Enchanted
-// creature gets +1/+3 and has flying." (CR 611 layer 7c static P/T + layer 6
-// keyword-grant.) Exact shape precedent Wings of Aesthir (`ice/multicolor.cards.ts`,
-// also {W}{U}) — one `pt-buff` + one `keyword-grant`, both scoped to the aura
-// host via the shared `AURA_AFFECTS_HOST` predicate.
-export const wingsOfHope = defineCard(() => ({
-    id: "be0d2402-f1ef-4a71-ac01-c7099c4ce54c",
-    rarity: "common",
-    name: "Wings of Hope",
-    oracleText:
-        "Enchant creature\nEnchanted creature gets +1/+3 and has flying.",
-    manaCost: { W: 1, U: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        { kind: "pt-buff", applies: AURA_AFFECTS_HOST, power: 1, toughness: 3 },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "flying",
-        },
-    ],
-}));
-
 // ─────────────────────────────────────────────────────────────────────────
 // Deferred (engine capability gaps) — WU (issue #1075)
 // ─────────────────────────────────────────────────────────────────────────
@@ -763,30 +738,6 @@ export const undermine = defineCard(() => ({
             amount: 3,
         },
         { op: "counter", target: { target: 0 } },
-    ],
-}));
-
-// Urborg Drake — {1}{U}{B} Creature — Drake, 2/3. "Flying. This creature
-// attacks each combat if able." (CR 702.9b flying; CR 508.1d attack
-// requirement via `staticEffects[]`, precedent Juggernaut `lea/colorless.cards.ts`
-// / Sengir Autocrat's counterpart `lea/black.cards.ts`.)
-export const urborgDrake = defineCard(() => ({
-    id: "97d1327e-bf87-423f-8a04-8124e45b9ae0",
-    rarity: "uncommon",
-    name: "Urborg Drake",
-    oracleText: "Flying\nThis creature attacks each combat if able.",
-    manaCost: { X: 1, U: 1, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Drake"],
-    power: 2,
-    toughness: 3,
-    staticAbilities: ["flying"],
-    staticEffects: [
-        {
-            kind: "attack-requirement",
-            id: "urborg-drake-attacks-if-able",
-            oracleText: "This creature attacks each combat if able.",
-        },
     ],
 }));
 

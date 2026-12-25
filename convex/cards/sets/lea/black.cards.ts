@@ -356,54 +356,6 @@ export const drainLife = defineCard(() => ({
     ],
 }));
 
-// Evil Presence — "Enchant land. Enchanted land is a Swamp." (CR 305.7
-// subtype replacement, CR 303.4 aura). Layer 4 subtype-set replaces the
-// host's land types with ["Swamp"], which also changes its mana production
-// via getBasicLandMana (Swamp → {B}); CR 305.7 also strips every ability the
-// land's rules text generates — the layer-6 ability-loss beside it, the shape
-// the compiler lowers this line to (issue #10513).
-export const evilPresence = defineCard(() => ({
-    id: "0551d66e-8cd4-48f0-aa17-15f26be9d85f",
-    rarity: "uncommon",
-    name: "Evil Presence",
-    oracleText: "Enchant land\nEnchanted land is a Swamp.",
-    manaCost: { B: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Land", count: 1 },
-    staticEffects: [
-        { kind: "ability-loss", applies: AURA_AFFECTS_HOST },
-        {
-            kind: "subtype-set",
-            applies: AURA_AFFECTS_HOST,
-            subtypes: ["Swamp"],
-        },
-    ],
-}));
-
-// Fear — "Enchant creature. Enchanted creature has fear (it can't be blocked
-// except by artifact creatures and/or black creatures)." (CR 303.4 aura,
-// 702.36b fear). Granted as `fear` keyword on the host; the combat validator
-// enforces the artifact-or-black blocker check.
-export const fear = defineCard(() => ({
-    id: "0cd927be-e63f-4371-a1d8-7a0489cb187e",
-    rarity: "common",
-    name: "Fear",
-    oracleText:
-        "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nEnchanted creature has fear. (It can't be blocked except by artifact creatures and/or black creatures.)",
-    manaCost: { B: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "fear",
-        },
-    ],
-}));
-
 // Howl from Beyond — "Target creature gets +X/+0 until end of turn." (CR 107.3
 // X cost, 611.1 temp P/T mod). Single-target pump scaled by paid X.
 export const howlFromBeyond = defineCard(() => ({
@@ -881,45 +833,6 @@ export const nettlingImp = defineCard(() => ({
     ],
 }));
 
-// Nightmare — Flying. "Nightmare's power and toughness are each equal to the
-// number of Swamps you control." (CR 604.3 CDA, layer 7b). Modeled as a
-// pt-cda static effect scoped to the card itself; base 0/0 means the CDA's
-// output is the effective stat line. CR 208.2 still applies: if the CDA
-// returns 0, the card is a 0/0 and dies to SBA unless otherwise buffed.
-export const nightmare = defineCard(() => ({
-    id: "b8cdd6a7-f772-4ccb-914f-63f52ed54d6b",
-    rarity: "rare",
-    name: "Nightmare",
-    oracleText:
-        "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control.",
-    manaCost: { X: 5, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Nightmare", "Horse"],
-    power: 0,
-    toughness: 0,
-    staticAbilities: ["flying"],
-    staticEffects: [
-        {
-            kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (source, state) => {
-                let swamps = 0;
-                for (const player of state.players) {
-                    for (const p of player.battlefield) {
-                        if (
-                            p.controllerId === source.controllerId &&
-                            p.subtypes.includes("Swamp")
-                        ) {
-                            swamps++;
-                        }
-                    }
-                }
-                return { power: swamps, toughness: swamps };
-            },
-        },
-    ],
-}));
-
 // Paralyze — "Enchant creature. When this Aura enters, tap enchanted
 // creature. Enchanted creature doesn't untap during its controller's untap
 // step. At the beginning of the upkeep of enchanted creature's controller,
@@ -1279,26 +1192,6 @@ export const sinkhole = defineCard(() => ({
     effects: [{ op: "destroy", target: { target: 0 } }],
 }));
 
-// Unholy Strength — "Enchanted creature gets +2/+1." Mirror of Holy Strength.
-export const unholyStrength = defineCard(() => ({
-    id: "90563f90-0127-4164-b43b-f0321dc63a1d",
-    rarity: "common",
-    name: "Unholy Strength",
-    oracleText: "Enchant creature\nEnchanted creature gets +2/+1.",
-    manaCost: { B: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: AURA_AFFECTS_HOST,
-            power: 2,
-            toughness: 1,
-        },
-    ],
-}));
-
 // Warp Artifact — "Enchant artifact. At the beginning of the upkeep of
 // enchanted artifact's controller, Warp Artifact deals 1 damage to that
 // player." Mirror of Cursed Land/Feedback, hosting on Artifact instead.
@@ -1329,28 +1222,6 @@ export const warpArtifact = defineCard(() => ({
                     to: { player: { ref: "$host.controller" } },
                 },
             ],
-        },
-    ],
-}));
-
-// Weakness — "Enchanted creature gets -2/-1." Negative pt-buff aura. Lethal
-// at -1 toughness if base + buffs ≤ 1; SBA 704.5g sweeps the resulting
-// 0-toughness creature on the next checkpoint.
-export const weakness = defineCard(() => ({
-    id: "36ca06a1-9b9a-49a2-9c47-9b72228621bc",
-    rarity: "common",
-    name: "Weakness",
-    oracleText: "Enchant creature\nEnchanted creature gets -2/-1.",
-    manaCost: { B: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: AURA_AFFECTS_HOST,
-            power: -2,
-            toughness: -1,
         },
     ],
 }));

@@ -29,10 +29,12 @@ import {
     removedKeywordRows,
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
-import { flight } from "../../cards/sets/lea/blue.cards";
 import { gravitySphere } from "../../cards/sets/leg/red.cards";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const flight = () => getDefinition("67c7784b-6b79-4268-a714-895c82809aff");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>

@@ -107,9 +107,11 @@ import type { GameEvent } from "../../../cards/types";
 import { backupTrigger } from "../../../cards/abilities/triggers/backupTrigger";
 import { counterAddedTrigger } from "../../../cards/abilities/triggers/counterAddedTrigger";
 import { spellCastTrigger } from "../../../cards/abilities/triggers/spellCastTrigger";
-import { flight } from "../../../cards/sets/lea/blue.cards";
 import { continuousEffectsInLayer } from "../../continuousEffects";
 import { grantedKeywordRows } from "../../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const flight = () => getDefinition("67c7784b-6b79-4268-a714-895c82809aff");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const snowCoveredForest = () =>

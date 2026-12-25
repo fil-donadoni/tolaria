@@ -3,59 +3,8 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { equipAbility } from "../../abilities/equipment";
+import { defineCard } from "../../types";
 import { makeTapForMana } from "../../abilities";
-
-// Lavaspur Boots — {1} Artifact — Equipment (Vintage Cube FREE wave 3, issue
-// #1530, parent PRD #1525). "Equipped creature gets +1/+0 and has haste and
-// ward {1}. Equip {1}."
-//
-// +1/+0 (`pt-buff`) and haste (`keyword-grant`) are the SAME
-// `AURA_AFFECTS_HOST`-scoped continuous-static shape Cori-Steel Cutter
-// (`tdm/red.cards.ts`, +1/+1/trample/haste) and Skullclamp (`dst/colorless.cards.ts`,
-// +1/-1, the Equip {1} spine this card's own Equip ability reuses) already
-// prove.
-//
-// Ward (CR 702.21a) is a triggered ability, not a flag: the `keyword-grant` of
-// the string "ward {1}" is the board-visible half, and `expandWard`
-// (`cards/abilities/ward.ts`) puts the enforcing `triggered-grant` beside it,
-// scoped to the same host.
-export const lavaspurBoots = defineCard(() => ({
-    id: "e50709de-e6ef-4dbc-af1e-290fed279f34",
-    name: "Lavaspur Boots",
-    rarity: "uncommon",
-    oracleText:
-        "Equipped creature gets +1/+0 and has haste and ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {1}",
-    manaCost: { generic: 1 },
-    types: ["Artifact"],
-    subtypes: ["Equipment"],
-    staticEffects: [
-        {
-            kind: "pt-buff",
-            applies: AURA_AFFECTS_HOST,
-            power: 1,
-            toughness: 0,
-        },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "haste",
-        },
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "ward {1}",
-        },
-    ],
-    activatedAbilities: [
-        equipAbility({
-            id: "lavaspur-boots-equip",
-            cost: { generic: 1 },
-            oracleText: "Equip {1}",
-        }),
-    ],
-}));
 
 // Arid Archway — Land — Desert (hand tail, issue #11574, parent PRD #11554).
 // "This land enters tapped.\nWhen this land enters, return a land you control

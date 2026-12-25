@@ -662,20 +662,6 @@ export const chaosMoon = defineCard(() => ({
         },
     ],
 }));
-// Conquer — Aura granting control of the enchanted LAND (CR 613.1b, layer 2
-// control-change). The Control-Magic shape pointed at a land instead of a
-// creature; no upkeep tax, no P/T.
-export const conquer = defineCard(() => ({
-    id: "ae610e66-7bcb-40ec-bed5-86dcfd098654",
-    name: "Conquer",
-    rarity: "uncommon",
-    oracleText: "Enchant land\nYou control enchanted land.",
-    manaCost: { X: 3, R: 2 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Land", count: 1 },
-    staticEffects: [{ kind: "control-change", applies: AURA_AFFECTS_HOST }],
-}));
 // Curse of Marit Lage — ETB taps every Island (CR 603.6b enters trigger, CR
 // 701.26a tap) and a static untap-lock on Islands (CR 611). The mirror of
 // Wrath of Marit Lage (Blue tranche), swapping red creatures → Islands.
@@ -1309,26 +1295,6 @@ export const grizzledWolverine = defineCard(() => ({
                     duration: { phase: "end-of-turn" },
                 },
             ],
-        },
-    ],
-}));
-// Imposing Visage — Aura granting menace (CR 702.111, layer 6 keyword-grant on
-// the host).
-export const imposingVisage = defineCard(() => ({
-    id: "cca42b74-9b42-482b-b12a-79cafdcd087e",
-    name: "Imposing Visage",
-    rarity: "common",
-    oracleText:
-        "Enchant creature\nEnchanted creature has menace. (It can't be blocked except by two or more creatures.)",
-    manaCost: { R: 1 },
-    types: ["Enchantment"],
-    subtypes: ["Aura"],
-    targetRequirement: { type: "Creature", count: 1 },
-    staticEffects: [
-        {
-            kind: "keyword-grant",
-            applies: AURA_AFFECTS_HOST,
-            keyword: "menace",
         },
     ],
 }));

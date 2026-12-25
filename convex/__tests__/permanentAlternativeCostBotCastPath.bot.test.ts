@@ -14,7 +14,6 @@
 
 import { describe, expect, it } from "vitest";
 import { announceCast, selectSacrifice, selectTargets } from "../game";
-import { thaliaGuardianOfThraben } from "../cards/sets/dka/white.cards";
 import {
     makeInstance,
     makePlayer,
@@ -32,6 +31,10 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const thaliaGuardianOfThraben = () =>
+    getDefinition("824423ff-6441-4be6-b754-810adf9ca6a2");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");

@@ -33,7 +33,6 @@ import { compactState, expandState } from "../serialize";
 import { deriveWireCharacteristics } from "../wireCharacteristics";
 import { textChangesOf } from "../textChanges";
 import { applyIndefiniteSupertypeMutation, hasSupertypeLive } from "../snow";
-import { evilPresence } from "../../cards/sets/lea/black.cards";
 import type {
     CardDefinition,
     PermanentView,
@@ -53,6 +52,10 @@ import {
     withTemporaryDefinition,
 } from "../../cards/registry";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written modules are retired.
+const evilPresence = () =>
+    getDefinition("0551d66e-8cd4-48f0-aa17-15f26be9d85f");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
