@@ -29,7 +29,8 @@ function requirementFor(
     return { type: "any", count: 1 };
 }
 
-/** Runs one spell-site script through resolution and returns the post-state. */
+/** Runs one spell-site script through resolution; the plan's
+ *  scenario state is the post-state. */
 export function runSpellSite(
     plan: Extract<Plan, { kind: "run" }>,
     effects: EffectOp[],

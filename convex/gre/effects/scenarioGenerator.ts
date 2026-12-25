@@ -14545,11 +14545,13 @@ function frozenGrantAssertion(shape: AuraReturnShape): Assertion {
                 (g) => g.abilityId === grantedTriggeredId
             );
             return {
-                ok: captured.every(
-                    (name) =>
-                        grant?.payload?.[name.replace(/^\$/, "")] ===
-                        EVENT_PLAYER_ID
-                ),
+                ok:
+                    grant !== undefined &&
+                    captured.every(
+                        (name) =>
+                            grant.payload?.[name.replace(/^\$/, "")] ===
+                            EVENT_PLAYER_ID
+                    ),
                 detail: `payload ${JSON.stringify(grant?.payload)}`,
             };
         },
