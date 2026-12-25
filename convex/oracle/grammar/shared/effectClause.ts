@@ -2507,6 +2507,9 @@ export type EffectSentenceIR =
            * with its cost waived. Either printed half alone is refused.
            */
           readonly offerMatchFree?: true;
+          /** CR 118.9 / 701.9 — the same offer "by discarding a card rather
+           *  than paying its mana cost": how many cards. */
+          readonly offerMatchForDiscard?: number;
       }
     | {
           /**
@@ -3263,7 +3266,7 @@ export type SentenceIR =
     /** CR 406.3 — the walk half of an offered `reveal-until` (see there). */
     | { readonly role: "exile-until"; readonly filter: EffectCardFilter }
     /** CR 608.2g — the offer half of an offered `reveal-until` (see there). */
-    | { readonly role: "exile-until-offer" }
+    | { readonly role: "exile-until-offer"; readonly payment: OfferPayment }
     /** CR 701.20a — the window half of a `reveal-until` (see there). */
     | { readonly role: "reveal-until"; readonly filter: EffectCardFilter }
     /** The routing half of a `reveal-until` (see there). */
@@ -3868,7 +3871,9 @@ export function assembleSentences(
                 filter: exileUntil.filter,
                 match: "exile",
                 rest: "exile",
-                offerMatchFree: true,
+                ...(sentence.payment === "free"
+                    ? { offerMatchFree: true as const }
+                    : { offerMatchForDiscard: 1 }),
             });
             exileUntil = null;
             continue;
@@ -6824,8 +6829,8 @@ export function optionalSentenceRule(
         (span, ctx) => {
             // CR 608.2g — the walk's offer is not a generic option: its "You
             // may" is the cast permission itself, not a `mayPay` over a verb.
-            if (EXILE_UNTIL_OFFER.test(span))
-                return ok({ role: "exile-until-offer" as const });
+            const offer = readExileUntilOffer(span);
+            if (offer !== undefined) return ok(offer);
             const read = optionalSentence(span, ctx);
             if (read.ok || !uncapitalise(span).includes(THEN_YOU_MAY))
                 return read;
@@ -8482,9 +8487,23 @@ const REVEAL_TOP_DESTINATIONS = new Map<string, UntilRouteDestination>([
 /** CR 406.3 — the exile-until walk: what ends it. */
 const EXILE_UNTIL =
     /^Exile cards from the top of your library until you exile (a nonland card)$/;
-/** CR 608.2g + CR 118.9 — the offer behind the walk, with its waived cost. */
-const EXILE_UNTIL_OFFER =
-    /^You may cast that card without paying its mana cost$/;
+/** What the offer behind the walk asks instead of the mana cost (CR 118.9). */
+type OfferPayment = "free" | "discard";
+/** CR 608.2g + CR 118.9 — the offer behind the walk: its cost waived, or a
+ *  card discarded in its place. */
+const EXILE_UNTIL_OFFERS: ReadonlyMap<string, OfferPayment> = new Map([
+    ["You may cast that card without paying its mana cost", "free"],
+    [
+        "You may cast that card by discarding a card rather than paying its mana cost",
+        "discard",
+    ],
+]);
+function readExileUntilOffer(
+    span: string
+): Extract<SentenceIR, { role: "exile-until-offer" }> | undefined {
+    const payment = EXILE_UNTIL_OFFERS.get(span);
+    return payment && { role: "exile-until-offer", payment };
+}
 /** CR 701.20a — the reveal-until window: what ends the reveal. */
 const REVEAL_UNTIL =
     /^Reveal cards from the top of your library until you reveal (a basic land card|a land card|a creature card|a white card)$/;
@@ -9284,8 +9303,8 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         if (castTrigger !== null) return castTrigger;
         // CR 608.2g — the second half of a fold, not an optional effect (a
         // site with no optional marker reaches it here).
-        if (EXILE_UNTIL_OFFER.test(span))
-            return ok({ role: "exile-until-offer" as const });
+        const offer = readExileUntilOffer(span);
+        if (offer !== undefined) return ok(offer);
         const restrictions = readRestrictions(span, ctx);
         if (restrictions !== undefined)
             return ok({ role: "restriction" as const, restrictions });
