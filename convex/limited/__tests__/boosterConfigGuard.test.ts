@@ -19,6 +19,7 @@ import drkConfigJson from "../../../data/boosters/drk.json";
 import invConfigJson from "../../../data/boosters/inv.json";
 import plsConfigJson from "../../../data/boosters/pls.json";
 import apcConfigJson from "../../../data/boosters/apc.json";
+import blbConfigJson from "../../../data/boosters/blb.json";
 import { computeDraftability } from "../draftable";
 import type { BoosterConfig } from "../boosterTypes";
 
@@ -29,6 +30,7 @@ const CHECKED_IN_CONFIGS: { file: string; config: BoosterConfig }[] = [
     { file: "inv.json", config: invConfigJson as BoosterConfig },
     { file: "pls.json", config: plsConfigJson as BoosterConfig },
     { file: "apc.json", config: apcConfigJson as BoosterConfig },
+    { file: "blb.json", config: blbConfigJson as BoosterConfig },
 ];
 
 describe("Booster Config CI guard (ADR 0059)", () => {

@@ -11,6 +11,7 @@ import drkConfigJson from "../../data/boosters/drk.json";
 import invConfigJson from "../../data/boosters/inv.json";
 import plsConfigJson from "../../data/boosters/pls.json";
 import apcConfigJson from "../../data/boosters/apc.json";
+import blbConfigJson from "../../data/boosters/blb.json";
 import { computeDraftability, dropUnimplementedCards } from "./draftable";
 import {
     CUBE_DISPLAY_NAME,
@@ -33,6 +34,7 @@ const CHECKED_IN_BOOSTER_CONFIGS: Record<string, BoosterConfig> = {
     inv: invConfigJson as BoosterConfig,
     pls: plsConfigJson as BoosterConfig,
     apc: apcConfigJson as BoosterConfig,
+    blb: blbConfigJson as BoosterConfig,
 };
 
 /** Resolves a lowercase set code to its checked-in `BoosterConfig`, or `null`
@@ -240,6 +242,15 @@ const PACK_SOURCES: readonly PackSourceEntry[] = [
         packs: ["inv", "pls", "apc"],
         // Dromar, the Banisher
         featureCardId: "cfcc3c72-fff5-454c-814c-eb952fd23ba9",
+    },
+    {
+        key: "blb",
+        name: setName("blb"),
+        description:
+            "Animalfolk of the Valley, ten creature types in ten colour pairs: the 2024 set of mice, frogs and otters.",
+        packs: threeOf("blb"),
+        // Mabel, Heir to Cragflame
+        featureCardId: "be6627fd-729d-44f2-b6bf-5299f49d1e3d",
     },
 ];
 
