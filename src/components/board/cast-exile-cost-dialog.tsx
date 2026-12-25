@@ -11,6 +11,7 @@ import type { CardInstance, Player } from "~/types/game";
 import type { Color } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { isExileCostEligible } from "@convex/cards/exileCostEligibility";
+import { displayCardId } from "~/lib/card-utils";
 import { presentInOrder } from "@convex/gre/payWith";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
@@ -243,7 +244,7 @@ export default function CastExileCostDialog({
                     return (
                         <ControlTooltip
                             key={card.id}
-                            label={getDefinition(card.card.id).name}
+                            label={getDefinition(displayCardId(card)).name}
                             trigger={
                                 <button
                                     type="button"
