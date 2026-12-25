@@ -155,21 +155,27 @@ describe("0-loyalty SBA (CR 704.5i)", () => {
 describe("loyalty-ability cost payment (CR 606.2/606.5)", () => {
     it("+N adds loyalty counters and spends one of the turn's activations", () => {
         const pw = makeInstance(LILIANA, { counters: { loyalty: 3 } });
-        payLoyaltyCost(pw, { cost: { loyalty: 1 } });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [pw] }),
+                makePlayer("p2"),
+            ],
+        });
+        payLoyaltyCost(state, pw, { cost: { loyalty: 1 } });
         expect(pw.counters?.loyalty).toBe(4);
         expect(pw.loyaltyActivationsThisTurn).toBe(1);
     });
 
     it("−N removes loyalty counters (floored at 0)", () => {
         const pw = makeInstance(LILIANA, { counters: { loyalty: 3 } });
-        payLoyaltyCost(pw, { cost: { loyalty: -2 } });
+        payLoyaltyCost(makeState(), pw, { cost: { loyalty: -2 } });
         expect(pw.counters?.loyalty).toBe(1);
         expect(pw.loyaltyActivationsThisTurn).toBe(1);
     });
 
     it("is a no-op for a non-loyalty ability", () => {
         const pw = makeInstance(LILIANA, { counters: { loyalty: 3 } });
-        payLoyaltyCost(pw, { cost: {} });
+        payLoyaltyCost(makeState(), pw, { cost: {} });
         expect(pw.counters?.loyalty).toBe(3);
         expect(pw.loyaltyActivationsThisTurn).toBeUndefined();
     });
@@ -353,7 +359,7 @@ describe("loyalty-activation allowance (CR 606.3, issue #3339)", () => {
     it("counts activations ACROSS the permanent's different loyalty abilities (CR 606.3)", () => {
         withTemporaryDefinition(lilianaWithExtraActivations(1), () => {
             const { state, pw } = stateWithPw(0);
-            payLoyaltyCost(pw, { cost: { loyalty: 1 } });
+            payLoyaltyCost(state, pw, { cost: { loyalty: 1 } });
             expect(pw.loyaltyActivationsThisTurn).toBe(1);
             // A DIFFERENT ability of the same permanent — CR 606.3 counts per
             // permanent, so the second activation spends the last of the two.
@@ -362,7 +368,7 @@ describe("loyalty-activation allowance (CR 606.3, issue #3339)", () => {
                     cost: { loyalty: -2 },
                 })
             ).not.toThrow();
-            payLoyaltyCost(pw, { cost: { loyalty: -2 } });
+            payLoyaltyCost(state, pw, { cost: { loyalty: -2 } });
             expect(pw.loyaltyActivationsThisTurn).toBe(2);
             expect(() =>
                 assertLoyaltyActivationLegal(state, pw, {

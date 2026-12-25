@@ -46,11 +46,16 @@ import type {
     GateableStaticEffect,
     ManaCost,
     PermanentView,
+    ReplacementEffect,
     StaticEffect,
     TargetRequirement,
     TriggeredAbility,
 } from "../types";
-import { gateSectionStatic, gateSectionTrigger } from "./sectionGates";
+import {
+    gateSectionReplacement,
+    gateSectionStatic,
+    gateSectionTrigger,
+} from "./sectionGates";
 
 /** CR 205.3h — the enchantment subtype that makes a permanent a Class. */
 export const CLASS_SUBTYPE = "Class";
@@ -230,6 +235,18 @@ function gateStaticEffect(
     return gateSectionStatic(effect, (source) => classLevelOf(source) >= level);
 }
 
+/** CR 717.2a — the same grant for a replacement effect printed in the level-N
+ *  section: below level N the Class does not have it (CR 614.1). */
+function gateReplacementEffect(
+    effect: ReplacementEffect,
+    level: number
+): ReplacementEffect {
+    return gateSectionReplacement(
+        effect,
+        (self) => classLevelOf(self) >= level
+    );
+}
+
 /** CR 717.2a — the same grant for a triggered ability printed in the level-N
  *  section: it is not an ability of the Class below level N, so it cannot
  *  trigger there (CR 603.2 — only an ability the object HAS can trigger). */
@@ -280,6 +297,7 @@ export function expandClassLevelBars(
     const sectionActivated: ActivatedAbility[] = [];
     const sectionTriggered: TriggeredAbility[] = [];
     const sectionStatics: GateableStaticEffect[] = [];
+    const sectionReplacements: ReplacementEffect[] = [];
     for (let i = 0; i < bars.length; i++) {
         const bar = bars[i];
         const abilityList = bar.activatedAbilities ?? [];
@@ -297,6 +315,12 @@ export function expandClassLevelBars(
             const effect = effectList[j];
             sectionStatics.push(gateStaticEffect(effect, bar.level));
         }
+        const replacementList = bar.replacementEffects ?? [];
+        for (let j = 0; j < replacementList.length; j++) {
+            sectionReplacements.push(
+                gateReplacementEffect(replacementList[j], bar.level)
+            );
+        }
     }
 
     return {
@@ -309,6 +333,13 @@ export function expandClassLevelBars(
             sectionTriggered
         ),
         staticEffects: (def.staticEffects ?? []).concat(sectionStatics),
+        ...(sectionReplacements.length > 0
+            ? {
+                  replacementEffects: (def.replacementEffects ?? []).concat(
+                      sectionReplacements
+                  ),
+              }
+            : {}),
     };
 }
 

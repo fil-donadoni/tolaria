@@ -20,6 +20,7 @@ import { hasMaxSpeed } from "../gre/speed";
 import type { CompiledStaticCondition } from "./compiledStatics";
 import type {
     CardDefinition,
+    DamageReplacementEvent,
     DrawReplacementEffect,
     DrawReplacementOutcome,
     PermanentView,
@@ -54,13 +55,18 @@ export type CompiledReplacementEffect =
      * or a permanent an opponent controls, it deals that much damage plus N
      * instead." Rebuilds into an `eventKind: "damage"` replacement whose
      * amount rewrite is neither prevention nor redirection (CR 615.1a — the
-     * word "prevent" is absent).
+     * word "prevent" is absent). `source` narrows the source, `recipient`
+     * widens who is dealt the damage; absent, any source you control and an
+     * opponent or their permanents.
      */
     | {
           readonly kind: "damage-bonus";
           readonly id: string;
           readonly oracleText: string;
           readonly amount: number;
+          readonly source?: DamageBonusSource;
+          /** "to a permanent or player" — either side's. */
+          readonly recipient?: "any";
           readonly condition?: CompiledReplacementCondition;
       }
     /**
@@ -111,6 +117,24 @@ export type CompiledReplacementEffect =
           readonly condition?: CompiledReplacementCondition;
       }
     /**
+     * CR 614.1a / 122.6a — "If you would put one or more counters on a
+     * permanent or player, put twice that many of each of those kinds of
+     * counters on that permanent or player instead." Scoped on the player who
+     * PUTS the counters, never on the recipient: any counter type, on any
+     * permanent or player. Each kind is its own `counter-placed` event, so
+     * "of each of those kinds" needs no field.
+     */
+    | {
+          readonly kind: "counter-count-you-put";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly outcome: Extract<
+              DrawReplacementOutcome,
+              { readonly kind: "multiply-count" }
+          >;
+          readonly condition?: CompiledReplacementCondition;
+      }
+    /**
      * CR 614.1a — "If <object> would be put into a graveyard, exile it
      * instead." Rebuilds into an `eventKind: "graveyard-bound"` replacement
      * that rewrites the destination to exile, scoped by `scope`.
@@ -122,6 +146,13 @@ export type CompiledReplacementEffect =
           readonly scope: GraveyardExileScope;
           readonly condition?: CompiledReplacementCondition;
       };
+
+/** Which sources a `damage-bonus` applies to, past "you control". */
+export interface DamageBonusSource {
+    /** "a Lizard, Mouse, Otter, or Raccoon you control" — a permanent with
+     *  any of these subtypes (CR 109.2, 205.3). */
+    readonly subtypes: readonly string[];
+}
 
 /** Which graveyard-bound events a `graveyard-exile` replacement redirects.
  *  Closed. */
@@ -163,13 +194,32 @@ export function compiledDrawReplacement(
     };
 }
 
+/** Whether the damage's source is one the descriptor names. CR 109.2 — a
+ *  subtype named without "card", "spell" or "source" means a permanent, so an
+ *  instant or sorcery that has the subtype (CR 308 kindred) is not one. */
+function isNamedDamageSource(
+    event: DamageReplacementEvent,
+    source: DamageBonusSource | undefined
+): boolean {
+    if (source === undefined) return true;
+    if (
+        event.sourceTypes.includes("Instant") ||
+        event.sourceTypes.includes("Sorcery")
+    )
+        return false;
+    return (event.sourceSubtypes ?? []).some((s) =>
+        source.subtypes.includes(s)
+    );
+}
+
 /** CR 614.1a / 109.5 — the rebuilt damage replacement: a source the effect's
  *  controller controls, dealing damage to a player other than that
- *  controller or to a permanent such a player controls. */
+ *  controller or to a permanent such a player controls — or, with
+ *  `recipient: "any"`, to any permanent or player. */
 export function compiledDamageBonusReplacement(
     descriptor: Extract<CompiledReplacementEffect, { kind: "damage-bonus" }>
 ): ReplacementEffect {
-    const { amount, condition } = descriptor;
+    const { amount, condition, source, recipient } = descriptor;
     return {
         id: descriptor.id,
         oracleText: descriptor.oracleText,
@@ -180,8 +230,14 @@ export function compiledDamageBonusReplacement(
             // CR 120.8 — damage of 0 is not dealt, so there is nothing to add to.
             if (event.amount <= 0) return false;
             if (event.sourceControllerId !== self.controllerId) return false;
+            if (!isNamedDamageSource(event, source)) return false;
             if (!replacementConditionHolds(condition, self, state))
                 return false;
+            if (recipient === "any")
+                return (
+                    event.target.type === "player" ||
+                    event.target.type === "permanent"
+                );
             if (event.target.type === "player")
                 return event.target.id !== self.controllerId;
             if (event.target.type !== "permanent") return false;
@@ -269,6 +325,38 @@ export function compiledCounterCountReplacement(
     };
 }
 
+/** CR 614.1a / 122.6a — the rebuilt "if you would put" replacement: counters
+ *  of any kind the effect's controller puts on any permanent or player, their
+ *  count multiplied. An event with no recorded placer is nobody's. */
+export function compiledCounterCountYouPutReplacement(
+    descriptor: Extract<
+        CompiledReplacementEffect,
+        { kind: "counter-count-you-put" }
+    >
+): ReplacementEffect {
+    const { condition } = descriptor;
+    const { factor } = descriptor.outcome;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "counter-placed",
+        appliesTo: (event, self, state) =>
+            event.kind === "counter-placed" &&
+            event.placedBy === self.controllerId &&
+            replacementConditionHolds(condition, self, state),
+        replace: (event) => {
+            // The event never cancels (`CounterPlacedReplacementEvent`): a
+            // foreign kind is passed through untouched rather than consumed.
+            if (event.kind !== "counter-placed")
+                return { kind: "modified", event };
+            return {
+                kind: "modified",
+                event: { ...event, count: event.count * factor },
+            };
+        },
+    };
+}
+
 /** CR 700.4 / 102.2 — the dying object as it still sits on the battlefield
  *  (the death path consults the replacement before it moves the card), read
  *  with its live types and controller. */
@@ -341,6 +429,58 @@ export function compiledGraveyardExileReplacement(
     };
 }
 
+/** The rebuilt `replacementEffects` entry of any descriptor but a draw one,
+ *  whose rebuild is the card's `drawReplacement` field. */
+function compiledReplacementEffect(
+    descriptor: Exclude<CompiledReplacementEffect, { kind: "draw-count" }>
+): ReplacementEffect {
+    switch (descriptor.kind) {
+        case "damage-bonus":
+            return compiledDamageBonusReplacement(descriptor);
+        case "token-count":
+            return compiledTokenCountReplacement(descriptor);
+        case "counter-count":
+            return compiledCounterCountReplacement(descriptor);
+        case "counter-count-you-put":
+            return compiledCounterCountYouPutReplacement(descriptor);
+        case "graveyard-exile":
+            return compiledGraveyardExileReplacement(descriptor);
+        default: {
+            const never: never = descriptor;
+            throw new Error(
+                `no rebuild for compiled replacement ${JSON.stringify(never)}`
+            );
+        }
+    }
+}
+
+/** CR 717.2a — a Class section's replacements, rebuilt in place on their bar so
+ *  `expandClassLevelBars`, which runs after this seam, gates them. A draw
+ *  replacement has no section slot: the lowering refuses that card first. */
+function expandBarReplacements(base: CardDefinition): CardDefinition {
+    const bars = base.classLevelBars;
+    if (bars?.some((b) => b.compiledReplacements) !== true) return base;
+    return {
+        ...base,
+        classLevelBars: bars.map((bar) => {
+            const { compiledReplacements: descriptors, ...rest } = bar;
+            if (descriptors === undefined) return bar;
+            return {
+                ...rest,
+                replacementEffects: (bar.replacementEffects ?? []).concat(
+                    descriptors.map((descriptor) => {
+                        if (descriptor.kind === "draw-count")
+                            throw new Error(
+                                `${base.name}: a draw replacement in a class level section (${descriptor.id})`
+                            );
+                        return compiledReplacementEffect(descriptor);
+                    })
+                ),
+            };
+        }),
+    };
+}
+
 /**
  * ADR 0054 seam — rebuild `compiledReplacements` into `replacementEffects[]`
  * and `drawReplacement`, and REMOVE the field. A card holds one
@@ -348,53 +488,25 @@ export function compiledGraveyardExileReplacement(
  * draw replacement, throws: the lowering refuses that card first.
  */
 export function expandCompiledReplacements(
-    base: CardDefinition
+    printed: CardDefinition
 ): CardDefinition {
+    const base = expandBarReplacements(printed);
     const descriptors = base.compiledReplacements;
     if (descriptors === undefined) return base;
     const replacementEffects = (base.replacementEffects ?? []).slice();
     let drawReplacement = base.drawReplacement;
     for (let i = 0; i < descriptors.length; i++) {
         const descriptor = descriptors[i];
-        switch (descriptor.kind) {
-            case "draw-count":
-                if (drawReplacement !== undefined)
-                    throw new Error(
-                        `${base.name}: a second draw replacement (${descriptor.id})`
-                    );
-                drawReplacement = compiledDrawReplacement(descriptor);
-                break;
-            case "damage-bonus":
-                if (!replacementEffects.some((r) => r.id === descriptor.id))
-                    replacementEffects.push(
-                        compiledDamageBonusReplacement(descriptor)
-                    );
-                break;
-            case "token-count":
-                if (!replacementEffects.some((r) => r.id === descriptor.id))
-                    replacementEffects.push(
-                        compiledTokenCountReplacement(descriptor)
-                    );
-                break;
-            case "counter-count":
-                if (!replacementEffects.some((r) => r.id === descriptor.id))
-                    replacementEffects.push(
-                        compiledCounterCountReplacement(descriptor)
-                    );
-                break;
-            case "graveyard-exile":
-                if (!replacementEffects.some((r) => r.id === descriptor.id))
-                    replacementEffects.push(
-                        compiledGraveyardExileReplacement(descriptor)
-                    );
-                break;
-            default: {
-                const never: never = descriptor;
+        if (descriptor.kind === "draw-count") {
+            if (drawReplacement !== undefined)
                 throw new Error(
-                    `no rebuild for compiled replacement ${JSON.stringify(never)}`
+                    `${base.name}: a second draw replacement (${descriptor.id})`
                 );
-            }
+            drawReplacement = compiledDrawReplacement(descriptor);
+            continue;
         }
+        if (!replacementEffects.some((r) => r.id === descriptor.id))
+            replacementEffects.push(compiledReplacementEffect(descriptor));
     }
     const expanded: CardDefinition = {
         ...base,

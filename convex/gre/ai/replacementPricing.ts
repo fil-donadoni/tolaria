@@ -181,8 +181,8 @@ export function replacementStandingWorth(
 
 /** The representative creation a count replacement is asked about, for
  *  `playerId`'s side: one 1/1 creature token created under that player's
- *  control (CR 111.2), or one +1/+1 counter put on a creature that player
- *  controls (CR 122.6). `undefined` for any other kind. */
+ *  control (CR 111.2), or one +1/+1 counter that player puts on a creature
+ *  they control (CR 122.6). `undefined` for any other kind. */
 function countProbe(
     kind: ReplacementEventKind,
     playerId: string
@@ -203,6 +203,7 @@ function countProbe(
             kind: "counter-placed",
             cardInstanceId: "counter-probe",
             controllerId: playerId,
+            placedBy: playerId,
             types: ["Creature"],
             subtypes: [],
             counterType: "+1/+1",

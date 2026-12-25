@@ -1065,7 +1065,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
             /^ward(?: \{[1-9]\d*\}|—pay [1-9]\d* life|—discard a card|—sacrifice a food|—sacrifice three nonland permanents)$/,
         binding:
             "convex/cards/abilities/ward.ts wardAbility(cost, costLabel) factory, expandWard at the getDefinition seam",
-        note: 'The "ward <cost>" string ("ward {2}", "ward—pay 2 life", "ward—discard a card", "ward—sacrifice a food", "ward—sacrifice three nonland permanents") expands at the getDefinition seam (expandWard, ADR 0054) into wardAbility({cost, costLabel}), the enforcing CR 702.21a triggered ability: a BECAME_TARGET trigger pinned to this permanent and to an opponent\'s spell or ability, targeting that object (`spellTargetsSelfSource`, `spellStackKind: "any"`), then mayPay + if(!paid) counter. A granted ward (keyword-grant + triggered-grant) lists wardTriggerDescriptor in triggerGrantDescriptors.',
+        note: 'The "ward <cost>" string ("ward {2}", "ward—pay 2 life", "ward—discard a card", "ward—sacrifice a food", "ward—sacrifice three nonland permanents") expands at the getDefinition seam (expandWard, ADR 0054) into wardAbility({cost, costLabel}), the enforcing CR 702.21a triggered ability: a BECAME_TARGET trigger pinned to this permanent and to an opponent\'s spell or ability, targeting that object (`spellTargetsSelfSource`, `spellStackKind: "any"`), then mayPay + if(!paid) counter. A static keyword-grant of the string gets its triggered-grant from the same expander; a ward granted by a resolving effect lists wardTriggerDescriptor in triggerGrantDescriptors.',
     },
     // 702.22 Banding
     {

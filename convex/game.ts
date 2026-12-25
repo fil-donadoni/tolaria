@@ -5561,7 +5561,7 @@ export function finalizeTargetSelection(
         if (ability.cost.forage) queueForaged(state, playerId);
         // CR 606.4 — pay a targeted loyalty ability's signed loyalty cost as it
         // goes on the stack (Liliana's "-2"). No-op for a non-loyalty ability.
-        payLoyaltyCost(card, ability);
+        payLoyaltyCost(state, card, ability);
         // CR 118.1 + CR 608.2h — the source's last-known characteristics, taken
         // BEFORE the sacrifice below moves it (Cinder Shade: "It deals damage
         // equal to its power to target creature").

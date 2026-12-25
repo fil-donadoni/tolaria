@@ -16,10 +16,11 @@
 // the Mechanics Registry's `bindingPattern`) and `expandWard` injects
 // `wardAbility({...})`, so a card can never print the keyword and enforce
 // nothing, and a compiled (JSON) definition reaches the `matches` closure below
-// without a second statement of it. A GRANTED ward (`keyword-grant` +
-// `triggered-grant`, Lavaspur Boots) lists `wardTriggerDescriptor({...})` in
-// `triggerGrantDescriptors`: the string is not on the granting card's own
-// `staticAbilities`.
+// without a second statement of it. A ward granted by a STATIC ability (a
+// `keyword-grant` of the string, Lavaspur Boots) gets its trigger the same way:
+// `expandGrantedWards` puts the `triggered-grant` beside it. A ward granted by
+// a RESOLVING effect (`grantAbility`, Hall of Storm Giants) lists
+// `wardTriggerDescriptor({...})` in `triggerGrantDescriptors` itself.
 //
 // Routed entirely through EXISTING targeted-triggered-ability machinery
 // (CR 603.3d) — no parallel counter mechanism:
@@ -69,6 +70,7 @@ import {
     resolveCompiledTrigger,
     type TriggerDescriptor,
 } from "../compiledTriggers";
+import { expandStaticKeywordGrants } from "./staticKeywordGrant";
 
 export interface WardArgs {
     /** Stable id within the source card's `triggeredAbilities` array. */
@@ -228,6 +230,38 @@ export function parseWard(keyword: string): WardArgs | null {
  *  input. Idempotent: skips a definition already carrying the trigger, so a
  *  definition spread from an expanded one does not ward twice. */
 export function expandWard(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
+    return expandGrantedWards(expandPrintedWards(def));
+}
+
+/** CR 702.21a over a static grant ("Other Frogs you control have ward {1}"):
+ *  each ward string the card's static effects grant gets its trigger beside it
+ *  (`expandStaticKeywordGrants`). A card granting two different wards gets one
+ *  template each, told apart by the keyword string. */
+function expandGrantedWards(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
+    const effects = def.staticEffects ?? [];
+    let expanded = def;
+    for (let i = 0; i < effects.length; i++) {
+        const effect = effects[i];
+        if (effect.kind !== "keyword-grant") continue;
+        const { keyword } = effect;
+        const args = parseWard(keyword);
+        if (args === null) continue;
+        // One call covers every grant of the same string; a second is a no-op.
+        expanded = expandStaticKeywordGrants(expanded, keyword, () =>
+            wardAbility({
+                ...args,
+                id: `${WARD_TRIGGER_ID}-granted-${keyword}`,
+            })
+        );
+    }
+    return expanded;
+}
+
+function expandPrintedWards(
     def: ExpandedCardDefinition
 ): ExpandedCardDefinition {
     const wards = (def.staticAbilities ?? []).flatMap((keyword) => {

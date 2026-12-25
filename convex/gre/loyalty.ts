@@ -28,11 +28,12 @@
  * the server reads. The server stays the gate.
  *
  * PURE: `loyaltyActivationViolation` mutates nothing; `payLoyaltyCost` mutates
- * only the card instance it is handed.
+ * the card instance it is handed and, for a "+N", the state its counters are
+ * put on through.
  */
 
 import type { CardInstanceState, GameState } from "./state";
-import { getEffectiveStaticEffects } from "./state";
+import { addCounterToCard, getEffectiveStaticEffects } from "./state";
 import { isSorceryTimingFor } from "./phases";
 import { tryGetDefinition } from "../cards/registry";
 
@@ -289,14 +290,28 @@ export function loyaltyActivationViolation(
  * site runs the gate first.
  */
 export function payLoyaltyCost(
+    state: GameState,
     card: CardInstanceState,
     ability: LoyaltyCostBearing
 ): void {
     const loyalty = ability.cost.loyalty;
     if (loyalty === undefined) return;
-    card.counters = {
-        ...(card.counters ?? {}),
-        [LOYALTY_COUNTER_KEY]: Math.max(0, currentLoyalty(card) + loyalty),
-    };
+    if (loyalty > 0) {
+        // CR 606.4 / 122.6 — the activating player, its controller, puts the
+        // counters on, through the shared mutator the CR 614 counter-placement
+        // replacements are asked at.
+        addCounterToCard(
+            state,
+            card,
+            LOYALTY_COUNTER_KEY,
+            loyalty,
+            card.controllerId
+        );
+    } else if (loyalty < 0) {
+        card.counters = {
+            ...(card.counters ?? {}),
+            [LOYALTY_COUNTER_KEY]: Math.max(0, currentLoyalty(card) + loyalty),
+        };
+    }
     card.loyaltyActivationsThisTurn = loyaltyActivationsUsedThisTurn(card) + 1;
 }

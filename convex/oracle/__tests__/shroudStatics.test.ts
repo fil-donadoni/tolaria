@@ -88,7 +88,7 @@ describe("Other … have shroud — golden fixture (CR 702.18, CR 201.5)", () =>
                 controllerRelation: "you",
                 excludeSource: true,
             },
-            keyword: { ability: "shroud" },
+            keywords: [{ ability: "shroud" }],
         });
     });
 
@@ -103,7 +103,7 @@ describe("Other … have shroud — golden fixture (CR 702.18, CR 201.5)", () =>
                 controllerRelation: "you",
                 excludeSource: true,
             },
-            keyword: { ability: "first strike" },
+            keywords: [{ ability: "first strike" }],
         });
     });
 

@@ -3154,6 +3154,15 @@ export type SentenceIR =
       }
     | { readonly role: "dies-return-next-end-step" }
     /**
+     * CR 603.7a + CR 603.7b — "Whenever that creature deals combat damage this
+     * turn, you may exile it.": a watch on the ONE creature the sentence
+     * before it targeted. The next sentence ("If you do, return it to the
+     * battlefield under its owner's control.") ends the delayed ability's
+     * text; the two fold into a `blinkOnCombatDamageThisTurn` frame, and
+     * either alone is refused.
+     */
+    | { readonly role: "combat-damage-watch-exile" }
+    /**
      * CR 115.1 + CR 601.2c — "Choose target creature you control and target
      * creature you don't control.": two announced targets and nothing done
      * to them yet. The sentences after it name them by descriptor
@@ -3763,6 +3772,8 @@ export function assembleSentences(
         SentenceIR,
         { role: "choose-watched-creature" }
     > | null = null;
+    // CR 603.7a — a combat-damage watch waits for the return ending its text.
+    let combatDamageWatch = false;
     // CR 101.4 — a per-land-type pick waits for the sentence that returns it.
     let landTypePick = false;
     // CR 601.2c — a same-controller pair waits for the sentence naming its
@@ -3881,6 +3892,21 @@ export function assembleSentences(
     const gated = foldLeadingGates(sentences, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     for (const sentence of gated) {
+        if (combatDamageWatch) {
+            if (
+                sentence.role !== "if-you-do" ||
+                sentence.text !== RETURN_EXILED_WATCHED
+            )
+                return {
+                    ok: false,
+                    reason: "a watched creature's exile is not followed by its return",
+                };
+            effects.push({
+                frames: [{ frame: "blinkOnCombatDamageThisTurn" }],
+            });
+            combatDamageWatch = false;
+            continue;
+        }
         if (sentence.role === "leading-gate")
             return {
                 ok: false,
@@ -4664,6 +4690,23 @@ export function assembleSentences(
                 ok: false,
                 reason: '"Destroy all permanents of the chosen type" follows no chosen card type',
             };
+        if (sentence.role === "combat-damage-watch-exile") {
+            const watched = effects[effects.length - 1];
+            if (
+                effects.length !== 1 ||
+                watched?.kind !== "combat-restriction" ||
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: '"Whenever that creature deals combat damage this turn" follows no one targeted creature',
+                };
+            combatDamageWatch = true;
+            continue;
+        }
         if (chosenWatched !== null) {
             if (sentence.role !== "dies-return-next-end-step")
                 return {
@@ -6201,6 +6244,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a chosen target pair is not followed by the fight it feeds",
+        };
+    if (combatDamageWatch)
+        return {
+            ok: false,
+            reason: "a watched creature's exile is not followed by its return",
         };
     if (chosenWatched !== null)
         return {
@@ -8540,6 +8588,14 @@ const CHOOSE_WATCHED_CREATURE = /^Choose (up to one other target creature)$/;
  *  (`dies-return-next-end-step`), whole. */
 const DIES_RETURN_NEXT_END_STEP =
     "When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step";
+/** CR 603.7a + CR 603.7b — the combat-damage watch on the creature targeted
+ *  before it (`combat-damage-watch-exile`), and the sentence ending its text,
+ *  both whole: another recipient ("to a player"), another action ("draw a
+ *  card") and another return are neighbours, refused. */
+const COMBAT_DAMAGE_WATCH_EXILE =
+    "Whenever that creature deals combat damage this turn, you may exile it";
+const RETURN_EXILED_WATCHED =
+    "If you do, return it to the battlefield under its owner's control";
 /** CR 115.1d — the announcing head of a chosen player
  *  (`choose-target-player`): the one printed player target. */
 const CHOOSE_TARGET_PLAYER = /^Choose (target opponent)$/;
@@ -9888,6 +9944,8 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 target: target.value,
             });
         }
+        if (span === COMBAT_DAMAGE_WATCH_EXILE)
+            return ok({ role: "combat-damage-watch-exile" as const });
         if (span === DIES_RETURN_NEXT_END_STEP)
             return ok({ role: "dies-return-next-end-step" as const });
         const swap = span.match(SWAP_IF_BOTH_LEGAL);
