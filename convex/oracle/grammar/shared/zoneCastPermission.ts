@@ -45,7 +45,7 @@ function classFilter(value: DescriptorIR): RuleResult<SpellFilter> {
             );
     if ((value.types?.length ?? 0) > 1 || (value.subtypes?.length ?? 0) > 1)
         return fail(
-            "a class naming two types at once is not a union (CR 205.2a)",
+            "a class naming two types at once is not a union",
             JSON.stringify(value)
         );
     const filter: SpellFilter = {
