@@ -52,6 +52,7 @@ describe("a card put into your graveyard this way — golden (CR 400.7j)", () =>
 
     it("a sweep no later sentence reads back binds nothing", () => {
         const out = probe("Destroy all creatures. Draw a card.");
+        expect(out.state).toBe("ready");
         expect(JSON.stringify(out)).not.toContain("bindAll");
     });
 });
