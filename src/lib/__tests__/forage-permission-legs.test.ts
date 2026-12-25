@@ -60,3 +60,43 @@ describe("payableAdditionalCostLegsForCard — permission paid with life", () =>
         expect(legsAt(4)).toEqual([]);
     });
 });
+
+describe("payableAdditionalCostLegsForCard — forage beside the card's own cost", () => {
+    const id = "test-client-forage-own-exile";
+    registerTokenDefinition({
+        id,
+        name: id,
+        rarity: "common",
+        types: ["Creature"],
+        additionalCosts: { exileFromGraveyard: { count: 1 } },
+    });
+    const graveyardOf = (n: number) => [
+        {
+            ...players[0]!,
+            graveyard: [
+                ...Array.from({ length: n }, (_, i) => ({ id: `g${i}` })),
+                { id: "bear" },
+            ],
+        },
+    ];
+    const legsWith = (n: number, extra: Partial<CardInstance> = {}) =>
+        payableAdditionalCostLegsForCard(
+            card({ card: { id }, castCostsForage: true, ...extra }),
+            "p1",
+            graveyardOf(n) as unknown as Player[],
+            extra.castOptionsOwnPermission?.[0]
+        ).map((leg) => leg.id);
+
+    // CR 118.8a — both exiles, from disjoint cards: four others.
+    it("offers the exile half only on four other cards", () => {
+        expect(legsWith(4)).toEqual(["forage-exile"]);
+        expect(legsWith(3)).toEqual([]);
+    });
+
+    // CR 118.9b — the card's own permission charges no forage.
+    it("offers no forage leg for a cast its own permission licenses", () => {
+        expect(legsWith(4, { castOptionsOwnPermission: ["bestow"] })).toEqual(
+            []
+        );
+    });
+});

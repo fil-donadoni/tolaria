@@ -492,7 +492,7 @@ function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
  *  cost is laid over the definition, a forage beside the card's own
  *  additional cost when the two compose (`withForageCost`), life beside any.
  *  The card's own unscoped graveyard permission is refused (fail closed,
- *  tracked by issue #FOLLOWUP): the caster's choice between the two has no
+ *  tracked by issue #14671): the caster's choice between the two has no
  *  announcement yet. A permission scoped to one cast (CR 118.9b) leaves the
  *  others to this one. */
 function composesWithPermissionCost(
@@ -533,8 +533,9 @@ export function selectGraveyardPlayPermission(
         live.filter(
             (permission) =>
                 graveyardPlayPermissionCovers(permission, action, card, as) &&
-                // CR 702.81a — a retrace card keeps its own cast: the two costs
-                // have no composed form (same fail-closed rule as above).
+                // CR 702.81a — a retrace card keeps its own cast: the caster's
+                // choice between the two has no announcement yet (same
+                // fail-closed rule as above, issue #14671).
                 (!chargesPermissionCost(permission) || !hasRetrace(state, card))
         );
     let covering = coveringAs(announced ?? {});

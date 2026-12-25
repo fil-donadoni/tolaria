@@ -19,6 +19,7 @@ import {
     type GameState,
 } from "../gre/state";
 import { getLegalActions } from "../gre/rules";
+import { projectPublicState } from "../gameProjections";
 import type { Id } from "../_generated/dataModel";
 import {
     gameStateSeed,
@@ -319,5 +320,50 @@ describe("a card whose own permission is scoped to one cast (CR 118.9b)", () => 
         });
         expect(source.card?.id).toBe("phoenix");
         expect(source.graveyardPermission).toBeUndefined();
+    });
+
+    // CR 118.9b — the wire says the bestow cast is the card's own and owes no
+    // forage, so the client asks no leg for it and keeps its row.
+    it("is projected with the bestow cast as its own permission's", async () => {
+        const state = await phoenixPosition();
+        const slim = projectPublicState(state, 1, "p1").players[0]!
+            .graveyard[0]!;
+        expect(slim.castKind).toBe("graveyard-permission");
+        expect(slim.castCostsForage).toBe(true);
+        expect(slim.castOptionsOwnPermission).toEqual(["bestow"]);
+        expect(slim.castOptionsRefused).toBeUndefined();
+    });
+
+    // CR 118.3 — with no forage payable, the bestow cast still announces.
+    it("announces the bestow cast with no forage payable", async () => {
+        const phoenix = getCardByName("Detective's Phoenix")!;
+        const state = await phoenixPosition();
+        const me = state.players[0];
+        me.battlefield = me.battlefield.filter((c) => c.id !== "food");
+        me.battlefield.push(
+            makeInstance(BEAR, { id: "host", zone: "battlefield", ...mine })
+        );
+        me.graveyard.push(
+            ...["evidence-1", "evidence-2"].map((id) =>
+                makeInstance(phoenix.id, { id, zone: "graveyard", ...mine })
+            )
+        );
+        expect(actions(state)).toContain("cast");
+        const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
+        await runMutation(
+            announceCast as unknown as Handler<never, void>,
+            harness.ctx,
+            {
+                gameId: GAME_ID,
+                playerId: "p1",
+                cardInstanceId: "phoenix",
+                alternativeCostId: "bestow",
+            } as never
+        );
+        // Announced: it waits for its Aura target (CR 702.103b).
+        expect(harness.state().pendingTarget).toMatchObject({
+            cardInstanceId: "phoenix",
+            alternativeCostId: "bestow",
+        });
     });
 });
