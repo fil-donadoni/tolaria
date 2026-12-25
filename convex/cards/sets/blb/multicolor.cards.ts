@@ -101,6 +101,75 @@ export const alaniaDivergentStorm = defineCard(() => ({
     ],
 }));
 
+// Finneas, Ace Archer — {G}{W} Legendary Creature — Rabbit Archer 2/2.
+// "Reach, vigilance
+//  Whenever Finneas attacks, put a +1/+1 counter on each other creature you
+//  control that's a token or a Rabbit. Then if creatures you control have total
+//  power 10 or greater, draw a card."
+//
+// "a token or a Rabbit" spans two filter fields, so it is the `any` clause
+// beside the creature type; a Rabbit token matches both and still gets one
+// counter. CR 608.2c — "Then if"
+// is read after the counters are on, so the powers summed (CR 208.1) include
+// them, and Finneas's own power counts: only the counters say "other".
+//
+// hand-tail: Whenever {self} attacks, put a +1/+1 counter on each other creature you control that's a token or a Rabbit. Then if creatures you control have total power 10 or greater, draw a card. (#14047)
+export const finneasAceArcher = defineCard(() => ({
+    id: "0dee197d-c313-4364-b52c-f83d5f579bc3", // BLB 212
+    name: "Finneas, Ace Archer",
+    rarity: "rare",
+    oracleText:
+        "Reach, vigilance\nWhenever Finneas attacks, put a +1/+1 counter on each other creature you control that's a token or a Rabbit. Then if creatures you control have total power 10 or greater, draw a card.",
+    manaCost: { G: 1, W: 1 },
+    supertypes: ["Legendary"],
+    types: ["Creature"],
+    subtypes: ["Rabbit", "Archer"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["reach", "vigilance"],
+    triggerDescriptors: [
+        {
+            id: "finneas-ace-archer-attacks",
+            oracleText:
+                "Whenever Finneas attacks, put a +1/+1 counter on each other creature you control that's a token or a Rabbit. Then if creatures you control have total power 10 or greater, draw a card.",
+            head: { kind: "attacks", scope: "self" },
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: {
+                            type: "Creature",
+                            any: [{ isToken: true }, { subtype: "Rabbit" }],
+                        },
+                        excludeSource: true,
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$each" },
+                            count: 1,
+                        },
+                    ],
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { totalPower: { of: "controller" } },
+                        op: "ge",
+                        right: 10,
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+        },
+    ],
+}));
+
 // Ral, Crackling Wit — {2}{U}{R} Legendary Planeswalker — Ral, loyalty 4.
 // "Whenever you cast a noncreature spell, put a loyalty counter on Ral.
 //  +1: Create a 1/1 blue and red Otter creature token with prowess.

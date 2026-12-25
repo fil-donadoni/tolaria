@@ -7691,6 +7691,8 @@ export function objectPronounListRule<T>(
  * (`readThenSentence`), so the "Then" is kept and only the pronoun rewritten.
  */
 function bindAnnouncedPronoun(span: string): string | null {
+    const also = span.match(IT_ALSO);
+    if (also !== null) return `${ANNOUNCED_PRONOUN_MARKER} ${also[1]}`;
     if (span.startsWith("It "))
         return `${ANNOUNCED_PRONOUN_MARKER} ${span.slice("It ".length)}`;
     if (span.startsWith(THEN_IT))
@@ -7701,6 +7703,10 @@ function bindAnnouncedPronoun(span: string): string | null {
 /** The sequenced spelling of a sentence-leading "It" (see
  *  {@link bindAnnouncedPronoun}). */
 const THEN_IT = "Then it ";
+
+/** CR 608.2c — "It also gets …": "also" says the effect joins the one the
+ *  sentence before gave, which two effects on one object do anyway. */
+const IT_ALSO = /^It also ((?:gets|gains) .+)$/;
 
 export function announcedTargetPronounRule(
     inner: Rule<SentenceIR>
@@ -7727,20 +7733,74 @@ export function announcedTargetPronounRule(
 }
 
 /**
- * CR 603.12 + CR 608.2h — the `listOf` element reader of an ability's
- * sentences when a leading "It" is not otherwise the announced target's
- * (`partAfter`): every sentence after "When you do, …" is part of the
- * reflexive ability, whose body announces its own target, so a follower's
- * "It" names that target ("… put a +1/+1 counter on target attacking
- * creature. It gains trample until end of turn."). Before "When you do" the
- * sentence keeps `part`'s reading alone.
+ * CR 608.2c + CR 608.2h — the `listOf` element reader of an ability's
+ * sentences AFTER the first (`partAfter`), which says what a leading "It"
+ * names:
+ *
+ * - the object the sentence right before acted on, when that is the ability's
+ *   own subject and nothing else was announced ("Put three +1/+1 counters on
+ *   this creature. It gains trample until end of turn.");
+ * - else the target an earlier sentence announced ("target creature you
+ *   control gets +1/+0 until end of turn. It gains …"), or, after "When you
+ *   do, …" (CR 603.12), the reflexive ability's own. Which slot that is, and
+ *   whether there is exactly one, is the lowering's to decide;
+ * - else nothing: the sentence keeps `part`'s reading alone.
+ *
+ * A sentence acting on the ability's subject AFTER a target was announced
+ * leaves two candidates, so it binds neither.
  */
-export function reflexiveFollowerPart(
+export function pronounFollowerPart(
     part: Rule<SentenceIR>
 ): (read: readonly SentenceIR[]) => Rule<SentenceIR> {
-    const follower = announcedTargetPronounRule(part);
-    return (read) =>
-        read.some((s) => s.role === "when-you-do") ? follower : part;
+    const announcedFollower = announcedTargetPronounRule(part);
+    const ownFollower = ownSubjectFollower(part);
+    return (read) => {
+        const announced = read.some(
+            (s) => s.role === "when-you-do" || announcesTarget(s)
+        );
+        if (!actsOnOwnSubject(read[read.length - 1]))
+            return announced ? announcedFollower : part;
+        return announced ? part : ownFollower;
+    };
+}
+
+/** True when a sentence announces a target object (CR 601.2c). */
+function announcesTarget(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    if ((node as { kind?: unknown }).kind === "target") return true;
+    return Object.values(node).some(announcesTarget);
+}
+
+/** True when `sentence` puts counters on, pumps or grants a keyword to the
+ *  ability's own subject — the source, or what the site's "it" names. */
+function actsOnOwnSubject(sentence: SentenceIR | undefined): boolean {
+    if (sentence?.role !== "effect") return false;
+    const { effect } = sentence;
+    return (
+        (effect.kind === "counters" ||
+            effect.kind === "pump" ||
+            effect.kind === "grant-ability") &&
+        (effect.subject.kind === "self" || effect.subject.kind === "pronoun")
+    );
+}
+
+/** "It [also] gets … / gains …", with the gendered spellings of the pronoun. */
+const OWN_SUBJECT_RIDER = /^(?:It|He|She) (?:also )?((?:gets|gains) .+)$/;
+
+/** `part`, with a rider it does not read as printed read again with its
+ *  leading pronoun as the site's own ({@link PRONOUN_MARKER}); the lowering
+ *  binds it to the object the sentence before acted on. */
+function ownSubjectFollower(part: Rule<SentenceIR>): Rule<SentenceIR> {
+    return rule(`own-subject pronoun ${part.label}`, (span, ctx) => {
+        const plain = part.run(span, ctx);
+        const rider = span.match(OWN_SUBJECT_RIDER);
+        if (plain.ok || rider === null) return plain;
+        const bound = part.run(`${PRONOUN_MARKER} ${rider[1]}`, ctx);
+        if (!bound.ok || bound.value.role !== "effect") return plain;
+        return bound.value.text === undefined
+            ? bound
+            : ok({ ...bound.value, text: span });
+    });
 }
 
 /**
@@ -7776,9 +7836,20 @@ function playerSubject(span: string, ctx: unknown): PlayerRefIR | null {
  * verb, the one form the corpus prints.
  */
 const PUMP = /^(.+) (gets|get) (an additional )?([+-]\d+)\/([+-]\d+) (.+)$/;
-/** CR 107.3 — the one-object pump whose power step is the X a "where X is …"
- *  tail defines (`readWhereXPump`); the subject and the duration, whole. */
-const PUMP_PLUS_X_POWER = /^(.+) gets \+X\/\+0 (.+)$/;
+/** CR 107.3 — a pump whose power, or power and toughness, is the X a "where X
+ *  is …" tail defines (`readWhereXPump`). */
+const PUMP_BY_X = /^(.+ gets? [+-])X(\/[+-])([X0])((?: .+)?)$/;
+/** CR 613.1f — the grant printed BEFORE the pump: "<subject> gains <keywords>
+ *  and gets +N/+N <duration>". */
+const GAINS_AND_GETS =
+    /^(.+) (gains|gain) (.+) and (gets|get) ([+-]\d+\/[+-]\d+) (until .+)$/;
+/** CR 611.2a — the duration printed at the head of its instruction. */
+const LED_DURATION = /^(Until end of turn), (.+)$/;
+/** The effects a leading duration is read on: a pump and a keyword grant. */
+const LED_DURATION_KINDS: ReadonlySet<string | undefined> = new Set([
+    "pump",
+    "grant-ability",
+]);
 /**
  * CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration.
  * The grant verb's number is the pump verb's ("gets … and gains" over one
@@ -7786,13 +7857,12 @@ const PUMP_PLUS_X_POWER = /^(.+) gets \+X\/\+0 (.+)$/;
  */
 const PUMP_AND_GAINS = /^and (gains|gain) (.+) (until .+)$/;
 /**
- * CR 613.1f — a pump's granted keywords: ONE registry keyword, or a PAIR
- * "<keyword> and <keyword>" whose halves are each one. The pair is read only
- * when exactly one " and " splits it into two keywords, so a keyword whose
- * own name held "and" could never be read two ways; a serial list (commas)
- * resolves no half and is refused.
+ * CR 613.1f — ONE registry keyword, or a PAIR "<keyword> and <keyword>" whose
+ * halves are each one. The pair is read only when exactly one " and " splits
+ * it into two keywords, so a keyword whose own name held "and" could never be
+ * read two ways; a serial list is `grantedKeywordList`'s.
  */
-function pumpGrantedKeywords(span: string): readonly KeywordIR[] | undefined {
+function keywordOrPair(span: string): readonly KeywordIR[] | undefined {
     const single = KEYWORDS.get(span.toLowerCase());
     if (single !== undefined) return [single];
     const pairs: KeywordIR[][] = [];
@@ -7811,8 +7881,8 @@ function pumpGrantedKeywords(span: string): readonly KeywordIR[] | undefined {
     return pairs.length === 1 ? pairs[0] : undefined;
 }
 /**
- * CR 613.1f — the keywords a plain grant ("<one object> gains … until end of
- * turn") names: one registry keyword, a pair (`pumpGrantedKeywords`), or a
+ * CR 613.1f — the keywords a grant ("… gains … until end of turn", alone or
+ * beside a pump) names: one registry keyword, a pair (`keywordOrPair`), or a
  * serial list "<keyword>, <keyword>, and <keyword>" whose every comma-split
  * member is one. Each keyword is granted once: a repeated member is a line we
  * have misread, and an "or" list is the controller's pick, read by its own
@@ -7822,7 +7892,7 @@ function grantedKeywordList(span: string): readonly KeywordIR[] | undefined {
     const serial = span.match(/^(.+), and ([^,]+)$/);
     const keywords =
         serial === null
-            ? pumpGrantedKeywords(span)
+            ? keywordOrPair(span)
             : [...serial[1]!.split(", "), serial[2]!].map((member) =>
                   KEYWORDS.get(member.toLowerCase())
               );
@@ -9414,10 +9484,10 @@ const MELD_ABILITY =
 const SPELLS_COST_LESS_THIS_TURN =
     /^(.+ spells) you cast this turn cost \{(\d+)\} less to cast$/;
 
-/** CR 613.1f + CR 611.2a — "<group> gain <keyword> until end of turn" /
+/** CR 613.1f + CR 611.2a — "<group> gain <keywords> until end of turn" /
  *  "… until your next turn", the two durations the single grant reads. */
 const MASS_GAIN_KEYWORD =
-    /^(.+) gain ([a-z]+) (until end of turn|until your next turn)$/;
+    /^(.+) gain ([a-z ,]+) (until end of turn|until your next turn)$/;
 
 const MASS_GAIN_PROTECTION_CHOSEN_COLOR =
     /^(.+) gain protection from the chosen color (until .+)$/;
@@ -11543,34 +11613,31 @@ function readCountedLibraryExile(
 
 /**
  * CR 107.3 + CR 613.4c — "<subject> gets +X/+0 <duration>, where X is
- * <amount>": the head prints X as the power step and the tail defines it.
- * The head is read as the one-object pump it would be with a printed +1/+0,
- * then the step is scaled by the amount (`perX`), read once as the pump is
- * applied (CR 608.2h). Only "+X/+0" is read, the one form the corpus prints:
- * X on toughness, a shrink, or X beside a printed number stays refused, as
- * does a pump already scaled or carrying a keyword grant. `null` when the
- * head prints no "+X/+0", so the generic tail reads the line.
+ * <amount>", or "+X/+X" (and their negative twins): the head prints X as the
+ * step and the tail defines it. The head is read as the pump it would be with
+ * a printed 1 for each X, then the step is scaled by the amount (`perX`), read
+ * as the pump is applied (CR 608.2h). A keyword grant beside the pump keeps
+ * its own reading. X on toughness alone, or X beside a printed number, stays
+ * refused, as does a pump already scaled. `null` when the head prints no such
+ * pump, so the generic tail reads the line.
  */
 function readWhereXPump(
     head: string,
     tail: string,
     ctx: unknown
 ): RuleResult<EffectSentenceIR> | null {
-    const m = head.match(PUMP_PLUS_X_POWER);
+    const m = head.match(PUMP_BY_X);
     if (m === null) return null;
-    const pump = effectSentence(`${m[1]} gets +1/+0 ${m[2]}`, ctx);
+    const toughness = m[3] === "X" ? "1" : "0";
+    const pump = effectSentence(`${m[1]}1${m[2]}${toughness}${m[4]}`, ctx);
     if (!pump.ok) return pump;
     if (
         pump.value.kind !== "pump" ||
         pump.value.perDomain !== undefined ||
         pump.value.perOtherAttacking !== undefined ||
-        pump.value.perX !== undefined ||
-        pump.value.grants !== undefined
+        pump.value.perX !== undefined
     )
-        return fail(
-            '"+X/+0, where X is …" scales a plain one-object pump',
-            head
-        );
+        return fail('"+X/+X, where X is …" scales a plain pump', head);
     const amount = whereXAmount(tail, ctx);
     if (!amount.ok) return amount;
     return ok({ ...pump.value, perX: amount.value });
@@ -11869,6 +11936,32 @@ function effectSentence(
                 : {}),
         });
 
+    // ── the duration printed first (CR 611.2a) ─────────────────────────────
+    // "Until end of turn, <subject> gains … and gets …" is the same sentence
+    // with its duration at the tail. Only on a pump or a keyword grant.
+    const led = span.match(LED_DURATION);
+    if (led !== null) {
+        const read = effectSentence(
+            `${capitalise(led[2]!)} ${uncapitalise(led[1]!)}`,
+            ctx
+        );
+        if (read.ok && LED_DURATION_KINDS.has(read.value.kind)) return read;
+    }
+
+    // ── a grant beside a pump, printed first (CR 613.1f, CR 613.4c) ────────
+    // One subject and one duration, so the order the two halves are printed in
+    // changes nothing: read as "gets … and gains …".
+    const grantFirst = span.match(GAINS_AND_GETS);
+    if (grantFirst !== null) {
+        const [, subject, gain, keywords, get, stats, duration] = grantFirst;
+        if ((gain === "gain") !== (get === "get"))
+            return fail("the grant verb's number is the pump verb's", span);
+        return effectSentence(
+            `${subject} ${get} ${stats} and ${gain} ${keywords} ${duration}`,
+            ctx
+        );
+    }
+
     // ── pump (CR 613.4c, layer 7c) ─────────────────────────────────────────
     const pump = span.match(PUMP);
     if (pump !== null) {
@@ -11901,11 +11994,10 @@ function effectSentence(
                 return fail(`"${perOther[1]}" is not a creature type`, span);
             if (perDomain) return fail("a pump scales by one tally", span);
         }
-        // CR 613.1f + CR 611.2a — "… and gains <keyword> [and <keyword>]
-        // until end of turn": the same subject, the same duration, a layer-6
-        // grant per keyword beside the layer-7c pump. One keyword, or a PAIR
-        // joined by "and", each from the registry's closed vocabulary; a
-        // serial list ("flying, first strike, and trample") is another form.
+        // CR 613.1f + CR 611.2a — "… and gains <keywords> until end of turn":
+        // the same subject, the same duration, a layer-6 grant per keyword
+        // beside the layer-7c pump. One keyword, a pair or a serial list, each
+        // from the registry's closed vocabulary (`grantedKeywordList`).
         // A group ("creatures you control get +1/+1 and gain vigilance")
         // grants each member it pumps; a grant verb whose number disagrees
         // with the pump's is a line we have misread. A sweep behind the
@@ -11926,10 +12018,10 @@ function effectSentence(
                     "a scaled pump is read without a keyword grant",
                     span
                 );
-            grants = pumpGrantedKeywords(grantTail[2]!);
+            grants = grantedKeywordList(grantTail[2]!);
             if (grants === undefined)
                 return fail(
-                    `"${grantTail[2]}" is not a Mechanics Registry keyword or a pair of them`,
+                    `"${grantTail[2]}" is not a Mechanics Registry keyword or a list of them`,
                     span
                 );
             tail = grantTail[3]!;
@@ -12115,7 +12207,8 @@ function effectSentence(
     // ("You gain 2 life") and falls through.
     const massGain = span.match(MASS_GAIN_KEYWORD);
     if (massGain !== null) {
-        const keyword = KEYWORDS.get(massGain[2]!);
+        const [keyword, ...andKeywords] =
+            grantedKeywordList(massGain[2]!) ?? [];
         const subject =
             keyword === undefined ? undefined : groupSubject(massGain[1]!, ctx);
         if (keyword !== undefined && subject?.ok === true) {
@@ -12125,6 +12218,7 @@ function effectSentence(
                 kind: "grant-ability" as const,
                 subject: subject.value,
                 keyword,
+                ...(andKeywords.length > 0 ? { andKeywords } : {}),
                 duration: duration.value,
             } satisfies EffectSentenceIR);
         }

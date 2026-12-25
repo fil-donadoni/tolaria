@@ -100,6 +100,7 @@ import type {
     EffectScaledOperand,
     EffectSignedValue,
     EffectTargetRef,
+    EffectTotalPowerValue,
     EffectValue,
     EffectZonePositionSelector,
     GainControlDuration,
@@ -1042,6 +1043,26 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
     return compareNumbers(left, pred.op, right);
 }
 
+/** CR 208.1 — the live powers of the creatures a player controls that `filter`
+ *  matches; only creatures, whatever the filter says (CR 208.3: a noncreature
+ *  has no power). `undefined` when `of` names no player. */
+function creaturePowers(
+    ctx: SpellContext,
+    spec: EffectTotalPowerValue["totalPower"]
+): number[] | undefined {
+    const playerId = resolvePlayerRef(ctx, spec.of);
+    if (playerId === undefined) return undefined;
+    const filter = toPermanentFilter(ctx, spec.filter);
+    if (filter === UNMATCHABLE_FILTER) return [];
+    const creatures = new Set(
+        ctx.getBattlefieldIds(playerId, { types: ["Creature"] })
+    );
+    return ctx
+        .getBattlefieldIds(playerId, filter)
+        .filter((id) => creatures.has(id))
+        .map((id) => ctx.getPower({ type: "permanent", id }));
+}
+
 /** Resolves a numeric Op parameter (ADR 0045 value grammar): a literal, a
  *  `ref` reading a bound snapshot's power/toughness, a `count` of a selected
  *  set, the chosen-cost `X` (a thin skin over `ctx.getX()`,
@@ -1443,28 +1464,20 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getOpponentsAttackedThisCombat(playerId);
     }
-    // greatestPower (CR 208.1) — the largest live power among the creatures
-    // a PLAYER controls that `filter` matches; only creatures, whatever the
-    // filter says (CR 208.3: a noncreature has no power). None reads 0; an
-    // unresolvable `of` is undefined (CR 608.2b).
+    // greatestPower / totalPower (CR 208.1) — the largest, or the sum, of the
+    // live powers among the creatures a PLAYER controls that `filter` matches
+    // (`creaturePowers`). None reads 0; an unresolvable `of` is undefined
+    // (CR 608.2b).
     if ("greatestPower" in value) {
-        const playerId = resolvePlayerRef(ctx, value.greatestPower.of);
-        if (playerId === undefined) return undefined;
-        const filter = toPermanentFilter(ctx, value.greatestPower.filter);
-        if (filter === UNMATCHABLE_FILTER) return 0;
-        const creatures = new Set(
-            ctx.getBattlefieldIds(playerId, { types: ["Creature"] })
-        );
-        let greatest: number | undefined;
-        const ids = ctx.getBattlefieldIds(playerId, filter);
-        for (let i = 0; i < ids.length; i++) {
-            const id = ids[i]!;
-            if (!creatures.has(id)) continue;
-            const power = ctx.getPower({ type: "permanent", id });
-            if (greatest === undefined || power > greatest) greatest = power;
-        }
-        return greatest ?? 0;
+        const powers = creaturePowers(ctx, value.greatestPower);
+        if (powers === undefined) return undefined;
+        return powers.length === 0 ? 0 : Math.max(...powers);
     }
+    if ("totalPower" in value)
+        return creaturePowers(ctx, value.totalPower)?.reduce(
+            (sum, power) => sum + power,
+            0
+        );
     // speed (CR 702.179f) — a thin skin over the player's speed, 0 when the
     // player has none. `of` resolves through the SAME resolvePlayerRef path;
     // undefined when it cannot be resolved (CR 608.2b).

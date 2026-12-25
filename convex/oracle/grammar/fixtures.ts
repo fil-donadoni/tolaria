@@ -21684,4 +21684,327 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c — "It also gets … if you control a Mouse.": a rider on the announced
+    // creature, gated on its own condition.
+    {
+        rule: "trailing gate",
+        card: {
+            name: "Might of the Meek",
+            manaCost: "{R}",
+            typeLine: "Instant",
+            oracleText:
+                "Target creature gains trample until end of turn. It also gets +1/+0 until end of turn if you control a Mouse.\nDraw a card.",
+            oracleId: "19b5c94b-b4fa-41a9-b649-51c4e6f03602",
+            layout: "normal",
+        },
+        expected: {
+            name: "Might of the Meek",
+            types: ["Instant"],
+            manaCost: { R: 1 },
+            oracleText:
+                "Target creature gains trample until end of turn. It also gets +1/+0 until end of turn if you control a Mouse.\nDraw a card.",
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    ability: "trample",
+                    duration: { phase: "end-of-turn" },
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { subtype: "Mouse" },
+                            },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: 1,
+                            toughness: 0,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+                { op: "draw", player: "controller", count: 1 },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 107.3 + CR 608.2h — a group's "gain flying and get +X/+X, where X is the number
+    // of creatures you control": one amount for every member.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Moonshaker Cavalry",
+            manaCost: "{5}{W}{W}{W}",
+            typeLine: "Creature — Spirit Knight",
+            oracleText:
+                "Flying\nWhen this creature enters, creatures you control gain flying and get +X/+X until end of turn, where X is the number of creatures you control.",
+            power: "6",
+            toughness: "6",
+            oracleId: "b3f16f34-d78c-4b61-821b-05fc6bd0da37",
+            layout: "normal",
+        },
+        expected: {
+            name: "Moonshaker Cavalry",
+            types: ["Creature"],
+            subtypes: ["Spirit", "Knight"],
+            manaCost: { X: 5, W: 3 },
+            power: 6,
+            toughness: 6,
+            oracleText:
+                "Flying\nWhen this creature enters, creatures you control gain flying and get +X/+X until end of turn, where X is the number of creatures you control.",
+            staticAbilities: ["flying"],
+            triggerDescriptors: [
+                {
+                    id: "moonshaker-cavalry-trigger",
+                    oracleText:
+                        "When this creature enters, creatures you control gain flying and get +X/+X until end of turn, where X is the number of creatures you control.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { ref: "$each" },
+                                    power: {
+                                        count: {
+                                            zone: "battlefield",
+                                            controller: "controller",
+                                            filter: { type: ["Creature"] },
+                                        },
+                                    },
+                                    toughness: {
+                                        count: {
+                                            zone: "battlefield",
+                                            controller: "controller",
+                                            filter: { type: ["Creature"] },
+                                        },
+                                    },
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "flying",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 107.3 — the same group pump on power alone, X a count of another class.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Craterclaw Colossus",
+            manaCost: "{4}{R}{R}{R}",
+            typeLine: "Artifact Creature — Beast Construct",
+            oracleText:
+                "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+0 until end of turn, where X is the number of artifacts you control.",
+            power: "5",
+            toughness: "5",
+            oracleId: "71355b51-e70e-47b0-8460-933af3567141",
+            layout: "normal",
+        },
+        expected: {
+            name: "Craterclaw Colossus",
+            types: ["Artifact", "Creature"],
+            subtypes: ["Beast", "Construct"],
+            manaCost: { X: 4, R: 3 },
+            power: 5,
+            toughness: 5,
+            oracleText:
+                "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+0 until end of turn, where X is the number of artifacts you control.",
+            staticAbilities: ["haste"],
+            triggerDescriptors: [
+                {
+                    id: "craterclaw-colossus-trigger",
+                    oracleText:
+                        "When this creature enters, creatures you control gain trample and get +X/+0 until end of turn, where X is the number of artifacts you control.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { ref: "$each" },
+                                    power: {
+                                        count: {
+                                            zone: "battlefield",
+                                            controller: "controller",
+                                            filter: { type: ["Artifact"] },
+                                        },
+                                    },
+                                    toughness: 0,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "trample",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 107.3 + CR 613.4c — "All creatures get -X/-X …": the shrink over every
+    // creature, X a count of graveyard cards.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Terror Tide",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Fathomless descent — All creatures get -X/-X until end of turn, where X is the number of permanent cards in your graveyard.",
+            oracleId: "12be58f4-1c12-4bca-8069-1f049cd8a90c",
+            layout: "normal",
+        },
+        expected: {
+            name: "Terror Tide",
+            types: ["Sorcery"],
+            manaCost: { X: 2, B: 2 },
+            oracleText:
+                "Fathomless descent — All creatures get -X/-X until end of turn, where X is the number of permanent cards in your graveyard.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$each" },
+                            power: {
+                                negate: {
+                                    count: {
+                                        zone: "graveyard",
+                                        controller: "controller",
+                                        filter: {
+                                            type: [
+                                                "Artifact",
+                                                "Battle",
+                                                "Creature",
+                                                "Enchantment",
+                                                "Land",
+                                                "Planeswalker",
+                                            ],
+                                        },
+                                    },
+                                },
+                            },
+                            toughness: {
+                                negate: {
+                                    count: {
+                                        zone: "graveyard",
+                                        controller: "controller",
+                                        filter: {
+                                            type: [
+                                                "Artifact",
+                                                "Battle",
+                                                "Creature",
+                                                "Enchantment",
+                                                "Land",
+                                                "Planeswalker",
+                                            ],
+                                        },
+                                    },
+                                },
+                            },
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2h — "gains trample and gets +X/+X, where X is this creature's power": the
+    // grant printed first, both stats read off the source.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Ashroot Animist",
+            manaCost: "{2}{R}{G}",
+            typeLine: "Creature — Lizard Druid",
+            oracleText:
+                "Trample\nWhenever this creature attacks, another target creature you control gains trample and gets +X/+X until end of turn, where X is this creature's power.",
+            power: "4",
+            toughness: "4",
+            oracleId: "3f008b57-6471-4785-9571-3b90193da7e2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ashroot Animist",
+            types: ["Creature"],
+            subtypes: ["Lizard", "Druid"],
+            manaCost: { X: 2, R: 1, G: 1 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Trample\nWhenever this creature attacks, another target creature you control gains trample and gets +X/+X until end of turn, where X is this creature's power.",
+            staticAbilities: ["trample"],
+            triggerDescriptors: [
+                {
+                    id: "ashroot-animist-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, another target creature you control gains trample and gets +X/+X until end of turn, where X is this creature's power.",
+                    head: { kind: "attacks" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                        excludeSource: true,
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: { ref: "$source.power" },
+                            toughness: { ref: "$source.power" },
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { target: 0 },
+                            ability: "trample",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

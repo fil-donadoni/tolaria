@@ -68,7 +68,7 @@ import {
     evidenceGatedSentenceRule,
     kickedInsteadSentenceRule,
     optionalSentenceRule,
-    reflexiveFollowerPart,
+    pronounFollowerPart,
     sentenceRule,
     objectPronounListRule,
     sourcePronounListRule,
@@ -127,7 +127,7 @@ interface TailIR {
 const plainTail: Rule<TailIR> = rule("trigger effects", (span, ctx) => {
     const parsed = objectPronounListRule(
         listOf("effect sentences", ". ", triggerSentence, {
-            partAfter: reflexiveFollowerPart(triggerSentence),
+            partAfter: pronounFollowerPart(triggerSentence),
         })
     ).run(span, ctx);
     return parsed.ok

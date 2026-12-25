@@ -238,20 +238,12 @@ describe("where-X pump — refused neighbours (fail-closed)", () => {
             "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn.",
         ],
         [
-            "X on both stats",
-            "At the beginning of combat on your turn, target creature you control gets +X/+X until end of turn, where X is this creature's power.",
-        ],
-        [
-            "a shrink by X",
-            "At the beginning of combat on your turn, target creature you control gets -X/-0 until end of turn, where X is this creature's power.",
+            "X on toughness alone",
+            "At the beginning of combat on your turn, target creature you control gets +0/+X until end of turn, where X is this creature's power.",
         ],
         [
             "X beside a printed toughness",
             "At the beginning of combat on your turn, target creature you control gets +X/+1 until end of turn, where X is this creature's power.",
-        ],
-        [
-            "a keyword grant riding the X pump",
-            "At the beginning of combat on your turn, target creature you control gets +X/+0 and gains trample until end of turn, where X is this creature's power.",
         ],
         [
             "an amount no fixture reads for a pump",

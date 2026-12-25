@@ -335,18 +335,4 @@ describe("self cost reductions and token tap costs — refused neighbours", () =
             "This Vehicle becomes an artifact creature until end of turn",
         ]);
     });
-
-    it("Baylen's four-token line stops at the later sentence's \"It\" (no referent binding)", () => {
-        const baylen = oracleCard({
-            oracleId: "73dc28a7-37ac-4b16-aa00-967c9c44d979",
-            name: "Baylen, the Haymaker",
-            manaCost: "{R}{G}{W}",
-            typeLine: "Legendary Creature — Rabbit Warrior",
-            oracleText:
-                "Tap four untapped tokens you control: Put three +1/+1 counters on Baylen. It gains trample until end of turn.",
-            power: "4",
-            toughness: "3",
-        });
-        expect(refusedSpans(baylen)).toEqual(["It"]);
-    });
 });

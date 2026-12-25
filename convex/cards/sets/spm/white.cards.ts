@@ -16,11 +16,9 @@ import { defineCard } from "../../types";
 // turn (CR 611.2a). The second pays the loss of THIS source as part of its
 // cost (`cost.sacrifice`, CR 602.1a), then sweeps `grantAbility` of hexproof
 // (CR 702.11a) over the creatures its controller controls. The other grant
-// (CR 702.12a) rides alongside it. Each sweep is a `forEach` over the
+// (CR 702.12a) rides alongside it in one sweep, a `forEach` over the
 // battlefield set, fixed when the ability resolves (CR 611.2c). The source is
 // already in the graveyard by then, so it is not among them.
-//
-// hand-tail: {1}, Sacrifice {self}: Creatures you control gain hexproof and indestructible until end of turn. (#11600)
 export const spectacularSpiderMan = defineCard(() => ({
     id: "32bff506-efc0-42ef-8286-ed939bf853d7",
     name: "Spectacular Spider-Man",
@@ -72,17 +70,6 @@ export const spectacularSpiderMan = defineCard(() => ({
                             ability: "hexproof",
                             duration: { phase: "end-of-turn" },
                         },
-                    ],
-                },
-                {
-                    op: "forEach",
-                    select: {
-                        set: "permanents",
-                        zone: "battlefield",
-                        controller: "controller",
-                        filter: { type: "Creature" },
-                    },
-                    effects: [
                         {
                             op: "grantAbility",
                             target: { ref: "$each" },

@@ -2116,17 +2116,21 @@ function isSpeedValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
-/** `{ greatestPower: { of, filter? } }` — SHAPE of the greatest power among
- *  the creatures a player controls (CR 208.1). `of` is a PLAYER selector,
- *  family-checked as a PLAYER position by the ordered ref pass (the
- *  `keyHint === "greatestPower"` case in `collectRefUses`); `filter` narrows
- *  the battlefield set exactly as a battlefield `count`'s does. No other keys
- *  are permitted. */
-function isGreatestPowerValue(value: unknown): boolean {
+/** The two values reading the powers of the creatures a player controls. */
+const CREATURE_POWER_VALUES = ["greatestPower", "totalPower"] as const;
+
+/** `{ greatestPower: { of, filter? } }` / `{ totalPower: { of, filter? } }` —
+ *  SHAPE of the greatest, or the summed, power among the creatures a player
+ *  controls (CR 208.1). `of` is a PLAYER selector, family-checked as a PLAYER
+ *  position by the ordered ref pass (the `CREATURE_POWER_VALUES` case in
+ *  `collectRefUses`); `filter` narrows the battlefield set exactly as a
+ *  battlefield `count`'s does. No other keys are permitted. */
+function isCreaturePowerValue(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
-    if (keys.length !== 1 || keys[0] !== "greatestPower") return false;
-    const spec = (value as { greatestPower: unknown }).greatestPower;
+    const key = CREATURE_POWER_VALUES.find((k) => k === keys[0]);
+    if (keys.length !== 1 || key === undefined) return false;
+    const spec = (value as Record<string, unknown>)[key];
     if (typeof spec !== "object" || spec === null) return false;
     const s = spec as Record<string, unknown>;
     if (!Object.keys(s).every((k) => k === "of" || k === "filter"))
@@ -2473,7 +2477,7 @@ function isEffectValue(value: unknown): boolean {
         isCreaturesDiedUnderControlThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
-        isGreatestPowerValue(value) ||
+        isCreaturePowerValue(value) ||
         isLifeTotalValue(value) ||
         isPlayerCountersValue(value) ||
         isDifferenceValue(value) ||
@@ -9000,9 +9004,9 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
         collectRefUses(obj.of, "player", out);
         return;
     }
-    // greatestPower — { greatestPower: { of, filter? } } (CR 208.1): `of` is a
-    // PLAYER position; the filter recurses as a battlefield count's does.
-    if (keyHint === "greatestPower" && "of" in obj) {
+    // greatestPower / totalPower — { <key>: { of, filter? } } (CR 208.1): `of`
+    // is a PLAYER position; the filter recurses as a battlefield count's does.
+    if (CREATURE_POWER_VALUES.some((k) => k === keyHint) && "of" in obj) {
         collectRefUses(obj.of, "player", out);
         if ("filter" in obj) collectRefUses(obj.filter, "filter", out);
         return;

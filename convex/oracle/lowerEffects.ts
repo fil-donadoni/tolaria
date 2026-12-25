@@ -90,6 +90,7 @@ import {
 import {
     ANY_NUMBER_CEILING,
     type FrameChainIR,
+    type CreatureQualityIR,
     type GateConditionIR,
     type OpponentStateIR,
     type FrameIR,
@@ -1032,44 +1033,54 @@ function lowerActedOnCharacteristic(
  * destroys everything the sweep names.
  */
 /**
- * CR 107.3 + CR 613.4c — "<subject> gets +X/+0 until end of turn, where X is
- * <amount>": the one-object pump with its power read from the amount as the
- * Op applies (CR 608.2h). Two amounts are read: the source's power (its live
- * value, or last known information once it has left — the `$source.power`
- * ref) and a counted set; any other amount is refused rather than lowered
- * without a fixture. The subject is announced before the amount is lowered,
- * so the pumped creature is target slot 0.
+ * CR 107.3 + CR 613.4c — "<subject> gets +X/+X until end of turn, where X is
+ * <amount>": the amount an X step of a pump reads as the Op applies (CR
+ * 608.2h). Two are read: the source's power (its live value, or last known
+ * information once it has left — the `$source.power` ref) and a counted set;
+ * any other is refused rather than lowered without a fixture.
+ *
+ * Over a group the amount is read once per member, and the rule wants ONE
+ * answer for them all: a set narrowed by power, which the pump itself changes
+ * as it goes, is refused.
  */
-function lowerWhereXPump(
+function lowerPumpX(
     sentence: Extract<EffectSentenceIR, { kind: "pump" }>,
     amount: AmountIR,
     walk: SentenceWalk,
     site: SiteOptions
-): Lowered<EffectOp[]> {
-    if (sentence.subject.kind === "mass")
-        return unlowerable('"+X/+0, where X is …" pumps one object');
-    if (amount.kind !== "source-power" && amount.kind !== "counted")
+): Lowered<EffectValue> {
+    if (amount.kind === "source-power")
+        return walk.sourceModified
+            ? unlowerable(
+                  "a pump's X follows a sentence that changed the source, whose power is read as the script began (CR 608.2h)"
+              )
+            : lowered<EffectValue>({ ref: "$source.power" });
+    if (amount.kind !== "counted")
         return unlowerable(
             `a ${amount.kind} amount has no fixture as a pump's X (CR 107.3)`
         );
-    const target = objectSelector(sentence.subject, walk.targets, site);
-    if (!target.ok) return target;
-    const x =
-        amount.kind === "source-power"
-            ? lowered<EffectValue>({ ref: "$source.power" })
-            : lowerCounterAmount(amount, walk.targets, site);
-    if (!x.ok) return x;
-    const step = (n: number): EffectSignedValue =>
-        n === 0 ? 0 : n > 0 ? x.value : { negate: x.value };
-    return lowered([
-        {
-            op: "pump",
-            target: target.value,
-            power: step(sentence.power),
-            toughness: step(sentence.toughness),
-            duration: durationSpec(sentence.duration),
-        },
-    ]);
+    const x = lowerCounterAmount(amount, walk.targets, site);
+    if (x.ok && isSwept(sentence.subject) && readsPower(x.value))
+        return unlowerable(
+            "a group's pump scales by an amount its own power changes (CR 608.2h)"
+        );
+    return x;
+}
+
+/** True when a lowered value narrows a set by power. */
+function readsPower(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    return Object.entries(node).some(
+        ([key, value]) =>
+            key === "powerAtLeast" || key === "powerAtMost" || readsPower(value)
+    );
+}
+
+/** One stat of a pump scaled by X: nothing for a printed 0, negated for a
+ *  shrink. */
+function xStep(step: number, x: EffectValue): EffectSignedValue {
+    if (step === 0) return 0;
+    return step > 0 ? x : { negate: x };
 }
 
 /**
@@ -1914,11 +1925,13 @@ export class SentenceWalk {
      */
     sourceModified = false;
     /**
-     * CR 608.2h — the kind of counter the sentence just before put on the
-     * ability's own source: what "for each <kind> counter on it" in the next
-     * sentence counts on. Any other sentence in between clears it.
+     * CR 608.2c — the one object the sentence just before put counters on,
+     * pumped or granted a keyword to, when it is not an announced target: what
+     * the next sentence's "It gains trample" or "for each blight counter on
+     * it" names. Any other sentence in
+     * between clears it.
      */
-    countersPutOnSource: string | null = null;
+    lastActedOn: EffectObjectSelector | null = null;
     libraryLookedAt: EffectPlayerRef | null = null;
     /**
      * CR 701.20a — the player whose hand the last "reveals a card at random"
@@ -2789,13 +2802,17 @@ export function lowerSentence(
                 announcedPronounSite(
                     sentence,
                     walk,
-                    introducedCreatureSite(sentence, walk, site)
+                    introducedCreatureSite(
+                        sentence,
+                        walk,
+                        lastActedOnSite(sentence, walk, site)
+                    )
                 )
             )
         )
     );
+    walk.lastActedOn = out.ok ? soleOwnObject(out.value) : null;
     if (out.ok && out.value.some(actsOnSource)) walk.sourceModified = true;
-    walk.countersPutOnSource = out.ok ? counterPutOnSource(out.value) : null;
     // CR 608.2h — "that creature" names the object the LAST sentence acted
     // on. A sentence that announced a new target without recording itself
     // (a tap, a pump) makes the older referent stale, so it is dropped rather
@@ -2828,15 +2845,43 @@ export function lowerSentence(
     return out;
 }
 
-/** The kind of counter `ops` put on the source, when that is all they do. */
-function counterPutOnSource(ops: readonly EffectOp[]): string | null {
-    const [op, ...rest] = ops;
-    return op?.op === "counters" &&
-        rest.length === 0 &&
-        op.action === "add" &&
-        "ref" in op.target &&
-        op.target.ref === "$source"
-        ? op.counter
+/**
+ * CR 608.2c + CR 608.2h — the object the sentence just before acted on is what
+ * this one's "it" names, where the site withholds the head's own referent from
+ * a later sentence (`laterAntecedents`). With a target announced, the pronoun's
+ * own guard decides (`selectorsFor`).
+ */
+function lastActedOnSite(
+    sentence: EffectSentenceIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): SiteOptions {
+    if (
+        walk.lastActedOn === null ||
+        walk.introduced !== null ||
+        site.antecedents?.object !== undefined ||
+        !mentionsPronoun(sentence)
+    )
+        return site;
+    return {
+        ...site,
+        antecedents: { ...site.antecedents, object: walk.lastActedOn },
+    };
+}
+
+/** The one object every one of `ops` puts counters on, pumps or grants an
+ *  ability to, when a binding names it (never a target slot); else `null`. */
+function soleOwnObject(ops: readonly EffectOp[]): EffectObjectSelector | null {
+    const objects = ops.map((op) =>
+        op.op === "counters" || op.op === "pump" || op.op === "grantAbility"
+            ? op.target
+            : null
+    );
+    const first = objects[0] ?? null;
+    return first !== null &&
+        "ref" in first &&
+        objects.every((o) => o !== null && "ref" in o && o.ref === first.ref)
+        ? first
         : null;
 }
 
@@ -3306,13 +3351,24 @@ function lowerSentenceBody(
                     },
                 ]);
             }
-            if (sentence.perX !== undefined)
-                return lowerWhereXPump(sentence, sentence.perX, walk, site);
-            const power = pumpStep(sentence.power, sentence.perDomain === true);
-            const toughness = pumpStep(
-                sentence.toughness,
-                sentence.perDomain === true
-            );
+            // CR 115.1 — the subject announces its target before the amount
+            // is lowered, so the pumped object is the first slot.
+            const swept =
+                sentence.subject.kind === "mass" ? sentence.subject : null;
+            const target =
+                swept === null
+                    ? objectSelector(sentence.subject, slots, site)
+                    : null;
+            if (target !== null && !target.ok) return target;
+            const x =
+                sentence.perX === undefined
+                    ? null
+                    : lowerPumpX(sentence, sentence.perX, walk, site);
+            if (x !== null && !x.ok) return x;
+            const step = (n: number) =>
+                x === null
+                    ? pumpStep(n, sentence.perDomain === true)
+                    : xStep(n, x.value);
             // CR 613.1f — each keyword rides the pump's one selector and its
             // one duration (CR 611.2a), after it in printed order; over a
             // sweep, the selector is each swept member.
@@ -3322,8 +3378,8 @@ function lowerSentenceBody(
                 {
                     op: "pump",
                     target,
-                    power,
-                    toughness,
+                    power: step(sentence.power),
+                    toughness: step(sentence.toughness),
                     duration: durationSpec(sentence.duration),
                 },
                 ...(sentence.grants ?? []).map(({ ability }) => ({
@@ -3333,11 +3389,9 @@ function lowerSentenceBody(
                     duration: durationSpec(sentence.duration),
                 })),
             ];
-            if (sentence.subject.kind === "mass")
-                return sweepOps(sentence.subject, site, slots, pumpAndGrants);
-            const target = objectSelector(sentence.subject, slots, site);
-            if (!target.ok) return target;
-            return lowered(pumpAndGrants(target.value));
+            return target === null
+                ? sweepOps(swept!, site, slots, pumpAndGrants)
+                : lowered(pumpAndGrants(target.value));
         }
         case "animate": {
             // CR 205.1b — only with the "They're still <types>" rider, which
@@ -9932,9 +9986,10 @@ function lowerBecomeSubtypes(
  * - CR 109.5 — "you control a Rabbit" is a `count` of the controller's
  *   matching permanents, at least the clause's own threshold.
  * - CR 400.7 + CR 205.3 — "that creature is a Bird, …" reads the creature the
- *   sentence before put onto the battlefield (`SentenceWalk.introduced`) as
- *   it is NOW: a live match, false once it is gone (a token exiled never
- *   returns). With no such creature the gate names nothing and is refused.
+ *   sentence before put onto the battlefield (`SentenceWalk.introduced`), or
+ *   the one target announced, as it is NOW: a live match, false once it is gone
+ *   (a token exiled never returns). With no such creature the gate names
+ *   nothing and is refused.
  */
 function gatePredicate(
     condition: GateConditionIR,
@@ -9981,17 +10036,8 @@ function gatePredicate(
         case "opponent-who":
             return lowered(opponentStatePredicate(condition.state));
         case "you-control-that-creature": {
-            // CR 608.2h — "that creature" is the ONE creature an earlier
-            // sentence announced as a target, and only while nothing nearer
-            // could be meant: a creature put onto the battlefield since, an
-            // object the head named, or a removal of the target (a new
-            // object, or one whose fate a gate left unknown, CR 400.7).
             if (
-                walk.introduced !== null ||
-                walk.actedOn !== null ||
-                walk.gatedRemoval ||
-                headNamesAnotherObject(site) ||
-                site.antecedents?.headSubjectIsObject === true ||
+                mayNameAnotherObject(walk, site) ||
                 soleAnnouncedCreatureUpToOne(walk) === null
             )
                 return unlowerable(
@@ -10081,23 +10127,84 @@ function gatePredicate(
             });
         }
         case "that-creature-is": {
-            const introduced = walk.introduced;
-            if (introduced === null || !introduced.creature)
+            const object = gatedObject(condition.printed, walk, site);
+            if (object === null)
                 return unlowerable(
-                    '"that creature" names no creature the sentence before put onto the battlefield (CR 608.2h)'
+                    `"${condition.printed}" names no single object the sentences before put onto the battlefield or announced (CR 608.2h)`
                 );
-            const bind = introduced.op.bind ?? walk.nextBind("that");
-            introduced.op.bind = bind;
             return lowered({
-                objectMatchesFilter: { ref: bind },
-                filter: {
-                    subtype:
-                        condition.subtypes.length === 1
-                            ? condition.subtypes[0]!
-                            : [...condition.subtypes],
-                },
+                objectMatchesFilter: object,
+                filter: creatureQualityFilter(condition.quality),
             });
         }
+        // CR 208.1 — the sum of the powers of the controller's creatures.
+        case "total-power":
+            return lowered({
+                left: { totalPower: { of: "controller" } },
+                op: "ge",
+                right: condition.atLeast,
+            });
+    }
+}
+
+/**
+ * CR 608.2c + CR 608.2h — the object "If that creature is …" / "If it's …"
+ * names: the one the sentence before put onto the battlefield, else the ONE
+ * target announced so far — a creature for "that creature", any permanent for
+ * "it". The target is refused wherever something nearer, or its own departure,
+ * leaves the word ambiguous (`mayNameAnotherObject`).
+ */
+function gatedObject(
+    printed: "that creature" | "it",
+    walk: SentenceWalk,
+    site: SiteOptions
+): EffectObjectSelector | null {
+    const introduced = walk.introduced;
+    if (introduced !== null) {
+        if (!introduced.creature) return null;
+        const bind = introduced.op.bind ?? walk.nextBind("that");
+        introduced.op.bind = bind;
+        return { ref: bind };
+    }
+    const announced =
+        printed === "it"
+            ? soleAnnouncedPermanent(walk)
+            : soleAnnouncedCreatureUpToOne(walk);
+    return announced === null || mayNameAnotherObject(walk, site)
+        ? null
+        : { target: 0 };
+}
+
+/** CR 608.2h — "that creature" or "it" may be something other than the target
+ *  an earlier sentence announced: a creature put onto the battlefield since, an
+ *  object the head named, or — the target having been removed — a new object, or
+ *  one whose fate a gate left unknown (CR 400.7). */
+function mayNameAnotherObject(walk: SentenceWalk, site: SiteOptions): boolean {
+    return (
+        walk.introduced !== null ||
+        walk.actedOn !== null ||
+        walk.gatedRemoval ||
+        headNamesAnotherObject(site) ||
+        site.antecedents?.headSubjectIsObject === true
+    );
+}
+
+function creatureQualityFilter(quality: CreatureQualityIR): EffectCardFilter {
+    switch (quality.is) {
+        case "token":
+            return { isToken: true };
+        case "legendary":
+            return { supertype: "Legendary" };
+        case "artifact-creature":
+            // `type` is an or-list, so the second type is its own clause.
+            return { type: "Artifact", any: [{ type: "Creature" }] };
+        case "subtype":
+            return {
+                subtype:
+                    quality.subtypes.length === 1
+                        ? quality.subtypes[0]!
+                        : [...quality.subtypes],
+            };
     }
 }
 
@@ -10256,11 +10363,7 @@ function lowerForEachSourceCounter(
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp> {
-    const holder: Lowered<EffectObjectSelector> =
-        frame.holder.kind === "pronoun" &&
-        walk.countersPutOnSource === frame.counter
-            ? lowered({ ref: "$source" })
-            : objectSelector(frame.holder, walk.targets, site);
+    const holder = objectSelector(frame.holder, walk.targets, site);
     if (!holder.ok) return holder;
     if (JSON.stringify(holder.value) !== '{"ref":"$source"}')
         return unlowerable(
