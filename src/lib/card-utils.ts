@@ -2365,6 +2365,9 @@ export function affordableAltCostsForCard(
         card as unknown as CardInstanceState,
         card.zone === "graveyard" ? "graveyard" : "hand"
     )
+        // CR 601.3e — a graveyard permission covers some faces and not others;
+        // the projection names the ones it refuses.
+        .filter((alt) => !card.castOptionsRefused?.includes(alt.id))
         .filter(
             (alt) =>
                 !ownClosed ||

@@ -68,7 +68,6 @@ import { hasRebound } from "./rebound";
 import { parseSuspend, SUSPEND_TIME_COUNTER } from "../cards/abilities/suspend";
 import {
     canCastFromGraveyardByPermission,
-    graveyardPlayPermissionCovers,
     libraryTopCastGrant,
     libraryTopCastLifeCost,
     selectGraveyardPlayPermission,
@@ -682,11 +681,10 @@ const GRAVEYARD_LICENCE_REACHES_BACK_FACE: Record<
  *  Off the graveyard the mechanism decides
  *  ({@link GRAVEYARD_LICENCE_REACHES_BACK_FACE}, in `graveyardCastMechanism`'s
  *  precedence). A graveyard play permission must also cover the back face
- *  ITSELF: its card-type and mana-value axes are asked of the face being cast
- *  (CR 712.8c), and of the permission the commit will spend — the one
- *  `selectGraveyardPlayPermission` picks for the card — so a once-per-turn
- *  "mana value 2 or less" permission covering a two-mana front face never
- *  lends itself to a four-mana back. Every other zone is read off the card
+ *  ITSELF: `selectGraveyardPlayPermission` asks its card-type and mana-value
+ *  axes of the face being cast (CR 712.8c), so a "mana value 2 or less"
+ *  permission covering a two-mana front face never lends itself to a four-mana
+ *  back. Every other zone is read off the card
  *  ({@link modalBackCastLicensedInZone}). */
 export function modalBackCastLicensed(
     state: GameState,
@@ -711,19 +709,10 @@ export function modalBackCastLicensed(
     if (mechanism === undefined) return false;
     if (!GRAVEYARD_LICENCE_REACHES_BACK_FACE[mechanism]) return false;
     if (mechanism !== "permission") return true;
-    const permission = selectGraveyardPlayPermission(
-        state,
-        player,
-        "cast",
-        card
-    );
     return (
-        permission !== undefined &&
-        graveyardPlayPermissionCovers(
-            permission,
-            "cast",
-            castSubjectView(card, modalBackCastAltCostId(def!))
-        )
+        selectGraveyardPlayPermission(state, player, "cast", card, {
+            alternativeCostId: modalBackCastAltCostId(def!),
+        }) !== undefined
     );
 }
 

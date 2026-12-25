@@ -1328,6 +1328,7 @@ const CARD_STATE_WIRE_ONLY: Readonly<Record<CardWireOnlyKey, true>> = {
     castManaCostReplacementDeclinable: true,
     castKind: true,
     ownAlternativeCostsClosed: true,
+    castOptionsRefused: true,
     castCostsForage: true,
     castAdditionalLife: true,
     flashbackExileMaxX: true,

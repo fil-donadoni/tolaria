@@ -444,7 +444,10 @@ export function applyAdditionalCostLegForSearch(
     legId: string | undefined,
     // CR 601.2b / 118.4 (issue #2714) — the announced X of a
     // `discard: { count: "X" }` additional cost. Ignored by every other leg.
-    chosenX?: number
+    chosenX?: number,
+    // CR 601.3e — how the cast is announced: which graveyard permission, and
+    // so which leg, it pays.
+    alternativeCostId?: string
 ): void {
     const player = getPlayer(state, playerId);
     // The graveyard too: a graveyard play permission can charge a leg.
@@ -456,7 +459,8 @@ export function applyAdditionalCostLegForSearch(
         state,
         playerId,
         card,
-        defId ? tryGetDefinition(defId) : undefined
+        defId ? tryGetDefinition(defId) : undefined,
+        { alternativeCostId }
     );
     const spec = resolveAdditionalCosts(def?.additionalCosts, legId);
     if (!spec) return;
@@ -1723,7 +1727,8 @@ export function commitCastInSearch(
         playerId,
         move.cardInstanceId,
         move.additionalCostLegId,
-        move.chosenX
+        move.chosenX,
+        move.alternativeCostId
     );
     // CR 118.9 / 601.2h (issue #4900) — the chosen alternative cost's HAND
     // leg (a pitch: Force of Will, Solitude's evoke), before the spell leaves
@@ -1813,7 +1818,8 @@ export function commitCastInSearch(
                 preCastSpell,
                 tryGetDefinition(
                     (preCastSpell.card as { id?: string }).id ?? ""
-                )
+                ),
+                { alternativeCostId: move.alternativeCostId }
             ) ?? undefined,
             move.additionalCostLegId,
             move.castCostPicks,
@@ -1957,7 +1963,8 @@ export function commitCastInSearch(
             state,
             castSource.owner,
             "cast",
-            spellCard
+            spellCard,
+            { alternativeCostId: move.alternativeCostId }
         );
     }
     const stackItem: StackItem = {
