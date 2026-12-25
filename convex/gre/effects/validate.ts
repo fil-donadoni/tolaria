@@ -8197,7 +8197,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 ) {
                     if (!isSimultaneousReanimationBody(entry.effects)) {
                         errors.push(
-                            'field "simultaneous" over { set: "graveyard" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, to: "battlefield" }] (optionally "controller") — the one CR 400.7 single-event shape the batch primitive executes'
+                            `field "simultaneous" over ${set === "targets" ? '{ set: "targets", zone: "graveyard" }' : '{ set: "graveyard" }'} requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, to: "battlefield" }] (optionally "controller") — the one CR 400.7 single-event shape the batch primitive executes`
                         );
                     }
                 } else if (set === "exiledWithSource") {
