@@ -9818,6 +9818,17 @@ export function removePermanentTo(
                 (diedUnder.creaturesDiedUnderControlThisTurn ?? 0) + 1;
         }
     }
+    // CR 406.2 + CR 603.10a — per-controller tally of creatures exiled from
+    // the battlefield, a CR 614 death-to-exile redirect included.
+    if (toZone === "exile" && wasCreature) {
+        const exiledUnder = state.players.find(
+            (p) => p.id === snapshotControllerId
+        );
+        if (exiledUnder) {
+            exiledUnder.creaturesExiledUnderControlThisTurn =
+                (exiledUnder.creaturesExiledUnderControlThisTurn ?? 0) + 1;
+        }
+    }
     // CR 702.69a — Gravestorm's tally: any permanent, token or not. `toZone` is
     // the destination after every replacement above, so a redirected departure
     // is not counted; a melded pair is one permanent, however many cards land.
@@ -18001,6 +18012,12 @@ export function buildSpellContext(
             return (
                 state.players.find((p) => p.id === playerId)
                     ?.creaturesDiedUnderControlThisTurn ?? 0
+            );
+        },
+        getCreaturesExiledUnderControlThisTurn(playerId: string): number {
+            return (
+                state.players.find((p) => p.id === playerId)
+                    ?.creaturesExiledUnderControlThisTurn ?? 0
             );
         },
         // CR 702.121a — the opponents `playerId` attacked with a creature this

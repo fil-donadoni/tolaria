@@ -413,7 +413,7 @@ function mergeEquippedLines(lines: string[]): string[] {
     if (keywords.length === 0 && gets === null) return rest;
     const listed =
         keywords.length > 2
-            ? `${keywords.slice(0, -1).join(", ")}, and ${keywords.at(-1)}`
+            ? `${keywords.slice(0, -1).join(", ")}, and ${keywords[keywords.length - 1]}`
             : keywords.join(" and ");
     const merged =
         gets === null

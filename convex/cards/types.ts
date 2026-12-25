@@ -6991,6 +6991,10 @@ export interface SpellContext {
      *  player's control this turn. Reads `PlayerState.creaturesDiedUnderControlThisTurn`.
      *  Used by the `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue member. */
     getCreaturesDiedUnderControlThisTurn: (playerId: string) => number;
+    /** CR 406.2 + CR 603.10a — creatures (tokens included) exiled from the
+     *  battlefield under the player's control this turn. Used by the
+     *  `{ creaturesExiledUnderControlThisTurn: { of } }` EffectValue member. */
+    getCreaturesExiledUnderControlThisTurn: (playerId: string) => number;
     /** CR 702.121a — how many opponents `playerId` attacked with a creature this
      *  combat. Used by the `{ opponentsAttackedThisCombat: { of } }` EffectValue member. */
     getOpponentsAttackedThisCombat: (playerId: string) => number;
@@ -18614,6 +18618,7 @@ export type EffectValue =
     | EffectSpellsCastThisTurnValue
     | EffectNontokenCreaturesToGraveyardThisTurnValue
     | EffectCreaturesDiedUnderControlThisTurnValue
+    | EffectCreaturesExiledUnderControlThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectGreatestPowerValue
@@ -18807,6 +18812,15 @@ export type EffectNontokenCreaturesToGraveyardThisTurnValue = {
  *  and counts tokens. It does NOT read the global `deathsThisTurn`. */
 export type EffectCreaturesDiedUnderControlThisTurnValue = {
     creaturesDiedUnderControlThisTurn: { of: EffectPlayerRef };
+};
+
+/** creaturesExiledUnderControlThisTurn — how many creatures were exiled from
+ *  the battlefield while a PLAYER controlled them this turn (CR 406.2, last
+ *  known information CR 603.10a), tokens included. A thin JSON-pure skin over
+ *  `SpellContext.getCreaturesExiledUnderControlThisTurn`; `of` is a PLAYER
+ *  selector, unresolvable yields undefined (CR 608.2b). */
+export type EffectCreaturesExiledUnderControlThisTurnValue = {
+    creaturesExiledUnderControlThisTurn: { of: EffectPlayerRef };
 };
 
 /** opponentsAttackedThisCombat — how many opponents a PLAYER attacked with a creature this

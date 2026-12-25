@@ -2079,6 +2079,21 @@ function isCreaturesDiedUnderControlThisTurnValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ creaturesExiledUnderControlThisTurn: { of } }` — SHAPE of the per-turn
+ *  "creatures exiled under a player's control" count (CR 406.2, 603.10a). */
+function isCreaturesExiledUnderControlThisTurnValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "creaturesExiledUnderControlThisTurn")
+        return false;
+    const spec = (value as { creaturesExiledUnderControlThisTurn: unknown })
+        .creaturesExiledUnderControlThisTurn;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of")) return false;
+    return isPlayerRef(s.of);
+}
+
 /** `{ opponentsAttackedThisCombat: { of } }` — SHAPE of the "opponents you attacked with a
  *  creature this combat" count (CR 702.121a). `of` is a PLAYER selector,
  *  family-checked as a PLAYER position by the ordered ref pass (the
@@ -2488,6 +2503,7 @@ function isEffectValue(value: unknown): boolean {
         isSpellsCastThisTurnValue(value) ||
         isNontokenCreaturesToGraveyardThisTurnValue(value) ||
         isCreaturesDiedUnderControlThisTurnValue(value) ||
+        isCreaturesExiledUnderControlThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
         isCreaturePowerValue(value) ||
@@ -9041,6 +9057,15 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
     // position, routed before the generic recursion like `cardsDrawnThisTurn`.
     if (
         keyHint === "creaturesDiedUnderControlThisTurn" &&
+        keys.length === 1 &&
+        keys[0] === "of"
+    ) {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // creaturesExiledUnderControlThisTurn (CR 406.2): `of` is a PLAYER position.
+    if (
+        keyHint === "creaturesExiledUnderControlThisTurn" &&
         keys.length === 1 &&
         keys[0] === "of"
     ) {

@@ -1173,6 +1173,18 @@ function resolveValueAgainstBoard(
                   ?.creaturesDiedUnderControlThisTurn ?? 0)
             : CF_ASSUMED_REF_FALLBACK;
     }
+    if ("creaturesExiledUnderControlThisTurn" in v) {
+        // The count is over opponents for the one card printing it (Vren).
+        const of = v.creaturesExiledUnderControlThisTurn.of;
+        const counted = state.players.find((p) =>
+            of === "controller"
+                ? p.id === perspectivePlayerId
+                : p.id !== perspectivePlayerId
+        );
+        return of === "controller" || of === "opponent"
+            ? (counted?.creaturesExiledUnderControlThisTurn ?? 0)
+            : CF_ASSUMED_REF_FALLBACK;
+    }
     // greatestPower / totalPower (CR 208.1) — the controller's own creatures
     // are a live board fact; any other selector needs an announcement that
     // doesn't exist yet.

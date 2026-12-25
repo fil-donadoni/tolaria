@@ -560,6 +560,7 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     leftGraveyardThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
     creaturesDiedUnderControlThisTurn: LOWERED,
+    creaturesExiledUnderControlThisTurn: LOWERED,
     sacrificedThisTurn: LOWERED,
     enteredUnderControlThisTurn: LOWERED,
     // CR 113.1b / 611.2a (issue #12835) — `spec.grantedAbilities`, the

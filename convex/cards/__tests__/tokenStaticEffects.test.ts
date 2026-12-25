@@ -26,7 +26,11 @@ import {
     TOKEN_STATIC_EFFECT_FACTORIES,
     tokenRulesTextLines,
 } from "../tokenStaticEffects";
-import type { TokenSpec, TokenStaticEffectKey } from "../types";
+import type {
+    FixedTokenStaticEffectKey,
+    TokenSpec,
+    TokenStaticEffectKey,
+} from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 import { getEffectivePower, getEffectiveToughness } from "../../gre/layers";
 import { attachOnBattlefield } from "../../gre/state";
@@ -38,7 +42,7 @@ import { getDefinition } from "../index";
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");
 const KEYS = Object.keys(
     TOKEN_STATIC_EFFECT_FACTORIES
-) as TokenStaticEffectKey[];
+) as FixedTokenStaticEffectKey[];
 
 /** A token spec no card creates, carrying exactly `key`. */
 function probeSpec(key: TokenStaticEffectKey): TokenSpec {

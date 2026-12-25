@@ -2807,6 +2807,9 @@ function seedSeatTurnHistory(
     player.creaturesDiedUnderControlThisTurn = positive(
         history.creaturesDiedUnderControlThisTurn
     );
+    player.creaturesExiledUnderControlThisTurn = positive(
+        history.creaturesExiledUnderControlThisTurn
+    );
     player.leftGraveyardThisTurn = positive(history.leftGraveyardThisTurn);
     if (history.sacrificedThisTurn?.length) {
         player.sacrificedThisTurn = history.sacrificedThisTurn.map((r) => ({
@@ -2870,6 +2873,10 @@ function lowerSeatTurnHistory(
     if (player.creaturesDiedUnderControlThisTurn) {
         seat.creaturesDiedUnderControlThisTurn =
             player.creaturesDiedUnderControlThisTurn;
+    }
+    if (player.creaturesExiledUnderControlThisTurn) {
+        seat.creaturesExiledUnderControlThisTurn =
+            player.creaturesExiledUnderControlThisTurn;
     }
     if (player.leftGraveyardThisTurn) {
         seat.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
@@ -3362,6 +3369,8 @@ export function buildStateFromScenario(
     p2.nontokenCreaturesToGraveyardThisTurn = undefined;
     p1.creaturesDiedUnderControlThisTurn = undefined;
     p2.creaturesDiedUnderControlThisTurn = undefined;
+    p1.creaturesExiledUnderControlThisTurn = undefined;
+    p2.creaturesExiledUnderControlThisTurn = undefined;
     p1.sacrificedThisTurn = undefined;
     p2.sacrificedThisTurn = undefined;
     // Issue #12463 — the rest of the per-seat turn-history ledgers, cleared
