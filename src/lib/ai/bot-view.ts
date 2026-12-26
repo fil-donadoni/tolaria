@@ -1212,7 +1212,7 @@ export function nameCardDefaultFor(
  *  On a game route the client holds only its game's Sets (issue #5615): a
  *  non-resident hand-written card resolves to nothing here and is skipped, so
  *  this rung's answer depends on which Sets are resident. It runs on the MAIN
- *  thread (the driver), never in the Brain worker — no in-tree decision names
+ *  thread (the driver) and in the headless one, never in the Brain worker — no in-tree decision names
  *  a card — and rung 2 answers almost every head before this one is reached.
  *
  *  The two sets agree where it matters. On both sides the registry enumerates
