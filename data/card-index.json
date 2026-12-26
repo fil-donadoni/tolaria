@@ -22276,6 +22276,14 @@
         "source": "compiled"
     },
     {
+        "name": "Cori Mountain Monastery",
+        "scryfallId": "9312821a-2059-4f44-9b20-c9522b827e38",
+        "oracleId": "35c60b66-8c85-432e-90fe-99c19d21ed15",
+        "firstSet": "tdm",
+        "firstPrintId": "9312821a-2059-4f44-9b20-c9522b827e38",
+        "firstPrintSet": "tdm"
+    },
+    {
         "name": "Cori Mountain Stalwart",
         "scryfallId": "b6cbf54e-f30e-4e7b-b17c-217fa424971c",
         "oracleId": "322a2d97-cf71-4bfc-b52d-f642f2d0dcbd",
@@ -73287,6 +73295,14 @@
         "source": "compiled"
     },
     {
+        "name": "Momo, Friendly Flier",
+        "scryfallId": "c472ef84-a632-4ad7-853c-60588a7a4b12",
+        "oracleId": "a3c56e71-0de6-447a-a9b4-0971f56c2362",
+        "firstSet": "tla",
+        "firstPrintId": "c472ef84-a632-4ad7-853c-60588a7a4b12",
+        "firstPrintSet": "tla"
+    },
+    {
         "name": "Momo, Rambunctious Rascal",
         "scryfallId": "6eebedac-4b53-4b4f-a96b-a5a804b90a83",
         "oracleId": "8854222e-590f-4fc0-b5d7-bf3d986b8507",
@@ -119321,6 +119337,14 @@
         "firstPrintSet": "unk",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Together as One",
+        "scryfallId": "ac2a8a66-e38c-42ab-83e1-d2d99ee48861",
+        "oracleId": "234f1c4b-dd0c-4c4e-b3c1-3b9ccfc42226",
+        "firstSet": "sos",
+        "firstPrintId": "ac2a8a66-e38c-42ab-83e1-d2d99ee48861",
+        "firstPrintSet": "sos"
     },
     {
         "name": "Toils of Night and Day",
