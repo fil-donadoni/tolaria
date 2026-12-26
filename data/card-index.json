@@ -3972,6 +3972,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Animist's Might",
+        "scryfallId": "8525ae50-7438-492a-98ae-53f0ffeaab51",
+        "oracleId": "4940783f-2534-41c1-b614-5dabb0dff405",
+        "firstSet": "mat",
+        "firstPrintId": "8525ae50-7438-492a-98ae-53f0ffeaab51",
+        "firstPrintSet": "mat",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Anje's Ravager",
         "scryfallId": "22924c44-5551-4a48-a574-dfef91a5d4d7",
         "oracleId": "8f1016c7-0551-4813-987d-36abf3b2ffeb",
@@ -10528,6 +10538,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bite Down",
+        "scryfallId": "0eacd3de-b803-4322-8d88-d533761aa748",
+        "oracleId": "623903de-3c04-4745-9af3-d7ec9fb2574d",
+        "firstSet": "dmu",
+        "firstPrintId": "0eacd3de-b803-4322-8d88-d533761aa748",
+        "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Biting Rain",
         "scryfallId": "5ac62d2f-6834-4d98-b69d-bd7b5831d981",
         "oracleId": "485cfaca-9348-418b-a751-2ecb19f3f210",
@@ -14847,6 +14867,16 @@
         "firstPrintId": "c0fc2dfd-85b0-4add-be18-b39549235921",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Brokers Charm",
+        "scryfallId": "74c9c315-1cf4-468e-a74a-b5f3be4a63a1",
+        "oracleId": "a90de2b8-4d71-4d0e-82b3-3b7ab194165b",
+        "firstSet": "snc",
+        "firstPrintId": "74c9c315-1cf4-468e-a74a-b5f3be4a63a1",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -51756,6 +51786,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hard-Hitting Question",
+        "scryfallId": "8ad807c2-14a7-4464-bf57-c323fb3c0bd0",
+        "oracleId": "05fdefb4-2be7-4d9a-9ab9-14bbbe72aef7",
+        "firstSet": "mkm",
+        "firstPrintId": "8ad807c2-14a7-4464-bf57-c323fb3c0bd0",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hard-Won Jitte",
         "scryfallId": "5d3dc219-f024-49de-b88d-dc1e9e84184c",
         "oracleId": "ab433d41-e801-405c-81f7-06fa6640797d",
@@ -55505,6 +55545,16 @@
         "firstPrintId": "ca9aea1a-6f50-4f66-9f36-2e214dce41b4",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Hunter's Mark",
+        "scryfallId": "62023c58-8b94-4a81-a259-a047e1edd342",
+        "oracleId": "7def9bfe-6a59-4300-8134-fce7508dca38",
+        "firstSet": "afr",
+        "firstPrintId": "62023c58-8b94-4a81-a259-a047e1edd342",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -69877,6 +69927,16 @@
         "firstSet": "mbs",
         "firstPrintId": "04f54188-2cfc-4964-add7-b452f32d57ef",
         "firstPrintSet": "mbs",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Master's Rebuke",
+        "scryfallId": "7d42ca7c-5b36-45a9-b235-4f90e66f4377",
+        "oracleId": "e68ff836-6e51-4c3a-91e5-f0d649297245",
+        "firstSet": "neo",
+        "firstPrintId": "7d42ca7c-5b36-45a9-b235-4f90e66f4377",
+        "firstPrintSet": "neo",
         "rarity": "common",
         "source": "compiled"
     },
@@ -111616,6 +111676,16 @@
         "firstPrintId": "ef7cd813-0781-4fd7-8748-2716e1eeb4b9",
         "firstPrintSet": "stx",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stump Stomp // Burnwillow Clearing",
+        "scryfallId": "49974246-0a3b-4ec9-b5ea-2a89df9bb0b5",
+        "oracleId": "eb7b1284-0b2c-4b6a-a389-b2b932838083",
+        "firstSet": "mh3",
+        "firstPrintId": "49974246-0a3b-4ec9-b5ea-2a89df9bb0b5",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

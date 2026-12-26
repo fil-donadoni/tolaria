@@ -101,6 +101,79 @@ describe("one-sided bite damage (CR 120.1, CR 208.1)", () => {
         );
     });
 
+    // CR 120.3c — the recipient may be a planeswalker (issue #14371): the two
+    // controller spellings the corpus prints, and the "twice" multiplier.
+    for (const [name, oracleText, amount] of [
+        [
+            "Hard-Hitting Question",
+            "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.",
+            { ref: "$target0.power" },
+        ],
+        [
+            "Test Rebuke",
+            "Target creature you control deals damage equal to its power to target creature or planeswalker an opponent controls.",
+            { ref: "$target0.power" },
+        ],
+        [
+            "Test Might",
+            "Target creature you control deals damage equal to twice its power to target creature or planeswalker you don't control.",
+            { scaled: { value: { ref: "$target0.power" }, times: 2 } },
+        ],
+    ] as const) {
+        it(`golden — ${name}: bites a creature or planeswalker`, () => {
+            const outcome = compileCard(
+                oracleCard({
+                    name,
+                    manaCost: "{G}",
+                    typeLine: "Sorcery",
+                    oracleText,
+                    power: undefined,
+                    toughness: undefined,
+                })
+            );
+            expect(outcome.state).toBe("ready");
+            if (outcome.state === "unparsed") return;
+            expect(sortKeys(outcome.definition)).toEqual(
+                sortKeys({
+                    name,
+                    types: ["Sorcery"],
+                    manaCost: { G: 1 },
+                    oracleText,
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount,
+                            to: { target: 1 },
+                            source: { target: 0 },
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    additionalTargetRequirements: [
+                        {
+                            type: ["Creature", "Planeswalker"],
+                            count: 1,
+                            controller: "opponent",
+                        },
+                    ],
+                })
+            );
+        });
+    }
+
+    it("refuses a union reaching past creatures and planeswalkers", () => {
+        expect(
+            unparsedReason(
+                "Test Bite",
+                "Sorcery",
+                "Target creature you control deals damage equal to its power to target creature or enchantment you don't control."
+            )
+        ).toMatch(/single creature target/);
+    });
+
     // A dies trigger announces one target group (`TARGET_GROUP_HEADS`), and the
     // bite needs two.
     it("refuses the bite on a dies trigger — two target groups at a one-group site", () => {
