@@ -2909,7 +2909,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Tiered",
         kind: "keyword-ability",
         cr: "702.183",
-        status: "planned",
+        status: "implemented",
+        enforcement: requiresFields("kickers"),
+        binding: "tiered",
+        note: 'CR 702.183a "Choose one. As an additional cost to cast this spell, pay the cost associated with that mode." Spree\'s machinery under a mode list of exactly one (no `modeSelection`): one `kickers[]` entry per mode, `keyword: "tiered"`, linked by `KickerCost.forMode`; its ADDITIONAL_COST_KEYWORDS row says `countFromModes: "per-chosen-mode"`, so `withModeDerivedPayments` writes the chosen mode\'s payment (announceCast and the Bot\'s enumerator alike), `foldKickerCosts` charges it on top of a printed, alternative or waived cost (CR 118.9d), the castability gate prices the cheapest choosable mode, and a cast during resolution offers only the modes it can pay for and target. A {0} mode owes nothing beyond the printed cost. Never kicked (CR 702.33d); a copy keeps its mode and owes nothing (CR 700.2g). Compiled from the "Tiered" head and its "• Name — {cost} — effect" lines. First card: Fire Magic (FIN).',
     },
     // 702.184 Station
     {

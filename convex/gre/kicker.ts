@@ -258,6 +258,20 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         printedLabel: { single: "+" },
         countFromModes: "per-chosen-mode",
     },
+    // CR 702.183a — "Choose one. As an additional cost to cast this spell, pay
+    // the cost associated with that mode." Spree's per-mode cost half under a
+    // mode list of exactly one (the head's "Choose one" is the absent
+    // `ModeSelection`). Never "kicked" (CR 702.33d is kicker costs only) and no
+    // twin trigger. Each cost prints between the mode's name and its effect.
+    tiered: {
+        countsAsKicked: false,
+        gatesTargets: false,
+        requiresTrigger: false,
+        castCopyTrigger: false,
+        allowsMulti: false,
+        printedLabel: { single: "Tiered" },
+        countFromModes: "per-chosen-mode",
+    },
     // CR 702.78a/b (issue #4012) — an optional cost whose twin is the synthesized
     // cast-copy trigger, with no "any number of times" clause: each instance is
     // paid at most once, so the trigger's count is 1. Never "kicked": CR 702.33d
