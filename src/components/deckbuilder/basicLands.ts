@@ -28,8 +28,9 @@ export { BASIC_LAND_SUBTYPES, type BasicLandSubtype };
  * 1. **The print the Pool opened** — if the seat's own Pool contains a copy of
  *    this Basic subtype, the added land shows that booster's print.
  * 2. **The drafted set's print** (`setPrints`, issue #14775) — many sets print
- *    basics but put none in their boosters (Invasion, Ice Age). Mirrors the
- *    server's `makeResolveBasicLand`. Empty for a cube.
+ *    basics but put none in their boosters (Invasion, Ice Age). Auto-Build
+ *    does the same on the server (`makeResolveBasicLand`), where the art may
+ *    be another print of the set. Empty for a cube.
  * 3. **Catalogue fallback** — otherwise resolve the subtype's canonical
  *    `CardDefinition` by name (`tryGetCardByName`, basic land names ARE their
  *    subtype names, CR 305.6) from the card registry, independent of Pool
@@ -108,8 +109,8 @@ export function basicLandSubtypeOf(
 
 /** The Card ID of the Basic land an entry names, or `undefined` for a
  *  non-basic. The Limited builder hands it to its print resolver as the
- *  `definitionId` of a Basic held under a Print ID (issue #5550) — a Pool
- *  Basic never stores one — so live legality reads it as Basic while its
+ *  `definitionId` of a Basic held under a Print ID (issue #5550) — one
+ *  added from the bar carries none — so live legality reads it as Basic while its
  *  `cardPrints` row is still loading (`resolveCardViaDefinitionIds`). */
 export function basicLandEntryDefinitionId(
     cardId: string,

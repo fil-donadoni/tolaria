@@ -874,7 +874,7 @@ export default function PoolDeckBuilderForm(props: PoolDeckBuilderFormProps) {
     // in hand. The deck side resolves through the `cardPrints` rows like the
     // server's (`useDeckPrintResolver`, issue #5550): a Basic re-arted to a
     // reprint by the art picker stays Basic, hence exempt from the Pool.
-    // A Pool Basic stores no `definitionId`; the resolver is handed one so a
+    // A Basic added from the bar carries no `definitionId`; the resolver is handed one so a
     // reprint reads as Basic even before its row loads.
     const deckEntries = useMemo(
         () =>

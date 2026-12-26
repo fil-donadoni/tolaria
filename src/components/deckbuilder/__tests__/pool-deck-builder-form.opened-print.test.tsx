@@ -5,6 +5,7 @@
 // `definitionId` = the canonical Card ID. Reopening re-attaches every entry to
 // its Pool copy, so the Pins recorded per copy survive and the face comes from
 // the copy. The shell is a stub that exposes the form's REAL working zones.
+import type { ReactElement } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import type { LimitedPoolCard } from "@convex/limited/eventTypes";
@@ -16,6 +17,7 @@ interface WorkingCard {
     pinKey?: string;
 }
 interface ShellStubProps {
+    basicsBar: ReactElement<{ cardIdsBySubtype: Record<string, string> }>;
     actions: { onMoveToMaindeck: (cardId: string, pinKey?: string) => void };
     mainCards: WorkingCard[];
     sideCards: WorkingCard[];
@@ -55,7 +57,10 @@ vi.mock("~/hooks/useBasicLandArtPreference", async () => ({
     ).useBasicLandArtPreferenceStub,
 }));
 vi.mock("~/lib/useSetBasicLandPrints", () => ({
-    useSetBasicLandPrints: () => ({}),
+    useSetBasicLandPrints: (packSlots: readonly string[]) =>
+        packSlots.includes("inv")
+            ? { Island: "inv-island", Mountain: "inv-mountain" }
+            : {},
 }));
 vi.mock("~/lib/useBasicLandPreferenceRows", async () => ({
     useBasicLandPreferenceRows: (
@@ -83,6 +88,9 @@ vi.mock("../deck-builder-shell", () => ({
         <div>
             <pre data-testid="main">{JSON.stringify(props.mainCards)}</pre>
             <pre data-testid="side">{JSON.stringify(props.sideCards)}</pre>
+            <pre data-testid="bar">
+                {JSON.stringify(props.basicsBar.props.cardIdsBySubtype)}
+            </pre>
             <pre data-testid="main-definitions">
                 {JSON.stringify(
                     props.mainCards.map((c) => props.lookup?.(c.cardId)?.id)
@@ -136,6 +144,44 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
             ["unknown", undefined],
         ]);
     });
+
+    it.each([
+        [
+            "a Seat",
+            {
+                eventId: "event-1",
+                seatIndex: 0,
+                existingDeck: null,
+                eventType: "sealed",
+                packSlots: ["inv"],
+                poolArrangement: [],
+            },
+        ],
+        [
+            "a detached deck",
+            {
+                detached: true,
+                existingDeck: {
+                    userDeckId: "deck-1",
+                    name: "Saved",
+                    format: "limited",
+                    cards: [],
+                    sideboard: [],
+                    limitedOrigin: "sealed:inv",
+                },
+            },
+        ],
+    ])(
+        "the basics bar of %s offers the opened print, else the drafted set's (issue #14775)",
+        (_, props) => {
+            const { getByTestId } = render(
+                <PoolDeckBuilderForm {...(props as never)} pool={POOL} />
+            );
+            const bar = JSON.parse(getByTestId("bar").textContent!);
+            expect(bar.Mountain).toBe("other-mtn");
+            expect(bar.Island).toBe("inv-island");
+        }
+    );
 
     it("mints the saved entry as cardId = opened Print ID, definitionId = canonical Card ID", () => {
         const { getByText } = render(

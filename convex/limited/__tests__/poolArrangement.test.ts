@@ -847,14 +847,13 @@ describe("assignPoolCopies — the art of a Pool Basic (issue #14775)", () => {
         });
     });
 
-    it("keeps the Card ID's own print when the player picked that one", () => {
-        expect(
-            reopen({ cardId: MOUNTAIN, definitionId: MOUNTAIN })
-        ).toMatchObject({ cardId: MOUNTAIN, printId: MOUNTAIN });
-    });
-
-    it("gives the opened print to a deck saved before Pool Basics had one", () => {
-        expect(reopen({ cardId: MOUNTAIN })).toMatchObject({
+    // The server fills `definitionId` on every stored entry; an Auto-Build
+    // list has none.
+    it.each([
+        ["a deck saved before", { cardId: MOUNTAIN, definitionId: MOUNTAIN }],
+        ["an Auto-Build list", { cardId: MOUNTAIN }],
+    ])("gives the opened print to %s, holding the Card ID", (_, saved) => {
+        expect(reopen(saved)).toMatchObject({
             cardId: MOUNTAIN,
             printId: "set-mountain",
         });

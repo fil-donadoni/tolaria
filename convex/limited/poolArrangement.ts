@@ -66,11 +66,12 @@ export function openedPrintId(card: {
 
 /** The art a saved Basic was given, or `undefined` when the row does not say:
  *  unlike any other Pool card, a Basic's print is the player's to change (the
- *  art picker). An entry holding the bare Card ID predates Pool Basics having
- *  a print (issue #14775); the picker's own choice of that print is saved with
- *  a `definitionId`. */
+ *  art picker). An entry naming its own Card ID counts as "does not say": every
+ *  deck saved before Pool Basics had a print (issue #14775) holds that, and the
+ *  row cannot tell it from the player picking that very print. */
 function savedBasicArt(card: UnidentifiedCard): string | undefined {
     if (card.definitionId === undefined) return undefined;
+    if (card.definitionId === card.cardId) return undefined;
     const def = tryGetDefinition(card.definitionId);
     return def?.supertypes?.includes("Basic") ? card.cardId : undefined;
 }
