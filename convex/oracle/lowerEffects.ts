@@ -8454,7 +8454,7 @@ function lowerFrameChain(
                     site
                 );
                 if (!target.ok) return target;
-                if (!("ref" in target.value) || target.value.ref !== "$source")
+                if (!("ref" in target.value && target.value.ref === "$source"))
                     return unlowerable(
                         "a counter removal is read from the source only"
                     );

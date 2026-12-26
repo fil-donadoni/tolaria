@@ -1715,7 +1715,7 @@ export const VERB_FRAMES: readonly {
         name: "doubleCounters",
         opens: /^double the number of \S+ counters on /i,
     },
-    { name: "removeCounters", opens: /^remove an? \S+ counter from /i },
+    { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
