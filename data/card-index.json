@@ -10440,6 +10440,16 @@
         "source": "compiled"
     },
     {
+        "name": "Biotech Specialist",
+        "scryfallId": "127c221f-94e7-4a0e-a7a6-79ef399862d3",
+        "oracleId": "78de77ef-c325-4342-869f-042921229577",
+        "firstSet": "eoe",
+        "firstPrintId": "127c221f-94e7-4a0e-a7a6-79ef399862d3",
+        "firstPrintSet": "eoe",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Bird Admirer // Wing Shredder",
         "scryfallId": "71ccc444-54c8-4f7c-a425-82bc3eea1eb0",
         "oracleId": "58bd02ae-2676-4c9c-b24e-2bd51be8bde7",
@@ -46408,6 +46418,16 @@
         "firstSet": "msh",
         "firstPrintId": "c9131bf5-17e3-4aa6-97ed-ed6426b247d0",
         "firstPrintSet": "msh"
+    },
+    {
+        "name": "Gleaming Geardrake",
+        "scryfallId": "cabb5875-42ff-4e3a-a32e-aab392fccff8",
+        "oracleId": "af294df7-f8a0-4d52-88cb-086678463970",
+        "firstSet": "mkm",
+        "firstPrintId": "cabb5875-42ff-4e3a-a32e-aab392fccff8",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Gleeful Sabotage",
