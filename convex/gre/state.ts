@@ -14483,10 +14483,9 @@ function enqueueAsEntersChoice(state: GameState, entry: StagedEntry): void {
  *
  *  `handCardMatchesFilter` is the shared registry-definition matcher the
  *  alt-cost hand leg and the as-enters `name` filter already use — one matcher,
- *  not a third copy. It reads 10 of `EffectCardFilter`'s fields and returns true
- *  for the rest, so a filter declaring only `excludeSupertype` /
- *  `excludeColor` / `manaValueEquals` / `hasAbility` is inert here rather than
- *  restrictive; Mox Diamond's `{ type: "Land" }` is squarely inside the read
+ *  not a third copy. It reads a hidden card's printed characteristics, keywords
+ *  included; a field only the battlefield can answer is not restrictive here
+ *  unless the matcher refuses it. Mox Diamond's `{ type: "Land" }` is squarely inside the read
  *  subset. */
 function asEntersDiscardCandidates(
     state: GameState,

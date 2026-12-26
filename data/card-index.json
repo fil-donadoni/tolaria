@@ -109551,6 +109551,14 @@
         "source": "compiled"
     },
     {
+        "name": "Steamcore Scholar",
+        "scryfallId": "6bbf7394-9b17-45f8-a25b-d865e8452b2c",
+        "oracleId": "0fb9a928-9adb-4dc1-9761-857df7e6c643",
+        "firstSet": "mkm",
+        "firstPrintId": "6bbf7394-9b17-45f8-a25b-d865e8452b2c",
+        "firstPrintSet": "mkm"
+    },
+    {
         "name": "Steampath Charger",
         "scryfallId": "03bf1296-e347-4070-8c6f-5c362c2f9364",
         "oracleId": "75237b2c-232b-479a-ab3a-e1566c8a9fe7",

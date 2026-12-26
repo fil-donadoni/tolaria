@@ -150,4 +150,85 @@ export const proftsEideticMemory = defineCard(() => ({
     ],
 }));
 
+// Steamcore Scholar — {2}{U} Creature — Weird Detective, 2/2 (hand tail, issue
+// #14332, parent PRD #14296). "Flying, vigilance\nWhen this creature enters,
+// draw two cards. Then discard two cards unless you discard an instant or
+// sorcery card or a creature card with flying."
+//
+// CR 118.12a — the rider means "you may discard such a card; if you don't,
+// discard two cards": a `mayPay` HAND leg over the `any` union, then the
+// loot's `choose-hand-card` / `discard` pair. Flying is read off the card in
+// hand (CR 109.3 — abilities are characteristics; CR 702.9a).
+//
+// hand-tail: When this creature enters, draw two cards. Then discard two cards unless you discard an instant or sorcery card or a creature card with flying. (#14332)
+export const steamcoreScholar = defineCard(() => ({
+    id: "6bbf7394-9b17-45f8-a25b-d865e8452b2c",
+    name: "Steamcore Scholar",
+    rarity: "rare",
+    oracleText:
+        "Flying, vigilance\nWhen this creature enters, draw two cards. Then discard two cards unless you discard an instant or sorcery card or a creature card with flying.",
+    manaCost: { X: 2, U: 1 },
+    types: ["Creature"],
+    subtypes: ["Weird", "Detective"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["flying", "vigilance"],
+    triggerDescriptors: [
+        {
+            id: "steamcore-scholar-etb-loot",
+            oracleText:
+                "When this creature enters, draw two cards. Then discard two cards unless you discard an instant or sorcery card or a creature card with flying.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                { op: "draw", player: "controller", count: 2 },
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        hand: {
+                            action: "discard",
+                            requirements: [
+                                {
+                                    filter: {
+                                        any: [
+                                            { type: ["Instant", "Sorcery"] },
+                                            {
+                                                type: "Creature",
+                                                hasAbility: "flying",
+                                            },
+                                        ],
+                                    },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    },
+                    prompt: "Discard an instant or sorcery card or a creature card with flying instead of two cards?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zone: "hand",
+                            count: 2,
+                            prompt: "Discard two cards.",
+                            bind: "$discarded",
+                        },
+                        {
+                            op: "discard",
+                            player: "controller",
+                            cards: { ref: "$discarded" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
+
 export {};
