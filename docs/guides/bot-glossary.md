@@ -389,7 +389,10 @@ that lists the sensible answers to a [choice node](#choice-node) (and their
 can see; the Bot either freezes or takes an arbitrary default. A generator may
 also decline a particular choice: a `name-card` is a node only when the name
 decides what the effect does — sought in the chooser's own library
-(`nameSoughtIn`, issue #8709 — Demonic Consultation), or in a hand the
+(`nameSoughtIn`, issue #8709 — Demonic Consultation; or read off an Effect
+Script that digs the top cards for it, `nameDugFromOwnLibrary`, issue #14754 —
+Tamiyo, Collector of Tales: names the library holds, plus one it does not,
+which bins the dug cards), or in a hand the
 resolving script discards the named cards from (`nameSoughtInHandOf`, issue
 #9551 — Cabal Therapy: the revealed hand and the decklist's unseen remainder
 are the candidates), or chosen as an as-enters name LOCK enters

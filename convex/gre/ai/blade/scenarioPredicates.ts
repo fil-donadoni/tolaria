@@ -769,6 +769,12 @@ export const TITANIA_PAYOFF: Discriminant = {
     kind: "card",
     detail: "Titania, Protector of Argoth on the battlefield",
 };
+/** Issue #14754 — the spell that turns a self-mill into a creature: the same
+ *  board with and without it. */
+export const REANIMATION_IN_HAND: Discriminant = {
+    kind: "card",
+    detail: "Reanimate in hand",
+};
 /** Issue #9555 — the graveyard-position reader that turns a self-mill into a
  *  line: the same board with and without it. */
 export const GRAVEYARD_TOP_READER: Discriminant = {

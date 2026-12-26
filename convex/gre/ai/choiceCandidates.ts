@@ -101,7 +101,11 @@ import {
     computeLibraryTopLookedAtPlayers,
     computeLibraryTopRevealedPlayers,
 } from "../libraryReveal";
-import { nameSoughtInHandOf, type NameSeekingBoard } from "./handSoughtName";
+import {
+    nameDugFromOwnLibrary,
+    nameSoughtInHandOf,
+    type NameSeekingBoard,
+} from "./handSoughtName";
 import {
     nameLockScopeForHead,
     rankNameLockName,
@@ -2090,21 +2094,35 @@ function nameCardAnswer(state: GameState, choice: PendingChoice): Move | null {
 }
 
 /** Issue #8709 — a `name-card` whose effect seeks the name in the chooser's
- *  own library (`nameSoughtIn: "chooser-library"`, CR 201.4) is a decision
- *  node: what the effect does depends on the name. Naming a card still in
- *  that library digs it out; naming one that is not reveals, and exiles, the
- *  whole library (Demonic Consultation, the Thassa's Oracle win). Neither is
- *  right in general, so the search weighs both rather than a valuation guess.
+ *  own library (CR 201.4) is a decision node: what the effect does depends on
+ *  the name. An imperative body says so itself (`nameSoughtIn:
+ *  "chooser-library"`): naming a card still in that library digs it out,
+ *  naming one that is not reveals, and exiles, the whole library (Demonic
+ *  Consultation, the Thassa's Oracle win). An Effect Script is read
+ *  (`nameDugFromOwnLibrary`, issue #14754): naming a card among the top N
+ *  puts it into hand, naming one the library does not hold bins all N.
+ *  Neither is right in general, so the search weighs both rather than a
+ *  valuation guess.
  *
  *  A name sought in a hand is the sibling node (`handSoughtNameCandidates`);
  *  the as-enters name is answered by `nameCardAnswer`. */
-function librarySoughtNameIsSearchable(choice: PendingChoice): boolean {
-    return choice.nameSoughtIn === "chooser-library";
+function librarySoughtNameIsSearchable(
+    choice: PendingChoice,
+    state: CandidateGateBoard | undefined
+): boolean {
+    return (
+        choice.nameSoughtIn === "chooser-library" ||
+        nameDugFromOwnLibrary(choice, state) !== undefined
+    );
 }
 
 /** The candidates of a library-sought name (issue #8709): the most valuable
  *  distinct names still in the chooser's library, one branch each, plus ONE
- *  legal name that library does not hold — the branch that empties it.
+ *  legal name that library does not hold — the branch that keeps nothing.
+ *
+ *  A dig of the top N reads only those N, so its names rank otherwise: first
+ *  the cards the chooser knows are among them (a sure hit), then by the worth
+ *  of every copy, since each copy raises the chance of a hit.
  *
  *  The library's CONTENT is the chooser's own deck, which it knows (only the
  *  order is hidden, and `determinize` shuffles only the order), so a name is
@@ -2117,17 +2135,37 @@ const librarySoughtNameCandidates: ChoiceCandidateGenerator = (
     state,
     choice
 ) => {
-    if (!librarySoughtNameIsSearchable(choice)) return [];
+    if (!librarySoughtNameIsSearchable(choice, state)) return [];
+    const dig = nameDugFromOwnLibrary(choice, state);
     const chooser = getPlayer(state, choice.playerId);
     const nameOf = (card: CardInstanceState): string | undefined =>
         tryGetDefinition(String(card.card.id ?? ""))?.name;
     const inLibrary = new Map<string, number>();
     const cardList = chooser.library;
+    const sureHits = new Set<string>();
+    if (dig) {
+        const known = knownLibraryIndices(
+            cardList,
+            chooser.id,
+            computeLibraryTopRevealedPlayers(state).has(chooser.id) ||
+                computeLibraryTopLookedAtPlayers(state).has(chooser.id)
+        );
+        for (let i = 0; i < known.length; i++) {
+            if (known[i] >= dig.look) continue;
+            const name = nameOf(cardList[known[i]]);
+            if (name !== undefined) sureHits.add(name);
+        }
+    }
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
         const name = nameOf(card);
-        if (name === undefined || inLibrary.has(name)) continue;
-        inLibrary.set(name, cardValueById(String(card.card.id ?? "")));
+        if (name === undefined) continue;
+        const counted = inLibrary.get(name);
+        if (counted !== undefined && !dig) continue;
+        inLibrary.set(
+            name,
+            (counted ?? 0) + cardValueById(String(card.card.id ?? ""))
+        );
     }
     const named = (cardName: string) => ({
         key: `name:${cardName}`,
@@ -2135,7 +2173,12 @@ const librarySoughtNameCandidates: ChoiceCandidateGenerator = (
     });
     const present = [...inLibrary.entries()]
         .filter(([name]) => isLegalNamedCard(state, choice, name))
-        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+        .sort(
+            (a, b) =>
+                Number(sureHits.has(b[0])) - Number(sureHits.has(a[0])) ||
+                b[1] - a[1] ||
+                (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+        )
         .slice(0, CHOICE_TOP_K - 1)
         .map(([name]) => named(name));
     const absent = [
@@ -2222,7 +2265,7 @@ function nameCardIsSearchable(
     state: CandidateGateBoard | undefined
 ): boolean {
     return (
-        librarySoughtNameIsSearchable(choice) ||
+        librarySoughtNameIsSearchable(choice, state) ||
         nameSoughtInHandOf(choice, state) !== undefined ||
         nameLockIsSearchable(choice, state)
     );
@@ -2296,7 +2339,7 @@ const shortcutResponseCandidates: ChoiceCandidateGenerator = (
 /** The `name-card` generator: one of the two sought-name shapes, the name
  *  lock, else none. */
 const nameCardCandidates: ChoiceCandidateGenerator = (state, choice) =>
-    librarySoughtNameIsSearchable(choice)
+    librarySoughtNameIsSearchable(choice, state)
         ? librarySoughtNameCandidates(state, choice)
         : nameLockIsSearchable(choice, state)
           ? nameLockCandidates(state, choice)
