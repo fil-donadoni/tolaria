@@ -91,3 +91,19 @@ export function isSpellCounterImmuneThisTurn(
         false
     );
 }
+
+/** CR 611.2a / 101.2 — "The next spell you cast this turn can't be
+ *  countered": as `spell` is cast, the caster's pending grant is spent and the
+ *  spell carries the per-spell `dynamicCantBeCountered` stamp `counter()`
+ *  already reads. Only the caster's NEXT cast is covered, never a later one. */
+export function consumeNextSpellCounterImmunity(
+    state: Pick<GameState, "nextSpellCounterImmunityThisTurn">,
+    spell: StackItem
+): void {
+    const pending = state.nextSpellCounterImmunityThisTurn;
+    const caster = spell.castById ?? spell.controllerId;
+    if (!pending?.includes(caster)) return;
+    const rest = pending.filter((id) => id !== caster);
+    state.nextSpellCounterImmunityThisTurn = rest.length > 0 ? rest : undefined;
+    spell.dynamicCantBeCountered = true;
+}

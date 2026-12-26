@@ -415,6 +415,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // the player by seat (`gre/scenarioPlayerRestrictions.ts`).
     playerProtectionFromEverything: LOWERED,
     spellCounterImmunityThisTurn: LOWERED,
+    nextSpellCounterImmunityThisTurn: LOWERED,
     playerRestrictions: LOWERED,
     spellCostReductionsThisTurn: COST_AND_MANA_MODIFIERS,
     spellCostReductionsUntilNextTurn: COST_AND_MANA_MODIFIERS,

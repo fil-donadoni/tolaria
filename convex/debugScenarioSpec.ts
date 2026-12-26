@@ -1507,6 +1507,9 @@ export const scenarioPlayerRestrictionFields = {
     // CR 611.2c / 101.2 / 514.2 — the seats whose spells can't be countered
     // this turn.
     spellCounterImmunityThisTurn: seatFlagsValidator,
+    // CR 611.2a — the seats owed "the next spell you cast this turn can't be
+    // countered".
+    nextSpellCounterImmunityThisTurn: seatFlagsValidator,
     // CR 702.16b / 702.16e — the seats with protection from everything until
     // their next turn.
     playerProtectionFromEverything: seatFlagsValidator,
@@ -4879,6 +4882,9 @@ export type ScenarioSpec = {
     /** CR 611.2c / 101.2 / 514.2 — the seats whose spells can't be countered
      *  this turn. */
     spellCounterImmunityThisTurn?: { me?: boolean; opp?: boolean };
+    /** CR 611.2a — the seats owed "the next spell you cast this turn can't be
+     *  countered". */
+    nextSpellCounterImmunityThisTurn?: { me?: boolean; opp?: boolean };
     /** CR 702.16b / 702.16e — the seats with protection from everything
      *  until their next turn. */
     playerProtectionFromEverything?: { me?: boolean; opp?: boolean };
@@ -8524,6 +8530,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "cityBlessing",
         "cannotActivateAbilitiesThisTurn",
         "spellCounterImmunityThisTurn",
+        "nextSpellCounterImmunityThisTurn",
         "playerProtectionFromEverything",
     ] as const) {
         const rawPair = raw[key];

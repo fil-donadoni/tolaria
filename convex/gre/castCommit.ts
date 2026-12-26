@@ -86,6 +86,7 @@ import {
     payLifeCost,
     withCardsExiledBatch,
 } from "./state";
+import { consumeNextSpellCounterImmunity } from "./spellCounterImmunity";
 import type {
     CardInstanceState,
     GameState,
@@ -661,6 +662,8 @@ export function commitCast(
     // its source leaves.
     stampGraveyardPermissionRider(stackItem, plan.source.graveyardPermission);
     stampCastFace(state, stackItem, mode);
+    // CR 611.2a — "The next spell you cast this turn can't be countered".
+    consumeNextSpellCounterImmunity(state, stackItem);
     // CR 702.62a — "If you cast a creature spell this way, it gains haste
     // until you lose control of the spell or the permanent it becomes."
     // Read off the built item, so the spell's own stack characteristics (a

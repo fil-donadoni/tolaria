@@ -144,6 +144,7 @@ const STANDING_EFFECTS: ScenarioSpec = {
     cannotCastSpellsThisTurn: [{ player: "opp", cardTypes: ["Creature"] }],
     cannotActivateAbilitiesThisTurn: { opp: true },
     spellCounterImmunityThisTurn: { me: true },
+    nextSpellCounterImmunityThisTurn: { opp: true },
     playerProtectionFromEverything: { me: true },
     playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
     maxHandSizeOverride: { me: "unlimited" },
