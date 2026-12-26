@@ -4607,6 +4607,15 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
+        if (op.fromOutsideHand) {
+            ctx.restrictCastingOutsideHand(
+                playerId,
+                op.duration === "until-next-turn"
+                    ? resolvePlayerRef(ctx, "controller")
+                    : undefined
+            );
+            return;
+        }
         ctx.restrictSpellCasting(playerId, op.cardTypes, op.excludeCardTypes);
     },
     // CR 602.1 / 605.1a (issue #1124) — impose a turn-scoped per-player "can't

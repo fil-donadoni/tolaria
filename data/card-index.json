@@ -6956,6 +6956,14 @@
         "firstPrintSet": "fra"
     },
     {
+        "name": "Avatar's Wrath",
+        "scryfallId": "4811072d-fac0-40dd-a5cf-9694d51b12cf",
+        "oracleId": "e3431dae-969c-4896-9f9e-a80e7bec4bdf",
+        "firstSet": "tla",
+        "firstPrintId": "4811072d-fac0-40dd-a5cf-9694d51b12cf",
+        "firstPrintSet": "tla"
+    },
+    {
         "name": "Aven Archer",
         "scryfallId": "4d174892-c192-4667-94fb-9f8dbcc6c5eb",
         "oracleId": "914ce8f6-5e92-436d-8541-1c72da8577dc",

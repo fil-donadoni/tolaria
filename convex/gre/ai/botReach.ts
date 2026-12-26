@@ -143,7 +143,8 @@ const SWEEPABLE_TYPES = [
 type SweepableType = (typeof SWEEPABLE_TYPES)[number];
 
 /** Does anything under `node` take a permanent off the battlefield? — a
- *  `destroy` / `exile`, or a `moveZone` to any zone but the battlefield (a
+ *  `destroy` / `exile` / `airbend` (CR 701.65a: exiles), or a `moveZone` to
+ *  any zone but the battlefield (a
  *  bounce or a tuck), at any depth. Issue #4781: the latent hand term reads
  *  every one of these sweeps off the board, so the position poses them all. */
 function removesSomething(node: unknown): boolean {
@@ -153,6 +154,7 @@ function removesSomething(node: unknown): boolean {
     return (
         record.op === "destroy" ||
         record.op === "exile" ||
+        record.op === "airbend" ||
         (record.op === "moveZone" &&
             typeof record.to === "string" &&
             record.to !== "battlefield") ||

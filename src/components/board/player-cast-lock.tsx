@@ -1,7 +1,9 @@
+import { CAST_OUTSIDE_HAND_LOCK_SENTENCE } from "~/lib/seat-counter-rows";
 import {
     playerHasRestriction,
     playerRestrictionIsGameLong,
 } from "@convex/gre/playerRestrictions";
+import type { PlayerRestrictionKind } from "@convex/gre/state/declarations";
 import { useGameContext } from "~/hooks/useGameContext";
 import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -22,14 +24,11 @@ export default function PlayerCastLock({
     compact = false,
 }: PlayerCastLockProps) {
     const { playerRestrictions } = useGameContext();
-    if (
-        !playerHasRestriction(
-            { playerRestrictions },
-            playerId,
-            "cantCastSpells"
-        )
-    )
-        return null;
+    const holds = (kind: PlayerRestrictionKind) =>
+        playerHasRestriction({ playerRestrictions }, playerId, kind);
+    const locked = holds("cantCastSpells");
+    // CR 601.3 — the narrower lock: spells from hand stay castable.
+    if (!locked && !holds("cantCastOutsideHand")) return null;
     // CR 611.2a / CR 514.2 — the tooltip states how long the lock lasts.
     const gameLong = playerRestrictionIsGameLong(
         { playerRestrictions },
@@ -40,15 +39,21 @@ export default function PlayerCastLock({
     return (
         <ControlTooltip
             label={
-                gameLong
-                    ? "Can't cast spells for the rest of the game"
-                    : "Can't cast spells this turn"
+                !locked
+                    ? CAST_OUTSIDE_HAND_LOCK_SENTENCE
+                    : gameLong
+                      ? "Can't cast spells for the rest of the game"
+                      : "Can't cast spells this turn"
             }
             trigger={
                 <Badge
                     variant="count"
                     className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
-                    aria-label="Can't cast spells"
+                    aria-label={
+                        locked
+                            ? "Can't cast spells"
+                            : "Can only cast spells from hand"
+                    }
                     data-testid={`cast-lock-${playerId}`}
                 >
                     <svg

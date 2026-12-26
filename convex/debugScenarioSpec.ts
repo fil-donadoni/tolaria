@@ -1479,8 +1479,13 @@ export const scenarioCastLockValidator = v.object({
  *  an omitted duration lasts the rest of the game. */
 export const scenarioPlayerRestrictionValidator = v.object({
     player: v.union(v.literal("me"), v.literal("opp")),
-    kind: v.union(v.literal("cantGainLife"), v.literal("cantCastSpells")),
+    kind: v.union(
+        v.literal("cantGainLife"),
+        v.literal("cantCastSpells"),
+        v.literal("cantCastOutsideHand")
+    ),
     duration: v.optional(v.literal("turn")),
+    untilNextTurnOf: v.optional(v.union(v.literal("me"), v.literal("opp"))),
 });
 
 const seatFlagsValidator = v.optional(
@@ -3500,6 +3505,7 @@ export type ScenarioPlayerRestriction = {
     player: "me" | "opp";
     kind: PlayerRestrictionKind;
     duration?: PlayerRestrictionDuration;
+    untilNextTurnOf?: "me" | "opp";
 };
 
 /** CR 702 — the read-path twin of {@link scenarioKeywordParameterValidator}.
@@ -5835,12 +5841,22 @@ function normalizePlayerRestriction(
 ): ScenarioPlayerRestriction | undefined {
     if (!isRecord(raw)) return undefined;
     if (raw.player !== "me" && raw.player !== "opp") return undefined;
-    if (raw.kind !== "cantGainLife" && raw.kind !== "cantCastSpells") {
+    if (
+        raw.kind !== "cantGainLife" &&
+        raw.kind !== "cantCastSpells" &&
+        raw.kind !== "cantCastOutsideHand"
+    ) {
         return undefined;
     }
-    return raw.duration === "turn"
-        ? { player: raw.player, kind: raw.kind, duration: "turn" }
-        : { player: raw.player, kind: raw.kind };
+    const entry: ScenarioPlayerRestriction = {
+        player: raw.player,
+        kind: raw.kind,
+    };
+    if (raw.duration === "turn") entry.duration = "turn";
+    if (raw.untilNextTurnOf === "me" || raw.untilNextTurnOf === "opp") {
+        entry.untilNextTurnOf = raw.untilNextTurnOf;
+    }
+    return entry;
 }
 
 /** CR 402.2 — a maximum hand size: a non-negative count or "unlimited". */
