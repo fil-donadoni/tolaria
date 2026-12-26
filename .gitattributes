@@ -72,5 +72,6 @@ convex/oracle/grammar/fixtures.ts merge=append-only
 # card PRs insert a rating into. Sorted keys keep them apart (ADR 0165); when
 # two PRs still collide, the same `key-set` driver merges it key by key. One row
 # per file: a new ratings file classifies itself there.
+data/pick-ratings/blb.json merge=key-set
 data/pick-ratings/lea.json merge=key-set
 data/pick-ratings/vintage-cube.json merge=key-set
