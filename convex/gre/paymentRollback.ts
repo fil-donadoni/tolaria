@@ -11,7 +11,7 @@ import {
     getEffectiveActivatedAbilities,
     resolveGrantedActivatedAbility,
 } from "./activatedAbilities";
-import { clearDeclinedExileRoute } from "./castCost";
+import { clearAnnouncedCastRoute } from "./castCost";
 import {
     getActivatedManaAbility,
     getActivatedManaColor,
@@ -391,7 +391,7 @@ export function rollbackPendingCast(state: GameState): void {
         if (!card) continue;
         card.isTapped = false;
     }
-    clearDeclinedExileRoute(state, state.pendingCast.cardInstanceId);
+    clearAnnouncedCastRoute(state, state.pendingCast.cardInstanceId);
     state.pendingCast = undefined;
 }
 

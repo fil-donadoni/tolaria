@@ -75,6 +75,8 @@ export type MoveMutations = {
             chosenX?: number;
             /** CR 601.2b (issue #7525) — `Move.declineManaCostReplacement`. */
             declineManaCostReplacement?: boolean;
+            /** CR 601.2b — `Move.viaGraveyardPermission`. */
+            viaGraveyardPermission?: boolean;
             /** CR 107.3a / 601.2h (issue #4506) — the DISTINCT colours the
              *  Bot picked for X on a `xSpendDistinctColors` Kicker leg
              *  (Emblazoned Golem), computed by `enumerateCastMovesFromZone`
@@ -656,6 +658,11 @@ export async function executeMove(
                 // than life under Bolas's Citadel).
                 ...(move.declineManaCostReplacement
                     ? { declineManaCostReplacement: true }
+                    : {}),
+                // CR 601.2b — the graveyard permission the enumerator priced
+                // over the card's own retrace or graveyard permission.
+                ...(move.viaGraveyardPermission
+                    ? { viaGraveyardPermission: true }
                     : {}),
                 // CR 601.2b — the leg the search actually valued and charged
                 // (`applyAdditionalCostLegForSearch`). Omitting it here would

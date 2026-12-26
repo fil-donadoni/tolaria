@@ -27579,6 +27579,9 @@ export function removeFromZone(
     delete card.castableFromGraveyardIncludesLand;
     delete card.castFromGraveyardWithoutPayingManaCost;
     delete card.castFromGraveyardExilesOnResolve;
+    // CR 601.2b — the graveyard permission the cast was announced under is
+    // the cast's: the spell is a new object (CR 400.7).
+    delete card.castUnderGraveyardPermission;
     // CR 122.1 / 400.7 — a card put onto the stack is a NEW object with no
     // memory of any prior battlefield life. A card cast from hand carries none
     // of this, but a card recast from exile/graveyard (Dauthi Voidwalker's

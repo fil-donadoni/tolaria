@@ -228,6 +228,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         foretold: true,
         foretoldOnTurn: 25,
         castDeclinedExileRoute: true,
+        castUnderGraveyardPermission: true,
         grantedForetellCost: { X: 1, U: 1 },
         castFromExileWithoutPayingManaCost: true,
         castFromExileNotAsAdventure: true,

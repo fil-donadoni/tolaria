@@ -986,6 +986,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     echoPending: LOWERED,
     madnessTriggerPending: LOWERED,
     castDeclinedExileRoute: LOWERED,
+    castUnderGraveyardPermission: LOWERED,
     acceptedEntryCounters: LOWERED,
     declinedEntryKeywords: LOWERED,
     entryGrantRiders: LOWERED,
@@ -1339,6 +1340,7 @@ const CARD_STATE_WIRE_ONLY: Readonly<Record<CardWireOnlyKey, true>> = {
     castOptionsOwnPermission: true,
     castCostsForage: true,
     castAdditionalLife: true,
+    castPermissionChoice: true,
     flashbackExileMaxX: true,
 };
 

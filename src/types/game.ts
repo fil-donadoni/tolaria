@@ -23,6 +23,7 @@ import type { WireCharacteristics } from "@convex/gre/wireCharacteristics";
 import type { GrantedAbilityOrigin } from "@convex/gre/activatedAbilities";
 import type { PermanentFilter } from "@convex/cards/filters";
 import type {
+    GraveyardPermissionChoiceView,
     PublicGrantedAbility,
     SlimCompanionSlot,
 } from "@convex/gameProjections";
@@ -404,6 +405,8 @@ export interface CardInstance {
     castCostsForage?: true;
     /** CR 601.2b / 119.4 — mirrors `SlimGraveyardCard.castAdditionalLife`. */
     castAdditionalLife?: number;
+    /** CR 601.3 / 601.2b — mirrors `SlimGraveyardCard.castPermissionChoice`. */
+    castPermissionChoice?: GraveyardPermissionChoiceView;
     /** CR 702.34a / 118.5 / 107.3 — max {X} announceable on this flashback
      *  cast, bounded by its `flashbackExileFromGraveyard` cost (Flash of
      *  Insight). Present only on a `castKind: "flashback"` card carrying that

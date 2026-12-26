@@ -1949,8 +1949,15 @@ export type CardInstanceState = {
      *  under its second permission route (`exileCastRoutes`,
      *  `declineManaCostReplacement`). Written by `announceCast` so the price,
      *  the grant's tax and its fixing read one route until the cast commits or
-     *  is abandoned (`clearDeclinedExileRoute`). */
+     *  is abandoned (`clearAnnouncedCastRoute`). */
     castDeclinedExileRoute?: boolean;
+    /** CR 601.3 / 601.2b — the cast of this graveyard card being announced was
+     *  announced under a graveyard play permission that charges a cost, rather
+     *  than under the card's own retrace or "you may cast this card from your
+     *  graveyard" (`graveyardPermissionCastChoice`). Written by `announceCast`
+     *  so the mechanism, the permission's charge and its riders read one choice
+     *  until the cast commits or is abandoned (`clearAnnouncedCastRoute`). */
+    castUnderGraveyardPermission?: boolean;
     /** CR 702.49c — the planeswalker (or battle) the returned creature was
      *  attacking, captured when a Ninjutsu cost was paid so the card entering
      *  the battlefield attacking joins combat against the SAME defender.

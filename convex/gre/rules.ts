@@ -119,6 +119,8 @@ import {
     intrinsicGraveyardCastScope,
     ownScopedGraveyardCastId,
     requiredGraveyardAlternativeCostId,
+    graveyardPermissionCastChoice,
+    stateWithGraveyardPermissionCast,
 } from "./castCost";
 import { linkedExilePlayGrant } from "./linkedExilePlay";
 import {
@@ -490,7 +492,9 @@ function announcedSpellView(
 }
 
 /** Whether casting under `permission` costs more than the card itself does. */
-function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
+export function chargesPermissionCost(
+    permission: GraveyardPlayPermission
+): boolean {
     return (
         permission.additionalCost !== undefined ||
         permission.additionalLife !== undefined
@@ -500,10 +504,10 @@ function chargesPermissionCost(permission: GraveyardPlayPermission): boolean {
 /** Whether a permission that charges a cost of its own can take `card`: its
  *  cost is laid over the definition, a forage beside the card's own
  *  additional cost when the two compose (`withForageCost`), life beside any.
- *  The card's own unscoped graveyard permission is refused (fail closed,
- *  tracked by issue #14671): the caster's choice between the two has no
- *  announcement yet. A permission scoped to one cast (CR 118.9b) leaves the
- *  others to this one. */
+ *  Beside the card's own unscoped graveyard permission it applies only when
+ *  the caster announced it (CR 601.2b, `castUnderGraveyardPermission`): the
+ *  card's own costs it nothing more. A permission scoped to one cast
+ *  (CR 118.9b) leaves the others to this one. */
 function composesWithPermissionCost(
     permission: GraveyardPlayPermission,
     card: CardInstanceState
@@ -516,7 +520,10 @@ function composesWithPermissionCost(
     ) {
         return false;
     }
-    return def.castableFromOwnGraveyard !== true;
+    return (
+        def.castableFromOwnGraveyard !== true ||
+        card.castUnderGraveyardPermission === true
+    );
 }
 
 /** The live permission `player` spends to take `action` with `card`, or
@@ -542,10 +549,11 @@ export function selectGraveyardPlayPermission(
         live.filter(
             (permission) =>
                 graveyardPlayPermissionCovers(permission, action, card, as) &&
-                // CR 702.81a — a retrace card keeps its own cast: the caster's
-                // choice between the two has no announcement yet (same
-                // fail-closed rule as above, issue #14671).
-                (!chargesPermissionCost(permission) || !hasRetrace(state, card))
+                // CR 702.81a — a retrace card keeps its own cast unless the
+                // caster announced the permission's (CR 601.2b, as above).
+                (!chargesPermissionCost(permission) ||
+                    !hasRetrace(state, card) ||
+                    card.castUnderGraveyardPermission === true)
         );
     let covering = coveringAs(announced ?? {});
     if (covering.length === 0 && announced === undefined)
@@ -1059,6 +1067,27 @@ export function canCastFromGraveyardByPermission(
     if (card.types.includes("Land")) return false;
     return (
         selectGraveyardPlayPermission(state, player, "cast", card) !== undefined
+    );
+}
+
+/** CR 601.3 / 601.2b — whether `card`, cast from `player`'s graveyard under
+ *  the charging permission the caster may choose over the card's own
+ *  mechanism ({@link graveyardPermissionCastChoice}), is legal right now: the
+ *  legality gate asked of the board on which that choice is announced. */
+export function graveyardPermissionCastLegal(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState
+): boolean {
+    if (card.castUnderGraveyardPermission === true) return false;
+    if (!graveyardPermissionCastChoice(state, player, card)) return false;
+    const view = stateWithGraveyardPermissionCast(state, card.id);
+    const viewPlayer = view.players.find((p) => p.id === player.id);
+    const viewCard = viewPlayer?.graveyard.find((c) => c.id === card.id);
+    return (
+        viewPlayer !== undefined &&
+        viewCard !== undefined &&
+        getLegalActions(view, viewPlayer, viewCard).includes("cast")
     );
 }
 
@@ -2055,6 +2084,8 @@ export function getLegalActions(
     const isIntrinsicGraveyardCast =
         inOwnGraveyard &&
         !types.includes("Land") &&
+        // CR 601.2b — announced under a graveyard play permission instead.
+        card.castUnderGraveyardPermission !== true &&
         (intrinsicScope === true || requiredAltCostId !== undefined);
     if (isIntrinsicGraveyardCast) {
         const requiredAltCost =
@@ -2189,22 +2220,25 @@ export function getLegalActions(
         hasRetrace(state, card);
     if (isRetraceCast) {
         if (
-            passesCastPhaseRestriction(state, card) &&
-            // CR 702.81a / 601.2f — the additional cost must itself be payable,
-            // or the retrace cast can't be announced.
-            canPayRetraceDiscard(player, card.id) &&
-            anyCastAnnouncementLegal(state, caster, card, {
-                timingZone: "graveyard",
-                // CR 702.81a / 709.3a — retrace ADDS the discard to "its other
-                // costs" instead of replacing the mana cost, so the mana is the
-                // spell's own: the announced half's printed cost.
-                cost: (subject) => getInstanceManaCost(subject),
-                // CR 702.81a / 118.9a (issue #12195) — retrace is a permission
-                // plus an ADDITIONAL cost, never an alternative cost, so the
-                // card's own alternative cost stays available (CR 118.9d: the
-                // discard applies on top of it).
-                ownAlternativeCosts: true,
-            })
+            // CR 601.2b — or under a graveyard play permission that charges a
+            // cost of its own, at the caster's choice.
+            graveyardPermissionCastLegal(state, player, card) ||
+            (passesCastPhaseRestriction(state, card) &&
+                // CR 702.81a / 601.2f — the additional cost must itself be payable,
+                // or the retrace cast can't be announced.
+                canPayRetraceDiscard(player, card.id) &&
+                anyCastAnnouncementLegal(state, caster, card, {
+                    timingZone: "graveyard",
+                    // CR 702.81a / 709.3a — retrace ADDS the discard to "its other
+                    // costs" instead of replacing the mana cost, so the mana is the
+                    // spell's own: the announced half's printed cost.
+                    cost: (subject) => getInstanceManaCost(subject),
+                    // CR 702.81a / 118.9a (issue #12195) — retrace is a permission
+                    // plus an ADDITIONAL cost, never an alternative cost, so the
+                    // card's own alternative cost stays available (CR 118.9d: the
+                    // discard applies on top of it).
+                    ownAlternativeCosts: true,
+                }))
         ) {
             actions.push("cast");
         }

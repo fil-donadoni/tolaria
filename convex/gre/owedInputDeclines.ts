@@ -26,7 +26,7 @@ import {
 } from "./activation";
 import { chargeManaCostOrThrow } from "./autoCharge";
 import { applyMeleeUnblockedRider, recordBlockedAttackers } from "./banding";
-import { clearDeclinedExileRoute } from "./castCost";
+import { clearAnnouncedCastRoute } from "./castCost";
 import {
     collectBlockBypassCharges,
     foldBlockRequirements,
@@ -403,7 +403,7 @@ export function cancelTargetOnState(
     // resolved).
     const wasRetarget =
         cancelKind === "copy-retarget" || cancelKind === "retarget";
-    clearDeclinedExileRoute(state, state.pendingTarget.cardInstanceId);
+    clearAnnouncedCastRoute(state, state.pendingTarget.cardInstanceId);
     state.pendingTarget = undefined;
     if (wasRetarget) continueAfterRetargetOffer(state);
 
