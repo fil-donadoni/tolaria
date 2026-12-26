@@ -21,6 +21,7 @@
  */
 
 import type { CardDefinition } from "../../cards/types";
+import { etbAbilities } from "./botReachTriggers";
 
 /** Every Op record of a script, at any depth. */
 function opsOf(node: unknown): Record<string, unknown>[] {
@@ -56,4 +57,57 @@ export function freeCastsOffOwnLibrary(def: CardDefinition): boolean {
         castsFreeOffLibrary(def.effects) ||
         (def.modes ?? []).some((mode) => castsFreeOffLibrary(mode.effects))
     );
+}
+
+/** Every binding name a `{ ref }` reads, at any depth. */
+function refsOf(node: unknown): Set<unknown> {
+    const refs = new Set<unknown>();
+    const visit = (n: unknown): void => {
+        if (Array.isArray(n)) return n.forEach(visit);
+        if (n === null || typeof n !== "object") return;
+        const record = n as Record<string, unknown>;
+        if (typeof record.ref === "string") refs.add(record.ref);
+        Object.values(record).forEach(visit);
+    };
+    visit(node);
+    return refs;
+}
+
+/** CR 704.5b — a `revealUntilMatch` of the CONTROLLER's library whose misses
+ *  leave it (`rest` is a zone, never back into the library) and whose hit a
+ *  later Op of the same script reads through its binding. */
+function walksOwnLibraryForHit(script: unknown): boolean {
+    if (!Array.isArray(script)) return false;
+    for (let i = 0; i < script.length; i++) {
+        const op = script[i] as Record<string, unknown> | null;
+        if (op?.op !== "revealUntilMatch" || op.player !== "controller")
+            continue;
+        if (op.rest === "shuffleIntoLibrary") continue;
+        if (op.rest === "libraryBottomRandom") continue;
+        if (typeof op.bind !== "string") continue;
+        if (refsOf(script.slice(i + 1)).has(op.bind)) return true;
+    }
+    return false;
+}
+
+/**
+ * Does the card walk the holder's own library for a card it then uses — the
+ * SPELL's script (its effects or one mode's) or one of its ETB Abilities
+ * ("When this enters, exile cards from the top of your library until you
+ * exile a nonland card. That card gains …")?
+ *
+ * A walk whose misses leave the library never stops on the filler pile of
+ * basic lands: it exiles the whole library, the later Op finds nothing, and
+ * the holder loses to its next draw (CR 704.5b), so passing is right. The
+ * pose gives it the library a draw spell gets, holding cards the walk stops
+ * on. A walk whose hit nothing reads makes no claim.
+ */
+export function walksOwnLibraryForUsedHit(def: CardDefinition): boolean {
+    const scripts: unknown[] = [def.effects];
+    (def.modes ?? []).forEach((mode) => scripts.push(mode.effects));
+    etbAbilities(def).forEach((t) => {
+        scripts.push(t.effects);
+        (t.modes ?? []).forEach((mode) => scripts.push(mode.effects));
+    });
+    return scripts.some(walksOwnLibraryForHit);
 }
