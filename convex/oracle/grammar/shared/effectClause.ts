@@ -60,6 +60,8 @@ import {
     type FrameChainIR,
     type FrameIR,
     type GateConditionIR,
+    type SelfCounterThresholdIR,
+    readSelfCounterThreshold,
     type MoveObjectIR,
     type PairFateIR,
 } from "./verbFrames";
@@ -1849,6 +1851,10 @@ export type EffectSentenceIR =
           readonly then?: EffectSentenceIR;
           readonly reflexive?: string;
           readonly reflexiveFollowers?: readonly EffectSentenceIR[];
+          /** CR 603.4 — the reflexive ability's intervening "if": "When you
+           *  do, if it has four or more quest counters on it, …", "it" the
+           *  source the counter went on. Only beside `reflexive`. */
+          readonly reflexiveIf?: SelfCounterThresholdIR;
       }
     | {
           /**
@@ -3152,6 +3158,9 @@ export type SentenceIR =
           readonly role: "when-you-do";
           readonly text: string;
           readonly effect: EffectSentenceIR;
+          /** CR 603.4 — the reflexive ability's intervening "if" on the
+           *  source's counter tally. */
+          readonly intervening?: SelfCounterThresholdIR;
       }
     /**
      * CR 702.34a (issue #4756) — the two sentences of a granted Flashback:
@@ -4719,6 +4728,20 @@ export function assembleSentences(
             // yes and paid it) or their own sacrifice. A member already
             // gated has no second gate.
             const last = effects[effects.length - 1];
+            // CR 603.4 — "if it has … counters" names the object the counter
+            // went on: no other action gives "it" an antecedent here.
+            if (
+                sentence.intervening !== undefined &&
+                !(
+                    last !== undefined &&
+                    last.kind === "counters" &&
+                    last.subject.kind === "self"
+                )
+            )
+                return {
+                    ok: false,
+                    reason: '"When you do, if it has … counters" follows no counter put on the source',
+                };
             if (
                 last !== undefined &&
                 (last.kind === "optional" ||
@@ -4764,6 +4787,9 @@ export function assembleSentences(
                     ...last,
                     then: sentence.effect,
                     reflexive: sentence.text,
+                    ...(sentence.intervening === undefined
+                        ? {}
+                        : { reflexiveIf: sentence.intervening }),
                 };
                 afterReflexive = true;
                 continue;
@@ -8541,6 +8567,10 @@ const THEY_MAY_COPY_THIS_SPELL =
     "They may copy this spell and may choose a new target for that copy";
 /** CR 603.12 — the reflexive sentence behind an action it triggers off. */
 const WHEN_YOU_DO = /^When you do, (.+)$/;
+/** CR 603.4 + CR 122.1 — the reflexive ability's intervening "if" on the
+ *  tally of the object the counter just went on ("it"). */
+const WHEN_YOU_DO_AT_COUNTERS =
+    /^When you do, if it has (\S+) or more (\S+) counters on it, (.+)$/;
 /** CR 121.1 — the first half of a `draw-then-ranged-topdeck`, whole. */
 const DRAW_ADDITIONAL_CARDS = /^draw (\S+) additional cards$/;
 /** The pick among the cards drawn this turn, whole. */
@@ -10492,9 +10522,17 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         }
 
+        const atCounters = span.match(WHEN_YOU_DO_AT_COUNTERS);
         const whenYouDo = span.match(WHEN_YOU_DO);
         if (whenYouDo !== null) {
-            const inner = sentenceRule.run(capitalise(whenYouDo[1]!), ctx);
+            const intervening =
+                atCounters === null
+                    ? null
+                    : readSelfCounterThreshold(atCounters[1]!, atCounters[2]!);
+            if (atCounters !== null && intervening === null)
+                return fail('"if it has …" names no counter tally', span);
+            const body = atCounters === null ? whenYouDo[1]! : atCounters[3]!;
+            const inner = sentenceRule.run(capitalise(body), ctx);
             if (!inner.ok) return inner;
             if (inner.value.role !== "effect")
                 return fail(
@@ -10505,6 +10543,7 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 role: "when-you-do" as const,
                 text: span,
                 effect: inner.value.effect,
+                ...(intervening === null ? {} : { intervening }),
             });
         }
 

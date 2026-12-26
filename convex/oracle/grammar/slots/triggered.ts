@@ -89,6 +89,7 @@ import {
     trailingGateSentenceRule,
     controllerLifeGateRule,
     resolutionCountGateRule,
+    selfCountersGateRule,
     thatCreatureGateRule,
 } from "../shared/verbFrames";
 import type { SlotIR } from "../ir";
@@ -104,7 +105,9 @@ export const TRIGGERED_SLOT = "triggered";
  *  controller controls (CR 109.5), or on their life total (CR 119.1). */
 const triggerGatesRule = (inner: Rule<SentenceIR>): Rule<SentenceIR> =>
     resolutionCountGateRule(
-        thatCreatureGateRule(controllerLifeGateRule(inner))
+        thatCreatureGateRule(
+            controllerLifeGateRule(selfCountersGateRule(inner))
+        )
     );
 const ungatedSentence: Rule<SentenceIR> = trailingGateSentenceRule(
     conditionalSentenceRule(sentenceRule)
