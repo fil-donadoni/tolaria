@@ -1092,6 +1092,78 @@ function lowerPumpX(
     return x;
 }
 
+/**
+ * CR 701.10a-c — doubling a creature's power and/or toughness is a `pump` by
+ * the stat itself, read as the ability resolves: +X/+0 where X is its power.
+ * A negative stat is added as it is (CR 701.10c — a -2 power gets -2/-0), so,
+ * unlike a pump's X (`fromPositiveX`), nothing is clamped. The stat is read
+ * from the object the pump names: an announced target's live power
+ * (`$target<N>.power`), the source's (`$source.<stat>`) or a swept member's
+ * (`$each.<stat>`). A target's toughness has no reserved read, refused.
+ */
+function lowerDoublePT(
+    frame: Extract<FrameIR, { frame: "doublePT" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const stat = (
+        target: EffectObjectSelector,
+        name: "power" | "toughness"
+    ): Lowered<EffectValue> => {
+        if ("target" in target && typeof target.target === "number") {
+            if (name === "toughness")
+                return unlowerable(
+                    "an announced target's toughness has no resolution-time read (CR 701.10b)"
+                );
+            return lowered<EffectValue>({
+                ref: `$target${target.target}.power`,
+            });
+        }
+        if ("ref" in target && target.ref === "$each")
+            return lowered<EffectValue>({ ref: `$each.${name}` });
+        if ("ref" in target && target.ref === "$source") {
+            if (site.resolvingSpell === true)
+                return unlowerable("a spell has no permanent source to double");
+            if (walk.sourceModified)
+                return unlowerable(
+                    "a doubling follows a sentence that changed the source, whose stats are read as the script began (CR 608.2h)"
+                );
+            return lowered<EffectValue>({ ref: `$source.${name}` });
+        }
+        return unlowerable(
+            "a doubled object is an announced target, the source or a swept member (CR 701.10b)"
+        );
+    };
+    const pump = (target: EffectObjectSelector): Lowered<EffectOp> => {
+        const power = frame.power ? stat(target, "power") : lowered(0);
+        if (!power.ok) return power;
+        const toughness = frame.toughness
+            ? stat(target, "toughness")
+            : lowered(0);
+        if (!toughness.ok) return toughness;
+        return lowered<EffectOp>({
+            op: "pump",
+            target,
+            power: power.value,
+            toughness: toughness.value,
+            duration: durationSpec(frame.duration),
+        });
+    };
+    if (isSwept(frame.subject)) {
+        // The member's stat is its own, so a refusal is the same for each.
+        const probe = pump({ ref: "$each" });
+        if (!probe.ok) return probe;
+        return sweepOps(frame.subject, site, walk.targets, (each) => {
+            const op = pump(each);
+            return op.ok ? op.value : [];
+        });
+    }
+    const target = objectSelector(frame.subject, walk.targets, site);
+    if (!target.ok) return target;
+    const op = pump(target.value);
+    return op.ok ? lowered([op.value]) : op;
+}
+
 /** True when a lowered value narrows a set by power. */
 function readsPower(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
@@ -8428,6 +8500,14 @@ function lowerFrameChain(
                     );
                 ops.push(...adaptOps(frame.count));
                 break;
+            // CR 701.10b-c — the object gets +X/+0, X its power as the
+            // ability resolves; a negative power doubles into a larger shrink.
+            case "doublePT": {
+                const doubled = lowerDoublePT(frame, walk, site);
+                if (!doubled.ok) return doubled;
+                ops.push(...doubled.value);
+                break;
+            }
             // CR 701.10e — as many counters of the kind as the object
             // already has: the count is read off the same object.
             case "doubleCounters": {
