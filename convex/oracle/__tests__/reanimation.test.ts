@@ -204,6 +204,10 @@ describe("reanimation — refusals (fail-closed neighbours)", () => {
             "Return target creature card from a graveyard to the battlefield.",
         ],
         [
+            "an 'up to one' target (the predicate reads exactly one)",
+            "Return up to one target creature card from your graveyard to the battlefield.",
+        ],
+        [
             "a battlefield permanent you control (no zone change to name)",
             "Return target creature you control to the battlefield.",
         ],
