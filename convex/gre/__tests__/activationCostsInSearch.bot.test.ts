@@ -1339,6 +1339,10 @@ describe("a multi-card discard cost offers several combinations (CR 118.3)", () 
             true
         );
         expect(sets.some((ids) => ids.includes("squee"))).toBe(true);
+        // A pair disjoint from the cheapest pair is reachable too.
+        expect(sets.some((ids) => ids.every((id) => !cheapest.has(id)))).toBe(
+            true
+        );
         // The cap must not hide the useful choices: the variants do not all
         // keep the cheapest card.
         const head = sets[0][0];

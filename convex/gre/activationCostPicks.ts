@@ -642,19 +642,28 @@ function enumerateActivationCostPickVariants(
     return [base];
 }
 
+/** How many distinct discard combinations {@link discardVariants} weighs
+ *  before choosing. Generation runs cheapest-first, so a hand too large to
+ *  enumerate whole (a "discard three" from ten cards is 120) keeps the
+ *  cheapest combinations, and the cap below still decides what is searched. */
+const MAX_DISCARD_COMBINATIONS = 256;
+
 /** CR 118.3 — the discard combinations worth searching over, for a cost of
- *  any count. The head is `base` (the cheapest N, {@link planActivationCostPicks}).
- *  Each further variant swaps ONE outsider (a hand card not in the cheapest
- *  set, one per distinct card, cheapest first) for one card of that set, and
- *  the replaced slot rotates with the outsider: the first swap gives up the
- *  set's dearest card, the next its next-dearest, and so on. Under the cap
- *  that spreads the variants over BOTH which card is kept and which is thrown
- *  away, so they never all share the cheapest card. For a count of one this
- *  is exactly one variant per distinct card, cheapest first.
+ *  any count; each is one variant against {@link MAX_VICTIM_VARIANTS}.
+ *
+ *  The head is `base`, the cheapest N ({@link planActivationCostPicks}). The
+ *  rest are chosen greedily from every distinct combination the hand holds:
+ *  first the one that discards the most cards no chosen variant discards yet,
+ *  then the cheapest (lowest sum of cheapest-first ranks, ties in
+ *  cheapest-first order). Coverage first is what keeps the cap from hiding the
+ *  useful choices: the variants never all keep, or all throw, the same cheap
+ *  card, and a pair disjoint from the cheapest pair is reachable. For a count
+ *  of one this is one variant per distinct card, cheapest first.
  *
  *  Two copies of the same card are the same decision (CR 400.7 — identity is
- *  the card, not the instance): combinations are keyed by the multiset of
- *  definition ids they discard, and a repeat is skipped before the cap. */
+ *  the card, not the instance): the hand is grouped by definition id and a
+ *  combination is a multiset of those groups, so no two variants discard the
+ *  same cards by name. */
 function discardVariants(
     player: PlayerState,
     ability: ActivatedAbility,
@@ -662,40 +671,90 @@ function discardVariants(
     cheapest: string[]
 ): ActivationCostPicks[] {
     const cardList = activationDiscardCandidates(player, ability);
-    const byId = new Map(cardList.map((c) => [c.id, c]));
-    const keyOf = (id: string) => {
-        const card = byId.get(id);
-        return (card?.card as { id?: string } | undefined)?.id ?? id;
-    };
-    const comboKey = (ids: string[]) => ids.map(keyOf).sort().join("|");
-    const seen = new Set<string>([comboKey(cheapest)]);
-    const variants: ActivationCostPicks[] = [base];
-
-    const inCheapest = new Set(cheapest);
-    const outsiderKeys = new Set<string>();
-    const outsiders: string[] = [];
+    const groups: { key: string; ids: string[] }[] = [];
+    const groupOf = new Map<string, number>();
     for (let i = 0; i < cardList.length; i++) {
-        const id = cardList[i].id;
-        if (inCheapest.has(id)) continue;
-        const key = keyOf(id);
-        if (outsiderKeys.has(key)) continue;
-        outsiderKeys.add(key);
-        outsiders.push(id);
-    }
-
-    const n = cheapest.length;
-    for (let round = 0; round < n; round++) {
-        for (let k = 0; k < outsiders.length; k++) {
-            if (variants.length >= MAX_VICTIM_VARIANTS) return variants;
-            // Slots counted from the dearest end of the cheapest set.
-            const slot = n - 1 - ((k + round) % n);
-            const ids = cheapest.slice();
-            ids[slot] = outsiders[k];
-            const key = comboKey(ids);
-            if (seen.has(key)) continue;
-            seen.add(key);
-            variants.push({ ...base, discardIds: ids });
+        const card = cardList[i];
+        const key = (card.card as { id?: string }).id ?? card.id;
+        let g = groupOf.get(key);
+        if (g === undefined) {
+            g = groups.length;
+            groupOf.set(key, g);
+            groups.push({ key, ids: [] });
         }
+        groups[g].ids.push(card.id);
+    }
+    // A combination is a count per group (cheapest-first group order). Each
+    // group's instances are taken in cheapest-first order, so the base plan's
+    // own combination maps back to exactly `cheapest`.
+    const n = cheapest.length;
+    const combos: number[][] = [];
+    const counts = new Array<number>(groups.length).fill(0);
+    const walk = (g: number, left: number) => {
+        if (combos.length >= MAX_DISCARD_COMBINATIONS) return;
+        if (left === 0) {
+            combos.push(counts.slice());
+            return;
+        }
+        if (g >= groups.length) return;
+        const most = Math.min(left, groups[g].ids.length);
+        for (let take = most; take >= 0; take--) {
+            counts[g] = take;
+            walk(g + 1, left - take);
+        }
+        counts[g] = 0;
+    };
+    walk(0, n);
+
+    const comboKey = (c: number[]) => c.join(",");
+    const baseCounts = new Array<number>(groups.length).fill(0);
+    for (let i = 0; i < cheapest.length; i++) {
+        const g = groups.findIndex((gr) => gr.ids.includes(cheapest[i]));
+        if (g >= 0) baseCounts[g]++;
+    }
+    const rankSum = (c: number[]) => {
+        let sum = 0;
+        let rank = 0;
+        for (let g = 0; g < c.length; g++) {
+            for (let t = 0; t < groups[g].ids.length; t++, rank++) {
+                if (t < c[g]) sum += rank;
+            }
+        }
+        return sum;
+    };
+    const covered = new Set<number>();
+    const cover = (c: number[]) => {
+        for (let g = 0; g < c.length; g++) if (c[g] > 0) covered.add(g);
+    };
+    cover(baseCounts);
+    const chosen = new Set<string>([comboKey(baseCounts)]);
+    const variants: ActivationCostPicks[] = [base];
+    while (variants.length < MAX_VICTIM_VARIANTS) {
+        let best: number[] | null = null;
+        let bestNew = -1;
+        let bestRank = Infinity;
+        for (let i = 0; i < combos.length; i++) {
+            const c = combos[i];
+            if (chosen.has(comboKey(c))) continue;
+            let fresh = 0;
+            for (let g = 0; g < c.length; g++) {
+                if (c[g] > 0 && !covered.has(g)) fresh++;
+            }
+            const rank = rankSum(c);
+            if (fresh > bestNew || (fresh === bestNew && rank < bestRank)) {
+                best = c;
+                bestNew = fresh;
+                bestRank = rank;
+            }
+        }
+        if (!best) break;
+        chosen.add(comboKey(best));
+        cover(best);
+        const ids: string[] = [];
+        for (let g = 0; g < best.length; g++) {
+            ids.push(...groups[g].ids.slice(0, best[g]));
+        }
+        variants.push({ ...base, discardIds: ids });
     }
     return variants;
 }
