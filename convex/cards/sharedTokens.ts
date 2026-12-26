@@ -284,6 +284,21 @@ export const OTTER_TOKEN: EffectTokenSpec = {
     staticAbilities: ["prowess"],
 };
 
+/** Monk token (CR 111.1). "1/1 white Monk creature token with
+ *  prowess" — vanilla apart from the keyword, so the JSON-pure
+ *  `EffectTokenSpec` (ADR 0046). No pinned `imagePrintId`: the art is the Monk
+ *  token of the PRODUCING card's own printing, resolved by the client's Token
+ *  Print resolver (`src/lib/tokenArt.ts`). */
+export const MONK_TOKEN: EffectTokenSpec = {
+    name: "Monk",
+    types: ["Creature"],
+    subtypes: ["Monk"],
+    power: 1,
+    toughness: 1,
+    colors: ["W"],
+    staticAbilities: ["prowess"],
+};
+
 /** Human token (CR 111 / 707.2, issue #2370). "1/1 white Human creature
  *  token" — created today by Adeline, Resplendent Cathar's attack trigger
  *  (`sets/mid/white.cards.ts`). Vanilla: no abilities, so `EffectTokenSpec`

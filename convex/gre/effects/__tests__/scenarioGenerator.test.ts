@@ -3844,14 +3844,33 @@ describe("announced-slot moveZone (CR 400.7, issue #11077)", () => {
         );
     });
 
-    it("names no zone for a requirement that can hold no permanent, or a host with a later target group", () => {
+    it("names no zone for a requirement that can hold no permanent, or a first group in a graveyard", () => {
         expect(announcedSlotZone({ type: "player" })).toBeUndefined();
         expect(announcedSlotZone({ type: "spell" })).toBeUndefined();
         expect(
-            announcedSlotZone({ type: "Creature" }, [
-                { type: "card", count: 1, zone: "graveyard" },
+            announcedSlotZone({ type: "card", zone: "graveyard" }, [
+                { type: "Creature", count: 1 },
             ])
         ).toBeUndefined();
+    });
+
+    // CR 601.2c — a host with a later target group places its FIRST group's
+    // object only: slot 0 is modelled, a later slot stays a skip.
+    it("places only slot 0 of a host announcing a later target group", () => {
+        const zone = announcedSlotZone({ type: "spell-or-permanent" }, [
+            { type: "any", count: 1 },
+        ]);
+        expect(zone).toBe("battlefield-first-group");
+        const at = (slot: number): EffectOp[] => [
+            {
+                op: "moveZone",
+                target: { target: slot },
+                to: "hand",
+            } as EffectOp,
+        ];
+        expect(planSmokeTest(at(0), SPELL_HOST, zone).kind).toBe("run");
+        const later = planSmokeTest(at(1), SPELL_HOST, zone);
+        expect(later.kind).toBe("skip");
     });
 
     it("stays a skip when the caller names no requirement (fail-closed)", () => {
