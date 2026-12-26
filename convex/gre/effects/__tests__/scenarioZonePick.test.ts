@@ -1001,7 +1001,9 @@ describe('a search gated on a battlefield count — "if an opponent controls mor
     });
 });
 
-describe('"put it onto the battlefield tapped … then untap that land" (CR 701.23a, CR 701.26b)', () => {
+// CR 701.23a — the land the search finds.
+// CR 701.26b — the untap that follows it.
+describe("a fetched land put onto the battlefield tapped, then untapped", () => {
     const searchThenUntap = (untapped: string): EffectOp[] =>
         [
             ...pickThenMove(
