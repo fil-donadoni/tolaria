@@ -30,7 +30,9 @@ const CHECKED_IN_CONFIGS: { file: string; config: BoosterConfig }[] = [
     { file: "inv.json", config: invConfigJson as BoosterConfig },
     { file: "pls.json", config: plsConfigJson as BoosterConfig },
     { file: "apc.json", config: apcConfigJson as BoosterConfig },
-    { file: "blb.json", config: blbConfigJson as BoosterConfig },
+    // Two recipes with different slots: TypeScript infers each one's missing
+    // slot as `undefined`, which the plain cast refuses.
+    { file: "blb.json", config: blbConfigJson as unknown as BoosterConfig },
 ];
 
 describe("Booster Config CI guard (ADR 0059)", () => {
