@@ -819,6 +819,24 @@ export function isCounterKind(word: string): boolean {
     );
 }
 
+/** CR 122.1 — "<the source> has N or more <kind> counters on it": the tally of
+ *  one counter kind on the ability's own source. */
+export interface SelfCounterThresholdIR {
+    readonly counter: string;
+    readonly atLeast: number;
+}
+
+/** The threshold `"four or more quest"` prints, or null when the number is no
+ *  number word or the noun names no counter kind (CR 122.1). */
+export function readSelfCounterThreshold(
+    count: string,
+    counter: string
+): SelfCounterThresholdIR | null {
+    const atLeast = readNumberWord(count);
+    if (atLeast === null || atLeast < 1 || !isCounterKind(counter)) return null;
+    return { counter, atLeast };
+}
+
 /** CR 201.5 — the exclusion that NAMES the source, so it means the same
  *  behind any head; a bare "other" does not. */
 const OTHER_THAN_SOURCE = / other than /;

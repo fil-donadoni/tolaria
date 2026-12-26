@@ -60,8 +60,6 @@ import {
     type FrameChainIR,
     type FrameIR,
     type GateConditionIR,
-    type SelfCounterThresholdIR,
-    readSelfCounterThreshold,
     type MoveObjectIR,
     type PairFateIR,
 } from "./verbFrames";
@@ -105,6 +103,8 @@ import {
     type ComparativeControlsIR,
     type ConditionIR,
     type KickedRefIR,
+    readSelfCounterThreshold,
+    type SelfCounterThresholdIR,
 } from "./condition";
 import {
     controlledPluralRule,

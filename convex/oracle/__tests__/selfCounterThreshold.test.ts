@@ -1,11 +1,10 @@
 // The counter threshold (CR 122.1): "… has four or more quest counters on it",
 // read as the condition of a reflexive ability (CR 603.12 + CR 603.4, an
-// intervening "if") and as the gate of a later sentence (CR 608.2c).
+// intervening "if").
 //
-//  1. FORMS — the reflexive one (Earthbender Ascension, the golden) and the
-//     sentence gate naming the source.
-//  2. REFUSALS — an "it" with no counter put on the source before it, a
-//     reflexive whose action is not that put, another object's tally.
+//  1. FORM — the reflexive one (Earthbender Ascension, the golden).
+//  2. REFUSALS — a reflexive whose action is not a counter put on the source,
+//     another object's tally.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -24,6 +23,9 @@ function effectsOf(oracleText: string) {
     const outcome = compileCard(enchantment(oracleText));
     if (outcome.state === "unparsed")
         throw new Error(JSON.stringify(outcome.gaps));
+    // Not quarantined: the script validates, `$source` in the reflexive body
+    // included (CR 603.12 + CR 603.7e).
+    expect(outcome).toMatchObject({ state: "ready" });
     return outcome.definition.triggerDescriptors?.[0]?.effects;
 }
 
@@ -38,7 +40,7 @@ const FOUR_QUEST = {
     right: 4,
 };
 
-describe("counter threshold — forms (CR 122.1)", () => {
+describe("counter threshold — form (CR 122.1)", () => {
     it("reflexive intervening-if: checked as it triggers and as it resolves (CR 603.4)", () => {
         const effects = effectsOf(
             "Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn."
@@ -89,31 +91,9 @@ describe("counter threshold — forms (CR 122.1)", () => {
             },
         ]);
     });
-
-    it("sentence gate naming the source (CR 608.2c)", () => {
-        const effects = effectsOf(
-            "Landfall — Whenever a land you control enters, put a quest counter on this enchantment. Then if this enchantment has four or more quest counters on it, draw a card."
-        );
-        expect(effects).toEqual([
-            expect.objectContaining({ op: "counters", counter: "quest" }),
-            {
-                op: "if",
-                predicate: FOUR_QUEST,
-                then: [expect.objectContaining({ op: "draw" })],
-            },
-        ]);
-    });
 });
 
 describe("counter threshold — refusals", () => {
-    it('a sentence-gate "it" with no antecedent is refused', () => {
-        expect(
-            refused(
-                "Landfall — Whenever a land you control enters, you gain 1 life. Then if it has four or more quest counters on it, draw a card."
-            )
-        ).toBe(true);
-    });
-
     it('a reflexive "it" after an action other than the source\'s own put is refused', () => {
         expect(
             refused(
@@ -125,7 +105,7 @@ describe("counter threshold — refusals", () => {
     it("another object's tally is refused", () => {
         expect(
             refused(
-                "Landfall — Whenever a land you control enters, put a quest counter on this enchantment. Then if that creature has four or more quest counters on it, draw a card."
+                "Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if that creature has four or more quest counters on it, draw a card."
             )
         ).toBe(true);
     });

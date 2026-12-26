@@ -68,7 +68,10 @@ import { adaptOps } from "../cards/abilities/adapt";
 import { equipAbility } from "../cards/abilities/equipment";
 import { printManaCost } from "./manaCost";
 import { learnOps } from "../cards/abilities/learn";
-import type { KickedRefIR } from "./grammar/shared/condition";
+import type {
+    KickedRefIR,
+    SelfCounterThresholdIR,
+} from "./grammar/shared/condition";
 import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
@@ -94,7 +97,6 @@ import {
     type FrameChainIR,
     type CreatureQualityIR,
     type GateConditionIR,
-    type SelfCounterThresholdIR,
     type OpponentStateIR,
     type FrameIR,
     type MoveObjectIR,
@@ -10774,10 +10776,6 @@ function gatePredicate(
             });
         }
         // CR 608.2c — the source's own creature type, read as it resolves.
-        // CR 122.1 + CR 608.2h — the source's own tally, its last-known one
-        // once it has left the battlefield.
-        case "self-counters":
-            return lowered(selfCountersPredicate(condition));
         case "self-is":
             return lowered({
                 objectMatchesFilter: { ref: "$source" },

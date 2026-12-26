@@ -206,7 +206,6 @@ import {
     controlsRule,
     type ConditionIR,
     type KickedRefIR,
-    isCounterKind,
 } from "./condition";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { hexproofFromKeywordsRule } from "./hexproofFromKeyword";
@@ -1572,54 +1571,7 @@ export type GateConditionIR =
      * has resolved this turn, this resolution included, is exactly `count`.
      * A trigger site only: the engine tallies triggered abilities alone.
      */
-    | { readonly kind: "ability-resolution-count"; readonly count: number }
-    | SelfCounterThresholdIR;
-
-/** CR 122.1 — "<the source> has N or more <kind> counters on it": the tally of
- *  one counter kind on the ability's own source. */
-export interface SelfCounterThresholdIR {
-    readonly kind: "self-counters";
-    readonly counter: string;
-    readonly atLeast: number;
-}
-
-/** The threshold `"four or more quest"` prints, or null when the number is no
- *  number word or the noun names no counter kind (CR 122.1). */
-export function readSelfCounterThreshold(
-    count: string,
-    counter: string
-): SelfCounterThresholdIR | null {
-    const atLeast = readNumberWord(count);
-    if (atLeast === null || atLeast < 1 || !isCounterKind(counter)) return null;
-    return { kind: "self-counters", counter, atLeast };
-}
-
-/** The self-counters gate's label (a fixture's `rule`). */
-export const SELF_COUNTERS_GATE = "self counters gate";
-
-/** CR 608.2c + CR 122.1 — "[Then ]if this enchantment has four or more quest
- *  counters on it, <effect>". */
-const IF_SELF_COUNTERS =
-    /^(?:Then i|I)f (?:\{self\}|this (?:artifact|creature|enchantment|land)) has (\S+) or more (\S+) counters on it, (.+)$/;
-
-/**
- * CR 608.2c — a later sentence gated on the source's own counter tally, read
- * as the ability resolves. Fail-closed: a bare "it" (whose antecedent the
- * sentence does not name) and another object's tally go to `inner` whole.
- */
-export function selfCountersGateRule(
-    inner: Rule<SentenceIR>
-): Rule<SentenceIR> {
-    return rule(SELF_COUNTERS_GATE, (span, ctx) => {
-        if (span.endsWith(" instead")) return inner.run(span, ctx);
-        const gated = span.match(IF_SELF_COUNTERS);
-        if (gated === null) return inner.run(span, ctx);
-        const threshold = readSelfCounterThreshold(gated[1]!, gated[2]!);
-        if (threshold === null)
-            return fail(`"${gated[1]} or more ${gated[2]}" is no tally`, span);
-        return gatedBody(threshold, gated[3]!, inner, span, ctx);
-    });
-}
+    | { readonly kind: "ability-resolution-count"; readonly count: number };
 
 /** CR 118.12a — a payment another player may make, and its printed words
  *  ("sacrifice a nonland permanent"), which the prompt names. */
