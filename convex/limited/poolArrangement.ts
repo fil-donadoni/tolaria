@@ -55,17 +55,24 @@ export interface PlainPoolCard {
  *  `scryfallId`-vs-`cardId` comparison is made: an entry whose `scryfallId`
  *  the table could not resolve carries the id as BOTH fields
  *  (`convex/limitedCardMeta.ts`) and so has no print to show beyond itself.
- *  A Basic never has one: it keeps the drafted-set printing / art-picker
- *  behaviour (`resolveBasicLandCardIds`). */
+ *  Basics included (issue #14775): a set's event shows that set's lands. A
+ *  cube deals each card as its own Card ID, so it never has one. */
 export function openedPrintId(card: {
     scryfallId: string;
     cardId: string;
 }): string | undefined {
-    if (card.scryfallId === card.cardId) return undefined;
-    if (tryGetDefinition(card.cardId)?.supertypes?.includes("Basic")) {
-        return undefined;
-    }
-    return card.scryfallId;
+    return card.scryfallId === card.cardId ? undefined : card.scryfallId;
+}
+
+/** The art a saved Basic was given, or `undefined` when the row does not say:
+ *  unlike any other Pool card, a Basic's print is the player's to change (the
+ *  art picker). An entry holding the bare Card ID predates Pool Basics having
+ *  a print (issue #14775); the picker's own choice of that print is saved with
+ *  a `definitionId`. */
+function savedBasicArt(card: UnidentifiedCard): string | undefined {
+    if (card.definitionId === undefined) return undefined;
+    const def = tryGetDefinition(card.definitionId);
+    return def?.supertypes?.includes("Basic") ? card.cardId : undefined;
 }
 
 /** A patch to fold into one seat's Pool Arrangement, keyed by `poolIndex`.
@@ -442,10 +449,13 @@ export function assignPoolCopies(
         list.map((card) => {
             const poolIndex = take(card);
             const copy = poolIndex === undefined ? undefined : pool[poolIndex];
-            const printId = copy ? openedPrintId(copy) : undefined;
+            const printId = copy
+                ? (savedBasicArt(card) ?? openedPrintId(copy))
+                : undefined;
             // The face comes from the Pool COPY the entry re-attached to (its
             // `scryfallId`), never from the saved `cardId`: a deck saved before
-            // issue #5473 stored the canonical id and heals on reopen. The
+            // issue #5473 stored the canonical id and heals on reopen. Only a
+            // Basic's saved art wins over it (`savedBasicArt`). The
             // working entry stays keyed by the CANONICAL id wherever the copy
             // has a printing of its own: every registry lookup (columns,
             // filters, stats) reads `cardId`.

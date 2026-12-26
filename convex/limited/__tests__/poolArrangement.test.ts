@@ -809,10 +809,55 @@ describe("openedPrintId (issue #5473)", () => {
         ).toBeUndefined();
     });
 
-    it("is absent for a Basic: it keeps the drafted-set printing / art-picker behaviour", () => {
+    it("is the booster's print for a Basic too (issue #14775)", () => {
         expect(
-            openedPrintId({ scryfallId: "other-mountain", cardId: MOUNTAIN })
+            openedPrintId({ scryfallId: "set-mountain", cardId: MOUNTAIN })
+        ).toBe("set-mountain");
+    });
+
+    it("is absent for a cube's card, dealt as its own Card ID", () => {
+        expect(
+            openedPrintId({ scryfallId: MOUNTAIN, cardId: MOUNTAIN })
         ).toBeUndefined();
+    });
+});
+
+describe("assignPoolCopies — the art of a Pool Basic (issue #14775)", () => {
+    const MOUNTAIN = "eace2c85-976c-425e-9800-5a6ccbd91b56";
+    const pool = [
+        {
+            scryfallId: "set-mountain",
+            cardId: MOUNTAIN,
+            cardName: "Mountain",
+        },
+    ];
+    const reopen = (saved: { cardId: string; definitionId?: string }) =>
+        assignPoolCopies(pool, [], {
+            cards: [{ cardName: "Mountain", ...saved }],
+            sideboard: [],
+        }).cards[0];
+
+    it("keeps the art the deck was saved with", () => {
+        expect(
+            reopen({ cardId: "picked-art", definitionId: MOUNTAIN })
+        ).toMatchObject({
+            cardId: MOUNTAIN,
+            printId: "picked-art",
+            poolIndex: 0,
+        });
+    });
+
+    it("keeps the Card ID's own print when the player picked that one", () => {
+        expect(
+            reopen({ cardId: MOUNTAIN, definitionId: MOUNTAIN })
+        ).toMatchObject({ cardId: MOUNTAIN, printId: MOUNTAIN });
+    });
+
+    it("gives the opened print to a deck saved before Pool Basics had one", () => {
+        expect(reopen({ cardId: MOUNTAIN })).toMatchObject({
+            cardId: MOUNTAIN,
+            printId: "set-mountain",
+        });
     });
 });
 

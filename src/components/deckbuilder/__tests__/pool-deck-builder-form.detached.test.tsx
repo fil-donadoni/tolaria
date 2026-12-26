@@ -47,6 +47,9 @@ vi.mock("~/hooks/useBasicLandArtPreference", async () => ({
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")
     ).useBasicLandArtPreferenceStub,
 }));
+vi.mock("~/lib/useSetBasicLandPrints", () => ({
+    useSetBasicLandPrints: () => ({}),
+}));
 vi.mock("~/lib/useBasicLandPreferenceRows", async () => ({
     useBasicLandPreferenceRows: (
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")

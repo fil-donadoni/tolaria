@@ -54,6 +54,9 @@ vi.mock("~/hooks/useBasicLandArtPreference", async () => ({
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")
     ).useBasicLandArtPreferenceStub,
 }));
+vi.mock("~/lib/useSetBasicLandPrints", () => ({
+    useSetBasicLandPrints: () => ({}),
+}));
 vi.mock("~/lib/useBasicLandPreferenceRows", async () => ({
     useBasicLandPreferenceRows: (
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")
@@ -98,7 +101,8 @@ vi.mock("../deck-builder-shell", () => ({
 const POOL: LimitedPoolCard[] = [
     { scryfallId: "tmp-bolt", cardId: BOLT_ID, cardName: "Lightning Bolt" },
     { scryfallId: "usg-bolt", cardId: BOLT_ID, cardName: "Lightning Bolt" },
-    // A Basic keeps today's behaviour; an unresolvable id is its own identity.
+    // A Basic has its opened print too (issue #14775); an unresolvable id is
+    // its own identity.
     { scryfallId: "other-mtn", cardId: MOUNTAIN_ID, cardName: "Mountain" },
     { scryfallId: "unknown", cardId: "unknown", cardName: "Mystery" },
 ];
@@ -128,7 +132,7 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
         expect(side.map((c) => [c.cardId, c.printId])).toEqual([
             [BOLT_ID, "tmp-bolt"],
             [BOLT_ID, "usg-bolt"],
-            [MOUNTAIN_ID, undefined],
+            [MOUNTAIN_ID, "other-mtn"],
             ["unknown", undefined],
         ]);
     });
@@ -165,7 +169,11 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
                 cardName: "Lightning Bolt",
                 definitionId: BOLT_ID,
             },
-            { cardId: MOUNTAIN_ID, cardName: "Mountain" },
+            {
+                cardId: "other-mtn",
+                cardName: "Mountain",
+                definitionId: MOUNTAIN_ID,
+            },
             { cardId: "unknown", cardName: "Mystery" },
         ]);
     });
@@ -193,6 +201,42 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
         expect(
             JSON.parse(getByTestId("main-definitions").textContent ?? "")
         ).toEqual([MOUNTAIN_ID]);
+    });
+
+    it("reopening a saved deck keeps the art picked for a Pool Basic (issue #14775)", () => {
+        const { getByTestId } = render(
+            <PoolDeckBuilderForm
+                eventId={"event-1" as never}
+                seatIndex={0}
+                pool={POOL}
+                existingDeck={
+                    {
+                        userDeckId: "deck-1",
+                        name: "Saved",
+                        format: "limited",
+                        cards: [
+                            {
+                                cardId: "picked-mtn",
+                                cardName: "Mountain",
+                                definitionId: MOUNTAIN_ID,
+                            },
+                        ],
+                        sideboard: [],
+                    } as never
+                }
+                eventType="draft"
+                packSlots={["blb"]}
+                poolArrangement={[]}
+            />
+        );
+        expect(zone(getByTestId, "main")).toEqual([
+            {
+                cardId: MOUNTAIN_ID,
+                cardName: "Mountain",
+                printId: "picked-mtn",
+                pinKey: "2",
+            },
+        ]);
     });
 
     it("reopening a saved deck re-attaches each print-keyed entry to its Pool copy: the Pin survives and the face is the copy's", () => {
