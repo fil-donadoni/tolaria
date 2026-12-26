@@ -2192,6 +2192,9 @@ export interface ActivatedAbility {
             count?: number;
             totalPower?: number;
             substitutesGeneric?: number;
+            /** The `totalPower` cost is a saddle cost (CR 702.171a): candidates
+             *  add `saddlePowerBonus`, not `crewPowerBonus`. */
+            saddles?: true;
         };
         /** Life payment (CR 119.4). Legal while `player.life >= life`; SBA
          *  handles the loss if payment takes life to 0 or below. */
@@ -4462,6 +4465,10 @@ export interface TokenSpec {
      *  the rider is a distinct definition shape — and decoded back by
      *  `maybeSynthesizeToken` on a registry miss (cold isolate, client). */
     crewPowerBonus?: number;
+    /** CR 702.171c — "This token saddles Mounts … as though its power were N
+     *  greater" (the Aetherdrift Pilot token). The saddle twin of
+     *  `crewPowerBonus`, carried and encoded the same way. */
+    saddlePowerBonus?: number;
 }
 
 /** JSON-pure token specification for the `createToken` Effect Script Op
@@ -4597,6 +4604,9 @@ export interface EffectTokenSpec {
     /** CR 702.122b (issue #1863) — see {@link TokenSpec.crewPowerBonus}. A
      *  positive integer; passed verbatim to `SpellContext.createToken`. */
     crewPowerBonus?: number;
+    /** CR 702.171c — see {@link TokenSpec.saddlePowerBonus}. A positive
+     *  integer; passed verbatim to `SpellContext.createToken`. */
+    saddlePowerBonus?: number;
 }
 
 /** Event kinds a {@link TokenTriggeredAbility} descriptor can name — the
@@ -10124,6 +10134,9 @@ export interface PermanentView {
      *  candidate exactly as the server does. Populated by
      *  `buildTriggerStateView` from the definition; absent = 0. */
     crewPowerBonus?: number;
+    /** CR 702.171c — the saddle twin (`CardDefinition.saddlePowerBonus`),
+     *  on the view for the same affordability hint. */
+    saddlePowerBonus?: number;
     /** Set on auras attached to another permanent (CR 303.4b). Predicates
      *  for keyword-grant effects typically use `target.id === source.attachedTo`. */
     attachedTo?: string;
@@ -15533,6 +15546,8 @@ export interface TriggerStateView {
              *  frontend's Crew N affordability hint weighs a candidate exactly
              *  as the server's `tapOtherContribution` does. */
             crewPowerBonus?: number;
+            /** CR 702.171c — the saddle twin of `crewPowerBonus`. */
+            saddlePowerBonus?: number;
             /** CR 205.4a — LIVE supertypes (Basic/Legendary/Snow/World), for a
              *  `sacrificeFilter` activation-cost affordability hint that
              *  narrows by supertype (Sunstone's "Sacrifice a snow land",
@@ -26250,8 +26265,12 @@ export interface CardDefinition {
      *  to this creature's effective power ONLY when it is tapped to pay a
      *  `tapOtherFilter.totalPower` (crew) cost, never anywhere else — the
      *  creature's real power, and every other rule that reads it, are
-     *  untouched. Read by `crewPowerContribution` (`gre/tapOtherCost.ts`). */
+     *  untouched. Read by `tapOtherPowerBonus` (`gre/tapOtherCost.ts`). */
     crewPowerBonus?: number;
+    /** CR 702.171c — "This creature saddles Mounts as though its power were N
+     *  greater": `crewPowerBonus`'s twin for a saddle cost, read by nothing
+     *  else. */
+    saddlePowerBonus?: number;
     /** AI valuation override (ADR 0018, the Forge `SVar:AI*` analog). When set,
      *  the shared `cardValue` primitive returns this Forge-scale worth verbatim
      *  instead of deriving one from the card's characteristics — the escape

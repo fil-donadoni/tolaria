@@ -1283,6 +1283,10 @@ export function tokenDefinitionId(spec: TokenSpec): string {
             ? encodeURIComponent(JSON.stringify(copiableCounters))
             : "",
         (spec.enchant ?? []).join(","),
+        // 22nd segment (index 21, CR 702.171c) — the saddle-power rider.
+        spec.saddlePowerBonus !== undefined
+            ? String(spec.saddlePowerBonus)
+            : "",
     ];
     let lastPresent = optionalTail.length - 1;
     while (lastPresent >= 0 && optionalTail[lastPresent] === "") lastPresent--;
@@ -1576,6 +1580,8 @@ function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
     // the as-enters choices, not rebuilt here). Absent for every token without
     // it (back-compat with pre-#1863 16-segment ids).
     const crewPowerBonusRaw = parts[16];
+    // CR 702.171c — the saddle twin, the 22nd segment (index 21).
+    const saddlePowerBonusRaw = parts[21];
     const types = typesRaw.split(",").filter(Boolean) as CardType[];
     const subtypes = subtypesRaw.split(",").filter(Boolean);
     const supertypes = supertypesRaw.split(",").filter(Boolean) as
@@ -1635,6 +1641,9 @@ function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
         crewPowerBonusRaw === undefined || crewPowerBonusRaw === ""
             ? undefined
             : Number(crewPowerBonusRaw);
+    const saddlePowerBonus = saddlePowerBonusRaw
+        ? Number(saddlePowerBonusRaw)
+        : undefined;
     // Rebuild the token's triggered abilities encoded in the id (CR 707.2,
     // issue #2364; review of #2426). `matches` is a REQUIRED closure and can
     // never ride the id string as data — but when the encoded descriptor
@@ -1740,6 +1749,9 @@ function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
         ...(crewPowerBonus !== undefined && !Number.isNaN(crewPowerBonus)
             ? { crewPowerBonus }
             : {}),
+        ...(saddlePowerBonus !== undefined && !Number.isNaN(saddlePowerBonus)
+            ? { saddlePowerBonus }
+            : {}),
         ...(staticAbilities.length > 0 ? { staticAbilities } : {}),
         ...(imagePrintId ? { imagePrintId } : {}),
         ...(imagePrintFace ? { imagePrintFace } : {}),
@@ -1842,6 +1854,9 @@ function decodeTokenSpec(defId: string): TokenSpec | undefined {
         ...(def.loyalty !== undefined ? { loyalty: def.loyalty } : {}),
         ...(def.crewPowerBonus !== undefined
             ? { crewPowerBonus: def.crewPowerBonus }
+            : {}),
+        ...(def.saddlePowerBonus !== undefined
+            ? { saddlePowerBonus: def.saddlePowerBonus }
             : {}),
         ...(manaCost ? { manaCost } : {}),
         ...(def.chapterAbilities?.length

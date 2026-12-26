@@ -3866,6 +3866,8 @@ export type PendingActivation = {
         count?: number;
         totalPower?: number;
         substitutesGeneric?: number;
+        /** Mirrors `cost.tapOtherFilter.saddles` (CR 702.171c). */
+        saddles?: true;
         pickedIds: string[];
         pickedPower?: number;
     };

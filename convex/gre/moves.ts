@@ -225,7 +225,11 @@ import {
     getEffectiveActivatedAbilities,
     isAnimatedCreature,
 } from "./activatedAbilities";
-import { canPayTapOtherCost, crewPowerContribution } from "./tapOtherCost";
+import {
+    canPayTapOtherCost,
+    crewPowerContribution,
+    tapOtherPowerBonus,
+} from "./tapOtherCost";
 import type { ActivationCostPicks } from "./activationCostPicks";
 import {
     enumerateActivationCostPicks,
@@ -6396,11 +6400,14 @@ function enumerateAbilityMoves(
                 )
                 .map((c) => ({
                     id: c.id,
-                    // CR 702.122a/b — crew contribution (effective power plus
-                    // the creature's own `crewPowerBonus`).
+                    // CR 702.122b / 702.171c — effective power plus the
+                    // bonus the creature carries for this cost.
                     power: crewPowerContribution(
                         getEffectivePower(state, c),
-                        liveStaticDefinition(c)?.crewPowerBonus ?? 0
+                        tapOtherPowerBonus(
+                            ability.cost.tapOtherFilter!,
+                            liveStaticDefinition(c)
+                        )
                     ),
                 }));
             if (!canPayTapOtherCost(ability.cost.tapOtherFilter, available))

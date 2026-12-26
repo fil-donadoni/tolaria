@@ -68,6 +68,12 @@
  *    exiled under your opponents' control this turn` — a quoted static on the
  *    created tokens (CR 613.4c).
  *
+ *  - `Create <count> P/T colorless <Subtype…> creature token[s] with "This
+ *    token saddles Mounts and crews Vehicles as though its power were N
+ *    greater."` — the Pilot token's rider (CR 702.122b, CR 702.171c). The one
+ *    form reading a colorless NON-artifact creature token: the rider is what
+ *    pins it. The crew-only sentence is another form and stays refused.
+ *
  * Singular and plural must agree with the count ("a … token", "two …
  * tokens"): a disagreement is a line we have misread, not a typo to forgive.
  */
@@ -104,12 +110,9 @@ export interface TokenIR {
     /** CR 613.4c — the quoted "This token gets +P/+T for each other <Subtype>
      *  you control". */
     readonly perOther?: PerOtherIR;
-}
-
-export interface PerOtherIR {
-    readonly power: number;
-    readonly toughness: number;
-    readonly subtype: string;
+    /** CR 702.122b / 702.171c — the quoted rider: the token saddles Mounts
+     *  and crews Vehicles as though its power were this much greater. */
+    readonly saddleAndCrewBonus?: number;
 }
 
 /** How many tokens (CR 107.1). */
@@ -243,6 +246,14 @@ const QUOTED_PER_OTHER =
 /** CR 406.2 — X counted off this turn's exiles. */
 const CREATE_X_EXILED =
     /^Create X (\d+)\/(\d+) (.+) creature tokens with ("[^"]*"),? where X is the number of creatures that were exiled under your opponents(?:'|’)s? control this turn$/;
+
+/** The rider form: a colorless creature token with a quoted ability. */
+const CREATE_COLORLESS_QUOTED =
+    /^Create (\S+) (\d+)\/(\d+) colorless (.+) creature (tokens?) with ("[^"]*")$/;
+
+/** CR 702.122b / 702.171c — the Pilot token's rider. */
+const QUOTED_POWER_BONUS =
+    /^"This token saddles Mounts and crews Vehicles as though its power were (\d+) greater\."$/;
 
 const KEYWORDS = keywordVocabulary();
 
@@ -387,6 +398,35 @@ function readToken(
     };
 }
 
+/** CR 111.3 — the colorless token whose only ability is the quoted rider. */
+function readRiderToken(
+    span: string,
+    match: RegExpMatchArray
+): RuleResult<CreateTokenIR> {
+    const quoted = match[6]!;
+    const rider = quoted.match(QUOTED_POWER_BONUS);
+    if (rider === null)
+        return fail(`${quoted} is not a read token ability`, span);
+    const count = readNumberWord(match[1]!);
+    if (count === null) return fail(`"${match[1]}" is not a count`, span);
+    if ((count === 1) !== (match[5] === "token"))
+        return fail("count and noun disagree in number", span);
+    const subtypes = readSubtypes(match[4]!.split(" "));
+    if (typeof subtypes === "string") return fail(subtypes, span);
+    return ok({
+        count: { kind: "fixed" as const, value: count },
+        token: {
+            power: Number(match[2]),
+            toughness: Number(match[3]),
+            colors: [],
+            artifact: false,
+            subtypes,
+            keyword: null,
+            saddleAndCrewBonus: Number(rider[1]),
+        },
+    });
+}
+
 /** CR 111.1 — "Create <count> P/T <colours> <Subtypes> [artifact] creature token(s)…". */
 export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
     "create token",
@@ -421,6 +461,8 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
                 token,
             });
         }
+        const colorless = span.match(CREATE_COLORLESS_QUOTED);
+        if (colorless !== null) return readRiderToken(span, colorless);
         const predefined = span.match(CREATE_PREDEFINED);
         if (predefined !== null) return readPredefined(span, predefined);
         const x = span.match(CREATE_X_THAT);

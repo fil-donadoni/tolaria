@@ -60,6 +60,8 @@ import type {
 } from "./state/declarations";
 import {
     crewPowerContribution,
+    tapOtherPowerBonus,
+    type TapOtherCostSpec,
     genericSubstitutionsLeft,
     isTapOtherSelectionComplete,
     type TapOtherCandidate,
@@ -381,13 +383,14 @@ export type NextOwedPaymentOptions = {
  *  `paymentPicks.ts` weighs candidates exactly as the paid-check below does. */
 export function tapOtherContribution(
     state: GameState,
-    card: CardInstanceState
+    card: CardInstanceState,
+    cost: Pick<TapOtherCostSpec, "saddles">
 ): TapOtherCandidate {
     return {
         id: card.id,
         power: crewPowerContribution(
             getEffectivePower(state, card),
-            liveStaticDefinition(card)?.crewPowerBonus ?? 0
+            tapOtherPowerBonus(cost, liveStaticDefinition(card))
         ),
     };
 }
@@ -406,7 +409,9 @@ export function isTapOtherPaid(
         toc,
         toc.pickedIds.map((id) => {
             const perm = player.battlefield.find((c) => c.id === id);
-            return perm ? tapOtherContribution(state, perm) : { id, power: 0 };
+            return perm
+                ? tapOtherContribution(state, perm, toc)
+                : { id, power: 0 };
         })
     );
 }

@@ -821,7 +821,7 @@ export function pickForOwedPayment(
                             }
                         )
                 )
-                .map((c) => tapOtherContribution(state, c))
+                .map((c) => tapOtherContribution(state, c, toc))
                 .sort((a, b) => a.id.localeCompare(b.id));
             // Only the picks still MISSING, and only as many as the cost still
             // needs: `pickedIds` are already recorded server-side (re-submitting
@@ -839,6 +839,7 @@ export function pickForOwedPayment(
                     toc.totalPower === undefined
                         ? undefined
                         : Math.max(0, toc.totalPower - (toc.pickedPower ?? 0)),
+                saddles: toc.saddles,
             };
             const picked = pickTapOtherPayment(outstanding, candidates);
             if (!isTapOtherSelectionComplete(outstanding, picked)) return null;

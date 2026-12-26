@@ -2453,7 +2453,7 @@ function payTapOtherAbilityCost(
     if (
         !canPayTapOtherCost(
             spec,
-            picks.map((p) => tapOtherContribution(state, p))
+            picks.map((p) => tapOtherContribution(state, p, spec))
         )
     ) {
         throw new Error("Not enough untapped permanents to pay the tap cost");
@@ -2470,11 +2470,14 @@ function payTapOtherAbilityCost(
 function tapOtherPickedCandidates(
     state: GameState,
     player: PlayerState,
-    pickedIds: readonly string[]
+    pickedIds: readonly string[],
+    cost: Pick<TapOtherCostSpec, "saddles">
 ): TapOtherCandidate[] {
     return pickedIds.map((id) => {
         const perm = player.battlefield.find((c) => c.id === id);
-        return perm ? tapOtherContribution(state, perm) : { id, power: 0 };
+        return perm
+            ? tapOtherContribution(state, perm, cost)
+            : { id, power: 0 };
     });
 }
 
@@ -2482,10 +2485,11 @@ function tapOtherPickedCandidates(
 function tapOtherPickedPower(
     state: GameState,
     player: PlayerState,
-    pickedIds: readonly string[]
+    pickedIds: readonly string[],
+    cost: Pick<TapOtherCostSpec, "saddles">
 ): number {
     return totalTapOtherPower(
-        tapOtherPickedCandidates(state, player, pickedIds)
+        tapOtherPickedCandidates(state, player, pickedIds, cost)
     );
 }
 
@@ -5334,7 +5338,13 @@ export function finalizeTargetSelection(
             if (
                 !canPayTapOtherCost(
                     ability.cost.tapOtherFilter,
-                    candidates.map((c) => tapOtherContribution(state, c))
+                    candidates.map((c) =>
+                        tapOtherContribution(
+                            state,
+                            c,
+                            ability.cost.tapOtherFilter!
+                        )
+                    )
                 )
             ) {
                 throw new Error(
@@ -10289,7 +10299,12 @@ export function selectActivationCostOnState(
     // render "N more power" without re-deriving effective power (and each
     // crewing creature's `crewPowerBonus`) itself.
     if (toc.totalPower !== undefined) {
-        toc.pickedPower = tapOtherPickedPower(state, player, toc.pickedIds);
+        toc.pickedPower = tapOtherPickedPower(
+            state,
+            player,
+            toc.pickedIds,
+            toc
+        );
     }
     // CR 701.67a — the pick stands in for one generic pip. Writing it on the
     // mana leg is what lets coverage, the CR 601.2g park, the payment and

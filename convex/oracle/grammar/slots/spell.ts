@@ -155,8 +155,25 @@ const spellSentence: Rule<SentenceIR> = giftSentenceRule(
     )
 );
 
-const plainSpell: Rule<SlotIR> = terminated(
-    ".",
+/**
+ * The spell's (or a mode's) last full stop. A sentence whose last word is a
+ * QUOTED ability ends inside the quotation marks ('Create a … token with
+ * "This token … greater."'): the full stop belongs to the quoted ability
+ * (CR 113.3b), so the whole span goes to the body, as the activated slot does.
+ * A span the body refuses keeps the terminator's own refusal.
+ */
+function sentenceTerminated<T>(inner: Rule<T>): Rule<T> {
+    const stopped = terminated(".", inner);
+    return rule(stopped.label, (span, ctx) => {
+        if (span.endsWith('."')) {
+            const quoted = inner.run(span, ctx);
+            if (quoted.ok) return quoted;
+        }
+        return stopped.run(span, ctx);
+    });
+}
+
+const plainSpell: Rule<SlotIR> = sentenceTerminated(
     rule<SlotIR>("spell text", (span, ctx) => {
         const parsed = listOf("effect sentences", ". ", spellSentence).run(
             span,
@@ -380,8 +397,7 @@ function readModeLines(
         // A tiered mode's name was read with its cost above.
         const named = marker === "tiered" ? null : body.match(NAMED_MODE_HEAD);
         if (named !== null) body = named[1]!;
-        const parsed = terminated(
-            ".",
+        const parsed = sentenceTerminated(
             listOf(
                 "effect sentences",
                 ". ",
@@ -419,7 +435,7 @@ function readModeLines(
             // lowering puts the stop back for the mode's `oracleText` while the
             // picker `label` wants it off. `terminated` above has already
             // proven the stop is there.
-            text: printed.slice(0, -1),
+            text: printed.endsWith('."') ? printed : printed.slice(0, -1),
             effects: read.effects,
             ...(pawprints !== undefined ? { pawprints } : {}),
             ...(modeCost !== undefined ? { modeCost } : {}),

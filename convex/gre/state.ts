@@ -25970,6 +25970,9 @@ export function createTokenPermanents(
         toughness: spec.toughness,
         // CR 702.122b (issue #1863) — the crew-power rider rides the def, the
         // same field a printed Pilot declares, so every crew reader sees it.
+        ...(spec.saddlePowerBonus !== undefined
+            ? { saddlePowerBonus: spec.saddlePowerBonus }
+            : {}),
         ...(spec.crewPowerBonus !== undefined
             ? { crewPowerBonus: spec.crewPowerBonus }
             : {}),

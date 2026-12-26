@@ -48,6 +48,9 @@ export interface TapOtherCostSpec {
     count?: number;
     totalPower?: number;
     substitutesGeneric?: number;
+    /** The `totalPower` cost is a SADDLE cost, not a crew cost (CR 702.171a):
+     *  candidates add their `saddlePowerBonus` instead of `crewPowerBonus`. */
+    saddles?: true;
 }
 
 /** The minimum a candidate must expose to be weighed against a tap-other cost.
@@ -66,6 +69,20 @@ export interface TapOtherCandidate {
  *  the CREATURE, not of the Vehicle, so it rides on the candidate. */
 export function crewPowerContribution(power: number, crewBonus = 0): number {
     return power + crewBonus;
+}
+
+/** The "as though its power were N greater" bonus a creature adds to THIS
+ *  total-power cost. CR 702.122b (crewing) and CR 702.171c (saddling) are
+ *  tapping for two different costs, so a creature carries two bonuses and each
+ *  cost reads only its own. */
+export function tapOtherPowerBonus(
+    cost: Pick<TapOtherCostSpec, "saddles">,
+    creature: { crewPowerBonus?: number; saddlePowerBonus?: number } | undefined
+): number {
+    const bonus = cost.saddles
+        ? creature?.saddlePowerBonus
+        : creature?.crewPowerBonus;
+    return bonus ?? 0;
 }
 
 /** Sum of the candidates' contributions (CR 702.122a "total power"). */
