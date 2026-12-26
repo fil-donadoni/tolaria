@@ -8671,6 +8671,40 @@
         "libraryCount": 20,
         "landCount": 0
     },
+    "temporary token copies: casts Kindred Charge when the hasty copy completes the lethal attack": {
+        "cards": [
+            {
+                "name": "Kindred Charge",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 6
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true
+            }
+        ],
+        "life": {
+            "me": 4,
+            "opp": 6
+        },
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "this-turn tap activations: Dega Disciple pumps its own blocked attacker to kill the blocker": {
         "cards": [
             {
