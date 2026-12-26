@@ -8,7 +8,11 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
 import { preloadDefinitions } from "../../../cards/registry";
-import type { CardDefinition, EffectOp } from "../../../cards/types";
+import type {
+    CardDefinition,
+    EffectOp,
+    TriggerDescriptor,
+} from "../../../cards/types";
 import { botReachSpec, playBotReach } from "../botReach";
 import { walksOwnLibraryForUsedHit } from "../botReachLibraryFreeCast";
 
@@ -133,6 +137,8 @@ describe("botReachSpec on an ETB walk off the holder's own library", () => {
 
     it("makes no claim for a walk whose misses stay in the library", () => {
         const [etb] = ETB_HIT_WALK.triggerDescriptors!;
+        // The headless variant carries no `effects`; narrow to the headed one.
+        if (etb.head === undefined) throw new Error("fixture lost its head");
         const kept: CardDefinition = {
             ...ETB_HIT_WALK,
             id: "bot-reach-test:etb-hit-walk-kept",
@@ -144,7 +150,7 @@ describe("botReachSpec on an ETB walk off the holder's own library", () => {
                             ? { ...op, rest: "shuffleIntoLibrary" }
                             : op
                     ),
-                },
+                } as TriggerDescriptor,
             ],
         };
         expect(stocked(kept)).toHaveLength(0);
