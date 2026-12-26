@@ -1,3 +1,4 @@
+import { CAST_OUTSIDE_HAND_LOCK_SENTENCE } from "~/lib/seat-counter-rows";
 import {
     playerHasRestriction,
     playerRestrictionIsGameLong,
@@ -39,7 +40,7 @@ export default function PlayerCastLock({
         <ControlTooltip
             label={
                 !locked
-                    ? "Can't cast spells from anywhere other than hand"
+                    ? CAST_OUTSIDE_HAND_LOCK_SENTENCE
                     : gameLong
                       ? "Can't cast spells for the rest of the game"
                       : "Can't cast spells this turn"

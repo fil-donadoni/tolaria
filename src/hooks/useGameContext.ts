@@ -200,7 +200,8 @@ type GameContext = {
     dayNight?: "day" | "night";
     /** CR 611.2a — player-scoped "for the rest of the game" locks (CR 119.7:
      *  can't gain life), forwarded from the wire
-     *  `GameState.playerRestrictions`. Never removed once granted.
+     *  `GameState.playerRestrictions`. An entry ends with its own duration
+     *  (this turn, until a player's next turn) or never.
      *  CR 702.50b: can't cast spells. Consumed by {@link PlayerLifeGainLock} and
      *  {@link PlayerCastLock} to badge the nameplate. */
     playerRestrictions?: PlayerRestriction[];

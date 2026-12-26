@@ -32,11 +32,11 @@ import {
     normalizeManaCost,
 } from "../../../../gre/state";
 import {
+    avatarsWrath as avatarsWrathCard,
     enterTheAvatarState as enterTheAvatarStateCard,
     momoFriendlyFlier,
 } from "../white.cards";
 
-const avatarsWrath = getDefinition("4811072d-fac0-40dd-a5cf-9694d51b12cf");
 const aangsIceberg = getDefinition("720fbd87-b1c1-4b3b-97a1-46b943b115e3");
 const balduvianBears = getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
 const snowCoveredForest = getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
@@ -279,7 +279,11 @@ describe("Aang's Iceberg (CR 603.6a exile-until-leaves + CR 701.22-style scry)",
     });
 });
 
-preloadDefinitions([enterTheAvatarStateCard(), momoFriendlyFlier()]);
+preloadDefinitions([
+    avatarsWrathCard(),
+    enterTheAvatarStateCard(),
+    momoFriendlyFlier(),
+]);
 const enterTheAvatarState = getDefinition(
     "a8f3d2cb-d073-4df8-8769-49612628a377"
 );
@@ -404,6 +408,7 @@ describe("Momo, Friendly Flier — flier discount", () => {
 // CR 701.65a (airbend), 601.3 (a cast prohibition) and 611.2a ("until your
 // next turn").
 describe("Avatar's Wrath", () => {
+    const avatarsWrath = avatarsWrathCard();
     const PLAINS_ID = "4c0ad95c-d62c-4138-ada0-fa39a63a449e";
 
     const bear = (id: string, owner: "p1" | "p2") =>

@@ -4,13 +4,13 @@
 // position, not the Bot, was the limit. Pose only, cheap enough to be seen red.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../../cards";
+import { avatarsWrath } from "../../../cards/sets/tla/white.cards";
 import { withTemporaryDefinition } from "../../../cards/registry";
 import { ahead } from "./botReachPlay.fixture";
 
 describe("Bot-play sweep — a mass airbend (CR 701.65a)", () => {
     it("is posed against the opponent's surplus of creatures", () => {
-        const wrath = getCardByName("Avatar's Wrath");
+        const wrath = avatarsWrath();
         withTemporaryDefinition(wrath, () => {
             for (const seat of [0, 1] as const) {
                 expect(ahead(wrath, seat, "Creature")).toBeGreaterThan(0);
