@@ -305,8 +305,10 @@ export function refreshOffBattlefieldCharacteristics(state: GameState): void {
 /** CR 113.6b — the keyword lines `def` carries while it sits in `zone`, for an
  *  ability that states it functions from a zone other than the battlefield
  *  (dredge "functions only while the card with dredge is in a player's
- *  graveyard", CR 702.52a). Off the battlefield nothing grants or removes a
- *  card's abilities, so they are the printed ones. Empty on the battlefield:
+ *  graveyard", CR 702.52a). The engine models no effect that grants or
+ *  removes a card's abilities off the battlefield (a "cards in graveyards
+ *  lose all abilities" static would be read here), so they are the printed
+ *  ones. Empty on the battlefield:
  *  there the layer system owns a permanent's abilities (CR 613.1f), read
  *  through `liveStaticDefinition`. */
 export function resolveZoneKeywords(

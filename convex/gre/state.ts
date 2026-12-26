@@ -26365,7 +26365,10 @@ export function drawPlanForOutcome(
         case "dredge":
             // CR 702.52a — mill N, return the dredge card to hand; the
             // CR 702.52b library gate was the predicate's (`dredgeReplacement`).
-            if (ctx.sourceId === undefined) return { kind: "normal", count: 1 };
+            if (ctx.sourceId === undefined)
+                throw new Error(
+                    "drawPlanForOutcome: a dredge plan needs its source"
+                );
             return {
                 kind: "dredge",
                 sourceId: ctx.sourceId,
