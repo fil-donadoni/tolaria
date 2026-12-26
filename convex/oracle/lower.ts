@@ -1426,6 +1426,25 @@ function lowerLine(
             });
             return null;
         }
+        case "web-slinging": {
+            // CR 702.188a — the alternative cost: the printed mana and the
+            // return of a tapped creature the caster controls. The id is the
+            // key `announceCast` names.
+            const costs = (acc.alternativeCosts ??= []);
+            if (costs.some((c) => c.id === "web-slinging"))
+                return "a card declares web-slinging twice (CR 702.188a)";
+            costs.push({
+                id: "web-slinging",
+                description: ir.description,
+                mana: ir.cost,
+                permanent: {
+                    action: "return",
+                    filter: { types: "Creature", tapped: true },
+                    count: 1,
+                },
+            });
+            return null;
+        }
         case "morph": {
             if (acc.morph !== undefined)
                 return "a card declares morph twice (CR 702.37a)";

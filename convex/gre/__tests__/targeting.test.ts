@@ -23,6 +23,7 @@ import { isGuardedAgainst, playerHasShroud } from "../permanentGuard";
 import {
     checkPermanentTargetFilters,
     checkSpellTargetFilters,
+    lowerSpellFilters,
     checkPlayerTargetFilters,
     checkCardTargetFilters,
     lowerCardFilters,
@@ -2405,9 +2406,20 @@ describe("checkSpellTargetFilters — shared offered/accepted gate (ADR 0068, is
             })
         ).not.toBeNull();
         expect(
-            checkSpellTargetFilters(baseCtx, ability, {
-                spellTypeFilter: ["Instant", "Sorcery"],
-            })
+            checkSpellTargetFilters(
+                baseCtx,
+                ability,
+                // The lowered default kind is what refuses the ability; the
+                // type list narrows the spell half only.
+                lowerSpellFilters(
+                    {
+                        type: "spell",
+                        count: 1,
+                        spellTypeFilter: ["Instant", "Sorcery"],
+                    },
+                    undefined
+                )
+            )
         ).not.toBeNull();
     });
 

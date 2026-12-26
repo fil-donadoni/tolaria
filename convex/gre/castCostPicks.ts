@@ -45,6 +45,7 @@ import {
     paidCollectEvidence,
     type KickerPayments,
 } from "./kicker";
+import { altCostPermanentLegSparesTapPlan } from "./alternativeCost";
 import { emergeVictimOf, largestEmergeVictim } from "./emerge";
 import {
     applySacrificeSelection,
@@ -70,6 +71,7 @@ import {
     withCollectEvidenceExile,
 } from "./collectEvidence";
 import { hasEscape } from "./escape";
+import { manaValue } from "./constants";
 import { matchesPermanentFilter } from "../cards/filters";
 import { effectivePermanentView } from "./permanentView";
 import type {
@@ -138,7 +140,8 @@ export type CastCostPicks = {
      *  which `sacrificeIds` never names. The sandbox pays them from here, because
      *  it charges the leg after the tap plan, and a tapped land splits a pool of
      *  interchangeable victims (`identityKey`) so it could no longer re-derive
-     *  them. Never submitted. */
+     *  them. Also set for a leg that takes only TAPPED permanents beside a mana
+     *  leg (CR 702.188a), whose pool the tap plan can grow. Never submitted. */
     announcedSacrificeIds?: string[];
     /** CR 701.13 / 118.8 — the single permanent exiled to pay `additionalCosts
      *  .exileFilter` (Soul Exchange). */
@@ -494,11 +497,17 @@ export function planCastCostPicks(
             );
             if (submitted === null) return null;
             if (submitted.length > 0) picks.sacrificeIds = submitted;
-            if (selection) {
-                owesSacrifice = true;
-                if (announced.length > 0) {
-                    picks.announcedSacrificeIds = announced;
-                }
+            if (selection) owesSacrifice = true;
+            // CR 702.188a — a tapped-only leg beside a mana leg needs its
+            // auto-resolved victim recorded too: a creature the tap plan taps
+            // for mana becomes a candidate the announcement never saw.
+            if (
+                announced.length > 0 &&
+                (selection ||
+                    (altCostPermanentLegSparesTapPlan(opts.altCost) &&
+                        manaValue(opts.altCost.mana) > 0))
+            ) {
+                picks.announcedSacrificeIds = announced;
             }
         }
     } else if (selection) {
@@ -574,6 +583,7 @@ export function planCastCostPicks(
     if (
         !owesSacrifice &&
         !picks.sacrificeIds &&
+        !picks.announcedSacrificeIds &&
         !picks.additionalCostCardId &&
         !picks.exileCostCardIds
     ) {

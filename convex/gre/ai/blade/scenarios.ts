@@ -19442,6 +19442,48 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4935 (issue #4900 review), a REACHABILITY entry — `predicate`, so it lowers to no Verdict and owes no weight refit: Fireblast's alternative cost is a PERMANENT leg (sacrifice two Mountains), which `searchPayableOwnAlternativeCosts` used to refuse, so with both Mountains tapped the Bot offered only `pass` and left four lethal damage in hand. `MoveMatcher` has no field for `alternativeCostId`, hence the predicate shape (as for overload / dash). The victims now ride on the Move (`castCostPicks.sacrificeIds`) and the search charges them (`applyAlternativeCostPermanentLegForSearch`).",
     },
     {
+        label: "web-slinging on one Island: returns a tapped creature to counter a sweeper",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "no tapped creature to return",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Spider-Sense", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Serra Angel", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+            ],
+            stack: [{ kind: "spell", name: "Wrath of God", controller: "opp" }],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            priority: "me",
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                move.alternativeCostId === "web-slinging",
+            describe: "casts Spider-Sense for its web-slinging cost",
+        },
+        note: "Issue #14347, a REACHABILITY entry — `predicate`, so it lowers to no Verdict and owes no weight refit. Web-slinging (CR 702.188a) is the first alternative cost beside emerge with both a mana and a permanent leg, a pair `searchPayableOwnAlternativeCosts` refused, so on one Island the Bot offered only `pass` and lost its board. The leg takes only tapped creatures, which no tap plan can use (`altCostPermanentLegSparesTapPlan`).",
+    },
+    {
         label: "Fireblast with no mana open: keeps both Mountains with the opponent at 20",
         classification: {
             kind: "conditional",

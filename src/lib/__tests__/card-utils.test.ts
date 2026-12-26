@@ -3258,6 +3258,8 @@ describe("matchesSpellPendingTarget (spellTypeFilter dimension)", () => {
     });
 
     it("rejects stack abilities (not spells)", () => {
+        // The kind refuses them: the wire always carries the lowered default
+        // "spell", and the type list narrows the spell half only.
         expect(
             matchesSpellPendingTarget(
                 {
@@ -3266,7 +3268,7 @@ describe("matchesSpellPendingTarget (spellTypeFilter dimension)", () => {
                     types: ["Creature"],
                     abilityId: "tim-zap",
                 },
-                pt({ spellTypeFilter: filter }),
+                pt({ spellTypeFilter: filter, spellStackKind: "spell" }),
                 ctx
             )
         ).toBe(false);
@@ -3278,10 +3280,27 @@ describe("matchesSpellPendingTarget (spellTypeFilter dimension)", () => {
                     types: ["Enchantment"],
                     triggeredAbilityId: "upkeep",
                 },
-                pt({ spellTypeFilter: filter }),
+                pt({ spellTypeFilter: filter, spellStackKind: "spell" }),
                 ctx
             )
         ).toBe(false);
+    });
+
+    it("admits a triggered ability beside the typed spell when the kind does (CR 115.1)", () => {
+        const either = pt({
+            spellTypeFilter: filter,
+            spellStackKind: "spell-or-triggered-ability",
+        });
+        const matches = (over: Record<string, unknown>) =>
+            matchesSpellPendingTarget(
+                { id: "x", card: { id: "x" }, types: ["Creature"], ...over },
+                either,
+                ctx
+            );
+        expect(matches({ triggeredAbilityId: "upkeep" })).toBe(true);
+        expect(matches({ abilityId: "tim-zap" })).toBe(false);
+        expect(matches({})).toBe(false);
+        expect(matches({ types: ["Instant"] })).toBe(true);
     });
 
     it("matches anything when no filter is set", () => {

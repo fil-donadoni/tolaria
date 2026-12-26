@@ -1684,16 +1684,19 @@ const spellTargetsInstanceIdsDescriptor = defineFilter<ReadonlyArray<string>>({
 // CR 114.1 — Fork's "target instant or sorcery spell": an ability on the
 // stack is never a spell, and an actual spell must match one of the given
 // card types.
+//
+// Narrows the SPELL half of a stack-object target only, like `spellColorless`:
+// an ability passes, because `spellStackKind` (always active, defaulting to
+// spells only) has already decided whether abilities are admitted. So "instant
+// spell, sorcery spell, or triggered ability" is this filter beside
+// `spellStackKind: "spell-or-triggered-ability"`.
 const spellTypeFilterDescriptor = defineFilter<CardType[]>({
     lower: (req) => shorthandArray(req.spellTypeFilter),
     checks: {
-        spell: (item, value) => {
-            const isAbility = !isSpellStackItem(item);
-            if (isAbility || !value.some((t) => item.types.includes(t))) {
-                return "Target is not a spell of the required type";
-            }
-            return null;
-        },
+        spell: (item, value) =>
+            !isSpellStackItem(item) || value.some((t) => item.types.includes(t))
+                ? null
+                : "Target is not a spell of the required type",
     },
 });
 
