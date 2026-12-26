@@ -19420,6 +19420,11 @@ export type EffectForEachSelector =
            *  `simultaneous`: the announced cards returned to the battlefield
            *  as one event (CR 603.6a). */
           zone?: "graveyard";
+          /** "Return this card and target land card from your graveyard" —
+           *  the ability's OWN source is a member too, while it is still in a
+           *  graveyard (one that left is a new object, CR 400.7, and is
+           *  skipped). Only with `zone: "graveyard"`. */
+          includeSource?: boolean;
       }
     /** CR 607.2a — every card in any exile zone linked to the resolving
      *  ability's OWN source (`getCardsExiledWith`, stamped by an exile

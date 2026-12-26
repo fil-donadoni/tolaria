@@ -2988,6 +2988,33 @@ describe("validateEffectScript — forEach simultaneous batch reanimation (CR 40
         ).toEqual([]);
     });
 
+    // issue #14370 — "return this card and target land card": the source joins
+    // the announced GRAVEYARD cards, and only those.
+    it("accepts includeSource over announced graveyard targets alone", () => {
+        const sweep = (select: object) =>
+            validateEffectScript(
+                host({
+                    targetRequirement: {
+                        type: "Land",
+                        count: 1,
+                        zone: "graveyard",
+                    },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select,
+                            simultaneous: true,
+                            effects: reanimateBody,
+                        } as never,
+                    ],
+                })
+            );
+        expect(
+            sweep({ set: "targets", zone: "graveyard", includeSource: true })
+        ).toEqual([]);
+        expect(sweep({ set: "targets", includeSource: true })).not.toEqual([]);
+    });
+
     it("accepts simultaneous with a controller override on the body moveZone", () => {
         const script: EffectOp = {
             op: "forEach",

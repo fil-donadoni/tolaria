@@ -8939,7 +8939,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // the id the stack item is pushed with. Only its move reads it
     // (`settleSourceMove`), so nothing else sees the seeded card.
     const offBattlefieldSeed =
-        req.movedSource === undefined || req.host.site !== "ability"
+        (req.movedSource === undefined &&
+            !req.sweeps.some((plan) => plan.includesSource === true)) ||
+        req.host.site !== "ability"
             ? undefined
             : req.host.source;
     const seedZone = offBattlefieldSeed?.resolvesFrom;
@@ -9398,6 +9400,9 @@ type SweepOutcome =
      *  the source's linked pile), put onto the battlefield as one instruction
      *  under their owners' control. */
     | { readonly kind: "returnFromExile" }
+    /** CR 400.7 — each member goes from the caster's graveyard onto the
+     *  battlefield, tapped when the body says so (CR 110.5b). */
+    | { readonly kind: "reanimate"; readonly tapped: boolean }
     /** CR 701.3a — each member ends attached to the seeded `$event` subject
      *  creature (`EVENT_SUBJECT_PERMANENT_ID`, `planEventSubjectAttach`). */
     | { readonly kind: "attachToEventSubject" };
@@ -9465,6 +9470,9 @@ interface SweepPlan {
     readonly outcome: SweepOutcome;
     readonly seats: readonly SweepSeat[];
     readonly excludesSource: boolean;
+    /** The resolving source, seeded in the caster's graveyard, is a member
+     *  too (`forEach { set: "targets" }` with `includeSource`). */
+    readonly includesSource?: boolean;
     /** What each member the body destroyed pays for; absent for a body with
      *  no "destroyed this way" payoff. */
     readonly payoff?: SweepPayoff;
@@ -10669,6 +10677,44 @@ function planLinkedExile(op: ForEachOp, req: Requirements): boolean {
     return true;
 }
 
+/**
+ * CR 608.2c — "return this card and target <kind> card from your graveyard to
+ * the battlefield": one instruction over the announced graveyard card and the
+ * ability's own source. Planned only for a graveyard-resolving source and a
+ * single-type requirement over the controller's own cards; a second card of
+ * that type, unannounced, stays put.
+ */
+function planSourceAndTargetReturn(op: ForEachOp, req: Requirements): boolean {
+    const { select } = op;
+    if (!req.sweepsRun || op.effects.length !== 1) return false;
+    if (select.set !== "targets" || select.zone !== "graveyard") return false;
+    if (select.includeSource !== true || op.simultaneous !== true) return false;
+    const body = op.effects[0]!;
+    if (body.op !== "moveZone" || !("target" in body)) return false;
+    if (!isEachRef(body.target) || body.to !== "battlefield") return false;
+    if (!holdsOnlyKeys(body, ["target", "to", "tapped"])) return false;
+    if (req.host.site !== "ability") return false;
+    if (req.host.source.resolvesFrom !== "graveyard") return false;
+    if (req.announcedController !== "you") return false;
+    if (req.announcedTypes?.length !== 1) return false;
+    const specs = sweepFilterSpecs({
+        type: req.announcedTypes[0] as SweepCardType,
+    });
+    if (specs === null) return false;
+    const spec = specs.members[0]!;
+    req.sweeps.push({
+        op,
+        outcome: { kind: "reanimate", tapped: body.tapped === true },
+        seats: [
+            { spec, owner: CASTER_ID, role: "member", announced: true },
+            { spec, owner: CASTER_ID, role: "bystander" },
+        ],
+        excludesSource: false,
+        includesSource: true,
+    });
+    return true;
+}
+
 /** Whether a body the seeded board cannot predict names its own card-dependent
  *  reason. If it does, the nested walk reports that reason and the selector adds
  *  nothing; if it does not, nothing would ever speak for the body, and the sweep
@@ -10693,6 +10739,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
 function analyseForEach(op: ForEachOp, req: Requirements): void {
     if (analysePickAction(op, req)) return;
     if (planLinkedExile(op, req)) return;
+    if (planSourceAndTargetReturn(op, req)) return;
     if (analyseEachPlayerZonePick(op, req)) return;
     if (analyseEachPlayerPermanentPick(op, req)) return;
     const selector = sweepSelector(op.select);
@@ -10928,7 +10975,8 @@ function seedSweep(
 ): SeededSweep {
     // A graveyard sweep seeds its cards in graveyards (CR 404), every other
     // sweep on the battlefield.
-    const inGraveyard = plan.outcome.kind === "exile";
+    const inGraveyard =
+        plan.outcome.kind === "exile" || plan.outcome.kind === "reanimate";
     const memberIds: string[] = [];
     const bystanderIds: string[] = [];
     const survivorIds: string[] = [];
@@ -10941,7 +10989,11 @@ function seedSweep(
         const id = `gen-sweep-${index}-${seat.role}-${seat.owner}-${i}`;
         ids[seat.role].push(id);
         if (seat.announced === true)
-            boards.targets.push({ type: "permanent", id });
+            boards.targets.push(
+                inGraveyard
+                    ? { type: "graveyard-card", id, playerId: seat.owner }
+                    : { type: "permanent", id }
+            );
         const mine = seat.owner === CASTER_ID;
         (inGraveyard
             ? mine
@@ -10964,6 +11016,8 @@ function seedSweep(
             })
         );
     });
+    // Seeded by the graveyard-source path below, under this id.
+    if (plan.includesSource === true) memberIds.push(SOURCE_PERMANENT_ID);
     const { payoff } = plan;
     const reveal =
         payoff?.kind !== "reveal"
@@ -11180,6 +11234,20 @@ function sweepCheckFor(
         case "lifeLock":
         case "returnFromExile":
             return () => false;
+        case "reanimate":
+            return (post, hit) => {
+                const card = sweepPermanent(post, id);
+                if (hit)
+                    return (
+                        card !== undefined && card.isTapped === outcome.tapped
+                    );
+                return (
+                    card === undefined &&
+                    post.players.some((p) =>
+                        p.graveyard.some((c) => c.id === id)
+                    )
+                );
+            };
     }
 }
 
