@@ -7,9 +7,40 @@ import type {
     LiveGraveyardPlayPermission,
 } from "../cards/types";
 import { withAdditionalLife, withForageCost } from "./additionalCost";
-import { graveyardCastMechanism } from "./castCost";
+import {
+    graveyardCastMechanism,
+    graveyardPermissionCastChoice,
+} from "./castCost";
 import { selectGraveyardPlayPermission, type CastAnnouncement } from "./rules";
-import type { CardInstanceState, GameState } from "./state/declarations";
+import type {
+    CardInstanceState,
+    GameState,
+    PlayerState,
+} from "./state/declarations";
+
+/** CR 601.3 / 601.2b — `announceCast`'s `viaGraveyardPermission`: the caster
+ *  casts `cardInstanceId` out of their graveyard under the graveyard play
+ *  permission that charges a cost rather than under the card's own retrace or
+ *  "you may cast this card from your graveyard". Refused where it chooses
+ *  nothing ({@link graveyardPermissionCastChoice}); else written on the card
+ *  (`castUnderGraveyardPermission`), where every reader of the mechanism, the
+ *  permission's charge and its riders finds it until the cast commits or is
+ *  abandoned. */
+export function announceGraveyardPermissionCast(
+    state: GameState,
+    player: PlayerState,
+    cardInstanceId: string,
+    chosen: boolean
+): void {
+    if (!chosen) return;
+    const card = player.graveyard.find((c) => c.id === cardInstanceId);
+    if (!card || !graveyardPermissionCastChoice(state, player, card)) {
+        throw new Error(
+            "No graveyard permission with a cost of its own lets you choose it for that spell"
+        );
+    }
+    card.castUnderGraveyardPermission = true;
+}
 
 /** The graveyard play permission `casterId`'s cast of `card` runs under, or
  *  `undefined` when it runs under another mechanism or from another zone, or

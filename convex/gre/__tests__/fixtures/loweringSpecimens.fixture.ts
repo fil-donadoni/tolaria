@@ -263,6 +263,7 @@ const PERMANENTS: ScenarioSpec = {
                 echoPending: true,
                 madnessTriggerPending: true,
                 castDeclinedExileRoute: true,
+                castUnderGraveyardPermission: true,
                 acceptedEntryCounters: { "+1/+1": 1 },
                 declinedEntryKeywords: ["haste"],
                 entryGrantRiders: [

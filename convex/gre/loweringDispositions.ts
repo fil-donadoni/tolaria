@@ -986,6 +986,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     echoPending: LOWERED,
     madnessTriggerPending: LOWERED,
     castDeclinedExileRoute: LOWERED,
+    castUnderGraveyardPermission: LOWERED,
     acceptedEntryCounters: LOWERED,
     declinedEntryKeywords: LOWERED,
     entryGrantRiders: LOWERED,

@@ -457,7 +457,12 @@ function findIntrinsicGraveyardCastable(
     // reader, against the graveyard's owner.
     const scope = intrinsicGraveyardCastScope(player, card);
     if (!scope) return undefined;
-    if (!scoped) return scope === true ? card : undefined;
+    // CR 601.2b — a cast announced under a graveyard play permission is that
+    // permission's (`findGraveyardPermissionCastable`), never this one's.
+    if (!scoped)
+        return scope === true && card.castUnderGraveyardPermission !== true
+            ? card
+            : undefined;
     // CR 118.9b — the scoped form licenses its one announcement only.
     return announced === undefined ||
         announced.alternativeCostId === ownScopedGraveyardCastId(player, card)

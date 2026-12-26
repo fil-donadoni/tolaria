@@ -237,6 +237,8 @@ export const scenarioZoneObjectRefValidator = v.object({
  *    not yet put on the stack.
  *  - `castDeclinedExileRoute` (CR 601.2b) — the exile-cast route an
  *    announcement took.
+ *  - `castUnderGraveyardPermission` (CR 601.2b) — GRAVEYARD: the announced
+ *    cast runs under a charging graveyard play permission.
  *  - `acceptedEntryCounters` (CR 614.1c) — the counters an accepted
  *    as-enters answer owes the object as it enters.
  *  - `declinedEntryKeywords` — CR 702.136a, the Riot keyword (haste) a
@@ -256,6 +258,7 @@ export const scenarioCastRouteValidator = v.object({
     echoPending: v.optional(v.boolean()),
     madnessTriggerPending: v.optional(v.boolean()),
     castDeclinedExileRoute: v.optional(v.boolean()),
+    castUnderGraveyardPermission: v.optional(v.boolean()),
     acceptedEntryCounters: v.optional(v.record(v.string(), v.number())),
     declinedEntryKeywords: v.optional(v.array(v.string())),
     entryGrantRiders: v.optional(
@@ -3801,6 +3804,7 @@ export const SCENARIO_CAST_ROUTE_FIELDS = {
     echoPending: "flag",
     madnessTriggerPending: "flag",
     castDeclinedExileRoute: "flag",
+    castUnderGraveyardPermission: "flag",
     acceptedEntryCounters: "counts",
     declinedEntryKeywords: "strings",
     entryGrantRiders: "riders",
