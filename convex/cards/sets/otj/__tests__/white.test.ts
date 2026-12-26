@@ -80,7 +80,7 @@ describe("Nurturing Pixie — ETB bounce then conditional counter", () => {
         expect(pixieOf(state).counters?.["+1/+1"]).toBe(1);
 
         // Wire format: the counter reaches the client view.
-        const view = projectPublicState(state, "p1");
+        const view = projectPublicState(state, 1, "p1");
         const shown = view.players[0].battlefield.find((c) => c.id === "pixie");
         expect(shown?.counters?.["+1/+1"]).toBe(1);
     });
