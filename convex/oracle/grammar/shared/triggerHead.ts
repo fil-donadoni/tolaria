@@ -244,7 +244,7 @@ export type TriggerHeadIR =
     | {
           readonly kind: "sacrificed";
           readonly scope: "yours";
-          readonly permanentType?: "Land";
+          readonly permanentType?: "Land" | "Artifact";
           /** CR 205.3g — "a Food" / "one or more Foods". */
           readonly subtype?: string;
           /** CR 603.2c — "one or more": one firing per event batch. */
@@ -1331,6 +1331,11 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever you sacrifice a land",
         { kind: "sacrificed", scope: "yours", permanentType: "Land" },
+    ],
+    // CR 701.21a — the same head over artifacts.
+    [
+        "whenever you sacrifice an artifact",
+        { kind: "sacrificed", scope: "yours", permanentType: "Artifact" },
     ],
     // CR 701.21a + CR 603.10a — the same head over every permanent type: any
     // sacrifice the controller makes, the source's own included (it looks
