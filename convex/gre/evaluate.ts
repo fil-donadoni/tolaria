@@ -100,6 +100,7 @@ import {
     hasGraveyardRecursionAccess,
     isSelfReachableInGraveyard,
     latentGraveyardValue,
+    returnsToHandAtOwnUpkeep,
 } from "./ai/graveyardReach";
 import {
     FACE_DOWN_CARD_ID,
@@ -2058,6 +2059,10 @@ function graveyardReachTerm(
         if (!recursion && !isSelfReachableInGraveyard(state, player, card)) {
             continue;
         }
+        // The hand term already holds it (`heldCardsWorth`).
+        if (card.ownerId === player.id && returnsToHandAtOwnUpkeep(card)) {
+            continue;
+        }
         const value = latentGraveyardValue(
             card,
             weights.latent,
@@ -2672,6 +2677,14 @@ function deploymentBaseFor(
  *  607.2a, `ai/linkedExileReach.ts`): the permanent is the permission, and
  *  no mana casts it, so it takes no delay.
  *
+ *  A card in this player's graveyard whose own ability returns it to their
+ *  hand at the beginning of their upkeep, for free and unconditionally
+ *  (CR 503.1a / 603.2b, `returnsToHandAtOwnUpkeep`), is a hand card that
+ *  arrives late: held, and scheduled like one. The wait is real only once
+ *  the owner's own upkeep has passed this turn — then it takes one
+ *  `deploymentLoneDecay` turn on top of its schedule; otherwise it is in hand
+ *  before the owner's next main phase, as the card held now would be usable.
+ *
  *  A land is played, never cast (CR 305.1): it takes no delay and feeds the
  *  schedule's land drops instead. */
 function heldCardsWorth(
@@ -2683,10 +2696,19 @@ function heldCardsWorth(
     memo: ManaCensusMemo
 ): number {
     const playable = playableExileCards(state, player);
+    const returning = upkeepReturners(player);
     const held = [
         ...player.hand,
         ...new Set(playable.concat(retrievableLinkedExile(state, player))),
+        ...returning,
     ];
+    // A returner reaches the hand at its owner's next upkeep: before that
+    // player's next main phase while this is not their turn (or their upkeep
+    // has not passed yet), one turn late once it has.
+    const returnShare =
+        returning.length > 0 && returnsLate(state, player)
+            ? weights.deploymentLoneDecay
+            : 1;
     const worths: number[] = [];
     const cast: number[] = [];
     const castCosts: number[] = [];
@@ -2694,20 +2716,24 @@ function heldCardsWorth(
     // Only a HAND card is cast for its own mana cost here: an exiled card may
     // be cast without paying it (suspend, plot, cipher) or for another cost
     // (foretell), so it neither queues nor takes the hand's mana.
-    const castable = new Set<CardInstanceState>(player.hand);
+    // A returner is cast from the hand it returns to, for its mana cost, so
+    // it queues like a hand card.
+    const castable = new Set<CardInstanceState>(player.hand.concat(returning));
+    const late = new Set<CardInstanceState>(returnShare < 1 ? returning : []);
     let total = 0;
     for (let i = 0; i < held.length; i++) {
         const c = held[i];
-        const worth = cardValue(
-            state,
-            c,
-            latentBoardFor(state, player, c, weights, seat, pass),
-            weights.latent,
-            pass,
-            weights.latentCreatureDiscount,
-            weights.latentFlashCreatureDiscount,
-            weights
-        );
+        const worth =
+            cardValue(
+                state,
+                c,
+                latentBoardFor(state, player, c, weights, seat, pass),
+                weights.latent,
+                pass,
+                weights.latentCreatureDiscount,
+                weights.latentFlashCreatureDiscount,
+                weights
+            ) * (late.has(c) ? returnShare : 1);
         worths.push(worth);
         total += worth;
         if (
@@ -2750,6 +2776,30 @@ function heldCardsWorth(
         total -= worths[cast[k]] * (1 - share);
     }
     return total;
+}
+
+/** The cards in `player`'s graveyard their own upkeep trigger returns to
+ *  `player`'s hand (`returnsToHandAtOwnUpkeep`). A card owned by another
+ *  player returns to ITS owner's hand, never this one. */
+function upkeepReturners(player: PlayerState): CardInstanceState[] {
+    const out: CardInstanceState[] = [];
+    const cardList = player.graveyard;
+    for (let i = 0; i < cardList.length; i++) {
+        const c = cardList[i];
+        if (c.ownerId === player.id && returnsToHandAtOwnUpkeep(c)) out.push(c);
+    }
+    return out;
+}
+
+/** CR 503.1a — whether `player`'s next upkeep return comes a turn later than
+ *  their next main phase: it is their turn and their upkeep is behind them. */
+function returnsLate(state: GameState, player: PlayerState): boolean {
+    if (state.activePlayerId !== player.id) return false;
+    return (
+        state.phase !== "MULLIGAN" &&
+        state.phase !== "UNTAP" &&
+        state.phase !== "UPKEEP"
+    );
 }
 
 /** Issue #11094 — CR 603.7a / 121.1: the cards the delayed triggers queued
