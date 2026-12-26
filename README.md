@@ -13,5 +13,10 @@ and no monetization. Card images and proprietary card text are not distributed
 with this software; where shown, they are fetched at runtime from third-party
 sources.
 
+Bloomburrow's draft ratings are computed from the
+[17Lands public datasets](https://www.17lands.com/public_datasets), licensed
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 17Lands does not
+endorse this project.
+
 If you represent Wizards of the Coast and have concerns about this project,
 please reach me out at fil at filippodonadoni . it and we will address them promptly.

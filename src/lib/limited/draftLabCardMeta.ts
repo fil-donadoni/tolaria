@@ -4,8 +4,8 @@
 // `draftEngine.ts`/`botDrafter.ts` are deliberately decoupled from the card
 // registry — they take `ResolveCardMeta`/`GetCardEvalMeta` as INJECTED
 // dependencies so the pure engine never touches it directly. Both adapters
-// are built from the same pure primitives — `tryGetDefinition` /
-// `resolveDeckCardMeta` (`convex/cards/index.ts`), `getCardColorIdentity`
+// are built from the same pure primitives — `tryGetDefinition`
+// (`convex/cards/index.ts`), `resolveSheetCardMeta` (`convex/limitedCardMeta.ts`), `getCardColorIdentity`
 // (`convex/cards/colors.ts`), `manaValue` (`convex/gre/constants.ts`) — all
 // synchronous, in-memory, no Convex `ctx`, so they run identically in the
 // browser.
@@ -24,7 +24,7 @@ import {
 } from "@convex/limited/manaSourceColors";
 import { reducesOwnCost } from "@convex/limited/ownCostReduction";
 import { tryGetDefinition } from "@convex/cards";
-import { resolveDeckCardMeta } from "@convex/cards/catalogue";
+import { resolveSheetCardMeta } from "@convex/limitedCardMeta";
 import {
     getCardColorIdentity,
     getPipCountsFromCost,
@@ -49,7 +49,9 @@ export { resolveCardMeta as draftLabResolveCardMeta } from "@convex/limitedCardM
  *  drawn card's Scryfall id to the printed characteristics the Pick Heuristic
  *  (`botDrafter.ts`) scores on. */
 export const draftLabGetCardEvalMeta: GetCardEvalMeta = (scryfallId) => {
-    const meta = resolveDeckCardMeta(scryfallId);
+    // Not `resolveDeckCardMeta`: a sheet's reprint is a Print ID the registry
+    // does not know, and a card without meta is the Bot's last pick.
+    const meta = resolveSheetCardMeta(scryfallId);
     if (!meta) return null;
     const def = tryGetDefinition(meta.cardId);
     if (!def) return null;

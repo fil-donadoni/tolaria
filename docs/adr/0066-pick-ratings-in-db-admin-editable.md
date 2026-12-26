@@ -106,3 +106,23 @@ Admin-editable" move, applied to a second checked-in-data-file feature.
   untouched — the Pick Heuristic still has no idea whether a rating came from
   a checked-in file or a database row, keeping the scoring module fully
   decoupled from persistence, exactly as ADR 0054/0055 established.
+
+## Amendment I (2026-12-26, issue #14752): a seed file computed from real games
+
+A set's seed file can be computed instead of curated. Bloomburrow's is written
+by `scripts/import-pick-ratings.ts` from the 17Lands **public dataset** (CC BY
+4.0): the win rate of the games where the card was in hand, for players with
+100+ games and a 60%+ win rate, pulled towards the set's mean when the games are
+few, then placed linearly on the 0-5 scale. The file credits its source in a
+`source` field. The layering above is unchanged: an Admin's value still wins.
+
+- **The Card Data page is not a source.** Its answer says "This data is only for
+  use on 17Lands.com"; only the public datasets may be used outside it.
+- **A computed file ships on an exam, not on trust.** `scripts/draft-pick-exam.ts`
+  asks how often the Bot takes the card a top player took from the same pack, with
+  and without the ratings. The rule was fixed before the first reading: at least
+  5 points of gain, with a 95% interval above zero. Readings live in the PR.
+- **Rejected: correcting for the colours of the deck.** Measured on Bloomburrow, it
+  correlates 0.97 with the plain rating.
+- **Ratings are keyed by Card ID, never by Print ID.** A sheet lists prints; the
+  guard and the Admin's card list now resolve them (`draftable.ts#sheetCardId`).
