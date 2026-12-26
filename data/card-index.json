@@ -15174,6 +15174,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bulk Up",
+        "scryfallId": "977dcc50-da10-4281-b522-9240c1204f5d",
+        "oracleId": "fade8af0-5fdb-4237-9dd6-48bfd1d62767",
+        "firstSet": "fdn",
+        "firstPrintId": "977dcc50-da10-4281-b522-9240c1204f5d",
+        "firstPrintSet": "fdn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bull Aurochs",
         "scryfallId": "2d59bd4a-006b-4dd8-ab33-d931196f3a8a",
         "oracleId": "edd5b228-f19f-4b27-8b92-75545389da14",
@@ -28474,6 +28484,16 @@
         "source": "compiled"
     },
     {
+        "name": "Devilish Valet",
+        "scryfallId": "45d3fc69-6c5e-4ede-9f8d-c1cee096a78a",
+        "oracleId": "e1e0dc37-20c9-4236-ae01-e0891ce83afb",
+        "firstSet": "snc",
+        "firstPrintId": "45d3fc69-6c5e-4ede-9f8d-c1cee096a78a",
+        "firstPrintSet": "snc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Devilthorn Fox",
         "scryfallId": "57bea4c2-7a15-4f31-938d-c4c906e4ebe7",
         "oracleId": "8f80a7be-3da3-4e84-82a8-dd5d4b2c3f32",
@@ -30117,6 +30137,16 @@
         "firstPrintId": "2c7ac70a-6484-4b1f-8948-4646a380ed20",
         "firstPrintSet": "eve",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Double Trouble",
+        "scryfallId": "f9a73605-3a17-4887-8395-5bb8d10714bd",
+        "oracleId": "2ef063d2-8702-43a3-a7d0-fc255f8512d3",
+        "firstSet": "spe",
+        "firstPrintId": "f9a73605-3a17-4887-8395-5bb8d10714bd",
+        "firstPrintSet": "spe",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -50500,6 +50530,16 @@
         "firstSet": "eld",
         "firstPrintId": "b9d50d26-3c44-4c8f-81bb-9093dacfb804",
         "firstPrintSet": "eld",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Grunn, the Lonely King",
+        "scryfallId": "b6a9aa5c-1501-4958-872a-39c512514033",
+        "oracleId": "e3d6d146-47f4-46f9-9a15-2ea649093668",
+        "firstSet": "dom",
+        "firstPrintId": "b6a9aa5c-1501-4958-872a-39c512514033",
+        "firstPrintSet": "dom",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -71429,6 +71469,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Mightform Harmonizer",
+        "scryfallId": "f32302f1-b54f-4489-9d0b-9b771e59da06",
+        "oracleId": "8e025cda-71c5-4d06-8436-decd408667af",
+        "firstSet": "eoe",
+        "firstPrintId": "f32302f1-b54f-4489-9d0b-9b771e59da06",
+        "firstPrintSet": "eoe",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mightstone",
         "scryfallId": "b28ba599-5299-4831-a118-1712ada10ef6",
         "oracleId": "2f578020-9b39-4c61-8b0b-6d29187e022a",
@@ -74522,6 +74572,16 @@
         "firstPrintId": "dcd05b01-dc73-4dd2-970a-32ec6e153c86",
         "firstPrintSet": "mh1",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Mr. Orfeo, the Boulder",
+        "scryfallId": "97caaa92-2a7d-4f79-8d42-86733c902072",
+        "oracleId": "58447f16-1df9-4e9a-bb22-b9aad042055a",
+        "firstSet": "snc",
+        "firstPrintId": "97caaa92-2a7d-4f79-8d42-86733c902072",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -89471,6 +89531,16 @@
         "firstSet": "m20",
         "firstPrintId": "68391b41-4a17-4450-a8ac-0ce8406fe8c1",
         "firstPrintSet": "m20",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Reckless Amplimancer",
+        "scryfallId": "bc8072b1-6080-45cd-b1c7-353b54a55931",
+        "oracleId": "1c264f6e-caa7-44cb-8719-86212292679c",
+        "firstSet": "stx",
+        "firstPrintId": "bc8072b1-6080-45cd-b1c7-353b54a55931",
+        "firstPrintSet": "stx",
         "rarity": "common",
         "source": "compiled"
     },
@@ -118109,6 +118179,16 @@
         "source": "compiled"
     },
     {
+        "name": "Thrakkus the Butcher",
+        "scryfallId": "2255d1e4-f387-4187-8c10-7d0009f6ec79",
+        "oracleId": "f7cd7ede-51c1-4117-99b5-484d0d80c95f",
+        "firstSet": "clb",
+        "firstPrintId": "2255d1e4-f387-4187-8c10-7d0009f6ec79",
+        "firstPrintSet": "clb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Thran Dynamo",
         "scryfallId": "3f0c9dee-fab5-4522-9821-343f84b0c8ab",
         "oracleId": "a699c663-8131-4045-9265-a83e86609374",
@@ -123730,6 +123810,16 @@
         "firstPrintId": "fff118a5-765b-4ba1-8f12-ce6f24b2459b",
         "firstPrintSet": "ths",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Unleash Fury",
+        "scryfallId": "e854e6a3-8684-43fa-9560-ef4c3b62c935",
+        "oracleId": "4eaa100c-f1ef-4a2b-9370-5dad7f3a95f2",
+        "firstSet": "m21",
+        "firstPrintId": "e854e6a3-8684-43fa-9560-ef4c3b62c935",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
