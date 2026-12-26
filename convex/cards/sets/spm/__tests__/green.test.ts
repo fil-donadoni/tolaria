@@ -59,7 +59,7 @@ describe("Sandman — characteristic-defining P/T (CR 604.3)", () => {
                 }),
             ],
         });
-        const wire = projectPublicState(state, "p1", "g");
+        const wire = projectPublicState(state, 1, "p1");
         const card = wire.players[0].battlefield.find((c) => c.id === "sm")!;
         expect(getEffectivePower(wire, card)).toBe(3);
         expect(getEffectiveToughness(wire, card)).toBe(3);
