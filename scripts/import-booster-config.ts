@@ -4,9 +4,10 @@
  * Config (ADR 0056) — a re-runnable script over the `data/json/<SET>.json`
  * MTGJSON snapshots already vendored in the repo, not a network fetch.
  *
- * Foil/variant slots are dropped and ADR 0010-excluded cards (Chaos Orb, the
- * ante trio) are stripped from the sheets with weights renormalized — both
- * handled by the pure transform in `convex/limited/mtgjsonImport.ts`. This
+ * Foil slots are dropped (kept as ordinary slots when every booster has one),
+ * sheets of another set's cards are dropped, and ADR 0010-excluded cards (Chaos
+ * Orb, the ante trio) are stripped from the sheets with weights renormalized —
+ * all handled by the pure transform in `convex/limited/mtgjsonImport.ts`. This
  * script is the thin I/O wrapper: read the MTGJSON file, call the transform,
  * write `data/boosters/<code>.json`. Deterministic — the same MTGJSON
  * snapshot always produces byte-identical output, so re-running is a no-op
@@ -17,6 +18,7 @@
  *
  *   bun scripts/import-booster-config.ts LEA          # booster."default"
  *   bun scripts/import-booster-config.ts INV draft    # booster."draft"
+ *   bun scripts/import-booster-config.ts BLB play     # booster."play"
  *
  * `boosterType` selects which `booster.<key>` section of the MTGJSON file to
  * import (MTGJSON has no single canonical key across sets — old sets like
