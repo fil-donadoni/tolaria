@@ -600,3 +600,101 @@ export function isSelfReachableInGraveyard(
             scriptSelfRecoversFromGraveyard(ability.effects)
     );
 }
+
+/** A self-return script with nothing between the card and its owner's hand:
+ *  only cost-free "you may" decisions (`mayPay` with no `cost`), the `if`
+ *  reading them, and the `moveZone` putting `$source` into `"hand"`. Any other
+ *  Op — a payment, a sacrifice, a discard, a mana cost on the `mayPay` — makes
+ *  the return a trade rather than a certainty, and the card is not a held one.
+ *  Under-reading is the safe direction: such a card keeps its reach credit. */
+function scriptOnlyReturnsSelfToHand(
+    effects: readonly EffectOp[] | undefined
+): boolean {
+    if (!effects || effects.length === 0) return false;
+    let returns = false;
+    const walk = (ops: readonly EffectOp[]): boolean => {
+        for (let i = 0; i < ops.length; i++) {
+            const op = ops[i];
+            if (op.op === "mayPay") {
+                if ((op as { cost?: unknown }).cost !== undefined) return false;
+                continue;
+            }
+            if (op.op === "if") {
+                const shape = op as {
+                    then?: readonly EffectOp[];
+                    else?: readonly EffectOp[];
+                };
+                if (shape.then && !walk(shape.then)) return false;
+                if (shape.else && !walk(shape.else)) return false;
+                continue;
+            }
+            if (op.op === "moveZone") {
+                const shape = op as {
+                    to?: string;
+                    from?: string;
+                    target?: unknown;
+                };
+                if (
+                    shape.to !== "hand" ||
+                    !isSelfTargetRef(shape.target) ||
+                    (shape.from !== undefined && shape.from !== "graveyard")
+                ) {
+                    return false;
+                }
+                returns = true;
+                continue;
+            }
+            return false;
+        }
+        return true;
+    };
+    return walk(effects) && returns;
+}
+
+/** CR 503.1a / 603.2 / 113.6 — a graveyard-zone triggered ability that fires at
+ *  the beginning of its OWNER's upkeep, every upkeep, with no condition, and
+ *  returns the card itself to that player's hand for free ("At the beginning
+ *  of your upkeep, you may return this card from your graveyard to your
+ *  hand"). Such a card in its owner's graveyard is a hand card that arrives
+ *  late (`heldCardsWorth`, evaluate.ts), never reach to a payoff. A property
+ *  of the frozen definition, memoized by registry id like the recovery
+ *  answer above. */
+const UPKEEP_SELF_RETURN_BY_ID = new Map<string, boolean>();
+
+function definitionReturnsToHandAtOwnUpkeep(
+    def: ExpandedCardDefinition
+): boolean {
+    return (def.triggeredAbilities ?? []).some((ability) => {
+        if (ability.zone !== "graveyard") return false;
+        const head = ability.head;
+        if (
+            head?.kind !== "phase" ||
+            head.phase !== "UPKEEP" ||
+            head.phases !== undefined ||
+            head.scope !== "your"
+        ) {
+            return false;
+        }
+        if (
+            ability.headCondition !== undefined ||
+            ability.headNarrow !== undefined ||
+            ability.gate !== undefined ||
+            ability.interveningIf !== undefined ||
+            ability.resolve !== undefined
+        ) {
+            return false;
+        }
+        return scriptOnlyReturnsSelfToHand(ability.effects);
+    });
+}
+
+export function returnsToHandAtOwnUpkeep(card: CardInstanceState): boolean {
+    const id = (card.card as { id?: string }).id;
+    if (!id) return false;
+    const hit = UPKEEP_SELF_RETURN_BY_ID.get(id);
+    if (hit !== undefined) return hit;
+    const def = tryGetDefinition(id);
+    const answer = def ? definitionReturnsToHandAtOwnUpkeep(def) : false;
+    UPKEEP_SELF_RETURN_BY_ID.set(id, answer);
+    return answer;
+}
