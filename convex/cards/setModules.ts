@@ -96,6 +96,7 @@ import * as por from "./sets/por/index.cards";
 import * as p02 from "./sets/p02/index.cards";
 import * as phpr from "./sets/phpr/index.cards";
 import * as ktk from "./sets/ktk/index.cards";
+import * as xln from "./sets/xln/index.cards";
 import * as akh from "./sets/akh/index.cards";
 import * as aer from "./sets/aer/index.cards";
 import * as rtr from "./sets/rtr/index.cards";
@@ -258,6 +259,7 @@ const setModules: { code: string; exports: SetModuleExports }[] = [
     { code: "p02", exports: p02 },
     { code: "phpr", exports: phpr },
     { code: "ktk", exports: ktk },
+    { code: "xln", exports: xln },
     { code: "akh", exports: akh },
     { code: "aer", exports: aer },
     { code: "rtr", exports: rtr },
