@@ -9732,6 +9732,16 @@
         "source": "compiled"
     },
     {
+        "name": "Belligerent Hatchling",
+        "scryfallId": "72cdf36c-d8a2-4629-8f2a-d4ac86ac9320",
+        "oracleId": "7bd4e504-541e-4b2c-9f1d-3c67957aef2e",
+        "firstSet": "eve",
+        "firstPrintId": "72cdf36c-d8a2-4629-8f2a-d4ac86ac9320",
+        "firstPrintSet": "eve",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Belligerent Sliver",
         "scryfallId": "b78b8268-b090-4012-a3ba-5daab491f78d",
         "oracleId": "7d54a535-e924-47c7-81db-e04df1c3f44e",
@@ -36684,6 +36694,16 @@
         "source": "compiled"
     },
     {
+        "name": "Exemplar of Strength",
+        "scryfallId": "d30501c5-f6d9-47b3-b12b-8bd1c5ea6a9b",
+        "oracleId": "f732873e-0b34-4ccc-8b4c-9f02463ba57b",
+        "firstSet": "akh",
+        "firstPrintId": "d30501c5-f6d9-47b3-b12b-8bd1c5ea6a9b",
+        "firstPrintSet": "akh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Exhibition Magician",
         "scryfallId": "cbb4479f-3157-44b4-b18b-7553c7513118",
         "oracleId": "758e68fd-76ba-467e-a756-c5daa7db16d5",
@@ -50780,6 +50800,16 @@
         "source": "compiled"
     },
     {
+        "name": "Guiding Hydra",
+        "scryfallId": "a53eb840-039d-4c45-b701-d58cb26b1a6c",
+        "oracleId": "24f1445c-16c9-45c0-be56-0266e6c78cdb",
+        "firstSet": "fra",
+        "firstPrintId": "a53eb840-039d-4c45-b701-d58cb26b1a6c",
+        "firstPrintSet": "fra",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Guiding Voice",
         "scryfallId": "d6fb3163-12ca-4a7f-a0c7-b8ddfc9408a0",
         "oracleId": "5c7e7c9e-00d1-497e-bee7-278bbd82e234",
@@ -52857,6 +52887,16 @@
         "firstPrintId": "0995e041-fe90-4459-8c70-fd9851ecf830",
         "firstPrintSet": "ktk",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Heirloom Auntie",
+        "scryfallId": "cac251b2-d2cc-45b6-9ca8-678e0eab56ea",
+        "oracleId": "cc9523da-f48e-49ab-9989-a4031dafb426",
+        "firstSet": "ecl",
+        "firstPrintId": "cac251b2-d2cc-45b6-9ca8-678e0eab56ea",
+        "firstPrintSet": "ecl",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -60662,6 +60702,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Karstoderm",
+        "scryfallId": "028c52f2-c45b-42da-89bd-cdd5cd7850f3",
+        "oracleId": "6025ce2f-d527-457c-866c-cb5c119d0bf4",
+        "firstSet": "dst",
+        "firstPrintId": "028c52f2-c45b-42da-89bd-cdd5cd7850f3",
+        "firstPrintSet": "dst",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Karvanista, Loyal Lupari // Lupari Shield",
         "scryfallId": "ca1cedd8-98d3-408f-8de8-fa682ab0227c",
         "oracleId": "6c370299-9803-4cb5-97ba-c17831797b54",
@@ -67859,6 +67909,16 @@
         "firstSet": "ody",
         "firstPrintId": "69ed2b52-2862-423c-8ce3-6c8232d9d92c",
         "firstPrintSet": "ody",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Magmaroth",
+        "scryfallId": "76f87128-2d12-467b-895d-943f318b7c38",
+        "oracleId": "ac5c2069-0706-4b85-a811-a522db016e3e",
+        "firstSet": "hou",
+        "firstPrintId": "76f87128-2d12-467b-895d-943f318b7c38",
+        "firstPrintSet": "hou",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -77383,6 +77443,16 @@
         "source": "compiled"
     },
     {
+        "name": "Noosegraf Mob",
+        "scryfallId": "de44166d-3db6-4ece-985d-b8977c25e29f",
+        "oracleId": "f27fb53f-a983-410a-821b-e48cd8c01f2e",
+        "firstSet": "emn",
+        "firstPrintId": "de44166d-3db6-4ece-985d-b8977c25e29f",
+        "firstPrintSet": "emn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Nori, Teller of Tales",
         "scryfallId": "b05adb48-980c-49a0-9ce6-7c7f3f20715d",
         "oracleId": "03253076-9add-4efb-9227-b0a062c86534",
@@ -77636,6 +77706,16 @@
         "firstPrintId": "b6cb3d78-1a60-4e9b-b387-afeb58677536",
         "firstPrintSet": "rna",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Noxious Hatchling",
+        "scryfallId": "898fd93f-05f2-4523-a3f5-18b48a7365a2",
+        "oracleId": "36072943-7823-434d-b898-f0a2c4e00af2",
+        "firstSet": "eve",
+        "firstPrintId": "898fd93f-05f2-4523-a3f5-18b48a7365a2",
+        "firstPrintSet": "eve",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -95785,6 +95865,16 @@
         "source": "compiled"
     },
     {
+        "name": "Savage Firecat",
+        "scryfallId": "52e14dbe-4d33-405c-ab84-2fc6b1e000b8",
+        "oracleId": "084e11d9-dd1d-4e8e-afc1-9be4ee04a510",
+        "firstSet": "ody",
+        "firstPrintId": "52e14dbe-4d33-405c-ab84-2fc6b1e000b8",
+        "firstPrintSet": "ody",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Savage Gorger",
         "scryfallId": "a25ea81f-9786-4622-978d-b082fb72622c",
         "oracleId": "307d20fd-a9c9-4da9-b990-26c653054640",
@@ -111249,6 +111339,16 @@
         "firstSet": "ice",
         "firstPrintId": "4c9b7393-eb35-4c99-bbf5-bcf924aa8ff3",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Sturdy Hatchling",
+        "scryfallId": "e41330e2-c6e8-47af-831d-b2d2bd1d06a3",
+        "oracleId": "08e95b6c-9f4c-42d9-ad64-2d905d781d49",
+        "firstSet": "eve",
+        "firstPrintId": "e41330e2-c6e8-47af-831d-b2d2bd1d06a3",
+        "firstPrintSet": "eve",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Stymied Hopes",
@@ -127813,6 +127913,16 @@
         "firstSet": "inv",
         "firstPrintId": "9d8c5669-11a9-4d95-8431-7065037f1fb6",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Voracious Hatchling",
+        "scryfallId": "b66b1a84-ab15-48d8-909c-08116dc71c76",
+        "oracleId": "eab5eb29-bed6-456b-8929-5b9b820aa5a3",
+        "firstSet": "eve",
+        "firstPrintId": "b66b1a84-ab15-48d8-909c-08116dc71c76",
+        "firstPrintSet": "eve",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Voracious Null",

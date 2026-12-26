@@ -868,6 +868,18 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 122.1 — "remove a <kind> counter from <this
+           * permanent>": one counter of the named kind leaves the source. One
+           * counter, one named kind, the source itself; a count, a target and
+           * "from among" are other forms. Whether one was removed is what an
+           * "If you do" behind it reads (CR 118.12).
+           */
+          readonly frame: "removeCounters";
+          readonly counter: string;
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
            * CR 701.25a — "Surveil N": the controller looks at the top N cards
            * of their library, puts any number into their graveyard and the
            * rest back on top in any order. A printed count only.
@@ -1703,6 +1715,7 @@ export const VERB_FRAMES: readonly {
         name: "doubleCounters",
         opens: /^double the number of \S+ counters on /i,
     },
+    { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
@@ -1972,6 +1985,8 @@ const MONSTROSITY = /^monstrosity (\S+)$/;
 const ADAPT = /^adapt (\S+)$/;
 /** CR 701.10e — one named counter kind, then the object it is doubled on. */
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
+/** CR 122.1 — one counter of one named kind, then the object it leaves. */
+const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
 const SURVEIL = /^surveil (\S+)$/;
 /** The revealing player (CR 701.20a), then the type word the colours come from. */
@@ -3982,6 +3997,23 @@ function readMember(
             frames: [
                 {
                     frame: "doubleCounters",
+                    counter: read[1]!,
+                    subject: subject.value,
+                },
+            ],
+            referent,
+        };
+    }
+    if (opensFrame("removeCounters", lower)) {
+        const read = lower.match(REMOVE_COUNTER);
+        if (read === null)
+            return { refused: `"${member}" — one counter of one kind is read` };
+        const subject = subjectRule.run(read[2]!, ctx);
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        return {
+            frames: [
+                {
+                    frame: "removeCounters",
                     counter: read[1]!,
                     subject: subject.value,
                 },

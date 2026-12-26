@@ -5406,6 +5406,32 @@ function lowerSentenceBody(
                           );
                 if (!gated.ok) return gated;
                 then = gated.value;
+            } else if (
+                sentence.then !== undefined &&
+                removedCountersEvidence(inner.value, walk) !== null
+            ) {
+                // CR 118.12 + CR 122.1 — "you may remove a counter. If you
+                // do, …": paid when a counter was actually removed.
+                const removal = removedCountersEvidence(inner.value, walk)!;
+                const gated =
+                    sentence.reflexive === undefined
+                        ? gatedSentence(sentence.then, walk, site)
+                        : lowerReflexive(
+                              sentence.reflexive,
+                              sentence.then,
+                              sentence.reflexiveFollowers,
+                              walk,
+                              site
+                          );
+                if (!gated.ok) return gated;
+                paid = removal.ops;
+                then = [
+                    {
+                        op: "if",
+                        predicate: removal.predicate,
+                        then: gated.value,
+                    },
+                ];
             } else if (sentence.then !== undefined) {
                 const evidence = paidEvidence(inner.value, walk);
                 if (evidence === null)
@@ -8418,6 +8444,29 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 122.1 — one counter of the kind leaves the source. Only the
+            // source itself: a removal from another object is no printed form
+            // here, and "If you do" reads the clamped count it reports.
+            case "removeCounters": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                if (!("ref" in target.value && target.value.ref === "$source"))
+                    return unlowerable(
+                        "a counter removal is read from the source only"
+                    );
+                ops.push({
+                    op: "counters",
+                    action: "remove",
+                    counter: frame.counter,
+                    target: target.value,
+                    count: 1,
+                });
+                break;
+            }
             // CR 701.25a — look at the top N, any number into the graveyard,
             // the rest back on top in any order: `scryReorder` to the
             // graveyard.
@@ -9338,6 +9387,18 @@ function lowerFrameChain(
             : gatedSentence(sentence.thenOtherwise, walk, site);
     if (otherwise !== undefined && !otherwise.ok) return otherwise;
     const elseBranch = otherwise === undefined ? {} : { else: otherwise.value };
+    // CR 118.12 + CR 122.1 — a counter removal pays by the count it removed.
+    const removal = removedCountersEvidence(ops, walk);
+    if (removal !== null)
+        return lowered([
+            ...removal.ops,
+            {
+                op: "if",
+                predicate: removal.predicate,
+                then: inner.value,
+                ...elseBranch,
+            },
+        ]);
     const evidence = paidEvidence(ops, walk, "sacrificed");
     if (evidence === null) {
         const returned = ownReturnPick(ops);
@@ -10301,6 +10362,26 @@ function lowerHeadNamedDealerPower(
  */
 function searchesAZone(ops: readonly EffectOp[]): boolean {
     return ops.some((op) => op.op === "choice" && op.kind === "search-library");
+}
+
+/**
+ * CR 118.12 + CR 122.1 — the evidence a counter removal leaves: the number it
+ * ACTUALLY removed (the `counters` Op's `bindCount`, clamped to the counters
+ * present), so a source with none of the kind pays nothing (CR 118.3). The
+ * ops with that bind stamped on the LAST Op, and the predicate reading it, or
+ * `null` when the ops do not end in a removal.
+ */
+function removedCountersEvidence(
+    ops: readonly EffectOp[],
+    walk: SentenceWalk
+): { readonly ops: EffectOp[]; readonly predicate: EffectPredicate } | null {
+    const last = ops[ops.length - 1];
+    if (last?.op !== "counters" || last.action !== "remove") return null;
+    const removed = walk.nextBind("removed");
+    return {
+        ops: [...ops.slice(0, -1), { ...last, bindCount: removed }],
+        predicate: { left: { ref: removed }, op: "ge", right: 1 },
+    };
 }
 
 /**

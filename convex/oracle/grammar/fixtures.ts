@@ -11518,6 +11518,161 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 118.12 + CR 122.1 — "you may remove a +1/+1 counter from this creature. If you do, …": a `counters` removal on the source, and an "If you do" gated on the count it removed — a runtime snapshot the canned smoke generator does not seed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "24f1445c-16c9-45c0-be56-0266e6c78cdb",
+            name: "Guiding Hydra",
+            manaCost: "{X}{W}",
+            typeLine: "Creature \u2014 Hydra Horror",
+            oracleText:
+                "This creature enters with X +1/+1 counters on it.\nAt the beginning of combat on your turn, you may remove a +1/+1 counter from this creature. If you do, put a +1/+1 counter on each other creature you control.",
+            power: "1",
+            toughness: "0",
+            layout: "normal",
+        },
+        expected: {
+            name: "Guiding Hydra",
+            types: ["Creature"],
+            subtypes: ["Hydra", "Horror"],
+            manaCost: { X: "X", W: 1 },
+            power: 1,
+            toughness: 0,
+            oracleText:
+                "This creature enters with X +1/+1 counters on it.\nAt the beginning of combat on your turn, you may remove a +1/+1 counter from this creature. If you do, put a +1/+1 counter on each other creature you control.",
+            triggerDescriptors: [
+                {
+                    id: "guiding-hydra-trigger",
+                    oracleText:
+                        "At the beginning of combat on your turn, you may remove a +1/+1 counter from this creature. If you do, put a +1/+1 counter on each other creature you control.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Remove a +1/+1 counter from this creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "remove",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                    bindCount: "$removed3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: { ref: "$removed3" },
+                                        op: "ge",
+                                        right: 1,
+                                    },
+                                    then: [
+                                        {
+                                            op: "forEach",
+                                            select: {
+                                                set: "permanents",
+                                                zone: "battlefield",
+                                                controller: "controller",
+                                                filter: { type: "Creature" },
+                                                excludeSource: true,
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "counters",
+                                                    action: "add",
+                                                    counter: "+1/+1",
+                                                    target: { ref: "$each" },
+                                                    count: 1,
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            entersWith: { counters: [{ type: "+1/+1", count: "X" }] },
+        },
+    },
+    // CR 118.12 + CR 122.1 — "remove a +1/+1 counter from this creature. If you do, …" with no option before it: the same gate on the count removed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "f27fb53f-a983-410a-821b-e48cd8c01f2e",
+            name: "Noosegraf Mob",
+            manaCost: "{4}{B}{B}",
+            typeLine: "Creature \u2014 Zombie",
+            oracleText:
+                "This creature enters with five +1/+1 counters on it.\nWhenever a player casts a spell, remove a +1/+1 counter from this creature. If you do, create a 2/2 black Zombie creature token.",
+            power: "0",
+            toughness: "0",
+            layout: "normal",
+        },
+        expected: {
+            name: "Noosegraf Mob",
+            types: ["Creature"],
+            subtypes: ["Zombie"],
+            manaCost: { X: 4, B: 2 },
+            power: 0,
+            toughness: 0,
+            oracleText:
+                "This creature enters with five +1/+1 counters on it.\nWhenever a player casts a spell, remove a +1/+1 counter from this creature. If you do, create a 2/2 black Zombie creature token.",
+            triggerDescriptors: [
+                {
+                    id: "noosegraf-mob-trigger",
+                    oracleText:
+                        "Whenever a player casts a spell, remove a +1/+1 counter from this creature. If you do, create a 2/2 black Zombie creature token.",
+                    head: { kind: "spell-cast", scope: "any" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "remove",
+                            counter: "+1/+1",
+                            target: { ref: "$source" },
+                            count: 1,
+                            bindCount: "$removed1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$removed1" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Zombie",
+                                        types: ["Creature"],
+                                        subtypes: ["Zombie"],
+                                        power: 2,
+                                        toughness: 2,
+                                        colors: ["B"],
+                                    },
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            entersWith: { counters: [{ type: "+1/+1", count: 5 }] },
+        },
+    },
     // CR 400.3 + CR 401.2 — an own permanent returned to its owner's hand (the chooser's `forEach { set: "bound" }`), and two chosen hand cards put on the bottom of the library behind a ", then" chain (issue #6631).
     {
         rule: "verb frame",
