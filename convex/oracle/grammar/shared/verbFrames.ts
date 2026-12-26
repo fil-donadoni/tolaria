@@ -868,7 +868,7 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 122.1 + CR 122.8 — "remove a <kind> counter from <this
+           * CR 122.1 — "remove a <kind> counter from <this
            * permanent>": one counter of the named kind leaves the source. One
            * counter, one named kind, the source itself; a count, a target and
            * "from among" are other forms. Whether one was removed is what an
