@@ -8636,6 +8636,7 @@
         {"id":"508.1d","line":"* \"<self> attacks each combat if able\" → CR 508.1d `attack-requirement`","sites":1,"status":"confirmed","ruleHash":"e8c55278726429aa"},
         {"id":"608.2b","line":"* CR 701.21a + CR 608.2b (issue #7206) — the announcing half of a swap:","sites":1,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
         {"id":"701.43","line":"// Exert (CR 701.43) — the single authority on what exerting a permanent DOES","sites":1,"status":"baseline"},
+        {"id":"601.2b","line":"// (CR 601.2b, the second list).","sites":1,"status":"confirmed","ruleHash":"b29d06932bab0594"},
         {"id":"608.2h","line":"// 107.3a; counters on `$source`, CR 608.2h; a count set; the","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"118.9","line":"* (CR 601.3 / 118.9, Aluren) — censused here because the registry is the","sites":1,"status":"baseline"},
         {"id":"105.2","line":"/** CR 105.2 / 202.2 — the card's printed colours (cost + colour","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
