@@ -3320,15 +3320,35 @@ describe("validateEffectScript — linked exile pile (CR 607.2a, issue #5200)", 
         ).toEqual([]);
     });
 
-    it("rejects a controller override — each card returns under its owner (CR 110.2a)", () => {
+    it("accepts a controller, entry counters and an in-addition stamp on the body (CR 110.2, CR 122.6, CR 205.1b)", () => {
         const errors = validateEffectScript(
             host({
-                effects: [pileReturn({ ...BODY, controller: "controller" })],
+                effects: [
+                    pileReturn({
+                        ...BODY,
+                        controller: "controller",
+                        entersWithCounters: { flying: 1 },
+                        entersAlsoAs: {
+                            subtypes: ["Spirit"],
+                            basePower: 1,
+                            baseToughness: 1,
+                        },
+                    }),
+                ],
             })
         );
-        expect(
-            errors.some((e) => /over \{ set: "exiledWithSource" \}/.test(e))
-        ).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    it("rejects an empty or unknown-keyed in-addition stamp", () => {
+        for (const entersAlsoAs of [{}, { power: 1 }, { subtypes: [] }]) {
+            const errors = validateEffectScript(
+                host({
+                    effects: [pileReturn({ ...BODY, entersAlsoAs })],
+                })
+            );
+            expect(errors.length).toBeGreaterThan(0);
+        }
     });
 
     it("rejects a body that does not name exile as its zone", () => {
@@ -3353,13 +3373,27 @@ describe("validateEffectScript — linked exile pile (CR 607.2a, issue #5200)", 
         ).toBe(true);
     });
 
-    it("rejects a selector field the link does not read", () => {
+    it("accepts a card filter narrowing the pile (CR 607.2a)", () => {
         const errors = validateEffectScript(
             host({
                 effects: [
                     pileReturn(BODY, {
                         set: "exiledWithSource",
                         filter: { type: "Creature" },
+                    }),
+                ],
+            })
+        );
+        expect(errors).toEqual([]);
+    });
+
+    it("rejects a selector field the link does not read", () => {
+        const errors = validateEffectScript(
+            host({
+                effects: [
+                    pileReturn(BODY, {
+                        set: "exiledWithSource",
+                        controller: "controller",
                     }),
                 ],
             })

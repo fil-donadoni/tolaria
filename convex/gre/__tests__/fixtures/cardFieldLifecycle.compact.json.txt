@@ -199,6 +199,14 @@
             ],
             "subtypes": []
           },
+          "entryAdditions": {
+            "subtypes": [
+              "Spirit"
+            ],
+            "basePower": 1,
+            "baseToughness": 1,
+            "controllerId": "p1"
+          },
           "temporaryColorOverrides": [
             {
               "colors": [
@@ -703,6 +711,14 @@
           "Enchantment"
         ],
         "subtypes": []
+      },
+      "entryAdditions": {
+        "subtypes": [
+          "Spirit"
+        ],
+        "basePower": 1,
+        "baseToughness": 1,
+        "controllerId": "p1"
       },
       "temporaryColorOverrides": [
         {
