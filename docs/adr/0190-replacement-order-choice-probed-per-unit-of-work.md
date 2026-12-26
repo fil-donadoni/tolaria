@@ -456,3 +456,35 @@ who pays a mana ability's own cost, through the same park.
   `gre/replacements.ts`. A paid life cost raises no life-loss event at all
   (`payLifeCost`), so a life-cost mana ability never owes a choice. That is
   recorded in the findings drawer, not here.
+
+## Amendment XI — dredge, an optional draw replacement from a graveyard (2026-12-26, issue #3670)
+
+Dredge (CR 702.52) is the draw family's first optional replacement and its
+first that acts from outside the battlefield. It is an engine capability, and
+no shipped card has it yet: the registry row stays `planned`.
+
+- **Discovery.** The draw collector also scans the drawing player's own
+  graveyard. A card whose keywords there (`resolveZoneKeywords`, CR 113.6b)
+  include `dredge N` is a `draw-replacement` candidate with the `dredge`
+  outcome, seated with the drawing player's own effects. An opponent's
+  graveyard is never scanned. With fewer than N cards in the library, the
+  candidate does not apply (CR 702.52b).
+- **Optional, so asked even alone.** This is Amendment IV's rule, in the draw
+  family. A round with an optional draw candidate is always owed. When every
+  draw replacement still applicable is optional, the round also offers
+  `draw-normally` ("Draw normally", CR 616.1e). Declining drops every optional
+  candidate from the draw. Beside a mandatory replacement (Hullbreacher) there
+  is no decline option, because one of them must apply.
+- **Never by default.** Outside a unit of work, and as a probe's stand-in for
+  a round nobody has answered, the conservative order skips optional
+  candidates. Nobody chose them, so they do not apply.
+- **Commit.** The draw is replaced: N cards are milled through the single
+  `millCards` choke point (a CARD_MILLED each, graveyard-bound replacements
+  honoured), then the card goes from graveyard to hand. No card is drawn:
+  there is no CARD_DRAWN, nothing on the turn's draw tally, and no
+  draw-from-empty flag.
+- **Wire.** A dredge option carries `sourceInstanceId`, `sourceZone` and
+  `dredge` (N). The decline option carries `declinesReplacement`. As for
+  every `replacement-order` choice, only the chooser receives the options.
+  The prompt shows the dredge card with its N, and "Draw normally" as a
+  secondary button.

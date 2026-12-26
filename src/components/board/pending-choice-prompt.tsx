@@ -36,6 +36,7 @@ import { Button } from "~/components/ui/button";
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS, ariaKeyShortcuts } from "~/lib/hotkeys";
 import PendingChoiceOptions from "~/components/board/pending-choice-options";
+import ReplacementOrderOptions from "~/components/board/replacement-order-options";
 import CardNameInput from "~/components/board/card-name-input";
 import MiracleRevealButtons from "~/components/board/miracle-reveal-buttons";
 import NumberAmountInput from "~/components/board/number-amount-input";
@@ -607,8 +608,9 @@ export default function PendingChoicePrompt({
                                     }}
                                 />
                             ) : isReplacementOrder ? (
-                                <PendingChoiceOptions
+                                <ReplacementOrderOptions
                                     options={choice.options ?? []}
+                                    graveyard={chooser?.graveyard ?? []}
                                     disabled={isBusy}
                                     onPick={async (id) => {
                                         if (isBusy) return;
