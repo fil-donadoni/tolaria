@@ -1,4 +1,4 @@
-// CR 503.1a / 603.2 / 113.6 — a card whose own graveyard-zone ability returns
+// CR 503.1a / 603.2b / 113.6b — a card whose own graveyard-zone ability returns
 // it to its owner's hand at the beginning of that player's upkeep ("At the
 // beginning of your upkeep, you may return this card from your graveyard to
 // your hand") is a hand card that arrives late, never a card thrown away. The
@@ -70,7 +70,7 @@ function terms(state: GameState) {
     return { hand: b.self.hand, reach: b.self.graveyardReach };
 }
 
-describe("an upkeep self-return to hand is a held card (CR 503.1a / 603.2)", () => {
+describe("an upkeep self-return to hand is a held card (CR 503.1a / 603.2b)", () => {
     it("on the opponent's turn it is worth exactly its held worth", () => {
         const held = terms(board("hand", RETURNER, "END_STEP", "p2"));
         const returning = terms(board("graveyard", RETURNER, "END_STEP", "p2"));

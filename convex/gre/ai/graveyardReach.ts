@@ -651,7 +651,7 @@ function scriptOnlyReturnsSelfToHand(
     return walk(effects) && returns;
 }
 
-/** CR 503.1a / 603.2 / 113.6 — a graveyard-zone triggered ability that fires at
+/** CR 503.1a / 603.2b / 113.6b — a graveyard-zone triggered ability that fires at
  *  the beginning of its OWNER's upkeep, every upkeep, with no condition, and
  *  returns the card itself to that player's hand for free ("At the beginning
  *  of your upkeep, you may return this card from your graveyard to your

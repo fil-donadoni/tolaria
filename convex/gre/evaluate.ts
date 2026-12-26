@@ -2679,7 +2679,7 @@ function deploymentBaseFor(
  *
  *  A card in this player's graveyard whose own ability returns it to their
  *  hand at the beginning of their upkeep, for free and unconditionally
- *  (CR 503.1a / 603.2, `returnsToHandAtOwnUpkeep`), is a hand card that
+ *  (CR 503.1a / 603.2b, `returnsToHandAtOwnUpkeep`), is a hand card that
  *  arrives late: held, and scheduled like one. The wait is real only once
  *  the owner's own upkeep has passed this turn — then it takes one
  *  `deploymentLoneDecay` turn on top of its schedule; otherwise it is in hand
