@@ -199,6 +199,13 @@ export type SlimExileCard = SlimCardInstance & {
     printedCostCastUnavailable?: true;
 };
 
+/** What {@link SlimGraveyardCard.castPermissionChoice} tells the client. */
+export type GraveyardPermissionChoiceView = {
+    forage?: true;
+    additionalLife?: number;
+    ownCastUnavailable?: true;
+};
+
 /** Graveyard card in projected state: slim, plus `legalActions` when the viewer
  *  may cast it from the graveyard via Flashback (CR 702.34), escape (CR
  *  702.138), a graveyard play permission licensing `cast` (CR 601.3, ADR 0093 —
@@ -210,13 +217,6 @@ export type SlimExileCard = SlimCardInstance & {
  *  viewer's own graveyard cards; drives the Flashback / Escape / Cast / Play
  *  affordance's enabled state, exactly like {@link SlimExileCard.legalActions}
  *  for an exile cast. */
-/** What {@link SlimGraveyardCard.castPermissionChoice} tells the client. */
-export type GraveyardPermissionChoiceView = {
-    forage?: true;
-    additionalLife?: number;
-    ownCastUnavailable?: true;
-};
-
 export type SlimGraveyardCard = SlimCardInstance & {
     legalActions?: CardAction[];
     /** CR 702.34 / 702.138 / 702.81 / 305.1-analog / 118.9 — which
