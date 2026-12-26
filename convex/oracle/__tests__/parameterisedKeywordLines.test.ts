@@ -243,6 +243,7 @@ describe("Saddle N (CR 702.171a)", () => {
                                 controllerRelation: "you",
                             },
                             totalPower: 3,
+                            saddles: true,
                         },
                     },
                     useStack: true,

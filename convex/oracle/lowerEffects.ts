@@ -11663,6 +11663,10 @@ function lowerCreateToken(
             `self-gets-per-other=${power}/${toughness}/${subtype}`,
         ];
     }
+    if (token.saddleAndCrewBonus !== undefined) {
+        spec.crewPowerBonus = token.saddleAndCrewBonus;
+        spec.saddlePowerBonus = token.saddleAndCrewBonus;
+    }
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
     if (sentence.tappedAndAttacking === true) {

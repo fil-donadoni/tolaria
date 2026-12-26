@@ -25,6 +25,7 @@ import {
 import {
     canPayTapOtherCost,
     crewPowerContribution,
+    tapOtherPowerBonus,
     type TapOtherCandidate,
     type TapOtherCostSpec,
 } from "@convex/gre/tapOtherCost";
@@ -1027,7 +1028,10 @@ export function tapOtherCostCandidates(
         )
         .map((c) => ({
             id: c.id,
-            power: crewPowerContribution(c.power ?? 0, c.crewPowerBonus ?? 0),
+            power: crewPowerContribution(
+                c.power ?? 0,
+                tapOtherPowerBonus(spec, c)
+            ),
         }));
 }
 
@@ -4249,7 +4253,8 @@ export function getDisplayAbilities(
         ? []
         : tokenRulesTextLines(
               tokenStaticEffectKeysOfId(cardId),
-              def.crewPowerBonus
+              def.crewPowerBonus,
+              def.saddlePowerBonus
           ).map((oracleText) => ({ oracleText, state: nativeState }));
 
     const paragraphs = (def.oracleText ?? "").split("\n").map((p) => p.trim());

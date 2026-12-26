@@ -27240,6 +27240,16 @@
         "source": "compiled"
     },
     {
+        "name": "Defend the Rider",
+        "scryfallId": "59ed23a2-6153-47b2-ab73-062195cafb74",
+        "oracleId": "561af57d-d43d-4d98-9ef6-18a0843f22ae",
+        "firstSet": "dft",
+        "firstPrintId": "59ed23a2-6153-47b2-ab73-062195cafb74",
+        "firstPrintSet": "dft",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Defender en-Vec",
         "scryfallId": "e7b224b7-d5f7-4515-beca-523f305ee3b8",
         "oracleId": "bb8a55a5-596e-427c-b745-4de8b0dfb095",

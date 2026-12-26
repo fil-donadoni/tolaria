@@ -536,6 +536,16 @@ describe("token crewPowerBonus round-trips through the id (CR 702.122b)", () => 
         expect(tryGetDefinition(without)?.crewPowerBonus).toBeUndefined();
     });
 
+    it("the saddle rider decodes too on a registry miss (CR 702.171c)", () => {
+        const id = tokenDefinitionId({
+            ...riderSpec,
+            name: "Saddle Pilot 14366",
+            saddlePowerBonus: 2,
+        });
+        expect(tryGetDefinition(id)?.saddlePowerBonus).toBe(2);
+        expect(tryGetDefinition(id)?.crewPowerBonus).toBeUndefined();
+    });
+
     it("an id minted without the rider is unchanged — 16 segments, no bonus", () => {
         const id = tokenDefinitionId({
             ...riderSpec,

@@ -66,6 +66,7 @@ import { liveSupertypesOf } from "./snow";
 import { handCardMatchesFilter } from "./alternativeCost";
 import {
     crewPowerContribution,
+    tapOtherPowerBonus,
     isTapOtherSelectionComplete,
     manaCostAfterSubstitution,
     pickTapOtherPayment,
@@ -156,7 +157,7 @@ export function tapOtherCandidates(
             id: c.id,
             power: crewPowerContribution(
                 getEffectivePower(state, c),
-                liveStaticDefinition(c)?.crewPowerBonus ?? 0
+                tapOtherPowerBonus(leg, liveStaticDefinition(c))
             ),
         }));
 }

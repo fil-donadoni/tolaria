@@ -50,6 +50,7 @@ export function triggerViewPermanent(
         // the ability.
         // CR 613.1f — a creature that lost its abilities has no bonus.
         crewPowerBonus: liveStaticDefinition(c)?.crewPowerBonus,
+        saddlePowerBonus: liveStaticDefinition(c)?.saddlePowerBonus,
         // CR 205.4a — LIVE supertypes, for a `sacrificeFilter` activation cost
         // narrowed by supertype (Sunstone / Glacial Crevasses / Whiteout's
         // "sacrifice a snow land"). Printed supertypes alone miss a snow status

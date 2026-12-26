@@ -261,6 +261,12 @@ export function lowerSpellBody(
     return lowerBody(effects, site);
 }
 
+/** A mode's phrase as a sentence: the full stop the slot took off goes back,
+ *  unless the sentence ends inside a quoted ability, which kept its own. */
+export function modeSentence(text: string): string {
+    return text.endsWith('."') ? text : `${text}.`;
+}
+
 /**
  * CR 700.2 — the mode list.
  *
@@ -322,7 +328,7 @@ export function lowerSpellModes(
             // the card itself uses, and inventing one would be a claim about
             // the card that the Oracle text does not make.
             label: printed,
-            oracleText: `${printed}.`,
+            oracleText: modeSentence(printed),
             effects: body.value.effects,
         };
         if (body.value.targetRequirement !== undefined)
