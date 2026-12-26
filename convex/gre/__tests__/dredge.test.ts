@@ -304,7 +304,10 @@ describe("CR 614.11a / 121.2 — inside a multi-card draw each draw is offered d
         }
         // The last prompt was the second draw's, asked after the first was
         // dredged: gy-a is in hand by then, so only gy-b is offered.
-        expect(asked.at(-1)).toEqual([DREDGE_B, DRAW_NORMALLY_OPTION_ID]);
+        expect(asked[asked.length - 1]).toEqual([
+            DREDGE_B,
+            DRAW_NORMALLY_OPTION_ID,
+        ]);
         expect(state.stack).toHaveLength(0);
         expect(ids(state.players[0].hand).sort()).toEqual(["gy-a", "gy-b"]);
         // 3 + 2 milled, nothing drawn.
