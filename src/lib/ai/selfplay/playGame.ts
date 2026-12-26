@@ -68,6 +68,8 @@ import {
 import { getCardColorIdentity, getColorsFromCost } from "@convex/cards/colors";
 import { tryGetDefinition } from "@convex/cards";
 import { isLandDropOpen } from "@convex/gre/ai/asEntersDiscard";
+import { projectPublicState } from "@convex/gameProjections";
+import { nameCardDefaultFor } from "../bot-view";
 import {
     chooseResolution,
     type ManaSituation,
@@ -356,7 +358,7 @@ function manaSituationFor(state: GameState, playerId: string): ManaSituation {
 /** Resolve the head pending choice with the production default policy, applied
  *  through the engine-side resolvers. Mutates `state`. Returns false if the
  *  choice can't be driven headless (caller aborts the game). */
-function resolvePending(state: GameState): boolean {
+export function resolvePending(state: GameState): boolean {
     const head = state.pendingChoices?.[0];
     if (!head) return false;
 
@@ -380,18 +382,16 @@ function resolvePending(state: GameState): boolean {
     }
 
     if (head.kind === "name-card") {
-        // CR 202.3 — name a card. Headless default: name the chooser's own top
-        // library card so a self-targeted Petra Sphinx digs it into hand; falls
-        // back to any registered card name. Routed through the dedicated
-        // resolver (the submission is a name string, not instance ids).
-        const chooser = state.players.find((p) => p.id === head.playerId);
-        const topId = chooser?.library[0]?.id;
-        const topDef = topId
-            ? tryGetDefinition(
-                  (chooser!.library[0].card as { id?: string }).id ?? ""
-              )
-            : undefined;
-        const cardName = topDef?.name ?? "Plains";
+        // CR 201.4 — a name the search does not weigh (a sought name and a
+        // name lock are its decisions). The live Brain's own default, read off
+        // the chooser's projected view: legal by construction
+        // (`isLegalNamedCard`), and blind to a top card the chooser does not
+        // know.
+        const cardName = nameCardDefaultFor(
+            projectPublicState(state, 0, head.playerId),
+            head
+        );
+        if (cardName === undefined) return false;
         applyNameCardSubmit(state, { playerId: head.playerId, cardName });
         return true;
     }

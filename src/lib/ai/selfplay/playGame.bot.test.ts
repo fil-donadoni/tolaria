@@ -10,9 +10,10 @@
 // doctrine (`.claude/skills/bot-change/SKILL.md` § Verification doctrine #2).
 
 import { describe, it, expect } from "vitest";
-import { createInitialGameState } from "@convex/gre";
+import { createInitialGameState, isLegalNamedCard } from "@convex/gre";
+import { getCardByName } from "@convex/cards/catalogue";
 import { presetToPlayerInput } from "./decks";
-import { listCandidates } from "./playGame";
+import { listCandidates, resolvePending } from "./playGame";
 import type { PendingChoice } from "@convex/gre";
 
 function basePlayers() {
@@ -227,5 +228,54 @@ describe("listCandidates no-zone fallback diagnostic (issue #2689 fixup 2)", () 
         });
 
         expect(() => listCandidates(state, choice)).toThrow(/untagged zone/);
+    });
+});
+
+describe("resolvePending name-card window (CR 201.4a, issue #14754)", () => {
+    function nameWindow(
+        nameRestriction: PendingChoice["nameRestriction"],
+        topName: string
+    ) {
+        const state = createInitialGameState(basePlayers(), 1234);
+        const head = baseChoice({ kind: "name-card", nameRestriction });
+        state.stack = [
+            {
+                ...state.players[0].library[1],
+                id: head.stackItemId,
+                zone: "stack",
+                controllerId: "A",
+                castById: "A",
+            },
+        ] as typeof state.stack;
+        state.pendingChoices = [head];
+        const top = state.players[0].library[0];
+        top.card = { ...top.card, id: getCardByName(topName).id };
+        return { state, head };
+    }
+
+    it.each([
+        ["no-land", "Mountain"],
+        ["no-basic-land", "Mountain"],
+        ["land-only", "Lightning Bolt"],
+        [undefined, "Mountain"],
+    ] as const)(
+        "answers a %s window with a legal name over a %s on top",
+        (restriction, topName) => {
+            const { state, head } = nameWindow(restriction, topName);
+            expect(resolvePending(state)).toBe(true);
+            expect(isLegalNamedCard(state, head, head.chosenName ?? "")).toBe(
+                true
+            );
+        }
+    );
+
+    it("names a top card only when the chooser knows it", () => {
+        const hidden = nameWindow(undefined, "Shivan Dragon");
+        resolvePending(hidden.state);
+        expect(hidden.head.chosenName).not.toBe("Shivan Dragon");
+        const known = nameWindow(undefined, "Shivan Dragon");
+        known.state.players[0].library[0].knownTo = ["A"];
+        resolvePending(known.state);
+        expect(known.head.chosenName).toBe("Shivan Dragon");
     });
 });

@@ -1155,7 +1155,7 @@ function buildOwedChoice(
  *  `undefined` means the registry holds no legal name at all — the caller
  *  surfaces that as an unanswered window rather than submitting a name the
  *  server would reject. */
-function nameCardDefaultFor(
+export function nameCardDefaultFor(
     state: PublicGameState,
     head: PendingChoice
 ): string | undefined {
