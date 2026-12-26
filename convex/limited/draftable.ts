@@ -12,13 +12,18 @@ import { resolveCardName } from "../cards";
 import { dropFromSheet } from "./sheetFiltering";
 import type { BoosterConfig, BoosterSheet } from "./boosterTypes";
 
-/** Whether sheet card `id` is an implemented `CardDefinition`: its own id, or
- *  — for a reprint — the Card ID the config's `printCardIds` names (a Print ID
- *  is not in the registry, ADR 0140 §5). */
+/** The Card ID behind a sheet entry: the entry itself, or — for a reprint —
+ *  the Card ID the config's `printCardIds` names (a Print ID is not in the
+ *  registry, ADR 0140 §5). Ratings and Card Profiles are keyed by it. */
+export function sheetCardId(config: BoosterConfig, id: string): string {
+    return config.printCardIds?.[id] ?? id;
+}
+
+/** Whether sheet card `id` is an implemented `CardDefinition`. */
 function isImplemented(config: BoosterConfig, id: string): boolean {
     // From the Definition Index (issue #4861): Draftability counts every card
     // of every sheet, and must not decode one to count it.
-    return resolveCardName(config.printCardIds?.[id] ?? id) !== null;
+    return resolveCardName(sheetCardId(config, id)) !== null;
 }
 
 /** Per-sheet Draftability floor (ADR 0059). Deliberately NOT a per-set
