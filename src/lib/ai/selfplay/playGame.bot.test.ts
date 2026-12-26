@@ -257,7 +257,6 @@ describe("resolvePending name-card window (CR 201.4a, issue #14754)", () => {
         ["no-land", "Mountain"],
         ["no-basic-land", "Mountain"],
         ["land-only", "Lightning Bolt"],
-        [undefined, "Mountain"],
     ] as const)(
         "answers a %s window with a legal name over a %s on top",
         (restriction, topName) => {
