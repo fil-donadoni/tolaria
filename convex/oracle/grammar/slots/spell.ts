@@ -221,9 +221,22 @@ const NAMED_MODE_HEAD = /^[A-Z][^—{}]*? — (.+)$/;
  */
 const SPREE_HEAD = "Spree";
 
-/** How a mode list prints its modes: bullets (CR 700.2), pawprints (CR 700.2i)
- *  or spree costs (CR 702.172b). */
-type ModeMarker = "bullet" | "pawprint" | "spree";
+/**
+ * CR 702.183a — "Choose one. As an additional cost to cast this spell, pay the
+ * cost associated with that mode." The reminder text is gone by the time a line
+ * is read, so the head is the bare keyword.
+ */
+const TIERED_HEAD = "Tiered";
+
+/**
+ * CR 702.183a / 700.2h — a tiered mode line: a bullet, the mode's name, its
+ * additional cost, then the effect, each part behind an em dash.
+ */
+const TIERED_MODE_LINE = /^• ([A-Z][^—{}]*?) — ((?:\{[^{}]+\})+) — /;
+
+/** How a mode list prints its modes: bullets (CR 700.2), pawprints (CR 700.2i),
+ *  spree costs (CR 702.172b) or tiered names and costs (CR 702.183a). */
+type ModeMarker = "bullet" | "pawprint" | "spree" | "tiered";
 
 /** The cardinality a modal head prints; `selection` absent = exactly one. */
 function readModalHead(
@@ -241,6 +254,8 @@ function readModalHead(
             selection: { min: 1, max: modeCount },
             marker: "spree" as const,
         });
+    // CR 702.183a — "Choose one": exactly one mode, no `selection`.
+    if (head === TIERED_HEAD) return ok({ marker: "tiered" as const });
     const pawprint = head.match(PAWPRINT_BUDGET_HEAD);
     if (pawprint !== null) {
         const budget = readNumberWord(pawprint[1]!);
@@ -312,7 +327,7 @@ function readModeLines(
     for (const line of lines) {
         let body: string;
         let pawprints: number | undefined;
-        let spreeCost: SpellModeIR["spreeCost"];
+        let modeCost: SpellModeIR["modeCost"];
         if (marker === "spree") {
             const spree = line.match(SPREE_MODE_LINE);
             if (spree === null)
@@ -320,8 +335,26 @@ function readModeLines(
             // CR 700.2h — an additional cost paid like a kicker's.
             const mana = kickerMana(spree[1]!);
             if (!mana.ok) return mana;
-            spreeCost = { printed: spree[1]!, mana: mana.value };
+            modeCost = {
+                keyword: "spree",
+                printed: spree[1]!,
+                mana: mana.value,
+            };
             body = line.slice(spree[0].length);
+        } else if (marker === "tiered") {
+            const tiered = line.match(TIERED_MODE_LINE);
+            if (tiered === null)
+                return fail(`"${line}" is not a tiered mode line`, span);
+            // CR 700.2h — an additional cost paid like a kicker's.
+            const mana = kickerMana(tiered[2]!);
+            if (!mana.ok) return mana;
+            modeCost = {
+                keyword: "tiered",
+                printed: tiered[2]!,
+                mana: mana.value,
+                name: tiered[1]!,
+            };
+            body = line.slice(tiered[0].length);
         } else if (marker === "bullet") {
             if (!line.startsWith(`${BULLET} `))
                 return fail(`"${line}" is not a mode line`, span);
@@ -339,8 +372,13 @@ function readModeLines(
         // italic decoration with no rules meaning. The printed name stays in
         // the mode's `text` (what the caster picks by); only the body is read.
         const printed =
-            spreeCost === undefined ? body : `${spreeCost.printed} — ${body}`;
-        const named = body.match(NAMED_MODE_HEAD);
+            modeCost === undefined
+                ? body
+                : modeCost.name === undefined
+                  ? `${modeCost.printed} — ${body}`
+                  : `${modeCost.name} — ${modeCost.printed} — ${body}`;
+        // A tiered mode's name was read with its cost above.
+        const named = marker === "tiered" ? null : body.match(NAMED_MODE_HEAD);
         if (named !== null) body = named[1]!;
         const parsed = terminated(
             ".",
@@ -384,7 +422,7 @@ function readModeLines(
             text: printed.slice(0, -1),
             effects: read.effects,
             ...(pawprints !== undefined ? { pawprints } : {}),
-            ...(spreeCost !== undefined ? { spreeCost } : {}),
+            ...(modeCost !== undefined ? { modeCost } : {}),
         });
     }
     // CR 700.2 — two modes printed identically would give the caster a choice

@@ -53,9 +53,15 @@ export interface SpellModeIR {
     readonly effects: readonly EffectSentenceIR[];
     /** CR 700.2i / 107.18 — the {P} symbols a pawprint mode prints. */
     readonly pawprints?: number;
-    /** CR 700.2h / 702.172a — the mana cost a spree mode lists before its
-     *  effect, and that cost as printed. */
-    readonly spreeCost?: { readonly printed: string; readonly mana: ManaCost };
+    /** CR 700.2h — the additional cost a spree (CR 702.172a) or tiered
+     *  (CR 702.183a) mode lists before its effect, that cost as printed, and a
+     *  tiered mode's printed name. */
+    readonly modeCost?: {
+        readonly keyword: "spree" | "tiered";
+        readonly printed: string;
+        readonly mana: ManaCost;
+        readonly name?: string;
+    };
 }
 
 /** CR 702.34a — the cost of casting the card from a graveyard. */

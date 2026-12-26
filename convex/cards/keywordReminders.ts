@@ -718,6 +718,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.182a",
         text: "When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this Equipment to it.",
     },
+    tiered: {
+        source: "702.183a",
+        text: "Choose one mode as you cast this spell, and pay the cost listed with it as an additional cost.",
+    },
     station: {
         source: "702.184a",
         text: "Tap another untapped creature you control, only as a sorcery, to put charge counters equal to its power on this permanent.",
