@@ -116,6 +116,9 @@ export interface CastRestrictionPlayerView {
     battlefield: ReadonlyArray<PermanentView>;
     spellsCastThisTurn?: number;
     spellTypesCastThisTurn?: Readonly<Partial<Record<CardType, number>>>;
+    /** Read by the "only from your hand" lock. Absent counts as not holding
+     *  the spell, so the lock fails CLOSED. */
+    hand?: ReadonlyArray<{ id?: string } | null>;
 }
 
 /** Minimal board view the scan needs — each player's battlefield as
@@ -445,6 +448,17 @@ export function castProhibitionReason(
     // resolves". Lands are unaffected, for the same reason as just above.
     if (playerHasRestriction(state, casterId, "cantCastSpells")) {
         return "That player can't cast spells for the rest of the game.";
+    }
+    // CR 601.3 — "can't cast spells from anywhere other than their hands"
+    // (Avatar's Wrath). Their OWN hand: a card held by another player is
+    // somewhere else.
+    if (
+        playerHasRestriction(state, casterId, "cantCastOutsideHand") &&
+        !state.players
+            .find((p) => p.id === casterId)
+            ?.hand?.some((c) => c?.id === spell.id)
+    ) {
+        return "That player can't cast spells from anywhere other than their hand.";
     }
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {

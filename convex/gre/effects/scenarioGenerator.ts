@@ -12223,6 +12223,18 @@ const OP_ASSERTORS: AssertorTable = {
     restrictCasting(rawOp, _scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "restrictCasting" }>;
         const pid = assertionPlayerId(op.player);
+        if (op.fromOutsideHand) {
+            const holds = (s: typeof pre) =>
+                playerHasRestriction(s, pid, "cantCastOutsideHand");
+            const held = holds(pre);
+            return {
+                label: `restrictCasting limits player ${pid} to casting from hand`,
+                check: (post) => ({
+                    ok: holds(post) && !held,
+                    detail: `locked=${holds(post)} (was ${held})`,
+                }),
+            };
+        }
         const wasLocked =
             pre.cannotCastSpellsThisTurn?.some((e) => e.playerId === pid) ??
             false;

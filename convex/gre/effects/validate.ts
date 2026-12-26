@@ -5142,6 +5142,21 @@ const OP_SCHEMAS: OpSchemaTable = {
             // Negative filter: "noncreature spells" = ["Creature"].
             excludeCardTypes: (v: unknown) =>
                 isStringArray(v, TOKEN_CARD_TYPES),
+            fromOutsideHand: (v: unknown) => v === true,
+            duration: (v: unknown) => v === "until-next-turn",
+        },
+        check: (entry) => {
+            const errors: string[] = [];
+            if (entry.duration !== undefined && !entry.fromOutsideHand) {
+                errors.push('"duration" is valid only with fromOutsideHand');
+            }
+            if (
+                entry.fromOutsideHand &&
+                (entry.cardTypes ?? entry.excludeCardTypes) !== undefined
+            ) {
+                errors.push("fromOutsideHand takes no card-type filter");
+            }
+            return errors;
         },
     },
     // CR 602.1 / 605.1a (issue #1124) — a turn-scoped per-player "can't

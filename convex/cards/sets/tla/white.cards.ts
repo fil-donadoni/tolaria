@@ -334,3 +334,39 @@ export const momoFriendlyFlier = defineCard(() => ({
         },
     ],
 }));
+
+// Avatar's Wrath — {2}{W}{W} Sorcery.
+// CR 701.65a — "all other creatures" is every creature but the announced one
+// (`excludeTargets`); with no target chosen it is every creature. CR 601.3 /
+// 611.2a — the cast lock stands until the caster's next turn.
+//
+// hand-tail: "Choose up to one target creature, then airbend all other creatures." (#14335)
+export const avatarsWrath = defineCard(() => ({
+    id: "4811072d-fac0-40dd-a5cf-9694d51b12cf",
+    name: "Avatar's Wrath",
+    rarity: "rare",
+    oracleText:
+        "Choose up to one target creature, then airbend all other creatures. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)\nUntil your next turn, your opponents can't cast spells from anywhere other than their hands.\nExile Avatar's Wrath.",
+    manaCost: { X: 2, W: 2 },
+    types: ["Sorcery"],
+    targetRequirement: { type: "Creature", count: { min: 0, max: 1 } },
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                excludeTargets: true,
+            },
+            effects: [{ op: "airbend", target: { ref: "$each" } }],
+        },
+        {
+            op: "restrictCasting",
+            player: "opponent",
+            fromOutsideHand: true,
+            duration: "until-next-turn",
+        },
+        { op: "exileSelf" },
+    ],
+}));

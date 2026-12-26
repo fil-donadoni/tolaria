@@ -94,6 +94,11 @@ import {
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import { INLINE_DELAYED_TRIGGER_ID, runEffectScript } from "../interpreter";
 import { validateEffectScript } from "../validate";
+import {
+    lowerPlayerRestrictions,
+    seedPlayerRestrictions,
+} from "../../scenarioPlayerRestrictions";
+import type { ScenarioSpec } from "../../../debugScenarioSpec";
 import { getEffectivePower, getEffectiveToughness } from "../../layers";
 import { MAX_CHOSEN_NUMBER } from "../../constants";
 import { getEffectiveActivatedAbilities } from "../../activatedAbilities";
@@ -3726,6 +3731,69 @@ describe("Effect Script Op: restrictCasting (CR 601.3a, issue #1057)", () => {
         expect(state.cannotCastSpellsThisTurn).toEqual([
             { playerId: "p2", cardTypes: undefined },
         ]);
+    });
+});
+
+// CR 601.3 / 611.2a (issue #14335) — the from-hand-only form of the Op, and its
+// Scenario Spec lowering (ADR 0189).
+describe("restrictCasting fromOutsideHand (CR 601.3)", () => {
+    const locked = (duration?: "until-next-turn") => {
+        const id = registerScript(
+            `test-op-outside-hand-${duration ?? "turn"}`,
+            [
+                {
+                    op: "restrictCasting",
+                    player: "opponent",
+                    fromOutsideHand: true,
+                    ...(duration ? { duration } : {}),
+                },
+            ]
+        );
+        const state = makeState();
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        return state;
+    };
+
+    it("without a duration locks for this turn only (CR 514.2)", () => {
+        expect(locked().playerRestrictions).toEqual([
+            { playerId: "p2", kind: "cantCastOutsideHand", duration: "turn" },
+        ]);
+    });
+
+    it("round-trips the until-next-turn boundary through the Scenario Spec", () => {
+        const state = locked("until-next-turn");
+        const spec = {} as ScenarioSpec;
+        const dropped: string[] = [];
+        lowerPlayerRestrictions(
+            state,
+            spec,
+            dropped,
+            state.players[0],
+            state.players[1]
+        );
+        expect(dropped).toEqual([]);
+        const rebuilt = makeState();
+        seedPlayerRestrictions(
+            rebuilt,
+            rebuilt.players[0],
+            rebuilt.players[1],
+            spec
+        );
+        expect(rebuilt.playerRestrictions).toEqual(state.playerRestrictions);
+    });
+
+    it("refuses a duration or a card-type filter in the wrong company", () => {
+        const errors = (op: object) =>
+            validateEffectScript({ effects: [op] } as never);
+        const base = { op: "restrictCasting", player: "opponent" };
+        expect(errors({ ...base, duration: "until-next-turn" })).not.toEqual(
+            []
+        );
+        expect(
+            errors({ ...base, fromOutsideHand: true, cardTypes: ["Instant"] })
+        ).not.toEqual([]);
+        expect(errors({ ...base, fromOutsideHand: true })).toEqual([]);
     });
 });
 

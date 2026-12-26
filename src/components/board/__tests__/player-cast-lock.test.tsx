@@ -11,7 +11,7 @@ import PlayerCastLock from "../player-cast-lock";
 
 function renderBadges(
     locked: string[],
-    kind: "cantCastSpells" | "cantGainLife",
+    kind: "cantCastSpells" | "cantGainLife" | "cantCastOutsideHand",
     duration?: "turn"
 ) {
     const state = makeState({
@@ -77,6 +77,17 @@ describe("PlayerCastLock (CR 702.50b can't-cast-spells badge)", () => {
         expect(
             screen.getByTestId("cast-lock-opp").getAttribute("aria-description")
         ).toBe("Can't cast spells this turn");
+    });
+
+    it("names the narrower from-hand-only lock (CR 601.3)", () => {
+        renderBadges(["opp"], "cantCastOutsideHand");
+        const badge = screen.getByTestId("cast-lock-opp");
+        expect(badge.getAttribute("aria-label")).toBe(
+            "Can only cast spells from hand"
+        );
+        expect(badge.getAttribute("aria-description")).toBe(
+            "Can't cast spells from anywhere other than hand"
+        );
     });
 
     it("draws a different icon from the life-gain lock", () => {
