@@ -7725,16 +7725,15 @@ function enumerateMovesInScope(
         if (!hasRetrace(state, card)) continue;
         if (!getLegalActions(state, player, card).includes("cast")) continue;
         // CR 702.81a — the retrace cast itself owes a land card: the legality
-        // gate also admits the card for the charging permission's cast alone.
-        if (canPayRetraceDiscard(player, card.id)) {
-            moves.push(
-                ...enumerateCastMoves(state, player, card, {
-                    castFromZone: "graveyard",
-                    onTruncated,
-                })
-            );
-        }
+        // gate also admits the card for the charging permission's cast alone
+        // (CR 601.2b, the second list).
         moves.push(
+            ...(canPayRetraceDiscard(player, card.id)
+                ? enumerateCastMoves(state, player, card, {
+                      castFromZone: "graveyard",
+                      onTruncated,
+                  })
+                : []),
             ...graveyardPermissionChoiceMoves(state, player, card, onTruncated)
         );
     }
@@ -7806,19 +7805,17 @@ function enumerateMovesInScope(
                       (m) =>
                           m.kind !== "cast-spell" ||
                           m.alternativeCostId === requiredAltCostId
-                  ))
+                  )),
+            // CR 601.2b — its own permission's cast, or the charging one's.
+            ...(mechanism === "intrinsic"
+                ? graveyardPermissionChoiceMoves(
+                      state,
+                      player,
+                      card,
+                      onTruncated
+                  )
+                : [])
         );
-        // CR 601.2b — its own permission's cast, or the charging one's.
-        if (mechanism === "intrinsic") {
-            moves.push(
-                ...graveyardPermissionChoiceMoves(
-                    state,
-                    player,
-                    card,
-                    onTruncated
-                )
-            );
-        }
     }
     // CR 601.3 (issue #2971) — a cast from EXILE. Scanned across EVERY player's
     // exile, not just this player's own: a grant may be CROSS-PLAYER (CR 400.7
