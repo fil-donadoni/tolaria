@@ -72577,6 +72577,14 @@
         "source": "compiled"
     },
     {
+        "name": "Mistrise Village",
+        "scryfallId": "d44bccbf-6fab-46e4-8ddb-6577e27ec6e8",
+        "oracleId": "339f5334-b65a-445a-a016-20e997e0b4bb",
+        "firstSet": "tdm",
+        "firstPrintId": "d44bccbf-6fab-46e4-8ddb-6577e27ec6e8",
+        "firstPrintSet": "tdm"
+    },
+    {
         "name": "Mists of Littjara",
         "scryfallId": "6cfd4944-790f-4835-a8a1-c23ef7047648",
         "oracleId": "c0162a6c-12d9-4b84-811a-ee6e39401863",
