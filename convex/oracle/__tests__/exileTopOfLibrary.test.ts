@@ -13,7 +13,6 @@
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 function effectsOf(oracleText: string) {
@@ -148,10 +147,18 @@ describe("exile the top, then play those cards (CR 601.2 + CR 305.1 + CR 608.2c)
     });
 
     it("the spell's X: Commune with Lava", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (row) => row.card.name === "Commune with Lava"
-        )!;
-        const outcome = compileCard(fixture.card);
+        const outcome = compileCard(
+            oracleCard({
+                oracleId: "f4aa0f64-d202-42a1-af62-0e53bbe87782",
+                name: "Commune with Lava",
+                manaCost: "{X}{R}{R}",
+                typeLine: "Instant",
+                oracleText:
+                    "Exile the top X cards of your library. Until the end of your next turn, you may play those cards.",
+                power: undefined,
+                toughness: undefined,
+            })
+        );
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
         expect(outcome.definition.effects).toEqual([
