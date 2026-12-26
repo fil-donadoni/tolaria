@@ -113,7 +113,10 @@ import { sacOutletPose } from "./botReachSacOutlet";
 import { graveyardPlayPose } from "./botReachGraveyardPlay";
 import { blinkPose } from "./botReachBlink";
 import { creatureSweepPose } from "./botReachCreatureSweep";
-import { freeCastsOffOwnLibrary } from "./botReachLibraryFreeCast";
+import {
+    freeCastsOffOwnLibrary,
+    walksOwnLibraryForUsedHit,
+} from "./botReachLibraryFreeCast";
 import { libraryPutPose } from "./botReachLibraryPut";
 import { delayedPaymentLands } from "./botReachDelayedPayment";
 import { outsideGamePose } from "./botReachOutsideGame";
@@ -1198,6 +1201,7 @@ export function botReachSpec(
         handRefillSpell(def) ||
         looksIntoHand(def, DRAWN_SPELL) ||
         freeCastsOffOwnLibrary(def) ||
+        walksOwnLibraryForUsedHit(def) ||
         reorders
     )
         cards.push({
