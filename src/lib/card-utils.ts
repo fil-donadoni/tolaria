@@ -2446,6 +2446,35 @@ export function exileRouteChosenX(
     return route?.xLocked ? undefined : chosenX;
 }
 
+/** CR 601.3 / 601.2b — the `viaGraveyardPermission` a graveyard cast of
+ *  `card` announces when the caster is not asked: `true` when the card's own
+ *  cast is unavailable and only the charging permission's is open, else
+ *  `undefined` (the card's own mechanism). */
+export function announceGraveyardPermission(
+    card: Pick<CardInstance, "castPermissionChoice">
+): true | undefined {
+    return card.castPermissionChoice?.ownCastUnavailable ? true : undefined;
+}
+
+/** CR 601.3 / 601.2b — the picker rows of a graveyard card whose own cast and
+ *  a charging graveyard permission's cast are both open: the own row first,
+ *  then the permission's, named by what it charges. */
+export function graveyardPermissionChoiceRowLabels(
+    card: Pick<CardInstance, "castPermissionChoice" | "castKind">
+): { own: string; permission: string } | undefined {
+    const choice = card.castPermissionChoice;
+    if (!choice || choice.ownCastUnavailable) return undefined;
+    return {
+        own:
+            card.castKind === "retrace"
+                ? "Retrace: discard a land card"
+                : "Cast it with its own permission",
+        permission: choice.forage
+            ? "Cast it by foraging"
+            : `Cast it by paying ${choice.additionalLife ?? 0} life`,
+    };
+}
+
 /** One way to pay an announcement off the top of the library: `decline` is the
  *  `declineManaCostReplacement` it announces, `paysLife` whether it pays life
  *  instead of mana (Bolas's Citadel). */
@@ -5599,11 +5628,21 @@ export function payableAdditionalCostLegsForCard(
     casterId: string,
     players: ReadonlyArray<Player>,
     /** The cast option already announced, if any. */
-    alternativeCostId?: string
+    alternativeCostId?: string,
+    /** CR 601.2b — the cast is announced under the charging graveyard
+     *  permission rather than the card's own (`castPermissionChoice`). Absent
+     *  = the default announcement `announceGraveyardPermission` sends. */
+    viaGraveyardPermission?: boolean
 ): AdditionalCostLeg[] {
     const caster = players.find((p) => p.id === casterId);
     if (!caster) return [];
     const def = tryGetDefinition(card.card.id);
+    const chosen =
+        (viaGraveyardPermission ?? announceGraveyardPermission(card) === true)
+            ? card.castPermissionChoice
+            : undefined;
+    const forage = card.castCostsForage ?? chosen?.forage;
+    const additionalLife = card.castAdditionalLife ?? chosen?.additionalLife;
     // CR 118.9b — a cast the card's own scoped permission licenses owes none
     // of the graveyard play permission's costs.
     const ownPermission =
@@ -5617,13 +5656,10 @@ export function payableAdditionalCostLegsForCard(
         // the card's own cost (CR 601.2f) likewise.
         ownPermission
             ? def?.additionalCosts
-            : card.castCostsForage
+            : forage
               ? withForageCost(def?.additionalCosts)
-              : card.castAdditionalLife !== undefined
-                ? withAdditionalLife(
-                      def?.additionalCosts,
-                      card.castAdditionalLife
-                  )
+              : additionalLife !== undefined
+                ? withAdditionalLife(def?.additionalCosts, additionalLife)
                 : def?.additionalCosts,
         card.id
     );

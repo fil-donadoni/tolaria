@@ -17,6 +17,8 @@ import {
     exileRouteLocksX,
     exileRouteRowLabel,
     libraryTopCastChoices,
+    announceGraveyardPermission,
+    graveyardPermissionChoiceRowLabels,
     type LibraryTopCastChoice,
     affordableKickersForCard,
     escalateModeCapForCard,
@@ -118,6 +120,8 @@ type AdditionalCostPickerState = {
     picked?: {
         alternativeCostId: string | undefined;
         declineManaCostReplacement: true | undefined;
+        /** CR 601.2b — the graveyard permission's row was picked. */
+        viaGraveyardPermission: true | undefined;
         chosenXColors: string[] | undefined;
     };
 };
@@ -325,6 +329,9 @@ export function useHandCardCommit(
         /** CR 601.2b / 118.9 (issue #7525) — the alt-cost picker's "Pay mana
          *  cost" row under `castManaCostReplacementDeclinable`. */
         declineManaCostReplacement?: true | undefined;
+        /** CR 601.2b — the alt-cost picker's graveyard-permission row
+         *  (`castPermissionChoice`); absent = `announceGraveyardPermission`. */
+        viaGraveyardPermission?: true | undefined;
         kickerPayments?: Record<string, number> | undefined;
         buyback?: boolean | undefined;
         /** CR 601.3c — the caster's acknowledgement of a MANDATORY
@@ -377,6 +384,10 @@ export function useHandCardCommit(
                     alternativeCostId: args.alternativeCostId,
                     ...(args.declineManaCostReplacement
                         ? { declineManaCostReplacement: true }
+                        : {}),
+                    ...((args.viaGraveyardPermission ??
+                    announceGraveyardPermission(cardInstance))
+                        ? { viaGraveyardPermission: true }
                         : {}),
                     kickerPayments: args.kickerPayments,
                     buyback: args.buyback,
@@ -569,9 +580,14 @@ export function useHandCardCommit(
         // caster picks life or mana, so the picker opens with both rows.
         // CR 601.2b — likewise a card in exile holding two permission routes.
         const exileRouteChoice = cardInstance.exileCastRouteChoice;
+        // CR 601.2b — likewise a graveyard card that its own mechanism and a
+        // charging graveyard permission both let the caster cast.
+        const graveyardChoiceRows =
+            graveyardPermissionChoiceRowLabels(cardInstance);
         const replacementDeclinable =
             cardInstance.castManaCostReplacementDeclinable === true ||
-            exileRouteChoice?.declined !== undefined;
+            exileRouteChoice?.declined !== undefined ||
+            graveyardChoiceRows !== undefined;
         if (
             !cardInstance.castManaCostReplaced ||
             halfChoiceOwed ||
@@ -681,7 +697,12 @@ export function useHandCardCommit(
                                     }
                                   : {}),
                           }
-                        : {}),
+                        : graveyardChoiceRows
+                          ? {
+                                printedRowLabel: graveyardChoiceRows.own,
+                                declineRowLabel: graveyardChoiceRows.permission,
+                            }
+                          : {}),
                     altCostChoices,
                     chosenXColors,
                 });
@@ -969,7 +990,19 @@ export function useHandCardCommit(
                 altCostChoices={altCostPickerState.altCostChoices}
                 cardName={def.name}
                 anchor={altCostPickerState.anchor}
-                onSelect={(altCostId, declineManaCostReplacement) => {
+                onSelect={(altCostId, declined) => {
+                    // CR 601.2b — on a graveyard card the second row is the
+                    // charging graveyard permission, not a declined mana cost
+                    // replacement.
+                    const graveyardChoice =
+                        graveyardPermissionChoiceRowLabels(cardInstance) !==
+                        undefined;
+                    const declineManaCostReplacement = graveyardChoice
+                        ? undefined
+                        : declined;
+                    const viaGraveyardPermission = graveyardChoice
+                        ? declined
+                        : undefined;
                     const {
                         chosenX,
                         kickerPayments,
@@ -991,7 +1024,10 @@ export function useHandCardCommit(
                         cardInstance,
                         playerId,
                         allPlayers,
-                        altCostId
+                        altCostId,
+                        graveyardChoice
+                            ? viaGraveyardPermission === true
+                            : undefined
                     );
                     if (legs.length > 0) {
                         setAdditionalCostPickerState({
@@ -1005,6 +1041,7 @@ export function useHandCardCommit(
                             picked: {
                                 alternativeCostId: altCostId,
                                 declineManaCostReplacement,
+                                viaGraveyardPermission,
                                 chosenXColors,
                             },
                         });
@@ -1016,6 +1053,7 @@ export function useHandCardCommit(
                         chosenModeIds: undefined,
                         alternativeCostId: altCostId,
                         declineManaCostReplacement,
+                        viaGraveyardPermission,
                         kickerPayments,
                         buyback,
                         payFlashSurcharge,
@@ -1083,6 +1121,8 @@ export function useHandCardCommit(
                             alternativeCostId: picked.alternativeCostId,
                             declineManaCostReplacement:
                                 picked.declineManaCostReplacement,
+                            viaGraveyardPermission:
+                                picked.viaGraveyardPermission,
                             kickerPayments,
                             buyback,
                             payFlashSurcharge,

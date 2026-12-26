@@ -971,7 +971,14 @@ export function applyRetraceCastForSearch(
 ): "graveyard" | undefined {
     const player = getPlayer(state, playerId);
     const card = player.graveyard.find((c) => c.id === cardInstanceId);
-    if (!card || !hasRetrace(state, card)) return undefined;
+    // CR 601.2b — a cast announced under a graveyard play permission owes
+    // that permission's costs, not the retrace discard.
+    if (
+        !card ||
+        !hasRetrace(state, card) ||
+        card.castUnderGraveyardPermission === true
+    )
+        return undefined;
     // CR 601.2a — the card being cast is in the graveyard, so no hand card is
     // ever the cast card; the exclusion is passed for symmetry with the
     // additional-cost path above.
@@ -1632,6 +1639,17 @@ export function commitCastInSearch(
     // queue is untouched.
     consumeMadnessCastChoice(state, playerId, move.cardInstanceId);
     consumeReboundCastChoice(state, playerId, move.cardInstanceId);
+    // CR 601.2b — the graveyard permission chosen over the card's own
+    // mechanism, written where `announceCast` writes it, so the mechanism, the
+    // permission's charge and its riders below read the same choice. A stale
+    // Move whose card has left the graveyard is skipped.
+    if (move.viaGraveyardPermission) {
+        const announcedCard = player.graveyard.find(
+            (c) => c.id === move.cardInstanceId
+        );
+        if (!announcedCard) return null;
+        announcedCard.castUnderGraveyardPermission = true;
+    }
     // CR 702.66b / 601.2g (issue #1661) — pay the delve exile BEFORE the tap
     // plan runs (`applyDelveExileForSearch`'s forced-minimum calc needs the
     // caster's mana still untapped, mirroring the real announce-time
@@ -1963,7 +1981,11 @@ export function commitCastInSearch(
             state,
             castSource.owner,
             "cast",
-            spellCard,
+            // CR 601.2b — the removal cleared the announced choice the
+            // permission is selected by; it is the Move's.
+            move.viaGraveyardPermission
+                ? { ...spellCard, castUnderGraveyardPermission: true }
+                : spellCard,
             { alternativeCostId: move.alternativeCostId }
         );
     }

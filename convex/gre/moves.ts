@@ -99,6 +99,7 @@ import {
     exileCastRoutes,
     lifeForManaCostPayment,
     stateWithDeclinedExileRoute,
+    stateWithGraveyardPermissionCast,
     graveyardCastMechanism,
     graveyardMechanismKeepsManaCost,
     modalBackCastLicensed,
@@ -148,6 +149,7 @@ import {
 import { announcementModeFacts, modeHasLegalTargets } from "./modeAnnouncement";
 import {
     getLegalActions,
+    graveyardPermissionCastLegal,
     libraryTopAnnouncementLicensed,
     selectGraveyardPlayPermission,
     libraryTopCastGrant,
@@ -316,7 +318,7 @@ import { unlockableHalves } from "./unlock";
 import type { SplitHalfSide } from "../cards/splitCard";
 import { foretellableHandCards } from "./foretell";
 import { suspendableHandCards } from "./suspend";
-import { hasRetrace } from "./retrace";
+import { canPayRetraceDiscard, hasRetrace } from "./retrace";
 import { flashbackExileEligibleCount } from "./flashback";
 import { hasEscape } from "./escape";
 import { harmonizeReductionFor, largestHarmonizeCreature } from "./harmonize";
@@ -700,6 +702,12 @@ export type Move =
            *  rides a permission that keeps the mana cost (Mystic Forge) rather
            *  than the covering one that replaces it (Bolas's Citadel). */
           declineManaCostReplacement?: true;
+          /** CR 601.3 / 601.2b — forwarded verbatim to
+           *  `announceCast.viaGraveyardPermission`: this graveyard cast rides
+           *  the graveyard play permission that charges a cost rather than the
+           *  card's own retrace or "you may cast this card from your
+           *  graveyard" (`graveyardPermissionCastChoice`). */
+          viaGraveyardPermission?: true;
           /** CR 601.2b / 118.8 — which leg of a CASTER-CHOSEN additional cost
            *  ("discard a card or pay 3 life", Bitter Triumph) this variant
            *  pays, by `AdditionalCostLeg.id`. One Move per PAYABLE leg, the
@@ -7429,6 +7437,39 @@ function declinedExileCastMoves(
     );
 }
 
+/** CR 601.3 / 601.2b — the casts of `card` out of `player`'s graveyard
+ *  announced under the graveyard play permission that charges a cost, which
+ *  the caster may choose over the card's own retrace or "you may cast this
+ *  card from your graveyard" (`graveyardPermissionCastChoice`). Enumerated on a
+ *  view in which the choice is announced (`stateWithGraveyardPermissionCast`),
+ *  so the forage legs and the life are priced by the same readers the
+ *  mutation charges through; each Move names the choice for the executor. A
+ *  face the permission does not cover is a cast `announceCast` refuses
+ *  (CR 601.3e). */
+function graveyardPermissionChoiceMoves(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    onTruncated: ((t: ModeCombinationTruncation) => void) | undefined
+): Move[] {
+    if (!graveyardPermissionCastLegal(state, player, card)) return [];
+    const view = stateWithGraveyardPermissionCast(state, card.id);
+    const viewPlayer = view.players.find((p) => p.id === player.id);
+    const viewCard = viewPlayer?.graveyard.find((c) => c.id === card.id);
+    if (!viewPlayer || !viewCard) return [];
+    return enumerateCastMoves(view, viewPlayer, viewCard, {
+        castFromZone: "graveyard",
+        onTruncated,
+    }).flatMap((m) =>
+        m.kind === "cast-spell" &&
+        selectGraveyardPlayPermission(view, viewPlayer, "cast", viewCard, {
+            alternativeCostId: m.alternativeCostId,
+        }) !== undefined
+            ? [{ ...m, viaGraveyardPermission: true as const }]
+            : []
+    );
+}
+
 /** The complete set of legal macro-moves for `playerId` at the current decision
  *  point. Empty when the player owes no action right now. Pure: the
  *  `PlanSourceViewScope` it opens is closed before it returns. */
@@ -7683,11 +7724,17 @@ function enumerateMovesInScope(
         const card = cardList5[i];
         if (!hasRetrace(state, card)) continue;
         if (!getLegalActions(state, player, card).includes("cast")) continue;
+        // CR 702.81a — the retrace cast itself owes a land card: the legality
+        // gate also admits the card for the charging permission's cast alone
+        // (CR 601.2b, the second list).
         moves.push(
-            ...enumerateCastMoves(state, player, card, {
-                castFromZone: "graveyard",
-                onTruncated,
-            })
+            ...(canPayRetraceDiscard(player, card.id)
+                ? enumerateCastMoves(state, player, card, {
+                      castFromZone: "graveyard",
+                      onTruncated,
+                  })
+                : []),
+            ...graveyardPermissionChoiceMoves(state, player, card, onTruncated)
         );
     }
     // CR 601.3 (issue #2971) — every OTHER graveyard-cast mechanism. The gap
@@ -7758,7 +7805,16 @@ function enumerateMovesInScope(
                       (m) =>
                           m.kind !== "cast-spell" ||
                           m.alternativeCostId === requiredAltCostId
-                  ))
+                  )),
+            // CR 601.2b — its own permission's cast, or the charging one's.
+            ...(mechanism === "intrinsic"
+                ? graveyardPermissionChoiceMoves(
+                      state,
+                      player,
+                      card,
+                      onTruncated
+                  )
+                : [])
         );
     }
     // CR 601.3 (issue #2971) — a cast from EXILE. Scanned across EVERY player's

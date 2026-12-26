@@ -20,6 +20,7 @@ import type {
     AdditionalCostSpec,
     AlternativeCost,
     CostLegs,
+    LiveGraveyardPlayPermission,
     ManaCost,
 } from "../cards/types";
 import type {
@@ -68,6 +69,7 @@ import { hasRebound } from "./rebound";
 import { parseSuspend, SUSPEND_TIME_COUNTER } from "../cards/abilities/suspend";
 import {
     canCastFromGraveyardByPermission,
+    chargesPermissionCost,
     libraryTopCastGrant,
     libraryTopCastLifeCost,
     selectGraveyardPlayPermission,
@@ -611,6 +613,18 @@ export function graveyardCastMechanismForMember(
     card: CardInstanceState,
     casterId: string
 ): GraveyardCastMechanism | undefined {
+    // CR 601.3 / 601.2b — the caster announced the cast under a charging
+    // graveyard play permission rather than the card's own mechanism.
+    if (card.castUnderGraveyardPermission === true) {
+        return graveyardPermissionCastChoiceForMember(
+            state,
+            player,
+            card,
+            casterId
+        )
+            ? "permission"
+            : undefined;
+    }
     // CR 702.138 — escape wins over everything: a card never has both escape
     // and flashback, and `castRawManaCost` checks it first.
     if (hasEscape(state, card)) return "escape";
@@ -643,6 +657,95 @@ export function graveyardCastMechanismForMember(
     // above is cheaper, the order `locateCastSource` claims them in.
     if (hasJumpStart(card)) return "jump-start";
     return undefined;
+}
+
+/** CR 601.3 / 601.2b — the graveyard play permission that charges a cost
+ *  (a forage, life) which `caster` may choose to cast `card` under INSTEAD of
+ *  the card's own mechanism, or `undefined` when there is no such choice.
+ *
+ *  Both permissions allow the cast and neither applies over the other, so the
+ *  caster chooses as the spell is announced, with the costs that choice
+ *  brings (CR 601.2b). Asked only of
+ *  the two mechanisms that pay the card's mana cost and stamp nothing —
+ *  retrace (CR 702.81a) and the card's own unscoped graveyard permission —
+ *  so the mana cost (`castRawManaCost`) and the stack flags
+ *  (`graveyardCastStackFlags`) read the same either way; only the costs and
+ *  the riders differ. A permission that charges nothing is out of this
+ *  question: `selectGraveyardPlayPermission` already prefers it.
+ *
+ *  The ONE predicate `announceCast`, the legality gate, the Bot's enumerator
+ *  and the projection read, so none offers a choice the mutation refuses. */
+export function graveyardPermissionCastChoice(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    casterId: string = player.id
+): LiveGraveyardPlayPermission | undefined {
+    if (!player.graveyard.some((c) => c.id === card.id)) return undefined;
+    return graveyardPermissionCastChoiceForMember(
+        state,
+        player,
+        card,
+        casterId
+    );
+}
+
+function graveyardPermissionCastChoiceForMember(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    casterId: string
+): LiveGraveyardPlayPermission | undefined {
+    const own: CardInstanceState = { ...card };
+    delete own.castUnderGraveyardPermission;
+    const mechanism = graveyardCastMechanismForMember(
+        state,
+        player,
+        own,
+        casterId
+    );
+    if (mechanism !== "retrace" && mechanism !== "intrinsic") return undefined;
+    // The SCOPED intrinsic permission (CR 118.9b) is reached only when no
+    // graveyard play permission covers the card, and refuses none of them.
+    if (
+        mechanism === "intrinsic" &&
+        intrinsicGraveyardCastScope(player, own) !== true
+    ) {
+        return undefined;
+    }
+    const permission = selectGraveyardPlayPermission(state, player, "cast", {
+        ...own,
+        castUnderGraveyardPermission: true,
+    });
+    return permission && chargesPermissionCost(permission)
+        ? permission
+        : undefined;
+}
+
+/** A view of `state` in which `card`'s cast is announced under the graveyard
+ *  play permission ({@link graveyardPermissionCastChoice}), so every reader
+ *  of the mechanism prices that cast. What `announceCast` writes onto the real
+ *  card, for the legality gate and the Bot's enumerator to probe without
+ *  writing to the state they read. */
+export function stateWithGraveyardPermissionCast(
+    state: GameState,
+    cardInstanceId: string
+): GameState {
+    return {
+        ...state,
+        players: state.players.map((p) =>
+            p.graveyard.some((c) => c.id === cardInstanceId)
+                ? {
+                      ...p,
+                      graveyard: p.graveyard.map((c) =>
+                          c.id === cardInstanceId
+                              ? { ...c, castUnderGraveyardPermission: true }
+                              : c
+                      ),
+                  }
+                : p
+        ),
+    };
 }
 
 /** CR 712.8c — whether each graveyard-cast mechanism reaches a modal
@@ -1301,9 +1404,11 @@ export function stateWithDeclinedExileRoute(
     };
 }
 
-/** Undoes `announceCast`'s `castDeclinedExileRoute` when the announced cast is
- *  abandoned: the choice was the cast's, and the card stays in exile. */
-export function clearDeclinedExileRoute(
+/** Undoes the permission choice `announceCast` writes on the card — the exile
+ *  route (`castDeclinedExileRoute`) or the graveyard permission
+ *  (`castUnderGraveyardPermission`) — when the announced cast is abandoned:
+ *  the choice was the cast's, and the card stays where it was. */
+export function clearAnnouncedCastRoute(
     state: GameState,
     cardInstanceId: string | undefined
 ): void {
@@ -1312,6 +1417,10 @@ export function clearDeclinedExileRoute(
         const player = playerList[i];
         const card = player.exile.find((c) => c.id === cardInstanceId);
         if (card) delete card.castDeclinedExileRoute;
+        const graveyardCard = player.graveyard.find(
+            (c) => c.id === cardInstanceId
+        );
+        if (graveyardCard) delete graveyardCard.castUnderGraveyardPermission;
     }
 }
 
@@ -1459,12 +1568,19 @@ export function castSourceForSearch(
     // grant lapsed between enumeration and application). Applying it anyway
     // would put the spell on the stack for free and with no `exileOnResolve`,
     // so it returns to the graveyard and is recastable — the unbounded-recast
-    // shape the discard exists to bound. Refuse instead; the caller skips.
+    // shape the discard exists to bound. Refuse instead; the caller skips. A
+    // cast announced under a graveyard play permission (CR 601.2b) is that
+    // permission's, and owes no discard.
     if (zone === "graveyard" && retraceZone === undefined) {
         const inGraveyard = player.graveyard.find(
             (c) => c.id === cardInstanceId
         );
-        if (inGraveyard && hasRetrace(state, inGraveyard)) return null;
+        if (
+            inGraveyard &&
+            hasRetrace(state, inGraveyard) &&
+            inGraveyard.castUnderGraveyardPermission !== true
+        )
+            return null;
     }
     // CR 400.7 — exile is the ONE origin whose owner may not be the caster (a
     // cross-player grant). Every other zone a cast can come from is the

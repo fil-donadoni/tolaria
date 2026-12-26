@@ -193,10 +193,14 @@ describe("what the forage permission does not take (fail-closed)", () => {
         return state;
     };
 
-    // CR 702.81a — retrace owes its own discard; with no land it is not
-    // castable, and never for free.
-    it("a retrace creature keeps the retrace cost", async () => {
-        expect(actions(await inGraveyard(RETRACER))).not.toContain("cast");
+    // CR 702.81a / 601.2b — with no land to discard, the retrace creature is
+    // cast only under the forage permission, by announcing it.
+    it("a retrace creature without a land is cast only by foraging", async () => {
+        const state = await inGraveyard(RETRACER);
+        expect(actions(state)).toContain("cast");
+        expect(
+            locateCastSource(state, state.players[0], "other").viaRetrace
+        ).toBe(true);
     });
 
     // CR 601.3e — its Adventure is no creature spell; the creature face is.

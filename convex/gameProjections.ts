@@ -18,6 +18,7 @@ import type { ActivatedAbility, ManaCost, TextChange } from "./cards/types";
 import {
     canCastFromGraveyardByPermission,
     graveyardPermissionRefusals,
+    graveyardPermissionCastLegal,
     selectGraveyardPlayPermission,
     canPlayLandsFromGraveyard,
     libraryTopAnnouncementChoices,
@@ -54,6 +55,7 @@ import {
     exileCastRouteChoice,
     graveyardCastMechanism,
     graveyardMechanismKeepsManaCost,
+    graveyardPermissionCastChoice,
     ownScopedGraveyardCastId,
     requiredGraveyardAlternativeCostId,
     type ExileCastRouteChoice,
@@ -67,7 +69,7 @@ import { knownLibraryIndices } from "./gre/libraryKnownRuns";
 import { flashbackExileEligibleCount, hasFlashback } from "./gre/flashback";
 import { hasEscape } from "./gre/escape";
 import { hasHarmonize } from "./gre/harmonize";
-import { hasRetrace } from "./gre/retrace";
+import { canPayRetraceDiscard, hasRetrace } from "./gre/retrace";
 import { hasJumpStart } from "./gre/jumpStart";
 import {
     FACE_DOWN_CARD_ID,
@@ -197,6 +199,13 @@ export type SlimExileCard = SlimCardInstance & {
     printedCostCastUnavailable?: true;
 };
 
+/** What {@link SlimGraveyardCard.castPermissionChoice} tells the client. */
+export type GraveyardPermissionChoiceView = {
+    forage?: true;
+    additionalLife?: number;
+    ownCastUnavailable?: true;
+};
+
 /** Graveyard card in projected state: slim, plus `legalActions` when the viewer
  *  may cast it from the graveyard via Flashback (CR 702.34), escape (CR
  *  702.138), a graveyard play permission licensing `cast` (CR 601.3, ADR 0093 —
@@ -252,6 +261,12 @@ export type SlimGraveyardCard = SlimCardInstance & {
     /** CR 601.2b / 119.4 — life this permission cast owes beside the card's
      *  own costs. */
     castAdditionalLife?: number;
+    /** CR 601.3 / 601.2b — a graveyard play permission that charges a cost
+     *  also allows this cast, beside the card's own retrace or "you may cast
+     *  this card from your graveyard": the caster chooses which applies
+     *  (`announceCast`'s `viaGraveyardPermission`). Names what the permission
+     *  charges, and `ownCastUnavailable` when only its cast is open now. */
+    castPermissionChoice?: GraveyardPermissionChoiceView;
     /** CR 702.34a / 118.5 / 107.3 — the maximum {X} the caster may announce on
      *  THIS flashback cast, bounded by its `flashbackExileFromGraveyard`
      *  additional cost ("Exile X blue cards from your graveyard", Flash of
@@ -1117,10 +1132,39 @@ function projectGraveyardCard(
     // CR 118.9a (issue #12195) — the one mechanism authority, so the picker
     // drops exactly the rows `announceCast` refuses.
     const mechanism = graveyardCastMechanism(state, player, card, player.id);
-    return mechanism !== undefined &&
+    const closed =
+        mechanism !== undefined &&
         !graveyardMechanismKeepsManaCost(mechanism, card)
-        ? { ...slim, ownAlternativeCostsClosed: true }
-        : slim;
+            ? { ...slim, ownAlternativeCostsClosed: true as const }
+            : slim;
+    const choice = graveyardPermissionChoiceView(state, player, card);
+    return choice ? { ...closed, castPermissionChoice: choice } : closed;
+}
+
+/** CR 601.3 / 601.2b — the charging graveyard play permission the caster may
+ *  cast `card` under instead of its own mechanism, when that cast is legal
+ *  now (`graveyardPermissionCastLegal`, the gate `announceCast` asks). */
+function graveyardPermissionChoiceView(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState
+): GraveyardPermissionChoiceView | undefined {
+    if (!graveyardPermissionCastLegal(state, player, card)) return undefined;
+    const permission = graveyardPermissionCastChoice(state, player, card);
+    if (!permission) return undefined;
+    // CR 702.81a — the retrace cast owes a land card from hand.
+    const ownCastUnavailable =
+        graveyardCastMechanism(state, player, card, player.id) === "retrace" &&
+        !canPayRetraceDiscard(player, card.id);
+    return {
+        ...(permission.additionalCost === "forage"
+            ? { forage: true as const }
+            : {}),
+        ...(permission.additionalLife !== undefined
+            ? { additionalLife: permission.additionalLife }
+            : {}),
+        ...(ownCastUnavailable ? { ownCastUnavailable: true as const } : {}),
+    };
 }
 
 function projectGraveyardCardBase(

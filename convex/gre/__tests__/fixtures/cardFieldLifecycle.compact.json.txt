@@ -402,6 +402,7 @@
           "foretold": true,
           "foretoldOnTurn": 25,
           "castDeclinedExileRoute": true,
+          "castUnderGraveyardPermission": true,
           "grantedForetellCost": {
             "X": 1,
             "U": 1
@@ -906,6 +907,7 @@
       "foretold": true,
       "foretoldOnTurn": 25,
       "castDeclinedExileRoute": true,
+      "castUnderGraveyardPermission": true,
       "grantedForetellCost": {
         "X": 1,
         "U": 1

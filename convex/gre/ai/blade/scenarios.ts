@@ -26343,6 +26343,49 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #7525 — the `declineManaCostReplacement` Move variant (`gre/moves.ts` library-top block). Without it the only cast is the Citadel's 4-life payment at 4 life.",
     },
     {
+        // CR 702.81a / 601.2b — two permissions allow one graveyard cast.
+        // Flame Jab's own retrace owes a land card from hand, and the hand is
+        // empty; Festival of Embers lets the bot cast it from the graveyard
+        // for 1 life instead. The opponent is at 1, so that cast wins on the
+        // spot. Until issue #14671 a charging permission never covered a
+        // retrace card, so the bot had no Move for this cast at all.
+        label: "graveyard permissions: casts the retrace sorcery for life under Festival of Embers when no land can be discarded",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Festival of Embers",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Flame Jab", owner: "me", zone: "graveyard" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            life: { opp: 1 },
+            // The drop is spent: a land play is no rival to the cast.
+            landsPlayed: { me: 1 },
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            // A PREDICATE: the decision is the announced permission, a field
+            // `MoveMatcher` does not name — a reachability claim.
+            predicate: (move) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                move.castFromZone === "graveyard" &&
+                move.viaGraveyardPermission === true,
+            describe:
+                "casts Flame Jab from the graveyard under Festival of Embers, paying 1 life",
+        },
+        note: "Issue #14671 — the `viaGraveyardPermission` Move variant (`graveyardPermissionChoiceMoves`, `gre/moves.ts`). Without it no cast of a retrace card under a charging graveyard permission is enumerated.",
+    },
+    {
         // CR 702.171a/b — Saddle N. The Mount's own attack trigger reads the
         // saddled designation: unsaddled, its controller loses life equal to
         // the revealed card's mana value; saddled, the opponent does. The two

@@ -1,5 +1,8 @@
 import { concludeEventMembers } from "./limitedEventMemberStore";
-import { withPermissionCosts } from "./gre/graveyardPermissionCost";
+import {
+    announceGraveyardPermissionCast,
+    withPermissionCosts,
+} from "./gre/graveyardPermissionCost";
 import { queueForaged, type ForageHalf } from "./gre/forage";
 import { scheduleBotSideboarding } from "./botSideboarding";
 import { ConvexError, v, type GenericId, type Infer } from "convex/values";
@@ -178,7 +181,7 @@ import {
     activationEvidenceUnpayable,
     collectEvidenceSatisfied,
 } from "./gre/collectEvidence";
-import { RETRACE_COST_LEGS } from "./gre/retrace";
+import { canPayRetraceDiscard, RETRACE_COST_LEGS } from "./gre/retrace";
 import { JUMP_START_COST_LEGS } from "./gre/jumpStart";
 import {
     buildAssistChoice,
@@ -6745,6 +6748,12 @@ export const announceCast = mutation({
          *  pay mana, not life). Legal only when a covering grant replaces the
          *  mana cost AND another keeps it (`libraryTopReplacementChoices`). */
         declineManaCostReplacement: v.optional(v.boolean()),
+        /** CR 601.3 / 601.2b — out of the graveyard, cast under the graveyard
+         *  play permission that charges a cost (a forage, life) rather than
+         *  under the card's own retrace or "you may cast this card from your
+         *  graveyard". Legal only where both apply
+         *  (`graveyardPermissionCastChoice`). */
+        viaGraveyardPermission: v.optional(v.boolean()),
         /** CR 107.4f — how many of this cast's Phyrexian pips ({C/P}) to pay
          *  with LIFE (2 each); the rest are paid with the pip's colour of mana.
          *  Omitted → the engine auto-resolves to the most-life affordable split
@@ -6824,6 +6833,14 @@ export const announceCast = mutation({
         // Cauldron lets the noted card be cast from exile ("You may cast that
         // card for as long as it remains exiled"), and a Flashback card is cast
         // from the graveyard. Check hand, then castable exile, then flashback.
+        // CR 601.2b — the graveyard permission chosen over the card's own
+        // mechanism is announced first: it decides which mechanism locates it.
+        announceGraveyardPermissionCast(
+            state,
+            player,
+            args.cardInstanceId,
+            args.viaGraveyardPermission === true
+        );
         const announced = { alternativeCostId: args.alternativeCostId };
         const castSource = locateCastSource(
             state,
@@ -6841,6 +6858,16 @@ export const announceCast = mutation({
             );
         }
         assertLegalAction(state, player, cardInHand, "cast");
+        // CR 702.81a — a retrace cast owes a land card from hand. The legality
+        // gate admits the card when a charging graveyard permission could
+        // cast it instead (`graveyardPermissionCastLegal`), so the retrace
+        // cast itself is refused here when the land is missing.
+        if (
+            castSource.viaRetrace &&
+            !canPayRetraceDiscard(player, cardInHand.id)
+        ) {
+            throw new Error("You have no land card to discard for retrace");
+        }
         // CR 601.3 / 702.34 — the zone this cast originates from (hand, exile
         // for Ice Cauldron, or graveyard for Flashback). Used at commit for
         // `removeFromZone` and to override the cost with the flashback cost.
@@ -6877,7 +6904,7 @@ export const announceCast = mutation({
             }
             // CR 601.2b — the route is announced once: the tax, the fixing and
             // the price read it from here until the cast commits or is
-            // abandoned (`clearDeclinedExileRoute`).
+            // abandoned (`clearAnnouncedCastRoute`).
             cardInHand.castDeclinedExileRoute = true;
         }
 

@@ -16,7 +16,7 @@
 import { choiceStackItemIndex } from "./choiceStackItem";
 import { finalizeConfirmAttackers } from "./attackDeclaration";
 import { applyMeleeUnblockedRider, recordBlockedAttackers } from "./banding";
-import { clearDeclinedExileRoute } from "./castCost";
+import { clearAnnouncedCastRoute } from "./castCost";
 import { isSpellStackItem, resolvePendingTargetKind } from "./constants";
 import type { ExpectedInputKind } from "./expectedInput";
 import { getPlayer } from "./lookup";
@@ -158,7 +158,7 @@ function discardTarget(state: GameState, botPlayerId: string): string {
             continueAfterRetargetOffer(state);
             break;
         case "cast":
-            clearDeclinedExileRoute(state, pt.cardInstanceId);
+            clearAnnouncedCastRoute(state, pt.cardInstanceId);
             if (state.pendingCast?.playerId === botPlayerId) {
                 dropAnnouncement(state, "cast");
             }
