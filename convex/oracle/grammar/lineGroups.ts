@@ -43,9 +43,21 @@ export const BULLET = "•";
  */
 export const PAWPRINT_MODE_LINE = /^((?:\{P\})+) — /;
 
-/** Whether `line` opens as a CR 700.2 mode line (a bullet or a pawprint). */
+/**
+ * CR 702.172b — a spree mode line: a plus sign, the mode's additional cost
+ * (CR 700.2h), then an em dash. Told apart from a loyalty ability's "+1: " by
+ * the space and the braced cost.
+ */
+export const SPREE_MODE_LINE = /^\+ ((?:\{[^{}]+\})+) — /;
+
+/** Whether `line` opens as a CR 700.2 mode line (a bullet, a pawprint or a
+ *  spree plus sign). */
 function isModeLine(line: string): boolean {
-    return line.startsWith(`${BULLET} `) || PAWPRINT_MODE_LINE.test(line);
+    return (
+        line.startsWith(`${BULLET} `) ||
+        PAWPRINT_MODE_LINE.test(line) ||
+        SPREE_MODE_LINE.test(line)
+    );
 }
 
 /**
