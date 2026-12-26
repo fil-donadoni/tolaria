@@ -44,3 +44,15 @@ export const gloomlakeVerge = defineCard(() =>
         unlockedBy: ["Island", "Swamp"],
     })
 );
+
+// hand-tail: {T}: Add {U}. Activate only if you control a Plains or an Island. (#14308)
+export const floodfarmVerge = defineCard(() =>
+    makeVergeLand({
+        id: "d53ed0db-1199-44b3-8eda-8189dfcf53d1",
+        name: "Floodfarm Verge",
+        rarity: "rare",
+        primary: "W",
+        secondary: "U",
+        unlockedBy: ["Plains", "Island"],
+    })
+);
