@@ -1888,7 +1888,11 @@ function planManaPaymentPass(
                           restrictionAllowsAbility(
                               optionRestriction,
                               abilitySource.types,
-                              sourceRestrictionSubject(abilitySource)
+                              sourceRestrictionSubject(abilitySource),
+                              restrictionChosenCreatureType(
+                                  optionRestriction,
+                                  perm
+                              )
                           ))
                 )
                     continue;

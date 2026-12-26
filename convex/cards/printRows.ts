@@ -11,7 +11,7 @@
 // A print id with no row falls back to `resolveDeckCardMeta`, which knows
 // Card IDs only (the hand-written alias went with issue #4121): the card
 // degrades to its definition's own printing.
-import { resolveDeckCardMeta } from "./catalogue";
+import { hasAnyNumberOfCopies, resolveDeckCardMeta } from "./catalogue";
 import { tryGetDefinition } from "./registry";
 import type { Rarity } from "./types";
 import type { ResolveCard } from "../formats";
@@ -56,6 +56,9 @@ export function makeResolveCardFromRows(
             setCode: row.set,
             rarity: row.rarity,
             isBasic: def.supertypes?.includes("Basic") ?? false,
+            ...(hasAnyNumberOfCopies(def) && {
+                anyNumberOfCopies: true as const,
+            }),
         };
     };
 }

@@ -149,7 +149,8 @@ export interface LoweredStatic {
     readonly cantBeCountered?: true;
     /** CR 103.6a — "you may begin the game with it on the battlefield". */
     readonly openingHandAction?: OpeningHandAction;
-    /** CR 903.3a — "<self> can be your commander." */
+    /** CR 113.6n — "<self> can be your commander.", "A deck can have any number
+     *  of cards named <self>." */
     readonly deckConstructionAbility?: DeckConstructionAbility;
     /** CR 614.10 — "Skip your draw step". */
     readonly drawStepReplacement?: true;
@@ -507,10 +508,13 @@ export function lowerStaticClause(
                             toughness: clause.toughness,
                             count: {
                                 kind: "controlled-permanents",
-                                filter: {
-                                    ...clause.filter,
-                                    controllerRelation: "you",
-                                },
+                                filter:
+                                    clause.anyController === true
+                                        ? clause.filter
+                                        : {
+                                              ...clause.filter,
+                                              controllerRelation: "you",
+                                          },
                             },
                         },
                     ],
@@ -880,9 +884,10 @@ export function lowerStaticClause(
                 lowered: { openingHandAction: "begin-on-battlefield" },
             };
         case "can-be-your-commander":
+        case "any-number-of-copies":
             return {
                 ok: true,
-                lowered: { deckConstructionAbility: "can-be-your-commander" },
+                lowered: { deckConstructionAbility: clause.kind },
             };
         case "ability-loss-pt-set":
             // CR 613.1f + 613.4b — one clause, two layers, one scope.

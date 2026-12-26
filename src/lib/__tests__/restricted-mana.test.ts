@@ -63,6 +63,21 @@ describe("restrictedManaLabel (#754, CR 106.6)", () => {
         ).toBe("Creature spells of the chosen type only — can't be countered");
     });
 
+    it("labels chosen-type mana that also pays for abilities (issue #14789)", () => {
+        const unit: RestrictedMana = {
+            color: "G",
+            amount: 1,
+            restriction: "chosen-type-creature-spell-or-ability",
+            chosenCreatureType: "Merfolk",
+        };
+        expect(restrictedManaLabel(unit)).toBe(
+            "Merfolk creature spells and abilities only"
+        );
+        expect(
+            restrictedManaLabel({ ...unit, chosenCreatureType: undefined })
+        ).toBe("Creature spells and abilities of the chosen type only");
+    });
+
     it("labels the artifact-spell restriction", () => {
         const unit: RestrictedMana = {
             color: "C",

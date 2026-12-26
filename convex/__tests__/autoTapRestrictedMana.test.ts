@@ -21,6 +21,7 @@ import {
 import { preloadDefinitions, registerTokenDefinition } from "../cards";
 import { eldraziTemple } from "../cards/sets/roe/colorless.cards";
 import { mishrasWorkshop } from "../cards/sets/atq/colorless.cards";
+import { secludedCourtyard } from "../cards/sets/neo/colorless.cards";
 import type { CardDefinition } from "../cards/types";
 import { autoTapForPayment } from "../game";
 import { getLegalActions } from "../gre/rules";
@@ -115,7 +116,24 @@ const BEAST_ENGINE = def({
     activatedAbilities: [PAID_ABILITY],
 } as Omit<CardDefinition, "rarity">);
 
-preloadDefinitions([forest(), eldraziTemple(), mishrasWorkshop()]);
+/** {G}: an ability no colourless mana pays for, on a Beast. */
+const GREEN_ABILITY_BEAST = def({
+    id: "test-14789-green-ability-beast",
+    name: "test-14789-green-ability-beast",
+    manaCost: { G: 1 },
+    types: ["Creature"],
+    subtypes: ["Beast"],
+    power: 1,
+    toughness: 1,
+    activatedAbilities: [{ ...PAID_ABILITY, cost: { mana: { G: 1 } } }],
+} as Omit<CardDefinition, "rarity">);
+
+preloadDefinitions([
+    forest(),
+    eldraziTemple(),
+    mishrasWorkshop(),
+    secludedCourtyard(),
+]);
 
 const mine = (defId: string, id: string, zone: Zone = "battlefield") =>
     makeInstance(defId, { id, controllerId: "p1", ownerId: "p1", zone });
@@ -276,5 +294,30 @@ describe("autoTapForPayment plans restricted mana the activation may spend (CR 1
         );
         expect(after.pendingActivation).toBeDefined();
         expect(after.players[0].restrictedMana ?? []).toEqual([]);
+    });
+});
+
+describe("Auto-Tap reads the creature type a land chose (CR 106.6, issue #14789)", () => {
+    const activatingWithCourtyard = (chosen: string) => {
+        const state = activating(GREEN_ABILITY_BEAST, [
+            {
+                ...mine(secludedCourtyard().id, "courtyard"),
+                chosenSubtypes: [chosen],
+            },
+        ]);
+        state.pendingActivation!.manaCost = { G: 1 };
+        return autoTap(state);
+    };
+
+    it("taps Secluded Courtyard for an ability of a creature of the type", async () => {
+        const state = await activatingWithCourtyard("Beast");
+        expect(tapped(state)).toEqual(["courtyard"]);
+        expect(state.pendingActivation).toBeUndefined();
+    });
+
+    it("leaves it untapped for an ability of a creature of another type", async () => {
+        const state = await activatingWithCourtyard("Elf");
+        expect(tapped(state)).toEqual([]);
+        expect(state.pendingActivation).toBeDefined();
     });
 });

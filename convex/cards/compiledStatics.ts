@@ -151,6 +151,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "excludeSource",
     "isToken",
     "nameChosenBySource",
+    "name",
     "hasCounter",
 ]);
 
@@ -179,11 +180,19 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
  * the recomputed anthem over tokens ("Creature tokens you control get +1/+1")
  * is pinned by a golden, the materialised grant over tokens is not, so it
  * stays refused until one proves a token created after the source receives it.
+ * `name` is held back for the same reason: only the recomputed count over it
+ * ("for each other creature named <self>") has a golden.
  */
 export const MATERIALISED_FILTER_FIELDS: ReadonlySet<string> = new Set(
     [...STATIC_FILTER_FIELDS].filter(
         (field) =>
-            !["tapped", "isAttacking", "isBlocking", "isToken"].includes(field)
+            ![
+                "tapped",
+                "isAttacking",
+                "isBlocking",
+                "isToken",
+                "name",
+            ].includes(field)
     )
 );
 
@@ -974,6 +983,8 @@ function filterMatches(
             ...(state !== undefined && permanentFilterReadsEquipped(filter)
                 ? { equipped: isEquippedOnBoard(state, target.id) }
                 : {}),
+            // CR 201.2 — the name the permanent has now, a copy's included.
+            ...(filter.name !== undefined ? { name: ctx.getName(target) } : {}),
             id: target.id,
             types: target.types,
             subtypes: target.subtypes,

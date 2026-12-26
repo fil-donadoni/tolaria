@@ -41103,4 +41103,41 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "pass" }] },
         note: "Issue #14259. The discriminating half: no nonland card stops the walk, so it exiles the whole library and the next draw loses the game.",
     },
+    {
+        // CR 707.2 / 603.7a — copies that enter with haste and are exiled at
+        // the end step: worth the attack they make, and nothing after it.
+        label: "temporary token copies: casts Kindred Charge when the hasty copy completes the lethal attack",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Kindred Charge", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 6,
+                },
+                { name: "Hill Giant", owner: "me", zone: "battlefield" },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+            ],
+            life: { me: 4, opp: 6 },
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Kindred Charge" }],
+        },
+        note: "Issue #14789. The Bot at 4 life faces a tapped Serra Angel: two Hill Giants deal exactly 6 this turn, one does not and the Angel kills it next turn.",
+    },
 ];
