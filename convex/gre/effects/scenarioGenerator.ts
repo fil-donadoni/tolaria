@@ -1966,13 +1966,13 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
             } catch {
                 req.skips.length = before;
             }
-            // An exile of as many cards as a count set the bank sizes: the
-            // number is known, and what the exile does with it is the Op's own
-            // tests'.
+            // An exile of as many cards as a count set the bank sizes, or of
+            // an announced {X} (CR 107.3a): the number is known, and what the
+            // exile does with it is the Op's own tests'.
             if (
                 req.skips.length === before &&
                 op.op === "exileTopOfLibrary" &&
-                "count" in node
+                ("count" in node || ("X" in node && req.host.xAnnounced))
             )
                 return;
             if (req.skips.length === before)
