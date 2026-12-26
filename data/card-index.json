@@ -10864,6 +10864,16 @@
         "source": "compiled"
     },
     {
+        "name": "Blade Juggler",
+        "scryfallId": "099bc474-e656-4167-b105-3a3a36c0b23e",
+        "oracleId": "34400cf5-b8c4-4cf2-9186-51f12037cc51",
+        "firstSet": "rna",
+        "firstPrintId": "099bc474-e656-4167-b105-3a3a36c0b23e",
+        "firstPrintSet": "rna",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Blade of Selves",
         "scryfallId": "6e8735b5-64ef-4782-8d8d-4477b409e52d",
         "oracleId": "9c329f3d-4d0a-4012-8aa6-92afdd120a52",
@@ -61724,6 +61734,14 @@
         "source": "compiled"
     },
     {
+        "name": "Kindred Charge",
+        "scryfallId": "3e7dc7f0-ba05-4a13-b8e0-7f536fbf0f34",
+        "oracleId": "eb0b5b5f-54d3-49c6-9ad8-d44a5551acdb",
+        "firstSet": "c17",
+        "firstPrintId": "3e7dc7f0-ba05-4a13-b8e0-7f536fbf0f34",
+        "firstPrintSet": "c17"
+    },
+    {
         "name": "King Cheetah",
         "scryfallId": "0c607ba1-e133-47f3-a79a-5f0dc8c4b9ac",
         "oracleId": "f9ca35e1-24c5-46f4-a666-0dfe2c920e8b",
@@ -88505,6 +88523,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "Rat Colony",
+        "scryfallId": "4f618e07-f06f-45d2-8512-e6cef88c0434",
+        "oracleId": "ec77d23b-0165-450d-9aae-73b755163753",
+        "firstSet": "dom",
+        "firstPrintId": "4f618e07-f06f-45d2-8512-e6cef88c0434",
+        "firstPrintSet": "dom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Ratcatcher",
         "scryfallId": "97a0cd9c-48ec-4914-9502-afacc58ce5fd",
         "oracleId": "acba24c1-168c-473b-96bb-1ba836c69f22",
@@ -90205,6 +90233,16 @@
         "firstSet": "ogw",
         "firstPrintId": "91a52252-46b6-42e5-8cb5-c4f823cd0bf5",
         "firstPrintSet": "ogw",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Relentless Rats",
+        "scryfallId": "1c9caf97-75c6-4e12-8724-1abe32212bef",
+        "oracleId": "104ea189-14cd-420f-afdc-57b0f827ab8e",
+        "firstSet": "5dn",
+        "firstPrintId": "1c9caf97-75c6-4e12-8724-1abe32212bef",
+        "firstPrintSet": "5dn",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -98147,6 +98185,14 @@
         "firstPrintSet": "mrd",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Secluded Courtyard",
+        "scryfallId": "0539b1a5-8704-476f-ba1f-2fe01190e157",
+        "oracleId": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+        "firstSet": "neo",
+        "firstPrintId": "0539b1a5-8704-476f-ba1f-2fe01190e157",
+        "firstPrintSet": "neo"
     },
     {
         "name": "Secluded Steppe",
@@ -113511,6 +113557,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sword of Fire and Ice",
+        "scryfallId": "8eb613ee-8b8b-4a34-886c-6592b27672b3",
+        "oracleId": "2ccdc60a-49a9-44b9-a7af-0ebf18b26785",
+        "firstSet": "dst",
+        "firstPrintId": "8eb613ee-8b8b-4a34-886c-6592b27672b3",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sword of the Animist",
         "scryfallId": "f3687c36-c0ae-4dba-9379-b420236bf529",
         "oracleId": "d79cbc61-6c15-48ea-bbba-3cffb819ccba",
@@ -115434,6 +115490,16 @@
         "firstPrintId": "54aa5262-d0d9-4b4a-8027-00393568b3df",
         "firstPrintSet": "vis",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Tempest Hawk",
+        "scryfallId": "422f9453-ab12-4e3c-8c51-be87391395a1",
+        "oracleId": "7423b3b9-56eb-4cf2-8ada-135918219c4b",
+        "firstSet": "tdm",
+        "firstPrintId": "422f9453-ab12-4e3c-8c51-be87391395a1",
+        "firstPrintSet": "tdm",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -119118,6 +119184,16 @@
         "firstPrintId": "2d604bac-58b7-4479-8ab8-2e0680746e0e",
         "firstPrintSet": "plc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Timberpack Wolf",
+        "scryfallId": "d16928c9-0470-46ec-b92d-0d6ff9f23ef7",
+        "oracleId": "c9375dca-2b32-4185-b88a-4bd5dde9a5d6",
+        "firstSet": "m13",
+        "firstPrintId": "d16928c9-0470-46ec-b92d-0d6ff9f23ef7",
+        "firstPrintSet": "m13",
+        "rarity": "common",
         "source": "compiled"
     },
     {

@@ -6,6 +6,7 @@
 import { defineCard } from "../../types";
 import { channelAbility } from "../../abilities/channel";
 import { LAND_SUBTYPE_MANA } from "../../../gre/constants";
+import { CREATURE_SUBTYPES } from "../../../oracle/grammar/shared/subtypes";
 
 // CR 601.2f self-host reduction (ADR 0096) — "This ability costs {1} less to
 // activate for each legendary creature you control." Shared by both channel
@@ -185,5 +186,50 @@ export const otawaraSoaringCity = defineCard(() => ({
             selfReduction: LEGENDARY_CREATURE_COUNT,
             effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
         }),
+    ],
+}));
+
+// Secluded Courtyard — Land. Cavern of Souls' shape (`avr/colorless.cards.ts`):
+// the CR 614.12a as-enters type choice, a {C} ability, and an any-color ability
+// whose mana is keyed on that choice. The restriction is the wider sibling,
+// `chosen-type-creature-spell-or-ability` (CR 106.6): the mana also pays for an
+// ability whose source is a creature of the chosen type.
+// hand-tail: {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type. (#14789)
+export const secludedCourtyard = defineCard(() => ({
+    id: "0539b1a5-8704-476f-ba1f-2fe01190e157",
+    name: "Secluded Courtyard",
+    rarity: "uncommon",
+    oracleText:
+        "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+    manaCost: {},
+    types: ["Land"],
+    subtypes: [],
+    entersWith: {
+        asEnters: [
+            { kind: "subtypes", from: [...CREATURE_SUBTYPES], count: 1 },
+        ],
+    },
+    activatedAbilities: [
+        {
+            id: "secluded-courtyard-colorless",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { C: 1 },
+            effect: (ctx) => ctx.addMana({ C: 1 }),
+        },
+        {
+            id: "secluded-courtyard-chosen-type",
+            oracleText:
+                "{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+            cost: { tap: true },
+            useStack: false,
+            manaChoices: [{ W: 1 }, { U: 1 }, { B: 1 }, { R: 1 }, { G: 1 }],
+            manaRestriction: "chosen-type-creature-spell-or-ability",
+            // Representative fallback — the real choice resolves through
+            // `manaChoices` above.
+            manaProduced: { G: 1 },
+            effect: (ctx) => ctx.addMana({ G: 1 }),
+        },
     ],
 }));

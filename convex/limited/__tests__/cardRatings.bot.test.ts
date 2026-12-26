@@ -338,7 +338,7 @@ describe("clearCardRating — idempotent delete (PRD #1296 Slice B, issue #1298)
 // ─────────────────────────────────────────────────────────────────────────
 
 describe("Bloomburrow's Bots read the checked-in ratings (issue #14752)", () => {
-    it("every print a pack can hold, basic lands aside, resolves to a rating", () => {
+    it("every print a pack can hold resolves to a rating, basic lands and the unplayed guests aside", () => {
         const rate = resolveEventPickRating(["blb"], fakeDb({}));
         const unrated = new Set<string>();
         for (const sheet of Object.values(getBoosterConfig("blb")!.sheets)) {
@@ -349,7 +349,13 @@ describe("Bloomburrow's Bots read the checked-in ratings (issue #14752)", () => 
                 if (rate(meta.cardId) === null) unrated.add(meta.cardName);
             }
         }
-        expect([...unrated]).toEqual([]);
+        // Three Special Guests no top player had in hand in the dataset (issue
+        // #14789): the Pick Heuristic alone ranks them.
+        expect([...unrated].sort()).toEqual([
+            "Frogmite",
+            "Kindred Charge",
+            "Relentless Rats",
+        ]);
     });
 });
 

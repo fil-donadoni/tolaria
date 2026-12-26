@@ -10,7 +10,9 @@
  *   bun scripts/import-pick-ratings.ts <SETCODE> <game_data_public.<SET>.PremierDraft.csv.gz>
  *
  * The set needs a checked-in Booster Config. Its basic lands stay unrated;
- * dataset cards outside the config (Special Guests) are listed and skipped.
+ * dataset cards outside the config are listed and skipped. A card no top player
+ * ever had in hand gets no rating: the Bot judges it by the Pick Heuristic
+ * alone (`resolveEventPickRating`).
  */
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -427,6 +427,11 @@ export type StaticClauseIR =
      */
     | { readonly kind: "can-be-your-commander" }
     /**
+     * CR 100.2a / 113.6n — "A deck can have any number of cards named <self>.":
+     * the other deck-construction ability, on the same card field.
+     */
+    | { readonly kind: "any-number-of-copies" }
+    /**
      * CR 614.1c / 614.12a / 205.3m — "As this creature enters, choose a
      * creature type": a choice made BEFORE the permanent enters, over the
      * whole CR 205.3m creature-type list, kept on the permanent for the
@@ -889,13 +894,15 @@ export type StaticClauseIR =
      * CR 613.4c — "This creature gets +N/+N for each [other] <descriptor> you
      * control": the permanent's own layer-7c buff, per permanent of its
      * controller's that `filter` matches. "Other" is the filter's
-     * `excludeSource`.
+     * `excludeSource`. `anyController` is "on the battlefield": the count is
+     * not kept to one side.
      */
     | {
           readonly kind: "self-pt-buff-per-controlled";
           readonly power: number;
           readonly toughness: number;
           readonly filter: PermanentFilter;
+          readonly anyController?: true;
       }
     /**
      * CR 303.4b — one or more effects on the Aura's host ("Enchanted creature
@@ -1610,6 +1617,36 @@ export const selfPumpPerControlledRule: Rule<StaticClauseIR> = rule(
             power: signedModifier(match[2]!),
             toughness: signedModifier(match[3]!),
             filter: filter.value,
+        });
+    }
+);
+
+const SELF_PUMP_PER_NAMESAKE = new RegExp(
+    `^This creature gets (\\+\\d+)/(\\+\\d+) for each other creature (?:(on the battlefield) named ${SELF_MARKER}|you control named ${SELF_MARKER}|named ${SELF_MARKER} you control)$`
+);
+
+/**
+ * "This creature gets +1/+1 for each other creature on the battlefield named
+ * Relentless Rats." The counted object is identified by the source's own name
+ * (CR 201.2), on every battlefield or on its controller's alone. A count of
+ * cards named anything else is another form and fails here.
+ */
+const selfPumpPerNamesakeRule: Rule<StaticClauseIR> = rule(
+    "self pump per namesake",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(SELF_PUMP_PER_NAMESAKE);
+        const name = (ctx as Partial<ParseContext> | undefined)?.card?.name;
+        if (match === null || name === undefined)
+            return fail(
+                'not "This creature gets +N/+N for each other creature named <self>"',
+                span
+            );
+        return ok({
+            kind: "self-pt-buff-per-controlled" as const,
+            power: signedModifier(match[1]!),
+            toughness: signedModifier(match[2]!),
+            filter: { types: "Creature", name, excludeSource: true },
+            ...(match[3] !== undefined ? { anyController: true as const } : {}),
         });
     }
 );
@@ -3019,6 +3056,22 @@ const canBeYourCommanderRule: Rule<StaticClauseIR> = rule(
         span === CAN_BE_YOUR_COMMANDER
             ? ok({ kind: "can-be-your-commander" as const })
             : fail(`not "${CAN_BE_YOUR_COMMANDER}"`, span)
+);
+
+/**
+ * CR 113.6n — "An ability that modifies the rules for deck construction
+ * functions before the game begins." The one it modifies here is the four-card
+ * limit of CR 100.2a. Exact, on the card's own name; a capped neighbour ("A
+ * deck can have up to seven cards named …") is another form and stays refused.
+ */
+const ANY_NUMBER_OF_COPIES = `A deck can have any number of cards named ${SELF_MARKER}`;
+
+const anyNumberOfCopiesRule: Rule<StaticClauseIR> = rule(
+    "a deck can have any number of copies",
+    (span): RuleResult<StaticClauseIR> =>
+        span === ANY_NUMBER_OF_COPIES
+            ? ok({ kind: "any-number-of-copies" as const })
+            : fail(`not "${ANY_NUMBER_OF_COPIES}"`, span)
 );
 
 /** "on it", or its gendered object spelling on a named character (issue #7627). */
@@ -5788,6 +5841,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         cantBeCounteredRule,
         beginOnBattlefieldRule,
         canBeYourCommanderRule,
+        anyNumberOfCopiesRule,
         entersWithCounters,
         entersWithCountersIfOpponentLostLife,
         asEntersChooseCreatureType,
@@ -5859,6 +5913,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asLongAsStaticRule,
         selfPumpPerGraveyardCardRule,
         selfPumpPerControlledRule,
+        selfPumpPerNamesakeRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,
         chosenTypeYouControlPumpRule,

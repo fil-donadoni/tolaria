@@ -49,6 +49,44 @@ function lastOpValue(script: readonly EffectOp[], ctx = cf) {
     };
 }
 
+/** One token copy per creature the controller has, all left bound to `$pile`
+ *  past the `forEach` that makes them (CR 603.7a — "exile them"). */
+function copyPile(controller: "controller" | "opponent"): EffectOp {
+    return {
+        op: "forEach",
+        select: {
+            set: "permanents",
+            zone: "battlefield",
+            controller: "controller",
+            filter: { type: "Creature" },
+        },
+        effects: [
+            {
+                op: "createTokenCopy",
+                source: { ref: "$each" },
+                controller,
+                bindAll: "$pile",
+            },
+        ],
+    };
+}
+
+function delayedPile(verb: RemovalVerb): EffectOp {
+    return {
+        op: "delayedTrigger",
+        timing: "next-end-step",
+        oracleText: "Remove them at the beginning of the next end step.",
+        capture: { $them: { select: { set: "bound", ref: "$pile" } } },
+        effects: [
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$them" },
+                effects: [{ op: verb, target: { ref: "$each" } }],
+            },
+        ],
+    };
+}
+
 const REVIVE_TOP: EffectOp = {
     op: "moveZone",
     target: {
@@ -130,6 +168,15 @@ describe("a script's own permanent removed is a cost, not removal (CR 702.84a)",
                     delayed(verb, { $token: { ref: "$copy" } }, "$token"),
                 ]);
                 expectSamePoints(v.points, SAC_SELF_COST);
+            });
+
+            it("of a pile of tokens the script made for its controller", () => {
+                const v = lastOpValue([
+                    copyPile("controller"),
+                    delayedPile(verb),
+                ]);
+                expect(v.points).toBeLessThan(0);
+                expect(v.tags).toContain("self-cost");
             });
 
             it("of a card named by a controller-side `moveZone { cards }`", () => {
@@ -220,6 +267,34 @@ describe("a permanent the script cannot call its own keeps the removal price (CR
                     delayed(verb, { $token: { ref: "$copy" } }, "$token"),
                 ]);
                 expectSamePoints(v.points, price);
+            });
+
+            it("of a pile of tokens the script gave to another player", () => {
+                const v = lastOpValue([
+                    copyPile("opponent"),
+                    delayedPile(verb),
+                ]);
+                expect(v.points).toBeGreaterThan(0);
+            });
+
+            it("of another set's member, inside a walk of the script's own pile", () => {
+                const v = lastOpValue([
+                    copyPile("controller"),
+                    {
+                        op: "forEach",
+                        select: { set: "bound", ref: "$pile" },
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: { set: "bound", ref: "$others" },
+                                effects: [
+                                    { op: verb, target: { ref: "$each" } },
+                                ],
+                            },
+                        ],
+                    },
+                ]);
+                expect(v.points).toBeGreaterThan(0);
             });
 
             it("of the same name in a body that never captured it", () => {

@@ -1149,6 +1149,7 @@ const MANA_RESTRICTIONS: Record<ManaRestriction, true> = {
     "chosen-type-creature-spell": true,
     "instant-or-sorcery-spell": true,
     "creature-spell-mv4-or-x": true,
+    "chosen-type-creature-spell-or-ability": true,
 };
 
 function isTokenActivatedAbility(value: unknown): boolean {
@@ -6612,6 +6613,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         optional: {
             count: isEffectValue,
             bind: bindingDeclaration("snapshot"),
+            bindAll: bindingDeclaration("picks"),
             // CR 508.4 (issue #1195) — Satya, Aetherflux Genius's "tapped
             // and attacking" token-copy entry flags.
             entersTapped: isBoolean,

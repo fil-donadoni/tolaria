@@ -40,7 +40,22 @@ the file, no set named:
 - **A sheet whose cards all belong to another set is dropped**, with every
   recipe that draws from it (Special Guests: 15 packs in 1000). Those cards are
   not in the set's print run, and their ids are not in its MTGJSON file. A sheet
-  that mixes known and unknown ids is still an error.
+  that mixes known and unknown ids is still an error. *Superseded in part by
+  the next amendment.*
+
+## Amendment (2026-12-26, issue #14789): bonus sheets
+
+**A bonus sheet is imported when its set's MTGJSON file is vendored too.** The
+importer reads the section's own `sourceSetCodes` and takes the card list of
+every other set it finds in `data/json/`; the sheet then keeps its weights and
+its recipes, and its cards are dealt as their own prints (`SPG`), resolved
+through `printCardIds` like any reprint. Bloomburrow's ten Special Guests are the
+first: with `data/json/SPG.json` beside `BLB.json`, 15 packs in 1000 hold one.
+
+A bonus sheet whose set is **not** vendored is dropped with its recipes, as
+before, and the import says so. Vendoring the file is a claim that every card on
+the sheet has a Card Definition: the per-sheet gate reads the sheet like any
+other.
 
 ## Considered options
 

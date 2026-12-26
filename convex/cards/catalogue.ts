@@ -887,7 +887,16 @@ export interface DeckCardMeta {
      *  type-checking unchanged; every REAL resolver (this function) always
      *  populates it. */
     name?: string;
+    /** "A deck can have any number of cards named <self>." (CR 113.6n): the
+     *  four-copy limit does not count this card. */
+    anyNumberOfCopies?: true;
 }
+
+/** Whether a definition carries the ability `DeckCardMeta.anyNumberOfCopies`
+ *  reports — one reading for the registry's meta and the `cardPrints` one. */
+export const hasAnyNumberOfCopies = (
+    def: Pick<CardDefinition, "deckConstructionAbility">
+): boolean => def.deckConstructionAbility === "any-number-of-copies";
 
 export const resolveDeckCardMeta = (cardId: string): DeckCardMeta | null => {
     const def = tryGetDefinition(cardId);
@@ -901,6 +910,7 @@ export const resolveDeckCardMeta = (cardId: string): DeckCardMeta | null => {
         setCode: setCodeOf(def.id) ?? "",
         rarity: def.rarity,
         isBasic,
+        ...(hasAnyNumberOfCopies(def) && { anyNumberOfCopies: true as const }),
     };
 };
 

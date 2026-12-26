@@ -16,6 +16,8 @@ const SOL_RING = getDefinition(getCardByName("Sol Ring").id);
 const UNSUMMON = getDefinition(getCardByName("Unsummon").id);
 const WORKSHOP = getCardByName("Mishra's Workshop").id;
 const MACHINIST = getCardByName("Soldevi Machinist").id;
+const COURTYARD = getCardByName("Secluded Courtyard").id;
+const ELVES = getDefinition(getCardByName("Llanowar Elves").id);
 const HALFLING = getCardByName("Delighted Halfling").id;
 
 const castOf = (def: typeof SOL_RING) => ({
@@ -99,6 +101,32 @@ describe("planManaPayment and restricted mana (CR 106.6)", () => {
         expect(
             planManaPayment(state, state.players[0], { C: 1 }, castOf(UNSUMMON))
         ).toBeNull();
+    });
+
+    it("lets a chosen-type option fund that type's spells and creature abilities (issue #14789)", () => {
+        const plan = (
+            chosen: string,
+            cast?: ReturnType<typeof castOf>,
+            source?: ReturnType<typeof makeInstance>
+        ) => {
+            const state = board([COURTYARD]);
+            state.players[0].battlefield[0].chosenSubtypes = [chosen];
+            return planManaPayment(
+                state,
+                state.players[0],
+                { G: 1 },
+                cast,
+                source
+            );
+        };
+        const elf = makeInstance(ELVES.id, { id: "elf" });
+        const tapped = [
+            expect.objectContaining({ cardInstanceId: "src0" }),
+        ] as unknown;
+        expect(plan("Elf", castOf(ELVES))).toEqual(tapped);
+        expect(plan("Elf", undefined, elf)).toEqual(tapped);
+        expect(plan("Goblin", castOf(ELVES))).toBeNull();
+        expect(plan("Goblin", undefined, elf)).toBeNull();
     });
 
     it("counts a floating rider unit once", () => {

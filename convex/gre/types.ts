@@ -442,6 +442,11 @@ export type RandomRevealSource = {
  *    site when the spell is a creature whose subtypes (a changeling's are
  *    every creature type, CR 702.73a) include that type; never at an
  *    activation. No chosen type → fails CLOSED.
+ *  - `chosen-type-creature-spell-or-ability`: "Spend this mana only to cast a
+ *    creature spell of the chosen type or activate an ability of a creature
+ *    source of the chosen type" (Secluded Courtyard, Unclaimed Territory's
+ *    wider sibling). `chosen-type-creature-spell`'s spell half, same snapshot,
+ *    plus an activation whose source is a creature of that type.
  *  - `instant-or-sorcery-spell`: "Spend this mana only to cast an instant or
  *    sorcery spell" (Great Hall of the Biblioplex, Hydro-Channeler). A
  *    spell-cast permission keyed on either of two card types (CR 106.6);
@@ -462,7 +467,14 @@ export type ManaRestriction =
     | "colorless-eldrazi"
     | "chosen-type-creature-spell"
     | "instant-or-sorcery-spell"
-    | "creature-spell-mv4-or-x";
+    | "creature-spell-mv4-or-x"
+    | "chosen-type-creature-spell-or-ability";
+/** CR 106.6 / 614.12a — the restrictions keyed on the creature type their
+ *  SOURCE chose, which every deposit must snapshot onto the unit. */
+export type ChosenTypeManaRestriction = Extract<
+    ManaRestriction,
+    `chosen-type-${string}`
+>;
 /** The characteristics a mana restriction keyed on COLOUR, SUBTYPE or MANA
  *  COST reads off the spell being cast or the source whose ability is being activated
  *  (CR 106.6). Colour and subtype are not on the type line the older

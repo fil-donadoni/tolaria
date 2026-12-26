@@ -1,7 +1,8 @@
 // Pure MTGJSON → Booster Config transform (ADR 0056). Takes an already
 // `JSON.parse`d MTGJSON `data` object for one set and produces the checked-in
 // `BoosterConfig` shape (`boosterTypes.ts`): MTGJSON UUIDs mapped to Scryfall
-// ids, sheets of another set's cards dropped, foil print sheets dropped too
+// ids, sheets of another set's cards dropped unless that set's card list is
+// supplied too (a bonus sheet: Special Guests), foil print sheets dropped too
 // unless every booster has a foil slot, any booster variant that references a
 // dropped sheet dropped with it, and ADR-excluded cards stripped with sheet
 // weights renormalized.
@@ -48,12 +49,26 @@ export interface MtgjsonBoosterSection {
     boosters: MtgjsonBoosterVariant[];
     boostersTotalWeight: number;
     sheets: Record<string, MtgjsonSheet>;
+    /** Every set the sheets' cards belong to, this one included. */
+    sourceSetCodes?: string[];
 }
 
 export interface MtgjsonSetData {
     code: string;
     cards: MtgjsonCard[];
     booster?: Record<string, MtgjsonBoosterSection>;
+}
+
+/** The sets other than `raw`'s own that a booster section's sheets draw from,
+ *  as MTGJSON lists them. */
+export function bonusSetCodes(
+    raw: MtgjsonSetData,
+    boosterType: string
+): string[] {
+    const own = raw.code.toUpperCase();
+    return (raw.booster?.[boosterType]?.sourceSetCodes ?? []).filter(
+        (code) => code.toUpperCase() !== own
+    );
 }
 
 export interface BuildBoosterConfigOptions {
@@ -69,6 +84,10 @@ export interface BuildBoosterConfigOptions {
      *  (`data/card-index.json`). When given, every sheet card that is a
      *  reprint of a definition lands in `BoosterConfig.printCardIds`. */
     definitionIdByOracleId?: ReadonlyMap<string, string>;
+    /** The card lists of other sets this one's boosters draw a bonus sheet
+     *  from (Special Guests in a Play Booster). A sheet of a set not listed
+     *  here is dropped with every variant that draws from it. */
+    bonusCards?: readonly MtgjsonCard[];
 }
 
 /** Builds a `BoosterConfig` from a parsed MTGJSON set `data` object. Pure and
@@ -88,24 +107,26 @@ export function buildBoosterConfig(
         );
     }
 
-    // MTGJSON UUID → Scryfall id, from the set's card list (CR-agnostic:
-    // this is a print-identity mapping, not game rules).
+    const cards = [...raw.cards, ...(options.bonusCards ?? [])];
+
+    // MTGJSON UUID → Scryfall id, from the card lists (CR-agnostic: this is a
+    // print-identity mapping, not game rules).
     const scryfallByUuid = new Map<string, string>();
-    for (const card of raw.cards) {
+    for (const card of cards) {
         const scryfallId = card.identifiers?.scryfallId;
         if (scryfallId) scryfallByUuid.set(card.uuid, scryfallId);
     }
 
     // A sheet of another set's cards (a bonus sheet: Special Guests in a Play
-    // Booster) is not this set's print run, and its ids are in another file:
-    // it is dropped, and so is every variant that draws from it.
-    const setUuids = new Set(raw.cards.map((card) => card.uuid));
-    const isOwnSheet = (sheetName: string): boolean =>
+    // Booster) has its ids in another file. Without that file it is dropped,
+    // and so is every variant that draws from it.
+    const knownUuids = new Set(cards.map((card) => card.uuid));
+    const isKnownSheet = (sheetName: string): boolean =>
         Object.keys(section.sheets[sheetName]?.cards ?? {}).some((uuid) =>
-            setUuids.has(uuid)
+            knownUuids.has(uuid)
         );
-    const ownVariants = section.boosters.filter((variant) =>
-        Object.keys(variant.contents).every(isOwnSheet)
+    const knownVariants = section.boosters.filter((variant) =>
+        Object.keys(variant.contents).every(isKnownSheet)
     );
 
     // Foil slots are dropped (ADR 0056) — unless every booster has one, as a
@@ -113,13 +134,13 @@ export function buildBoosterConfig(
     // read as an ordinary one.
     const isFoilSheet = (sheetName: string): boolean =>
         section.sheets[sheetName]?.foil === true;
-    const everyVariantHasFoil = ownVariants.every((variant) =>
+    const everyVariantHasFoil = knownVariants.every((variant) =>
         Object.keys(variant.contents).some(isFoilSheet)
     );
 
     const sheets: Record<string, BoosterSheet> = {};
     for (const [sheetName, sheet] of Object.entries(section.sheets)) {
-        if (!isOwnSheet(sheetName)) continue;
+        if (!isKnownSheet(sheetName)) continue;
         if (sheet.foil && !everyVariantHasFoil) continue;
         sheets[sheetName] = buildSheet(
             raw.code,
@@ -133,7 +154,7 @@ export function buildBoosterConfig(
     // Drop any booster variant that references a sheet we just dropped (e.g.
     // INV's "foilCommonOrBasic" packs) — a variant survives only if every slot
     // it draws from is a surviving sheet.
-    const boosters: BoosterVariant[] = ownVariants
+    const boosters: BoosterVariant[] = knownVariants
         .filter((variant) =>
             Object.keys(variant.contents).every(
                 (sheetName) => sheetName in sheets
@@ -153,7 +174,7 @@ export function buildBoosterConfig(
     const boostersTotalWeight = boosters.reduce((sum, v) => sum + v.weight, 0);
 
     const printCardIds = buildPrintCardIds(
-        raw,
+        cards,
         sheets,
         options.definitionIdByOracleId
     );
@@ -171,13 +192,13 @@ export function buildBoosterConfig(
  *  `undefined` when there are none, so a config of first printings carries no
  *  empty map. Keys follow first appearance in the sheets — deterministic. */
 function buildPrintCardIds(
-    raw: MtgjsonSetData,
+    cards: readonly MtgjsonCard[],
     sheets: Record<string, BoosterSheet>,
     definitionIdByOracleId: ReadonlyMap<string, string> | undefined
 ): Record<string, string> | undefined {
     if (!definitionIdByOracleId) return undefined;
     const oracleByScryfall = new Map<string, string>();
-    for (const card of raw.cards) {
+    for (const card of cards) {
         const { scryfallId, scryfallOracleId } = card.identifiers ?? {};
         if (scryfallId && scryfallOracleId)
             oracleByScryfall.set(scryfallId, scryfallOracleId);

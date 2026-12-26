@@ -68,6 +68,10 @@ export function restrictedManaLabel(
                 return unit.chosenCreatureType
                     ? `${unit.chosenCreatureType} creature spells only`
                     : "Creature spells of the chosen type only";
+            case "chosen-type-creature-spell-or-ability":
+                return unit.chosenCreatureType
+                    ? `${unit.chosenCreatureType} creature spells and abilities only`
+                    : "Creature spells and abilities of the chosen type only";
             default:
                 return "Restricted";
         }
