@@ -109,7 +109,6 @@ describe("Bloomburrow Pack Source (issue #14676)", () => {
             validateDeck(
                 {
                     cards,
-                    format: "limited",
                     limitedEventId: "event-1",
                     limitedSeatId: "seat-1",
                 },
