@@ -60,6 +60,24 @@ describe("seatCounterRows", () => {
         ]);
     });
 
+    it("rows the from-hand-only lock", () => {
+        const rows = seatCounterRows(
+            { id: "p1" },
+            {
+                playerRestrictions: [
+                    { playerId: "p1", kind: "cantCastOutsideHand" },
+                ] as never,
+            },
+            NOW
+        );
+        expect(rows).toEqual([
+            {
+                kind: "castLock",
+                sentence: "Can't cast spells from anywhere other than hand",
+            },
+        ]);
+    });
+
     it("another seat's restriction and clock never count", () => {
         expect(
             seatCounterRows(

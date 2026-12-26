@@ -2259,8 +2259,13 @@ export type PlayerDamagePreventionShield = {
  *  would happen doesn't, and a replacement effect that would replace it
  *  does nothing.
  *  `"cantCastSpells"` — CR 702.50b: the player can't cast spells; an effect can
- *  still put a copy of a spell onto the stack. */
-export type PlayerRestrictionKind = "cantGainLife" | "cantCastSpells";
+ *  still put a copy of a spell onto the stack.
+ *  `"cantCastOutsideHand"` — CR 601.3: the player can't cast spells from
+ *  anywhere other than their hand (Avatar's Wrath). */
+export type PlayerRestrictionKind =
+    | "cantGainLife"
+    | "cantCastSpells"
+    | "cantCastOutsideHand";
 
 /** How long a {@link PlayerRestriction} lasts. `"turn"` — CR 514.2: a "this
  *  turn" / "until end of turn" lock, ended at CLEANUP with the turn's other
@@ -2270,11 +2275,13 @@ export type PlayerRestrictionDuration = "turn";
 
 /** One `GameState.playerRestrictions` entry: `playerId` is under `kind` for
  *  the rest of the game (CR 611.2a), or for this turn only when `duration`
- *  is `"turn"` (CR 514.2). */
+ *  is `"turn"` (CR 514.2), or until `untilNextTurnOf`'s next turn begins
+ *  (CR 611.2a, "until your next turn"). The two boundaries never combine. */
 export type PlayerRestriction = {
     playerId: string;
     kind: PlayerRestrictionKind;
     duration?: PlayerRestrictionDuration;
+    untilNextTurnOf?: string;
 };
 
 /** A reference to an activated ability template granted to a player by

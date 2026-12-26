@@ -124,11 +124,22 @@ export function lowerPlayerRestrictions(
             );
             continue;
         }
-        restrictions.push(
-            entry.duration
-                ? { player, kind: entry.kind, duration: entry.duration }
-                : { player, kind: entry.kind }
-        );
+        const lowered: ScenarioPlayerRestriction = {
+            player,
+            kind: entry.kind,
+        };
+        if (entry.duration) lowered.duration = entry.duration;
+        if (entry.untilNextTurnOf !== undefined) {
+            const until = seatOf(entry.untilNextTurnOf);
+            if (!until) {
+                dropped.push(
+                    `playerRestrictions: a boundary on unseated player ${entry.untilNextTurnOf} cannot be expressed`
+                );
+                continue;
+            }
+            lowered.untilNextTurnOf = until;
+        }
+        restrictions.push(lowered);
     }
     if (restrictions.length > 0) spec.playerRestrictions = restrictions;
 
@@ -189,6 +200,9 @@ export function seedPlayerRestrictions(
             playerId: playerIdOf(entry.player),
             kind: entry.kind,
             ...(entry.duration ? { duration: entry.duration } : {}),
+            ...(entry.untilNextTurnOf
+                ? { untilNextTurnOf: playerIdOf(entry.untilNextTurnOf) }
+                : {}),
         }));
     }
     if (spec.maxHandSizeOverride?.me !== undefined) {

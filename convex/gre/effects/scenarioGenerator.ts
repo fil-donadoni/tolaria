@@ -9628,6 +9628,12 @@ function asList<T>(value: T | readonly T[] | undefined): readonly T[] {
  *  cannot predict. */
 function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
     switch (body.op) {
+        // CR 701.65a — airbending a member exiles it: the same departure
+        // assertion as `exile`. The {2} permission is the Op's own assertion.
+        case "airbend":
+            return isEachRef(body.target) && holdsOnlyKeys(body, ["target"])
+                ? { kind: "exile" }
+                : null;
         case "destroy":
             return isEachRef(body.target) &&
                 holdsOnlyKeys(body, ["target", "cantBeRegenerated"])
@@ -10158,6 +10164,10 @@ function planSweep(
     if (selector.set === "bound") return planBoundReturn(op, selector.ref, req);
     if (op.simultaneous === true) return null;
     const destroyed = destroyedThisWayBody(op.effects);
+    // An airbend of the ANNOUNCED permanents is not modelled: the seeded
+    // members ignore the slot's controller and type restrictions.
+    if (selector.set === "targets" && op.effects[0]?.op === "airbend")
+        return null;
     if (selector.set === "targets") return planTargetSweep(op, destroyed, req);
     const compound =
         destroyed === null &&
@@ -10683,7 +10693,13 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
     // CR 115.1 — a member set narrowed by the announced target: what it spares
     // is a slot the seeded board does not know, so the board assertion cannot
     // say. The exclusion is the interpreter's, proven by its own test.
-    if (op.select.set === "permanents" && op.select.excludeTargets === true) {
+    // The one shape that runs is an airbend of every OTHER member: no other Op
+    // announces a slot, so the canned run names no target and spares nothing.
+    if (
+        op.select.set === "permanents" &&
+        op.select.excludeTargets === true &&
+        !op.effects.every((body) => body.op === "airbend")
+    ) {
         skipBecause(
             req,
             "op-own-tests",
@@ -12223,6 +12239,18 @@ const OP_ASSERTORS: AssertorTable = {
     restrictCasting(rawOp, _scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "restrictCasting" }>;
         const pid = assertionPlayerId(op.player);
+        if (op.fromOutsideHand) {
+            const holds = (s: typeof pre) =>
+                playerHasRestriction(s, pid, "cantCastOutsideHand");
+            const held = holds(pre);
+            return {
+                label: `restrictCasting limits player ${pid} to casting from hand`,
+                check: (post) => ({
+                    ok: holds(post) && !held,
+                    detail: `locked=${holds(post)} (was ${held})`,
+                }),
+            };
+        }
         const wasLocked =
             pre.cannotCastSpellsThisTurn?.some((e) => e.playerId === pid) ??
             false;
