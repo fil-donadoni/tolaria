@@ -262,17 +262,6 @@ export const enterTheAvatarState = defineCard(() => ({
     ],
 }));
 
-// Momo, Friendly Flier — {W} Legendary Creature — Lemur Bat Ally (TLA).
-// "Flying. The first non-Lemur creature spell with flying you cast during each
-// of your turns costs {1} less to cast. Whenever another creature you control
-// with flying enters, Momo gets +1/+1 until end of turn."
-//
-// hand-tail: The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast. (#14318)
-//
-// The discount is a `cost-modifier` static (CR 601.2f). "The first … spell you
-// cast during each of your turns" (CR 601.2i) is `onlyIfAnnouncerCastNoSpellThisTurn`:
-// it reads the announcer's earlier casts of the turn, so a cast of one of these
-// ends it. "During each of your turns" is the source-level `condition`.
 const MOMO_FRIENDLY_FLIER_ID = "c472ef84-a632-4ad7-853c-60588a7a4b12";
 
 /** A non-Lemur creature with flying: the spell Momo discounts. */
@@ -285,6 +274,16 @@ const isNonLemurFlyingCreature = (c: {
     !(c.subtypes ?? []).includes("Lemur") &&
     (c.staticAbilities ?? []).includes("flying");
 
+// Momo, Friendly Flier — {W} Legendary Creature — Lemur Bat Ally (TLA).
+// "Flying. The first non-Lemur creature spell with flying you cast during each
+// of your turns costs {1} less to cast. Whenever another creature you control
+// with flying enters, Momo gets +1/+1 until end of turn."
+//
+// The discount is a `cost-modifier` static (CR 601.2f). "The first … spell you
+// cast during each of your turns" (CR 601.2i) is `onlyIfAnnouncerCastNoSpellThisTurn`:
+// it reads the announcer's earlier casts of the turn, so a cast of one of these
+// ends it. "During each of your turns" is the source-level `condition`.
+// hand-tail: The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast. (#14318)
 export const momoFriendlyFlier = defineCard(() => ({
     id: MOMO_FRIENDLY_FLIER_ID,
     name: "Momo, Friendly Flier",
