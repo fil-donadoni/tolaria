@@ -908,6 +908,13 @@
             "needsSetup": false
         }
     ],
+    "Kindred Charge": [
+        {
+            "label": "temporary token copies: casts Kindred Charge when the hasty copy completes the lethal attack",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Lava Dart": [
         {
             "label": "flashback: Lava Dart is flashed back for the last point of life",
