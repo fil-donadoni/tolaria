@@ -477,6 +477,11 @@
         },
         {
             "entity": "rawButton",
+            "file": "src/components/board/replacement-order-options.tsx",
+            "reason": "a card-image option (dredge, CR 702.52a): the button IS the graveyard card's art with a caption, which the shared Button's plate form has no shape for (issue #14794)"
+        },
+        {
+            "entity": "rawButton",
             "file": "src/components/board/unlock-half-buttons.tsx",
             "reason": "a permanent-overlay call-to-action (V4_ZONE_CTA_HOSTED) in the board's card chrome, one per locked half"
         },
