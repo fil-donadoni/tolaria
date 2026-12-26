@@ -34002,6 +34002,14 @@
         "source": "compiled"
     },
     {
+        "name": "Elven Passage",
+        "scryfallId": "dd1fd2ab-2565-4798-a832-fc849df82f74",
+        "oracleId": "97a2cd39-6b54-496b-b3ac-dab9dfed7edc",
+        "firstSet": "hob",
+        "firstPrintId": "dd1fd2ab-2565-4798-a832-fc849df82f74",
+        "firstPrintSet": "hob"
+    },
+    {
         "name": "Elven Riders",
         "scryfallId": "ad1d349b-b5ab-4b2b-9b39-f8d8f6374aa5",
         "oracleId": "9a6ff511-3c8f-446e-8cad-b8997a753958",
