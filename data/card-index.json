@@ -99537,6 +99537,14 @@
         "source": "compiled"
     },
     {
+        "name": "Settle the Wreckage",
+        "scryfallId": "9cbd346e-098a-4cf6-a72f-468376fd2e8f",
+        "oracleId": "2a2ea189-b663-4f4a-bb23-ff7a4af25f71",
+        "firstSet": "xln",
+        "firstPrintId": "9cbd346e-098a-4cf6-a72f-468376fd2e8f",
+        "firstPrintSet": "xln"
+    },
+    {
         "name": "Settlement Blacksmith",
         "scryfallId": "301310b3-c031-4fd3-a47e-9645b6177329",
         "oracleId": "f98d0f8a-c8b5-4fb8-b598-e70ffab3c0ff",
