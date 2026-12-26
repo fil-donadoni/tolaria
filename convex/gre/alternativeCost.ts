@@ -424,6 +424,20 @@ export function definitionMatchesFilter(
             return false;
         }
     }
+    // CR 109.3 / 702.9a (issue #14332) — "a creature card with flying": a
+    // card outside the battlefield has the abilities its definition prints.
+    // No layer effect reaches it here, so the printed list is the whole answer.
+    const abilities = def.staticAbilities ?? [];
+    if (
+        filter.hasAbility !== undefined &&
+        !abilities.includes(filter.hasAbility)
+    )
+        return false;
+    if (
+        filter.excludeAbility !== undefined &&
+        abilities.includes(filter.excludeAbility)
+    )
+        return false;
     // CR 702.34a — "with flashback", the hand-leg sibling of
     // `matchesCardFilter`'s `hasFlashback` branch, read off the printed
     // definition (this matcher holds no instance, so a granted flashback is

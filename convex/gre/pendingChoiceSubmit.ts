@@ -691,11 +691,9 @@ function namesOneFace(def: CardDefinition, name: string): boolean {
  *  second, parallel copy of these rules would let picker and check drift, and
  *  a drift there is a frozen game, not a bad play (ADR 0047, #2283/#2497).
  *
- *  Bounded by what {@link handCardMatchesFilter} enforces: that shared matcher
- *  reads 10 of `EffectCardFilter`'s fields and returns `true` for the rest, so a
- *  filter declaring only `excludeSupertype` / `excludeColor` / `manaValueEquals`
- *  / `hasAbility` is inert on BOTH sides — picker and check stay in agreement
- *  precisely because they fail open together. */
+ *  Bounded by what {@link handCardMatchesFilter} enforces: a field that
+ *  shared matcher does not read is inert on BOTH sides — picker and check stay
+ *  in agreement precisely because they fail open together. */
 export function isLegalNamedCard(
     state: Pick<GameState, "stagedEntries">,
     head: PendingChoice,

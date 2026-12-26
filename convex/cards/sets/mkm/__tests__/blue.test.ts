@@ -7,17 +7,20 @@ import {
     getCostModifiers,
     applyCostModifiers,
     normalizeManaCost,
+    getMayPayDiscardCandidateIds,
     type CardInstanceState,
     type GameState,
     type StackItem,
 } from "../../../../gre/state";
 import { collectTriggers } from "../../../../gre/triggers";
 import { effectiveMaxHandSize } from "../../../../gre/phases";
+import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
 import { projectPublicState } from "../../../../gameProjections";
 import {
     makeInstance,
     makePlayer,
     makeState,
+    submitChoice,
 } from "../../../__tests__/setup.helper";
 import { getDefinition } from "../../..";
 import { tapUntap } from "../../../../game";
@@ -367,5 +370,106 @@ describe("Forensic Gadgeteer (activated-ability cost reduction scoped to artifac
         const card = player.battlefield.find((c) => c.id === "prism")!;
         expect(card.isTapped).toBe(true);
         expect(card.manaPaidThisTap).toEqual({ C: 1 });
+    });
+});
+
+// ── Steamcore Scholar (issue #14332) ────────────────────────────────────────
+
+const SCHOLAR_ID = "6bbf7394-9b17-45f8-a25b-d865e8452b2c";
+
+/** Hand-filler cards, one per class the discard rider must tell apart. */
+const FILLERS = {
+    instant: "70e7ddf2-5604-41e7-bb9d-ddd03d3e9d0b", // Ancestral Recall
+    sorcery: "711d4d54-5520-4de8-9b93-79902ed8e562", // Demonic Tutor
+    flyer: "57ff74cb-a2ed-4123-ac42-f72f9820049e", // Serra Angel
+    ground: BEAR_ID, // Grizzly Bears: a creature, no flying
+    land: "6f1c8cb0-38eb-408b-94e8-16db83999b3b", // Forest
+} as const;
+type Filler = keyof typeof FILLERS;
+
+/** Resolves the ETB up to its first choice: `hand` is what the player held,
+ *  the library's two Forests are what they draw. */
+function scholarEtb(hand: Filler[]): GameState {
+    const card = (kind: Filler, id: string, zone: "hand" | "library") =>
+        makeInstance(FILLERS[kind], {
+            id,
+            controllerId: "p1",
+            ownerId: "p1",
+            zone,
+        });
+    const scholar = makeInstance(SCHOLAR_ID, {
+        id: "scholar",
+        controllerId: "p1",
+        ownerId: "p1",
+    });
+    const state = makeState({
+        players: [
+            makePlayer("p1", {
+                battlefield: [scholar],
+                hand: hand.map((kind) => card(kind, kind, "hand")),
+                library: [
+                    card("land", "drawn-1", "library"),
+                    card("land", "drawn-2", "library"),
+                ],
+            }),
+            makePlayer("p2"),
+        ],
+    });
+    state.stack.push(
+        ...collectTriggers(state, [
+            {
+                type: "PERMANENT_ENTERED" as const,
+                instanceId: "scholar",
+                controllerId: "p1",
+                cardId: SCHOLAR_ID,
+                types: ["Creature"] as const,
+            },
+        ])
+    );
+    expect(state.stack).toHaveLength(1);
+    resolveTopOfStack(state);
+    return state;
+}
+
+const handIds = (state: GameState) =>
+    state.players[0].hand.map((c) => c.id).sort();
+
+describe("Steamcore Scholar — draw two, then discard two unless one typed card (CR 118.12a)", () => {
+    it("only an instant, a sorcery or a flying creature pays the single discard (CR 109.3 / 702.9a)", () => {
+        const state = scholarEtb([
+            "instant",
+            "sorcery",
+            "flyer",
+            "ground",
+            "land",
+        ]);
+        const choice = state.pendingChoices![0];
+        expect(choice.kind).toBe("may-pay");
+        if (choice.kind !== "may-pay") return;
+
+        const view = projectPublicState(state, 1, "p1");
+        for (const shown of [state, view as unknown as GameState]) {
+            expect(
+                getMayPayDiscardCandidateIds(shown, "p1", choice.cost!).sort()
+            ).toEqual(["flyer", "instant", "sorcery"]);
+        }
+    });
+
+    it("discarding one flying creature card discards nothing else", () => {
+        const state = scholarEtb(["flyer", "ground"]);
+        applyMayPaySubmit(state, {
+            playerId: "p1",
+            accept: true,
+            discardIds: ["flyer"],
+        });
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(handIds(state)).toEqual(["drawn-1", "drawn-2", "ground"]);
+    });
+
+    it("declining discards two cards of the player's choice", () => {
+        const state = scholarEtb(["instant", "ground"]);
+        applyMayPaySubmit(state, { playerId: "p1", accept: false });
+        submitChoice(state, ["ground", "drawn-1"]);
+        expect(handIds(state)).toEqual(["drawn-2", "instant"]);
     });
 });

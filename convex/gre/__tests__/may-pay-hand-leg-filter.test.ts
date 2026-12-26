@@ -364,3 +364,31 @@ describe("mayPayHandAutoSelection (CR 701.9 / 118.9, PR #1963)", () => {
         ).toBe(true);
     });
 });
+
+describe("may-pay HAND leg keyword filter (CR 109.3, issue #14332)", () => {
+    it("excludeAbility refuses a card printing the keyword", () => {
+        const angel = makeInstance("57ff74cb-a2ed-4123-ac42-f72f9820049e", {
+            id: "angel",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const state = stateWithHand([angel, bear("b1")]);
+        expect(
+            getMayPayDiscardCandidateIds(state, "p1", {
+                hand: {
+                    action: "discard",
+                    requirements: [
+                        {
+                            filter: {
+                                type: "Creature",
+                                excludeAbility: "flying",
+                            },
+                            count: 1,
+                        },
+                    ],
+                },
+            })
+        ).toEqual(["b1"]);
+    });
+});
