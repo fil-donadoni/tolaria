@@ -370,6 +370,7 @@ export const OTHER_MERGE_DRIVERS: readonly DrivenArtifact[] = [
     // (ADR 0165); when they do, they conflict without disagreeing (PR #7811 went
     // `land-failed` four times on it).
     ...[
+        "data/pick-ratings/blb.json",
         "data/pick-ratings/lea.json",
         "data/pick-ratings/vintage-cube.json",
     ].map((path) => ({
