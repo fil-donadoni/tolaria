@@ -25,6 +25,9 @@ import {
 import { tryGetCardByName } from "../../cards";
 import { isAdminUser } from "../../auth";
 import { buildCubePool, CUBE_SOURCE_KEY } from "../cube";
+import { getBoosterConfig } from "../registry";
+import { resolveCardMeta } from "../../limitedCardMeta";
+import { tryGetDefinition } from "../../cards/registry";
 import type { Doc } from "../../_generated/dataModel";
 
 /** Builds a `GetDbRating` from a plain `(scope, cardId) -> rating` map — the
@@ -334,6 +337,22 @@ describe("clearCardRating — idempotent delete (PRD #1296 Slice B, issue #1298)
 // the REAL checked-in LEA Booster Config / Vintage Cube pool, not stubs.
 // ─────────────────────────────────────────────────────────────────────────
 
+describe("Bloomburrow's Bots read the checked-in ratings (issue #14752)", () => {
+    it("every print a pack can hold, basic lands aside, resolves to a rating", () => {
+        const rate = resolveEventPickRating(["blb"], fakeDb({}));
+        const unrated = new Set<string>();
+        for (const sheet of Object.values(getBoosterConfig("blb")!.sheets)) {
+            for (const printId of Object.keys(sheet.cards)) {
+                const meta = resolveCardMeta(printId)!;
+                const def = tryGetDefinition(meta.cardId)!;
+                if (def.supertypes?.includes("Basic")) continue;
+                if (rate(meta.cardId) === null) unrated.add(meta.cardName);
+            }
+        }
+        expect([...unrated]).toEqual([]);
+    });
+});
+
 describe("listScopeCards — set scope (PRD #1296 Slice C, issue #1300)", () => {
     it("enumerates LEA's cards with canonical cardId + display name", () => {
         const cards = listScopeCards("lea");
@@ -353,6 +372,19 @@ describe("listScopeCards — set scope (PRD #1296 Slice C, issue #1300)", () => 
         const cards = listScopeCards("lea");
         const ids = cards.map((c) => c.cardId);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("lists a reprint once, under the Card ID the Bot looks up (issue #14752)", () => {
+        // Bloomburrow's sheets hold several prints of one card.
+        const config = getBoosterConfig("blb")!;
+        const ids = listScopeCards("blb").map((c) => c.cardId);
+        expect(new Set(ids).size).toBe(ids.length);
+        const prints = Object.entries(config.printCardIds!);
+        expect(prints.length).toBeGreaterThan(0);
+        for (const [printId, cardId] of prints) {
+            expect(ids).toContain(cardId);
+            expect(ids).not.toContain(printId);
+        }
     });
 
     it("is case-insensitive on the scope (LEA vs lea)", () => {

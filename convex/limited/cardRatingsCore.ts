@@ -29,6 +29,7 @@
 import { getPickRating, getScopeMedianRating } from "./pickRatings";
 import { getBoosterConfig } from "./registry";
 import { buildCubePool, isCubeSource } from "./cube";
+import { sheetCardId } from "./draftable";
 import { resolveCardName } from "../cards";
 import { tryGetDefinition } from "../cards/registry";
 import { getCardColorIdentity } from "../cards/colors";
@@ -183,7 +184,8 @@ export function describeScopeCard(
  *  reserved `vintage-cube` scope (`isCubeSource`, the SAME special-case
  *  `registry.ts#isDraftableSet` and `limitedEvents.ts` already make — no new
  *  cube branch invented here). A set's sheets are keyed by a printing's
- *  `scryfallId`; resolved to its `CardDefinition.name` from the Definition
+ *  `scryfallId`; resolved to its Card ID (`sheetCardId`: two prints of one
+ *  card are one entry) and its `CardDefinition.name` from the Definition
  *  Index (`resolveCardName`, issue #4861 — nothing decoded) and deduped by id (mirrors `pickRatings.ts`'s
  *  `validatePickRatingFile` sheet walk — the SAME "resolves to a card of the
  *  set" enumeration, reused here for listing instead of validating). `scope`
@@ -209,11 +211,12 @@ export function listScopeCards(scope: string): ScopeCard[] {
     const cards: ScopeCard[] = [];
     for (const sheet of Object.values(config.sheets)) {
         for (const scryfallId of Object.keys(sheet.cards)) {
-            const name = resolveCardName(scryfallId);
+            const cardId = sheetCardId(config, scryfallId);
+            const name = resolveCardName(cardId);
             if (name === null) continue;
-            if (seen.has(scryfallId)) continue;
-            seen.add(scryfallId);
-            cards.push({ cardId: scryfallId, name });
+            if (seen.has(cardId)) continue;
+            seen.add(cardId);
+            cards.push({ cardId, name });
         }
     }
     return cards;
