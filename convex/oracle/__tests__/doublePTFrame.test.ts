@@ -464,7 +464,10 @@ function resolveOn(targetId: string): GameState {
 function projectedPT(state: GameState, id: string) {
     const projected = projectPublicState(state, 1, "p2");
     const card = projected.players[0]!.battlefield.find((c) => c.id === id)!;
-    const { power, toughness } = getEffectivePT(projected as GameState, card);
+    const { power, toughness } = getEffectivePT(
+        projected as never,
+        card as never
+    );
     return [power, toughness];
 }
 
