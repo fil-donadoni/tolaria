@@ -23889,4 +23889,197 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.12 + CR 603.4 + CR 122.1 — Earthbender Ascension: a reflexive
+    // ability with an intervening "if" on the source's own counter tally,
+    // checked as it would trigger and again as it resolves.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "f8966fd5-2926-4ba0-b7d6-cfea40cd4e05",
+            name: "Earthbender Ascension",
+            manaCost: "{2}{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nLandfall \u2014 Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Earthbender Ascension",
+            types: ["Enchantment"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nLandfall \u2014 Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "earthbender-ascension-trigger",
+                    oracleText:
+                        "When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Land",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "animate",
+                            target: { target: 0 },
+                            power: 0,
+                            toughness: 0,
+                            grantedAbilities: ["haste"],
+                        },
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            count: 2,
+                            target: { target: 0 },
+                        },
+                        {
+                            op: "delayedTrigger",
+                            timing: "leaves-battlefield-indefinite",
+                            oracleText:
+                                "When it dies or is exiled, return it to the battlefield tapped.",
+                            watch: { target: 0 },
+                            capture: { $land: { target: 0 } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$land" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    tapped: true,
+                                    controller: "controller",
+                                },
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$land" },
+                                    from: "exile",
+                                    to: "battlefield",
+                                    tapped: true,
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+                {
+                    id: "earthbender-ascension-trigger-2",
+                    oracleText:
+                        "Landfall \u2014 Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Land"] },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "quest",
+                            target: { ref: "$source" },
+                            count: 1,
+                            bindCount: "$placed1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$placed1" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: {
+                                            counters: {
+                                                of: { ref: "$source" },
+                                                type: "quest",
+                                            },
+                                        },
+                                        op: "ge",
+                                        right: 4,
+                                    },
+                                    then: [
+                                        {
+                                            op: "reflexiveTrigger",
+                                            oracleText:
+                                                "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
+                                            targetRequirement: {
+                                                type: "Creature",
+                                                count: 1,
+                                                controller: "you",
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "if",
+                                                    predicate: {
+                                                        left: {
+                                                            counters: {
+                                                                of: {
+                                                                    ref: "$source",
+                                                                },
+                                                                type: "quest",
+                                                            },
+                                                        },
+                                                        op: "ge",
+                                                        right: 4,
+                                                    },
+                                                    then: [
+                                                        {
+                                                            op: "counters",
+                                                            action: "add",
+                                                            counter: "+1/+1",
+                                                            target: {
+                                                                target: 0,
+                                                            },
+                                                            count: 1,
+                                                        },
+                                                        {
+                                                            op: "grantAbility",
+                                                            target: {
+                                                                target: 0,
+                                                            },
+                                                            ability: "trample",
+                                                            duration: {
+                                                                phase: "end-of-turn",
+                                                            },
+                                                        },
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
