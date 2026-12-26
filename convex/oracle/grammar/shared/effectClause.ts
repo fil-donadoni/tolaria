@@ -3701,6 +3701,11 @@ function endsInOwnSacrifice(chain: FrameChainIR): boolean {
     );
 }
 
+/** CR 118.12 + CR 122.1 — the chain's last frame removes a counter from the source. */
+function endsInOwnCounterRemoval(chain: FrameChainIR): boolean {
+    return chain.frames[chain.frames.length - 1]?.frame === "removeCounters";
+}
+
 /** The lone `gate` frame a chain is, or null. */
 function gateOf(
     chain: EffectSentenceIR | undefined
@@ -4661,7 +4666,9 @@ export function assembleSentences(
                 last !== undefined &&
                 (last.kind === "optional" ||
                     (last.kind === undefined &&
-                        (endsInOwnSacrifice(last) || endsInOwnReturn(last)))) &&
+                        (endsInOwnSacrifice(last) ||
+                            endsInOwnReturn(last) ||
+                            endsInOwnCounterRemoval(last)))) &&
                 last.then === undefined
             ) {
                 effects[effects.length - 1] = {
