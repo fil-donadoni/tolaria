@@ -59438,6 +59438,14 @@
         "source": "compiled"
     },
     {
+        "name": "Jeskai Revelation",
+        "scryfallId": "3cac0ad3-5107-4ed6-a688-d44bbd65e407",
+        "oracleId": "61b6b1d1-4350-41c1-ac47-835b2831f24a",
+        "firstSet": "tdm",
+        "firstPrintId": "3cac0ad3-5107-4ed6-a688-d44bbd65e407",
+        "firstPrintSet": "tdm"
+    },
+    {
         "name": "Jeskai Sage",
         "scryfallId": "6dff4734-7b2a-4089-a78a-46199818f39d",
         "oracleId": "b79d4b17-482e-415b-a63b-1f97a55e7583",
