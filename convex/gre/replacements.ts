@@ -125,9 +125,11 @@ import type {
     TokenCreatedReplacementEvent,
 } from "../cards/types";
 import { tryGetDefinition } from "../cards";
+import { dredgeCountOf, dredgeReplacement } from "../cards/abilities/dredge";
 import { getCardColors } from "../cards/colors";
 import { isDamageablePermanent, liveStaticDefinition } from "./constants";
 import { turnFaceUpOnBattlefield } from "./faceDown";
+import { resolveZoneKeywords } from "./zoneCharacteristics";
 import {
     cardNameOf,
     nextDamageEventKey,
@@ -480,10 +482,10 @@ export function isReplacementChoiceOwed(
     choices: readonly ReplacementCandidate[],
     others: readonly ReplacementCandidate[]
 ): boolean {
-    if (choices.length < 2) return false;
-    if (choices.every(isDrawCandidate)) {
+    if (choices.length > 0 && choices.every(isDrawCandidate)) {
         return isDrawReplacementChoiceOwed(choices);
     }
+    if (choices.length < 2) return false;
     let shields = 0;
     let redirects = 0;
     for (let i = 0; i < choices.length; i++) {
@@ -561,8 +563,32 @@ function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
         case "modify-count":
         case "multiply-count":
             return false;
+        case "dredge":
+            // CR 702.52a — each dredger returns ITSELF to hand: two never end
+            // the draw the same way.
+            return false;
     }
 }
+
+/** CR 702.52a — "you MAY instead": an optional replacement, never applied
+ *  unless the drawing player picks it. Every other draw outcome is
+ *  mandatory. */
+export function isOptionalDrawOutcome(
+    outcome: DrawReplacementOutcome
+): boolean {
+    return outcome.kind === "dredge";
+}
+
+function isOptionalDrawCandidate(c: DrawCandidate): boolean {
+    return (
+        c.candidateClass === "draw-replacement" &&
+        isOptionalDrawOutcome(c.effect.outcome)
+    );
+}
+
+/** The option id of the CR 616.1e "apply none of them" answer: offered on a
+ *  draw's round when every replacement still applicable is optional. */
+export const DRAW_NORMALLY_OPTION_ID = "draw-normally";
 
 /** CR 616.1e — can the drawing player's order among the draw replacements
  *  `choices` change how the draw ends? The draw seam
@@ -576,10 +602,14 @@ function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
  *    applied after it, there is no draw left to resize;
  *  - with counts alone, `+N` deltas commute with each other and factors
  *    with each other, but a delta beside a factor does not (`+1` then `x2`
- *    reads 4, `x2` then `+1` reads 3) — owed iff both kinds are present. */
+ *    reads 4, `x2` then `+1` reads 3) — owed iff both kinds are present;
+ *  - an optional replacement (dredge) is owed even alone. */
 export function isDrawReplacementChoiceOwed(
     choices: readonly DrawCandidate[]
 ): boolean {
+    // CR 702.52a — an optional replacement is always a choice, even alone:
+    // declining it is a real option.
+    if (choices.some(isOptionalDrawCandidate)) return true;
     if (choices.length < 2) return false;
     let firstTerminal: DrawCandidate | undefined;
     let adds = false;
@@ -865,7 +895,8 @@ function applyDestroyReplacementShield(
 
 /** CR 614 / 616.1 (ADR 0061) — the draw replacements on the battlefield
  *  (`CardDefinition.drawReplacement`; a source that lost its abilities
- *  replaces nothing, CR 613.1f). The conservative order puts the drawing
+ *  replaces nothing, CR 613.1f), then the dredge cards in the drawing
+ *  player's graveyard. The conservative order puts the drawing
  *  player's own permanents first (seat 0), then everyone else's (seat 1),
  *  each in player-then-battlefield order (the slot counts across the whole
  *  scan). With no drawing player named, every candidate takes seat 0. */
@@ -896,6 +927,37 @@ function collectDrawCandidates(
             });
         }
     }
+    // CR 702.52a / 113.6b — dredge functions from its card's owner's
+    // graveyard, and only for that player's own draws: the drawing player's
+    // graveyard is the only one scanned.
+    const drawer =
+        drawingPlayer === undefined
+            ? undefined
+            : playerList.find((p) => p.id === drawingPlayer);
+    const graveyard = drawer?.graveyard ?? [];
+    for (let j = 0; j < graveyard.length; j++) {
+        const card = graveyard[j];
+        const n = graveyardDredgeCount(card);
+        if (n === undefined) continue;
+        out.push({
+            candidateClass: "draw-replacement",
+            source: card,
+            effect: dredgeReplacement(n),
+            damageEffectKind: undefined,
+            seat: 0,
+            slot: slot++,
+        });
+    }
+}
+
+/** CR 702.52a — the N of a graveyard card's `dredge N`, read in the
+ *  graveyard through the zone authority (CR 113.6b). */
+function graveyardDredgeCount(card: CardInstanceState): number | undefined {
+    const cardId = (card.card as { id?: string } | undefined)?.id;
+    if (!cardId) return undefined;
+    return dredgeCountOf(
+        resolveZoneKeywords(tryGetDefinition(cardId), "graveyard")
+    );
 }
 
 function collectContinuousCandidates(
@@ -1203,7 +1265,11 @@ export function resolveDrawReplacements(
             remaining,
             event
         ) as readonly DrawCandidate[];
-        let pick = forced[0];
+        // The conservative stand-in never volunteers an optional replacement
+        // (CR 702.52a "you may"): only its chooser applies one.
+        let pick: DrawCandidate | undefined = forced.find(
+            (c) => !isOptionalDrawCandidate(c)
+        );
         if (
             session !== undefined &&
             isReplacementChoiceOwed(
@@ -1212,11 +1278,16 @@ export function resolveDrawReplacements(
             )
         ) {
             eventKey ??= nextDrawEventKey(session, event);
+            // CR 616.1e — with only optional replacements left, applying
+            // none of them is a choice too.
+            const declinable = remaining.every(isOptionalDrawCandidate);
             const chosenId = readReplacementOrderPick(state, eventKey, round);
             const chosen = forced.find(
                 (c) => replacementCandidateId(c) === chosenId
             );
             if (chosen !== undefined) pick = chosen;
+            else if (declinable && chosenId === DRAW_NORMALLY_OPTION_ID)
+                pick = undefined;
             else if (session.probe && !asked) {
                 asked = true;
                 recordReplacementOrderRequest(
@@ -1225,12 +1296,18 @@ export function resolveDrawReplacements(
                         state,
                         event,
                         forced,
+                        declinable,
                         eventKey,
                         round
                     )
                 );
             }
             round++;
+        }
+        if (pick === undefined) {
+            // Declined: no optional replacement applies to this draw.
+            remaining = remaining.filter((c) => !isOptionalDrawCandidate(c));
+            continue;
         }
         const outcome = drawCandidateOutcome(pick);
         const resizes =
@@ -1262,18 +1339,43 @@ function buildDrawReplacementOrderRequest(
     state: GameState,
     event: DrawReplacementEvent,
     choices: readonly DrawCandidate[],
+    declinable: boolean,
     eventKey: string,
     round: number
 ): ReplacementOrderRequest {
+    const options: ReplacementOrderRequest["options"] = choices.map((c) => {
+        const option = {
+            id: replacementCandidateId(c),
+            label: drawCandidateLabel(state, c),
+        };
+        // CR 702.52a — a dredge card acts from the graveyard, a public zone:
+        // the chooser's client shows it with its N.
+        if (
+            c.candidateClass === "draw-replacement" &&
+            c.effect.outcome.kind === "dredge"
+        )
+            return {
+                ...option,
+                sourceInstanceId: c.source.id,
+                sourceZone: "graveyard" as const,
+                dredge: c.effect.outcome.mill,
+            };
+        return option;
+    });
+    if (declinable)
+        options.push({
+            id: DRAW_NORMALLY_OPTION_ID,
+            label: "Draw normally",
+            declinesReplacement: true,
+        });
     return {
         eventKey,
         round,
         chooserId: event.drawingPlayer,
-        options: choices.map((c) => ({
-            id: replacementCandidateId(c),
-            label: drawCandidateLabel(state, c),
-        })),
-        prompt: "You would draw a card. Choose which effect applies first.",
+        options,
+        prompt: declinable
+            ? "You would draw a card. Choose an effect to apply instead, or draw normally."
+            : "You would draw a card. Choose which effect applies first.",
     };
 }
 
@@ -1282,7 +1384,12 @@ function buildDrawReplacementOrderRequest(
 function drawCandidateLabel(state: GameState, c: DrawCandidate): string {
     if (c.candidateClass === "draw-look")
         return `Next draw this turn: look at the top ${c.x} card${c.x === 1 ? "" : "s"} of your library, put all but one of them on the bottom in a random order, then draw a card.`;
-    return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
+    // A dredge card sits in a graveyard, a public zone (CR 702.52a).
+    const name =
+        c.source.zone === "graveyard"
+            ? cardNameOf(c.source)
+            : publicCardName(state, c.source.id);
+    return `${name}: ${c.effect.oracleText}`;
 }
 
 /** CR 614.1a / 104.3c — would `playerId`'s next draw, attempted from an EMPTY
@@ -1641,7 +1748,8 @@ function carriesOwnGraveyardClause(card: CardInstanceState): boolean {
 /** CR 616.1e — could a draw owe the drawing player a choice now? True when
  *  at least two permanents carry a draw replacement — or one does beside an
  *  armed draw look of `drawStepPlayerId`, the draw step's drawing player
- *  (`armedDrawLookCandidate`). A cheap over-approximation, like
+ *  (`armedDrawLookCandidate`) — or a graveyard holds a dredge card (CR
+ *  702.52a, optional, so asked alone). A cheap over-approximation, like
  *  `damageReplacementChoicePossible`. */
 export function drawReplacementChoicePossible(
     state: GameState,
@@ -1663,6 +1771,11 @@ export function drawReplacementChoicePossible(
             )
                 continue;
             if (++carriers >= 2) return true;
+        }
+        // CR 702.52a — a lone dredger owes its choice: declining is one.
+        const graveyard = playerList[i].graveyard;
+        for (let j = 0; j < graveyard.length; j++) {
+            if (graveyardDredgeCount(graveyard[j]) !== undefined) return true;
         }
     }
     return false;

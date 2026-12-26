@@ -5,7 +5,7 @@
 // `definitionId` = the canonical Card ID. Reopening re-attaches every entry to
 // its Pool copy, so the Pins recorded per copy survive and the face comes from
 // the copy. The shell is a stub that exposes the form's REAL working zones.
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import type { LimitedPoolCard } from "@convex/limited/eventTypes";
@@ -175,7 +175,12 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
         "the basics bar of %s offers the opened print, else the drafted set's (issue #14775)",
         (_, props) => {
             const { getByTestId } = render(
-                <PoolDeckBuilderForm {...(props as never)} pool={POOL} />
+                <PoolDeckBuilderForm
+                    {...(props as unknown as ComponentProps<
+                        typeof PoolDeckBuilderForm
+                    >)}
+                    pool={POOL}
+                />
             );
             const bar = JSON.parse(getByTestId("bar").textContent!);
             expect(bar.Mountain).toBe("other-mtn");

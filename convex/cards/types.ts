@@ -16928,7 +16928,14 @@ export type DrawReplacementOutcome =
      *  (`gre/state.ts`), the single writer of `state.gameOver`. Deterministic,
      *  so it commits inline at the draw seam. The predicate that gates it on
      *  an empty library reads `ReplacementStateView.players[].librarySize`. */
-    | { kind: "win" };
+    | { kind: "win" }
+    /** CR 702.52a — "you may instead mill N cards and return this card from
+     *  your graveyard to your hand": the dredge keyword of a card in the
+     *  drawing player's own graveyard (`cards/abilities/dredge.ts`). The only
+     *  OPTIONAL outcome (`isOptionalDrawOutcome`): the drawing player is
+     *  always asked, and may draw normally instead. Terminal: the draw is
+     *  replaced, so no card is drawn and the turn's draw tally is untouched. */
+    | { kind: "dredge"; mill: number };
 
 /** A continuous draw-event replacement (CR 614, ADR 0061) carried by a card
  *  definition. While ANY permanent with this declaration is on the
@@ -17001,7 +17008,11 @@ export type DrawStepPlan =
      *  replaced the draw: look at the top `x` cards, keep one to draw. Only
      *  the draw step's turn-based draw plans it; the draw step applies it
      *  (a keep prompt), `commitDrawPlan` never sees it. */
-    | { kind: "look-keep"; slot: number; x: number };
+    | { kind: "look-keep"; slot: number; x: number }
+    /** CR 702.52a — dredge replaced the draw: mill `mill` cards, then return
+     *  `sourceId` from the drawing player's graveyard to their hand. Commits
+     *  inline; no CARD_DRAWN. */
+    | { kind: "dredge"; sourceId: string; mill: number };
 
 /** Side-effect mutators handed to a `ReplacementEffect.replace` body. Lets
  *  the effect issue follow-up actions ("draw N cards instead", "sacrifice
