@@ -29,7 +29,10 @@ import {
 } from "./constants";
 import { syncLayer6 } from "./layer6";
 import { syncLayers2to5 } from "./layers2to5";
-import { endTurnScopedPlayerRestrictions } from "./playerRestrictions";
+import {
+    endPlayerRestrictionsAtTurnOf,
+    endTurnScopedPlayerRestrictions,
+} from "./playerRestrictions";
 import {
     removeLoyaltyForDamage,
     recordLifeLost,
@@ -4433,6 +4436,9 @@ function advanceTurn(state: GameState): void {
             state.castTimingFlashGrants = undefined;
         }
     }
+    // CR 611.2a — "until your next turn" player restrictions (Avatar's
+    // Wrath's cast lock), same boundary.
+    endPlayerRestrictionsAtTurnOf(state, state.activePlayerId);
     // CR 601.2f / 611.2a (issue #9435, Ral, Leyline Prodigy's +1) — an "until
     // your next turn" floating spell-cost reduction ends as the turn of the
     // effect's CONTROLLER (`expiresAtTurnOf`) begins; it survived CLEANUP and

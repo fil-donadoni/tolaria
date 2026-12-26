@@ -21378,6 +21378,21 @@ export function buildSpellContext(
             state.cannotCastSpellsThisTurn = list;
         },
 
+        restrictCastingOutsideHand(
+            playerId: string,
+            untilNextTurnOf?: string
+        ): void {
+            // CR 601.3 — "can't cast spells from anywhere other than their
+            // hands"; CR 514.2 or CR 611.2a bounds it.
+            addPlayerRestriction(
+                state,
+                playerId,
+                "cantCastOutsideHand",
+                untilNextTurnOf === undefined ? "turn" : undefined,
+                untilNextTurnOf
+            );
+        },
+
         restrictAbilityActivation(playerId: string): void {
             // CR 602.1 / 605.1a — mark `playerId` unable to activate non-mana
             // abilities for the rest of this turn (Abeyance: "that player can't

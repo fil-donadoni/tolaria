@@ -24,6 +24,11 @@ export function experienceCounterSentence(count: number): string {
     return `${count} experience counter${count === 1 ? "" : "s"}`;
 }
 
+/** The from-hand-only cast lock (Avatar's Wrath), shared by the desktop badge
+ *  and the phone counters sheet. */
+export const CAST_OUTSIDE_HAND_LOCK_SENTENCE =
+    "Can't cast spells from anywhere other than hand";
+
 /** The speed badge's own text: "Max speed" at the cap, else "Speed N". */
 export function speedLabel(speed: number): string {
     return hasMaxSpeed({ speed }) ? "Max speed" : `Speed ${speed}`;
@@ -118,6 +123,11 @@ export function seatCounterRows(
                     "cantCastSpells"
                 )
             ),
+        });
+    else if (playerHasRestriction(context, player.id, "cantCastOutsideHand"))
+        rows.push({
+            kind: "castLock",
+            sentence: CAST_OUTSIDE_HAND_LOCK_SENTENCE,
         });
     const clock = context.matchClock;
     if (clock?.players.some((p) => p.playerId === player.id))

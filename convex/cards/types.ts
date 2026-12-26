@@ -7755,6 +7755,14 @@ export interface SpellContext {
         cardTypes?: CardType[],
         excludeCardTypes?: CardType[]
     ) => void;
+    /** CR 601.3 — marks `playerId` unable to cast spells from anywhere other
+     *  than their hand: for this turn (CR 514.2), or, with `untilNextTurnOf`,
+     *  until that player's next turn begins (CR 611.2a). A
+     *  `GameState.playerRestrictions` entry read by `castProhibitionReason`. */
+    restrictCastingOutsideHand: (
+        playerId: string,
+        untilNextTurnOf?: string
+    ) => void;
     /** CR 602.1 / 605.1a — marks `playerId` unable to activate abilities that
      *  aren't mana abilities for the remainder of this turn (Abeyance). A
      *  turn-scoped per-player restriction, cleared at CLEANUP (CR 514.2).
@@ -19858,6 +19866,13 @@ export type EffectOp =
           /** Negative filter ("noncreature spells" = `["Creature"]`): the
            *  lock covers a spell with none of the listed printed types. */
           excludeCardTypes?: CardType[];
+          /** "can't cast spells from anywhere other than their hands"
+           *  (Avatar's Wrath): the lock covers only casts from outside the
+           *  player's hand. Excludes the two type filters. */
+          fromOutsideHand?: true;
+          /** CR 611.2a — the lock lasts until the resolving player's next
+           *  turn instead of until CLEANUP. Only with `fromOutsideHand`. */
+          duration?: "until-next-turn";
       }
     /** CR 602.1 / 605.1a (issue #1124) — impose a turn-scoped "can't activate
      *  abilities that aren't mana abilities" restriction on `player` (Abeyance).
