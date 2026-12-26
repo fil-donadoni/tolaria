@@ -109,6 +109,72 @@ describe("buildBoosterConfig (ADR 0056)", () => {
         expect(config.boostersTotalWeight).toBe(2);
     });
 
+    // A Play Booster: every variant has a foil slot, one also a slot of
+    // another set's cards ("u-guest" is on no card of this set).
+    const playBoosterSet = () =>
+        fixtureSet({
+            booster: {
+                play: {
+                    boostersTotalWeight: 10,
+                    boosters: [
+                        { contents: { common: 2, foil: 1 }, weight: 9 },
+                        {
+                            contents: { common: 1, foil: 1, guest: 1 },
+                            weight: 1,
+                        },
+                    ],
+                    sheets: {
+                        common: {
+                            totalWeight: 3,
+                            cards: { "u-common-a": 1, "u-common-b": 2 },
+                        },
+                        foil: {
+                            totalWeight: 4,
+                            cards: { "u-common-a": 3, "u-rare-a": 1 },
+                            foil: true,
+                        },
+                        guest: { totalWeight: 1, cards: { "u-guest": 1 } },
+                    },
+                },
+            },
+        });
+
+    it("reads the foil sheet as an ordinary one when every booster has a foil slot", () => {
+        const config = buildBoosterConfig(playBoosterSet(), {
+            boosterType: "play",
+        });
+        expect(config.boosters[0].contents).toEqual({ common: 2, foil: 1 });
+        expect(config.sheets.foil).toEqual({
+            cards: { "sf-common-a": 3, "sf-rare-a": 1 },
+            totalWeight: 4,
+        });
+    });
+
+    it("drops a sheet of another set's cards and every booster variant that draws from it", () => {
+        const config = buildBoosterConfig(playBoosterSet(), {
+            boosterType: "play",
+        });
+        expect(Object.keys(config.sheets)).toEqual(["common", "foil"]);
+        expect(config.boosters).toHaveLength(1);
+        expect(config.boostersTotalWeight).toBe(9);
+    });
+
+    it("throws when a sheet mixes this set's cards with an unknown one", () => {
+        const raw = playBoosterSet();
+        raw.booster!.play.sheets.common.cards["u-guest"] = 1;
+        expect(() => buildBoosterConfig(raw, { boosterType: "play" })).toThrow(
+            /sheet "common" references MTGJSON uuid u-guest/
+        );
+    });
+
+    it("throws when every booster draws from another set's sheet", () => {
+        const raw = playBoosterSet();
+        raw.booster!.play.boosters = [raw.booster!.play.boosters[1]];
+        expect(() => buildBoosterConfig(raw, { boosterType: "play" })).toThrow(
+            /no booster variant left/
+        );
+    });
+
     it("carries MTGJSON's allowDuplicates onto the sheet, through the exclusion strip, and omits it when unset", () => {
         const base = fixtureSet();
         const section = base.booster!.default;

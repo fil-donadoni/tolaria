@@ -27,6 +27,21 @@ either skew the distribution or contain unplayable cards.
   computed mechanically from the imported sheets — no hand-maintained
   whitelist. No booster is ever generated with placeholder or skewed contents.
 
+## Amendment (2026-12-26, issue #14676): Play Boosters
+
+A Play Booster (Bloomburrow, section `play`) has a foil slot in every recipe,
+so dropping foil slots would leave no recipe at all. Two rules, both read from
+the file, no set named:
+
+- **When every recipe has a foil slot, the foil sheets are read as ordinary
+  sheets**, and the pack keeps its real card count. A set with at least one
+  recipe without a foil slot is imported as before: its foil sheets and the
+  recipes that use them are dropped.
+- **A sheet whose cards all belong to another set is dropped**, with every
+  recipe that draws from it (Special Guests: 15 packs in 1000). Those cards are
+  not in the set's print run, and their ids are not in its MTGJSON file. A sheet
+  that mixes known and unknown ids is still an error.
+
 ## Considered options
 
 - **Sample only implemented cards** (skewed but works on partial sets):
