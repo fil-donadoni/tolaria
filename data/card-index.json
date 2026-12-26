@@ -4026,6 +4026,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Annihilating Glare",
+        "scryfallId": "be5d0b95-ec12-4e8e-99a0-7aca457f9107",
+        "oracleId": "a75087aa-41bd-4e0f-a118-61b5209356f5",
+        "firstSet": "one",
+        "firstPrintId": "be5d0b95-ec12-4e8e-99a0-7aca457f9107",
+        "firstPrintSet": "one",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Annoyed Altisaur",
         "scryfallId": "7536d618-0c98-45bb-913b-b8117b4acf87",
         "oracleId": "a8135179-51ef-454e-98ff-69137440339f",
@@ -26397,6 +26407,16 @@
         "firstPrintId": "9c78da23-e7ec-4a3d-9f79-09fb86993b26",
         "firstPrintSet": "j22",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Deadly Precision",
+        "scryfallId": "4661daf6-d960-4278-8946-70948efaf99d",
+        "oracleId": "d23ca3d2-0731-4df4-a3c6-69ddf0c58601",
+        "firstSet": "tla",
+        "firstPrintId": "4661daf6-d960-4278-8946-70948efaf99d",
+        "firstPrintSet": "tla",
+        "rarity": "common",
         "source": "compiled"
     },
     {
