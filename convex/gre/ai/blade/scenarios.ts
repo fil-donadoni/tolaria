@@ -40907,4 +40907,70 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "may-pay", accept: true }] },
         note: "Issue #14640. The offer behind the reveal: a free 2/2 body now against the same card in hand for two mana.",
     },
+    // CR 704.5b — an ETB walk of the holder's own library whose misses are
+    // exiled: worth the card it stops on, a loss when it stops on nothing.
+    {
+        label: "ETB library walk: casts the creature when the library holds a card the walk stops on",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Q, Stacking the Deck", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                { name: "Mountain", owner: "me", zone: "library", count: 12 },
+                {
+                    name: "Hypnotic Specter",
+                    owner: "me",
+                    zone: "library",
+                    count: 8,
+                },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Q, Stacking the Deck" }],
+        },
+        note: "Issue #14259. The walk stops on a spell and leaves most of the library: a 4/4 now beats holding it. The bot:reach pose read it never chosen because its filler library held only basics.",
+    },
+    {
+        label: "ETB library walk: keeps the creature when every library card is a land the walk exiles",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Q, Stacking the Deck", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                { name: "Mountain", owner: "me", zone: "library", count: 20 },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #14259. The discriminating half: no nonland card stops the walk, so it exiles the whole library and the next draw loses the game.",
+    },
 ];

@@ -3180,6 +3180,84 @@
         "landCount": 4,
         "libraryCount": 20
     },
+    "ETB library walk: casts the creature when the library holds a card the walk stops on": {
+        "cards": [
+            {
+                "name": "Q, Stacking the Deck",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "library",
+                "count": 12
+            },
+            {
+                "name": "Hypnotic Specter",
+                "owner": "me",
+                "zone": "library",
+                "count": 8
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 0
+    },
+    "ETB library walk: keeps the creature when every library card is a land the walk exiles": {
+        "cards": [
+            {
+                "name": "Q, Stacking the Deck",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "library",
+                "count": 20
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 0
+    },
     "evoke with no mana: evokes Solitude to exile a lethal attacker": {
         "cards": [
             {

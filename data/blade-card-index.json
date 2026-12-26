@@ -1382,6 +1382,13 @@
             "needsSetup": false
         }
     ],
+    "Q, Stacking the Deck": [
+        {
+            "label": "ETB library walk: casts the creature when the library holds a card the walk stops on",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Ragavan, Nimble Pilferer": [
         {
             "label": "attack: Ragavan attacks an empty board",
