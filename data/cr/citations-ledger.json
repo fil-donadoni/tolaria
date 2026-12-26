@@ -17602,6 +17602,7 @@
         {"id":"508.1c","line":"// needed (CR 508.1c: the sole other player IS always the defending player","sites":1,"status":"baseline"},
         {"id":"702.133a","line":"describe(\"Jump-start (CR 702.133a)\", () => {","sites":1,"status":"confirmed","ruleHash":"17491989b9eb4203"},
         {"id":"603.4","line":"// CR 603.4 — checked as the permanent enters …","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
+        {"id":"110.5b","line":"// CR 110.5b — \"Draw a card. You may put a land card from your hand onto","sites":1,"status":"confirmed","ruleHash":"88f593731d317232"},
         {"id":"701.71a","line":"describe(\"the Jace planeswalker token's loyalty abilities (CR 606, CR 701.71a)\", () => {","sites":1,"status":"confirmed","ruleHash":"88739acf12539c2b"},
         {"id":"205.3","line":"// CR 701.16 Investigate, CR 205.3-scoped \"whenever you sacrifice a Clue\").","sites":1,"status":"baseline"},
         {"id":"701.43d","line":"* the optional attack cost (CR 701.43d / 508.1g, chosen at declare-attackers)","sites":1,"status":"baseline"},
