@@ -4538,6 +4538,17 @@ export type PendingChoice = {
          *  Its reader is the dominated-mode prune in `optionPickCandidates`
          *  (`gre/ai/choiceCandidates.ts`). */
         landTypeMode?: string;
+        /** `replacement-order` only — a replacement that functions from a card
+         *  outside the battlefield (CR 113.6b: dredge in a graveyard, CR
+         *  702.52a). The card is public there, so the chooser's client can
+         *  draw it from `sourceZone` with its `dredge` count. */
+        sourceInstanceId?: string;
+        sourceZone?: "graveyard";
+        dredge?: number;
+        /** `replacement-order` only — the CR 616.1e "apply none of them"
+         *  answer, offered when every applicable replacement is optional
+         *  ("Draw normally"). */
+        declinesReplacement?: true;
     }[];
     /** For `kind: "order-top"` only — the second zone the un-kept looked-at
      *  cards are sent to (`library-bottom` scry / `graveyard` surveil / `none`

@@ -18915,104 +18915,10 @@ export function buildSpellContext(
         revealForMiracle(playerId, cardInstanceId): void {
             revealForMiracle(state, playerId, cardInstanceId);
         },
-        // CR 701.17: mill the top `amount` cards library → graveyard, one at a
-        // time — re-reading the LIVE top each pass so successive mills chase the
-        // receding library top, and stopping early once it empties (CR 701.17a).
-        // The mill analogue of `drawCards`: the single choke point that emits a
-        // CARD_MILLED event per card (Gaea's Blessing's "when this card is put
-        // into your graveyard from your library" self-trigger). No-op for
-        // `amount ≤ 0`. The post-resolution scan in `resolveTopOfStack` drains
-        // the events from `pendingEvents`.
+        // The single mill choke point (`millCards`); the post-resolution scan
+        // in `resolveTopOfStack` drains its CARD_MILLED events.
         millCards(playerId: string, amount: number): string[] {
-            if (amount <= 0) return [];
-            const player = getPlayer(state, playerId);
-            // issue #1095 — the ids that GENUINELY reached the graveyard, in
-            // mill order (the `mill` Op's `bind` reads the first). A card the
-            // CR 614 redirect below sent to exile is deliberately absent: it
-            // was exiled, not milled, the same line `emitCardMilled` draws.
-            const milledIds: string[] = [];
-            // issue #1558 — a SINGLE `millCards` call is one exile occurrence
-            // (CR 603.3b / 608.2i) even though it redirects cards to exile one
-            // at a time inside this loop; accumulate and emit ONE batched
-            // CARDS_EXILED after the loop, mirroring `TOKENS_CREATED`'s
-            // per-call (not per-card) batching discipline.
-            const exiledEntries: {
-                cardInstanceId: string;
-                cardId?: string;
-                fromZone: "library";
-                ownerId: string;
-            }[] = [];
-            // (Review round 1, issue #2106) — a graveyard-bound redirect that
-            // lands a milled card back in the library (Blightsteel Colossus)
-            // must NOT shuffle immediately: this loop re-reads the LIVE
-            // `library[0]` each pass, so an in-loop shuffle re-randomizes
-            // which card is "next" for every remaining iteration — the
-            // redirected card can be re-picked and re-shuffled repeatedly
-            // within one `millCards` call, and CR 701.17a's "top `amount`
-            // cards" stops meaning anything fixed. Accumulate instead and
-            // shuffle ONCE after the whole batch's cards have already been
-            // identified and moved (by then nothing else reads library
-            // position for this call).
-            let needsLibraryShuffle = false;
-            for (let i = 0; i < amount; i++) {
-                const top = player.library[0];
-                if (!top) break; // library empty — mill fewer (CR 701.17a)
-                const cardId = (top.card as { id?: string }).id;
-                const topDef = cardId ? tryGetDefinition(cardId) : undefined;
-                // CR 113.6c / 701.17c — the milled card is read in the public
-                // zone it moved to, so a card that is a creature card only
-                // while off the battlefield reports as one to every
-                // `CARD_MILLED` trigger that inspects `event.types`.
-                const types =
-                    resolveZoneCharacteristics(topDef, "graveyard")?.types ??
-                    topDef?.types;
-                // CR 614 (issue #1145) — a graveyard-bound replacement
-                // (Yawgmoth's Will / Dauthi Voidwalker) can redirect this
-                // mill to exile instead of the graveyard, or (issue #2106,
-                // Blightsteel Colossus) to the owner's library instead.
-                const redirect = graveyardDestinationFor(
-                    state,
-                    top.id,
-                    top.ownerId,
-                    "library"
-                );
-                const { destination } = redirect;
-                moveCard(player, top.id, "library", destination);
-                if (destination === "library") {
-                    // The card left library[0] and was re-pushed at the
-                    // bottom by the generic `moveCard`; the oracle text is
-                    // "shuffle it into its owner's library", not "put on
-                    // the bottom" — randomize once the whole batch is done.
-                    needsLibraryShuffle = true;
-                } else if (destination === "exile") {
-                    applyGraveyardRedirectStamp(top, redirect);
-                }
-                // Emit AFTER the move so the trigger scan finds the card in its
-                // destination graveyard (CR 603.10 emit-after-move discipline).
-                // Only a genuine "put into graveyard from library" counts as a
-                // mill (CR 701.17a) — a replacement-redirected card was exiled
-                // or shuffled back, not milled, so Gaea's Blessing-style "put
-                // into your graveyard from your library" triggers correctly
-                // don't see it.
-                if (destination === "graveyard") {
-                    milledIds.push(top.id);
-                    emitCardMilled(state, playerId, top.id, cardId, types);
-                } else if (destination === "exile") {
-                    exiledEntries.push({
-                        cardInstanceId: top.id,
-                        cardId,
-                        fromZone: "library",
-                        ownerId: top.ownerId,
-                    });
-                }
-            }
-            if (needsLibraryShuffle) {
-                shuffleAfterGraveyardBoundLibraryRedirect(state, player);
-            }
-            emitCardsExiled(state, exiledEntries);
-            // CR 611.3a — the milled cards are the graveyard's new top.
-            refreshFullText(state);
-            return milledIds;
+            return millCards(state, playerId, amount);
         },
         // CR 614 — arm a one-shot replacement for the next draw `playerId`
         // takes this turn (Aladdin's Lamp). Consumed by the draw step.
@@ -26450,9 +26356,21 @@ export function drawPlanForOutcome(
          *  `redirect-to-token` outcome (Hullbreacher's "you create a Treasure
          *  token"). */
         beneficiaryId: string;
+        /** The replacement source's instance id — the card a `dredge`
+         *  outcome returns to hand. */
+        sourceId?: string;
     }
 ): DrawStepPlan {
     switch (outcome.kind) {
+        case "dredge":
+            // CR 702.52a — mill N, return the dredge card to hand; the
+            // CR 702.52b library gate was the predicate's (`dredgeReplacement`).
+            if (ctx.sourceId === undefined) return { kind: "normal", count: 1 };
+            return {
+                kind: "dredge",
+                sourceId: ctx.sourceId,
+                mill: outcome.mill,
+            };
         case "prevent":
             return { kind: "prevent" };
         case "redirect-to-token":
@@ -26563,6 +26481,7 @@ export function planDrawStep(
         // `redirect-to-token` outcome's token (Hullbreacher). Only a
         // terminal outcome reads it.
         beneficiaryId: terminal?.source.controllerId ?? playerId,
+        sourceId: terminal.source.id,
     });
     // CR — "they reveal it instead": surface the would-be-drawn card to all
     // players the instant the interactive pay-choice is raised.
@@ -26570,6 +26489,110 @@ export function planDrawStep(
         grantKnowledgeToAll(state, playerId, [plan.revealedCardId]);
     }
     return plan;
+}
+
+/** CR 701.17: mill the top `amount` cards library → graveyard, one at a
+ *  time — re-reading the LIVE top each pass so successive mills chase the
+ *  receding library top, and stopping early once it empties (CR 701.17a).
+ *  The mill analogue of `drawCards`: the single choke point that emits a
+ *  CARD_MILLED event per card (Gaea's Blessing's "when this card is put into
+ *  your graveyard from your library" self-trigger), reached by the `mill` Op
+ *  (`SpellContext.millCards`) and by dredge's commit (`commitDrawPlan`).
+ *  No-op for `amount ≤ 0`. Returns the ids that reached the graveyard. */
+export function millCards(
+    state: GameState,
+    playerId: string,
+    amount: number
+): string[] {
+    if (amount <= 0) return [];
+    const player = getPlayer(state, playerId);
+    // issue #1095 — the ids that GENUINELY reached the graveyard, in
+    // mill order (the `mill` Op's `bind` reads the first). A card the
+    // CR 614 redirect below sent to exile is deliberately absent: it
+    // was exiled, not milled, the same line `emitCardMilled` draws.
+    const milledIds: string[] = [];
+    // issue #1558 — a SINGLE `millCards` call is one exile occurrence
+    // (CR 603.3b / 608.2i) even though it redirects cards to exile one
+    // at a time inside this loop; accumulate and emit ONE batched
+    // CARDS_EXILED after the loop, mirroring `TOKENS_CREATED`'s
+    // per-call (not per-card) batching discipline.
+    const exiledEntries: {
+        cardInstanceId: string;
+        cardId?: string;
+        fromZone: "library";
+        ownerId: string;
+    }[] = [];
+    // (Review round 1, issue #2106) — a graveyard-bound redirect that
+    // lands a milled card back in the library (Blightsteel Colossus)
+    // must NOT shuffle immediately: this loop re-reads the LIVE
+    // `library[0]` each pass, so an in-loop shuffle re-randomizes
+    // which card is "next" for every remaining iteration — the
+    // redirected card can be re-picked and re-shuffled repeatedly
+    // within one `millCards` call, and CR 701.17a's "top `amount`
+    // cards" stops meaning anything fixed. Accumulate instead and
+    // shuffle ONCE after the whole batch's cards have already been
+    // identified and moved (by then nothing else reads library
+    // position for this call).
+    let needsLibraryShuffle = false;
+    for (let i = 0; i < amount; i++) {
+        const top = player.library[0];
+        if (!top) break; // library empty — mill fewer (CR 701.17a)
+        const cardId = (top.card as { id?: string }).id;
+        const topDef = cardId ? tryGetDefinition(cardId) : undefined;
+        // CR 113.6c / 701.17c — the milled card is read in the public
+        // zone it moved to, so a card that is a creature card only
+        // while off the battlefield reports as one to every
+        // `CARD_MILLED` trigger that inspects `event.types`.
+        const types =
+            resolveZoneCharacteristics(topDef, "graveyard")?.types ??
+            topDef?.types;
+        // CR 614 (issue #1145) — a graveyard-bound replacement
+        // (Yawgmoth's Will / Dauthi Voidwalker) can redirect this
+        // mill to exile instead of the graveyard, or (issue #2106,
+        // Blightsteel Colossus) to the owner's library instead.
+        const redirect = graveyardDestinationFor(
+            state,
+            top.id,
+            top.ownerId,
+            "library"
+        );
+        const { destination } = redirect;
+        moveCard(player, top.id, "library", destination);
+        if (destination === "library") {
+            // The card left library[0] and was re-pushed at the
+            // bottom by the generic `moveCard`; the oracle text is
+            // "shuffle it into its owner's library", not "put on
+            // the bottom" — randomize once the whole batch is done.
+            needsLibraryShuffle = true;
+        } else if (destination === "exile") {
+            applyGraveyardRedirectStamp(top, redirect);
+        }
+        // Emit AFTER the move so the trigger scan finds the card in its
+        // destination graveyard (CR 603.10 emit-after-move discipline).
+        // Only a genuine "put into graveyard from library" counts as a
+        // mill (CR 701.17a) — a replacement-redirected card was exiled
+        // or shuffled back, not milled, so Gaea's Blessing-style "put
+        // into your graveyard from your library" triggers correctly
+        // don't see it.
+        if (destination === "graveyard") {
+            milledIds.push(top.id);
+            emitCardMilled(state, playerId, top.id, cardId, types);
+        } else if (destination === "exile") {
+            exiledEntries.push({
+                cardInstanceId: top.id,
+                cardId,
+                fromZone: "library",
+                ownerId: top.ownerId,
+            });
+        }
+    }
+    if (needsLibraryShuffle) {
+        shuffleAfterGraveyardBoundLibraryRedirect(state, player);
+    }
+    emitCardsExiled(state, exiledEntries);
+    // CR 611.3a — the milled cards are the graveyard's new top.
+    refreshFullText(state);
+    return milledIds;
 }
 
 /** Applies a computed `DrawStepPlan` (ADR 0061) and returns how many cards
@@ -26618,6 +26641,9 @@ export function commitDrawPlan(
         case "bin":
             binRevealedTopCard(state, player);
             return 0;
+        case "dredge":
+            commitDredge(state, player, plan);
+            return 0;
         case "normal": {
             if (plan.applied !== undefined)
                 return commitIndividualDraws(state, playerId, plan, opts);
@@ -26646,6 +26672,25 @@ export function commitDrawPlan(
             }
             return 0;
     }
+}
+
+/** CR 702.52a — "mill N cards and return this card from your graveyard to
+ *  your hand", instead of the draw: N cards through the single mill choke
+ *  point (`millCards`: a CARD_MILLED each, graveyard-bound replacements
+ *  honoured), then the dredge card from graveyard to hand. No card is drawn:
+ *  no CARD_DRAWN, nothing on the turn's draw tally, no draw-from-empty flag,
+ *  so a later draw this turn is still the first card drawn. */
+function commitDredge(
+    state: GameState,
+    player: PlayerState,
+    plan: Extract<DrawStepPlan, { kind: "dredge" }>
+): void {
+    millCards(state, player.id, plan.mill);
+    if (!player.graveyard.some((c) => c.id === plan.sourceId)) return;
+    moveCard(player, plan.sourceId, "graveyard", "hand", state);
+    // ADR 0026 — it left a public zone in plain sight: its identity in hand
+    // stays known to every player.
+    grantKnowledgeToAll(state, player.id, [plan.sourceId]);
 }
 
 /** CR 121.2 / 616.1f — a draw a count replacement resized is `plan.count`

@@ -1448,6 +1448,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.52",
         status: "planned",
+        // Parametrized keyword: the declared string is `dredge N`
+        // ("dredge 3"), matched by bindingPattern like `hideaway N`.
+        bindingPattern: /^dredge \d+$/i,
+        binding: "convex/cards/abilities/dredge.ts",
+        note: "PRD #1266 — the engine half (issue #3670): a `dredge N` card in the drawing player's own graveyard is read through `resolveZoneKeywords` (CR 113.6b) and offered as an OPTIONAL `dredge` draw-replacement outcome on the CR 616.1 replacement-order pick, beside the battlefield's draw replacements, with a `Draw normally` option when every applicable one is optional (CR 616.1e). CR 702.52b: not offered with fewer than N cards in library. The commit mills N through the single `millCards` choke point and returns the card to hand; no card is drawn. Stays `planned` until a card ships it (Life from the Loam).",
     },
     // 702.53 Transmute
     {

@@ -55,7 +55,7 @@ export type ReplacementOrderRequest = {
     eventKey: string;
     round: number;
     chooserId: string;
-    options: { id: string; label: string }[];
+    options: NonNullable<PendingChoice["options"]>;
     prompt: string;
 };
 
