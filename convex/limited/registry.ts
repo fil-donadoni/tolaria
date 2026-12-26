@@ -34,7 +34,9 @@ const CHECKED_IN_BOOSTER_CONFIGS: Record<string, BoosterConfig> = {
     inv: invConfigJson as BoosterConfig,
     pls: plsConfigJson as BoosterConfig,
     apc: apcConfigJson as BoosterConfig,
-    blb: blbConfigJson as BoosterConfig,
+    // Two recipes with different slots: TypeScript infers each one's missing
+    // slot as `undefined`, which the plain cast refuses.
+    blb: blbConfigJson as unknown as BoosterConfig,
 };
 
 /** Resolves a lowercase set code to its checked-in `BoosterConfig`, or `null`
