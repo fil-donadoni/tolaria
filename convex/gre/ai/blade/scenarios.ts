@@ -22075,11 +22075,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         bot: "me",
         budget: { iterations: 200 },
         seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "stretch",
-        beyondBudget: {
-            cause: "valuation",
-            note: "The rollouts rank the Squee pairs first, but the `announcement-variant` rule re-ranks sibling variants by immediate resolved material, which sees Squee leave the hand and not come back: 0/20 at 100, 200 and 400 iterations, mechanism `announcement-variant` on every run. Tracked by issue #14739.",
-        },
+        tier: "must",
         expect: {
             predicate: (move, state) =>
                 activationDiscardsCards(state, "me", move, [
@@ -22093,7 +22089,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "activates Zombie Infestation discarding Squee, Goblin Nabob and a land",
         },
-        note: "Issue #14603. Before it a multi-card discard offered one move, the cheapest pair, so the Squee pair did not exist for the search. Stretch until the variant ranking values Squee's return (issue #14739); the `must` half of the class is the Urza's Chalice entry below.",
+        note: "Issue #14603. Before it a multi-card discard offered one move, the cheapest pair, so the Squee pair did not exist for the search. The announcement-variant ranking reads Squee in the graveyard as a held card, its upkeep return priced by the hand term (issue #14739).",
     },
     {
         // CR 701.9a / 602.2b — the `must` half of the multi-card discard class:
