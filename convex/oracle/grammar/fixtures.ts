@@ -5620,6 +5620,64 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 110.5b — "Draw a card. You may put a land card from your hand onto
+    // the battlefield": the untapped hand-to-battlefield move of a pick the
+    // smoke generator cannot size beside the draw that fills the same hand, so
+    // the `moveZone` stays a card-dependent form. Through the Breach's move
+    // binds its creature and now runs, so this fixture is the form's evidence.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "34bcc217-dd91-45a0-90d7-a94d02f1f317",
+            name: "Growth Spiral",
+            manaCost: "{G}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Draw a card. You may put a land card from your hand onto the battlefield.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Growth Spiral",
+            types: ["Instant"],
+            manaCost: {
+                U: 1,
+                G: 1,
+            },
+            oracleText:
+                "Draw a card. You may put a land card from your hand onto the battlefield.",
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: 1,
+                },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    filter: {
+                        type: "Land",
+                    },
+                    count: {
+                        min: 0,
+                        max: 1,
+                    },
+                    prompt: "You may put a land card from your hand onto the battlefield.",
+                    bind: "$picked",
+                },
+                {
+                    op: "moveZone",
+                    cards: {
+                        ref: "$picked",
+                    },
+                    player: "controller",
+                    from: "hand",
+                    to: "battlefield",
+                },
+            ],
+        },
+    },
     // CR 701.23a + CR 110.5b + CR 701.24a — "Search your library for a card
     // named Whisper Squad, put it onto the battlefield tapped, then shuffle": a
     // tapped library-to-battlefield move of a pick whose name filter the smoke
