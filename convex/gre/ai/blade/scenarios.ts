@@ -22047,7 +22047,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5161, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     {
-        // CR 118.3 / 602.2b — "Discard two cards" names its pair as a search
+        // CR 701.9a / 602.2b — "Discard two cards" names its pair as a search
         // decision. Squee, Goblin Nabob returns from the graveyard to hand at
         // the bot's next upkeep, so discarding it with a land costs one land;
         // the cheapest pair (both lands) costs two.
@@ -22096,7 +22096,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #14603. Before it a multi-card discard offered one move, the cheapest pair, so the Squee pair did not exist for the search. Stretch until the variant ranking values Squee's return (issue #14739); the `must` half of the class is the Urza's Chalice entry below.",
     },
     {
-        // CR 118.3 / 602.2b — the `must` half of the multi-card discard class:
+        // CR 701.9a / 602.2b — the `must` half of the multi-card discard class:
         // Urza's Chalice is valued below Urza's Bauble, and Ancestral Recall
         // above both, so the pair to give up is Bauble + Chalice. The
         // cheapest pair is Bauble + Ancestral Recall (the mana value 1 tie

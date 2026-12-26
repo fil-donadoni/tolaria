@@ -438,7 +438,7 @@ export function activationDiscardsCard(
     );
 }
 
-/** CR 118.3 (issue #14603) — `move` activates an ability of a permanent
+/** CR 701.9a (issue #14603) — `move` activates an ability of a permanent
  *  `seat` controls naming EXACTLY the hand cards `cardNames` (a multiset, any
  *  order) for its discard cost: the multi-card twin of
  *  {@link activationDiscardsCard}. */

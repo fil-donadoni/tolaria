@@ -649,7 +649,7 @@ function enumerateActivationCostPickVariants(
  *  "discard three" is 120, well inside it. */
 const MAX_DISCARD_COMBINATIONS = 256;
 
-/** CR 118.3 — the discard combinations worth searching over, for a cost of
+/** CR 701.9a — the discard combinations worth searching over, for a cost of
  *  any count; each is one variant against {@link MAX_VICTIM_VARIANTS}.
  *
  *  The head is `base`, the cheapest N ({@link planActivationCostPicks}). The
@@ -661,8 +661,8 @@ const MAX_DISCARD_COMBINATIONS = 256;
  *  card, and a pair disjoint from the cheapest pair is reachable. For a count
  *  of one this is one variant per distinct card, cheapest first.
  *
- *  Two copies of the same card are the same decision (CR 400.7 — identity is
- *  the card, not the instance): the hand is grouped by definition id and a
+ *  Two copies of the same card are the same decision: the hand is grouped
+ *  by definition id and a
  *  combination is a multiset of those groups, so no two variants discard the
  *  same cards by name. */
 function discardVariants(

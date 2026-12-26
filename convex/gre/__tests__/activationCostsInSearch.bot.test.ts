@@ -1264,13 +1264,13 @@ describe("field repro #2415 — Iron-Shield Elf does not empty its own hand", ()
 });
 
 // ───────────────────────────────────────────────────────────────────────────
-// CR 118.3 / 602.2b (issue #14603) — WHICH cards a multi-card discard cost
+// CR 701.9a / 602.2b (issue #14603) — WHICH cards a multi-card discard cost
 // gives up is a search decision, exactly as it is for one card. Zombie
 // Infestation's "Discard two cards" used to be offered as ONE move: the
 // cheapest pair. Every variant must also be paid by the search and accepted
 // by the server's discard picker.
 // ───────────────────────────────────────────────────────────────────────────
-describe("a multi-card discard cost offers several combinations (CR 118.3)", () => {
+describe("a multi-card discard cost offers several combinations (CR 701.9a)", () => {
     const ZOMBIE_INFESTATION = getCardByName("Zombie Infestation").id;
     const SQUEE = getCardByName("Squee, Goblin Nabob").id;
     const PLAINS = getCardByName("Plains").id;
@@ -1312,7 +1312,7 @@ describe("a multi-card discard cost offers several combinations (CR 118.3)", () 
         );
     }
 
-    /** Multiset of definition ids a pick names — CR 400.7: two copies of one
+    /** Multiset of definition ids a pick names: two copies of one
      *  card are the same decision. */
     function definitionKey(state: GameState, ids: string[]): string {
         const hand = botOf(state).hand;
@@ -1362,7 +1362,7 @@ describe("a multi-card discard cost offers several combinations (CR 118.3)", () 
         expect(activationsOf(state, "zi")[0].costPicks).toEqual(plan);
     });
 
-    it("two copies of one card yield no duplicate combination (CR 400.7)", () => {
+    it("two copies of one card yield no duplicate combination", () => {
         const state = infestationWith([
             [SWAMP, "swamp1"],
             [SWAMP, "swamp2"],
