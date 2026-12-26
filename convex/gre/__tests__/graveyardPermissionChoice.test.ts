@@ -187,6 +187,13 @@ describe("retrace beside a permission that charges life (CR 702.81a, CR 601.2b)"
         expect(p1.hand.map((c) => c.id)).toEqual(["land"]);
     });
 
+    it("the announced choice does not outlive the cast", async () => {
+        const state = await cast(retracePosition({ land: true }), {
+            viaGraveyardPermission: true,
+        });
+        expect(state.stack[0]?.castUnderGraveyardPermission).toBeUndefined();
+    });
+
     it("with no land to discard only the permission's cast is open", async () => {
         const state = retracePosition({ land: false });
         const spell = wire(state);

@@ -747,6 +747,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
             "capturedBindings",
             "castDeclinedExileRoute",
             "castFromGraveyardExilesOnResolve",
+            "castUnderGraveyardPermission",
             "copiedFrom",
             "copyExcept",
             "copyOptions",

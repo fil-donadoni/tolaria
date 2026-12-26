@@ -280,7 +280,7 @@ export const CARD_FIELD_LIFECYCLE = {
     foretold:                   { codec: "flag",    reset: ZONE_STACK },
     foretoldOnTurn:             { codec: "defined", reset: NONE },
     castDeclinedExileRoute:     { codec: "flag",    reset: NONE },
-    castUnderGraveyardPermission: { codec: "flag",  reset: ZONE_STACK },
+    castUnderGraveyardPermission: { codec: "flag",  reset: NONE },
     grantedForetellCost:        { codec: "defined", reset: NONE },
     warpExiledOnTurn:           { codec: "defined", reset: NONE },
     warped:                     { codec: "flag",    reset: ZONE_STACK },
