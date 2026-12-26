@@ -432,9 +432,9 @@ function readModeLines(
             );
         modes.push({
             // Without its full stop: `SpellModeIR.text` is the phrase, and the
-            // lowering puts the stop back for the mode's `oracleText` while the
-            // picker `label` wants it off. `terminated` above has already
-            // proven the stop is there.
+            // lowering puts the stop back for the mode's `oracleText`
+            // (`modeSentence`) while the picker `label` wants it off. A mode
+            // ending inside a quoted ability keeps the quote's own stop.
             text: printed.endsWith('."') ? printed : printed.slice(0, -1),
             effects: read.effects,
             ...(pawprints !== undefined ? { pawprints } : {}),

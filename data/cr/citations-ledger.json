@@ -71050,6 +71050,7 @@
         {"id":"701.61a","line":"describe(\"forage as an activation cost (CR 701.61a)\", () => {","sites":1,"status":"confirmed","ruleHash":"1a2d6dc205a75203"},
         {"id":"110.1","line":"// filter closes it, PLAYERS (`getLegalTargets`, gre/rules.ts). CR 110.1 \"a","sites":1,"status":"confirmed","ruleHash":"bcf49ccc274770a9"},
         {"id":"404.2","line":"* CR 404.2 — \"the top creature card of your graveyard\", \"the bottom card","sites":1,"status":"confirmed","ruleHash":"4343d708c7e07bbe"},
+        {"id":"702.171c","line":"it(\"the saddle rider decodes too on a registry miss (CR 702.171c)\", () => {","sites":1,"status":"confirmed","ruleHash":"f516f78ba2b7d48d"},
         {"id":"202.1b","line":"// CR 202.1b / 202.3a — a token has no mana cost unless the effect that creates","sites":1,"status":"confirmed","ruleHash":"4606deff073de260"},
         {"id":"111.7","line":"// CR 111.7 — a token in a graveyard ceases to exist, so only a","sites":1,"status":"baseline"},
         {"id":"702","line":"/** CR 702 — a keyword grant's structured parameter. A malformed one is an","sites":1,"status":"baseline"},
