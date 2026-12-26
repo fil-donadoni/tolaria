@@ -84565,6 +84565,16 @@
         "source": "compiled"
     },
     {
+        "name": "Practiced Offense",
+        "scryfallId": "79c7cf94-c0a1-432d-90d7-7f0599c2e7a8",
+        "oracleId": "99678cc9-59c8-4358-b847-8c38ffb4a050",
+        "firstSet": "sos",
+        "firstPrintId": "79c7cf94-c0a1-432d-90d7-7f0599c2e7a8",
+        "firstPrintSet": "sos",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Pradesh Gypsies",
         "scryfallId": "0370330d-83d9-44d2-a1ed-c4827edc60fd",
         "oracleId": "37c49483-bef6-47c6-9354-ead8560d48da",
@@ -90646,6 +90656,16 @@
         "firstPrintId": "b7d0591e-7fb7-40ea-ba2a-cfe544d40216",
         "firstPrintSet": "tdm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Requisition Raid",
+        "scryfallId": "154e9ba9-0d0e-4b0e-acf2-f66a993cf3a2",
+        "oracleId": "09669283-eb14-46a2-b37a-51d7a52da891",
+        "firstSet": "otj",
+        "firstPrintId": "154e9ba9-0d0e-4b0e-acf2-f66a993cf3a2",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -122160,6 +122180,16 @@
         "firstPrintId": "64e37889-7dc0-476b-8b99-8f06881d352c",
         "firstPrintSet": "uds",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Twisted Fates",
+        "scryfallId": "c7c0765d-38fd-4d7b-bfb4-49b10ff5939b",
+        "oracleId": "3ce30a19-e716-478f-be89-e2d95753cfed",
+        "firstSet": "fra",
+        "firstPrintId": "c7c0765d-38fd-4d7b-bfb4-49b10ff5939b",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
