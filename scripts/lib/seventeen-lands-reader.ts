@@ -3,8 +3,7 @@
  * players (`isTopPlayerRow`). The files hold millions of rows of over a
  * thousand columns: a row that is not kept is never parsed.
  */
-import { createReadStream } from "node:fs";
-import { createGunzip } from "node:zlib";
+import { spawn } from "node:child_process";
 import {
     assertPlayerColumns,
     isTopPlayerRow,
@@ -23,9 +22,17 @@ export async function* readTopPlayerRows(
 ): AsyncGenerator<DatasetRow> {
     let header: string[] | null = null;
     let rest = "";
-    const text = createReadStream(path).pipe(createGunzip());
-    text.setEncoding("utf8");
-    for await (const chunk of text) {
+    // `gzip` in its own process: under Bun, `createReadStream().pipe(createGunzip())`
+    // stalls for good, now and then, on a file of this size.
+    const gzip = spawn("gzip", ["-dc", path], {
+        stdio: ["ignore", "pipe", "inherit"],
+    });
+    const exit = new Promise<number | null>((done, fail) => {
+        gzip.once("error", fail);
+        gzip.once("close", done);
+    });
+    gzip.stdout.setEncoding("utf8");
+    for await (const chunk of gzip.stdout) {
         const lines = (rest + chunk).split("\n");
         rest = lines.pop()!;
         for (const raw of lines) {
@@ -38,6 +45,9 @@ export async function* readTopPlayerRows(
             }
         }
     }
+    // A truncated download must not read as a smaller dataset.
+    const code = await exit;
+    if (code !== 0) throw new Error(`gzip -dc ${path} exited ${code}`);
     if (header !== null && isTopPlayerRow(rest) && keep(rest))
         yield { header, row: parseCsvLine(rest) };
 }

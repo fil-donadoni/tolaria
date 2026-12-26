@@ -19,7 +19,9 @@ import { tryGetDefinition } from "../convex/cards/registry";
 import type { PickRatingFile } from "../convex/limited/pickRatings";
 import {
     handColumns,
+    ratableCards,
     ratingsFromTallies,
+    splitColumns,
     tallyGame,
     TOP_PLAYER_MIN_GAMES,
     TOP_PLAYER_MIN_WIN_RATE,
@@ -36,26 +38,21 @@ if (!setArg || !datasetPath) {
 }
 const setCode = setArg.toLowerCase();
 
-const cardIds = new Map<string, string>();
-for (const { cardId, name } of listScopeCards(setCode)) {
-    if (tryGetDefinition(cardId)?.supertypes?.includes("Basic")) continue;
-    cardIds.set(name, cardId);
-}
+const cardIds = ratableCards(
+    listScopeCards(setCode),
+    (cardId) => tryGetDefinition(cardId)?.supertypes?.includes("Basic") ?? false
+);
 if (cardIds.size === 0) {
     console.error(`${setCode}: no checked-in Booster Config`);
     process.exit(1);
 }
 
 const tallies = new Map<string, CardTally>();
-const skipped = new Set<string>();
-let columns: ReturnType<typeof handColumns> | null = null;
+let split: ReturnType<typeof splitColumns> | null = null;
 let games = 0;
 for await (const { header, row } of readTopPlayerRows(datasetPath)) {
-    columns ??= handColumns(header).filter(({ name }) => {
-        if (!cardIds.has(name)) skipped.add(name);
-        return cardIds.has(name);
-    });
-    tallyGame(tallies, columns, header, row);
+    split ??= splitColumns(handColumns(header), cardIds);
+    tallyGame(tallies, split.rated, header, row);
     games++;
 }
 
@@ -85,7 +82,9 @@ writeFileSync(out, `${JSON.stringify(file, null, 4)}\n`);
 
 const unrated = [...cardIds.keys()].filter((name) => !ratings.has(name));
 console.log(`${out}: ${ratings.size} cards rated from ${games} games`);
-console.log(`not in the Booster Config: ${[...skipped].join(", ") || "none"}`);
+console.log(
+    `not in the Booster Config: ${split?.skipped.join(", ") || "none"}`
+);
 console.log(
     `in the config, not in the dataset: ${unrated.join(", ") || "none"}`
 );

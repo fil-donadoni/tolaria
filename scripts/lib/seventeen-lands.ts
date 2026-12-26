@@ -23,7 +23,8 @@ export const RATING_PER_DEVIATION = 1;
 /** 0 means "never play" on the scale; a win rate cannot say that. */
 const RATING_FLOOR = PICK_RATING_MIN + 0.5;
 
-/** Cards with fewer games in hand do not shape the set's mean and spread. */
+/** Cards with fewer games in hand do not set the mean the others are pulled
+ *  towards, nor how strong the pull is. */
 const SPREAD_MIN_GAMES = 500;
 
 export interface CardTally {
@@ -97,6 +98,33 @@ export function handColumns(header: readonly string[]): HandColumn[] {
                 drawn: index.get(`drawn_${name}`)!,
             };
         });
+}
+
+/** Card name → Card ID of the cards an import rates: a scope's cards without
+ *  its basic lands, which every deck gets for free. */
+export function ratableCards(
+    cards: readonly { cardId: string; name: string }[],
+    isBasicLand: (cardId: string) => boolean
+): Map<string, string> {
+    return new Map(
+        cards
+            .filter(({ cardId }) => !isBasicLand(cardId))
+            .map(({ cardId, name }) => [name, cardId])
+    );
+}
+
+/** Splits the dataset's cards into those we rate and the names we do not:
+ *  basic lands and cards of another set (Special Guests). */
+export function splitColumns(
+    columns: readonly HandColumn[],
+    ratable: ReadonlyMap<string, string>
+): { rated: HandColumn[]; skipped: string[] } {
+    return {
+        rated: columns.filter(({ name }) => ratable.has(name)),
+        skipped: columns
+            .map(({ name }) => name)
+            .filter((name) => !ratable.has(name)),
+    };
 }
 
 /** Adds one game: a card counts once per copy that reached the hand. */
