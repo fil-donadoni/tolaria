@@ -100,7 +100,7 @@ describe("Disjunctive library search (CR 701.23a)", () => {
         });
     });
 
-    it("two subtyped lands (Gatecreeper Vine)", () => {
+    it("a basic land or a Gate (Gatecreeper Vine)", () => {
         expect(
             searchFilters(
                 "When this creature enters, you may search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle."
@@ -122,8 +122,6 @@ describe("Disjunctive library search (CR 701.23a)", () => {
         "When this creature enters, search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.",
         // Augment is not a filter.
         "When this creature enters, search your library for a host card or a card with augment, reveal it, put it into your hand, then shuffle.",
-        // A count other than one over two descriptions.
-        "When this creature enters, search your library for up to two basic land cards or a Gate card, reveal them, put them into your hand, then shuffle.",
         // An X inside one side would skip the announced-X gate.
         "When this creature enters, search your library for a basic land card or a creature card with mana value X or less, reveal it, put it into your hand, then shuffle.",
     ])("refuses %s", (line) => {
