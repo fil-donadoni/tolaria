@@ -643,9 +643,10 @@ function enumerateActivationCostPickVariants(
 }
 
 /** How many distinct discard combinations {@link discardVariants} weighs
- *  before choosing. Generation runs cheapest-first, so a hand too large to
- *  enumerate whole (a "discard three" from ten cards is 120) keeps the
- *  cheapest combinations, and the cap below still decides what is searched. */
+ *  before choosing. Generation takes the most of the earliest (cheapest)
+ *  groups first, so a hand past this many combinations keeps those leaning
+ *  cheap and drops some made only of dearer cards; ten distinct cards for a
+ *  "discard three" is 120, well inside it. */
 const MAX_DISCARD_COMBINATIONS = 256;
 
 /** CR 118.3 — the discard combinations worth searching over, for a cost of
