@@ -7200,7 +7200,7 @@ function counterSweep(
     span: string,
     ctx: unknown
 ): RuleResult<SubjectIR> | null {
-    // CR 115.1 + CR 109.5 — an announced player's creatures (Twisted Fates):
+    // CR 115.1 — an announced player's creatures (Twisted Fates):
     // read as one exact phrase, the only noun a fixture answers. The player
     // slot is the lowering's to allocate, so the selector names no controller.
     if (span === EACH_CREATURE_TARGET_PLAYER_CONTROLS)
