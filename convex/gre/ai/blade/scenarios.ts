@@ -33,6 +33,7 @@ import {
     activationStaysAvailable,
     activationCostPicksArePaid,
     activationDiscardsCard,
+    activationDiscardsCards,
     sacrificeVictimSparesTheSource,
     noActivationEnumerated,
     selfSacrificeStaysEnumerable,
@@ -22044,6 +22045,96 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "activates Dwarven Armorer naming Urza's Chalice for its discard cost",
         },
         note: "Issue #5161, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    {
+        // CR 701.9a / 602.2b — "Discard two cards" names its pair as a search
+        // decision. Squee, Goblin Nabob returns from the graveyard to hand at
+        // the bot's next upkeep, so discarding it with a land costs one land;
+        // the cheapest pair (both lands) costs two.
+        label: "multi-card discard cost: Zombie Infestation discards Squee and a land, not two lands",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Zombie Infestation",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Squee, Goblin Nabob", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "hand" },
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 4,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "stretch",
+        beyondBudget: {
+            cause: "valuation",
+            note: "The rollouts rank the Squee pairs first, but the `announcement-variant` rule re-ranks sibling variants by immediate resolved material, which sees Squee leave the hand and not come back: 0/20 at 100, 200 and 400 iterations, mechanism `announcement-variant` on every run. Tracked by issue #14739.",
+        },
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCards(state, "me", move, [
+                    "Squee, Goblin Nabob",
+                    "Swamp",
+                ]) ||
+                activationDiscardsCards(state, "me", move, [
+                    "Squee, Goblin Nabob",
+                    "Mountain",
+                ]),
+            describe:
+                "activates Zombie Infestation discarding Squee, Goblin Nabob and a land",
+        },
+        note: "Issue #14603. Before it a multi-card discard offered one move, the cheapest pair, so the Squee pair did not exist for the search. Stretch until the variant ranking values Squee's return (issue #14739); the `must` half of the class is the Urza's Chalice entry below.",
+    },
+    {
+        // CR 701.9a / 602.2b — the `must` half of the multi-card discard class:
+        // Urza's Chalice is valued below Urza's Bauble, and Ancestral Recall
+        // above both, so the pair to give up is Bauble + Chalice. The
+        // cheapest pair is Bauble + Ancestral Recall (the mana value 1 tie
+        // breaks on definition id), the ONE move offered before the fix.
+        label: "multi-card discard cost: Zombie Infestation keeps Ancestral Recall, discarding Urza's Bauble and Urza's Chalice",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Zombie Infestation",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Urza's Bauble", owner: "me", zone: "hand" },
+                { name: "Ancestral Recall", owner: "me", zone: "hand" },
+                { name: "Urza's Chalice", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCards(state, "me", move, [
+                    "Urza's Bauble",
+                    "Urza's Chalice",
+                ]),
+            describe:
+                "activates Zombie Infestation discarding Urza's Bauble and Urza's Chalice",
+        },
+        note: "Issue #14603. Discriminating by construction: before it the only activation offered discarded Urza's Bauble and Ancestral Recall.",
     },
     // -----------------------------------------------------------------------
     // Issue #12188 — a self-consuming ability the option reader prices no
