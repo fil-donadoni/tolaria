@@ -44262,6 +44262,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gatecreeper Vine",
+        "scryfallId": "5dabcc2f-7536-44e3-a495-bbfc526fdc5d",
+        "oracleId": "0f539127-535f-4e0d-abaa-e884521098d2",
+        "firstSet": "rtr",
+        "firstPrintId": "5dabcc2f-7536-44e3-a495-bbfc526fdc5d",
+        "firstPrintSet": "rtr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Gatekeeper of Malakir",
         "scryfallId": "71db3698-a45c-4eaf-87e6-30502c0c10f4",
         "oracleId": "6781f8ae-2a86-4e3d-bc43-48809c9d6c26",
@@ -80157,6 +80167,16 @@
         "source": "compiled"
     },
     {
+        "name": "Outcaster Greenblade",
+        "scryfallId": "c9458f0f-5593-4ac9-934c-e215ef8093a7",
+        "oracleId": "855a2579-8f78-46ce-a3a8-eddc808bd7b4",
+        "firstSet": "otj",
+        "firstPrintId": "c9458f0f-5593-4ac9-934c-e215ef8093a7",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Outcaster Trailblazer",
         "scryfallId": "33b9cd6c-d75c-4905-aa38-ff03a9c4b398",
         "oracleId": "3b5ff623-c44e-4f2d-8ab7-ee6b11f1deee",
@@ -100217,6 +100237,16 @@
         "source": "compiled"
     },
     {
+        "name": "Shefet Monitor",
+        "scryfallId": "2688ef62-875a-4735-9a63-6f3152d10d61",
+        "oracleId": "14f081bb-dd7a-4419-af9b-f75d91e1a6d0",
+        "firstSet": "akh",
+        "firstPrintId": "2688ef62-875a-4735-9a63-6f3152d10d61",
+        "firstPrintSet": "akh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Shelkin Brownie",
         "scryfallId": "fddcc557-871d-425b-b4ee-bc0c9bc717aa",
         "oracleId": "507ce455-bd02-49f9-bf64-4b2d21ffe0ea",
@@ -101996,6 +102026,16 @@
         "firstPrintId": "11568cdf-6148-494c-8b98-f5ca5797d775",
         "firstPrintSet": "znr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Silver Deputy",
+        "scryfallId": "39d2c11d-1eb8-4768-bc61-fa8f20a69462",
+        "oracleId": "7bbede9a-8981-4435-9854-af61a18c6166",
+        "firstSet": "otj",
+        "firstPrintId": "39d2c11d-1eb8-4768-bc61-fa8f20a69462",
+        "firstPrintSet": "otj",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -107415,6 +107455,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spinewoods Armadillo",
+        "scryfallId": "f79d63e7-a8c6-4750-91c9-c575a4d0561b",
+        "oracleId": "8c81f7b6-38e7-482b-afff-727074a23888",
+        "firstSet": "otj",
+        "firstPrintId": "f79d63e7-a8c6-4750-91c9-c575a4d0561b",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Spinewoods Paladin",
         "scryfallId": "1b2b432d-9e73-4ab2-a098-546d406df6c0",
         "oracleId": "d2aa9649-8394-48ca-bee6-a044e5a86b38",
@@ -108964,6 +109014,16 @@
         "firstPrintId": "80382963-a9d7-4c2d-8671-8dd3fdd4dbdc",
         "firstPrintSet": "m20",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Starfield Shepherd",
+        "scryfallId": "1226e575-aa78-4c68-be1d-6e5c2dc6315b",
+        "oracleId": "42fa99ab-d35f-4439-ab00-fe99bad626ac",
+        "firstSet": "eoe",
+        "firstPrintId": "1226e575-aa78-4c68-be1d-6e5c2dc6315b",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

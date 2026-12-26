@@ -3187,6 +3187,36 @@ function readSearchQuantity(rest: string):
     };
 }
 
+/** "basic Plains card or a creature card with mana value 1 or less": two
+ *  whole descriptions, the second with its own article. */
+const EITHER_CARD = /^(.+? card) or an? (.+)$/;
+
+/**
+ * CR 701.23a — a search whose description is one of two: each side is read on
+ * its own, so its restrictions bind only itself, and the pair lowers to
+ * `EffectCardFilter.any`.
+ */
+function readEitherCard(
+    first: string,
+    second: string,
+    ctx: unknown
+): RuleResult<EffectCardFilter> {
+    const clauses: EffectCardFilter[] = [];
+    for (const noun of [first, second]) {
+        const descriptor = descriptorRule.run(noun, ctx);
+        if (!descriptor.ok) return descriptor;
+        if (descriptor.value.plural === true)
+            return fail(`"${noun}" is not one card`, noun);
+        const filter = librarySearchFilterFromDescriptor(descriptor.value);
+        if (!filter.ok) return filter;
+        // CR 107.3 — the announced-X gate reads the top of the filter only.
+        if (typeof filter.value.manaValueAtMost === "object")
+            return fail(`"${noun}" bounds one side by X`, noun);
+        clauses.push(filter.value);
+    }
+    return ok({ any: clauses });
+}
+
 /**
  * CR 701.23a — the argument of a `search` frame: "<quantity> <descriptor>"
  * after "search <library> for ". Shared by the imperative member ("Search your
@@ -3203,16 +3233,25 @@ export function readSearchFrame(
     // CR 201.2 — "a card named <Name>": the name is split off before the
     // descriptor reads the noun, and joins the filter after it.
     const named = quantity.noun.match(NAMED);
-    const descriptor = descriptorRule.run(
-        named === null ? quantity.noun : named[1]!,
-        ctx
-    );
-    if (!descriptor.ok) return { refused: descriptor.reason };
-    if ((descriptor.value.plural === true) !== (count === "X" || count > 1))
-        return {
-            refused: `"${rest}" pairs the quantity with the wrong number`,
-        };
-    const filter = librarySearchFilterFromDescriptor(descriptor.value);
+    const either =
+        named === null && count === 1 && !upTo
+            ? quantity.noun.match(EITHER_CARD)
+            : null;
+    let filter: RuleResult<EffectCardFilter>;
+    if (either !== null) {
+        filter = readEitherCard(either[1]!, either[2]!, ctx);
+    } else {
+        const descriptor = descriptorRule.run(
+            named === null ? quantity.noun : named[1]!,
+            ctx
+        );
+        if (!descriptor.ok) return { refused: descriptor.reason };
+        if ((descriptor.value.plural === true) !== (count === "X" || count > 1))
+            return {
+                refused: `"${rest}" pairs the quantity with the wrong number`,
+            };
+        filter = librarySearchFilterFromDescriptor(descriptor.value);
+    }
     if (!filter.ok) return { refused: filter.reason };
     if (named !== null && NAME_LIST.test(named[2]!))
         return {
