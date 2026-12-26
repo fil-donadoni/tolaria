@@ -11496,6 +11496,252 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.10b — "double the power of target creature you control": a `pump`
+    // sized by the announced target's live power (`$target0.power`), which the
+    // canned smoke generator does not seed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "8e025cda-71c5-4d06-8436-decd408667af",
+            name: "Mightform Harmonizer",
+            manaCost: "{2}{G}{G}",
+            typeLine: "Creature — Insect Druid",
+            oracleText:
+                "Landfall — Whenever a land you control enters, double the power of target creature you control until end of turn.\nWarp {2}{G} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            manaCost: {
+                G: 2,
+                X: 2,
+            },
+            name: "Mightform Harmonizer",
+            oracleText:
+                "Landfall — Whenever a land you control enters, double the power of target creature you control until end of turn.\nWarp {2}{G} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+            power: 4,
+            staticAbilities: ["warp"],
+            subtypes: ["Insect", "Druid"],
+            toughness: 4,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                            op: "pump",
+                            power: {
+                                ref: "$target0.power",
+                            },
+                            target: {
+                                target: 0,
+                            },
+                            toughness: 0,
+                        },
+                    ],
+                    head: {
+                        filter: {
+                            types: ["Land"],
+                        },
+                        kind: "entered",
+                        scope: "yours",
+                    },
+                    id: "mightform-harmonizer-trigger",
+                    oracleText:
+                        "Landfall — Whenever a land you control enters, double the power of target creature you control until end of turn.",
+                    targetRequirement: {
+                        controller: "you",
+                        count: 1,
+                        type: "Creature",
+                    },
+                },
+            ],
+            types: ["Creature"],
+            warp: {
+                description: "Warp {2}{G}",
+                id: "warp",
+                mana: {
+                    G: 1,
+                    X: 2,
+                },
+            },
+        },
+    },
+    // CR 701.10b — "double this creature's power": a `pump` on the source sized
+    // by its own power (`$source.power`), a runtime read the generator cannot
+    // predict.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "e1e0dc37-20c9-4236-ae01-e0891ce83afb",
+            name: "Devilish Valet",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — Devil Warrior",
+            oracleText:
+                "Trample, haste\nAlliance — Whenever another creature you control enters, double this creature's power until end of turn.",
+            power: "1",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            manaCost: {
+                R: 1,
+                X: 2,
+            },
+            name: "Devilish Valet",
+            oracleText:
+                "Trample, haste\nAlliance — Whenever another creature you control enters, double this creature's power until end of turn.",
+            power: 1,
+            staticAbilities: ["trample", "haste"],
+            subtypes: ["Devil", "Warrior"],
+            toughness: 3,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                            op: "pump",
+                            power: {
+                                ref: "$source.power",
+                            },
+                            target: {
+                                ref: "$source",
+                            },
+                            toughness: 0,
+                        },
+                    ],
+                    head: {
+                        filter: {
+                            types: ["Creature"],
+                        },
+                        kind: "entered",
+                        scope: "another-yours",
+                    },
+                    id: "devilish-valet-trigger",
+                    oracleText:
+                        "Alliance — Whenever another creature you control enters, double this creature's power until end of turn.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    // CR 701.10b — "double this creature's power and toughness": both stats of
+    // the source read at resolution (`$source.power`, `$source.toughness`).
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "1c264f6e-caa7-44cb-8719-86212292679c",
+            name: "Reckless Amplimancer",
+            manaCost: "{1}{G}",
+            typeLine: "Creature — Elf Druid",
+            oracleText:
+                "{4}{G}: Double this creature's power and toughness until end of turn.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            activatedAbilities: [
+                {
+                    cost: {
+                        mana: {
+                            G: 1,
+                            X: 4,
+                        },
+                    },
+                    effects: [
+                        {
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                            op: "pump",
+                            power: {
+                                ref: "$source.power",
+                            },
+                            target: {
+                                ref: "$source",
+                            },
+                            toughness: {
+                                ref: "$source.toughness",
+                            },
+                        },
+                    ],
+                    id: "reckless-amplimancer-ability",
+                    oracleText:
+                        "{4}{G}: Double this creature's power and toughness until end of turn.",
+                    useStack: true,
+                },
+            ],
+            manaCost: {
+                G: 1,
+                X: 1,
+            },
+            name: "Reckless Amplimancer",
+            oracleText:
+                "{4}{G}: Double this creature's power and toughness until end of turn.",
+            power: 2,
+            subtypes: ["Elf", "Druid"],
+            toughness: 2,
+            types: ["Creature"],
+        },
+    },
+    // CR 701.10b — "double the power of each creature you control": a sweep
+    // whose members each get their own power (`$each.power`); the generator
+    // does not model an `$each` pump.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "2ef063d2-8702-43a3-a7d0-fc255f8512d3",
+            name: "Double Trouble",
+            manaCost: "{4}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "Double the power of each creature you control until end of turn.",
+            layout: "normal",
+        },
+        expected: {
+            effects: [
+                {
+                    effects: [
+                        {
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                            op: "pump",
+                            power: {
+                                ref: "$each.power",
+                            },
+                            target: {
+                                ref: "$each",
+                            },
+                            toughness: 0,
+                        },
+                    ],
+                    op: "forEach",
+                    select: {
+                        controller: "controller",
+                        filter: {
+                            type: "Creature",
+                        },
+                        set: "permanents",
+                        zone: "battlefield",
+                    },
+                },
+            ],
+            manaCost: {
+                R: 1,
+                X: 4,
+            },
+            name: "Double Trouble",
+            oracleText:
+                "Double the power of each creature you control until end of turn.",
+            types: ["Instant"],
+        },
+    },
     // CR 701.10e — "double the number of +1/+1 counters on it": a `counters`
     // put sized by the attacker's own +1/+1 counter count, which the canned
     // smoke generator does not seed.
