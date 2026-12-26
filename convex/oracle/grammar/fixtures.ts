@@ -11742,6 +11742,91 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Instant"],
         },
     },
+    // CR 701.10b — "double the power and toughness of each creature you
+    // control": each swept member gets its own power and toughness
+    // (`$each.power`, `$each.toughness`); the generator does not model an
+    // `$each` pump.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "a3570093-3c16-42e7-a83d-2ff611a891b5",
+            name: "Roar of Endless Song",
+            manaCost: "{2}{G}{U}{R}",
+            typeLine: "Enchantment — Saga",
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 5/5 green Elephant creature token.\nIII — Double the power and toughness of each creature you control until end of turn.",
+            layout: "saga",
+        },
+        expected: {
+            chapterAbilities: [
+                {
+                    chapters: [1, 2],
+                    effects: [
+                        {
+                            controller: "controller",
+                            op: "createToken",
+                            token: {
+                                colors: ["G"],
+                                name: "Elephant",
+                                power: 5,
+                                subtypes: ["Elephant"],
+                                toughness: 5,
+                                types: ["Creature"],
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "I, II — Create a 5/5 green Elephant creature token.",
+                },
+                {
+                    chapters: [3],
+                    effects: [
+                        {
+                            effects: [
+                                {
+                                    duration: {
+                                        phase: "end-of-turn",
+                                    },
+                                    op: "pump",
+                                    power: {
+                                        ref: "$each.power",
+                                    },
+                                    target: {
+                                        ref: "$each",
+                                    },
+                                    toughness: {
+                                        ref: "$each.toughness",
+                                    },
+                                },
+                            ],
+                            op: "forEach",
+                            select: {
+                                controller: "controller",
+                                filter: {
+                                    type: "Creature",
+                                },
+                                set: "permanents",
+                                zone: "battlefield",
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "III — Double the power and toughness of each creature you control until end of turn.",
+                },
+            ],
+            manaCost: {
+                G: 1,
+                R: 1,
+                U: 1,
+                X: 2,
+            },
+            name: "Roar of Endless Song",
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 5/5 green Elephant creature token.\nIII — Double the power and toughness of each creature you control until end of turn.",
+            subtypes: ["Saga"],
+            types: ["Enchantment"],
+        },
+    },
     // CR 701.10e — "double the number of +1/+1 counters on it": a `counters`
     // put sized by the attacker's own +1/+1 counter count, which the canned
     // smoke generator does not seed.

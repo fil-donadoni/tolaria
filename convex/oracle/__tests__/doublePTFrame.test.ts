@@ -40,6 +40,9 @@ const AMPLIMANCER_TEXT =
 const DOUBLE_TROUBLE_TEXT =
     "Double the power of each creature you control until end of turn.";
 
+const ROAR_TEXT =
+    "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 5/5 green Elephant creature token.\nIII — Double the power and toughness of each creature you control until end of turn.";
+
 const UNTIL_EOT = { phase: "end-of-turn" } as const;
 
 /** CR 701.10b — +X/+0 on the announced target, X its power at resolution. */
@@ -105,6 +108,77 @@ describe("double-P/T frame — golden (CR 701.10a-c)", () => {
                     },
                 ],
             })
+        );
+    });
+
+    it("Mr. Orfeo, the Boulder: the possessive form doubles target creature's power", () => {
+        const text =
+            "Whenever you attack, double target creature's power until end of turn.";
+        const definition = compiled({
+            name: "Mr. Orfeo, the Boulder",
+            manaCost: "{1}{B}{R}{G}",
+            typeLine: "Legendary Creature — Rhino Warrior",
+            oracleText: text,
+            power: "2",
+            toughness: "4",
+        });
+        expect(sortKeys(definition)).toEqual(
+            sortKeys({
+                name: "Mr. Orfeo, the Boulder",
+                types: ["Creature"],
+                supertypes: ["Legendary"],
+                subtypes: ["Rhino", "Warrior"],
+                manaCost: { X: 1, B: 1, R: 1, G: 1 },
+                power: 2,
+                toughness: 4,
+                oracleText: text,
+                triggerDescriptors: [
+                    {
+                        id: "mr-orfeo-the-boulder-trigger",
+                        oracleText: text,
+                        head: {
+                            kind: "attacks",
+                            scope: "yours",
+                            oncePerEventBatch: true,
+                        },
+                        targetRequirement: { type: "Creature", count: 1 },
+                        effects: DOUBLE_TARGET_POWER,
+                    },
+                ],
+            })
+        );
+    });
+
+    it("Grunn, the Lonely King: the anaphor 'its' names the attacking source", () => {
+        const definition = compiled({
+            name: "Grunn, the Lonely King",
+            manaCost: "{4}{G}{G}",
+            typeLine: "Legendary Creature — Ape Warrior",
+            oracleText:
+                "Kicker {3} (You may pay an additional {3} as you cast this spell.)\nIf Grunn was kicked, it enters with five +1/+1 counters on it.\nWhenever Grunn attacks alone, double its power and toughness until end of turn.",
+            power: "5",
+            toughness: "5",
+        });
+        // The kicker and entry-counter lines are other rules' forms; only the
+        // doubling trigger is this frame's.
+        expect(sortKeys(definition.triggerDescriptors)).toEqual(
+            sortKeys([
+                {
+                    id: "grunn-the-lonely-king-trigger",
+                    oracleText:
+                        "Whenever Grunn attacks alone, double its power and toughness until end of turn.",
+                    head: { kind: "attacks", alone: true },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$source" },
+                            power: { ref: "$source.power" },
+                            toughness: { ref: "$source.toughness" },
+                            duration: UNTIL_EOT,
+                        },
+                    ],
+                },
+            ])
         );
     });
 
@@ -226,6 +300,89 @@ describe("double-P/T frame — golden (CR 701.10a-c)", () => {
                         ],
                     },
                 ],
+            })
+        );
+    });
+
+    it("Roar of Endless Song: chapter III doubles each creature's power and toughness", () => {
+        const definition = compiled({
+            name: "Roar of Endless Song",
+            manaCost: "{2}{G}{U}{R}",
+            typeLine: "Enchantment — Saga",
+            oracleText: ROAR_TEXT,
+            power: undefined,
+            toughness: undefined,
+            layout: "saga",
+        });
+        expect(sortKeys(definition)).toEqual(
+            sortKeys({
+                chapterAbilities: [
+                    {
+                        chapters: [1, 2],
+                        effects: [
+                            {
+                                controller: "controller",
+                                op: "createToken",
+                                token: {
+                                    colors: ["G"],
+                                    name: "Elephant",
+                                    power: 5,
+                                    subtypes: ["Elephant"],
+                                    toughness: 5,
+                                    types: ["Creature"],
+                                },
+                            },
+                        ],
+                        oracleText:
+                            "I, II — Create a 5/5 green Elephant creature token.",
+                    },
+                    {
+                        chapters: [3],
+                        effects: [
+                            {
+                                effects: [
+                                    {
+                                        duration: {
+                                            phase: "end-of-turn",
+                                        },
+                                        op: "pump",
+                                        power: {
+                                            ref: "$each.power",
+                                        },
+                                        target: {
+                                            ref: "$each",
+                                        },
+                                        toughness: {
+                                            ref: "$each.toughness",
+                                        },
+                                    },
+                                ],
+                                op: "forEach",
+                                select: {
+                                    controller: "controller",
+                                    filter: {
+                                        type: "Creature",
+                                    },
+                                    set: "permanents",
+                                    zone: "battlefield",
+                                },
+                            },
+                        ],
+                        oracleText:
+                            "III — Double the power and toughness of each creature you control until end of turn.",
+                    },
+                ],
+                manaCost: {
+                    G: 1,
+                    R: 1,
+                    U: 1,
+                    X: 2,
+                },
+                name: "Roar of Endless Song",
+                oracleText:
+                    "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 5/5 green Elephant creature token.\nIII — Double the power and toughness of each creature you control until end of turn.",
+                subtypes: ["Saga"],
+                types: ["Enchantment"],
             })
         );
     });

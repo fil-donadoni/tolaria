@@ -870,13 +870,12 @@ export type FrameIR =
           /**
            * CR 701.10a-c — "double <object>'s power[ and toughness] until end
            * of turn" / "double the power[ and toughness] of <object> until
-           * end of turn": the object gets +X/+0 (or +0/+Y, +X/+Y), X its power
-           * as the ability resolves. One printed duration, "until end of
-           * turn"; a leading duration, "X times" and "perpetually" are other
-           * forms.
+           * end of turn": the object gets +X/+0 (or +X/+Y), X its power as
+           * the ability resolves. One printed duration, "until end of turn";
+           * toughness alone, a leading duration, "X times" and "perpetually"
+           * are other forms.
            */
           readonly frame: "doublePT";
-          readonly power: boolean;
           readonly toughness: boolean;
           readonly subject: SubjectIR;
           readonly duration: DurationIR;
@@ -1732,7 +1731,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "doublePT",
-        opens: /^double (?:the (?:power|toughness) of |.+'s (?:power|toughness)\b|its (?:power|toughness)\b)/i,
+        opens: /^double (?:the power |.+'s power\b|its power\b)/i,
     },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
@@ -2006,13 +2005,13 @@ const ADAPT = /^adapt (\S+)$/;
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
 /** CR 701.10a — "double <object>'s <stats> <duration>". */
 const DOUBLE_PT_POSSESSIVE =
-    /^double (.+?)'s (power and toughness|power|toughness) (until end of turn)$/;
+    /^double (.+?)'s (power and toughness|power) (until end of turn)$/;
 /** CR 701.10a — "double its <stats> <duration>": the anaphor. */
 const DOUBLE_PT_ITS =
-    /^double its (power and toughness|power|toughness) (until end of turn)$/;
+    /^double its (power and toughness|power) (until end of turn)$/;
 /** CR 701.10a — "double the <stats> of <object> <duration>". */
 const DOUBLE_PT_OF =
-    /^double the (power and toughness|power|toughness) of (.+?) (until end of turn)$/;
+    /^double the (power and toughness|power) of (.+?) (until end of turn)$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
@@ -4109,8 +4108,7 @@ function readMember(
             frames: [
                 {
                     frame: "doublePT",
-                    power: read.stats !== "toughness",
-                    toughness: read.stats !== "power",
+                    toughness: read.stats === "power and toughness",
                     subject: subject.value,
                     duration: duration.value,
                 },

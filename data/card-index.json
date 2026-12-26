@@ -92751,6 +92751,16 @@
         "source": "compiled"
     },
     {
+        "name": "Roar of Endless Song",
+        "scryfallId": "7a9c3531-61a8-43f5-82a2-5166e5f5a6b9",
+        "oracleId": "a3570093-3c16-42e7-a83d-2ff611a891b5",
+        "firstSet": "tdm",
+        "firstPrintId": "7a9c3531-61a8-43f5-82a2-5166e5f5a6b9",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Roar of the Crowd",
         "scryfallId": "e4b0e072-c51a-4e97-a089-8e5b540355aa",
         "oracleId": "0ab56978-7add-4427-b10d-4f59ab4b2c5d",

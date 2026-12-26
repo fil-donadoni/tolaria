@@ -1093,7 +1093,7 @@ function lowerPumpX(
 }
 
 /**
- * CR 701.10a-c — doubling a creature's power and/or toughness is a `pump` by
+ * CR 701.10a-c — doubling a creature's power[ and toughness] is a `pump` by
  * the stat itself, read as the ability resolves: +X/+0 where X is its power.
  * A negative stat is added as it is (CR 701.10c — a -2 power gets -2/-0), so,
  * unlike a pump's X (`fromPositiveX`), nothing is clamped. The stat is read
@@ -1135,7 +1135,7 @@ function lowerDoublePT(
         );
     };
     const pump = (target: EffectObjectSelector): Lowered<EffectOp> => {
-        const power = frame.power ? stat(target, "power") : lowered(0);
+        const power = stat(target, "power");
         if (!power.ok) return power;
         const toughness = frame.toughness
             ? stat(target, "toughness")
