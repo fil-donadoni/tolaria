@@ -96,6 +96,7 @@ import type {
     EachDamagePlayerScope,
     EffectPileObjectSelector,
     EffectPlayerRef,
+    EntryAdditions,
     EffectPredicate,
     EffectScaledOperand,
     EffectSignedValue,
@@ -5907,6 +5908,11 @@ export const OP_EXECUTORS: {
                 const attacking = "attacking" in op && op.attacking === true;
                 const entersAs =
                     "entersAs" in op && op.entersAs ? op.entersAs : undefined;
+                // CR 205.1b / 613.4b — the additive twin, same seam.
+                const entersAlsoAs =
+                    "entersAlsoAs" in op && op.entersAlsoAs
+                        ? op.entersAlsoAs
+                        : undefined;
                 const entryCounters =
                     "entersWithCounters" in op && op.entersWithCounters
                         ? op.entersWithCounters
@@ -5917,6 +5923,7 @@ export const OP_EXECUTORS: {
                     recoveredZone,
                     controllerId,
                     entersAs ||
+                        entersAlsoAs ||
                         attachToId !== undefined ||
                         entryCounters ||
                         op.tapped ||
@@ -5939,6 +5946,7 @@ export const OP_EXECUTORS: {
                                     }
                                   : {}),
                               ...(entersAs ? { entersAs } : {}),
+                              ...(entersAlsoAs ? { entersAlsoAs } : {}),
                               ...(attachToId !== undefined
                                   ? { attachTo: attachToId }
                                   : {}),
@@ -10753,7 +10761,10 @@ function selectForEachMembers(
                       (id) => ctx.getExileCardOwner(id) !== undefined
                   )
                 : [];
-        return [...new Set(departed.concat(live))];
+        const pile = [...new Set(departed.concat(live))];
+        // CR 607.2a — "each CREATURE card exiled with it": the filter reads
+        // the exiled cards themselves.
+        return select.filter ? exiledMatching(ctx, pile, select.filter) : pile;
     }
     let owners: string[];
     if (select.controller !== undefined) {
@@ -10891,6 +10902,8 @@ function execForEach(
             const body = op.effects[0] as {
                 controller?: EffectPlayerRef;
                 tapped?: boolean;
+                entersWithCounters?: Readonly<Record<string, number>>;
+                entersAlsoAs?: EntryAdditions;
             };
             // Mirrors the per-member `moveZone` path: an explicit `controller`
             // override that fails to resolve skips the WHOLE batch (CR
@@ -10926,7 +10939,20 @@ function execForEach(
                       entries,
                       controllerId,
                       fromZone,
-                      body.tapped ? { entersTapped: true } : undefined
+                      body.tapped ? { entersTapped: true } : undefined,
+                      // CR 122.6 / 205.1b — "with a flying counter on it",
+                      // "a 1/1 Spirit in addition to its other types": part
+                      // of each member's entry, never a change after it.
+                      body.entersWithCounters || body.entersAlsoAs
+                          ? {
+                                ...(body.entersWithCounters
+                                    ? { entryCounters: body.entersWithCounters }
+                                    : {}),
+                                ...(body.entersAlsoAs
+                                    ? { entersAlsoAs: body.entersAlsoAs }
+                                    : {}),
+                            }
+                          : undefined
                   );
             ctx.noteChoice(resultKey, entered);
         }

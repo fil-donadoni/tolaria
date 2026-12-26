@@ -99,6 +99,12 @@ export function everyOptionalCardField(): EveryOptionalCardField {
             family: "creature",
         },
         entersAsTypeLine: { types: ["Enchantment"], subtypes: [] },
+        entryAdditions: {
+            subtypes: ["Spirit"],
+            basePower: 1,
+            baseToughness: 1,
+            controllerId: "p1",
+        },
         indefiniteSubtypeSet: {
             restoreSubtypes: ["Bear"],
             seq: 11,

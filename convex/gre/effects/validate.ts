@@ -3599,6 +3599,34 @@ function isEntryTypeLine(value: unknown): boolean {
     return Object.keys(line).every((k) => k === "types" || k === "subtypes");
 }
 
+/** `moveZone`'s `entersAlsoAs` field — the characteristics a returning
+ *  permanent enters with ON TOP of its own (CR 205.1b / 613.4b): optional
+ *  non-empty `types` (card-type vocabulary) / `subtypes`, optional
+ *  non-negative integer `basePower` / `baseToughness`, at least one of them,
+ *  and nothing else. */
+function isEntryAdditions(value: unknown): boolean {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        return false;
+    }
+    const add = value as Record<string, unknown>;
+    const keys = Object.keys(add);
+    const allowed = ["types", "subtypes", "basePower", "baseToughness"];
+    if (keys.length === 0 || !keys.every((k) => allowed.includes(k))) {
+        return false;
+    }
+    if ("types" in add && !isNonEmptyStringArray(add.types, TOKEN_CARD_TYPES)) {
+        return false;
+    }
+    if ("subtypes" in add && !isNonEmptyStringArray(add.subtypes)) {
+        return false;
+    }
+    if ("basePower" in add && !isNonNegativeInt(add.basePower)) return false;
+    if ("baseToughness" in add && !isNonNegativeInt(add.baseToughness)) {
+        return false;
+    }
+    return true;
+}
+
 /** A ManaCost's numeric pips — WUBRGC + generic + xFactor are non-negative
  *  integers; `X` is a non-negative integer or the variable marker `"X"`. */
 const MANA_PIP_KEYS = new Set([
@@ -4509,8 +4537,13 @@ function isForEachSelector(value: unknown): boolean {
         if (!Object.keys(s).every((k) => tAllowed.has(k))) return false;
         return !("zone" in s) || s.zone === "graveyard";
     }
+    // CR 607.2a — the optional `filter` narrows the pile ("each creature
+    // card exiled with this artifact"), read on the exiled cards.
     if (s.set === "exiledWithSource") {
-        return Object.keys(s).length === 1;
+        if (!Object.keys(s).every((k) => k === "set" || k === "filter")) {
+            return false;
+        }
+        return !("filter" in s) || isCardFilter(s.filter);
     }
     // `eventAttackers` (issue #8166) — exactly `{ set }`; whether the event is
     // in scope is the ordered ref pass's question.
@@ -4594,8 +4627,11 @@ function isSimultaneousReanimationBody(effects: unknown): boolean {
 /** The `simultaneous: true` body over the linked exile pile (CR 607.2a):
  *  exactly `[{ op: "moveZone", target: { ref: "$each" }, from: "exile", to:
  *  "battlefield" }]`, handed whole to `returnCardSetToBattlefield` with
- *  `fromZone: "exile"`. No `controller`: "each player returns … all cards
- *  they own" puts each card under its owner's control (CR 110.2a). */
+ *  `fromZone: "exile"`. Without `controller`, "each player returns … all
+ *  cards they own" puts each card under its owner's control (CR 110.2a);
+ *  with it, "under your control" (CR 110.2). `entersWithCounters` (CR 122.6)
+ *  and `entersAlsoAs` (CR 205.1b / 613.4b) are the rest of each member's
+ *  entry, threaded to the batch's riders. */
 function isSimultaneousExileReturnBody(effects: unknown): boolean {
     if (!Array.isArray(effects) || effects.length !== 1) return false;
     const op = effects[0] as Record<string, unknown>;
@@ -4603,7 +4639,15 @@ function isSimultaneousExileReturnBody(effects: unknown): boolean {
     if (op.from !== "exile") return false;
     const target = op.target as Record<string, unknown> | undefined;
     if (!target || target.ref !== "$each") return false;
-    const allowed = new Set(["op", "target", "from", "to"]);
+    const allowed = new Set([
+        "op",
+        "target",
+        "from",
+        "to",
+        "controller",
+        "entersWithCounters",
+        "entersAlsoAs",
+    ]);
     return Object.keys(op).every((k) => allowed.has(k));
 }
 
@@ -5760,6 +5804,11 @@ const OP_SCHEMAS: OpSchemaTable = {
             // ("return it to the battlefield. It's an enchantment."), valid
             // only on the `target` shape with `to: "battlefield"`.
             entersAs: isEntryTypeLine,
+            // CR 205.1b / 613.4b — the characteristics the returning
+            // permanent enters with on top of its own ("a 1/1 Spirit in
+            // addition to its other types"), valid where `entersAs` is and in
+            // the simultaneous exile-return batch.
+            entersAlsoAs: isEntryAdditions,
             // issue #1372 — counters the entering permanent is given AS it
             // enters ("with a -1/-1 counter on it", Persist, CR 122.6), valid
             // only with `to: "battlefield"` on the `target` shape or on the
@@ -6023,6 +6072,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             ) {
                 errors.push(
                     'field "entersAs" is only valid with "target" and to: "battlefield" (issue #2993)'
+                );
+            }
+            // CR 205.1b — `entersAlsoAs` rides the same stamp seam as
+            // `entersAs`: the `target` shape's reanimation branch, and the
+            // exile-return batch whose body is a `target: { ref: "$each" }`.
+            if (
+                "entersAlsoAs" in entry &&
+                (!hasTarget || entry.to !== "battlefield")
+            ) {
+                errors.push(
+                    'field "entersAlsoAs" is only valid with "target" and to: "battlefield"'
                 );
             }
             // CR 122.6 — `entersWithCounters` rides the entry funnel's
@@ -8220,7 +8280,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 } else if (set === "exiledWithSource") {
                     if (!isSimultaneousExileReturnBody(entry.effects)) {
                         errors.push(
-                            'field "simultaneous" over { set: "exiledWithSource" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, from: "exile", to: "battlefield" }] — the CR 607.2a linked-pile return the batch primitive executes'
+                            'field "simultaneous" over { set: "exiledWithSource" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, from: "exile", to: "battlefield" }] (optionally "controller", "entersWithCounters", "entersAlsoAs") — the CR 607.2a linked-pile return the batch primitive executes'
                         );
                     }
                 } else if (set === "bound") {
@@ -8228,7 +8288,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                     // onto the battlefield": the frozen exile list, one event.
                     if (!isSimultaneousExileReturnBody(entry.effects)) {
                         errors.push(
-                            'field "simultaneous" over { set: "bound" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, from: "exile", to: "battlefield" }] — the "cards exiled this way" return the batch primitive executes'
+                            'field "simultaneous" over { set: "bound" } requires "effects" to be exactly [{ op: "moveZone", target: { ref: "$each" }, from: "exile", to: "battlefield" }] (optionally "controller", "entersWithCounters", "entersAlsoAs") — the "cards exiled this way" return the batch primitive executes'
                         );
                     }
                 } else if (set === "players") {

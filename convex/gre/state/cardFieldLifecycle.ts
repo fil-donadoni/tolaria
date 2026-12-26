@@ -184,6 +184,7 @@ export const CARD_FIELD_LIFECYCLE = {
     acceptedEntryCounters:      { codec: "record",  reset: ZONE },
     declinedEntryKeywords:      { codec: "list",    reset: ZONE },
     entersAsTypeLine:           { codec: "scalar",  reset: NONE },
+    entryAdditions:             { codec: "scalar",  reset: NONE },
     temporaryColorOverrides:    { codec: "list",    reset: DEPART },
     sourceTappedPTMods:         { codec: "list",    reset: DEPART },
     untapLockedBy:              { codec: "list",    reset: ZONE },

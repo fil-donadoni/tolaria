@@ -829,6 +829,12 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // funnel consumes it as the card enters, and every branch that does not
     // enter drops it (`discardEntryTypeLine`). Its window is that family's.
     entersAsTypeLine: MID_FLIGHT_WINDOWS,
+    // CR 205.1b / 613.4b — the additive twin of `entersAsTypeLine`, with the
+    // same lifetime: stamped and consumed inside one entry, or carried on a
+    // card parked in `stagedEntries`, which refuses the position whole.
+    entryAdditions: inert(
+        "an entry stamp consumed within the resolution that writes it; it outlives that only on a card parked in stagedEntries, a position already refused by that field"
+    ),
     indefiniteSubtypeSet: LOWERED,
     // CR 611.2b (issue #12835) — `ScenarioCard.overlays.sourceTappedPT`,
     // each mod's source a zone reference (`seedOverlayRefs`).
