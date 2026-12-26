@@ -674,6 +674,20 @@ export type EntryTypeLine = {
     subtypes: string[];
 };
 
+/** CR 205.1b / 613.1d / 613.4b — characteristics a permanent ENTERS with ON
+ *  TOP of its own: "Each of them is a 1/1 Spirit in addition to its other
+ *  types". The additive twin of {@link EntryTypeLine} (which replaces the
+ *  line): `types` / `subtypes` are appended (layer 4), `basePower` /
+ *  `baseToughness` set the base P/T (layer 7b), all one indefinite effect of
+ *  the putting ability (CR 611.2c) with one timestamp (CR 613.7). At least one
+ *  field is present (validator-enforced). */
+export type EntryAdditions = {
+    types?: CardType[];
+    subtypes?: string[];
+    basePower?: number;
+    baseToughness?: number;
+};
+
 /** The counter kinds that sit on a PLAYER rather than on an object (CR 122.1
  *  — "A counter is a marker placed on an object or player"). Each is a
  *  DEDICATED scalar on `PlayerState` (ADR 0032 — never an entry in a generic
@@ -6076,6 +6090,10 @@ export interface SpellContext {
         controllerId?: string,
         opts?: {
             entersAs?: EntryTypeLine;
+            /** CR 205.1b / 613.4b — see `moveZone.entersAlsoAs`: stamped on
+             *  the instance and applied inside the entry funnel beside
+             *  `entersAs`, under the resolving item's controller. */
+            entersAlsoAs?: EntryAdditions;
             attachTo?: string;
             entryCounters?: Readonly<Record<string, number>>;
             /** CR 110.5b — the effect's own "enters tapped", applied inside
@@ -6110,12 +6128,19 @@ export interface SpellContext {
      *  `authoredEntry.entersTapped` (CR 110.5b) is "return … to the
      *  battlefield tapped": part of every member's entry, so an "enter
      *  untapped" replacement (CR 614.1d) applies and no member BECOMES
-     *  tapped (CR 603.2e). */
+     *  tapped (CR 603.2e). `riders` are the rest of each member's entry:
+     *  `entryCounters` (CR 122.6, "with a flying counter on it") and
+     *  `entersAlsoAs` (CR 205.1b / 613.4b, "is a 1/1 Spirit in addition to
+     *  its other types"), both in place before PERMANENT_ENTERED. */
     returnCardSetToBattlefield: (
         entries: { playerId: string; cardInstanceId: string }[],
         controllerId?: string,
         fromZone?: "graveyard" | "exile",
-        authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
+        authoredEntry?: Pick<AuthoredEntryState, "entersTapped">,
+        riders?: {
+            entryCounters?: Readonly<Record<string, number>>;
+            entersAlsoAs?: EntryAdditions;
+        }
     ) => string[];
     /** Library tutor → battlefield primitive (CR 400.7 zone change, ADR
      *  0027). Moves a card a player owns from their library onto their
@@ -19391,8 +19416,10 @@ export type EffectForEachSelector =
      *  instruction's `linkToSource`): "all cards exiled with it". Each member
      *  binds `$each` as an exile-card snapshot; the body names its zone
      *  (`moveZone { target: { ref: "$each" }, from: "exile", … }`). Owners in
-     *  APNAP order. No filter: no printed line narrows the linked pile yet. */
-    | { set: "exiledWithSource" }
+     *  APNAP order. `filter` (CR 607.2a, "each CREATURE card exiled with
+     *  this artifact") narrows the pile at construct entry by card filter,
+     *  read on the exiled cards. Absent = the whole pile. */
+    | { set: "exiledWithSource"; filter?: EffectCardFilter }
     /** CR 508.3b (issue #8166) — "those creatures": the attackers the firing
      *  `ATTACKERS_DECLARED` names, frozen at construct entry. Legal only where
      *  that event is the one in scope (the validator's ref pass). A member that
@@ -21022,6 +21049,18 @@ export type EffectOp =
            *  helpers, so CR 400.7 still restores the PRINTED type line when the
            *  permanent later leaves. */
           entersAs?: EntryTypeLine;
+          /** CR 205.1b / 613.1d / 613.4b — characteristics the returning
+           *  permanent ENTERS with on top of its own: "Each of them is a 1/1
+           *  Spirit in addition to its other types" (Ghost Vacuum). The
+           *  additive twin of `entersAs`, through the same seam: stamped on
+           *  the instance (`CardInstanceState.entryAdditions`) and applied in
+           *  the entry funnel after the CR 400.7 reset and before
+           *  `emitPermanentEntered`, so an entry watcher sees the 1/1 Spirit.
+           *  A trailing `addSubtype` + `setBasePT` lands after the event.
+           *  Valid with `to: "battlefield"` on the `target` shape's
+           *  reanimation branch and in the `forEach { simultaneous }`
+           *  exile-return batch (validator-enforced). */
+          entersAlsoAs?: EntryAdditions;
           /** CR 122.6 / 614.1c (issue #1372) — counters the returning
            *  permanent is given AS it enters: "return it to the battlefield
            *  under its owner's control with a -1/-1 counter on it" (Persist,

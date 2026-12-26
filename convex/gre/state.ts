@@ -32,6 +32,7 @@ import {
     type EffectCardFilter,
     type EffectOp,
     type EnchantRestriction,
+    type EntryAdditions,
     type EntryTypeLine,
     type EmblemInstance,
     type GameEvent,
@@ -12820,6 +12821,25 @@ export function applyEntryTypeLine(
     applyIndefiniteSubtypeSet(card, line.subtypes, seq);
 }
 
+/** CR 205.1b / 611.2c — stamps `moveZone.entersAlsoAs` on a card between its
+ *  departure and its entry, with the controller of the putting effect (the
+ *  indefinite effect is theirs). Consumed by `applyEntryAdditions`. */
+function stampEntryAdditions(
+    card: CardInstanceState,
+    add: EntryAdditions,
+    controllerId: string
+): void {
+    card.entryAdditions = {
+        ...(add.types ? { types: add.types.slice() } : {}),
+        ...(add.subtypes ? { subtypes: add.subtypes.slice() } : {}),
+        ...(add.basePower !== undefined ? { basePower: add.basePower } : {}),
+        ...(add.baseToughness !== undefined
+            ? { baseToughness: add.baseToughness }
+            : {}),
+        controllerId,
+    };
+}
+
 /** The DISCARD half of `applyEntryTypeLine` (PR #3023 review, B1) — drops a
  *  pending entry stamp from a card that is NOT going to enter after all.
  *
@@ -12841,6 +12861,75 @@ export function applyEntryTypeLine(
  *  ago (CR 400.7: that is a different object). */
 export function discardEntryTypeLine(card: CardInstanceState): void {
     delete card.entersAsTypeLine;
+    delete card.entryAdditions;
+}
+
+/** CR 205.1b / 613.1d / 613.4b / 611.2c — consumes a pending `entryAdditions`
+ *  stamp: the permanent ENTERS with these characteristics on top of its own
+ *  ("Each of them is a 1/1 Spirit in addition to its other types"). Called
+ *  beside `applyEntryTypeLine`, in the same window (after the CR 400.7 entry
+ *  reset, before `emitPermanentEntered`). One effect, so one timestamp
+ *  (CR 613.7), indefinite and owned by the putting effect's controller: added
+ *  card types and the base P/T set are registry entries (the `addCardType` /
+ *  `setBasePT` shapes), added subtypes the indefinite ledger `addSubtype`
+ *  writes. The CR 400.7 purge on the permanent's next departure ends all of
+ *  them. */
+export function applyEntryAdditions(
+    state: GameState,
+    card: CardInstanceState
+): void {
+    const add = card.entryAdditions;
+    if (!add) return;
+    delete card.entryAdditions;
+    const seq = allocStaticTimestamp(state);
+    const expiry = {
+        kind: "indefinite" as const,
+        controllerId: add.controllerId,
+    };
+    ensureLayers2to5Base(card);
+    if (add.types && add.types.length > 0) {
+        pushContinuousEffect(
+            state,
+            {
+                layer: 4,
+                affected: { kind: "instances", instanceIds: [card.id] },
+                expiry,
+                payload: { kind: "type-change", add: add.types.slice() },
+                characteristicDefining: false,
+            },
+            seq
+        );
+    }
+    if (add.subtypes && add.subtypes.length > 0) {
+        const holds = card.subtypeAddHolds ?? [];
+        const fresh = add.subtypes.filter(
+            (st) => !holds.some((o) => o.subtype === st)
+        );
+        card.subtypeAddHolds = holds.concat(
+            fresh.map((subtype) => ({ subtype, seq }))
+        );
+    }
+    if (add.basePower !== undefined || add.baseToughness !== undefined) {
+        const payload: { kind: "pt-set"; power?: number; toughness?: number } =
+            { kind: "pt-set" };
+        if (add.basePower !== undefined) payload.power = add.basePower;
+        if (add.baseToughness !== undefined) {
+            payload.toughness = add.baseToughness;
+        }
+        pushContinuousEffect(
+            state,
+            {
+                layer: 7,
+                sublayer: "7b",
+                affected: { kind: "instances", instanceIds: [card.id] },
+                expiry,
+                payload,
+                characteristicDefining: false,
+            },
+            seq
+        );
+    }
+    syncLayers2to5(state);
 }
 
 /** CR 613.1d / 614.12 / 303.4g — the type line `card` will ENTER the
@@ -12863,13 +12952,21 @@ export function enteringCharacteristicsOf(card: {
     types: readonly CardType[];
     subtypes: readonly string[];
     entersAsTypeLine?: EntryTypeLine;
+    entryAdditions?: EntryAdditions;
 }): { types: readonly CardType[]; subtypes: readonly string[] } {
     const line = card.entersAsTypeLine;
     // An empty `types` is the half-line `applyEntryTypeLine` refuses to apply.
-    if (!line || line.types.length === 0) {
-        return { types: card.types, subtypes: card.subtypes };
-    }
-    return { types: line.types, subtypes: line.subtypes };
+    const base =
+        !line || line.types.length === 0
+            ? { types: card.types, subtypes: card.subtypes }
+            : { types: line.types, subtypes: line.subtypes };
+    // CR 205.1b — an additive stamp joins whichever line it enters with.
+    const add = card.entryAdditions;
+    if (!add) return base;
+    return {
+        types: [...new Set([...base.types, ...(add.types ?? [])])],
+        subtypes: [...new Set([...base.subtypes, ...(add.subtypes ?? [])])],
+    };
 }
 
 /** CR 400.7 / 205 — restores a departing permanent's PRINTED type line: the
@@ -13429,6 +13526,10 @@ function stageReanimatedOnBattlefield(
     applyEntryTypeLine(state, card);
     card.controllerId = controllerId;
     card.attachedTo = undefined;
+    // CR 205.1b / 613.4b — "a 1/1 Spirit in addition to its other types":
+    // the additive stamp, in the same window and for the same reason. After
+    // the controller is set: the layer base it records keeps that controller.
+    applyEntryAdditions(state, card);
     // CR 614.1c vs CR 400.7 — the as-enters answers are part of HOW this
     // permanent enters, so they go back on the far side of the reset above and
     // AHEAD of every reader below: the entry counters, the Kismet tap check,
@@ -13842,7 +13943,12 @@ export function putReanimatedSetOnBattlefield(
     authoredEntry?: Pick<AuthoredEntryState, "entersTapped">,
     /** CR 614.12 — the ids the same instruction puts onto the battlefield,
      *  when `cards` is only part of them. */
-    alsoEntering: readonly string[] = []
+    alsoEntering: readonly string[] = [],
+    /** CR 122.6 — the putting effect's counters on every member ("with a
+     *  flying counter on it"), placed inside each member's entry. An Aura
+     *  member that waits on a 2+-host choice enters without them: no shipped
+     *  effect returns a pile with counters that holds an Aura. */
+    entryCounters?: Readonly<Record<string, number>>
 ): string[] {
     if (cards.length === 0) return [];
 
@@ -13895,11 +14001,13 @@ export function putReanimatedSetOnBattlefield(
     // sibling source is on the battlefield by then: a narrow gap, no shipped
     // card returns a choice-owing permanent beside an "enter untapped" source.
     const memberEntry = (card: CardInstanceState) => {
+        const counters = entryCounters ? { entryCounters } : {};
         const untapped = untappedByMember.get(card);
-        if (untapped === undefined) return {};
+        if (untapped === undefined) return counters;
         return untapped
-            ? { untappedByReplacement: true }
+            ? { ...counters, untappedByReplacement: true }
             : {
+                  ...counters,
                   authoredEntry: { entersTapped: true },
                   untappedByReplacement: false,
               };
@@ -18302,6 +18410,11 @@ export function buildSpellContext(
                     subtypes: opts.entersAs.subtypes.slice(),
                 };
             }
+            // CR 205.1b / 611.2c — the additive twin rides the same seam; the
+            // indefinite effect is the resolving item's controller's.
+            if (opts?.entersAlsoAs) {
+                stampEntryAdditions(card, opts.entersAlsoAs, item.controllerId);
+            }
             // CR 400.7 / 800.4a — owner stays the source pile's owner; the new
             // controller defaults to that owner (Resurrection) but may differ
             // (Hymn of Rebirth: "from a graveyard ... under your control").
@@ -18364,7 +18477,11 @@ export function buildSpellContext(
             entries: { playerId: string; cardInstanceId: string }[],
             controllerId?: string,
             fromZone: "graveyard" | "exile" = "graveyard",
-            authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
+            authoredEntry?: Pick<AuthoredEntryState, "entersTapped">,
+            riders?: {
+                entryCounters?: Readonly<Record<string, number>>;
+                entersAlsoAs?: EntryAdditions;
+            }
         ): string[] {
             const staged: { card: CardInstanceState; controllerId: string }[] =
                 [];
@@ -18386,6 +18503,15 @@ export function buildSpellContext(
                 // entry is its own departure from its own owner's graveyard
                 // (the exile leg is not a graveyard departure).
                 if (fromZone === "graveyard") departed.push({ player, card });
+                // CR 205.1b / 611.2c — stamped between departure and entry,
+                // as `returnToBattlefield` does.
+                if (riders?.entersAlsoAs) {
+                    stampEntryAdditions(
+                        card,
+                        riders.entersAlsoAs,
+                        item.controllerId
+                    );
+                }
                 staged.push({ card, controllerId: controllerId ?? playerId });
             }
             // CR 603.10a (issue #9423) — the whole set leaves together, so
@@ -18407,7 +18533,9 @@ export function buildSpellContext(
                 state,
                 staged,
                 fromZone === "graveyard",
-                authoredEntry
+                authoredEntry,
+                [],
+                riders?.entryCounters
             );
         },
         // CR 400.7 / ADR 0027 — library tutor → battlefield. Locate

@@ -13,13 +13,14 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards/index";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition, EffectOp } from "../../cards/types";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
-import type { GameState } from "../state";
+import { buildSpellContext, type GameState } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { validateAbilityEffectScript } from "../effects/validate";
 
@@ -31,7 +32,7 @@ const VACUUM_ID = "test-linked-pile-vacuum";
 const RETURN_SCRIPT: EffectOp[] = [
     {
         op: "forEach",
-        select: { set: "exiledWithSource", filter: { types: ["Creature"] } },
+        select: { set: "exiledWithSource", filter: { type: "Creature" } },
         simultaneous: true,
         effects: [
             {
@@ -135,16 +136,6 @@ describe("linked exile pile with entry riders (CR 607.2a, CR 205.1b, CR 122.6)",
             expect(getEffectiveToughness(state, bear!)).toBe(1);
             expect(bear!.counters?.flying).toBe(1);
 
-            // CR 603.6a — the entry event announces what actually entered.
-            const entered = (state.pendingEvents ?? []).find(
-                (e) => e.type === "PERMANENT_ENTERED" && e.instanceId === "bear"
-            ) as { subtypes?: readonly string[]; power?: number } | undefined;
-            if (entered) {
-                expect(entered.subtypes).toEqual(
-                    expect.arrayContaining(["Spirit"])
-                );
-            }
-
             // Wire: the projection keeps the stamped body.
             const projected = projectPublicState(state, 1, "p1");
             const slim = projected.players[0].battlefield.find(
@@ -154,6 +145,44 @@ describe("linked exile pile with entry riders (CR 607.2a, CR 205.1b, CR 122.6)",
             expect(getEffectivePower(projected, slim)).toBe(1);
             expect(getEffectiveToughness(projected, slim)).toBe(1);
             expect(slim.counters?.flying).toBe(1);
+        });
+    });
+
+    it("the entry event already announces the 1/1 flying Spirit (CR 603.6a, CR 614.1c)", () => {
+        withTemporaryDefinition(vacuum, () => {
+            const { state } = pileBoard();
+            const item = pushSpell(state, grizzlyBears.id, "p1");
+            const entered = buildSpellContext(
+                state,
+                item
+            ).returnCardSetToBattlefield(
+                [{ playerId: "p2", cardInstanceId: "bear" }],
+                "p1",
+                "exile",
+                undefined,
+                {
+                    entryCounters: { flying: 1 },
+                    entersAlsoAs: {
+                        subtypes: ["Spirit"],
+                        basePower: 1,
+                        baseToughness: 1,
+                    },
+                }
+            );
+            expect(entered).toEqual(["bear"]);
+            const event = (state.pendingEvents ?? []).find(
+                (e) => e.type === "PERMANENT_ENTERED" && e.instanceId === "bear"
+            ) as
+                | {
+                      subtypes?: readonly string[];
+                      power?: number;
+                      toughness?: number;
+                      keywords?: readonly string[];
+                  }
+                | undefined;
+            expect(event?.subtypes).toEqual(expect.arrayContaining(["Spirit"]));
+            expect(event?.power).toBe(1);
+            expect(event?.toughness).toBe(1);
         });
     });
 });

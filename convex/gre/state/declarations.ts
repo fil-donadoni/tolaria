@@ -31,6 +31,7 @@ import type {
     EmblemInstance,
     EnchantRestriction,
     TypeOrSubtypeFilter,
+    EntryAdditions,
     EntryTypeLine,
     FlashbackCost,
     GameEvent,
@@ -757,6 +758,15 @@ export type CardInstanceState = {
      *  it — the card lands in its new zone with its PRINTED line, which is
      *  correct: nothing entered, so no continuous effect began (CR 611.2c). */
     entersAsTypeLine?: EntryTypeLine;
+    /** CR 205.1b / 613.4b — the ADDITIVE twin of `entersAsTypeLine`: the
+     *  types, subtypes and base P/T the card enters with on top of its own
+     *  ("Each of them is a 1/1 Spirit in addition to its other types"), plus
+     *  the controller of the effect that put it there (CR 611.2c — the
+     *  indefinite effect is that player's). Same seam, same lifetime: stamped
+     *  by `moveZone.entersAlsoAs` between the departure and the entry,
+     *  consumed by `applyEntryAdditions`, dropped by `discardEntryTypeLine` on
+     *  every branch that does not enter. */
+    entryAdditions?: EntryAdditions & { controllerId: string };
     indefiniteSubtypeSet?: {
         restoreSubtypes: string[];
         /** CR 613.7 (PRD #2064 S4) — the layer timestamp the SET applies at, so
