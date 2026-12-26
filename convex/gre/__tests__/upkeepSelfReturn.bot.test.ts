@@ -17,11 +17,8 @@ import {
 import { buildBladeState } from "../ai/blade/build";
 import { findBladeScenario } from "../ai/blade/registry";
 import { cloneGameState } from "../clone";
-import {
-    DEFAULT_EVAL_WEIGHTS,
-    evaluateBreakdown,
-    materialMargin,
-} from "../evaluate";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
+import { evaluateBreakdown, materialMargin } from "../evaluate";
 import { enumerateMoves, type Move } from "../moves";
 import { applyMoveInSearch, settleStackForBreakdown } from "../search";
 import type { CardInstanceState, GameState } from "../state";
@@ -111,10 +108,11 @@ describe("a multi-card discard cost gives up the returning card (CR 701.9a)", ()
         const returner = me.hand.find((c) => c.card.id === RETURNER)!.id;
         const lands = me.hand
             .filter((c) =>
-                [
-                    getCardByName("Swamp").id,
-                    getCardByName("Mountain").id,
-                ].includes(c.card.id)
+                (
+                    ["Swamp", "Mountain"].map(
+                        (n) => getCardByName(n).id
+                    ) as string[]
+                ).includes(c.card.id as string)
             )
             .map((c) => c.id);
         const discards = (m: Move) =>
