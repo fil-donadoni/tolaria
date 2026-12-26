@@ -5,6 +5,7 @@
 // `definitionId` = the canonical Card ID. Reopening re-attaches every entry to
 // its Pool copy, so the Pins recorded per copy survive and the face comes from
 // the copy. The shell is a stub that exposes the form's REAL working zones.
+import type { ReactElement } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import type { LimitedPoolCard } from "@convex/limited/eventTypes";
@@ -16,6 +17,7 @@ interface WorkingCard {
     pinKey?: string;
 }
 interface ShellStubProps {
+    basicsBar: ReactElement<{ cardIdsBySubtype: Record<string, string> }>;
     actions: { onMoveToMaindeck: (cardId: string, pinKey?: string) => void };
     mainCards: WorkingCard[];
     sideCards: WorkingCard[];
@@ -54,6 +56,12 @@ vi.mock("~/hooks/useBasicLandArtPreference", async () => ({
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")
     ).useBasicLandArtPreferenceStub,
 }));
+vi.mock("~/lib/useSetBasicLandPrints", () => ({
+    useSetBasicLandPrints: (packSlots: readonly string[]) =>
+        packSlots.includes("inv")
+            ? { Island: "inv-island", Mountain: "inv-mountain" }
+            : {},
+}));
 vi.mock("~/lib/useBasicLandPreferenceRows", async () => ({
     useBasicLandPreferenceRows: (
         await import("~/components/deckbuilder/__tests__/basicLandPrintRows")
@@ -80,6 +88,9 @@ vi.mock("../deck-builder-shell", () => ({
         <div>
             <pre data-testid="main">{JSON.stringify(props.mainCards)}</pre>
             <pre data-testid="side">{JSON.stringify(props.sideCards)}</pre>
+            <pre data-testid="bar">
+                {JSON.stringify(props.basicsBar.props.cardIdsBySubtype)}
+            </pre>
             <pre data-testid="main-definitions">
                 {JSON.stringify(
                     props.mainCards.map((c) => props.lookup?.(c.cardId)?.id)
@@ -98,7 +109,8 @@ vi.mock("../deck-builder-shell", () => ({
 const POOL: LimitedPoolCard[] = [
     { scryfallId: "tmp-bolt", cardId: BOLT_ID, cardName: "Lightning Bolt" },
     { scryfallId: "usg-bolt", cardId: BOLT_ID, cardName: "Lightning Bolt" },
-    // A Basic keeps today's behaviour; an unresolvable id is its own identity.
+    // A Basic has its opened print too (issue #14775); an unresolvable id is
+    // its own identity.
     { scryfallId: "other-mtn", cardId: MOUNTAIN_ID, cardName: "Mountain" },
     { scryfallId: "unknown", cardId: "unknown", cardName: "Mystery" },
 ];
@@ -128,10 +140,48 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
         expect(side.map((c) => [c.cardId, c.printId])).toEqual([
             [BOLT_ID, "tmp-bolt"],
             [BOLT_ID, "usg-bolt"],
-            [MOUNTAIN_ID, undefined],
+            [MOUNTAIN_ID, "other-mtn"],
             ["unknown", undefined],
         ]);
     });
+
+    it.each([
+        [
+            "a Seat",
+            {
+                eventId: "event-1",
+                seatIndex: 0,
+                existingDeck: null,
+                eventType: "sealed",
+                packSlots: ["inv"],
+                poolArrangement: [],
+            },
+        ],
+        [
+            "a detached deck",
+            {
+                detached: true,
+                existingDeck: {
+                    userDeckId: "deck-1",
+                    name: "Saved",
+                    format: "limited",
+                    cards: [],
+                    sideboard: [],
+                    limitedOrigin: "sealed:inv",
+                },
+            },
+        ],
+    ])(
+        "the basics bar of %s offers the opened print, else the drafted set's (issue #14775)",
+        (_, props) => {
+            const { getByTestId } = render(
+                <PoolDeckBuilderForm {...(props as never)} pool={POOL} />
+            );
+            const bar = JSON.parse(getByTestId("bar").textContent!);
+            expect(bar.Mountain).toBe("other-mtn");
+            expect(bar.Island).toBe("inv-island");
+        }
+    );
 
     it("mints the saved entry as cardId = opened Print ID, definitionId = canonical Card ID", () => {
         const { getByText } = render(
@@ -165,7 +215,11 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
                 cardName: "Lightning Bolt",
                 definitionId: BOLT_ID,
             },
-            { cardId: MOUNTAIN_ID, cardName: "Mountain" },
+            {
+                cardId: "other-mtn",
+                cardName: "Mountain",
+                definitionId: MOUNTAIN_ID,
+            },
             { cardId: "unknown", cardName: "Mystery" },
         ]);
     });
@@ -193,6 +247,42 @@ describe("PoolDeckBuilderForm — the opened print (issue #5473)", () => {
         expect(
             JSON.parse(getByTestId("main-definitions").textContent ?? "")
         ).toEqual([MOUNTAIN_ID]);
+    });
+
+    it("reopening a saved deck keeps the art picked for a Pool Basic (issue #14775)", () => {
+        const { getByTestId } = render(
+            <PoolDeckBuilderForm
+                eventId={"event-1" as never}
+                seatIndex={0}
+                pool={POOL}
+                existingDeck={
+                    {
+                        userDeckId: "deck-1",
+                        name: "Saved",
+                        format: "limited",
+                        cards: [
+                            {
+                                cardId: "picked-mtn",
+                                cardName: "Mountain",
+                                definitionId: MOUNTAIN_ID,
+                            },
+                        ],
+                        sideboard: [],
+                    } as never
+                }
+                eventType="draft"
+                packSlots={["blb"]}
+                poolArrangement={[]}
+            />
+        );
+        expect(zone(getByTestId, "main")).toEqual([
+            {
+                cardId: MOUNTAIN_ID,
+                cardName: "Mountain",
+                printId: "picked-mtn",
+                pinKey: "2",
+            },
+        ]);
     });
 
     it("reopening a saved deck re-attaches each print-keyed entry to its Pool copy: the Pin survives and the face is the copy's", () => {

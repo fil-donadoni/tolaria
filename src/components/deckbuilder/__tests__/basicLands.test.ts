@@ -435,6 +435,57 @@ describe("applyBasicLandArtPreference (issue #1629 AC7/AC8: stored preference â†
     });
 });
 
+describe("a set's Limited event shows that set's basics (issue #14775)", () => {
+    const pool = [
+        { scryfallId: "blb-island", cardId: ISLAND, cardName: "Island" },
+        { scryfallId: "blb-island-2", cardId: ISLAND, cardName: "Island" },
+        { scryfallId: FOREST, cardId: FOREST, cardName: "Forest" },
+    ];
+
+    it("adds the opened print, then the set's print, then the Card ID's own", () => {
+        const ids = resolveBasicLandCardIds(pool, {
+            Island: "set-island",
+            Swamp: "set-swamp",
+        });
+        expect(ids.Island).toBe("blb-island");
+        expect(ids.Forest).toBe(FOREST);
+        expect(ids.Swamp).toBe("set-swamp");
+        expect(ids.Mountain).toBe(MOUNTAIN);
+    });
+
+    it("picked art replaces the print of a Pool copy, which stays keyed by its Card ID", () => {
+        const cards = [
+            {
+                cardId: ISLAND,
+                cardName: "Island",
+                printId: "blb-island",
+                pinKey: "0",
+            },
+            { cardId: "blb-island", cardName: "Island" },
+        ];
+        const next = rewriteBasicLandArt(cards, "Island", "picked");
+        expect(next).toEqual([
+            {
+                cardId: ISLAND,
+                cardName: "Island",
+                printId: "picked",
+                pinKey: "0",
+            },
+            { cardId: "picked", cardName: "Island" },
+        ]);
+        expect(rewriteBasicLandArt(next, "Island", "picked")).toBe(next);
+    });
+
+    it("the Card ID's own print can be picked for a Pool copy", () => {
+        const cards = [
+            { cardId: ISLAND, cardName: "Island", printId: "blb-island" },
+        ];
+        expect(rewriteBasicLandArt(cards, "Island", ISLAND)).toEqual([
+            { cardId: ISLAND, cardName: "Island", printId: ISLAND },
+        ]);
+    });
+});
+
 describe("rewriteBasicLandArt (issue #1629 AC5: retroactive rewrite, position + pinKey preserved)", () => {
     it("rewrites every copy of the named subtype, preserving array position and pinKey, leaving other entries untouched", () => {
         const cards = [

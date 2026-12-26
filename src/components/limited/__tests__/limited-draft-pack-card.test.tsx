@@ -271,8 +271,8 @@ describe("LimitedDraftPackCard visuals (regime-independent)", () => {
 
     // Issue #5473: the pack card shows the printing the booster contained
     // (its `scryfallId`), never its canonical Card ID's home printing; a card
-    // whose id is its own identity (an unresolved `scryfallId`) and a Basic
-    // render as they always did.
+    // whose id is its own identity (an unresolved `scryfallId`) renders as it
+    // always did.
     it("draws the opened print, not the canonical Card ID's printing", () => {
         const { container } = render(
             <LimitedDraftPackCard
@@ -286,6 +286,25 @@ describe("LimitedDraftPackCard visuals (regime-independent)", () => {
         const src = container.querySelector("img")!.src;
         expect(src).toContain("/s1.");
         expect(src).not.toContain(BOLT_ID);
+    });
+
+    it("draws a Basic with its booster's print too (issue #14775)", () => {
+        const island = "90a57c0e-fa61-45ef-955d-d296403967d5";
+        const { container } = render(
+            <LimitedDraftPackCard
+                card={{
+                    ...card,
+                    scryfallId: "set-island",
+                    cardId: island,
+                    cardName: "Island",
+                }}
+                selected={false}
+                isDefault={false}
+                onSelect={vi.fn()}
+                pending={false}
+            />
+        );
+        expect(container.querySelector("img")!.src).toContain("/set-island.");
     });
 
     it("falls back to the card's own id when its scryfallId is its identity", () => {

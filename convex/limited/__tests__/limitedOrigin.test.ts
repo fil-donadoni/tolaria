@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     limitedOriginKey,
     limitedOriginLabel,
+    limitedOriginSources,
     parseLimitedOrigin,
 } from "../limitedOrigin";
 
@@ -94,6 +95,14 @@ describe("parseLimitedOrigin", () => {
     it("rejects a string that is not an origin key", () => {
         expect(parseLimitedOrigin("lea")).toBeNull();
         expect(parseLimitedOrigin("cube:lea")).toBeNull();
+    });
+});
+
+describe("limitedOriginSources", () => {
+    it("names the origin's sets, none for a deck without a readable origin", () => {
+        expect(limitedOriginSources("sealed:inv+pls")).toEqual(["inv", "pls"]);
+        expect(limitedOriginSources("not-a-key")).toEqual([]);
+        expect(limitedOriginSources(undefined)).toEqual([]);
     });
 });
 

@@ -71,6 +71,11 @@ export function parseLimitedOrigin(
     return { type, sources };
 }
 
+/** The Pack Sources of a deck's stored origin, `[]` when it has none. */
+export function limitedOriginSources(key: string | undefined): string[] {
+    return key === undefined ? [] : (parseLimitedOrigin(key)?.sources ?? []);
+}
+
 /** The display name of one Pack Source: the cube's own label, or the set's
  *  full name (`setName` falls back to the upper-cased code for a set with no
  *  registered name yet). */

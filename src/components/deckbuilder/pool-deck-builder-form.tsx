@@ -10,6 +10,7 @@ import type {
 } from "@convex/limited/eventTypes";
 import { FORMAT_RULES, validateDeck } from "@convex/formats";
 import { useDeckPrintResolver } from "~/lib/useDeckPrintResolver";
+import { limitedOriginSources } from "@convex/limited/limitedOrigin";
 import { poolFromLimitedPoolCards } from "@convex/limited/poolResolution";
 import {
     assignPoolCopies,
@@ -43,6 +44,7 @@ import type { DeckCard, ZoneCard } from "~/types/game";
 import { deckCardLookup } from "~/lib/deckCardShape";
 import { computeDeckColors } from "~/lib/deckColors";
 import { useBasicLandPreferenceRows } from "~/lib/useBasicLandPreferenceRows";
+import { useSetBasicLandPrints } from "~/lib/useSetBasicLandPrints";
 import {
     moveToMaindeck,
     moveToSideboard,
@@ -214,8 +216,8 @@ function applySplit(deck: WorkingDeck, split: SideboardSplit): WorkingDeck {
  *  ADR 0140 §5 (issue #5473): `cardId` = the opened Print ID, `definitionId` =
  *  the canonical Card ID, so Pool membership and rarity still resolve by
  *  definition while the game board shows the opened printing. Every other
- *  entry (a Basic, a card whose print the registry could not resolve) is
- *  `{ cardId, cardName }` as before. */
+ *  entry (a Basic added from the bar, a card whose print the registry could
+ *  not resolve) is `{ cardId, cardName }` as before. */
 function strippedCard(card: ZoneCard): DeckCard {
     return card.printId === undefined
         ? { cardId: card.cardId, cardName: card.cardName }
@@ -796,16 +798,27 @@ export default function PoolDeckBuilderForm(props: PoolDeckBuilderFormProps) {
     const { basicLandArt, recordBasicLandArt } = useBasicLandArtPreference();
     const { rows: basicLandArtRows, loading: basicLandArtLoading } =
         useBasicLandPreferenceRows(basicLandArt);
+    const setBasicPrints = useSetBasicLandPrints(
+        detached
+            ? limitedOriginSources(existingDeck?.limitedOrigin)
+            : props.packSlots
+    );
     const basicCardIds = useMemo(
         () =>
             applyBasicLandArtPreference(
-                resolveBasicLandCardIds(pool),
+                resolveBasicLandCardIds(pool, setBasicPrints),
                 basicLandArt,
                 FORMAT_RULES.limited.allowedSets,
                 basicLandArtRows,
                 basicLandArtLoading
             ),
-        [pool, basicLandArt, basicLandArtRows, basicLandArtLoading]
+        [
+            pool,
+            setBasicPrints,
+            basicLandArt,
+            basicLandArtRows,
+            basicLandArtLoading,
+        ]
     );
     // The bar's per-subtype counter (issue #1627) — read straight off the
     // live Maindeck, so it updates on every add/remove exactly like every
@@ -861,7 +874,7 @@ export default function PoolDeckBuilderForm(props: PoolDeckBuilderFormProps) {
     // in hand. The deck side resolves through the `cardPrints` rows like the
     // server's (`useDeckPrintResolver`, issue #5550): a Basic re-arted to a
     // reprint by the art picker stays Basic, hence exempt from the Pool.
-    // A Pool Basic stores no `definitionId`; the resolver is handed one so a
+    // A Basic added from the bar carries no `definitionId`; the resolver is handed one so a
     // reprint reads as Basic even before its row loads.
     const deckEntries = useMemo(
         () =>
