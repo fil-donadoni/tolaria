@@ -370,9 +370,18 @@ export function resolveTokenStaticEffects(
     return effects;
 }
 
-/** CR 702.122b — the Pilot token's crew rider, as printed. */
-function crewPowerBonusText(bonus: number): string {
-    return `This token crews Vehicles as though its power were ${bonus} greater.`;
+/** CR 702.122b / 702.171c — the Pilot token's rider, as printed: crewing
+ *  alone, or "saddles Mounts and crews Vehicles" when both bonuses are the
+ *  same number. */
+function powerBonusLines(crew?: number, saddle?: number): string[] {
+    const sentence = (verbs: string, bonus: number) =>
+        `This token ${verbs} as though its power were ${bonus} greater.`;
+    if (crew && crew === saddle)
+        return [sentence("saddles Mounts and crews Vehicles", crew)];
+    const lines: string[] = [];
+    if (saddle) lines.push(sentence("saddles Mounts", saddle));
+    if (crew) lines.push(sentence("crews Vehicles", crew));
+    return lines;
 }
 
 /** The rules text of a token's non-keyword abilities, one line per DISTINCT
@@ -381,7 +390,8 @@ function crewPowerBonusText(bonus: number): string {
  *  and a cold-decoded definition print the same lines. */
 export function tokenRulesTextLines(
     keys: readonly string[],
-    crewPowerBonus?: number
+    crewPowerBonus?: number,
+    saddlePowerBonus?: number
 ): string[] {
     const lines: string[] = [];
     for (let i = 0; i < keys.length; i++) {
@@ -389,7 +399,7 @@ export function tokenRulesTextLines(
         if (found !== null && !lines.includes(found.text))
             lines.push(found.text);
     }
-    if (crewPowerBonus) lines.push(crewPowerBonusText(crewPowerBonus));
+    lines.push(...powerBonusLines(crewPowerBonus, saddlePowerBonus));
     return mergeEquippedLines(lines);
 }
 

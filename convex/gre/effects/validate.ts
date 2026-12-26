@@ -1461,6 +1461,7 @@ function isEffectTokenSpec(value: unknown): boolean {
         "entersTapped",
         "entersAttacking",
         "crewPowerBonus",
+        "saddlePowerBonus",
     ]);
     if (!Object.keys(s).every((k) => allowed.has(k))) return false;
     if (typeof s.name !== "string" || s.name.length === 0) return false;
@@ -1539,6 +1540,8 @@ function isEffectTokenSpec(value: unknown): boolean {
     // CR 702.122b (issue #1863) — the Pilot token's crew-power rider; a
     // positive integer, fail closed on anything else.
     if ("crewPowerBonus" in s && !isPositiveInt(s.crewPowerBonus)) return false;
+    if ("saddlePowerBonus" in s && !isPositiveInt(s.saddlePowerBonus))
+        return false;
     return true;
 }
 

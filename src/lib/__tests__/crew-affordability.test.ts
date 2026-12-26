@@ -14,6 +14,7 @@ import {
     tryGetDefinition,
 } from "@convex/cards";
 import { makeVehicle } from "@convex/cards/abilities/vehicle";
+import { withSaddle } from "@convex/cards/abilities/mount";
 import type {
     CardDefinition,
     EffectOp,
@@ -376,5 +377,44 @@ describe("Shorikai's Pilot token crews through the decoded id (CR 702.122b, issu
         expect(
             offeredAbilityIds(shorikai, [shorikai, big, plainPilot])
         ).not.toContain(crewId());
+    });
+});
+
+// CR 702.171c (issue #14366) — a Saddle cost reads the SADDLE bonus, never the
+// crew one, on the client too.
+describe("saddlePowerBonus survives the reducer (CR 702.171c)", () => {
+    const mount = withSaddle(
+        {
+            id: "test-saddle-client-mount",
+            name: "Test Client Mount",
+            rarity: "common",
+            manaCost: { X: 2 },
+            types: ["Creature"],
+            subtypes: ["Mount"],
+            power: 2,
+            toughness: 2,
+        },
+        3
+    );
+    const rider: CardDefinition = {
+        ...plainOneDrop,
+        id: "test-saddle-client-rider",
+        saddlePowerBonus: 2,
+    };
+
+    beforeAll(() => {
+        registerTokenDefinition(mount);
+        registerTokenDefinition(rider);
+    });
+
+    it("a 1/1 with the saddle rider pays Saddle 3; a crew-only rider does not", () => {
+        const host = perm("mount", mount);
+        const saddleId = "test-client-mount-saddle";
+        expect(offeredAbilityIds(host, [host, perm("rider", rider)])).toContain(
+            saddleId
+        );
+        expect(
+            offeredAbilityIds(host, [host, perm("pilot", pilot)])
+        ).not.toContain(saddleId);
     });
 });

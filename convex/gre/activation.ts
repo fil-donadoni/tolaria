@@ -994,6 +994,9 @@ export function buildPendingActivation(opts: {
                                 pickedPower: 0,
                             }
                           : {}),
+                      ...(ability.cost.tapOtherFilter.saddles
+                          ? { saddles: true as const }
+                          : {}),
                       ...(ability.cost.tapOtherFilter.substitutesGeneric !==
                       undefined
                           ? {
@@ -3259,7 +3262,9 @@ export function activateAbilityOnState(
         if (
             !canPayTapOtherCost(
                 ability.cost.tapOtherFilter,
-                candidates.map((c) => tapOtherContribution(state, c))
+                candidates.map((c) =>
+                    tapOtherContribution(state, c, ability.cost.tapOtherFilter!)
+                )
             )
         ) {
             throw new Error(

@@ -55,6 +55,7 @@ import {
     lowerKickers,
     lowerOverloadSweep,
     lowerSpellBody,
+    modeSentence,
     lowerSpellModes,
     lowerModeCosts,
 } from "./lowerSpell";
@@ -877,7 +878,7 @@ function lowerLine(
                 modes.push({
                     id: `${id}-mode-${at + 1}`,
                     label: mode.text,
-                    oracleText: `${mode.text}.`,
+                    oracleText: modeSentence(mode.text),
                     ...(body.ability.targetRequirement !== undefined
                         ? { targetRequirement: body.ability.targetRequirement }
                         : {}),

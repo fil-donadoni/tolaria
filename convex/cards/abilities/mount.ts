@@ -53,6 +53,7 @@ export function saddleAbility(args: {
             tapOtherFilter: {
                 filter: { types: "Creature", controllerRelation: "you" },
                 totalPower: args.n,
+                saddles: true,
             },
         },
         useStack: true,
