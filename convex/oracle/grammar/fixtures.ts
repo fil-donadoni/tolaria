@@ -23901,8 +23901,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             typeLine: "Enchantment",
             oracleText:
                 "When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nLandfall \u2014 Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
-            power: "2",
-            toughness: "2",
             layout: "normal",
         },
         expected: {
