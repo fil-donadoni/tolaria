@@ -20,7 +20,11 @@ import { getDefinition } from "../../cards/index";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition, EffectOp } from "../../cards/types";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
-import { buildSpellContext, type GameState } from "../state";
+import {
+    buildSpellContext,
+    enteringCharacteristicsOf,
+    type GameState,
+} from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { validateAbilityEffectScript } from "../effects/validate";
 
@@ -231,6 +235,19 @@ describe("linked exile pile with entry riders (CR 607.2a, CR 205.1b, CR 122.6)",
             const aura = state.players[1].exile.find((c) => c.id === "aura");
             expect(aura).toBeDefined();
             expect(aura!.entryAdditions).toBeUndefined();
+        });
+    });
+
+    it("the entry gates read the added types before the stamp is applied (CR 613.1d, CR 614.12)", () => {
+        expect(
+            enteringCharacteristicsOf({
+                types: ["Enchantment"],
+                subtypes: ["Aura"],
+                entryAdditions: { types: ["Creature"], subtypes: ["Spirit"] },
+            })
+        ).toEqual({
+            types: ["Enchantment", "Creature"],
+            subtypes: ["Aura", "Spirit"],
         });
     });
 });
