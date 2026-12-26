@@ -7071,6 +7071,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             bindAll: bindingDeclaration("picks"),
             // CR 406.3 (issue #7295) — exile face down, known to `player`.
             faceDown: isBoolean,
+            // CR 406.3 — who may look at the face-down cards (default `player`).
+            knownTo: isPlayerRef,
         },
     },
     // CR 701.20a + CR 400.7 — reveal the top `count` card(s) of a library and

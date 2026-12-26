@@ -6599,12 +6599,19 @@ export const OP_EXECUTORS: {
         // CR 406.3 (issue #7295) — `faceDown`: "look at the top N … exile them
         // face down", known to the player alone (they looked). Rides the same
         // batch, so it is still ONE exile occurrence.
+        // `knownTo` names a looker other than the library's owner ("Target
+        // opponent exiles … face down. You may look at …"); an unresolvable
+        // one falls back to the owner, so the cards are never left face up.
+        const knowerId =
+            (op.knownTo === undefined
+                ? undefined
+                : resolvePlayerRef(ctx, op.knownTo)) ?? playerId;
         const exiled = ctx.moveCardsById(
             playerId,
             topIds,
             "library",
             "exile",
-            op.faceDown ? playerId : undefined
+            op.faceDown ? knowerId : undefined
         );
         for (let j = 0; j < exiled.length; j++) {
             const id = exiled[j];
