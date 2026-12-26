@@ -473,7 +473,9 @@ export function activationSacrificeVictims(
 /** How many VICTIM variants the enumerator may emit for one activation. WHICH
  *  card a tutor engine eats (Survival of the Fittest) or which creature a sac
  *  outlet swallows (Goblin Chirurgeon) is the decision the card is about, so
- *  that leg is searched rather than fixed — but the branching factor is
+ *  that leg is searched rather than fixed — and so is which PAIR (or more)
+ *  a multi-card discard gives up (Zombie Infestation). The same cap holds for
+ *  combinations: each counts as one variant. The branching factor is
  *  capped, indistinguishable candidates collapse to one variant, and a victim
  *  that would defeat the ability's own effect is skipped outright
  *  ({@link sacrificeMustSpareSource}). */
@@ -562,27 +564,13 @@ function enumerateActivationCostPickVariants(
     if (base === undefined) return [undefined];
 
     // ONE leg varies per activation, never the cartesian product of two: the
-    // discard leg when there is one, else the sacrifice leg. The exile and
+    // discard leg when there is one (any count), else the sacrifice leg. The exile and
     // tap-other legs never vary — they give up fungible resources (cards
     // already in a graveyard, an untapped body for one turn) and a second
     // variant would multiply the branching factor for a decision no evaluator
     // term can tell apart.
-    const discard = ability.cost.discardFilter;
-    if (discard && discard.count === 1) {
-        const seen = new Set<string>();
-        const variants: ActivationCostPicks[] = [];
-        const cardList = activationDiscardCandidates(player, ability);
-        for (let i = 0; i < cardList.length; i++) {
-            const card = cardList[i];
-            // Two copies of the same card are the same decision (CR 400.7 —
-            // identity is the card, not the instance).
-            const key = (card.card as { id?: string }).id ?? card.id;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            variants.push({ ...base, discardIds: [card.id] });
-            if (variants.length >= MAX_VICTIM_VARIANTS) break;
-        }
-        return variants.length > 0 ? variants : [base];
+    if (ability.cost.discardFilter && base.discardIds) {
+        return discardVariants(player, ability, base, base.discardIds);
     }
 
     // CR 701.21 — the sacrifice victim, when the board leaves a real choice.
@@ -652,6 +640,124 @@ function enumerateActivationCostPickVariants(
         return spared ? [spared] : [];
     }
     return [base];
+}
+
+/** How many distinct discard combinations {@link discardVariants} weighs
+ *  before choosing. Generation takes the most of the earliest (cheapest)
+ *  groups first, so a hand past this many combinations keeps those leaning
+ *  cheap and drops some made only of dearer cards; ten distinct cards for a
+ *  "discard three" is 120, well inside it. */
+const MAX_DISCARD_COMBINATIONS = 256;
+
+/** CR 701.9a — the discard combinations worth searching over, for a cost of
+ *  any count; each is one variant against {@link MAX_VICTIM_VARIANTS}.
+ *
+ *  The head is `base`, the cheapest N ({@link planActivationCostPicks}). The
+ *  rest are chosen greedily from every distinct combination the hand holds:
+ *  first the one that discards the most cards no chosen variant discards yet,
+ *  then the cheapest (lowest sum of cheapest-first ranks, ties in
+ *  cheapest-first order). Coverage first is what keeps the cap from hiding the
+ *  useful choices: the variants never all keep, or all throw, the same cheap
+ *  card, and a pair disjoint from the cheapest pair is reachable. For a count
+ *  of one this is one variant per distinct card, cheapest first.
+ *
+ *  Two copies of the same card are the same decision: the hand is grouped
+ *  by definition id and a
+ *  combination is a multiset of those groups, so no two variants discard the
+ *  same cards by name. */
+function discardVariants(
+    player: PlayerState,
+    ability: ActivatedAbility,
+    base: ActivationCostPicks,
+    cheapest: string[]
+): ActivationCostPicks[] {
+    const cardList = activationDiscardCandidates(player, ability);
+    const groups: { key: string; ids: string[] }[] = [];
+    const groupOf = new Map<string, number>();
+    for (let i = 0; i < cardList.length; i++) {
+        const card = cardList[i];
+        const key = (card.card as { id?: string }).id ?? card.id;
+        let g = groupOf.get(key);
+        if (g === undefined) {
+            g = groups.length;
+            groupOf.set(key, g);
+            groups.push({ key, ids: [] });
+        }
+        groups[g].ids.push(card.id);
+    }
+    // A combination is a count per group (cheapest-first group order). Each
+    // group's instances are taken in cheapest-first order, so the base plan's
+    // own combination maps back to exactly `cheapest`.
+    const n = cheapest.length;
+    const combos: number[][] = [];
+    const counts = new Array<number>(groups.length).fill(0);
+    const walk = (g: number, left: number) => {
+        if (combos.length >= MAX_DISCARD_COMBINATIONS) return;
+        if (left === 0) {
+            combos.push(counts.slice());
+            return;
+        }
+        if (g >= groups.length) return;
+        const most = Math.min(left, groups[g].ids.length);
+        for (let take = most; take >= 0; take--) {
+            counts[g] = take;
+            walk(g + 1, left - take);
+        }
+        counts[g] = 0;
+    };
+    walk(0, n);
+
+    const comboKey = (c: number[]) => c.join(",");
+    const baseCounts = new Array<number>(groups.length).fill(0);
+    for (let i = 0; i < cheapest.length; i++) {
+        const g = groups.findIndex((gr) => gr.ids.includes(cheapest[i]));
+        if (g >= 0) baseCounts[g]++;
+    }
+    const rankSum = (c: number[]) => {
+        let sum = 0;
+        let rank = 0;
+        for (let g = 0; g < c.length; g++) {
+            for (let t = 0; t < groups[g].ids.length; t++, rank++) {
+                if (t < c[g]) sum += rank;
+            }
+        }
+        return sum;
+    };
+    const covered = new Set<number>();
+    const cover = (c: number[]) => {
+        for (let g = 0; g < c.length; g++) if (c[g] > 0) covered.add(g);
+    };
+    cover(baseCounts);
+    const chosen = new Set<string>([comboKey(baseCounts)]);
+    const variants: ActivationCostPicks[] = [base];
+    while (variants.length < MAX_VICTIM_VARIANTS) {
+        let best: number[] | null = null;
+        let bestNew = -1;
+        let bestRank = Infinity;
+        for (let i = 0; i < combos.length; i++) {
+            const c = combos[i];
+            if (chosen.has(comboKey(c))) continue;
+            let fresh = 0;
+            for (let g = 0; g < c.length; g++) {
+                if (c[g] > 0 && !covered.has(g)) fresh++;
+            }
+            const rank = rankSum(c);
+            if (fresh > bestNew || (fresh === bestNew && rank < bestRank)) {
+                best = c;
+                bestNew = fresh;
+                bestRank = rank;
+            }
+        }
+        if (!best) break;
+        chosen.add(comboKey(best));
+        cover(best);
+        const ids: string[] = [];
+        for (let g = 0; g < best.length; g++) {
+            ids.push(...groups[g].ids.slice(0, best[g]));
+        }
+        variants.push({ ...base, discardIds: ids });
+    }
+    return variants;
 }
 
 /** The same deterministic sacrifice plan, re-picked with the ability's own

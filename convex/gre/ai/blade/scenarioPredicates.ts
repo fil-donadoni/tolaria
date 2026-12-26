@@ -438,6 +438,29 @@ export function activationDiscardsCard(
     );
 }
 
+/** CR 701.9a (issue #14603) — `move` activates an ability of a permanent
+ *  `seat` controls naming EXACTLY the hand cards `cardNames` (a multiset, any
+ *  order) for its discard cost: the multi-card twin of
+ *  {@link activationDiscardsCard}. */
+export function activationDiscardsCards(
+    state: GameState,
+    seat: BladeSeat,
+    move: Move | null,
+    cardNames: string[]
+): boolean {
+    if (move?.kind !== "activate-ability") return false;
+    const player = state.players[seat === "me" ? 0 : 1];
+    const ids = move.costPicks?.discardIds;
+    if (!ids || ids.length !== cardNames.length) return false;
+    const named = ids.map(
+        (id) =>
+            (player.hand.find((c) => c.id === id)?.card as { id?: string })
+                ?.id ?? ""
+    );
+    const wanted = cardNames.map((name) => getCardByName(name).id);
+    return named.slice().sort().join("|") === wanted.sort().join("|");
+}
+
 /** Every permanent each enumerated activation of `cardName` would actually
  *  sacrifice, plus the source's own instance id (issue #2297).
  *
