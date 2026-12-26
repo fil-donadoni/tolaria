@@ -96,6 +96,7 @@ const SAMPLE: Required<ScenarioCastRoute> = {
     echoPending: true,
     madnessTriggerPending: true,
     castDeclinedExileRoute: true,
+    castUnderGraveyardPermission: true,
     acceptedEntryCounters: { "+1/+1": 2 },
     declinedEntryKeywords: ["haste"],
     entryGrantRiders: [{ sourceCardId: "serra-paragon", abilityId: "grant" }],
