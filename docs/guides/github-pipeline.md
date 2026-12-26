@@ -516,6 +516,14 @@ whose body is Mergify's, so a check reading the PR body would be red there
 and dequeue every PR ([the merge queue](#the-merge-queue), issue #5978). A
 body edited after `land:ready` is not re-judged.
 
+`land:ready` also **warns** (issue #14704), never refuses: when the diff touches
+`convex/cards/sets/**` or `convex/gre/effects/scenarioGenerator.ts` it runs
+`effectScriptSmoke.test.ts` — the gate never reaches it — and on a red prints
+the site labels (new unguarded sites and stale baseline rows together) and
+labels the PR anyway. It does not tell whether the base was already red.
+Scheduled Health stays the only filer. The test also requires
+`UNGUARDED_SMOKE_SITES_CEILING` to equal the baseline's row count.
+
 ### pr-refresh
 
 `.github/workflows/pr-refresh.yml`, on a GitHub-hosted runner: it checks the

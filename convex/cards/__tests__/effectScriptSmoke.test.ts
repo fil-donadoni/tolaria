@@ -352,17 +352,25 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
         for (const s of sites)
             if (isUnguarded(verdictOf(s), exercised)) found.add(s.label);
         const baseline = new Set(UNGUARDED_SMOKE_SITES);
+        // One failure names both lists: a pass that stopped at the first
+        // would hide the stale rows behind the new sites (issue #14704).
+        expect({
+            "unguarded smoke sites missing from the baseline — the baseline never grows (effectScriptSmoke.baseline.ts)":
+                [...found].filter((label) => !baseline.has(label)).sort(),
+            "stale baseline rows: these sites now run or are guarded — delete them and lower UNGUARDED_SMOKE_SITES_CEILING":
+                [...baseline].filter((label) => !found.has(label)).sort(),
+        }).toEqual({
+            "unguarded smoke sites missing from the baseline — the baseline never grows (effectScriptSmoke.baseline.ts)":
+                [],
+            "stale baseline rows: these sites now run or are guarded — delete them and lower UNGUARDED_SMOKE_SITES_CEILING":
+                [],
+        });
+        // The ceiling is the row count, so a row that leaves lowers it and
+        // a row cannot arrive under slack (issue #14704).
         expect(
-            [...found].filter((label) => !baseline.has(label)).sort(),
-            "unguarded smoke sites missing from the baseline — the baseline never grows (effectScriptSmoke.baseline.ts)"
-        ).toEqual([]);
-        expect(
-            [...baseline].filter((label) => !found.has(label)).sort(),
-            "stale baseline rows: these sites now run or are guarded — delete them and lower UNGUARDED_SMOKE_SITES_CEILING"
-        ).toEqual([]);
-        expect(UNGUARDED_SMOKE_SITES.length).toBeLessThanOrEqual(
-            UNGUARDED_SMOKE_SITES_CEILING
-        );
+            UNGUARDED_SMOKE_SITES.length,
+            "UNGUARDED_SMOKE_SITES_CEILING must equal the row count"
+        ).toBe(UNGUARDED_SMOKE_SITES_CEILING);
         expect(baseline.size).toBe(UNGUARDED_SMOKE_SITES.length);
     });
 

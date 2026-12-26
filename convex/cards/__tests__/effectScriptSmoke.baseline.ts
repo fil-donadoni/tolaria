@@ -12,8 +12,8 @@
 // and on a listed site that now runs or became guarded: delete the row and
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
-/** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 456;
+/** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
+export const UNGUARDED_SMOKE_SITES_CEILING = 452;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
