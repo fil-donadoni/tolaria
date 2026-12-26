@@ -769,6 +769,11 @@ const EACH_OPPONENT_COUNT_SET_SIZE = 1;
  *  wrong source would mispredict; below the filler's toughness and
  *  `LIBRARY_DEPTH`, so no outcome is clamped. */
 const SMOKE_CHOSEN_X = 4;
+
+/** The mana a converge scenario records as spent to cast the spell: two
+ *  colours (CR 105.1) plus colourless that must not count. */
+const SMOKE_NOTED_MANA_SPENT = { W: 1, U: 1, C: 2 } as const;
+const SMOKE_COLORS_SPENT = 2;
 /** How many counters of a read type the canned scenario seeds on the ability's
  *  `$source` when a script's amount reads that count (issue #5265). Distinct
  *  from `COUNT_SET_SIZE` and `SMOKE_CHOSEN_X`, so an assertion that read the
@@ -843,6 +848,10 @@ export interface Scenario {
      *  (issue #4022); absent otherwise. The caller snapshots it onto the stack
      *  item as `chosenX`, the field `getX()` reads at resolution. */
     chosenX?: number;
+    /** The mana a converge script's cast paid (CR 207.2c); absent otherwise.
+     *  The caller snapshots it onto the stack item as `notedManaSpent`, which
+     *  `{ colorsSpentToCast }` reads at resolution. */
+    notedManaSpent?: Readonly<Record<string, number>>;
     /** The firing event of a triggered-ability script that acts on an
      *  `$event.<field>` subject or reads a NUMBER `$event.<field>`; absent
      *  otherwise. The caller pushes the
@@ -1432,6 +1441,8 @@ interface Requirements {
     sourceKeywords?: string[];
     /** An amount reads the chosen-cost X: announce `SMOKE_CHOSEN_X`. */
     readsChosenX?: boolean;
+    /** An amount reads the colours of mana spent to cast: record a payment. */
+    readsColorsSpent?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
     readsControllerSpeed?: boolean;
     /** An amount reads the cost-sacrificed permanent: seed
@@ -2179,10 +2190,14 @@ function analyseValue(
     // Skip-with-reason — the value member's own interpreter test is the
     // behavioural guarantor (new-construct regime).
     if ("colorsSpentToCast" in value) {
+        if (req.host.xAnnounced) {
+            req.readsColorsSpent = true;
+            return;
+        }
         skipBecause(
             req,
             "runtime-amount",
-            `amount reads the colours of mana spent to cast the spell — the canned generator records no cast payment`
+            `amount reads the colours of mana spent at a site that is not a cast spell — a triggered or granted ability's stack item carries no payment`
         );
         return;
     }
@@ -8548,16 +8563,6 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             targets[slot] = { type: "permanent", id: permId };
         }
     }
-    if (sawPlayerSlot && sawPermanentSlot) {
-        return {
-            skip: [
-                {
-                    code: "target-slot-shape",
-                    reason: "script mixes player and permanent target slots",
-                },
-            ],
-        };
-    }
     const sawSpellSlot = Object.keys(targetSpellIds).length > 0;
     if (
         sawSpellSlot &&
@@ -9134,6 +9139,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
               }),
         ...(departure === undefined ? {} : { triggerEvent: departure.event }),
         ...(req.readsChosenX ? { chosenX: SMOKE_CHOSEN_X } : {}),
+        ...(req.readsColorsSpent
+            ? { notedManaSpent: { ...SMOKE_NOTED_MANA_SPENT } }
+            : {}),
         ...(eventSubject === undefined
             ? {}
             : {
@@ -9208,15 +9216,18 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(req.slotBindings.size === 0
             ? {}
             : { slotBindings: Object.fromEntries(req.slotBindings) }),
-        targetKind: sawPlayerSlot
-            ? "player"
-            : sawPermanentSlot
-              ? "permanent"
-              : sawGraveyardSlot
-                ? "graveyard-card"
-                : sawSpellSlot
-                  ? "spell"
-                  : "none",
+        // A script mixing player and permanent slots is announced as `any`
+        // (CR 115.4: "any target" admits both), so the `permanent` kind.
+        targetKind:
+            sawPlayerSlot && !sawPermanentSlot
+                ? "player"
+                : sawPermanentSlot
+                  ? "permanent"
+                  : sawGraveyardSlot
+                    ? "graveyard-card"
+                    : sawSpellSlot
+                      ? "spell"
+                      : "none",
     };
 }
 
@@ -11827,6 +11838,10 @@ function predictAmount(
             ? scenario.eventAmount.amount
             : null;
     if ("X" in value) return scenario.chosenX ?? null; // announced by the scenario
+    if ("colorsSpentToCast" in value)
+        return scenario.notedManaSpent === undefined
+            ? null
+            : SMOKE_COLORS_SPENT;
     // Seeded on the source by the scenario, less what the script removed
     // before this read; any other subject skipped earlier.
     if ("counters" in value) {

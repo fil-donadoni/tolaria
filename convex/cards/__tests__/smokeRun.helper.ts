@@ -58,6 +58,7 @@ export function runSpellSite(
         targets: plan.scenario.targets,
         ...chosenXOf(plan),
         ...kickerPaymentsOf(plan),
+        ...notedManaSpentOf(plan),
         ...additionalSacrificeSnapshotOf(plan),
     });
     resolveAnsweringChoices(state, plan.scenario);
@@ -70,6 +71,15 @@ function chosenXOf(plan: Extract<Plan, { kind: "run" }>): {
 } {
     const x = plan.scenario.chosenX;
     return x === undefined ? {} : { chosenX: x };
+}
+
+/** The mana a converge script's cast paid, snapshotted onto the stack item
+ *  where `{ colorsSpentToCast }` reads it (CR 207.2c). */
+function notedManaSpentOf(plan: Extract<Plan, { kind: "run" }>): {
+    notedManaSpent?: Record<string, number>;
+} {
+    const paid = plan.scenario.notedManaSpent;
+    return paid === undefined ? {} : { notedManaSpent: { ...paid } };
 }
 
 /** The Kickers the branch plan paid, snapshotted onto the stack item where
@@ -182,6 +192,7 @@ export function runAbilitySite(
         targets: plan.scenario.targets,
         ...chosenXOf(plan),
         ...kickerPaymentsOf(plan),
+        ...notedManaSpentOf(plan),
         ...additionalSacrificeSnapshotOf(plan),
     });
     resolveAnsweringChoices(state, plan.scenario);
