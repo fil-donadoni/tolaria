@@ -284,7 +284,7 @@ export const OTTER_TOKEN: EffectTokenSpec = {
     staticAbilities: ["prowess"],
 };
 
-/** Monk token (CR 111 / 707.2). "1/1 white Monk creature token with
+/** Monk token (CR 111.1). "1/1 white Monk creature token with
  *  prowess" — vanilla apart from the keyword, so the JSON-pure
  *  `EffectTokenSpec` (ADR 0046). No pinned `imagePrintId`: the art is the Monk
  *  token of the PRODUCING card's own printing, resolved by the client's Token
