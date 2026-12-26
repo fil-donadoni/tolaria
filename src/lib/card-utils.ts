@@ -223,10 +223,17 @@ export function withManaLayers<P extends LayerPlayersInput[number]>(
     players: readonly P[],
     activePlayerId: string | undefined,
     emblems: EmblemInstance[] | undefined,
-    continuousEffects: readonly ContinuousEffect[] | undefined
+    continuousEffects: readonly ContinuousEffect[] | undefined,
+    turn?: number
 ): Array<P & { layers: LayerStateView }> {
     const layers: LayerStateView = {
-        ...toLayerState(players, emblems, continuousEffects, activePlayerId),
+        ...toLayerState(
+            players,
+            emblems,
+            continuousEffects,
+            activePlayerId,
+            turn
+        ),
     };
     return players.map((p) => ({ ...p, layers }));
 }

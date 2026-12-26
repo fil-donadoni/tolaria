@@ -514,7 +514,8 @@ export function useBattlefieldInteraction(player: Player) {
         allPlayers,
         activePlayerId,
         emblems,
-        continuousEffects
+        continuousEffects,
+        engineTurn
     );
 
     // CR 106.1 (issue #1889) — `manaPlayers` is handed to `hasManaAbility` below

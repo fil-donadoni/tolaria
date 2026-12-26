@@ -175,7 +175,8 @@ export function useBattlefieldVisualState(
         allPlayers,
         activePlayerId,
         emblems,
-        continuousEffects
+        continuousEffects,
+        engineTurn
     );
 
     // CR 106.1 (issue #1889) — `manaPlayers` is also handed to `hasManaAbility`

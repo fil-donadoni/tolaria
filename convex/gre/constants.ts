@@ -2045,6 +2045,9 @@ export function minimalManaGateView(
             ),
         })),
         activePlayerId: layerView.activePlayerId,
+        // CR 400.7 — read with the source's `enteredOnTurn` stamp by a mana
+        // ability gated on "this land entered this turn".
+        ...(layerView.turn !== undefined ? { turn: layerView.turn } : {}),
         ptIsEffective: true,
     };
 }

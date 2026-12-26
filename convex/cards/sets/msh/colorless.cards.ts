@@ -265,3 +265,58 @@ export const ironManArmor = defineCard(() => ({
         }),
     ],
 }));
+
+// Gleaming Bastion — Land (MSH). "{T}: Add {C}." and "{T}: Add {W} or {U}.
+// Activate only if this land entered this turn or if you control a basic
+// land." The second ability is a mana ability (CR 605.1a) gated by its own
+// `canActivate` (CR 602.5b), read at every mana-tap site. "Entered this turn"
+// is the CR 400.7 entry stamp against the current turn and FAILS CLOSED on
+// either side being absent (an unknown stamp is not "entered this turn").
+// "A basic land" is the live Basic supertype (CR 205.4c) on a land the
+// controller controls, this land included.
+// compiler-gap: {T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land. (#14737)
+export const gleamingBastion = defineCard(() => ({
+    id: "c9131bf5-17e3-4aa6-97ed-ed6426b247d0",
+    name: "Gleaming Bastion",
+    rarity: "rare",
+    oracleText:
+        "{T}: Add {C}.\n{T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.",
+    manaCost: {},
+    types: ["Land"],
+    activatedAbilities: [
+        {
+            id: "gleaming-bastion-colorless",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { C: 1 },
+            effect: (ctx) => ctx.addMana({ C: 1 }),
+        },
+        {
+            id: "gleaming-bastion-white-blue",
+            oracleText:
+                "{T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.",
+            cost: { tap: true },
+            useStack: false,
+            canActivate: (source, state) => {
+                const enteredThisTurn =
+                    state.turn !== undefined &&
+                    source.enteredOnTurn !== undefined &&
+                    source.enteredOnTurn === state.turn;
+                if (enteredThisTurn) return true;
+                const own = state.players.find(
+                    (p) => p.id === source.controllerId
+                );
+                return (
+                    own?.battlefield.some(
+                        (c) =>
+                            c.types.includes("Land") &&
+                            (c.supertypes ?? []).includes("Basic")
+                    ) ?? false
+                );
+            },
+            effect: (ctx) => ctx.addMana({ W: 1 }),
+            manaChoices: [{ W: 1 }, { U: 1 }],
+        },
+    ],
+}));

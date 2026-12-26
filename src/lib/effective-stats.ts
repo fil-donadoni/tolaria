@@ -101,9 +101,13 @@ export function toLayerState(
     players: LayerPlayersInput,
     emblems: EmblemInstance[] | undefined,
     continuousEffects: readonly ContinuousEffect[] | undefined,
-    activePlayerId: string | undefined
+    activePlayerId: string | undefined,
+    /** The wire `GameState.turn`, for a gate reading an `enteredOnTurn` stamp
+     *  against it (CR 400.7). Absent = such a gate fails closed. */
+    turn?: number
 ): LayerStateView {
     return {
+        ...(turn !== undefined ? { turn } : {}),
         players: players.map((p) => ({
             id: p.id,
             battlefield: p.battlefield.map(toPermanentView),
