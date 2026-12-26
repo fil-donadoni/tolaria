@@ -47,13 +47,19 @@ const FIXTURE_CONFIG: BoosterConfig = {
 };
 
 describe("checked-in Pick Rating files hold the format, whatever they contain", () => {
-    it("every checked-in LEA rating resolves to a card of the set and is in bounds", () => {
-        const leaRatings = getPickRatingFile("lea")!;
-        expect(leaRatings.setCode).toBe("lea");
-        const result = validatePickRatingFile(leaRatings, leaConfig);
-        expect(result.errors).toEqual([]);
-        expect(result.valid).toBe(true);
-    });
+    it.each(["lea", "blb"])(
+        "every checked-in %s rating resolves to a card of the set and is in bounds",
+        (scope) => {
+            const file = getPickRatingFile(scope)!;
+            expect(file.setCode).toBe(scope);
+            const result = validatePickRatingFile(
+                file,
+                getBoosterConfig(scope)!
+            );
+            expect(result.errors).toEqual([]);
+            expect(result.valid).toBe(true);
+        }
+    );
 
     it("every checked-in Vintage Cube rating resolves to a pool card and is in bounds", () => {
         const cubeRatings = getPickRatingFile(CUBE_SOURCE_KEY)!;
@@ -64,7 +70,7 @@ describe("checked-in Pick Rating files hold the format, whatever they contain", 
     });
 
     it("getPickRating and getPickRatingByCardId read back exactly what each checked-in file holds", () => {
-        for (const scope of ["lea", CUBE_SOURCE_KEY]) {
+        for (const scope of ["lea", "blb", CUBE_SOURCE_KEY]) {
             const file = getPickRatingFile(scope)!;
             for (const [cardId, rating] of Object.entries(file.ratings)) {
                 expect(getPickRating(scope, cardId)).toBe(rating);
@@ -92,6 +98,34 @@ describe("getPickRatingFile / getPickRating (a Draftable Set without a ratings f
         const file = getPickRatingFile(CUBE_SOURCE_KEY);
         expect(file).not.toBeNull();
         expect(getPickRatingFile(CUBE_SOURCE_KEY.toUpperCase())).toBe(file);
+    });
+});
+
+describe("a reprint is rated under its Card ID, never its Print ID (issue #14752)", () => {
+    // A sheet lists the PRINT; `printCardIds` names the card. The Bot looks a
+    // rating up by Card ID, so that is the only key a file may use.
+    const reprintConfig: BoosterConfig = {
+        ...FIXTURE_CONFIG,
+        sheets: {
+            common: { totalWeight: 2, cards: { "tst-print": 1, [ID_B]: 1 } },
+        },
+        printCardIds: { "tst-print": ID_A },
+    };
+
+    it("accepts the Card ID of a print on a sheet", () => {
+        const result = validatePickRatingFile(
+            { setCode: "tst", ratings: { [ID_A]: 3 } },
+            reprintConfig
+        );
+        expect(result.errors).toEqual([]);
+    });
+
+    it("refuses the Print ID, which no lookup would ever read", () => {
+        const result = validatePickRatingFile(
+            { setCode: "tst", ratings: { "tst-print": 3 } },
+            reprintConfig
+        );
+        expect(result.valid).toBe(false);
     });
 });
 

@@ -18,9 +18,11 @@
 // discovered dynamically. Add one line to `CHECKED_IN_PICK_RATINGS` below for
 // every new checked-in Pick Rating file.
 import leaRatingsJson from "../../data/pick-ratings/lea.json";
+import blbRatingsJson from "../../data/pick-ratings/blb.json";
 import vintageCubeRatingsJson from "../../data/pick-ratings/vintage-cube.json";
 import { resolveCardName } from "../cards";
 import { CUBE_SOURCE_KEY, buildCubePool } from "./cube";
+import { sheetCardId } from "./draftable";
 import type { BoosterConfig } from "./boosterTypes";
 
 /** A single checked-in Pick Rating file (Draftmancer-style, 0-5 scale,
@@ -40,6 +42,17 @@ export interface PickRatingFile {
      *  (bombs, format-warping removal, traps); everything absent falls back
      *  to the Pick Heuristic untouched. */
     ratings: Record<string, number>;
+    /** Where imported ratings come from: the credit their licence asks for
+     *  (`scripts/import-pick-ratings.ts`). Absent on a hand-curated file. */
+    source?: PickRatingSource;
+}
+
+export interface PickRatingSource {
+    name: string;
+    url: string;
+    license: string;
+    /** What was read and how it became a rating, in one line. */
+    method: string;
 }
 
 export const PICK_RATING_MIN = 0;
@@ -63,6 +76,7 @@ export function isValidRating(rating: unknown): rating is number {
 
 const CHECKED_IN_PICK_RATINGS: Record<string, PickRatingFile> = {
     lea: leaRatingsJson as PickRatingFile,
+    blb: blbRatingsJson,
     [CUBE_SOURCE_KEY]: vintageCubeRatingsJson as PickRatingFile,
 };
 
@@ -133,8 +147,8 @@ export function validatePickRatingFile(
     const validCardIds = new Set<string>();
     for (const sheet of Object.values(config.sheets)) {
         for (const scryfallId of Object.keys(sheet.cards)) {
-            if (resolveCardName(scryfallId) !== null)
-                validCardIds.add(scryfallId);
+            const cardId = sheetCardId(config, scryfallId);
+            if (resolveCardName(cardId) !== null) validCardIds.add(cardId);
         }
     }
 

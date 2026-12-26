@@ -1539,7 +1539,7 @@ The non-human occupant of a **Seat** in a **Limited Event**. Picks and deckbuild
 _Avoid_: Draft AI, the Bot (that's the gameplay opponent — different component, different host)
 
 **Pick Rating**:
-A per-card score (0–5, Draftmancer-style) in an optional per-**Set** data file checked into the repo, expressing how highly a **Bot Drafter** values the card in that set's Limited environment. Curated by hand or imported from community sources. A **Draftable Set** without ratings still drafts via the **Pick Heuristic** — ratings refine, never gate.
+A per-card score (0–5, Draftmancer-style) in an optional per-**Set** data file checked into the repo, expressing how highly a **Bot Drafter** values the card in that set's Limited environment. Curated by hand, or computed from the games of strong players in a public dataset (Bloomburrow, from 17Lands). A **Draftable Set** without ratings still drafts via the **Pick Heuristic** — ratings refine, never gate.
 _Avoid_: Card Value (that's the gameplay **Brain**'s evaluation term), tier, grade
 
 **Pick Heuristic**:
