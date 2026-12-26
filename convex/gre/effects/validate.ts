@@ -4528,12 +4528,13 @@ function isForEachSelector(value: unknown): boolean {
         return true;
     }
     // `targets` (issue #1083) — iterate the whole announced target set. No
-    // extra fields: exactly `{ set: "targets" }` (no controller/filter — the
-    // member set is already exactly what the TargetRequirement picked).
+    // controller/filter — the member set is already exactly what the
+    // TargetRequirement picked.
     // `exiledWithSource` (CR 607.2a) — the linked exile pile; exactly
     // `{ set }`, the link alone names the members.
     if (s.set === "targets") {
-        // CR 400.7 — the one optional narrowing: the announced graveyard cards.
+        // CR 400.7 — `zone` narrows to the announced graveyard cards;
+        // `includeSource` adds the source's own graveyard card to them.
         const tAllowed = new Set(["set", "zone", "includeSource"]);
         if (!Object.keys(s).every((k) => tAllowed.has(k))) return false;
         // The source joins the graveyard cards alone — a battlefield sweep
