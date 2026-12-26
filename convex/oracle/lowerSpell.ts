@@ -340,8 +340,8 @@ export function lowerSpellModes(
 /**
  * CR 700.2h — the cost each spree (CR 702.172a) or tiered (CR 702.183a) mode
  * lists, as the cost entry owed when that mode is chosen. Empty for every other
- * mode list. The description is the cost as printed: a spree cost with its plus
- * sign (CR 702.172b), a tiered cost behind its mode's name.
+ * mode list. The description is the cost as printed. A spree description keeps
+ * its plus sign (CR 702.172b); the other keeps the mode's name before it.
  */
 export function lowerModeCosts(
     modes: readonly SpellModeIR[],
