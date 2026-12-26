@@ -55,6 +55,16 @@ describe("stackPose", () => {
         ]);
     });
 
+    // Three damage to a player at 20 life is a spell the counter is rightly
+    // held against, so an "instant or sorcery" counter is posed against a
+    // sorcery that costs the holder their board (issue #14347).
+    it("stacks a sorcery worth countering for 'instant or sorcery spell'", () => {
+        const pose = stackPose(getCardByName("Miscast")!, "Island");
+        expect(pose?.stack).toEqual([
+            { kind: "spell", name: "Wrath of God", controller: "opp" },
+        ]);
+    });
+
     // CR 111.2 — "Its controller creates a 2/2 blue Bird creature token with
     // flying": against the plain 2/2 creature spell the counter trades it for
     // a 2/2 flier, a play a player declines, so the position stacks a threat
@@ -142,6 +152,8 @@ describe("playBotReach on narrowed counterspells", () => {
         "Minor Misstep",
         "Precise Redaction",
         "Gainsay",
+        "Miscast",
+        "Spider-Sense",
     ])("%s is posed and played", (name) => {
         expect(playBotReach(getCardByName(name)!)).toEqual({
             outcome: "played",

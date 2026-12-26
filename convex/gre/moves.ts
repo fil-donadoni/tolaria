@@ -87,6 +87,7 @@ import { splitSecondSpellOnStack } from "../cards/abilities/splitSecond";
 import { activationPreconditionViolation } from "./activationPrecondition";
 import {
     affordableAlternativeCosts,
+    altCostPermanentLegSparesTapPlan,
     handCardMatchesFilter,
 } from "./alternativeCost";
 import { mayExertAsAttacks } from "./exert";
@@ -4081,12 +4082,16 @@ export function enumerateCastMoves(
                   // the Move whenever the server would park for it, and a
                   // named victim replaces the sandbox's own post-tap
                   // auto-resolve (`applyAlternativeCostPermanentLegForSearch`),
-                  // so the taps cannot re-plan it.
+                  // so the taps cannot re-plan it. A leg that takes only
+                  // tapped permanents (CR 702.188a, web-slinging) is exempt
+                  // too: no victim is in the tap plan, and an auto-resolved
+                  // one travels as `announcedSacrificeIds`.
                   .filter(
                       (m) =>
                           m.kind !== "cast-spell" ||
                           !alt.permanent ||
                           m.tapPlan.length === 0 ||
+                          altCostPermanentLegSparesTapPlan(alt) ||
                           isEmergeAlternativeCost(
                               tryGetDefinition(
                                   (card.card as { id?: string }).id ?? ""
@@ -4131,7 +4136,9 @@ export function enumerateCastMoves(
  *  Fail CLOSED on the shapes the search cannot pay yet:
  *   - a PERMANENT leg beside a MANA leg — the tap plan is priced without
  *     knowing which permanents the leg gives up, so it could tap a land the
- *     same Move sacrifices (no shipped alternative cost combines the two);
+ *     same Move sacrifices. Two shapes are exempt: emerge, whose victim is
+ *     named, and a leg that takes only TAPPED permanents
+ *     (`altCostPermanentLegSparesTapPlan`, CR 702.188a web-slinging);
  *   - an ENERGY leg — no shipped alternative cost carries one.
  *  Both are left unenumerated (dead for the Bot, never a freeze). A HYBRID pip
  *  in the MANA leg (the ECL evoke trio's `{G/U}{G/U}`) is enumerable: the
@@ -4192,6 +4199,7 @@ function searchPayableOwnAlternativeCosts(
             ownIds.has(a.id) &&
             (a.permanent === undefined ||
                 manaValue(a.mana) === 0 ||
+                altCostPermanentLegSparesTapPlan(a) ||
                 // CR 702.119a — emerge's mana leg IS priced against its
                 // permanent leg: the Move names the victim and the tap plan
                 // carries its reduction (`emergeReduction` below).

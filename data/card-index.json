@@ -2888,6 +2888,16 @@
         "source": "compiled"
     },
     {
+        "name": "Amazing Spider-Girl",
+        "scryfallId": "794dda34-8bc5-4cb9-8460-07f93426dd34",
+        "oracleId": "7a6c4216-7aff-41d4-8d79-bd1ac0b263ae",
+        "firstSet": "msc",
+        "firstPrintId": "794dda34-8bc5-4cb9-8460-07f93426dd34",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ambassador Laquatus",
         "scryfallId": "887cac61-2001-4bd1-aeeb-20149ebc5856",
         "oracleId": "2df8f253-1d3c-4b1f-8549-93fb90623474",
@@ -101991,6 +102001,16 @@
         "source": "compiled"
     },
     {
+        "name": "Silk, Web Weaver",
+        "scryfallId": "588dc8d9-6ce0-4bd7-afbd-84bb251fdcb1",
+        "oracleId": "50477dc8-9a2a-41eb-984d-c9e1e78e08a2",
+        "firstSet": "spm",
+        "firstPrintId": "588dc8d9-6ce0-4bd7-afbd-84bb251fdcb1",
+        "firstPrintSet": "spm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Silkenfist Fighter",
         "scryfallId": "3480efc4-1078-4c63-a94c-d00a7507f6b1",
         "oracleId": "bf5ceba2-9def-4ff4-9291-740ca90c1c4d",
@@ -102664,6 +102684,16 @@
         "oracleId": "06c39c1c-0e34-4ef0-bd06-23245cb9cc59",
         "firstSet": "40k",
         "firstPrintId": "fb086307-b089-45ba-81d3-789ed35dc5b8",
+        "firstPrintSet": "40k",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Sister of Silence",
+        "scryfallId": "15d56042-db45-40dc-a197-e2b7a3e6ab06",
+        "oracleId": "fcc38b0b-d54a-4ecf-96f7-e09709227735",
+        "firstSet": "40k",
+        "firstPrintId": "15d56042-db45-40dc-a197-e2b7a3e6ab06",
         "firstPrintSet": "40k",
         "rarity": "rare",
         "source": "compiled"
@@ -107081,11 +107111,31 @@
         "source": "compiled"
     },
     {
+        "name": "Spider-Man India",
+        "scryfallId": "65b8af30-559b-43a9-8526-62c28c378339",
+        "oracleId": "8933297c-62f1-4df9-91b8-2d3481db77e5",
+        "firstSet": "spm",
+        "firstPrintId": "65b8af30-559b-43a9-8526-62c28c378339",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Spider-Man No More",
         "scryfallId": "72dbab11-96ed-43db-8b59-ceca47c8cd22",
         "oracleId": "163f1fce-70c8-44e3-a679-f97d52cd1e9a",
         "firstSet": "spm",
         "firstPrintId": "72dbab11-96ed-43db-8b59-ceca47c8cd22",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Spider-Man, Brooklyn Visionary",
+        "scryfallId": "e19929bc-cbe1-4970-952d-8e9d0193ddce",
+        "oracleId": "2ca85872-9436-4515-af50-c13e59605627",
+        "firstSet": "spm",
+        "firstPrintId": "e19929bc-cbe1-4970-952d-8e9d0193ddce",
         "firstPrintSet": "spm",
         "rarity": "common",
         "source": "compiled"
@@ -107111,6 +107161,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spider-Man, Web-Slinger",
+        "scryfallId": "897418bc-df8c-4c97-b6bf-7c9133a8a577",
+        "oracleId": "505231d8-714f-4c5b-a635-d1662bd18a78",
+        "firstSet": "spm",
+        "firstPrintId": "897418bc-df8c-4c97-b6bf-7c9133a8a577",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spider-Man, Web-Spinner",
         "scryfallId": "acf20da5-e460-4191-ad68-eae398bb7c5d",
         "oracleId": "d586ef58-ca9e-4c6d-94d6-3b8d782b11e1",
@@ -107128,6 +107188,16 @@
         "firstPrintId": "5b6e0bea-f126-4adb-8808-901950a77c7b",
         "firstPrintSet": "spm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Spider-Sense",
+        "scryfallId": "4499a25b-f4a5-4f2c-9ebd-bc68c7840b39",
+        "oracleId": "c4485bf9-e7ff-48b5-a983-02900939ee9d",
+        "firstSet": "spm",
+        "firstPrintId": "4499a25b-f4a5-4f2c-9ebd-bc68c7840b39",
+        "firstPrintSet": "spm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

@@ -35,15 +35,20 @@ import type { ScenarioCard, ScenarioStackItem } from "../../debugScenarioSpec";
 const BASE_SPELL = "Grizzly Bears";
 /** Stacked spells tried in order for a requirement on the spell's own
  *  characteristics (card types, mana value, colour): a creature, a noncreature
- *  enchantment, an artifact creature, a one-mana instant, a blue creature. The
+ *  enchantment, an artifact creature, a sorcery, a one-mana instant, a blue
+ *  creature. The
  *  enchantment is one a player counters: an anthem over the opponent's
  *  creatures. A defensive one (+0/+2 to untapped creatures) is worth less
  *  than the counter held, and the Bot rightly holds it once its rollout no
- *  longer reads a targetless counterspell as a combat trick. */
+ *  longer reads a targetless counterspell as a combat trick. The sorcery stands
+ *  ahead of the instant for the same reason: it destroys the holder's creatures,
+ *  where three damage to a player at 20 life is a spell the counter is held
+ *  against. */
 const SPELL_CANDIDATES = [
     BASE_SPELL,
     "Glorious Anthem",
     "Ornithopter",
+    "Wrath of God",
     "Lightning Bolt",
     "Air Elemental",
 ] as const;

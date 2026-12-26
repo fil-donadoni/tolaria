@@ -2593,6 +2593,21 @@ export function narrowedStackRequirement(
             count: { min: 0, max: 1 },
             spellStackKind: "ability",
         } as TargetRequirement;
+    // CR 115.1 + CR 113.3 — a spell of two card types, or an ability: the type
+    // list narrows the SPELL half only, the kind says which abilities are in.
+    if (
+        span === "target instant spell, sorcery spell, or triggered ability" ||
+        span ===
+            "target instant spell, sorcery spell, activated ability, or triggered ability"
+    )
+        return {
+            type: "spell",
+            count: 1,
+            spellStackKind: span.includes("activated ability")
+                ? "any"
+                : "spell-or-triggered-ability",
+            spellTypeFilter: ["Instant", "Sorcery"],
+        } as TargetRequirement;
     // CR 115.1 — a spell OR ability an opponent controls that targets a land
     // you control (Teferi's Response).
     if (

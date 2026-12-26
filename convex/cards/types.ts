@@ -1222,11 +1222,13 @@ export interface TargetRequirement {
      *  targets. */
     powerOrToughnessFilter?: { min?: number; max?: number };
     /** Restricts legal SPELL targets (`type: "spell"`) by the spell's card
-     *  type (CR 114.1). Only stack items that are actual spells (not
-     *  activated/triggered abilities) and whose `types` include at least one
-     *  of these are legal. Used by Fork ("target instant or sorcery spell")
-     *  and other type-restricted spell-targeting effects. Single string is
-     *  shorthand for one type. Ignored for non-spell target types. */
+     *  type (CR 115.1): a spell is legal only if its `types` include at least
+     *  one of these. Used by Fork ("target instant or sorcery spell") and
+     *  other type-restricted spell-targeting effects. Narrows the SPELL half
+     *  only: whether an ability is legal is `spellStackKind`'s job (default:
+     *  never), so "instant spell, sorcery spell, or triggered ability" is this
+     *  beside `"spell-or-triggered-ability"`. Single string is shorthand for
+     *  one type. Ignored for non-spell target types. */
     spellTypeFilter?: CardType | CardType[];
     /** Restricts legal SPELL targets (`type: "spell"`) to spells whose card
      *  type does NOT include any of these (CR 114.1 — the negative of
@@ -1406,7 +1408,8 @@ export interface TargetRequirement {
      *  value here which excludes one side or the other.
      *  `"spell-or-triggered-ability"` keeps spells and TRIGGERED (and delayed)
      *  abilities but no activated ones — "target triggered ability or ...
-     *  spell"; pair it with `spellColorless` for the spell half's narrowing.
+     *  spell"; pair it with `spellColorless` or `spellTypeFilter` for the
+     *  spell half's narrowing.
      *  Abilities are legal
      *  targets ONLY under an explicit ability-admitting kind (`"activated-
      *  ability"` / `"ability"` / `"any"`). Mana abilities never use the stack

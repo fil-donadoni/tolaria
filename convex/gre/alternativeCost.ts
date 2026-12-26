@@ -123,6 +123,15 @@ export function altCostHasPermanentLeg(altCost: CostLegs): boolean {
     return altCost.permanent !== undefined;
 }
 
+/** Whether paying the cost's MANA leg by tapping can never touch the permanents
+ *  its PERMANENT leg takes: the leg accepts only permanents that are ALREADY
+ *  tapped (CR 702.188a's "a tapped creature you control"), and a tap plan is
+ *  drawn from untapped ones. The search prices the two legs independently for
+ *  such a cost; for any other it could tap a land the same cast gives up. */
+export function altCostPermanentLegSparesTapPlan(altCost: CostLegs): boolean {
+    return altCost.permanent?.filter.tapped === true;
+}
+
 /** The FIXED cardinal of a cost's permanent leg (`count: number`), or
  *  `undefined` when the leg has NO fixed cardinal — either there is no
  *  permanent leg at all, or it carries the summed-power THRESHOLD shape

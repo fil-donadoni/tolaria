@@ -599,9 +599,9 @@ function applyPlannedCastSacrificesForSearch(
  *  `applySacrificeSelection` — the authority the live commit uses, which
  *  returns or sacrifices by the selection's own action.
  *
- *  The MANA leg is the Move's `tapPlan` (`enumerateCastMovesFromZone`); an
- *  alternative cost carrying both a mana and a permanent leg is never
- *  enumerated (`searchPayableOwnAlternativeCosts`). Returns `false` when a named
+ *  The MANA leg is the Move's `tapPlan` (`enumerateCastMovesFromZone`);
+ *  `searchPayableOwnAlternativeCosts` says which costs may carry both legs.
+ *  Returns `false` when a named
  *  victim has left the battlefield — a STALE Move — so the caller drops the
  *  cast rather than let it resolve for free. `true` for a cast with no
  *  alternative cost or no permanent leg. */
@@ -658,8 +658,12 @@ export function applyAlternativeCostPermanentLegForSearch(
     // its own auto-resolve must not stand beside the named ones (it would add
     // a second victim — CR 702.119a's emerge, whose tap plan is not empty,
     // reaches exactly that).
-    if ((picks?.sacrificeIds ?? []).length > 0) selection.picked = [];
-    const idList = picks?.sacrificeIds ?? [];
+    // A leg the tap plan can grow the pool of (tapped permanents only, CR
+    // 702.188a) carries its announce-time victims too, paid from the record.
+    const idList = (picks?.announcedSacrificeIds ?? []).concat(
+        picks?.sacrificeIds ?? []
+    );
+    if (idList.length > 0) selection.picked = [];
     for (let j = 0; j < idList.length; j++) {
         const id = idList[j];
         if (!owner.battlefield.some((c) => c.id === id)) return false;
