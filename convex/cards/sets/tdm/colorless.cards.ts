@@ -359,7 +359,7 @@ export const coriMountainMonastery = defineCard(() => ({
             // Effect Script value names (the Elkin Bottle protocol).
             resolve: (ctx) => {
                 const top = ctx.peekLibraryTop(ctx.caster, 1);
-                if (top.length === 0) return; // CR 608.2b — empty library
+                if (top.length === 0) return; // empty library: nothing to exile
                 const cardId = top[0];
                 ctx.moveCardById(ctx.caster, cardId, "library", "exile");
                 ctx.grantCastFromExile(

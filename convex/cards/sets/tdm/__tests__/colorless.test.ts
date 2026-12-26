@@ -417,7 +417,7 @@ describe("Cori Mountain Monastery — entry clause and impulse play", () => {
         }
     });
 
-    it("an empty library resolves to nothing (CR 608.2b)", () => {
+    it("an empty library resolves to nothing (nothing to exile)", () => {
         const src = makeInstance(monastery.id, {
             id: "cori",
             controllerId: "p1",
