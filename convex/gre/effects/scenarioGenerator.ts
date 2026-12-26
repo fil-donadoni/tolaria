@@ -10605,6 +10605,8 @@ function planLinkedExile(op: ForEachOp, req: Requirements): boolean {
             (plan) => plan.op.op === "forEach" && plan.outcome.kind === "exile"
         );
         if (exiled === undefined || op.simultaneous !== true) return false;
+        // A narrowed pile returns only part of what the relay exiled.
+        if (!holdsOnlyKeys(select, ["set"])) return false;
         if (body.from !== "exile" || body.to !== "battlefield") return false;
         if (!holdsOnlyKeys(body, ["target", "from", "to"])) return false;
         req.sweeps.push({
