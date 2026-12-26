@@ -196,14 +196,16 @@ describe("reanimation — refusals (fail-closed neighbours)", () => {
     // Each of these reaches `lowerMoveZone` and is refused THERE, by one guard
     // of the `reanimated` predicate — the reason is asserted, not just the state,
     // so a refusal that passes for an unrelated reason cannot pass here.
+    // Several targets from your graveyard no longer reach it: they enter
+    // together through the group return (`groupReturn.test.ts`, issue #14674).
     const REFUSED_BY_PREDICATE: [string, string][] = [
         [
             "a graveyard that is not yours",
             "Return target creature card from a graveyard to the battlefield.",
         ],
         [
-            "more than one target (the cards would enter together)",
-            "Return up to two target creature cards from your graveyard to the battlefield.",
+            "an 'up to one' target (the predicate reads exactly one)",
+            "Return up to one target creature card from your graveyard to the battlefield.",
         ],
         [
             "a battlefield permanent you control (no zone change to name)",
