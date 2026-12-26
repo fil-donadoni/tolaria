@@ -318,3 +318,56 @@ export const mistriseVillage = defineCard(() => ({
         },
     ],
 }));
+
+// Cori Mountain Monastery — Land. "This land enters tapped unless you control a
+// Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your
+// library. Until the end of your next turn, you may play that card." The entry
+// clause is the compiled form (CR 614.1d). The third ability is an Effect Script:
+// `exileTopOfLibrary` binds the exiled card and `grantCastFromExile` reads it
+// back. The exile is face up (CR 406.3 default), the permission reaches lands too ("play",
+// CR 305.9 / 116.2a), and it lapses as the controller's next turn ends.
+// hand-tail: This land enters tapped unless you control a Plains or an Island. (#14359)
+export const coriMountainMonastery = defineCard(() => ({
+    id: "9312821a-2059-4f44-9b20-c9522b827e38",
+    name: "Cori Mountain Monastery",
+    rarity: "rare",
+    oracleText:
+        "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
+    types: ["Land"],
+    entersTappedUnlessControls: {
+        kind: "controls",
+        filter: { types: ["Land"], subtypes: ["Plains", "Island"] },
+        atLeast: 1,
+    },
+    activatedAbilities: [
+        {
+            id: "cori-mountain-monastery-mana",
+            oracleText: "{T}: Add {R}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { R: 1 },
+        },
+        {
+            id: "cori-mountain-monastery-impulse",
+            oracleText:
+                "{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
+            cost: { mana: { X: 3, R: 1 }, tap: true },
+            useStack: true,
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 1,
+                    bindAll: "$exiled",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled" },
+                    player: "controller",
+                    window: "until-end-of-your-next-turn",
+                    includesLand: true,
+                },
+            ],
+        },
+    ],
+}));
