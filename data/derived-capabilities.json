@@ -1,8 +1,8 @@
 {
-  "cardsRead": 13860,
+  "cardsRead": 13861,
   "rules": [
-    {"rule":"in-graveyard.any.enabler","fires":2313,"unread":63},
-    {"rule":"in-graveyard.land.enabler","fires":1171,"unread":63},
+    {"rule":"in-graveyard.any.enabler","fires":2314,"unread":63},
+    {"rule":"in-graveyard.land.enabler","fires":1172,"unread":63},
     {"rule":"in-graveyard.creature.enabler","fires":1552,"unread":63},
     {"rule":"in-graveyard.any.payoff","fires":352,"unread":88},
     {"rule":"in-graveyard.land.payoff","fires":44,"unread":88},
@@ -35,7 +35,7 @@
     {"rule":"trigger.dies.enabler","fires":423,"unread":0},
     {"rule":"discard.enabler","fires":774,"unread":0},
     {"rule":"discard.payoff","fires":79,"unread":0},
-    {"rule":"land-enters.enabler","fires":244,"unread":0},
+    {"rule":"land-enters.enabler","fires":245,"unread":0},
     {"rule":"land-enters.payoff","fires":109,"unread":0},
     {"rule":"ramp.payoff","fires":5056,"unread":0},
     {"rule":"ramp.enabler","fires":802,"unread":0},
@@ -3271,6 +3271,7 @@
     {"id":"616cfb94-3faf-44fe-bf04-e90643765e48","name":"Elven Chorus","enabler":["ramp"],"payoff":["cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"c3a8cd72-04c0-46f7-a249-f1cecddfdc26","name":"Elven Lyre","enabler":["in-graveyard.any","artifact-count"],"payoff":[]},
     {"id":"b990ffe5-fd2a-4646-bac3-8e52cdc328aa","name":"Elven Palisade","enabler":["in-graveyard.any","in-graveyard.land"],"payoff":[]},
+    {"id":"dd1fd2ab-2565-4798-a832-fc849df82f74","name":"Elven Passage","enabler":["in-graveyard.any","in-graveyard.land","land-enters"],"payoff":[]},
     {"id":"ad1d349b-b5ab-4b2b-9b39-f8d8f6374aa5","name":"Elven Riders","enabler":[],"payoff":["ramp"]},
     {"id":"daba8742-c246-4e64-8af1-8f4ebcdc4b5f","name":"Elven Rite","enabler":["cheap-spell"],"payoff":[]},
     {"id":"cd477096-41b1-4907-9cb3-852cb22c9ba2","name":"Elvenking's Halls","enabler":["in-graveyard.any","in-graveyard.land"],"payoff":[]},
