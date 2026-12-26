@@ -68,7 +68,10 @@ import { adaptOps } from "../cards/abilities/adapt";
 import { equipAbility } from "../cards/abilities/equipment";
 import { printManaCost } from "./manaCost";
 import { learnOps } from "../cards/abilities/learn";
-import type { KickedRefIR } from "./grammar/shared/condition";
+import type {
+    KickedRefIR,
+    SelfCounterThresholdIR,
+} from "./grammar/shared/condition";
 import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
@@ -5167,7 +5170,8 @@ function lowerSentenceBody(
                 sentence.then,
                 sentence.reflexiveFollowers,
                 walk,
-                site
+                site,
+                sentence.reflexiveIf
             );
             if (!reflexive.ok) return reflexive;
             const placed = walk.nextBind("placed");
@@ -10445,6 +10449,19 @@ function collectBindings(
     }
 }
 
+/** CR 122.1 — "<the source> has N or more <kind> counters on it". */
+function selfCountersPredicate(
+    threshold: SelfCounterThresholdIR
+): EffectPredicate {
+    return {
+        left: {
+            counters: { of: { ref: "$source" }, type: threshold.counter },
+        },
+        op: "ge",
+        right: threshold.atLeast,
+    };
+}
+
 /**
  * CR 603.12 — "[action]. When you do, <effect>.": the effect becomes a
  * REFLEXIVE triggered ability, a separate stack object that announces its own
@@ -10458,7 +10475,8 @@ function lowerReflexive(
     then: EffectSentenceIR,
     followers: readonly EffectSentenceIR[] | undefined,
     walk: SentenceWalk,
-    site: SiteOptions
+    site: SiteOptions,
+    intervening?: SelfCounterThresholdIR
 ): Lowered<EffectOp[]> {
     const inner = walk.reflexive();
     const body = lowerReflexiveBody(then, followers ?? [], inner, site);
@@ -10476,16 +10494,26 @@ function lowerReflexive(
             return unlowerable(
                 `a reflexive ability reads "${name}", which crosses no capture (CR 608.2h)`
             );
-    return lowered([
-        {
-            op: "reflexiveTrigger",
-            oracleText: text.endsWith(".") ? text : `${text}.`,
-            ...(requirements.length === 1
-                ? { targetRequirement: requirements[0]! }
-                : {}),
-            effects: body.value,
-        },
-    ]);
+    const predicate =
+        intervening === undefined ? null : selfCountersPredicate(intervening);
+    const trigger: EffectOp = {
+        op: "reflexiveTrigger",
+        oracleText: text.endsWith(".") ? text : `${text}.`,
+        ...(requirements.length === 1
+            ? { targetRequirement: requirements[0]! }
+            : {}),
+        effects:
+            predicate === null
+                ? body.value
+                : [{ op: "if", predicate, then: body.value }],
+    };
+    // CR 603.4 — an intervening "if" is checked as the ability would trigger,
+    // and again (inside the body) as it resolves.
+    return lowered(
+        predicate === null
+            ? [trigger]
+            : [{ op: "if", predicate, then: [trigger] }]
+    );
 }
 
 /**

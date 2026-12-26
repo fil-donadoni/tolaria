@@ -32840,6 +32840,16 @@
         "source": "compiled"
     },
     {
+        "name": "Earthbender Ascension",
+        "scryfallId": "590a58ab-5e98-4031-8aa6-ce396dc1429f",
+        "oracleId": "f8966fd5-2926-4ba0-b7d6-cfea40cd4e05",
+        "firstSet": "tla",
+        "firstPrintId": "590a58ab-5e98-4031-8aa6-ce396dc1429f",
+        "firstPrintSet": "tla",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Earthbending Lesson",
         "scryfallId": "eccd63b3-3a3a-4661-9d6e-fb8152429bdb",
         "oracleId": "5e113f0f-4469-4276-82e1-0a804f3de444",

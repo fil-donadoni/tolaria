@@ -25103,9 +25103,10 @@ export type EffectOp =
      *  placed through `placeTriggersOnStack` (APNAP ordering, CR 603.3b) and
      *  resolved through `runDelayedTriggerBody`. No new resolution path.
      *
-     *  `capture` is the ONLY data crossing into the body (outer bindings —
-     *  `$source` included — are not visible inside), keyed by the binding
-     *  name the body reads it back under. Unlike `delayedTrigger`'s capture,
+     *  `capture` is the ONLY data crossing into the body (outer bindings are
+     *  not visible inside; `$source` is seeded afresh, the reflexive ability
+     *  sharing its creator's source), keyed by the binding name the body
+     *  reads it back under. Unlike `delayedTrigger`'s capture,
      *  a bare binding ref carries the WHOLE recorded binding verbatim rather
      *  than flattening it to an instance id — which is what makes CR 608.2h
      *  last-known information survive: a `sacrifice`-bound snapshot still

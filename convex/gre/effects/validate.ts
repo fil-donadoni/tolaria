@@ -10920,6 +10920,11 @@ function checkOpListRefs(
         //     the body (`inDelayedBody: true` enforces it).
         if (entry.op === "reflexiveTrigger" && Array.isArray(entry.effects)) {
             const bodyScope = new Map<string, BindingKind>();
+            // CR 603.12 + CR 608.2h — the reflexive ability has the same
+            // source as the ability that created it, and `runEffectScript`
+            // seeds `$source` on its body; a spell site declares none.
+            const sourceKind = declared.get("$source");
+            if (sourceKind !== undefined) bodyScope.set("$source", sourceKind);
             const capture = entry.capture;
             if (capture && typeof capture === "object") {
                 const entries5 = Object.entries(capture);
