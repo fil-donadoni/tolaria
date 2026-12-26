@@ -39870,6 +39870,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fire Magic",
+        "scryfallId": "415ff6a5-61ef-4b37-ae08-e44476300d4a",
+        "oracleId": "c87db803-3490-41bc-af7a-78f99bcd77c8",
+        "firstSet": "fin",
+        "firstPrintId": "415ff6a5-61ef-4b37-ae08-e44476300d4a",
+        "firstPrintSet": "fin",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Fire Nation Ambushers",
         "scryfallId": "a20aaa6c-7032-43c1-9e7c-57cf8c8ecfd4",
         "oracleId": "8ed27504-f86b-4ce5-9395-7029825176ab",
@@ -90823,6 +90833,16 @@
         "source": "compiled"
     },
     {
+        "name": "Restoration Magic",
+        "scryfallId": "494e68e9-ecba-4482-82bc-207ad59144c1",
+        "oracleId": "ddbe0d17-5cac-417c-afc0-e4aebae83205",
+        "firstSet": "fin",
+        "firstPrintId": "494e68e9-ecba-4482-82bc-207ad59144c1",
+        "firstPrintSet": "fin",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Restoration Seminar",
         "scryfallId": "9ebc4ecf-2fa2-4ab8-afde-3b91cf5eadb6",
         "oracleId": "fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36",
@@ -118077,6 +118097,16 @@
         "firstSet": "war",
         "firstPrintId": "f88a9bc4-1b15-4a91-9376-730d2f5b3336",
         "firstPrintSet": "war",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Thunder Magic",
+        "scryfallId": "9f2b202c-91da-40ec-8324-6b6be7cb3bc8",
+        "oracleId": "623c1873-cd83-4a5f-b391-fd0d2bb89061",
+        "firstSet": "fin",
+        "firstPrintId": "9f2b202c-91da-40ec-8324-6b6be7cb3bc8",
+        "firstPrintSet": "fin",
         "rarity": "common",
         "source": "compiled"
     },
