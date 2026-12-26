@@ -90,6 +90,34 @@ describe("scenario construction (issue #804)", () => {
         });
     });
 
+    it("plans a script mixing a player slot and a permanent slot (CR 115.4 any target)", () => {
+        const plan = planSmokeTest([
+            { op: "draw", player: { target: 0 }, count: 1 },
+            { op: "dealDamage", amount: 1, to: { target: 1 } },
+        ]);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.targetKind).toBe("permanent");
+        expect(plan.scenario.targets[0]).toEqual({
+            type: "player",
+            id: OPPONENT_ID,
+        });
+        expect(plan.scenario.targets[1]?.type).toBe("permanent");
+    });
+
+    it("records a two-colour payment for a converge amount (CR 207.2c, CR 105.1)", () => {
+        const plan = planSmokeTest([
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { colorsSpentToCast: true },
+            },
+        ]);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.notedManaSpent).toEqual({ W: 1, U: 1, C: 2 });
+    });
+
     it("announces the opponent as the player target for a targeted-player Op", () => {
         const plan = planSmokeTest([
             { op: "loseLife", player: { target: 0 }, amount: 2 },
