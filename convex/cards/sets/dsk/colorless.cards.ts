@@ -56,3 +56,81 @@ export const floodfarmVerge = defineCard(() =>
         unlockedBy: ["Plains", "Island"],
     })
 );
+
+// Ghost Vacuum — {1} Artifact. Two linked abilities (CR 607.2a): "{T}: Exile
+// target card from a graveyard" stamps `exiledBySourceId` (`linkToSource`), and
+// "{6}, {T}, Sacrifice this artifact: Put each creature card exiled with this
+// artifact onto the battlefield under your control with a flying counter on it.
+// Each of them is a 1/1 Spirit in addition to its other types. Activate only as
+// a sorcery." returns the pile through the linked-pile batch (issue #14785):
+// `filter` narrows it to creature cards, `controller` is "under your control"
+// (CR 110.2), `entersWithCounters` the flying counter (CR 122.6) and
+// `entersAlsoAs` the Spirit stamp (CR 205.1b, base P/T CR 613.4b). The pile is
+// keyed to the source's instance id, so sacrificing it as a cost
+// does not lose it. Sorcery timing is CR 602.5d via `sorcerySpeedOnly`.
+// hand-tail: {6}, {T}, Sacrifice this artifact: Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it. Each of them is a 1/1 Spirit in addition to its other types. Activate only as a sorcery. (#14341)
+export const ghostVacuum = defineCard(() => ({
+    id: "abf254c0-7c3c-4b68-8b3e-4ae444baa886",
+    name: "Ghost Vacuum",
+    rarity: "rare",
+    oracleText:
+        "{T}: Exile target card from a graveyard.\n{6}, {T}, Sacrifice this artifact: Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it. Each of them is a 1/1 Spirit in addition to its other types. Activate only as a sorcery.",
+    manaCost: { generic: 1 },
+    types: ["Artifact"],
+    subtypes: [],
+    activatedAbilities: [
+        {
+            id: "ghost-vacuum-exile",
+            oracleText: "{T}: Exile target card from a graveyard.",
+            cost: { tap: true },
+            useStack: true,
+            targetRequirement: {
+                type: "card",
+                count: 1,
+                zone: "graveyard",
+                controller: "any",
+            },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "exile",
+                    linkToSource: true,
+                },
+            ],
+        },
+        {
+            id: "ghost-vacuum-return",
+            oracleText:
+                "{6}, {T}, Sacrifice this artifact: Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it. Each of them is a 1/1 Spirit in addition to its other types. Activate only as a sorcery.",
+            cost: { mana: { generic: 6 }, tap: true, sacrifice: true },
+            sorcerySpeedOnly: true,
+            useStack: true,
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "exiledWithSource",
+                        filter: { type: "Creature" },
+                    },
+                    simultaneous: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$each" },
+                            from: "exile",
+                            to: "battlefield",
+                            controller: "controller",
+                            entersWithCounters: { flying: 1 },
+                            entersAlsoAs: {
+                                subtypes: ["Spirit"],
+                                basePower: 1,
+                                baseToughness: 1,
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
