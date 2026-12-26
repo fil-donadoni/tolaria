@@ -115,6 +115,12 @@ export interface TokenIR {
     readonly saddleAndCrewBonus?: number;
 }
 
+export interface PerOtherIR {
+    readonly power: number;
+    readonly toughness: number;
+    readonly subtype: string;
+}
+
 /** How many tokens (CR 107.1). */
 export type TokenCountIR =
     | { readonly kind: "fixed"; readonly value: number }

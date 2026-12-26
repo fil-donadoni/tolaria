@@ -163,7 +163,7 @@ describe("saddlePowerBonus (CR 702.171c)", () => {
         const id = pilotOf(state).card.id as string;
         expect(tryGetDefinition(id)?.saddlePowerBonus).toBe(2);
         expect(tryGetDefinition(id)?.crewPowerBonus).toBe(2);
-        const wire = projectPublicState(state, 1);
+        const wire = projectPublicState(state, 1, "p1");
         const token = wire.players[0].battlefield.find((c) => c.isToken)!;
         expect(token.card.id).toBe(id);
     });
