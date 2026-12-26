@@ -3,6 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../types";
+import { MONK_TOKEN } from "../../sharedTokens";
 
 // Ureni, the Song Unending — {5}{G}{U}{R} Legendary Creature — Spirit Dragon
 // 10/10. Flying, protection from white and from black; its ETB divides X
@@ -61,5 +62,45 @@ export const ureniTheSongUnending = defineCard(() => ({
                 },
             ],
         },
+    ],
+}));
+
+// Jeskai Revelation — {4}{U}{R}{W} Instant. "Return target spell or permanent
+// to its owner's hand. {self} deals 4 damage to any target. Create two 1/1
+// white Monk creature tokens with prowess. Draw two cards. You gain 4 life."
+// CR 601.2c — two INDEPENDENT target groups (a spell or permanent, then any
+// target), the Suffocating Blast `additionalTargetRequirements` shape. The
+// bounce of a "spell or permanent" is one clause over two zones: a spell
+// leaves the stack without being countered (`moveSpellFromStack`, CR 400.7),
+// a permanent goes through `moveZone`; each Op skips the other kind of
+// object (CR 608.2b), so exactly one acts. CR 608.2b — a target that became
+// illegal is skipped while the rest still resolves.
+// hand-tail: Return target spell or permanent to its owner's hand. {self} deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life. (#14353)
+export const jeskaiRevelation = defineCard(() => ({
+    id: "3cac0ad3-5107-4ed6-a688-d44bbd65e407",
+    rarity: "mythic",
+    name: "Jeskai Revelation",
+    oracleText:
+        "Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life.",
+    manaCost: { X: 4, U: 1, R: 1, W: 1 },
+    types: ["Instant"],
+    targetRequirement: { type: "spell-or-permanent", count: 1 },
+    additionalTargetRequirements: [{ type: "any", count: 1 }],
+    effects: [
+        {
+            op: "moveSpellFromStack",
+            target: { target: 0 },
+            destination: "hand",
+        },
+        { op: "moveZone", target: { target: 0 }, to: "hand" },
+        { op: "dealDamage", amount: 4, to: { target: 1 } },
+        {
+            op: "createToken",
+            token: MONK_TOKEN,
+            controller: "controller",
+            count: 2,
+        },
+        { op: "draw", player: "controller", count: 2 },
+        { op: "gainLife", player: "controller", amount: 4 },
     ],
 }));
