@@ -618,6 +618,17 @@ function ensureCorpusForDraft(cwd: string): void {
 
 /** Warn, never refuse, when a card diff reds the smoke sweep (issue #14704). */
 function warnOnSmokeSweep(cwd: string): void {
+    try {
+        warnOnSmokeSweepUnguarded(cwd);
+    } catch (err) {
+        // A warning never refuses: a failure here is a note (issue #14704).
+        console.error(
+            `land:ready: smoke sweep not run — ${(err as Error).message}`
+        );
+    }
+}
+
+function warnOnSmokeSweepUnguarded(cwd: string): void {
     const base = ORIGIN_BASE;
     const changed = git(["diff", "--name-only", `${base}...HEAD`])
         .split("\n")
