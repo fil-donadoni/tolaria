@@ -473,7 +473,9 @@ export function activationSacrificeVictims(
 /** How many VICTIM variants the enumerator may emit for one activation. WHICH
  *  card a tutor engine eats (Survival of the Fittest) or which creature a sac
  *  outlet swallows (Goblin Chirurgeon) is the decision the card is about, so
- *  that leg is searched rather than fixed — but the branching factor is
+ *  that leg is searched rather than fixed — and so is which PAIR (or more)
+ *  a multi-card discard gives up (Zombie Infestation). The same cap holds for
+ *  combinations: each counts as one variant. The branching factor is
  *  capped, indistinguishable candidates collapse to one variant, and a victim
  *  that would defeat the ability's own effect is skipped outright
  *  ({@link sacrificeMustSpareSource}). */
@@ -562,27 +564,13 @@ function enumerateActivationCostPickVariants(
     if (base === undefined) return [undefined];
 
     // ONE leg varies per activation, never the cartesian product of two: the
-    // discard leg when there is one, else the sacrifice leg. The exile and
+    // discard leg when there is one (any count), else the sacrifice leg. The exile and
     // tap-other legs never vary — they give up fungible resources (cards
     // already in a graveyard, an untapped body for one turn) and a second
     // variant would multiply the branching factor for a decision no evaluator
     // term can tell apart.
-    const discard = ability.cost.discardFilter;
-    if (discard && discard.count === 1) {
-        const seen = new Set<string>();
-        const variants: ActivationCostPicks[] = [];
-        const cardList = activationDiscardCandidates(player, ability);
-        for (let i = 0; i < cardList.length; i++) {
-            const card = cardList[i];
-            // Two copies of the same card are the same decision (CR 400.7 —
-            // identity is the card, not the instance).
-            const key = (card.card as { id?: string }).id ?? card.id;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            variants.push({ ...base, discardIds: [card.id] });
-            if (variants.length >= MAX_VICTIM_VARIANTS) break;
-        }
-        return variants.length > 0 ? variants : [base];
+    if (ability.cost.discardFilter && base.discardIds) {
+        return discardVariants(player, ability, base, base.discardIds);
     }
 
     // CR 701.21 — the sacrifice victim, when the board leaves a real choice.
@@ -652,6 +640,64 @@ function enumerateActivationCostPickVariants(
         return spared ? [spared] : [];
     }
     return [base];
+}
+
+/** CR 118.3 — the discard combinations worth searching over, for a cost of
+ *  any count. The head is `base` (the cheapest N, {@link planActivationCostPicks}).
+ *  Each further variant swaps ONE outsider (a hand card not in the cheapest
+ *  set, one per distinct card, cheapest first) for one card of that set, and
+ *  the replaced slot rotates with the outsider: the first swap gives up the
+ *  set's dearest card, the next its next-dearest, and so on. Under the cap
+ *  that spreads the variants over BOTH which card is kept and which is thrown
+ *  away, so they never all share the cheapest card. For a count of one this
+ *  is exactly one variant per distinct card, cheapest first.
+ *
+ *  Two copies of the same card are the same decision (CR 400.7 — identity is
+ *  the card, not the instance): combinations are keyed by the multiset of
+ *  definition ids they discard, and a repeat is skipped before the cap. */
+function discardVariants(
+    player: PlayerState,
+    ability: ActivatedAbility,
+    base: ActivationCostPicks,
+    cheapest: string[]
+): ActivationCostPicks[] {
+    const cardList = activationDiscardCandidates(player, ability);
+    const byId = new Map(cardList.map((c) => [c.id, c]));
+    const keyOf = (id: string) => {
+        const card = byId.get(id);
+        return (card?.card as { id?: string } | undefined)?.id ?? id;
+    };
+    const comboKey = (ids: string[]) => ids.map(keyOf).sort().join("|");
+    const seen = new Set<string>([comboKey(cheapest)]);
+    const variants: ActivationCostPicks[] = [base];
+
+    const inCheapest = new Set(cheapest);
+    const outsiderKeys = new Set<string>();
+    const outsiders: string[] = [];
+    for (let i = 0; i < cardList.length; i++) {
+        const id = cardList[i].id;
+        if (inCheapest.has(id)) continue;
+        const key = keyOf(id);
+        if (outsiderKeys.has(key)) continue;
+        outsiderKeys.add(key);
+        outsiders.push(id);
+    }
+
+    const n = cheapest.length;
+    for (let round = 0; round < n; round++) {
+        for (let k = 0; k < outsiders.length; k++) {
+            if (variants.length >= MAX_VICTIM_VARIANTS) return variants;
+            // Slots counted from the dearest end of the cheapest set.
+            const slot = n - 1 - ((k + round) % n);
+            const ids = cheapest.slice();
+            ids[slot] = outsiders[k];
+            const key = comboKey(ids);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            variants.push({ ...base, discardIds: ids });
+        }
+    }
+    return variants;
 }
 
 /** The same deterministic sacrifice plan, re-picked with the ability's own

@@ -29,7 +29,14 @@ import {
     applyMoveForSearch,
 } from "../applyMove";
 import { applyMoveInSearch, searchWithTrace } from "../search";
-import { activateAbilityOnState } from "../../game";
+import {
+    activateAbilityOnState,
+    selectActivationDiscardCostOnState,
+} from "../../game";
+import {
+    MAX_VICTIM_VARIANTS,
+    planActivationCostPicks,
+} from "../activationCostPicks";
 import { enumerateMoves, type Move } from "../moves";
 import { evaluate } from "../evaluate";
 import { cloneGameState } from "../clone";
@@ -1254,4 +1261,193 @@ describe("field repro #2415 — Iron-Shield Elf does not empty its own hand", ()
             expect(chosen).not.toContain("Iron-Shield Elf");
         }
     );
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+// CR 118.3 / 602.2b (issue #14603) — WHICH cards a multi-card discard cost
+// gives up is a search decision, exactly as it is for one card. Zombie
+// Infestation's "Discard two cards" used to be offered as ONE move: the
+// cheapest pair. Every variant must also be paid by the search and accepted
+// by the server's discard picker.
+// ───────────────────────────────────────────────────────────────────────────
+describe("a multi-card discard cost offers several combinations (CR 118.3)", () => {
+    const ZOMBIE_INFESTATION = getCardByName("Zombie Infestation").id;
+    const SQUEE = getCardByName("Squee, Goblin Nabob").id;
+    const PLAINS = getCardByName("Plains").id;
+    const SHIVAN_DRAGON = getCardByName("Shivan Dragon").id;
+    const SERRA_ANGEL = getCardByName("Serra Angel").id;
+
+    function infestationWith(
+        hand: [cardId: string, id: string][],
+        battlefield = [bf(ZOMBIE_INFESTATION, "zi")]
+    ): GameState {
+        return makeState({
+            players: [
+                makePlayer(OPP),
+                makePlayer(BOT, {
+                    battlefield,
+                    hand: hand.map(([cardId, id]) =>
+                        inZone(cardId, id, "hand")
+                    ),
+                }),
+            ],
+            turn: 3,
+            activePlayerId: BOT,
+            priorityPlayerId: BOT,
+            phase: "PRECOMBAT_MAIN",
+        });
+    }
+
+    function activationsOf(state: GameState, cardInstanceId: string) {
+        return enumerateMoves(state, BOT).filter(
+            (m): m is Extract<Move, { kind: "activate-ability" }> =>
+                m.kind === "activate-ability" &&
+                m.cardInstanceId === cardInstanceId
+        );
+    }
+
+    function discardSets(state: GameState, cardInstanceId: string) {
+        return activationsOf(state, cardInstanceId).map(
+            (m) => m.costPicks?.discardIds ?? []
+        );
+    }
+
+    /** Multiset of definition ids a pick names — CR 400.7: two copies of one
+     *  card are the same decision. */
+    function definitionKey(state: GameState, ids: string[]): string {
+        const hand = botOf(state).hand;
+        return ids
+            .map((id) => hand.find((c) => c.id === id)!.card.id)
+            .sort()
+            .join("|");
+    }
+
+    const FOUR_DIFFERENT: [string, string][] = [
+        [SQUEE, "squee"],
+        [SWAMP, "swamp"],
+        [MOUNTAIN, "mountain"],
+        [LIGHTNING_BOLT, "bolt"],
+    ];
+
+    it("offers more than one pair, one of them outside the cheapest pair", () => {
+        const state = infestationWith(FOUR_DIFFERENT);
+        const sets = discardSets(state, "zi");
+        expect(sets.length).toBeGreaterThan(1);
+        const cheapest = new Set(sets[0]);
+        expect(sets[0].sort()).toEqual(["mountain", "swamp"]);
+        expect(sets.some((ids) => ids.some((id) => !cheapest.has(id)))).toBe(
+            true
+        );
+        expect(sets.some((ids) => ids.includes("squee"))).toBe(true);
+        // The cap must not hide the useful choices: the variants do not all
+        // keep the cheapest card.
+        const head = sets[0][0];
+        expect(sets.every((ids) => ids.includes(head))).toBe(false);
+    });
+
+    it("the first variant is the deterministic cheapest plan", () => {
+        const state = infestationWith(FOUR_DIFFERENT);
+        const ability =
+            getCardByName("Zombie Infestation").activatedAbilities![0];
+        const plan = planActivationCostPicks(
+            state,
+            botOf(state),
+            botOf(state).battlefield[0],
+            ability
+        );
+        expect(activationsOf(state, "zi")[0].costPicks).toEqual(plan);
+    });
+
+    it("two copies of one card yield no duplicate combination (CR 400.7)", () => {
+        const state = infestationWith([
+            [SWAMP, "swamp1"],
+            [SWAMP, "swamp2"],
+            [LIGHTNING_BOLT, "bolt"],
+            [SQUEE, "squee"],
+        ]);
+        const keys = discardSets(state, "zi").map((ids) =>
+            definitionKey(state, ids)
+        );
+        expect(keys.length).toBeGreaterThan(1);
+        expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it("caps the variants per activation at MAX_VICTIM_VARIANTS", () => {
+        const state = infestationWith([
+            [SQUEE, "squee"],
+            [SWAMP, "swamp"],
+            [MOUNTAIN, "mountain"],
+            [ISLAND, "island"],
+            [PLAINS, "plains"],
+            [LIGHTNING_BOLT, "bolt"],
+            [GRIZZLY_BEARS, "bears"],
+            [SERRA_ANGEL, "angel"],
+            [SHIVAN_DRAGON, "dragon"],
+        ]);
+        expect(discardSets(state, "zi")).toHaveLength(MAX_VICTIM_VARIANTS);
+    });
+
+    it("a one-card discard cost enumerates what it always did", () => {
+        const elf = bf(IRON_SHIELD_ELF, "elf");
+        const state = makeState({
+            players: [
+                makePlayer(OPP),
+                makePlayer(BOT, {
+                    battlefield: [elf],
+                    hand: [
+                        inZone(SHIVAN_DRAGON, "dragon", "hand"),
+                        inZone(LIGHTNING_BOLT, "bolt1", "hand"),
+                        inZone(LIGHTNING_BOLT, "bolt2", "hand"),
+                        inZone(GRIZZLY_BEARS, "bears", "hand"),
+                        inZone(SWAMP, "swamp", "hand"),
+                        inZone(SERRA_ANGEL, "angel", "hand"),
+                    ],
+                }),
+            ],
+            activePlayerId: BOT,
+            priorityPlayerId: BOT,
+            phase: "PRECOMBAT_MAIN",
+        });
+        // Cheapest first, one per distinct card, four at most.
+        expect(discardSets(state, "elf")).toEqual([
+            ["swamp"],
+            ["bolt1"],
+            ["bears"],
+            ["angel"],
+        ]);
+    });
+
+    it("every combination is paid by the search and accepted by the server", () => {
+        const state = infestationWith(FOUR_DIFFERENT);
+        const moves = activationsOf(state, "zi");
+        expect(moves.length).toBeGreaterThan(1);
+        for (const move of moves) {
+            const ids = move.costPicks!.discardIds!;
+
+            const tree = cloneGameState(state);
+            applyMoveInSearch(tree, BOT, move);
+            expect(
+                botOf(tree)
+                    .graveyard.map((c) => c.id)
+                    .sort()
+            ).toEqual([...ids].sort());
+
+            const server = cloneGameState(state);
+            activateAbilityOnState(server, {
+                playerId: BOT,
+                cardInstanceId: "zi",
+                abilityId: move.abilityId,
+            });
+            selectActivationDiscardCostOnState(server, {
+                playerId: BOT,
+                cardInstanceIds: ids,
+            });
+            expect(server.pendingActivation).toBeUndefined();
+            expect(
+                botOf(server)
+                    .graveyard.map((c) => c.id)
+                    .sort()
+            ).toEqual([...ids].sort());
+        }
+    });
 });
