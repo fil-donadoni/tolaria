@@ -12139,6 +12139,19 @@ export interface StaticCostModifier {
         readonly nth: number;
         readonly types?: readonly CardType[];
     };
+    /** CR 601.2i — the modifier applies only while the announcer has cast no
+     *  earlier spell this turn that satisfies the predicate: "The first
+     *  non-Lemur creature spell with flying you cast during each of your
+     *  turns costs {1} less" (Momo, Friendly Flier). The predicate reads each
+     *  earlier spell's printed definition (`spellRecordsCastThisTurn` keeps
+     *  the card id), so it must be the same test `appliesToSpell` applies to
+     *  the spell being priced. A field because `appliesToSpell` sees no game
+     *  state. */
+    onlyIfAnnouncerCastNoSpellThisTurn?: (prior: {
+        readonly types: readonly CardType[];
+        readonly subtypes?: readonly string[];
+        readonly staticAbilities?: readonly string[];
+    }) => boolean;
 }
 
 /** Count-driven CR 601.2f cost-reduction amount: `perCount`

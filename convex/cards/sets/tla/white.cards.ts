@@ -261,3 +261,77 @@ export const enterTheAvatarState = defineCard(() => ({
         },
     ],
 }));
+
+// Momo, Friendly Flier — {W} Legendary Creature — Lemur Bat Ally (TLA).
+// "Flying. The first non-Lemur creature spell with flying you cast during each
+// of your turns costs {1} less to cast. Whenever another creature you control
+// with flying enters, Momo gets +1/+1 until end of turn."
+//
+// hand-tail: The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast. (#14318)
+//
+// The discount is a `cost-modifier` static (CR 601.2f). "The first … spell you
+// cast during each of your turns" (CR 601.2i) is `onlyIfAnnouncerCastNoSpellThisTurn`:
+// it reads the announcer's earlier casts of the turn, so a cast of one of these
+// ends it. "During each of your turns" is the source-level `condition`.
+const MOMO_FRIENDLY_FLIER_ID = "c472ef84-a632-4ad7-853c-60588a7a4b12";
+
+/** A non-Lemur creature with flying: the spell Momo discounts. */
+const isNonLemurFlyingCreature = (c: {
+    types: readonly string[];
+    subtypes?: readonly string[];
+    staticAbilities?: readonly string[];
+}): boolean =>
+    c.types.includes("Creature") &&
+    !(c.subtypes ?? []).includes("Lemur") &&
+    (c.staticAbilities ?? []).includes("flying");
+
+export const momoFriendlyFlier = defineCard(() => ({
+    id: MOMO_FRIENDLY_FLIER_ID,
+    name: "Momo, Friendly Flier",
+    rarity: "rare",
+    oracleText:
+        "Flying\nThe first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast.\nWhenever another creature you control with flying enters, Momo gets +1/+1 until end of turn.",
+    manaCost: { W: 1 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Lemur", "Bat", "Ally"],
+    power: 1,
+    toughness: 1,
+    staticAbilities: ["flying"],
+    staticEffects: [
+        {
+            kind: "cost-modifier",
+            // "spells YOU cast" reads the caster (the announcer).
+            appliesToSpell: (card, _ctx, effectSource, announcerId) =>
+                announcerId !== undefined &&
+                announcerId === effectSource?.controllerId &&
+                isNonLemurFlyingCreature(card),
+            // CR 611.3a — "during each of your turns".
+            condition: (source, state) =>
+                state.activePlayerId === source.controllerId,
+            onlyIfAnnouncerCastNoSpellThisTurn: isNonLemurFlyingCreature,
+            costReduction: { X: 1 },
+        },
+    ],
+    triggerDescriptors: [
+        {
+            id: "momo-friendly-flier-pump",
+            oracleText:
+                "Whenever another creature you control with flying enters, Momo gets +1/+1 until end of turn.",
+            head: {
+                kind: "entered",
+                scope: "another-yours",
+                filter: { types: ["Creature"], requireAbility: "flying" },
+            },
+            effects: [
+                {
+                    op: "pump",
+                    target: { ref: "$source" },
+                    power: 1,
+                    toughness: 1,
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+        },
+    ],
+}));
