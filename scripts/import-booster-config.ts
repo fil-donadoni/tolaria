@@ -5,8 +5,9 @@
  * MTGJSON snapshots already vendored in the repo, not a network fetch.
  *
  * Foil slots are dropped (kept as ordinary slots when every booster has one),
- * sheets of another set's cards are dropped, and ADR 0010-excluded cards (Chaos
- * Orb, the ante trio) are stripped from the sheets with weights renormalized —
+ * a bonus sheet of another set's cards (Special Guests) is imported when that
+ * set's file is vendored in `data/json/` too and dropped otherwise, and ADR
+ * 0010-excluded cards (Chaos Orb, the ante trio) are stripped from the sheets with weights renormalized —
  * all handled by the pure transform in `convex/limited/mtgjsonImport.ts`. This
  * script is the thin I/O wrapper: read the MTGJSON file, call the transform,
  * write `data/boosters/<code>.json`. Deterministic — the same MTGJSON
@@ -28,7 +29,9 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+    bonusSetCodes,
     buildBoosterConfig,
+    type MtgjsonCard,
     type MtgjsonSetData,
 } from "../convex/limited/mtgjsonImport";
 
@@ -65,9 +68,22 @@ const definitionIdByOracleId = new Map(
     ).map((row) => [row.oracleId, row.scryfallId])
 );
 
+const bonusCards: MtgjsonCard[] = [];
+for (const code of bonusSetCodes(setData, boosterType)) {
+    const path = resolve(`data/json/${code}.json`);
+    if (!existsSync(path)) {
+        console.warn(
+            `! import-booster-config: ${path} not vendored — the sheets of ${code}'s cards are dropped`
+        );
+        continue;
+    }
+    bonusCards.push(...JSON.parse(readFileSync(path, "utf-8")).data.cards);
+}
+
 const config = buildBoosterConfig(setData, {
     boosterType,
     definitionIdByOracleId,
+    bonusCards,
 });
 
 const outPath = resolve(`data/boosters/${setCode.toLowerCase()}.json`);

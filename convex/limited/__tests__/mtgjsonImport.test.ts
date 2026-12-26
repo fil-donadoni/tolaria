@@ -5,7 +5,11 @@
 // isolation and against the actual data the import script runs on.
 import { describe, it, expect } from "vitest";
 import leaRaw from "../../../data/json/LEA.json";
-import { buildBoosterConfig, type MtgjsonSetData } from "../mtgjsonImport";
+import {
+    bonusSetCodes,
+    buildBoosterConfig,
+    type MtgjsonSetData,
+} from "../mtgjsonImport";
 
 function fixtureSet(overrides: Partial<MtgjsonSetData> = {}): MtgjsonSetData {
     return {
@@ -165,6 +169,44 @@ describe("buildBoosterConfig (ADR 0056)", () => {
         expect(() => buildBoosterConfig(raw, { boosterType: "play" })).toThrow(
             /sheet "common" references MTGJSON uuid u-guest/
         );
+    });
+
+    const guest = {
+        uuid: "u-guest",
+        identifiers: { scryfallId: "sf-guest", scryfallOracleId: "o-guest" },
+    };
+
+    it("keeps a bonus sheet and its recipe once its set's cards are supplied", () => {
+        const config = buildBoosterConfig(playBoosterSet(), {
+            boosterType: "play",
+            bonusCards: [guest],
+            definitionIdByOracleId: new Map([["o-guest", "sf-guest-first"]]),
+        });
+        expect(config.sheets.guest).toEqual({
+            cards: { "sf-guest": 1 },
+            totalWeight: 1,
+        });
+        expect(config.boosters.map((b) => b.weight)).toEqual([9, 1]);
+        expect(config.boostersTotalWeight).toBe(10);
+        expect(config.printCardIds).toEqual({ "sf-guest": "sf-guest-first" });
+    });
+
+    it("throws when a bonus sheet mixes known cards with an unknown one", () => {
+        const raw = playBoosterSet();
+        raw.booster!.play.sheets.guest.cards["u-stranger"] = 1;
+        expect(() =>
+            buildBoosterConfig(raw, {
+                boosterType: "play",
+                bonusCards: [guest],
+            })
+        ).toThrow(/sheet "guest" references MTGJSON uuid u-stranger/);
+    });
+
+    it("names the other sets a section draws from", () => {
+        const raw = playBoosterSet();
+        expect(bonusSetCodes(raw, "play")).toEqual([]);
+        raw.booster!.play.sourceSetCodes = ["TST", "GST"];
+        expect(bonusSetCodes(raw, "play")).toEqual(["GST"]);
     });
 
     it("throws when every booster draws from another set's sheet", () => {

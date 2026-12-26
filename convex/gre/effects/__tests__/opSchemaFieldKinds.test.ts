@@ -36,6 +36,7 @@ const DECLARATIONS = [
     "createToken.bind:snapshot",
     "createToken.bindAll:picks",
     "createTokenCopy.bind:snapshot",
+    "createTokenCopy.bindAll:picks",
     "dealDamage.bind:snapshot",
     "dealDamage.bindDamagedPlayer:player",
     "destroy.bind:snapshot",

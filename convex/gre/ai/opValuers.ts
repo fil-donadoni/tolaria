@@ -433,7 +433,11 @@ function sweptForEachValue(
                 ? announcedMemberUnits(op.select, ctx)
                 : ctx.latent.sweepUnits(op.select);
         if (units === undefined) return undefined;
-        const per = valueEffectScript(op.effects, ctx, scope);
+        const per = valueEffectScript(
+            op.effects,
+            ctx,
+            withEachMember(scope, op.select)
+        );
         return { points: per.points * units, tags: per.tags };
     }
     const outcome = singleOpSweepOutcome(op.effects, ctx);
@@ -1451,9 +1455,9 @@ function withBindingsOf(
     if (op.op === "coinFlipSeries") {
         return withCoinFlipSeriesWinProbability(scope, op, ctx);
     }
-    const ownPermanent = ownPermanentBoundBy(op);
-    if (ownPermanent !== undefined)
-        return withOwnPermanent(scope, ownPermanent);
+    const ownPermanents = ownPermanentsBoundBy(op);
+    if (ownPermanents.length > 0)
+        return ownPermanents.reduce(withOwnPermanent, scope);
     if (op.op === "counter" && op.bindSource !== undefined) {
         return {
             ...scope,
@@ -1511,6 +1515,40 @@ function withOwnSacrificePool(
     const pools = new Map(scope.ownSacrificePools);
     pools.set(op.bind, { filter: op.filter, count: op.count });
     return { ...scope, ownSacrificePools: pools };
+}
+
+/** Every name an Op leaves bound to permanents it put onto its controller's
+ *  battlefield: `ownPermanentBoundBy`'s single one, and a token creation's
+ *  `bindAll` pile, which outlives the `forEach` it is made in (issue #14789,
+ *  Kindred Charge) and so is read through one. */
+function ownPermanentsBoundBy(op: EffectOp): string[] {
+    const single = ownPermanentBoundBy(op);
+    const piles = ownPilesBoundBy(op);
+    return single === undefined ? piles : [single, ...piles];
+}
+
+function ownPilesBoundBy(op: EffectOp): string[] {
+    if (op.op === "forEach") return op.effects.flatMap(ownPilesBoundBy);
+    return (op.op === "createToken" || op.op === "createTokenCopy") &&
+        op.controller === "controller" &&
+        op.bindAll !== undefined
+        ? [op.bindAll]
+        : [];
+}
+
+/** The scope a `forEach` body is walked in: `$each` is the script's own
+ *  permanent exactly when the set iterated is a pile of them. */
+function withEachMember(
+    scope: ScriptScope,
+    select: EffectForEachSelector
+): ScriptScope {
+    if (select.set === "bound" && scope.ownPermanents.has(select.ref)) {
+        return withOwnPermanent(scope, "$each");
+    }
+    if (!scope.ownPermanents.has("$each")) return scope;
+    const ownPermanents = new Set(scope.ownPermanents);
+    ownPermanents.delete("$each");
+    return { ...scope, ownPermanents };
 }
 
 /** The name an Op binds to a permanent it just put onto its controller's
@@ -1747,6 +1785,15 @@ function withCapturedScopeAliases(
     const entries2 = Object.entries(capture);
     for (let i = 0; i < entries2.length; i++) {
         const [name, source] = entries2[i];
+        if (
+            typeof source === "object" &&
+            source !== null &&
+            "select" in source &&
+            source.select.set === "bound" &&
+            scope.ownPermanents.has(source.select.ref)
+        ) {
+            seeded = withOwnPermanent(seeded, name);
+        }
         if (
             typeof source === "object" &&
             source !== null &&
@@ -4431,7 +4478,11 @@ export function valueOp(
             const swept = sweptForEachValue(op, ctx, scope);
             if (swept) return swept;
             const { amount, scaling } = ctx.forEachCount(op.select);
-            const per = valueEffectScript(op.effects, ctx, scope);
+            const per = valueEffectScript(
+                op.effects,
+                ctx,
+                withEachMember(scope, op.select)
+            );
             const tags = scaling
                 ? [...new Set<ValueTag>(per.tags.concat(["board-scaling"]))]
                 : per.tags;

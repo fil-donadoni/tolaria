@@ -876,6 +876,9 @@ interface CardCount {
     cardId: string;
     cardName: string;
     rarity: DeckCardMeta["rarity"];
+    /** CR 113.6n — read by `checkCopyLimit` alone: such an ability cannot lift
+     *  a ban or a restriction. */
+    anyNumberOfCopies: boolean;
     count: number;
 }
 
@@ -904,6 +907,7 @@ function countByCardId(
                 cardId: meta.cardId,
                 cardName: card.cardName,
                 rarity: meta.rarity,
+                anyNumberOfCopies: meta.anyNumberOfCopies ?? false,
                 count: 1,
             });
         }
@@ -1015,7 +1019,8 @@ export function checkBanned(
 /**
  * Copy-limit check (ADR 0036): no non-basic card may appear more than `limit`
  * times across the whole deck, counted by Card ID. The standard constructed
- * 4-copy rule for Old School. Basics are exempt (excluded by `countByCardId`).
+ * 4-copy rule for Old School. Basics are exempt (excluded by `countByCardId`),
+ * and so is a card a deck "can have any number of" (CR 113.6n).
  * A card that is ALSO restricted is reported by `checkRestricted` at its
  * tighter one-copy bound; this check still fires independently if it somehow
  * exceeds `limit`, but the two reasons are complementary, not contradictory.
@@ -1026,8 +1031,9 @@ export function checkCopyLimit(
     resolve: ResolveCard
 ): Reason[] {
     const reasons: Reason[] = [];
-    for (const { cardName, count } of countByCardId(deck, resolve)) {
-        if (count > limit) {
+    for (const card of countByCardId(deck, resolve)) {
+        const { cardName, count } = card;
+        if (count > limit && !card.anyNumberOfCopies) {
             reasons.push({
                 code: "copy-limit",
                 message: `${cardName}: ${count} copies, maximum is ${limit}.`,

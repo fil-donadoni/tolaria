@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 import {
     addRestrictedManaToPool,
     payManaCostForSpell,
+    restrictedUnitAllowsAbility,
     restrictedUnitAllowsSpell,
     restrictionAllowsAbility,
     restrictionAllowsSpell,
@@ -134,6 +135,65 @@ describe("restrictionAllowsSpell — chosen-type-creature-spell (CR 106.6 / 205.
                 goblinSubject
             )
         ).toBe(false);
+    });
+});
+
+describe("chosen-type-creature-spell-or-ability (CR 106.6, issue #14789)", () => {
+    const WIDER = "chosen-type-creature-spell-or-ability" as const;
+    const unit = {
+        color: "G",
+        amount: 1,
+        restriction: WIDER,
+        chosenCreatureType: "Elf",
+    };
+
+    it("pays for the same spells as its narrower sibling", () => {
+        for (const [types, subject, chosen] of [
+            [["Creature"], elfSubject, "Elf"],
+            [["Creature"], goblinSubject, "Elf"],
+            [["Kindred", "Instant"], elfSubject, "Elf"],
+            [["Creature"], elfSubject, undefined],
+        ] as const) {
+            expect(
+                restrictionAllowsSpell(WIDER, types, [], subject, chosen)
+            ).toBe(
+                restrictionAllowsSpell(RESTRICTION, types, [], subject, chosen)
+            );
+        }
+        expect(
+            restrictionAllowsSpell(WIDER, ["Creature"], [], elfSubject, "Elf")
+        ).toBe(true);
+    });
+
+    it.each([
+        [
+            "a creature source of the chosen type",
+            ["Creature"],
+            elfSubject,
+            true,
+        ],
+        [
+            "a creature source of another type",
+            ["Creature"],
+            goblinSubject,
+            false,
+        ],
+        ["a noncreature source of that type", ["Kindred"], elfSubject, false],
+        ["a source with no subject", ["Creature"], undefined, false],
+    ])("an ability of %s", (_, types, subject, allowed) => {
+        expect(restrictionAllowsAbility(WIDER, types, subject, "Elf")).toBe(
+            allowed
+        );
+        expect(restrictedUnitAllowsAbility(unit, types, subject)).toBe(allowed);
+    });
+
+    it("fails closed with no chosen type, and snapshots its source's", () => {
+        expect(restrictionAllowsAbility(WIDER, ["Creature"], elfSubject)).toBe(
+            false
+        );
+        expect(
+            restrictionChosenCreatureType(WIDER, { chosenSubtypes: ["Elf"] })
+        ).toBe("Elf");
     });
 });
 

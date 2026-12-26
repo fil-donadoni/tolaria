@@ -1148,6 +1148,18 @@ describe("checkCopyLimit — 4-copy limit by Card ID (issue #516)", () => {
         expect(checkCopyLimit(deck, 4, stubResolve)).toEqual([]);
     });
 
+    // CR 113.6n — the ability lifts the four-copy limit, never a restriction.
+    it("never limits a card a deck can have any number of, but still restricts it", () => {
+        const resolve: ResolveCard = (id) => {
+            const meta = stubResolve(id);
+            return meta && { ...meta, anyNumberOfCopies: true };
+        };
+        const deck: ValidatableDeck = { cards: repeat("lea-card", 20) };
+        const id = resolve("lea-card")!.cardId;
+        expect(checkCopyLimit(deck, 4, resolve)).toEqual([]);
+        expect(checkRestricted(deck, new Set([id]), resolve)).toHaveLength(1);
+    });
+
     it("counts copies across maindeck + sideboard by Card ID", () => {
         // 3 in main + 2 in sideboard = 5 of one card → over the 4 limit.
         const deck: ValidatableDeck = {

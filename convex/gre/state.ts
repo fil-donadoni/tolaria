@@ -1048,6 +1048,7 @@ import type {
     RealizedOutcome,
     PendingChoiceKind,
     ManaRestriction,
+    ChosenTypeManaRestriction,
     RestrictionSubject,
     ManaPaymentSubject,
     LibraryDestination,
@@ -19709,7 +19710,7 @@ export function buildSpellContext(
         addRestrictedMana(
             playerId: string,
             cost: CardManaCost,
-            restriction: Exclude<ManaRestriction, "chosen-type-creature-spell">
+            restriction: Exclude<ManaRestriction, ChosenTypeManaRestriction>
         ): void {
             const player = getPlayer(state, playerId);
             const produced = replaceProducedManaColor(
@@ -28546,6 +28547,7 @@ export function manaSpentDelta(
  *  - `chosen-type-creature-spell` — a creature spell whose subtypes include
  *    `chosenCreatureType`, the type the producing source chose (Cavern of
  *    Souls). Absent type or subject → fails closed.
+ *  - `chosen-type-creature-spell-or-ability` — of spells, the same set.
  *  - `creature-spell-mv4-or-x` — a creature spell whose mana value is 4 or
  *    greater or whose mana cost prints {X} (Helga). Absent subject → fails
  *    closed. */
@@ -28588,6 +28590,7 @@ export function restrictionAllowsSpell(
                 spellSubject !== undefined && isColorlessEldrazi(spellSubject)
             );
         case "chosen-type-creature-spell":
+        case "chosen-type-creature-spell-or-ability":
             // CR 106.6 / 205.3m (issue #9388) — "a creature spell of the
             // chosen type". A changeling spell's subject already lists every
             // creature type (CR 702.73a, `expandChangeling`), so it passes for
@@ -28611,8 +28614,8 @@ export function restrictionAllowsSpell(
 
 /** CR 106.6 / 614.12a (issue #9388) — the creature type a unit of mana
  *  produced by `source` under `restriction` is keyed on: the source's
- *  as-enters choice (`chosenSubtypes[0]`) when the restriction is
- *  `chosen-type-creature-spell`, `undefined` for every other restriction.
+ *  as-enters choice (`chosenSubtypes[0]`) when the restriction is a
+ *  `ChosenTypeManaRestriction`, `undefined` for every other restriction.
  *  The ONE reader of that choice for mana: every deposit snapshots through it,
  *  every reversal re-derives its bucket key through it, and every planner
  *  asking "may this source's mana pay for that spell" reads it here. */
@@ -28620,7 +28623,11 @@ export function restrictionChosenCreatureType(
     restriction: ManaRestriction | null | undefined,
     source: Pick<CardInstanceState, "chosenSubtypes"> | undefined
 ): string | undefined {
-    if (restriction !== "chosen-type-creature-spell") return undefined;
+    if (
+        restriction !== "chosen-type-creature-spell" &&
+        restriction !== "chosen-type-creature-spell-or-ability"
+    )
+        return undefined;
     return source?.chosenSubtypes?.[0];
 }
 
@@ -28645,7 +28652,8 @@ export function restrictedManaMayPay(
         return restrictionAllowsAbility(
             restriction,
             payingFor.sourceTypes,
-            payingFor.sourceSubject
+            payingFor.sourceSubject,
+            restrictionChosenCreatureType(restriction, producer)
         );
     }
     return restrictionAllowsSpell(
@@ -28695,7 +28703,8 @@ export function isColorlessEldrazi(subject: RestrictionSubject): boolean {
 export function restrictionAllowsAbility(
     restriction: ManaRestriction,
     sourceTypes: readonly string[],
-    sourceSubject?: RestrictionSubject
+    sourceSubject?: RestrictionSubject,
+    chosenCreatureType?: string
 ): boolean {
     switch (restriction) {
         case "creature-spell":
@@ -28720,6 +28729,15 @@ export function restrictionAllowsAbility(
             return (
                 sourceSubject !== undefined && isColorlessEldrazi(sourceSubject)
             );
+        case "chosen-type-creature-spell-or-ability":
+            // CR 106.6 — "an ability of a creature source of the chosen
+            // type". No chosen type or no subject → fail closed.
+            return (
+                sourceTypes.includes("Creature") &&
+                chosenCreatureType !== undefined &&
+                sourceSubject !== undefined &&
+                sourceSubject.subtypes.includes(chosenCreatureType)
+            );
     }
 }
 
@@ -28739,7 +28757,8 @@ export function restrictedUnitAllowsAbility(
         return restrictionAllowsAbility(
             unit.restriction,
             sourceTypes,
-            sourceSubject
+            sourceSubject,
+            unit.chosenCreatureType
         );
     }
     return true;
@@ -28953,7 +28972,7 @@ export function addRestrictedManaToPool(
      *  absorbed by — an ephemeral one of the same colour. */
     persistsUntil?: ManaPersistence,
     /** CR 106.6 (issue #9388) — the chosen creature type a
-     *  `chosen-type-creature-spell` unit is keyed on, snapshotted by the
+     *  chosen-type unit is keyed on, snapshotted by the
      *  caller through `restrictionChosenCreatureType`. Part of the CR 106.4
      *  merge key: Elf mana never merges into Goblin mana. */
     chosenCreatureType?: string

@@ -3,6 +3,7 @@ import type {
     Zone,
     ZonePickKind,
     ManaRestriction,
+    ChosenTypeManaRestriction,
     PhaseReturnCondition,
     PhaseInRider,
     LibraryDestination,
@@ -4170,8 +4171,14 @@ export type OpeningHandAction = "begin-on-battlefield" | "reveal";
  *  is CR 903.3a: "Some cards have an ability that states the card can be your
  *  commander." No game this engine plays builds a Commander deck, so nothing
  *  in a game reads it: the declaration is the card's ability, kept (never
- *  dropped as text) so the compiled card is the printed card. */
-export type DeckConstructionAbility = "can-be-your-commander";
+ *  dropped as text) so the compiled card is the printed card.
+ *  `"any-number-of-copies"` is "A deck can have any number of cards named
+ *  <self>.": the card is exempt from the four-copy limit of CR 100.2a
+ *  (`checkCopyLimit`, `convex/formats.ts`), never from a banned or restricted
+ *  list, which CR 113.6n puts out of the ability's reach. */
+export type DeckConstructionAbility =
+    | "can-be-your-commander"
+    | "any-number-of-copies";
 
 /** CR 103.6a — the terms a card's "begin the game with it on the battlefield"
  *  carries beyond the bare Leyline template, declared by
@@ -6688,14 +6695,14 @@ export interface SpellContext {
     /** Adds restricted mana to `playerId`'s pool (CR 106.6) — mana that can
      *  only pay for costs the `restriction` permits (e.g. Metamorphosis:
      *  "Spend this mana only to cast creature spells"). Empties at end of
-     *  step/phase like normal mana (CR 500.5). `chosen-type-creature-spell`
+     *  step/phase like normal mana (CR 500.5). A chosen-type restriction
      *  is excluded: it is keyed on a SOURCE's chosen creature type, which this
      *  sourceless deposit cannot snapshot (issue #9388) — such mana would pay
      *  for nothing. */
     addRestrictedMana: (
         playerId: string,
         cost: ManaCost,
-        restriction: Exclude<ManaRestriction, "chosen-type-creature-spell">
+        restriction: Exclude<ManaRestriction, ChosenTypeManaRestriction>
     ) => void;
     /** Type and amount of mana spent to pay THIS activation's cost (CR 106.10).
      *  Per-colour counts, captured at activation commit. Only populated when the
@@ -23645,13 +23652,19 @@ export type EffectOp =
      *  when the controller cannot be resolved, the count is non-positive /
      *  unresolved, or the source has left the battlefield (CR 608.2b — the copy
      *  fizzles). `bind` (mirrors `createToken`'s own bind) snapshots the LAST
-     *  created copy so a follow-up Op in the same script can act on it. */
+     *  created copy so a follow-up Op in the same script can act on it.
+     *  `bindAll` is `createToken`'s too: every copy, as a PICKS binding. Inside
+     *  a `forEach` it reads past the construct as the union of every member's
+     *  copies: "for each creature …, create a token that's a copy of that
+     *  creature. … Exile them at the beginning of the next end step" is ONE
+     *  delayed trigger over all of them (CR 603.7a, Kindred Charge). */
     | {
           op: "createTokenCopy";
           source: EffectObjectSelector;
           controller: EffectPlayerRef;
           count?: EffectValue;
           bind?: string;
+          bindAll?: string;
           /** CR 508.4 (issue #1195) — see `TokenSpec.entersTapped` /
            *  `entersAttacking` (`cards/types.ts`): the copy enters the
            *  battlefield already tapped and/or already attacking, joining

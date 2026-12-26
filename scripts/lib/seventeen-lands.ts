@@ -114,7 +114,7 @@ export function ratableCards(
 }
 
 /** Splits the dataset's cards into those we rate and the names we do not:
- *  basic lands and cards of another set (Special Guests). */
+ *  basic lands and cards on no sheet of the Booster Config. */
 export function splitColumns(
     columns: readonly HandColumn[],
     ratable: ReadonlyMap<string, string>

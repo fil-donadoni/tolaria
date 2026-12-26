@@ -8724,14 +8724,15 @@ const DRAIN = /^(.+) loses (\S+) life and (you gain \S+ life)$/;
  */
 const DESTROY_TWO_TARGETS = /^Destroy (target .+?) and (target .+)$/;
 /**
- * CR 608.2c — a damage-and-gain: "{self} deals 2 damage to target creature and
- * you gain 2 life". The damage reads through `DAMAGE` like any other and the
- * gain is pinned to exactly "you gain N life" (anti-leniency, as `DRAIN`): the
- * gain is a printed number, not the damage dealt, so the two Ops are
+ * CR 608.2c — damage, then the controller's own gain or draw: "{self} deals 2
+ * damage to target creature and you gain 2 life", "… to any target and you draw
+ * a card". The damage reads through `DAMAGE` like any other and the second half
+ * is pinned to exactly "you gain N life" or "you draw N cards" (anti-leniency,
+ * as `DRAIN`): its number is printed, not the damage dealt, so the two Ops are
  * independent and resolve in printed order.
  */
-const DAMAGE_THEN_GAIN =
-    /^(.+ deals \S+ damage to .+) and (you gain \S+ life)$/;
+const DAMAGE_THEN_GAIN_OR_DRAW =
+    /^(.+ deals \S+ damage to .+) and (you gain \S+ life|you draw (?:a card|\S+ cards))$/;
 /**
  * CR 120.3 — one dealer, two amounts: "{self} deals 1 damage to any target and
  * 2 damage to each creature". Each half reads through `DAMAGE` like any other;
@@ -13086,16 +13087,18 @@ function effectSentence(
         } satisfies EffectSentenceIR);
     }
 
-    // ── damage, then the controller's gain (CR 608.2c) ─────────────────────
-    const damageThenGain = span.match(DAMAGE_THEN_GAIN);
-    if (damageThenGain !== null) {
-        const dealt = effectSentence(damageThenGain[1]!, ctx);
+    // ── damage, then the controller's gain or draw (CR 608.2c) ─────────────
+    const damageThenOwn = span.match(DAMAGE_THEN_GAIN_OR_DRAW);
+    if (damageThenOwn !== null) {
+        const dealt = effectSentence(damageThenOwn[1]!, ctx);
         if (!dealt.ok) return dealt;
-        const gain = effectSentence(capitalise(damageThenGain[2]!), ctx);
-        if (!gain.ok) return gain;
+        // The controller's draw is read in its subjectless form, as `drawAnd`'s.
+        const ownClause = damageThenOwn[2]!.replace(/^you draw /, "draw ");
+        const own = effectSentence(capitalise(ownClause), ctx);
+        if (!own.ok) return own;
         return ok({
             kind: "conjunction" as const,
-            effects: [dealt.value, gain.value],
+            effects: [dealt.value, own.value],
         } satisfies EffectSentenceIR);
     }
 

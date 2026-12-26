@@ -1,6 +1,6 @@
 {
     "setCode": "blb",
-    "boostersTotalWeight": 985,
+    "boostersTotalWeight": 1000,
     "boosters": [
         {
             "contents": {
@@ -15,6 +15,18 @@
         },
         {
             "contents": {
+                "common": 6,
+                "foil": 1,
+                "land": 1,
+                "rareMythicWithShowcase": 1,
+                "specialGuest": 1,
+                "uncommon": 3,
+                "wildcard": 1
+            },
+            "weight": 12
+        },
+        {
+            "contents": {
                 "common": 7,
                 "foil": 1,
                 "foilLand": 1,
@@ -23,6 +35,18 @@
                 "wildcard": 1
             },
             "weight": 197
+        },
+        {
+            "contents": {
+                "common": 6,
+                "foil": 1,
+                "foilLand": 1,
+                "rareMythicWithShowcase": 1,
+                "specialGuest": 1,
+                "uncommon": 3,
+                "wildcard": 1
+            },
+            "weight": 3
         }
     ],
     "sheets": {
@@ -635,6 +659,21 @@
             },
             "totalWeight": 840
         },
+        "specialGuest": {
+            "cards": {
+                "0153d1ad-c8ee-42ff-a059-b763c2cfb7be": 1,
+                "9a75d005-cd2c-4131-b3ed-ceec7842b165": 1,
+                "9ca14d07-2299-4a11-8c59-cb5edb257d72": 1,
+                "9a6101e0-d320-44d0-88ed-38021bfdd2d3": 1,
+                "80590c26-285e-4b7b-9ee5-62956dba4ad7": 1,
+                "065cd3b9-b5aa-44d3-93f4-3a43694d7a1a": 1,
+                "c0564116-24c1-4b5d-bb9e-a0828fe164b7": 1,
+                "b10579ee-d2b9-4fec-b4aa-63cd7aa7aae5": 1,
+                "1cc70d4e-662e-42c7-8a21-f3a002198fea": 1,
+                "657a745d-038e-4cbd-9ffb-2a76009400a7": 1
+            },
+            "totalWeight": 10
+        },
         "uncommon": {
             "cards": {
                 "99754055-6d67-4fde-aff3-41f6af6ea764": 1,
@@ -1154,6 +1193,16 @@
         "0b384d24-8771-4860-8fc1-1b74217f1c4c": "eace2c85-976c-425e-9800-5a6ccbd91b56",
         "f791876a-f3fb-45b8-90a9-af846d8b8f74": "6f1c8cb0-38eb-408b-94e8-16db83999b3b",
         "408eb23f-13fa-4f98-b316-18e3057f9136": "90a57c0e-fa61-45ef-955d-d296403967d5",
-        "c1bba8fb-d763-4efa-8db1-e5e81994b5f9": "eace2c85-976c-425e-9800-5a6ccbd91b56"
+        "c1bba8fb-d763-4efa-8db1-e5e81994b5f9": "eace2c85-976c-425e-9800-5a6ccbd91b56",
+        "0153d1ad-c8ee-42ff-a059-b763c2cfb7be": "f9e79b59-94c8-4697-bf88-f0a0433170f5",
+        "9a75d005-cd2c-4131-b3ed-ceec7842b165": "4f618e07-f06f-45d2-8512-e6cef88c0434",
+        "9ca14d07-2299-4a11-8c59-cb5edb257d72": "0539b1a5-8704-476f-ba1f-2fe01190e157",
+        "9a6101e0-d320-44d0-88ed-38021bfdd2d3": "ff504dcb-2eb8-4b3c-a8b9-29697739b649",
+        "80590c26-285e-4b7b-9ee5-62956dba4ad7": "386ea9eb-abc1-4862-aa2d-8fb808d79490",
+        "065cd3b9-b5aa-44d3-93f4-3a43694d7a1a": "8eb613ee-8b8b-4a34-886c-6592b27672b3",
+        "c0564116-24c1-4b5d-bb9e-a0828fe164b7": "7ea4b5bc-18a4-45db-a56a-ab3f8bd2fb0d",
+        "b10579ee-d2b9-4fec-b4aa-63cd7aa7aae5": "3e7dc7f0-ba05-4a13-b8e0-7f536fbf0f34",
+        "1cc70d4e-662e-42c7-8a21-f3a002198fea": "1c9caf97-75c6-4e12-8724-1abe32212bef",
+        "657a745d-038e-4cbd-9ffb-2a76009400a7": "287ba07e-6434-4850-940f-454fcab3f535"
     }
 }

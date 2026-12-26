@@ -8259,6 +8259,8 @@ export const OP_EXECUTORS: {
         const doneKey = `#createTokenCopy:${ctx.getScriptCheckpoint() ?? 0}`;
         const alreadyCreated = ctx.recallChoice(doneKey);
         if (alreadyCreated !== undefined) {
+            if (op.bindAll && alreadyCreated.length > 0)
+                ctx.noteChoice(op.bindAll, alreadyCreated.slice());
             if (op.bind && alreadyCreated.length > 0) {
                 bindSnapshot(ctx, op.bind, {
                     type: "permanent",
@@ -8429,6 +8431,10 @@ export const OP_EXECUTORS: {
         // above). Recorded even when nothing was created (a source that left
         // the battlefield, CR 608.2b) so a zero-copy call is not re-run either.
         ctx.noteChoice(doneKey, createdIds);
+        // Every copy as a PICKS binding (`createToken.bindAll`'s shape); a
+        // `forEach` around this Op unions its members' lists.
+        if (op.bindAll && createdIds.length > 0)
+            ctx.noteChoice(op.bindAll, createdIds.slice());
         // issue #1202 — snapshot the LAST created copy so a follow-up Op can act
         // on the specific just-created permanent (mirrors `createToken`'s bind).
         const lastId = createdIds[createdIds.length - 1];
