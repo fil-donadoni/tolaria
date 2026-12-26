@@ -16,6 +16,7 @@ import {
     OPPONENT_ID,
     planSmokeBranches,
     planSmokeTest,
+    SMOKE_SKIP_CLASS,
     type Plan,
 } from "../scenarioGenerator";
 import { makeInstance } from "../../../cards/__tests__/setup.helper";
@@ -473,10 +474,6 @@ describe("zone-card picks the canned run cannot size keep their skips (issue #11
             pickThenMove("library", {
                 filter: { type: "Creature", manaValueAtMost: 2 },
             }),
-        ],
-        [
-            "a mover that binds the card it moved",
-            pickThenMove("hand", {}, { to: "battlefield", bind: "$entered" }),
         ],
         [
             "a mover other than the chooser",
@@ -1001,5 +998,62 @@ describe('a search gated on a battlefield count — "if an opponent controls mor
                 (p) => p.kind === "run" && p.branch?.startsWith("[0:true]")
             )
         ).toBe(false);
+    });
+});
+
+// CR 701.23a — the land the search finds.
+// CR 701.26b — the untap that follows it.
+describe("a fetched land put onto the battlefield tapped, then untapped", () => {
+    const searchThenUntap = (untapped: string): EffectOp[] =>
+        [
+            ...pickThenMove(
+                "library",
+                { count: { min: 0, max: 1 } },
+                { to: "battlefield", tapped: true, bind: "$land" }
+            ),
+            SHUFFLE,
+            {
+                op: "mayPay",
+                player: "controller",
+                cost: { life: 1 },
+                prompt: "Pay?",
+                bind: "$paid",
+            },
+            {
+                op: "if",
+                predicate: { binding: "$paid" },
+                then: [
+                    {
+                        op: "tapUntap",
+                        action: "untap",
+                        target: { ref: untapped },
+                    },
+                ],
+            },
+        ] as EffectOp[];
+
+    const skipClasses = (effects: EffectOp[]): string[] => {
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "skip") return [];
+        return plan.skips.map((skip) => SMOKE_SKIP_CLASS[skip.code]);
+    };
+
+    it("the untap of the land the search put there leaves no card-dependent skip", () => {
+        const classes = skipClasses(searchThenUntap("$land"));
+        expect(classes.length).toBeGreaterThan(0);
+        expect(classes).not.toContain("card-dependent");
+    });
+
+    it("a mover that binds the card it moved still runs and asserts the move", () => {
+        const plan = runPlan(
+            pickThenMove("hand", {}, { to: "battlefield", bind: "$entered" })
+        );
+        expect(plan.assertions.length).toBeGreaterThan(0);
+    });
+
+    it("the untap of any other binding stays card-dependent", () => {
+        expect(skipClasses(searchThenUntap("$other"))).toContain(
+            "card-dependent"
+        );
     });
 });
