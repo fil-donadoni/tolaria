@@ -78,6 +78,7 @@ const SCRIPT_PRICED: Record<
  *  the rest are not a standing creature quality. */
 const NOT_A_BODY_KEYWORD = new Set([
     "spree",
+    "tiered",
     ...Object.keys(SCRIPT_PRICED),
     // cast-time / cost / zone-route keywords
     "cipher",
