@@ -172,3 +172,44 @@ export const petrifiedHamlet = defineCard(() => ({
         },
     ],
 }));
+
+// Together as One — {6} Sorcery (SOS rare, issue #14365). "Converge — Target
+// player draws X cards, {self} deals X damage to any target, and you gain X
+// life, where X is the number of colors of mana spent to cast this spell."
+// Converge is an ability word (CR 207.2c, no rules meaning of its own):
+// `noteManaSpent: true` records the mana paid and `{ colorsSpentToCast: true }`
+// folds it to a distinct-colour count (CR 105.1 — colorless never counts), the
+// Prismatic Ending value (issue #7211). Two independent target groups (CR
+// 601.2c): slot 0 the player who draws, slot 1 "any target" for the damage; a
+// slot that became illegal is skipped while the rest resolves (CR 608.2b).
+// Damage source defaults to the resolving spell itself.
+// hand-tail: Converge — Target player draws X cards, {self} deals X damage to any target, and you gain X life, where X is the number of colors of mana spent to cast this spell. (#14365)
+export const togetherAsOne = defineCard(() => ({
+    id: "ac2a8a66-e38c-42ab-83e1-d2d99ee48861",
+    rarity: "rare",
+    name: "Together as One",
+    oracleText:
+        "Converge — Target player draws X cards, Together as One deals X damage to any target, and you gain X life, where X is the number of colors of mana spent to cast this spell.",
+    manaCost: { X: 6 },
+    types: ["Sorcery"],
+    noteManaSpent: true,
+    targetRequirement: { type: "player", count: 1 },
+    additionalTargetRequirements: [{ type: "any", count: 1 }],
+    effects: [
+        {
+            op: "draw",
+            player: { target: 0 },
+            count: { colorsSpentToCast: true },
+        },
+        {
+            op: "dealDamage",
+            amount: { colorsSpentToCast: true },
+            to: { target: 1 },
+        },
+        {
+            op: "gainLife",
+            player: "controller",
+            amount: { colorsSpentToCast: true },
+        },
+    ],
+}));
