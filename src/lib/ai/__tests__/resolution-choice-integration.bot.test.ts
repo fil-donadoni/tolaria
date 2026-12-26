@@ -28,7 +28,7 @@ import {
     applyRandomRevealAck,
 } from "@convex/gre/pendingChoiceSubmit";
 import { enumerateMoves } from "@convex/gre";
-import { decidingPlayer } from "@convex/gre/search";
+import { decidingPlayer, search } from "@convex/gre/search";
 import { projectPublicState } from "@convex/gameProjections";
 import type { CardType } from "@convex/cards/types";
 import { decideBotAction, chooseOwedChoiceAction } from "../brain";
@@ -766,10 +766,17 @@ function makeNameCardState(): GameState {
 }
 
 describe("bot name-card full path — Petra Sphinx (CR 202.3 / ADR 0016, #489)", () => {
-    it("the GRE surfaces no move while the name-card choice is pending", () => {
+    // Issue #14754 — the name is dug from the bot's own library, so the window
+    // is a search decision: the known top card's name, or one that bins it.
+    it("the GRE surfaces the known top card's name first while the choice is pending", () => {
         const state = makeNameCardState();
         expect(state.pendingChoices?.[0].kind).toBe("name-card");
-        expect(enumerateMoves(state, BOT)).toEqual([]);
+        const moves = enumerateMoves(state, BOT);
+        expect(moves[0]).toEqual({
+            kind: "name-card",
+            cardName: "Grizzly Bears",
+        });
+        expect(moves).toHaveLength(2);
     });
 
     it("buildBotView surfaces the owed name-card choice with a registered default", () => {
@@ -784,10 +791,9 @@ describe("bot name-card full path — Petra Sphinx (CR 202.3 / ADR 0016, #489)",
         const state = makeNameCardState();
         const projected = projectPublicState(state, 1, BOT);
         const view = buildBotView(projected, BOT);
-        const action = decideBotAction(view);
-        expect(action.kind).toBe("name-card");
+        expect(decideBotAction(view).kind).toBe("search-choice");
 
-        const move = botActionToMove(action, projected, BOT);
+        const move = search(state, BOT, { iterations: 50 }, 1);
         expect(move?.kind).toBe("name-card");
         if (!move) throw new Error("unreachable");
 

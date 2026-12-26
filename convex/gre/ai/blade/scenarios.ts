@@ -44,6 +44,7 @@ import {
     abilityIsUnavailableOrDiscouraged,
     abilityStaysAvailable,
     DENSE_LIBRARY,
+    REANIMATION_IN_HAND,
     PAYOFF_BODY,
     STIFLE_BACKUP,
     GRAVEYARD_TOP_READER,
@@ -19072,6 +19073,106 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "names a nonland card of the opponent's decklist, never a registry-order name absent from it",
         },
         note: "Issue #9551 — at `expert` the Bot knows the decklist, yet named a card absent from it: the name window was no search node, so the decklist the search samples hands from never reached the name. Proof of failure: `nameSoughtInHandOf` returning `undefined` makes the window no search node and the runner refuses the entry; the live fallback named the registry's first legal nonland name.",
+    },
+    // Issue #14754 — a name an Effect Script digs its own library's top cards
+    // for (`nameDugFromOwnLibrary`): a name the library holds puts the matches
+    // into hand, any other name puts all four cards into the graveyard. Two
+    // halves of one pair, the same library and lands, Reanimate apart.
+    {
+        label: "Library-dug name: names a card its library holds, to put it into hand",
+        classification: {
+            kind: "conditional",
+            discriminant: REANIMATION_IN_HAND,
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Tamiyo, Collector of Tales",
+                    owner: "me",
+                    zone: "battlefield",
+                    counters: { loyalty: 5 },
+                },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
+                {
+                    name: "Griselbrand",
+                    owner: "me",
+                    zone: "library",
+                    count: 12,
+                },
+                { name: "Forest", owner: "me", zone: "library", count: 8 },
+                { name: "Island", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            {
+                kind: "activate",
+                card: "Tamiyo, Collector of Tales",
+                ability: "tamiyo-collector-of-tales-plus1",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move) => namesOneOf(move, ["Griselbrand"]),
+            describe: "names the creature its library is full of",
+        },
+        note: "Issue #14754 — half 1, PAIRED WITH 'Library-dug name: names a card its library does not hold, to fill the graveyard'. Nothing uses the graveyard, so the Griselbrands belong in hand. Proof of failure: without `nameDugFromOwnLibrary` the window is no search node and the runner refuses the entry; the live Brain then named the registry's first legal nonland card.",
+    },
+    {
+        label: "Library-dug name: names a card its library does not hold, to fill the graveyard",
+        classification: {
+            kind: "conditional",
+            discriminant: REANIMATION_IN_HAND,
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Tamiyo, Collector of Tales",
+                    owner: "me",
+                    zone: "battlefield",
+                    counters: { loyalty: 5 },
+                },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Reanimate", owner: "me", zone: "hand" },
+                {
+                    name: "Griselbrand",
+                    owner: "me",
+                    zone: "library",
+                    count: 12,
+                },
+                { name: "Forest", owner: "me", zone: "library", count: 8 },
+                { name: "Island", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            {
+                kind: "activate",
+                card: "Tamiyo, Collector of Tales",
+                ability: "tamiyo-collector-of-tales-plus1",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) => namesCardAbsentFromLibrary(move, state),
+            describe:
+                "names a card absent from its library, so the Griselbrands go to the graveyard",
+        },
+        note: "Issue #14754 — half 2, PAIRED WITH 'Library-dug name: names a card its library holds, to put it into hand'. With Reanimate in hand and two lands, a Griselbrand in the graveyard is on the battlefield this turn, one in hand is six lands away. A Craw Wurm library is no half: there the body, less the 6 life Reanimate costs, reads about even with four cards in hand.",
     },
     {
         label: "Name lock: Pithing Needle names the opponent's non-mana activated ability, never a basic land",

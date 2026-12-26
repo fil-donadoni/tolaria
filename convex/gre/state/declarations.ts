@@ -4615,7 +4615,9 @@ export type PendingChoice = {
      *  name to choose is a real decision — one still in that library digs it
      *  out, one that is not exiles the whole library. The search reads it
      *  (`librarySoughtNameCandidates`, `convex/gre/ai/choiceCandidates.ts`);
-     *  the rules never do. Undefined = the effect does not say. */
+     *  the rules never do. Undefined = the effect does not say: an Effect
+     *  Script needs no declaration, its own Ops are read
+     *  (`nameDugFromOwnLibrary`, `nameSoughtInHandOf`). */
     nameSoughtIn?: NameSoughtIn;
 
     // --- random-reveal family (CR 705, ADR 0023) ---
