@@ -4645,7 +4645,7 @@ type SlotMoveZoneOp = MoveZoneOp & { target: { target: number } };
  *  models them anyway and a script naming one fails rather than skipping. A
  *  graveyard card goes anywhere but back to its graveyard. */
 const SLOT_MOVE_DESTINATIONS: Record<
-    AnnouncedSlotZone,
+    Exclude<AnnouncedSlotZone, "battlefield-first-group">,
     ReadonlySet<SlotMoveZoneOp["to"]>
 > = {
     battlefield: new Set([
@@ -4669,7 +4669,10 @@ const SLOT_MOVE_DESTINATIONS: Record<
  *  Op (whose own analysis decides whether it can read it); `linkToSource`
  *  stamps a link no assertion reads. Anything else (`entersAs`, `attachTo`,
  *  `entersWithCounters`, `from`, `attacking`) keeps the Op's skip. */
-const SLOT_MOVE_KEYS: Record<AnnouncedSlotZone, readonly string[]> = {
+const SLOT_MOVE_KEYS: Record<
+    Exclude<AnnouncedSlotZone, "battlefield-first-group">,
+    readonly string[]
+> = {
     battlefield: ["target", "to", "bind", "position"],
     graveyard: ["target", "to", "bind", "controller", "tapped", "linkToSource"],
 };
