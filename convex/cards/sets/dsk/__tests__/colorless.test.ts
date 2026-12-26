@@ -3,13 +3,25 @@
 // convex/cards/__tests__/setup.helper.ts.
 
 import { describe, it, expect } from "vitest";
-import { makeInstance, makeState } from "../../../__tests__/setup.helper";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    resolveActivated,
+} from "../../../__tests__/setup.helper";
+import {
+    getEffectivePower,
+    getEffectiveToughness,
+} from "../../../../gre/layers";
 import { getEffectiveManaChoices } from "../../../../gre/constants";
 import type { GameState, CardInstanceState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
 import { preloadDefinitions } from "../../../registry";
 import { resolveCardExport } from "../../../defineCard";
-import { floodfarmVerge as floodfarmVergeExport } from "../colorless.cards";
+import {
+    floodfarmVerge as floodfarmVergeExport,
+    ghostVacuum as ghostVacuumExport,
+} from "../colorless.cards";
 
 // The PR head carries no definition-index row for the card (derived state is
 // regenerated post-merge), so register the module's own definition.
@@ -123,5 +135,92 @@ describe("Floodfarm Verge (CR 605.1a / 602.5b)", () => {
                 { U: 1 },
             ]);
         }
+    });
+});
+
+// CR 607.2a — Ghost Vacuum's linked abilities: the exile ability links the
+// card, the sacrifice ability returns the creature cards as 1/1 flying Spirits.
+describe("Ghost Vacuum (issue #14341)", () => {
+    const vacuumDef = resolveCardExport(ghostVacuumExport)!;
+    const bearsId = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id;
+    const strengthId = getDefinition("e945a4cd-0eb1-4f54-898d-169ce2748a03").id;
+
+    it("exiles the target graveyard card, linked to the Vacuum", () => {
+        preloadDefinitions([vacuumDef]);
+        const vac = makeInstance(vacuumDef.id, {
+            id: "vac",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const bear = makeInstance(bearsId, {
+            id: "bear",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "graveyard",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [vac] }),
+                makePlayer("p2", { graveyard: [bear] }),
+            ],
+        });
+        resolveActivated(state, vac, "ghost-vacuum-exile", [
+            { type: "graveyard-card", id: "bear", playerId: "p2" },
+        ]);
+        expect(state.players[1].graveyard).toHaveLength(0);
+        expect(state.players[1].exile.map((c) => c.id)).toEqual(["bear"]);
+        expect(state.players[1].exile[0]!.exiledBySourceId).toBe("vac");
+    });
+
+    it("returns only creature cards as 1/1 flying Spirits under its controller, after the Vacuum was sacrificed", () => {
+        preloadDefinitions([vacuumDef]);
+        const vac = makeInstance(vacuumDef.id, {
+            id: "vac",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "graveyard",
+        });
+        const bear = makeInstance(bearsId, {
+            id: "bear",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "exile",
+            exiledBySourceId: "vac",
+        });
+        const aura = makeInstance(strengthId, {
+            id: "aura",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "exile",
+            exiledBySourceId: "vac",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { graveyard: [vac] }),
+                makePlayer("p2", { exile: [bear, aura] }),
+            ],
+        });
+        resolveActivated(state, vac, "ghost-vacuum-return");
+        const back = state.players[0].battlefield.find((c) => c.id === "bear");
+        expect(back).toBeDefined();
+        expect(back!.controllerId).toBe("p1");
+        expect(back!.subtypes).toEqual(
+            expect.arrayContaining(["Bear", "Spirit"])
+        );
+        expect(getEffectivePower(state, back!)).toBe(1);
+        expect(getEffectiveToughness(state, back!)).toBe(1);
+        expect(state.players[1].exile.map((c) => c.id)).toEqual(["aura"]);
+    });
+
+    it("is sorcery-speed only on the return ability", () => {
+        const ability = vacuumDef.activatedAbilities!.find(
+            (a) => a.id === "ghost-vacuum-return"
+        )!;
+        expect(ability.sorcerySpeedOnly).toBe(true);
+        expect(ability.cost).toMatchObject({
+            tap: true,
+            sacrifice: true,
+            mana: { generic: 6 },
+        });
     });
 });
