@@ -334,6 +334,7 @@ export const GAME_STATE_SHAPE_RULES: {
     playerAttackRequirements: HASH,
     playerProtectionFromEverything: HASH,
     spellCounterImmunityThisTurn: HASH,
+    nextSpellCounterImmunityThisTurn: HASH,
     playerRestrictions: HASH,
     castTimingFlashGrants: HASH,
     spellCostReductionsThisTurn: HASH,

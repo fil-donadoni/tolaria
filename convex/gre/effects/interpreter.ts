@@ -9914,7 +9914,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
-        ctx.grantSpellCounterImmunityThisTurn(playerId);
+        ctx.grantSpellCounterImmunityThisTurn(playerId, op.next === true);
     },
     // CR 119.4 / 121.1 (issue #1283) — a single ranged 0..N pick over the
     // resolved player's "drawn this turn" hand cards: each NOT selected costs

@@ -521,6 +521,8 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a can't-activate lock is left behind by a resolved effect — captured, never generated",
     spellCounterImmunityThisTurn:
         "a can't-be-countered effect is left behind by a resolved spell — captured, never generated",
+    nextSpellCounterImmunityThisTurn:
+        "a pending next-spell grant is left behind by a resolved spell — captured, never generated",
     playerProtectionFromEverything:
         "a player's protection from everything is left behind by a resolved effect — captured, never generated",
     playerRestrictions:

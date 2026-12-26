@@ -7944,7 +7944,10 @@ export interface SpellContext {
      *  for `playerId`: every spell they control, including one cast later this
      *  turn, ignores an instruction to counter it (`counter()` returns
      *  `countered: false`). Cleared at CLEANUP (CR 514.2). Idempotent. */
-    grantSpellCounterImmunityThisTurn: (playerId: string) => void;
+    grantSpellCounterImmunityThisTurn: (
+        playerId: string,
+        next?: boolean
+    ) => void;
     /** Adds a one-shot damage cap shield (Forcefield, CR 615). The next time
      *  an unblocked creature deals combat damage to `playerId`, reduce to
      *  `maxDamage`. Consumed on first use; cleared at CLEANUP. */
@@ -25298,7 +25301,15 @@ export type EffectOp =
      *  spell's own text). It covers every spell the player controls — no
      *  spell filter, and abilities are never covered (CR 113.9). Skipped when
      *  the player cannot be resolved (CR 608.2b). */
-    | { op: "grantSpellCounterImmunity"; player: EffectPlayerRef }
+    | {
+          op: "grantSpellCounterImmunity";
+          player: EffectPlayerRef;
+          /** CR 611.2a — "The next spell you cast this turn can't be
+           *  countered": the grant waits for the player's next cast, stamps
+           *  that one spell and is spent; unspent, it lapses at CLEANUP
+           *  (CR 514.2). Absent = every spell the player controls this turn. */
+          next?: boolean;
+      }
     /** CR 119.4 / 121.1 (issue #1283) — Sylvan Library's single ranged 0..N
      *  "cards drawn this turn" hand pick, with a per-NOT-chosen life cost. A
      *  thin declarative composition over EXISTING SpellContext primitives —

@@ -21627,13 +21627,20 @@ export function buildSpellContext(
             }
         },
 
-        grantSpellCounterImmunityThisTurn(playerId: string): void {
+        grantSpellCounterImmunityThisTurn(
+            playerId: string,
+            next?: boolean
+        ): void {
             // CR 611.2c / 101.2 — "Spells you control can't be countered this
             // turn". Idempotent per player; read by `counter()` and cleared at
-            // CLEANUP (CR 514.2).
-            const list = state.spellCounterImmunityThisTurn ?? [];
+            // CLEANUP (CR 514.2). `next` (CR 611.2a): only the player's next
+            // cast, held until `consumeNextSpellCounterImmunity` spends it.
+            const key = next
+                ? "nextSpellCounterImmunityThisTurn"
+                : "spellCounterImmunityThisTurn";
+            const list = state[key] ?? [];
             if (!list.includes(playerId)) {
-                state.spellCounterImmunityThisTurn = list.concat([playerId]);
+                state[key] = list.concat([playerId]);
             }
         },
 

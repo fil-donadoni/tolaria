@@ -6495,6 +6495,12 @@ export type GameState = {
      *  through `isSpellCounterImmuneThisTurn` (`gre/spellCounterImmunity.ts`);
      *  cleared at CLEANUP (CR 514.2). */
     spellCounterImmunityThisTurn?: string[];
+    /** CR 611.2a / 101.2 — the players owed "The next spell you cast this turn
+     *  can't be countered": the grant waits here until that player's next cast
+     *  (`consumeNextSpellCounterImmunity`, `gre/spellCounterImmunity.ts`),
+     *  which stamps the spell `dynamicCantBeCountered` and spends the entry.
+     *  An unspent grant lapses at CLEANUP (CR 514.2). */
+    nextSpellCounterImmunityThisTurn?: string[];
     /** CR 611.2a — player-scoped rules-modifying effects a resolved spell or
      *  ability created with NO object left to carry them: "they can't gain
      *  life for the rest of the game" (Screaming Nemesis, Stigma Lasher). The

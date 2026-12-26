@@ -219,6 +219,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             ],
             cannotActivateAbilitiesThisTurn: { opp: true },
             spellCounterImmunityThisTurn: { me: true },
+            nextSpellCounterImmunityThisTurn: { opp: true },
             playerProtectionFromEverything: { me: true },
             playerRestrictions: [
                 { player: "opp", kind: "cantGainLife" },

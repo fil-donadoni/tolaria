@@ -154,6 +154,7 @@ export const PER_TURN_SPEC_KEYS = [
     "cannotCastSpellsThisTurn",
     "cannotActivateAbilitiesThisTurn",
     "spellCounterImmunityThisTurn",
+    "nextSpellCounterImmunityThisTurn",
     // CR 601.3 / 400.11b / 514.2 — the player-wide permissions to cast or
     // play from a graveyard or from outside the game "this turn".
     "graveyardPlayPermissionThisTurn",

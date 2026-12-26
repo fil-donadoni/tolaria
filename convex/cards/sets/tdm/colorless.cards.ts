@@ -274,3 +274,47 @@ export const dalkovanEncampment = defineCard(() => ({
         },
     ],
 }));
+
+// Mistrise Village — Land. "This land enters tapped unless you control a
+// Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this
+// turn can't be countered." The entry clause is the compiled form (CR 614.1d).
+// The second ability is the `next` form of `grantSpellCounterImmunity`
+// (CR 611.2a / 101.2): the grant waits on `nextSpellCounterImmunityThisTurn`
+// until the controller's next cast, which it stamps and spends.
+// hand-tail: This land enters tapped unless you control a Mountain or a Forest. (#14356)
+export const mistriseVillage = defineCard(() => ({
+    id: "d44bccbf-6fab-46e4-8ddb-6577e27ec6e8",
+    name: "Mistrise Village",
+    rarity: "rare",
+    oracleText:
+        "This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered.",
+    types: ["Land"],
+    entersTappedUnlessControls: {
+        kind: "controls",
+        filter: { types: ["Land"], subtypes: ["Mountain", "Forest"] },
+        atLeast: 1,
+    },
+    activatedAbilities: [
+        {
+            id: "mistrise-village-mana",
+            oracleText: "{T}: Add {U}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { U: 1 },
+        },
+        {
+            id: "mistrise-village-uncounterable",
+            oracleText:
+                "{U}, {T}: The next spell you cast this turn can't be countered.",
+            cost: { mana: { U: 1 }, tap: true },
+            useStack: true,
+            effects: [
+                {
+                    op: "grantSpellCounterImmunity",
+                    player: "controller",
+                    next: true,
+                },
+            ],
+        },
+    ],
+}));
