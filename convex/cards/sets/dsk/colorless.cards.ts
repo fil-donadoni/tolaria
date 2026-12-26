@@ -66,7 +66,7 @@ export const floodfarmVerge = defineCard(() =>
 // `filter` narrows it to creature cards, `controller` is "under your control"
 // (CR 110.2), `entersWithCounters` the flying counter (CR 122.6) and
 // `entersAlsoAs` the Spirit stamp (CR 205.1b, base P/T CR 613.4b). The pile is
-// keyed to the source's instance id, so sacrificing it as a cost (CR 602.2b)
+// keyed to the source's instance id, so sacrificing it as a cost
 // does not lose it. Sorcery timing is CR 602.5d via `sorcerySpeedOnly`.
 // hand-tail: {6}, {T}, Sacrifice this artifact: Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it. Each of them is a 1/1 Spirit in addition to its other types. Activate only as a sorcery. (#14341)
 export const ghostVacuum = defineCard(() => ({
