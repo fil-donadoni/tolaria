@@ -1504,6 +1504,10 @@ interface Requirements {
      *  move happened, which the move's own analysis already decides
      *  (`isSourceMoveGate`). */
     sourceMoveBindings: Set<string>;
+    /** The bindings of the script's modelled zone-pick `moveZone`s onto the
+     *  battlefield (`analyseZonePickMove`): the permanents the pick put there,
+     *  which a later untap may name (`isPickedPermanentUntap`). */
+    pickMoveBindings: Set<string>;
     /** The bindings of the script's `sacrifice`s of any `permanents` ref
      *  ("you may sacrifice a creature. If you do, …"): an "if you do" gate
      *  over one asks only whether the sacrifice happened, which the
@@ -1907,6 +1911,20 @@ function isMilledCardGrant(
     );
 }
 
+/** CR 701.26b — an untap of the permanent a recorded zone pick's `moveZone`
+ *  put onto the battlefield ("put it onto the battlefield tapped … untap that
+ *  land"): the ref names the pick's own move, whose analysis already decides
+ *  it, and the untap raises its own `untapped-seed` skip. A ref bound by any
+ *  other Op stays walked, fail-closed. */
+function isPickedPermanentUntap(op: EffectOp, req: Requirements): boolean {
+    return (
+        op.op === "tapUntap" &&
+        op.action === "untap" &&
+        "ref" in op.target &&
+        req.pickMoveBindings.has(op.target.ref)
+    );
+}
+
 /** Whether an amount node is a `totalPower` value (CR 208.1). */
 function isTotalPowerValue(node: object): boolean {
     return "totalPower" in node;
@@ -2031,6 +2049,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         if (isChosenSourceShieldSource(op, key, req)) continue;
         if (key === "predicate" && isSourceMoveGate(op, req)) continue;
         if (isMilledCardGrant(op, key, req)) continue;
+        if (key === "target" && isPickedPermanentUntap(op, req)) continue;
         if (key === "card" && isExiledTopGrant(op, req)) continue;
         if (key === "candidates" && isMilledPickChoice(op, req)) continue;
         if (key === "cards" && isMilledPickMove(op, req)) continue;
@@ -5988,6 +6007,7 @@ function analyseZonePickMove(op: MoveZoneOp, req: Requirements): boolean {
             "tapped",
             "controller",
             "linkToSource",
+            "bind",
         ])
     )
         return false;
@@ -6005,6 +6025,8 @@ function analyseZonePickMove(op: MoveZoneOp, req: Requirements): boolean {
     if (op.linkToSource !== undefined && op.to !== "exile") return false;
     if (op.to === "library-top" && pick.zone !== "library") return false;
     pick.movedBy = op;
+    if (op.bind !== undefined && op.to === "battlefield")
+        req.pickMoveBindings.add(op.bind);
     deferZonePickSkip(
         pick,
         req,
@@ -14733,6 +14755,7 @@ function planWith(
         );
         nested.sweepsRun = false;
         nested.exiledTopBindings = req.exiledTopBindings;
+        nested.pickMoveBindings = req.pickMoveBindings;
         // A nested clause reading a top-level Op's announced-slot snapshot
         // (`$b.controller`) names the same recipient it would at top level.
         req.slotBindings.forEach((slot, name) =>
@@ -14939,6 +14962,7 @@ function emptyRequirements(
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         sourceMoveBindings: new Set(),
+        pickMoveBindings: new Set(),
         pickSacrificeBindings: new Set(),
         milledOps: [],
         exiledTopBindings: new Set(),
