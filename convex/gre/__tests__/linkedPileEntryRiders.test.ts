@@ -185,4 +185,52 @@ describe("linked exile pile with entry riders (CR 607.2a, CR 205.1b, CR 122.6)",
             expect(event?.toughness).toBe(1);
         });
     });
+
+    it("the single-card return carries the same stamp, and a card that does not enter drops it (CR 205.1b, CR 611.2c)", () => {
+        withTemporaryDefinition(vacuum, () => {
+            const { state } = pileBoard();
+            const item = pushSpell(state, grizzlyBears.id, "p1");
+            const ctx = buildSpellContext(state, item);
+            const entered = ctx.returnToBattlefield(
+                "p2",
+                "bear",
+                "exile",
+                "p1",
+                { entersAlsoAs: { types: ["Artifact"], subtypes: ["Spirit"] } }
+            );
+            expect(entered).toBe(true);
+            const bear = state.players[0].battlefield.find(
+                (c) => c.id === "bear"
+            )!;
+            expect(bear.types).toEqual(
+                expect.arrayContaining(["Creature", "Artifact"])
+            );
+            expect(bear.subtypes).toEqual(
+                expect.arrayContaining(["Bear", "Spirit"])
+            );
+            expect(bear.entryAdditions).toBeUndefined();
+            // Printed P/T untouched when the stamp sets none.
+            expect(getEffectivePower(state, bear)).toBe(2);
+        });
+    });
+
+    it("a hostless Aura never enters, and its stamp is dropped with the attempt (CR 303.4g, CR 611.2c)", () => {
+        withTemporaryDefinition(vacuum, () => {
+            const { state } = pileBoard();
+            const item = pushSpell(state, grizzlyBears.id, "p1");
+            const entered = buildSpellContext(state, item).returnToBattlefield(
+                "p2",
+                "aura",
+                "exile",
+                "p1",
+                {
+                    entersAlsoAs: { subtypes: ["Spirit"] },
+                }
+            );
+            expect(entered).toBe(false);
+            const aura = state.players[1].exile.find((c) => c.id === "aura");
+            expect(aura).toBeDefined();
+            expect(aura!.entryAdditions).toBeUndefined();
+        });
+    });
 });

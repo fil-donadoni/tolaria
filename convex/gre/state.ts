@@ -18368,6 +18368,7 @@ export function buildSpellContext(
             controllerId?: string,
             opts?: {
                 entersAs?: EntryTypeLine;
+                entersAlsoAs?: EntryAdditions;
                 attachTo?: string;
                 entryCounters?: Readonly<Record<string, number>>;
                 authoredEntry?: AuthoredEntryState;
