@@ -133,6 +133,49 @@ export const LOCAL_CHECKS: readonly string[] = [
     "bun run cr:lint --mine",
 ];
 
+/** The smoke sweep a card diff owes (issue #14704): the gate never reaches it. */
+export const SMOKE_SWEEP_COMMAND =
+    "bunx vitest run convex/cards/__tests__/effectScriptSmoke.test.ts";
+
+/** A diff owes the sweep when it touches a card set or the scenario generator. */
+export function smokeSweepOwed(changedPaths: readonly string[]): boolean {
+    return changedPaths.some(
+        (p) =>
+            p.startsWith("convex/cards/sets/") ||
+            p === "convex/gre/effects/scenarioGenerator.ts"
+    );
+}
+
+/** The site labels a red sweep printed: its diff lines, `+ "<label>",`. */
+export function smokeSweepSites(output: string): string[] {
+    const sites = new Set<string>();
+    for (const m of output.matchAll(/^\s*[-+]\s+"(.+)",?\s*$/gm))
+        if (/\([0-9a-f-]{36}\)/.test(m[1])) sites.add(m[1]);
+    return [...sites];
+}
+
+/**
+ * The warning for a red sweep, or null when nothing is owed or it is green.
+ * Never a refusal (ADR 0191: a ratchet is repaired forward); Scheduled Health
+ * stays the only filer.
+ */
+export function smokeSweepWarning(
+    changedPaths: readonly string[],
+    run: () => { ok: boolean; output: string }
+): string | null {
+    if (!smokeSweepOwed(changedPaths)) return null;
+    const r = run();
+    if (r.ok) return null;
+    const sites = smokeSweepSites(r.output);
+    return (
+        `land:ready: WARNING — the smoke sweep is red on this diff (not refused; the PR is still labelled): \`${SMOKE_SWEEP_COMMAND}\`` +
+        (sites.length > 0
+            ? `\n${sites.map((s) => `  - ${s}`).join("\n")}`
+            : "\n  (no site labels in the output: read the test's failure)") +
+        "\n  Model the form in convex/gre/effects/scenarioGenerator.ts, or delete the stale rows and lower UNGUARDED_SMOKE_SITES_CEILING. The sweep may already be red on the base."
+    );
+}
+
 /** Runs every check, so one run names every red; returns the red commands. */
 export function runLocalChecks(exec: (command: string) => boolean): string[] {
     return LOCAL_CHECKS.filter((command) => !exec(command));
@@ -173,7 +216,8 @@ const GATE_INFRA = 77;
 function execLight(
     command: string,
     cwd: string,
-    role: TreeRole
+    role: TreeRole,
+    echo = true
 ): { ok: boolean; ms: number; output: string } {
     const t0 = Date.now();
     const r = spawnSync(
@@ -189,8 +233,10 @@ function execLight(
             env: { ...process.env, [TREE_ROLE_ENV]: role },
         }
     );
-    process.stdout.write(r.stdout ?? "");
-    process.stderr.write(r.stderr ?? "");
+    if (echo) {
+        process.stdout.write(r.stdout ?? "");
+        process.stderr.write(r.stderr ?? "");
+    }
     if (r.status === GATE_INFRA) {
         throw new Error(
             `\`${command}\` exited ${GATE_INFRA} (machine saturated, nothing ran) — not a red step; re-issue land:ready`
@@ -570,6 +616,30 @@ function ensureCorpusForDraft(cwd: string): void {
         console.log(`land:ready: corpus cache ${seed.how} for the pin`);
 }
 
+/** Warn, never refuse, when a card diff reds the smoke sweep (issue #14704). */
+function warnOnSmokeSweep(cwd: string): void {
+    try {
+        warnOnSmokeSweepUnguarded(cwd);
+    } catch (err) {
+        // A warning never refuses: a failure here is a note (issue #14704).
+        console.error(
+            `land:ready: smoke sweep not run — ${(err as Error).message}`
+        );
+    }
+}
+
+function warnOnSmokeSweepUnguarded(cwd: string): void {
+    const base = ORIGIN_BASE;
+    const changed = git(["diff", "--name-only", `${base}...HEAD`])
+        .split("\n")
+        .filter(Boolean);
+    const warning = smokeSweepWarning(changed, () => {
+        const r = execLight(SMOKE_SWEEP_COMMAND, cwd, "draft", false);
+        return { ok: r.ok, output: r.output };
+    });
+    if (warning !== null) console.error(warning);
+}
+
 function preQueueGate(pr: number, headOid: string, prBody: string): void {
     assertPrWorktree(pr, headOid);
     const cwd = process.cwd();
@@ -595,6 +665,7 @@ function preQueueGate(pr: number, headOid: string, prBody: string): void {
     const seconds = Math.round((Date.now() - t0) / 1000);
     if (red.length === 0) {
         console.log(`land:ready: local checks green in ${seconds}s`);
+        warnOnSmokeSweep(cwd);
         return;
     }
     const names = red.map((c) => `\`${c}\``).join(", ");
