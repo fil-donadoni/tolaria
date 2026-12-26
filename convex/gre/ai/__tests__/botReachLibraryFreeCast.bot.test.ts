@@ -1,8 +1,9 @@
 // Bot-play sweep — a spell that takes cards off the top of the holder's own
-// library and casts them free as it resolves (CR 608.2g) is posed against a
-// library holding spells. Over a library of basic lands the walk exiles every
-// card and casts nothing, and the Bot rightly passed. Verdicts go through the
-// real `playBotReach` pipeline.
+// library and casts them free as it resolves (CR 608.2g), or a card whose
+// walk of that library feeds its hit to a later Op (an ETB Ability's
+// included), is posed against a library holding spells. Over a library of
+// basic lands the walk exiles every card and finds nothing, and the Bot
+// rightly passed. Verdicts go through the real `playBotReach` pipeline.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";

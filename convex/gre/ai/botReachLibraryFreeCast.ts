@@ -20,7 +20,7 @@
  * hash (`scripts/lib/oracle-bot-reach.ts`).
  */
 
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, RevealRouteDestination } from "../../cards/types";
 import { etbAbilities } from "./botReachTriggers";
 
 /** Every Op record of a script, at any depth. */
@@ -73,6 +73,15 @@ function refsOf(node: unknown): Set<unknown> {
     return refs;
 }
 
+/** The `rest` destinations that take a walk's misses OUT of the library: a
+ *  destination added later reads as staying until it is listed here. */
+const LEAVES_LIBRARY: ReadonlySet<unknown> = new Set<RevealRouteDestination>([
+    "battlefield",
+    "hand",
+    "graveyard",
+    "exile",
+]);
+
 /** CR 704.5b — a `revealUntilMatch` of the CONTROLLER's library whose misses
  *  leave it (`rest` is a zone, never back into the library) and whose hit a
  *  later Op of the same script reads through its binding. */
@@ -82,8 +91,7 @@ function walksOwnLibraryForHit(script: unknown): boolean {
         const op = script[i] as Record<string, unknown> | null;
         if (op?.op !== "revealUntilMatch" || op.player !== "controller")
             continue;
-        if (op.rest === "shuffleIntoLibrary") continue;
-        if (op.rest === "libraryBottomRandom") continue;
+        if (!LEAVES_LIBRARY.has(op.rest)) continue;
         if (typeof op.bind !== "string") continue;
         if (refsOf(script.slice(i + 1)).has(op.bind)) return true;
     }
