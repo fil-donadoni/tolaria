@@ -1,5 +1,5 @@
 {
-  "cardsRead": 13858,
+  "cardsRead": 13859,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2313,"unread":63},
     {"rule":"in-graveyard.land.enabler","fires":1171,"unread":63},
@@ -43,7 +43,7 @@
     {"rule":"spells-cast.payoff","fires":157,"unread":0},
     {"rule":"artifact-count.enabler","fires":1572,"unread":0},
     {"rule":"artifact-count.payoff","fires":48,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":2930,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":2931,"unread":0},
     {"rule":"cheap-spell.payoff","fires":210,"unread":0},
     {"rule":"go-wide.enabler","fires":707,"unread":35},
     {"rule":"go-wide.payoff","fires":441,"unread":0},
@@ -52,7 +52,7 @@
     {"rule":"removal.creature.enabler","fires":1847,"unread":0},
     {"rule":"removal.land.enabler","fires":109,"unread":0},
     {"rule":"removal.permanent.enabler","fires":723,"unread":0},
-    {"rule":"removal.spell.enabler","fires":194,"unread":0},
+    {"rule":"removal.spell.enabler","fires":195,"unread":0},
     {"rule":"removal.hand.enabler","fires":172,"unread":0},
     {"rule":"direct-damage.enabler","fires":922,"unread":2},
     {"rule":"direct-damage.payoff","fires":225,"unread":0},
@@ -2804,6 +2804,7 @@
     {"id":"e23cdb0a-e114-47f8-aceb-c54c4683bbc5","name":"Disciplined Duelist","enabler":["aggro"],"payoff":[]},
     {"id":"cef584c5-6e2d-419b-9c11-a1b6c9c9ab2a","name":"Discombobulate","enabler":["cheap-spell","removal.spell"],"payoff":["ramp"]},
     {"id":"a8cce294-f6ee-4b18-8b65-7d01d0317b00","name":"Discordant Piper","enabler":["go-wide","sacrifice-fodder"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.dies"]},
+    {"id":"180425c9-1898-48d4-9932-ddfb1a28e6b0","name":"Disdainful Stroke","enabler":["cheap-spell","removal.spell"],"payoff":[]},
     {"id":"49125cfc-dbae-4543-9d2d-4cc78f45ce9a","name":"Disease Carriers","enabler":["removal.creature"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.dies","ramp"]},
     {"id":"c1edb79d-0031-4dc6-8881-f6d1fe4acba2","name":"Disembowel","enabler":["cheap-spell","removal.creature"],"payoff":["ramp"]},
     {"id":"3a86a2ae-aaf3-4d4d-ae06-ec3d4a539550","name":"Disempower","enabler":["cheap-spell","removal.permanent"],"payoff":[]},
