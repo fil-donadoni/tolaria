@@ -31829,6 +31829,7 @@
         {"id":"400.7","line":"* The grant may be CROSS-PLAYER (CR 400.7): the card sits in its OWNER's exile","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"it(\"Counterspell aimed at an ability fizzles at resolution (CR 608.2b)\", () => {","sites":1,"status":"baseline"},
         {"id":"400.7","line":"/** CR 400.7 / 607 (issue #1947) — stamp `linkExileToSource` on","sites":1,"status":"baseline"},
+        {"id":"701.65a","line":"// CR 701.65a — airbending a member exiles it: the same departure","sites":1,"status":"confirmed","ruleHash":"c9760df5d7a0e5b0"},
         {"id":"202.2","line":"* 202.2 colour, card types, subtypes, CR 113.3 spell bit) can be honoured on","sites":1,"status":"confirmed","ruleHash":"223ac4dfab3c4c25"},
         {"id":"106.6","line":"* CR 106.6 — which rider sentences say only what the mana may be SPENT on.","sites":1,"status":"confirmed","ruleHash":"02766bfce30bc2c6"},
         {"id":"306.5b","line":"// (CR 306.5b — the body is scaled by the loyalty it holds) can clear","sites":1,"status":"baseline"},
