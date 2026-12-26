@@ -29210,6 +29210,14 @@
         "source": "compiled"
     },
     {
+        "name": "Disdainful Stroke",
+        "scryfallId": "180425c9-1898-48d4-9932-ddfb1a28e6b0",
+        "oracleId": "11e02134-7b1a-46a4-a89e-7539dd1efada",
+        "firstSet": "ktk",
+        "firstPrintId": "180425c9-1898-48d4-9932-ddfb1a28e6b0",
+        "firstPrintSet": "ktk"
+    },
+    {
         "name": "Disease Carriers",
         "scryfallId": "49125cfc-dbae-4543-9d2d-4cc78f45ce9a",
         "oracleId": "ccdd6376-9b74-4d13-9f80-87d0bd3d4a2a",
