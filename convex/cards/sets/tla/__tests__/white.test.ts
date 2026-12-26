@@ -22,7 +22,15 @@ import { checkStateBasedActions } from "../../../../gre/sba";
 import { projectPublicState } from "../../../../gameProjections";
 import type { GameState, StackItem } from "../../../../gre/state";
 import { getDefinition, preloadDefinitions } from "../../../index";
-import { enterTheAvatarState as enterTheAvatarStateCard } from "../white.cards";
+import {
+    applyCostModifiers,
+    getCostModifiers,
+    normalizeManaCost,
+} from "../../../../gre/state";
+import {
+    enterTheAvatarState as enterTheAvatarStateCard,
+    momoFriendlyFlier,
+} from "../white.cards";
 
 const aangsIceberg = getDefinition("720fbd87-b1c1-4b3b-97a1-46b943b115e3");
 const balduvianBears = getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
@@ -266,7 +274,7 @@ describe("Aang's Iceberg (CR 603.6a exile-until-leaves + CR 701.22-style scry)",
     });
 });
 
-preloadDefinitions([enterTheAvatarStateCard()]);
+preloadDefinitions([enterTheAvatarStateCard(), momoFriendlyFlier()]);
 const enterTheAvatarState = getDefinition(
     "a8f3d2cb-d073-4df8-8769-49612628a377"
 );
@@ -310,5 +318,80 @@ describe("Enter the Avatar State (timed subtype add + keyword grants)", () => {
         expect(bears.subtypes).not.toContain("Avatar");
         expect(bears.subtypes).toContain("Bear");
         expect(bears.staticAbilities ?? []).not.toContain("flying");
+    });
+});
+
+// Momo, Friendly Flier — "The first non-Lemur creature spell with flying you
+// cast during each of your turns costs {1} less to cast." (CR 601.2f / 601.2i)
+describe("Momo, Friendly Flier — flier discount", () => {
+    const MOMO_ID = "c472ef84-a632-4ad7-853c-60588a7a4b12";
+    const FLIER = "0631c7c8-9aa5-4333-8e20-20247fc47033"; // {3}{U} flying Illusion
+    const GROUND = "ef5297cb-e763-4871-9cd3-0e2dbcc52095"; // vanilla bear
+
+    function price(state: GameState, spellId: string): Record<string, number> {
+        const view = makeInstance(spellId, {
+            id: "priced",
+            controllerId: "p1",
+            zone: "hand",
+        });
+        const cost = normalizeManaCost(getDefinition(spellId).manaCost ?? {});
+        applyCostModifiers(
+            cost,
+            getCostModifiers(state, view, "spell", undefined, "p1")
+        );
+        return cost;
+    }
+
+    function board(
+        opts: { prior?: string[]; active?: string } = {}
+    ): GameState {
+        const momo = makeInstance(MOMO_ID, {
+            id: "momo",
+            controllerId: "p1",
+            zone: "battlefield",
+        });
+        return makeState({
+            activePlayerId: opts.active ?? "p1",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [momo],
+                    spellRecordsCastThisTurn: (opts.prior ?? []).map((id) => ({
+                        cardId: id,
+                        subtypes: [...(getDefinition(id).subtypes ?? [])],
+                    })),
+                }),
+                makePlayer("p2"),
+            ],
+        });
+    }
+
+    it("the first non-Lemur flying creature spell costs {1} less", () => {
+        expect(price(board(), FLIER)).toEqual({ X: 2, U: 1 });
+    });
+
+    it("a creature spell without flying is not discounted", () => {
+        expect(price(board(), GROUND)).toEqual(
+            normalizeManaCost(getDefinition(GROUND).manaCost ?? {})
+        );
+    });
+
+    it("a Lemur flying creature spell is not discounted", () => {
+        const lemur = price(board(), MOMO_ID);
+        expect(lemur).toEqual({ W: 1 });
+    });
+
+    it("only the first such spell each turn: a prior one ends it", () => {
+        expect(price(board({ prior: [FLIER] }), FLIER)).toEqual({ X: 3, U: 1 });
+    });
+
+    it("an unrelated earlier spell does not use the discount up", () => {
+        expect(price(board({ prior: [GROUND] }), FLIER)).toEqual({
+            X: 2,
+            U: 1,
+        });
+    });
+
+    it("applies only during your own turns", () => {
+        expect(price(board({ active: "p2" }), FLIER)).toEqual({ X: 3, U: 1 });
     });
 });
