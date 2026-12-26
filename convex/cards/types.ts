@@ -22276,6 +22276,11 @@ export type EffectOp =
            *  looked), so the projection shows the real identity to them and the
            *  face-down sentinel to everyone else. Omitted = face up. */
           faceDown?: boolean;
+          /** CR 406.3 — WHO may look at the cards exiled `faceDown`, when it is
+           *  not the player whose library it is ("Target opponent exiles the top
+           *  X cards of their library face down. You may look at …"). Defaults
+           *  to `player`. Only meaningful with `faceDown: true`. */
+          knownTo?: EffectPlayerRef;
       }
     /** CR 701.20a reveal + CR 400.7 zone change — reveal the top `count` card(s)
      *  of a library and send each one to a destination chosen by WHAT IT IS
