@@ -322,10 +322,9 @@ export const mistriseVillage = defineCard(() => ({
 // Cori Mountain Monastery — Land. "This land enters tapped unless you control a
 // Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your
 // library. Until the end of your next turn, you may play that card." The entry
-// clause is the compiled form (CR 614.1d). The third ability is the impulse-draw
-// shape shipped for Elkin Bottle (`ice/colorless.cards.ts`): the exile and the
-// play window read the top card's id, which no Effect Script value names. The
-// exile is face up (CR 406.3 default), the permission reaches lands too ("play",
+// clause is the compiled form (CR 614.1d). The third ability is an Effect Script:
+// `exileTopOfLibrary` binds the exiled card and `grantCastFromExile` reads it
+// back. The exile is face up (CR 406.3 default), the permission reaches lands too ("play",
 // CR 305.9 / 116.2a), and it lapses as the controller's next turn ends.
 // hand-tail: This land enters tapped unless you control a Plains or an Island. (#14359)
 export const coriMountainMonastery = defineCard(() => ({
@@ -354,22 +353,21 @@ export const coriMountainMonastery = defineCard(() => ({
                 "{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
             cost: { mana: { X: 3, R: 1 }, tap: true },
             useStack: true,
-            // protocol card: impulse draw off the controller's own library —
-            // the exile and the play window read the top card's id, which no
-            // Effect Script value names (the Elkin Bottle protocol).
-            resolve: (ctx) => {
-                const top = ctx.peekLibraryTop(ctx.caster, 1);
-                if (top.length === 0) return; // empty library: nothing to exile
-                const cardId = top[0];
-                ctx.moveCardById(ctx.caster, cardId, "library", "exile");
-                ctx.grantCastFromExile(
-                    cardId,
-                    ctx.caster,
-                    undefined,
-                    "until-end-of-your-next-turn",
-                    { includesLand: true }
-                );
-            },
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 1,
+                    bindAll: "$exiled",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled" },
+                    player: "controller",
+                    window: "until-end-of-your-next-turn",
+                    includesLand: true,
+                },
+            ],
         },
     ],
 }));
