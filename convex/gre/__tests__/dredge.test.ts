@@ -25,7 +25,12 @@ import { advancePhase } from "../phases";
 import { applyReplacementOrderSubmit } from "../pendingChoiceSubmit";
 import { DRAW_NORMALLY_OPTION_ID } from "../replacements";
 import { compactState, expandState } from "../serialize";
-import { commitDrawPlan, resolveTopOfStack, type GameState } from "../state";
+import {
+    commitDrawPlan,
+    planDrawStep,
+    resolveTopOfStack,
+    type GameState,
+} from "../state";
 
 /** Grizzly Bears — filler for libraries. */
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
@@ -379,6 +384,26 @@ describe("CR 702.52a — the draw step's turn-based draw offers dredge", () => {
         expect(state.players[0].library).toHaveLength(2);
         expect(state.players[0].drawnThisTurn ?? []).toEqual([]);
         expect(state.priorityPlayerId).toBe("p1");
+    });
+});
+
+describe("CR 702.52a — nobody chose it: an optional replacement never applies by default", () => {
+    it("a draw outside a decision session (no one is asked) draws normally", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 5),
+                    graveyard: [inGraveyard(DREDGE_3, "p1", "gy-a")],
+                }),
+                makePlayer("p2", {}),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+        });
+        expect(planDrawStep(state, "p1", 1, false)).toEqual({
+            kind: "normal",
+            count: 1,
+        });
     });
 });
 
