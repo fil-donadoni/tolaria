@@ -1859,6 +1859,9 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // a plain list of player ids that must reach a counterspell cast at any
     // later stable point in the same turn.
     "spellCounterImmunityThisTurn",
+    // CR 611.2a / 514.2 — "The next spell you cast this turn can't be
+    // countered": the pending grant survives every save until that cast.
+    "nextSpellCounterImmunityThisTurn",
     // CR 611.2a — "for the rest of the game" player locks (can't gain life):
     // plain `{ playerId, kind }` data that must survive every save.
     "playerRestrictions",

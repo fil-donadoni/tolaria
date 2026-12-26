@@ -3585,6 +3585,8 @@ const TURN_SCOPED_GLOBAL_FLAGS = [
     // CR 611.2c / 514.2 — "Spells you control can't be countered this turn":
     // a counterspell cast in the postcombat main phase still meets it.
     "spellCounterImmunityThisTurn",
+    // CR 611.2a / 514.2 — the unspent "next spell" grant, same boundary.
+    "nextSpellCounterImmunityThisTurn",
     // CR 602.1 / 605.1a / 514.2 (issue #1124) — Abeyance's per-player "can't
     // activate non-mana abilities this turn" lock, same boundary as the cast
     // lock above.

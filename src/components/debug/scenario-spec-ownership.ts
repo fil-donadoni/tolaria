@@ -153,6 +153,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     cannotCastSpellsThisTurn: "preserved",
     cannotActivateAbilitiesThisTurn: "preserved",
     spellCounterImmunityThisTurn: "preserved",
+    nextSpellCounterImmunityThisTurn: "preserved",
     playerProtectionFromEverything: "preserved",
     playerRestrictions: "preserved",
     maxHandSizeOverride: "preserved",

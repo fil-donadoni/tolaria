@@ -8,6 +8,7 @@
 //  - CR 601.3 / 514.2 — `cannotCastSpellsThisTurn` (Xantid Swarm, Abeyance).
 //  - CR 602.5 / 514.2 — `cannotActivateAbilitiesThisTurn` (Abeyance).
 //  - CR 611.2c / 101.2 — `spellCounterImmunityThisTurn`.
+//  - CR 611.2a — `nextSpellCounterImmunityThisTurn` (a pending next-spell grant).
 //  - CR 702.16b / 702.16e — `playerProtectionFromEverything` (The One Ring).
 //  - CR 611.2a — `playerRestrictions` (Skullcrack, Screaming Nemesis, epic).
 //  - CR 402.2 — `PlayerState.maxHandSizeOverride`.
@@ -29,6 +30,7 @@ type Seat = "me" | "opp";
 const SEAT_FLAG_FIELDS = [
     "cannotActivateAbilitiesThisTurn",
     "spellCounterImmunityThisTurn",
+    "nextSpellCounterImmunityThisTurn",
     "playerProtectionFromEverything",
 ] as const;
 type SeatFlags = { me?: boolean; opp?: boolean };
@@ -43,6 +45,7 @@ export function clearPlayerRestrictions(
     state.cannotCastSpellsThisTurn = undefined;
     state.cannotActivateAbilitiesThisTurn = undefined;
     state.spellCounterImmunityThisTurn = undefined;
+    state.nextSpellCounterImmunityThisTurn = undefined;
     state.playerProtectionFromEverything = undefined;
     state.playerRestrictions = undefined;
     p1.maxHandSizeOverride = undefined;

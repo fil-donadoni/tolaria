@@ -8474,6 +8474,7 @@ const OP_SCHEMAS: OpSchemaTable = {
     // the player whose spells the turn-scoped immunity covers.
     grantSpellCounterImmunity: {
         required: { player: isPlayerRef },
+        optional: { next: isBoolean },
     },
     // CR 119.4 / 121.1 (issue #1283) — a single ranged 0..N "drawn this turn"
     // hand pick with a per-NOT-chosen life cost (Sylvan Library). `pool` is
