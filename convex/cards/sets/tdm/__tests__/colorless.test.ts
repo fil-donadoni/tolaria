@@ -23,6 +23,7 @@ import {
     makePlayer,
     makeState,
     submitChoice,
+    resolveActivated,
 } from "../../../__tests__/setup.helper";
 import type { GameState } from "../../../../gre/state";
 import {
@@ -36,7 +37,10 @@ import {
 } from "../../../../gre/triggers";
 import { finalizeTargetSelection } from "../../../../game";
 import { projectPublicState } from "../../../../gameProjections";
+import { applyPlayLand } from "../../../../gre/playLand";
 import { getDefinition } from "../../../index";
+import { preloadDefinitions } from "../../../registry";
+import { coriMountainMonastery } from "../colorless.cards";
 import type { GameEvent } from "../../../types";
 
 const ugin = getDefinition("64a5d494-efa1-446b-bebe-2ad36e154376");
@@ -341,5 +345,91 @@ describe("Ugin, Eye of the Storms — wire format (loyalty abilities reach the c
         expect(wire.types).toContain("Planeswalker");
         const abilityIds = (ugin.activatedAbilities ?? []).map((a) => a.id);
         expect(abilityIds).toEqual([PLUS2, ZERO, MINUS11]);
+    });
+});
+
+// Cori Mountain Monastery (issue #14359) — an entry clause on a Plains/Island
+// and an impulse ability whose play window runs to the end of the controller's
+// next turn (CR 614.1d, CR 305.9 / 116.2a, CR 406.3).
+describe("Cori Mountain Monastery — entry clause and impulse play", () => {
+    preloadDefinitions([coriMountainMonastery()]);
+    const monastery = getDefinition("9312821a-2059-4f44-9b20-c9522b827e38");
+    const ISLAND = "90a57c0e-fa61-45ef-955d-d296403967d5";
+
+    function playedWith(mine: ReturnType<typeof makeInstance>[]) {
+        const land = makeInstance(monastery.id, { zone: "hand" });
+        const player = makePlayer("p1", { battlefield: mine, hand: [land] });
+        const state = makeState({
+            players: [player, makePlayer("p2")],
+        });
+        return applyPlayLand(state, player, land.id)!;
+    }
+
+    it("enters tapped with no Plains or Island, untapped with an Island (CR 614.1d)", () => {
+        expect(playedWith([]).isTapped).toBe(true);
+        const island = makeInstance(ISLAND, {
+            zone: "battlefield",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        expect(playedWith([island]).isTapped).toBe(false);
+    });
+
+    it("exiles the top card face up and lets its controller play it until the end of their next turn", () => {
+        const src = makeInstance(monastery.id, {
+            id: "cori",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const top = makeInstance(ISLAND, {
+            id: "top",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "library",
+        });
+        const under = makeInstance(ISLAND, {
+            id: "under",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "library",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [src], library: [top, under] }),
+                makePlayer("p2"),
+            ],
+        });
+        resolveActivated(state, src, "cori-mountain-monastery-impulse");
+        const p1 = state.players[0];
+        expect(p1.library.map((c) => c.id)).toEqual(["under"]);
+        const exiled = p1.exile.find((c) => c.id === "top")!;
+        expect(exiled.castableFromExileBy).toBe("p1");
+        expect(exiled.castableFromExileIncludesLand).toBe(true);
+        expect(exiled.castableFromExileUntilOwnTurn).toBeDefined();
+        expect(exiled.knownTo).toBeUndefined();
+        // Wire format: the exiled card reaches both clients with the grant.
+        for (const viewer of ["p1", "p2"] as const) {
+            const projected = projectPublicState(state, 1, viewer);
+            const seen = projected.players[0].exile.find(
+                (c) => c.id === "top"
+            )!;
+            expect(seen.castableFromExileBy).toBe("p1");
+        }
+    });
+
+    it("an empty library resolves to nothing (CR 608.2b)", () => {
+        const src = makeInstance(monastery.id, {
+            id: "cori",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [src] }),
+                makePlayer("p2"),
+            ],
+        });
+        resolveActivated(state, src, "cori-mountain-monastery-impulse");
+        expect(state.players[0].exile).toHaveLength(0);
     });
 });

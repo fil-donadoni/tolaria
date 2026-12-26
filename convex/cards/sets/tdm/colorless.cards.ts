@@ -318,3 +318,58 @@ export const mistriseVillage = defineCard(() => ({
         },
     ],
 }));
+
+// Cori Mountain Monastery — Land. "This land enters tapped unless you control a
+// Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your
+// library. Until the end of your next turn, you may play that card." The entry
+// clause is the compiled form (CR 614.1d). The third ability is the impulse-draw
+// shape shipped for Elkin Bottle (`ice/colorless.cards.ts`): the exile and the
+// play window read the top card's id, which no Effect Script value names. The
+// exile is face up (CR 406.3 default), the permission reaches lands too ("play",
+// CR 305.9 / 116.2a), and it lapses as the controller's next turn ends.
+// hand-tail: This land enters tapped unless you control a Plains or an Island. (#14359)
+export const coriMountainMonastery = defineCard(() => ({
+    id: "9312821a-2059-4f44-9b20-c9522b827e38",
+    name: "Cori Mountain Monastery",
+    rarity: "rare",
+    oracleText:
+        "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
+    types: ["Land"],
+    entersTappedUnlessControls: {
+        kind: "controls",
+        filter: { types: ["Land"], subtypes: ["Plains", "Island"] },
+        atLeast: 1,
+    },
+    activatedAbilities: [
+        {
+            id: "cori-mountain-monastery-mana",
+            oracleText: "{T}: Add {R}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { R: 1 },
+        },
+        {
+            id: "cori-mountain-monastery-impulse",
+            oracleText:
+                "{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
+            cost: { mana: { X: 3, R: 1 }, tap: true },
+            useStack: true,
+            // protocol card: impulse draw off the controller's own library —
+            // the exile and the play window read the top card's id, which no
+            // Effect Script value names (the Elkin Bottle protocol).
+            resolve: (ctx) => {
+                const top = ctx.peekLibraryTop(ctx.caster, 1);
+                if (top.length === 0) return; // CR 608.2b — empty library
+                const cardId = top[0];
+                ctx.moveCardById(ctx.caster, cardId, "library", "exile");
+                ctx.grantCastFromExile(
+                    cardId,
+                    ctx.caster,
+                    undefined,
+                    "until-end-of-your-next-turn",
+                    { includesLand: true }
+                );
+            },
+        },
+    ],
+}));
