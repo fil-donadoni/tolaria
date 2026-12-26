@@ -4671,11 +4671,9 @@ export type AsEntersChoice =
      *  rejects a name it does not match, so the definition stays the single
      *  source and no copy rides the prompt. What is enforced is exactly the
      *  subset of `EffectCardFilter` the shared `handCardMatchesFilter` reads
-     *  (name / type / excludeType / subtype / supertype / color /
-     *  colorCountAtLeast / manaValueAtMost / manaCostEquals / any); the printed-characteristic
-     *  fields it does not read — `excludeSupertype`, `excludeColor`,
-     *  `manaValueEquals`, `hasAbility` — fall through to "matches", so a
-     *  `filter` declaring only one of those is inert rather than restrictive.
+     *  (the printed characteristics, keywords included, and `any`); a field
+     *  it does not read falls through to "matches", so a `filter` declaring
+     *  only such a field is inert rather than restrictive.
      *
      *  Read on the BOT side via `isLegalNamedCard`/`nameCardDefaultFor`
      *  (`src/lib/ai/bot-view.ts`, `convex/gre/pendingChoiceSubmit.ts`) — the
@@ -18018,10 +18016,12 @@ export interface EffectCardFilter {
      *  `card.staticAbilities.includes(...)` check — which is exactly what
      *  `matchesPermanentFilter` already does for `requireAbility` — observes
      *  a granted keyword with no separate "effective abilities" helper
-     *  needed. Meaningful only for the battlefield shape (a hand/library/
-     *  graveyard card in `matchesCardFilter` carries no `staticAbilities` on
-     *  its structural type — this field is a no-op there, mirroring
-     *  `isToken`/`enteredThisTurn`'s own battlefield-only scope). ANDed with
+     *  needed. A card outside the battlefield is read two ways: the
+     *  definition-level HAND/graveyard matcher (`definitionMatchesFilter`,
+     *  cost legs) reads the PRINTED keyword list (CR 109.3, issue #14332);
+     *  `matchesCardFilter` (the interpreter's `choice` shapes) carries no
+     *  `staticAbilities` on its structural type, so this field is a no-op
+     *  there and the validator refuses it on those zones. ANDed with
      *  every other field. Single keyword only (Canopy Surge needs no OR of
      *  keywords); a future OR-across-keywords need is `any` (already OR
      *  across filter dimensions) wrapping two single-`hasAbility` clauses. */
@@ -18030,11 +18030,11 @@ export interface EffectCardFilter {
      *  WITHOUT flying"). The exclusion twin of `hasAbility`: a BATTLEFIELD
      *  permanent is dropped when its live `staticAbilities` contains this
      *  keyword string. Propagated 1:1 onto `PermanentFilter.excludeAbility`
-     *  by `toPermanentFilter`, and gated exactly like `hasAbility` — the
-     *  validator admits it only at battlefield-guaranteed sites, because a
-     *  hidden-zone card has no ability data and `matchesCardFilter` would
-     *  ignore the field (fail OPEN). Single keyword; ANDed with every other
-     *  field. */
+     *  by `toPermanentFilter`, and gated exactly like `hasAbility`: the
+     *  validator admits it in a `choice` only at battlefield-guaranteed sites
+     *  (`matchesCardFilter` would ignore it, fail OPEN), and the cost-leg
+     *  matcher reads the printed keywords. Single keyword; ANDed with every
+     *  other field. */
     excludeAbility?: string;
     /** "With flashback" (CR 702.34a — Quiet Speculation's "up to three cards
      *  with flashback"). A HIDDEN-zone quality (hand/library/graveyard/exile):
