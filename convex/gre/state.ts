@@ -57,6 +57,7 @@ import {
     type SourceDamagePreventionShield,
     type SpellContext,
     type SpellStackDestination,
+    type StaticCostModifier,
     type StaticEffect,
     type MustBlockScope,
     type TargetCountQuantity,
@@ -29829,6 +29830,25 @@ function isAnnouncersNthSpell(
     return already === nth - 1;
 }
 
+/** CR 601.2i — has the announcer already cast, this turn, a spell whose
+ *  printed definition satisfies `matches`? Reads `spellRecordsCastThisTurn`
+ *  (the spell being priced is not in it yet). */
+function announcerCastMatchingSpellThisTurn(
+    state: GameState,
+    announcerId: string,
+    matches: NonNullable<
+        StaticCostModifier["onlyIfAnnouncerCastNoSpellThisTurn"]
+    >
+): boolean {
+    const records =
+        state.players.find((p) => p.id === announcerId)
+            ?.spellRecordsCastThisTurn ?? [];
+    return records.some((r) => {
+        const def = tryGetDefinition(r.cardId);
+        return def !== undefined && def !== null && matches(def);
+    });
+}
+
 /** Scan the battlefield for `cost-modifier` static effects that apply to the
  *  given spell or ability source, PLUS the spell's own self-host reduction if
  *  it declares one, and return the accumulated modifiers (CR 601.2f). Each
@@ -30008,6 +30028,18 @@ export function getCostModifiers(
                         state,
                         announcer,
                         effect.onlyAnnouncersNthSpellThisTurn
+                    )
+                )
+                    continue;
+                // CR 601.2i — "The first … spell you cast each turn" when the
+                // quality is a predicate over the spell's definition: an
+                // earlier matching cast this turn ends the modifier.
+                if (
+                    effect.onlyIfAnnouncerCastNoSpellThisTurn !== undefined &&
+                    announcerCastMatchingSpellThisTurn(
+                        state,
+                        announcer,
+                        effect.onlyIfAnnouncerCastNoSpellThisTurn
                     )
                 )
                     continue;
