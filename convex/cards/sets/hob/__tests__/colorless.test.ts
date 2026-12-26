@@ -1,5 +1,7 @@
-// HOB colorless — Elven Passage. CR 701.23 (search), CR 701.4 (behold: "if
-// you do" reads the may-pay answer, CR 701.4b), CR 701.26 (untap).
+// HOB colorless — Elven Passage.
+// CR 701.23 search: the fetch.
+// CR 701.4 behold: "if you do" reads the may-pay answer (CR 701.4b).
+// CR 701.26 untap: the fetched land.
 //
 // Runs the REAL definition: the fetch ability resolves from the stack, the
 // search answer goes through `applyPendingChoiceSubmit`, the behold offer
