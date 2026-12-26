@@ -45194,6 +45194,14 @@
         "source": "compiled"
     },
     {
+        "name": "Ghost Vacuum",
+        "scryfallId": "abf254c0-7c3c-4b68-8b3e-4ae444baa886",
+        "oracleId": "4ef583ab-e0a0-4e4b-bd65-af766038b1fd",
+        "firstSet": "dsk",
+        "firstPrintId": "abf254c0-7c3c-4b68-8b3e-4ae444baa886",
+        "firstPrintSet": "dsk"
+    },
+    {
         "name": "Ghost Warden",
         "scryfallId": "4304abfe-3c81-4053-a398-574cfac613a7",
         "oracleId": "66bd5999-742a-43e0-827c-ecb8ec7db242",
@@ -67191,6 +67199,14 @@
         "firstPrintSet": "mmq",
         "rarity": "uncommon",
         "source": "compiled"
+    },
+    {
+        "name": "Lumbering Worldwagon",
+        "scryfallId": "9f989c59-7b2a-4036-9ea2-cd0c7e85c15b",
+        "oracleId": "7e60a641-1f2d-45ff-b3f2-d389be938b22",
+        "firstSet": "dft",
+        "firstPrintId": "9f989c59-7b2a-4036-9ea2-cd0c7e85c15b",
+        "firstPrintSet": "dft"
     },
     {
         "name": "Lumberknot",
