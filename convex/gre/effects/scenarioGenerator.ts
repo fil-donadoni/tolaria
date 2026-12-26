@@ -4517,7 +4517,10 @@ type SlotKind = "player" | "permanent" | "graveyard-card" | "spell";
 
 /** The zone a host's announced requirement puts its object in — the two zones
  *  `TargetRequirement.zone` names. */
-export type AnnouncedSlotZone = "battlefield" | "graveyard";
+export type AnnouncedSlotZone =
+    | "battlefield"
+    | "graveyard"
+    | "battlefield-first-group";
 
 /** CR 115.1 / 601.2c — where the object an announced slot names IS: on the
  *  battlefield unless the requirement says it is a card in a graveyard. The
@@ -4548,12 +4551,16 @@ export function announcedSlotZone(
     additionalGroups?: readonly unknown[]
 ): AnnouncedSlotZone | undefined {
     if (requirement === undefined) return undefined;
-    if (additionalGroups !== undefined && additionalGroups.length > 0)
-        return undefined;
     const types: readonly string[] = [requirement.type].flat();
     if (types.every((type) => type === "player" || type === "spell"))
         return undefined;
-    return requirement.zone ?? "battlefield";
+    const zone = requirement.zone ?? "battlefield";
+    // CR 601.2c — a host announcing several groups places only its FIRST
+    // group's object: slot 0 sits on the battlefield, a later slot says
+    // nothing (`isModelledSlotMove`'s caller keeps those a skip).
+    if (additionalGroups !== undefined && additionalGroups.length > 0)
+        return zone === "battlefield" ? "battlefield-first-group" : undefined;
+    return zone;
 }
 
 /** CR 115.1a — the host's ONE announced requirement when it names only a spell
@@ -4690,8 +4697,10 @@ function isLiteralLibraryPosition(position: unknown): boolean {
  *  assertion reads it in the destination. */
 function isModelledSlotMove(
     op: MoveZoneOp,
-    zone: AnnouncedSlotZone
+    announced: AnnouncedSlotZone
 ): op is SlotMoveZoneOp {
+    const zone =
+        announced === "battlefield-first-group" ? "battlefield" : announced;
     if (!("target" in op) || typeof op.target !== "object") return false;
     if (!holdsOnlyKeys(op.target, ["target"]) || !("target" in op.target))
         return false;
@@ -4855,7 +4864,12 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         return;
     }
     const zone = req.slotZone;
-    if (zone !== undefined && isModelledSlotMove(op, zone)) {
+    if (
+        zone !== undefined &&
+        isModelledSlotMove(op, zone) &&
+        // a later group's slot is not the one `slotZone` places
+        (zone !== "battlefield-first-group" || op.target.target === 0)
+    ) {
         const slot = op.target.target;
         recordSlot(
             req,
