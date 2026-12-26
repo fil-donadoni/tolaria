@@ -7188,15 +7188,32 @@ export function xTargetsSubject(
     } satisfies SubjectIR);
 }
 
+const EACH_CREATURE_TARGET_PLAYER_CONTROLS =
+    "each creature target player controls";
+
 /**
  * CR 122.1 — the sweeps a counter put reads: "each <permanent> that entered
- * this turn" (CR 400.7) and "each [other] <permanent> you control". `null` =
- * another subject.
+ * this turn" (CR 400.7), "each [other] <permanent> you control" and "each
+ * creature target player controls". `null` = another subject.
  */
 function counterSweep(
     span: string,
     ctx: unknown
 ): RuleResult<SubjectIR> | null {
+    // CR 115.1 + CR 109.5 — an announced player's creatures (Twisted Fates):
+    // read as one exact phrase, the only noun a fixture answers. The player
+    // slot is the lowering's to allocate, so the selector names no controller.
+    if (span === EACH_CREATURE_TARGET_PLAYER_CONTROLS)
+        return ok({
+            kind: "mass" as const,
+            select: {
+                set: "permanents" as const,
+                zone: "battlefield" as const,
+                filter: { type: "Creature" as const },
+            },
+            manaValueAtMostX: false,
+            targetPlayerControls: true as const,
+        } satisfies SubjectIR);
     const mass = massSubjectRule.run(span, ctx);
     if (!mass.ok) return null;
     const { select, targetPlayerControls } = mass.value;
