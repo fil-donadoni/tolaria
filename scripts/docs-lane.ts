@@ -106,6 +106,8 @@ export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
         "the guidelines/pass.md path is an in-memory guidance fixture of the private repository's layout; it reads no repo document",
     "scripts/__tests__/health-evidence.test.ts":
         "the .claude/telemetry path is a synthetic log path inside an evidence fixture; it reads no repo document",
+    "scripts/__tests__/land-ready-local-checks.test.ts":
+        "the docs/a.md path is a synthetic changed-path fixture classified by path; it reads no repo document",
     "scripts/__tests__/convex-heap.test.ts":
         "the .md mention asserts an over-budget failure line names the research file's method; it reads no repo document",
     "scripts/__tests__/hook-policy.test.ts":
