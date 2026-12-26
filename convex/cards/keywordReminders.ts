@@ -730,6 +730,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.185a",
         text: "You may cast this card from your hand for its warp cost, and if you do, it’s exiled at the beginning of the next end step, and you may cast it from exile on a later turn.",
     },
+    "web-slinging": {
+        source: "702.188a",
+        text: "You may cast this spell for its web-slinging cost rather than its mana cost if you also return a tapped creature you control to its owner’s hand.",
+    },
     firebending: {
         source: "702.189a",
         text: "Whenever this creature attacks, add N {R}, and you don’t lose this mana until end of combat.",

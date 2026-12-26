@@ -25,7 +25,10 @@ export function formatFilterLabel(filter: PermanentFilter): string {
             : [filter.types]
         : [];
     if (types.length > 0) {
-        return withArticle(types.join(" or ").toLowerCase());
+        const noun = types.join(" or ").toLowerCase();
+        // CR 110.5 — a cost that takes only TAPPED permanents (web-slinging,
+        // CR 702.188a) says so: an untapped one is not clickable.
+        return withArticle(filter.tapped === true ? `tapped ${noun}` : noun);
     }
     return "a permanent";
 }

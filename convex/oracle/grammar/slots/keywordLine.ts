@@ -1056,6 +1056,31 @@ export const spectacleRule: Rule<SlotIR> = rule("spectacle", (span) => {
     });
 });
 
+// ── Web-slinging [cost] (CR 702.188a) ─────────────────────────────────────
+
+const WEB_SLINGING_HEAD = "Web-slinging ";
+
+/**
+ * CR 702.188a — "Web-slinging [cost]": "You may cast this spell by paying
+ * [cost] and returning a tapped creature you control to its owner's hand
+ * rather than paying its mana cost." The rule emits the mana cost; the return
+ * leg belongs to the keyword, so the lowering writes it.
+ *
+ * Refused: every cost {@link costParameter} refuses ({X}, a Phyrexian or
+ * hybrid pip — no web-slinging card prints one).
+ */
+export const webSlingingRule: Rule<SlotIR> = rule("web-slinging", (span) => {
+    const cost = costParameter(WEB_SLINGING_HEAD, span);
+    if (!cost.ok) return cost;
+    if (KEYWORD_VOCABULARY.get("web-slinging") === undefined)
+        return fail("the Mechanics Registry names no web-slinging row", span);
+    return ok({
+        kind: "web-slinging" as const,
+        cost: cost.value,
+        description: span,
+    });
+});
+
 // ── Equip / Ninjutsu / Offspring <mana cost>, Crew N ──────────────────────
 
 const EQUIP_HEAD = "Equip ";
@@ -1233,7 +1258,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, equip,
+ * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1269,6 +1294,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     suspendRule,
     warpRule,
     spectacleRule,
+    webSlingingRule,
     equipRule,
     reconfigureRule,
     crewRule,

@@ -2963,7 +2963,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Web-slinging",
         kind: "keyword-ability",
         cr: "702.188",
-        status: "planned",
+        status: "implemented",
+        enforcement: requiresFields("alternativeCosts"),
+        binding:
+            "convex/gre/alternativeCost.ts (CostLegs.permanent, action return) + convex/oracle/grammar/slots/keywordLine.ts (webSlingingRule)",
+        note: 'CR 702.188a — an alternative cost (CR 118.9), issue #14347. Cost-system infra, NOT an Effect Script Op: a web-slinging card declares one `alternativeCosts` entry `{ id: "web-slinging", mana, permanent: { action: "return", filter: { types: "Creature", tapped: true }, count: 1 } }`. The mana leg, the caster\'s pick of the returned creature, cost modifiers, the client\'s alt-cost picker and the Bot\'s `enumerateCastMoves` are the shared alternative-cost path, unchanged. The creature must already be tapped as the cost is announced: a mana creature the caster means to tap for this spell is tapped first and its mana floats (the Bot does not find that line: it returns only a creature tapped before the cast). The Oracle grammar emits the entry from the "Web-slinging [cost]" line (`webSlingingRule`). A card reading "if it was cast using web-slinging" (Spiders-Man, Heroic Horde; Scarlet Spider, Ben Reilly) or granting web-slinging to other spells (Peter Parker) is a different ability and stays a grammar gap.',
     },
     // 702.189 Firebending N — TLA (Avatar: The Last Airbender), issue #3235.
     // A parametrized keyword that DOES appear literally in `staticAbilities[]`

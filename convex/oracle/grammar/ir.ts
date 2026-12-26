@@ -529,6 +529,17 @@ export type SlotIR =
           readonly description: string;
       }
     /**
+     * CR 702.188a — a "Web-slinging [cost]" line: an alternative cost of the
+     * printed mana plus returning a tapped creature the caster controls,
+     * lowered onto one `CardDefinition.alternativeCosts` entry. `description`
+     * is the printed line.
+     */
+    | {
+          readonly kind: "web-slinging";
+          readonly cost: ManaCost;
+          readonly description: string;
+      }
+    /**
      * CR 702.30a — an "Echo [cost]" line, lowered onto `CardDefinition.echo`
      * (ADR 0155): the `getDefinition` expander derives the upkeep trigger.
      */
