@@ -1477,7 +1477,13 @@ describe("PoolDeckBuilderForm — basic-land art picker (issue #1629)", () => {
         // Pool's OTHER card (Lightning Bolt) is untouched, and the Pool's
         // total membership (2 cards) is unchanged.
         expect(payload.sideboard).toEqual([
-            { cardId: chosenPrintId, cardName: "Mountain" },
+            // A Pool copy names its card too, so the picked art is told
+            // from an old row's bare Card ID on reopen (issue #14775).
+            {
+                cardId: chosenPrintId,
+                cardName: "Mountain",
+                definitionId: CANONICAL_MOUNTAIN_ID,
+            },
             // A reprint opened as `b1` is minted per ADR 0140 §5 (issue
             // #5473): `cardId` = the opened print, `definitionId` = canonical.
             {

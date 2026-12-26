@@ -5,6 +5,7 @@ import {
 } from "~/lib/deckCardShape";
 import { printingsWithHome } from "@convex/cards/printingList";
 import type { LimitedPoolCard } from "@convex/limited/eventTypes";
+import { openedPrintId } from "@convex/limited/poolArrangement";
 import { BASIC_LAND_SUBTYPES, type BasicLandSubtype } from "~/lib/basicLands";
 import {
     clearBasicLandPrintId,
@@ -22,13 +23,15 @@ export { BASIC_LAND_SUBTYPES, type BasicLandSubtype };
  * #1576): a Limited deck always needs access to all five basics regardless
  * of what the drafted set happened to print into this particular Pool —
  * a Vintage Cube worklist prints no basics at all (PRD #1107's Cube capstone
- * cluster), yet the bar must still offer every one of them. Two-tier lookup:
+ * cluster), yet the bar must still offer every one of them. Three-tier lookup:
  *
- * 1. **Pool-sourced printing preferred** — if the seat's own opened Pool
- *    contains a copy of this Basic subtype, its cardId is used so the added
- *    land matches the drafted set's own art/printing (mirrors
- *    `resolveBasicLandFor` in `convex/limitedEvents.ts`).
- * 2. **Catalogue fallback** — otherwise resolve the subtype's canonical
+ * 1. **The print the Pool opened** — if the seat's own Pool contains a copy of
+ *    this Basic subtype, the added land shows that booster's print.
+ * 2. **The drafted set's print** (`setPrints`, issue #14775) — many sets print
+ *    basics but put none in their boosters (Invasion, Ice Age). Auto-Build
+ *    does the same on the server (`makeResolveBasicLand`), where the art may
+ *    be another print of the set. Empty for a cube.
+ * 3. **Catalogue fallback** — otherwise resolve the subtype's canonical
  *    `CardDefinition` by name (`tryGetCardByName`, basic land names ARE their
  *    subtype names, CR 305.6) from the card registry, independent of Pool
  *    contents. Every basic land name is a real, always-registered
@@ -36,7 +39,8 @@ export { BASIC_LAND_SUBTYPES, type BasicLandSubtype };
  *    pathological catalogue-missing case.
  */
 export function resolveBasicLandCardIds(
-    pool: readonly LimitedPoolCard[]
+    pool: readonly LimitedPoolCard[],
+    setPrints: Partial<Record<BasicLandSubtype, string>> = {}
 ): Record<BasicLandSubtype, string | null> {
     const result: Record<BasicLandSubtype, string | null> = {
         Plains: null,
@@ -50,20 +54,21 @@ export function resolveBasicLandCardIds(
         if (!def?.supertypes?.includes("Basic")) continue;
         for (const subtype of BASIC_LAND_SUBTYPES) {
             if (result[subtype] === null && def.subtypes?.includes(subtype)) {
-                result[subtype] = card.cardId;
+                result[subtype] = openedPrintId(card) ?? card.cardId;
             }
         }
     }
     for (const subtype of BASIC_LAND_SUBTYPES) {
         if (result[subtype] === null) {
-            result[subtype] = tryGetCardByName(subtype)?.id ?? null;
+            result[subtype] =
+                setPrints[subtype] ?? tryGetCardByName(subtype)?.id ?? null;
         }
     }
     return result;
 }
 
 /** The Constructed variant of the resolution above (issue #1627): Constructed
- *  has no Pool, so every subtype falls straight through to tier 2 — the
+ *  has no Pool, so every subtype falls straight through to tier 3 — the
  *  catalogue's canonical printing. Expressed as `resolveBasicLandCardIds`
  *  called with an empty Pool, rather than a parallel lookup, so the two
  *  builders can never independently disagree on which `CardDefinition`
@@ -104,8 +109,8 @@ export function basicLandSubtypeOf(
 
 /** The Card ID of the Basic land an entry names, or `undefined` for a
  *  non-basic. The Limited builder hands it to its print resolver as the
- *  `definitionId` of a Basic held under a Print ID (issue #5550) — a Pool
- *  Basic never stores one — so live legality reads it as Basic while its
+ *  `definitionId` of a Basic held under a Print ID (issue #5550) — one
+ *  added from the bar carries none — so live legality reads it as Basic while its
  *  `cardPrints` row is still loading (`resolveCardViaDefinitionIds`). */
 export function basicLandEntryDefinitionId(
     cardId: string,
@@ -379,6 +384,9 @@ export function applyBasicLandArtPreference(
  * its own re-attachment gap on reload — see `assignPoolCopies`
  * (`convex/limited/poolArrangement.ts`).
  *
+ * A Pool copy opened as a print of its own keeps its canonical `cardId` and
+ * takes the art as its `printId` (issue #14775), like any opened print.
+ *
  * A copy that ALREADY carries `printId` is left alone rather than replaced
  * with an equal-valued clone (review of PR #2325, note N1) — this is what
  * makes "re-picking the art already in effect" a genuine no-op: without it,
@@ -390,14 +398,21 @@ export function applyBasicLandArtPreference(
  * the ids to remap.
  */
 export function rewriteBasicLandArt<
-    T extends { cardId: string; cardName: string; definitionId?: string },
+    T extends {
+        cardId: string;
+        cardName: string;
+        definitionId?: string;
+        printId?: string;
+    },
 >(cards: readonly T[], subtype: BasicLandSubtype, printId: string): T[] {
     let changed = false;
     const next = cards.map((card) => {
-        if (card.cardId === printId) return card;
+        if ((card.printId ?? card.cardId) === printId) return card;
         if (basicLandSubtypeOf(card.cardId, card) !== subtype) return card;
         changed = true;
-        return { ...card, cardId: printId };
+        return card.printId === undefined
+            ? { ...card, cardId: printId }
+            : { ...card, printId };
     });
     return changed ? next : (cards as T[]);
 }
@@ -408,7 +423,12 @@ export function rewriteBasicLandArt<
  *  OTHER saved deck (AC6), since this is a pure map over the caller's own
  *  in-memory `WorkingDeck`, not a query. */
 export function rewriteBasicLandArtInDeck<
-    T extends { cardId: string; cardName: string; definitionId?: string },
+    T extends {
+        cardId: string;
+        cardName: string;
+        definitionId?: string;
+        printId?: string;
+    },
 >(
     deck: { cards: readonly T[]; sideboard: readonly T[] },
     subtype: BasicLandSubtype,
