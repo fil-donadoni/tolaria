@@ -10741,13 +10741,23 @@ function selectForEachMembers(
         // CR 601.2c + CR 400.7 — `zone: "graveyard"` reads the announced
         // graveyard cards alone (Reap: the opponent picked first is a target
         // of the spell, not a card to return).
-        return legalTargetSlots(ctx.targets)
+        const members = legalTargetSlots(ctx.targets)
             .filter((t) =>
                 select.zone === "graveyard"
                     ? t.type === "graveyard-card"
                     : t.type === "permanent" || t.type === "player"
             )
             .map((t) => t.id);
+        // "This card and target ...": the source joins while it is still in a
+        // graveyard; once it left, it is a new object (CR 400.7).
+        if (
+            select.includeSource &&
+            ctx.getGraveyardCardOwner(ctx.sourceInstanceId) !== undefined &&
+            !members.includes(ctx.sourceInstanceId)
+        ) {
+            members.unshift(ctx.sourceInstanceId);
+        }
+        return members;
     }
     // CR 607.2a — "all cards exiled with it": the pile stamped with the
     // resolving source by its linked exile instruction(s), plus — behind the

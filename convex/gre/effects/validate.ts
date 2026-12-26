@@ -4534,8 +4534,14 @@ function isForEachSelector(value: unknown): boolean {
     // `{ set }`, the link alone names the members.
     if (s.set === "targets") {
         // CR 400.7 — the one optional narrowing: the announced graveyard cards.
-        const tAllowed = new Set(["set", "zone"]);
+        const tAllowed = new Set(["set", "zone", "includeSource"]);
         if (!Object.keys(s).every((k) => tAllowed.has(k))) return false;
+        // The source joins the graveyard cards alone — a battlefield sweep
+        // has no graveyard source to add.
+        if ("includeSource" in s) {
+            if (typeof s.includeSource !== "boolean") return false;
+            if (s.zone !== "graveyard") return false;
+        }
         return !("zone" in s) || s.zone === "graveyard";
     }
     // CR 607.2a — the optional `filter` narrows the pile ("each creature
