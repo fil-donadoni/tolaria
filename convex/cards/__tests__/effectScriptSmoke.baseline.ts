@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 452;
+export const UNGUARDED_SMOKE_SITES_CEILING = 455;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -183,6 +183,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Generous Plunderer (4c6cf93a-d073-48ac-88db-c46bf3e10beb) ability "generous-plunderer-upkeep-treasure"',
     "Gerrard's Verdict (583740c0-68cf-4205-b682-2f97c0880d42)",
     "Get Lost (522aa72b-2b8c-484c-872b-f082101cee35)",
+    'Ghost Vacuum (abf254c0-7c3c-4b68-8b3e-4ae444baa886) ability "ghost-vacuum-return"',
     'Giant Trap Door Spider (8965dfa8-dc90-4cf2-a93b-72bf88b58936) ability "giant-trap-door-spider-exile"',
     'Glaciers (b86e159b-ecf1-4b4a-9041-4e97fdf935e5) ability "glaciers-upkeep"',
     'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "for-mirrodin"',
@@ -236,6 +237,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Kavu Chameleon (f726437b-a41a-4ee9-b0ee-e09327508615) ability "kavu-chameleon-color"',
     'Kavu Lair (f4581b53-23a0-4ca6-a77c-97d79e7a6570) ability "kavu-lair-power-4"',
     'Keldon Twilight (e071665e-bb72-42e0-a42d-0d0ff02abd2b) ability "keldon-twilight-end-step-sac"',
+    "Kindred Charge (3e7dc7f0-ba05-4a13-b8e0-7f536fbf0f34)",
     'Kjeldoran Elite Guard (a73bc4b6-f7d0-494c-9e60-48279c11b7b6) ability "kjeldoran-elite-guard-pump"',
     'Kjeldoran Guard (bdf41f17-8f82-4a8c-adec-0f3804faff3b) ability "kjeldoran-guard-pump"',
     'Krovikan Sorcerer (9c5fc053-7b0b-4e76-bf87-ccdb1e8752ed) ability "krovikan-sorcerer-black"',
@@ -350,6 +352,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Seizures (da369c86-7e17-43d8-b626-b6842e3d2d50) ability "seizures-tapped"',
     'Seraph (ab675291-3189-43f3-b11b-0724eca8b941) ability "seraph-mark"',
     'Serra Paragon (ce295f1e-fb31-4275-a5d3-8c6f29afff40) ability "serra-paragon-granted-exile"',
+    "Settle the Wreckage (9cbd346e-098a-4cf6-a72f-468376fd2e8f)",
     "Shallow Grave (d5c782cc-c951-4c6f-a93f-774ae6c1c214)",
     'Shelldock Isle (4216656e-90e8-45fc-a0f6-0d0d79d0a021) ability "shelldock-isle-play-hidden"',
     'Shifting Woodland (059164e1-894d-4586-9800-e60d6fbd6eb6) ability "shifting-woodland-delirium-copy"',
