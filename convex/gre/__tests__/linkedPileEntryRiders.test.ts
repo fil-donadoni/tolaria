@@ -152,7 +152,7 @@ describe("linked exile pile with entry riders (CR 607.2a, CR 205.1b, CR 122.6)",
         });
     });
 
-    it("the entry event already announces the 1/1 flying Spirit (CR 603.6a, CR 614.1c)", () => {
+    it("the entry event already announces the 1/1 flying Spirit (CR 603.6a, CR 122.6)", () => {
         withTemporaryDefinition(vacuum, () => {
             const { state } = pileBoard();
             const item = pushSpell(state, grizzlyBears.id, "p1");
