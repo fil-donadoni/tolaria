@@ -1568,12 +1568,19 @@ export function castSourceForSearch(
     // grant lapsed between enumeration and application). Applying it anyway
     // would put the spell on the stack for free and with no `exileOnResolve`,
     // so it returns to the graveyard and is recastable — the unbounded-recast
-    // shape the discard exists to bound. Refuse instead; the caller skips.
+    // shape the discard exists to bound. Refuse instead; the caller skips. A
+    // cast announced under a graveyard play permission (CR 601.2b) is that
+    // permission's, and owes no discard.
     if (zone === "graveyard" && retraceZone === undefined) {
         const inGraveyard = player.graveyard.find(
             (c) => c.id === cardInstanceId
         );
-        if (inGraveyard && hasRetrace(state, inGraveyard)) return null;
+        if (
+            inGraveyard &&
+            hasRetrace(state, inGraveyard) &&
+            inGraveyard.castUnderGraveyardPermission !== true
+        )
+            return null;
     }
     // CR 400.7 — exile is the ONE origin whose owner may not be the caster (a
     // cross-player grant). Every other zone a cast can come from is the
