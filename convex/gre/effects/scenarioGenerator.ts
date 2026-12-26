@@ -14077,8 +14077,12 @@ function soleBoundSourceMove(
             op.op === "moveZone" &&
             "target" in op &&
             typeof op.target === "object" &&
-            "ref" in op.target &&
-            isSourceRef(op.target) &&
+            (("ref" in op.target && isSourceRef(op.target)) ||
+                // CR 608.2c — "return up to one target … If a permanent was
+                // returned this way": an announced slot's move, which the
+                // canned run seeds and models (`isModelledSlotMove`).
+                ("target" in op.target &&
+                    typeof op.target.target === "number")) &&
             op.bind !== undefined
     );
     return found.length === 1 ? found[0]! : null;
