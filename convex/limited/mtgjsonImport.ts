@@ -1,8 +1,10 @@
 // Pure MTGJSON → Booster Config transform (ADR 0056). Takes an already
 // `JSON.parse`d MTGJSON `data` object for one set and produces the checked-in
 // `BoosterConfig` shape (`boosterTypes.ts`): MTGJSON UUIDs mapped to Scryfall
-// ids, foil print sheets and any booster variant that references one dropped
-// entirely, and ADR-excluded cards stripped with sheet weights renormalized.
+// ids, sheets of another set's cards dropped, foil print sheets dropped too
+// unless every booster has a foil slot, any booster variant that references a
+// dropped sheet dropped with it, and ADR-excluded cards stripped with sheet
+// weights renormalized.
 //
 // No I/O here — `scripts/import-booster-config.ts` is the thin CLI wrapper
 // that reads `data/json/<SET>.json`, calls `buildBoosterConfig`, and writes
@@ -94,10 +96,31 @@ export function buildBoosterConfig(
         if (scryfallId) scryfallByUuid.set(card.uuid, scryfallId);
     }
 
-    // Foil/variant slots are dropped (ADR 0056) — keep only non-foil sheets.
+    // A sheet of another set's cards (a bonus sheet: Special Guests in a Play
+    // Booster) is not this set's print run, and its ids are in another file:
+    // it is dropped, and so is every variant that draws from it.
+    const setUuids = new Set(raw.cards.map((card) => card.uuid));
+    const isOwnSheet = (sheetName: string): boolean =>
+        Object.keys(section.sheets[sheetName]?.cards ?? {}).some((uuid) =>
+            setUuids.has(uuid)
+        );
+    const ownVariants = section.boosters.filter((variant) =>
+        Object.keys(variant.contents).every(isOwnSheet)
+    );
+
+    // Foil slots are dropped (ADR 0056) — unless every booster has one, as a
+    // Play Booster does: the slot is then a card of the pack, and its sheet is
+    // read as an ordinary one.
+    const isFoilSheet = (sheetName: string): boolean =>
+        section.sheets[sheetName]?.foil === true;
+    const everyVariantHasFoil = ownVariants.every((variant) =>
+        Object.keys(variant.contents).some(isFoilSheet)
+    );
+
     const sheets: Record<string, BoosterSheet> = {};
     for (const [sheetName, sheet] of Object.entries(section.sheets)) {
-        if (sheet.foil) continue;
+        if (!isOwnSheet(sheetName)) continue;
+        if (sheet.foil && !everyVariantHasFoil) continue;
         sheets[sheetName] = buildSheet(
             raw.code,
             sheetName,
@@ -107,10 +130,10 @@ export function buildBoosterConfig(
         );
     }
 
-    // Drop any booster variant that references a sheet we just dropped (a
-    // foil-slot variant, e.g. INV's "foilCommonOrBasic" packs) — a variant
-    // survives only if every slot it draws from is a surviving sheet.
-    const boosters: BoosterVariant[] = section.boosters
+    // Drop any booster variant that references a sheet we just dropped (e.g.
+    // INV's "foilCommonOrBasic" packs) — a variant survives only if every slot
+    // it draws from is a surviving sheet.
+    const boosters: BoosterVariant[] = ownVariants
         .filter((variant) =>
             Object.keys(variant.contents).every(
                 (sheetName) => sheetName in sheets
@@ -123,7 +146,7 @@ export function buildBoosterConfig(
 
     if (boosters.length === 0) {
         throw new Error(
-            `buildBoosterConfig: set "${raw.code}" booster."${options.boosterType}" has no non-foil booster variant left after dropping foil/variant slots`
+            `buildBoosterConfig: set "${raw.code}" booster."${options.boosterType}" has no booster variant left: each one draws from a sheet of another set`
         );
     }
 
