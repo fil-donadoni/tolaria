@@ -903,6 +903,13 @@ export function lowerActivationCost(
             case "loyalty":
                 cost.loyalty = atom.amount;
                 break;
+            case "blight":
+                // CR 701.68a — only a cast's cost entry carries a blight leg
+                // (`BlightCostLeg`): refuse, never drop the cost.
+                return fail(
+                    "a blight cost has no encoding on an activated ability",
+                    `Blight ${atom.amount}`
+                );
             default: {
                 const never: never = atom;
                 return fail(
