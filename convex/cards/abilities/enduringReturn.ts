@@ -1,5 +1,6 @@
 // `enduringReturnTrigger` — the DSK "Enduring" cycle's shared dies-trigger,
-// extracted once for the whole cycle (issue #2085).
+// shared by the cycle's other four cards; Enduring Innocence carries the same
+// body inline (issue #2085).
 //
 // Every card in the cycle ends with the SAME clause, differing only in the
 // card name the modern Scryfall oracle spells out (ADR 0004 — the oracle names
