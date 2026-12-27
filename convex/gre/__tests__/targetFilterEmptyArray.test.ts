@@ -82,6 +82,7 @@ const SHAPE: Record<FilterKey, "array" | "other"> = {
     mvAtMostControllerGraveyardSize: "other",
     controlledSinceTurnStart: "other",
     attachedToFilter: "other",
+    owner: "other",
 };
 
 describe("empty filter array lowers to undefined (registry-wide)", () => {

@@ -3094,7 +3094,9 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
             toughness: 2,
             staticAbilities: ["trample"],
             controllerId: "p1",
-            ownerId: "p1",
+            // Controlled by the chooser, OWNED by the other player, so the
+            // `owner` filter has something to reject.
+            ownerId: "p2",
         }),
         // Embedded so `hasSupertypeLive` / `hasColor` read them off the
         // instance rather than a registry definition this synthetic id has no
@@ -3219,6 +3221,8 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         // SUBJECT has no `attachedTo` (it isn't an Aura) — an unattached
         // candidate fails CLOSED against any attachedToFilter (issue #1853).
         attachedToFilter: { req: { attachedToFilter: { types: "Land" } } },
+        // SUBJECT is owned by p2.
+        owner: { req: { owner: "you" } },
     } satisfies Record<PermanentFilterKey, Case>;
 
     it("no filter at all — the subject IS offered (the positive control this whole sweep rests on)", () => {
