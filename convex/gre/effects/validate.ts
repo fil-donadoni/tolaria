@@ -7837,6 +7837,26 @@ const OP_SCHEMAS: OpSchemaTable = {
                     '"maxTotalManaValue" is valid only with zone: "graveyard" (CR 202.3)'
                 );
             }
+            // A cap on a SET is printed on an "up to N" pick: with an exact
+            // count, picking an expensive card first could leave no second
+            // card that fits. One zone owner's graveyard is the pool priced.
+            if (entry.maxTotalManaValue !== undefined) {
+                if (
+                    typeof entry.count !== "object" ||
+                    entry.count === null ||
+                    Array.isArray(entry.count) ||
+                    !("max" in entry.count)
+                ) {
+                    errors.push(
+                        '"maxTotalManaValue" needs a { min, max } count range'
+                    );
+                }
+                if (entry.allControllers !== undefined) {
+                    errors.push(
+                        '"maxTotalManaValue" never pairs with "allControllers"'
+                    );
+                }
+            }
             // CR 701.23a (issue #6475) — a distinct pick describes the SET a
             // hidden-zone SEARCH finds. A revealed set (`choose-library-card`)
             // is not searched, and no card needs `distinctBy` jointly with

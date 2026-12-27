@@ -132,6 +132,12 @@ describe("a pick capped by total mana value (CR 202.3)", () => {
         expect(validate([{ ...pick, maxTotalManaValue: 0 }, move])).toMatch(
             /maxTotalManaValue/
         );
+        expect(validate([{ ...pick, count: 2 }, move])).toMatch(
+            /maxTotalManaValue/
+        );
+        expect(validate([{ ...pick, allControllers: true }, move])).toMatch(
+            /maxTotalManaValue/
+        );
     });
 
     it("CR 202.3 — a card over the cap alone is never a candidate; the cap rides the projection", () => {

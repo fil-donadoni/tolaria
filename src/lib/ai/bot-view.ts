@@ -933,9 +933,6 @@ function forcedDiscardIdsFor(
         : undefined;
 }
 
-/** Project the active bot-owed `PendingChoice` into the {@link OwedChoice} the
- *  default policy reasons about. Skips `mulligan-bottom` (handled by the
- *  pre-game mulligan branch) and choices owed to another player. */
 /** CR 202.3 — a `choose-graveyard-card` pick's total-mana-value cap with each
  *  of the zone owner's graveyard cards priced (a public zone, CR 400.2), or
  *  undefined for a pick with no cap. */
@@ -955,6 +952,9 @@ function graveyardManaValueCap(
     return { max, manaValues };
 }
 
+/** Project the active bot-owed `PendingChoice` into the {@link OwedChoice} the
+ *  default policy reasons about. Skips `mulligan-bottom` (handled by the
+ *  pre-game mulligan branch) and choices owed to another player. */
 function buildOwedChoice(
     state: PublicGameState,
     botId: string
