@@ -398,10 +398,11 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
                 expect(form({ ...removal, counter })).toBe(form(removal));
         });
 
-        it("keeps a kind the engine must implement a rule for (CR 122.1c-j)", () => {
+        it("keeps a kind the engine must implement a rule for (CR 122.1b-j)", () => {
             // A shield counter that prevents nothing is still "put on" the
             // creature: a +1/+1 fixture proves the placement, not the rule.
             const ruled = [
+                "decayed",
                 "shield",
                 "stun",
                 "loyalty",

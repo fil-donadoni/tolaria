@@ -264,12 +264,15 @@ const FORM_FREE_TEXT_KEYS: ReadonlySet<string> = new Set([
     "oracleText",
 ]);
 
-/** Counter kinds a permanent carries under a CR 122.1 subrule of their own:
- *  the engine must implement that rule for the counter to do anything, so a
- *  fixture for a +1/+1 counter is no evidence for them and the kind stays in
- *  the form. Keyword counters (CR 122.1b) and P/T counters (CR 122.1a) are not
- *  here: each family runs through one engine path whatever its kind. */
+/** Counter kinds that stay in the form: each needs an engine rule of its own
+ *  to do anything, so a fixture for a +1/+1 counter is no evidence for it.
+ *  Most have a CR 122.1 subrule. A keyword counter (CR 122.1b) is here only
+ *  while its keyword is unimplemented — the others share one grant path
+ *  (`getKeywordCounterGrant`). A P/T counter (CR 122.1a) is never here: the
+ *  engine reads the kinds `COUNTER_PT_CONTRIBUTION` lists, so a card printing
+ *  a new one owes that table its row. */
 const RULED_COUNTER_KINDS: ReadonlySet<string> = new Set([
+    "decayed", // CR 122.1b
     "shield", // CR 122.1c
     "stun", // CR 122.1d
     "loyalty", // CR 122.1e
