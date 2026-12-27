@@ -114,8 +114,9 @@ export type ZonePickKind =
     | "choose-player"
     // Aladdin's Lamp (#189): the chooser looks at the top X library cards
     // (`candidateIds`) and keeps one to draw; the rest are bottomed in a
-    // random order. A phase-level choice (stackItemId === "") raised by the
-    // draw step's replacement, committed by `finalizeDrawLookKeep`.
+    // random order. Phase-level (stackItemId === "") when it replaced a draw
+    // of the draw step, committed by `finalizeDrawLookKeep`; stack-coupled
+    // when it replaced a resolution's draw (the DSL `draw` Op resumes on it).
     | "draw-look-keep"
     // CR 713.8a / 713.8b (ADR 0161): a melded permanent left the battlefield
     // and its two cards landed together in one player's graveyard, library

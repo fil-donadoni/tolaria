@@ -19086,12 +19086,28 @@ export function buildSpellContext(
             }
         },
         planDraw(playerId, requestedCount, applied): DrawStepPlan {
+            // CR 614.1a — the `draw` Op suspends on the armed look's keep
+            // prompt, so it is offered.
             return planDrawStep(
                 state,
                 playerId,
                 requestedCount,
                 false,
-                applied
+                applied,
+                true
+            );
+        },
+        spendDrawLook(playerId, plan): string[] {
+            return spendDrawLook(state, playerId, plan);
+        },
+        commitDrawLookKeep(playerId, lookedIds, keptId): number {
+            // CR 504.1 — an effect-driven draw, never the draw step's.
+            return commitDrawLookKeep(
+                state,
+                playerId,
+                lookedIds,
+                keptId,
+                false
             );
         },
         probedReplacementPickCount(): number {
@@ -19144,7 +19160,7 @@ export function buildSpellContext(
             return millCards(state, playerId, amount);
         },
         // CR 614 — arm a one-shot replacement for the next draw `playerId`
-        // takes this turn (Aladdin's Lamp). Consumed by the draw step.
+        // takes this turn (Aladdin's Lamp). Consumed by that draw.
         // No-op for X ≤ 0 ("X can't be 0").
         armNextDraw(playerId: string, x: number): void {
             if (x <= 0) return;
@@ -26678,7 +26694,11 @@ export function planDrawStep(
     isTurnBasedDrawStepDraw: boolean,
     /** The count replacements that already modified the event this draw
      *  came from (CR 614.5): one individual draw of a resized one. */
-    applied: readonly string[] = []
+    applied: readonly string[] = [],
+    /** The caller can suspend on an armed draw look's keep prompt, so the
+     *  look is offered (`resolveDrawReplacements`); a `look-keep` plan is
+     *  then the caller's to apply (`spendDrawLook`). */
+    offerDrawLook = false
 ): DrawStepPlan {
     const event = buildDrawEvent(
         state,
@@ -26691,7 +26711,12 @@ export function planDrawStep(
     // drawing player picks when the order can change how the draw ends,
     // otherwise the conservative order applies. Every count outcome it applied
     // folds into `count`; a terminal one decides the draw alone.
-    const resolved = resolveDrawReplacements(state, event, applied);
+    const resolved = resolveDrawReplacements(
+        state,
+        event,
+        applied,
+        offerDrawLook
+    );
     if (resolved.drawLook !== undefined)
         return { kind: "look-keep", ...resolved.drawLook };
     const terminal = resolved.terminal;
@@ -26856,6 +26881,7 @@ export function commitDrawPlan(
         isTurnBasedDrawStepDraw: boolean;
         paid?: boolean;
         onIndividualPay?: IndividualDrawPay;
+        onIndividualLook?: IndividualDrawLook;
     }
 ): number {
     const { paid, isTurnBasedDrawStepDraw } = opts;
@@ -26898,10 +26924,10 @@ export function commitDrawPlan(
             return drawn;
         }
         case "look-keep":
-            // Planned only for the draw step's draw, which applies it with a
-            // keep prompt before any commit (`performDrawStepDraw`).
+            // Planned only for a caller that offered the look, which applies
+            // it with a keep prompt (`spendDrawLook`, `commitDrawLookKeep`).
             throw new Error(
-                "commitDrawPlan: a look-keep plan is the draw step's to apply"
+                "commitDrawPlan: a look-keep plan is its offering caller's to apply"
             );
         case "may-pay-bin":
             if (paid) {
@@ -26943,6 +26969,63 @@ export type IndividualDrawPay = (
     at: IndividualDrawPosition
 ) => void;
 
+/** Parks the armed draw look one individual draw of a resized draw met
+ *  (CR 121.2 / 614.1a): the caller spends it and opens its keep prompt, and
+ *  the answer draws the kept card and the rest from `at.index + 1`. */
+export type IndividualDrawLook = (
+    plan: Extract<DrawStepPlan, { kind: "look-keep" }>,
+    at: IndividualDrawPosition
+) => void;
+
+/** CR 614.1a / 614.5 — the armed draw look replaced a draw: its one-shot
+ *  entry is spent here, as it applies — never when another replacement
+ *  replaced the draw instead (CR 614.6: that draw never happened, so it was
+ *  not the next draw). Returns the ids of the top X cards the drawing player
+ *  looks at (fewer when the library is shorter; none when it is empty). */
+export function spendDrawLook(
+    state: GameState,
+    playerId: string,
+    plan: Extract<DrawStepPlan, { kind: "look-keep" }>
+): string[] {
+    const armed = state.drawLookReplacements ?? [];
+    const remaining = armed.filter((_, i) => i !== plan.slot);
+    state.drawLookReplacements = remaining.length > 0 ? remaining : undefined;
+    const player = getPlayer(state, playerId);
+    const x = Math.max(0, Math.min(plan.x, player.library.length));
+    return player.library.slice(0, x).map((c) => c.id);
+}
+
+/** The rest of an applied draw look (Aladdin's Lamp): "put all but one of
+ *  them on the bottom of your library in a random order, then draw a card".
+ *  The kept card goes on top, the other looked-at cards to the bottom in a
+ *  seeded random order, then the drawing player draws (with nothing looked
+ *  at, the draw alone, flagging an empty library). Returns the cards
+ *  drawn. */
+export function commitDrawLookKeep(
+    state: GameState,
+    playerId: string,
+    lookedIds: readonly string[],
+    keptId: string | undefined,
+    isTurnBasedDrawStepDraw: boolean
+): number {
+    const player = getPlayer(state, playerId);
+    if (lookedIds.length > 0) {
+        const looked = new Set(lookedIds);
+        const kept = player.library.find((c) => c.id === keptId);
+        const rest = player.library.filter(
+            (c) => looked.has(c.id) && c.id !== keptId
+        );
+        seededShuffle(state, rest);
+        // ADR 0026 — a random order nobody witnessed, exactly like a shuffle.
+        clearKnowledge(rest, null);
+        const below = player.library.filter((c) => !looked.has(c.id));
+        player.library = (kept ? [kept] : []).concat(below, rest);
+    }
+    if (drawCard(player) === null) return 0;
+    emitCardDrawn(state, playerId, 1, isTurnBasedDrawStepDraw);
+    return 1;
+}
+
 /** CR 121.2 / 616.1f — a draw a count replacement resized is `plan.count`
  *  individual draws: each is a new event the seam settles (the
  *  replacements in `plan.applied` excluded, CR 614.5), so a terminal
@@ -26960,6 +27043,7 @@ export function commitIndividualDraws(
     opts: {
         isTurnBasedDrawStepDraw: boolean;
         onIndividualPay?: IndividualDrawPay;
+        onIndividualLook?: IndividualDrawLook;
         from?: number;
     }
 ): number {
@@ -26976,13 +27060,25 @@ export function commitIndividualDraws(
         // the draws it was resized into, only the first is it (as for the
         // CARD_DRAWN events, `emitCardDrawn`).
         const isTurnBasedDrawStepDraw = opts.isTurnBasedDrawStepDraw && i === 0;
+        // CR 614.1a — the armed draw look is offered where its keep prompt
+        // can be parked; a probe stops at it, like at a pay choice.
         const sub = planDrawStep(
             state,
             playerId,
             1,
             isTurnBasedDrawStepDraw,
-            applied
+            applied,
+            opts.onIndividualLook !== undefined || probe !== undefined
         );
+        if (sub.kind === "look-keep") {
+            if (probe === undefined)
+                opts.onIndividualLook?.(sub, {
+                    index: i,
+                    count: plan.count,
+                    applied,
+                });
+            break;
+        }
         if (sub.kind === "may-pay-bin" && opts.onIndividualPay !== undefined) {
             // A probe stops here too: the draws after this one depend on
             // the pay answer.

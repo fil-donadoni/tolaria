@@ -1197,17 +1197,20 @@ export type DrawReplacementResolution = {
 
 /** CR 614.1a — the armed draw look ("the next time you would draw a card
  *  this turn, instead look at the top X cards…") applicable to `event`: the
- *  drawing player's first armed entry (FIFO, one per draw). Offered on the
- *  draw step's turn-based draw only, and not on an individual draw of a
- *  resized one: those are the draws whose keep prompt the engine can suspend
- *  on (`drawStep`). Seated ahead of every card replacement, so the
- *  conservative order applies it first. */
+ *  drawing player's first armed entry (FIFO, one per draw). Any draw this
+ *  turn is the next one — the draw step's, a resolution's, an individual
+ *  draw of a resized draw (CR 121.2: the look is terminal, so a count
+ *  replacement that applied first never spent it, CR 614.5) — but only a
+ *  caller that can suspend on its keep prompt offers it (`offerDrawLook`):
+ *  the synchronous `drawCards` primitive cannot, and leaves it armed.
+ *  Seated ahead of every card replacement, so the conservative order applies
+ *  it first. */
 function armedDrawLookCandidate(
     state: GameState,
     event: DrawReplacementEvent,
-    applied: readonly string[]
+    offerDrawLook: boolean
 ): DrawCandidate | undefined {
-    if (!event.isTurnBasedDrawStepDraw || applied.length > 0) return undefined;
+    if (!offerDrawLook) return undefined;
     const armed = state.drawLookReplacements ?? [];
     const slot = armed.findIndex((r) => r.playerId === event.drawingPlayer);
     if (slot === -1) return undefined;
@@ -1238,7 +1241,10 @@ function armedDrawLookCandidate(
 export function resolveDrawReplacements(
     state: GameState,
     event: DrawReplacementEvent,
-    applied: readonly string[] = []
+    applied: readonly string[] = [],
+    /** The caller can suspend on the armed draw look's keep prompt
+     *  (`armedDrawLookCandidate`). */
+    offerDrawLook = false
 ): DrawReplacementResolution {
     let remaining: DrawCandidate[] = applicableDrawCandidates(
         state,
@@ -1249,7 +1255,7 @@ export function resolveDrawReplacements(
         remaining = remaining.filter(
             (c) => !applied.includes(replacementCandidateId(c))
         );
-    const look = armedDrawLookCandidate(state, event, applied);
+    const look = armedDrawLookCandidate(state, event, offerDrawLook);
     if (look !== undefined) remaining = [look, ...remaining];
     if (remaining.length === 0) return { count: 1 };
     const appliedHere = applied.slice();
@@ -1747,21 +1753,12 @@ function carriesOwnGraveyardClause(card: CardInstanceState): boolean {
 
 /** CR 616.1e — could a draw owe the drawing player a choice now? True when
  *  at least two permanents carry a draw replacement — or one does beside an
- *  armed draw look of `drawStepPlayerId`, the draw step's drawing player
+ *  armed draw look, which any draw this turn can meet
  *  (`armedDrawLookCandidate`) — or a graveyard holds a dredge card (CR
  *  702.52a, optional, so asked alone). A cheap over-approximation, like
  *  `damageReplacementChoicePossible`. */
-export function drawReplacementChoicePossible(
-    state: GameState,
-    drawStepPlayerId?: string
-): boolean {
-    let carriers =
-        drawStepPlayerId !== undefined &&
-        (state.drawLookReplacements ?? []).some(
-            (r) => r.playerId === drawStepPlayerId
-        )
-            ? 1
-            : 0;
+export function drawReplacementChoicePossible(state: GameState): boolean {
+    let carriers = (state.drawLookReplacements?.length ?? 0) > 0 ? 1 : 0;
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {
         const cardList = playerList[i].battlefield;

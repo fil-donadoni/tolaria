@@ -16,6 +16,8 @@ import type {
     CardInstanceState,
     DelayedTriggerInstance,
     DurationTickView,
+    IndividualDrawLook,
+    IndividualDrawPay,
     IndividualDrawPosition,
     GameState,
     PlayerState,
@@ -53,13 +55,13 @@ import {
     firePreventionRider,
     type PendingPreventionRider,
     destroyWithReplacements,
-    drawCard,
     planDrawStep,
     commitDrawPlan,
     commitIndividualDraws,
+    commitDrawLookKeep,
+    spendDrawLook,
     becomeMonarch,
     payMayPayCost,
-    emitCardDrawn,
     flushPendingEvents,
     gainLifeEmitting,
     processPendingActionTriggers,
@@ -82,7 +84,6 @@ import {
     tickColorOverrideLedger,
     tickDuration,
     withCardsPutIntoLibraryBatch,
-    clearKnowledge,
 } from "./state";
 import { encodedCardsGrantingAbility } from "./cipher";
 import { drawnThisTurnCount, offerStacklessMiracleReveal } from "./miracle";
@@ -94,7 +95,6 @@ import { tryGetEmblemDefinition } from "../cards/emblems";
 import { resetControlContinuity } from "./controlContinuity";
 import { effectivePermanentView } from "./permanentView";
 import { advanceSagasAtPrecombatMain } from "./sagas";
-import { seededShuffle } from "./rng";
 import {
     consumePassUntilActionStop,
     isPassingUntilAction,
@@ -988,9 +988,9 @@ function drawStep(state: GameState): void {
  *  Zur's Weirding is raised by that re-run, after the order is settled.
  *  Returns false when the draw suspended on an order choice. */
 function performDrawStepDraw(state: GameState, playerId: string): boolean {
-    if (drawReplacementChoicePossible(state, playerId)) {
+    if (drawReplacementChoicePossible(state)) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
-            const plan = planDrawStep(probe, playerId, 1, true);
+            const plan = planDrawStep(probe, playerId, 1, true, [], true);
             // CR 121.2 / 616.1f — a resized draw's individual draws are
             // events of their own: the probe draws them to find a pick one
             // of them owes. Only once the resizing round is settled: its
@@ -1011,7 +1011,7 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
     }
     withReplacementChoiceSession(state, false, () => {
         const drawnBefore = drawnThisTurnCount(state, playerId);
-        const plan = planDrawStep(state, playerId, 1, true);
+        const plan = planDrawStep(state, playerId, 1, true, [], true);
         if (plan.kind === "may-pay-bin") {
             enqueueDrawReplacementPay(state, playerId, plan);
             return;
@@ -1022,12 +1022,11 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
         }
         // Deterministic / no replacement — commit and emit CARD_DRAWN inline.
         // CR 504.1 — this IS the draw step's turn-based draw. CR 121.2 — an
-        // individual draw of a resized one that raises a pay choice suspends
-        // the step there.
+        // individual draw of a resized one that raises a pay choice, or that
+        // an armed look replaces, suspends the step there.
         commitDrawPlan(state, playerId, plan, {
             isTurnBasedDrawStepDraw: true,
-            onIndividualPay: (sub, at) =>
-                enqueueDrawReplacementPay(state, playerId, sub, at),
+            ...individualDrawParking(state, playerId),
         });
         // CR 702.94a — the miracle reveal window, as the card is drawn.
         offerStacklessMiracleReveal(state, playerId, drawnBefore);
@@ -1035,35 +1034,56 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
     return true;
 }
 
-/** CR 614.1a / 614.5 — the armed draw look replaced the draw step's draw:
- *  "instead look at the top X cards of your library, put all but one of them
- *  on the bottom of your library in a random order, then draw a card". The
- *  one-shot entry is spent here, as it applies — never when another
- *  replacement replaced the draw instead (CR 614.6: that draw never
- *  happened, so it was not the next draw). Suspends on a `draw-look-keep`
+/** CR 121.2 — how the draw step parks a choice one individual draw of a
+ *  resized draw raised: a pay choice (Zur's Weirding) or an armed look's
+ *  keep prompt; the answer draws the rest. */
+function individualDrawParking(
+    state: GameState,
+    playerId: string
+): {
+    onIndividualPay: IndividualDrawPay;
+    onIndividualLook: IndividualDrawLook;
+} {
+    return {
+        onIndividualPay: (sub, at) =>
+            enqueueDrawReplacementPay(state, playerId, sub, at),
+        onIndividualLook: (sub, at) => applyDrawLook(state, playerId, sub, at),
+    };
+}
+
+/** CR 614.1a / 614.5 — the armed draw look replaced the draw step's draw, or
+ *  one individual draw of it (`individualDraw`, CR 121.2): "instead look at
+ *  the top X cards of your library, put all but one of them on the bottom of
+ *  your library in a random order, then draw a card". The one-shot entry is
+ *  spent as it applies (`spendDrawLook`). Suspends on a `draw-look-keep`
  *  `PendingChoice`; `finalizeDrawLookKeep` reorders the library and draws. */
 function applyDrawLook(
     state: GameState,
     playerId: string,
-    plan: Extract<DrawStepPlan, { kind: "look-keep" }>
+    plan: Extract<DrawStepPlan, { kind: "look-keep" }>,
+    individualDraw?: IndividualDrawPosition
 ): void {
-    const armed = state.drawLookReplacements ?? [];
-    const remaining = armed.filter((_, i) => i !== plan.slot);
-    state.drawLookReplacements = remaining.length > 0 ? remaining : undefined;
-    const player = getPlayer(state, playerId);
-    const x = Math.min(plan.x, player.library.length);
-    if (x <= 0) {
+    const topIds = spendDrawLook(state, playerId, plan);
+    if (topIds.length === 0) {
         // No cards to look at — the "then draw a card" is the whole effect
         // (it flags hasDrawnFromEmpty on an empty library). CR 504.1 — still
-        // the draw step's turn-based draw: the look replaced it, it did not
-        // add a second draw.
+        // the draw step's turn-based draw when it replaced that draw: the
+        // look did not add a second draw.
         const drawnBefore = drawnThisTurnCount(state, playerId);
-        if (drawCard(player) !== null) emitCardDrawn(state, playerId, 1, true);
+        commitDrawLookKeep(
+            state,
+            playerId,
+            [],
+            undefined,
+            individualDraw === undefined || individualDraw.index === 0
+        );
         // CR 702.94a — the miracle reveal window, as the card is drawn.
         offerStacklessMiracleReveal(state, playerId, drawnBefore);
+        if (individualDraw !== undefined)
+            drawRestOfResizedDraw(state, playerId, individualDraw);
         return;
     }
-    const topIds = player.library.slice(0, x).map((c) => c.id);
+    const x = topIds.length;
     state.pendingChoices = state.pendingChoices ?? [];
     state.pendingChoices.push({
         stackItemId: "",
@@ -1074,10 +1094,31 @@ function applyDrawLook(
         kind: "draw-look-keep",
         zone: "library",
         candidateIds: topIds,
+        ...(individualDraw !== undefined ? { individualDraw } : {}),
         count: 1,
         prompt: `Look at the top ${x} card${x === 1 ? "" : "s"} of your library. Keep one to draw; put the rest on the bottom in a random order.`,
     });
     state.priorityPlayerId = playerId;
+}
+
+/** CR 121.2 — the draws of a resized draw-step draw after the answered one
+ *  at `at`: each runs now, and the next choice one of them raises suspends
+ *  the step again. */
+function drawRestOfResizedDraw(
+    state: GameState,
+    playerId: string,
+    at: IndividualDrawPosition
+): void {
+    commitIndividualDraws(
+        state,
+        playerId,
+        { kind: "normal", count: at.count, applied: at.applied },
+        {
+            isTurnBasedDrawStepDraw: true,
+            from: at.index + 1,
+            ...individualDrawParking(state, playerId),
+        }
+    );
 }
 
 /** Resumes the draw step's turn-based draw once every `replacement-order`
@@ -1188,25 +1229,8 @@ function commitDrawReplacementPay(state: GameState, paid: boolean): void {
     queue.shift();
     state.pendingChoices = queue.length > 0 ? queue : undefined;
     // CR 121.2 — the answered draw was one individual draw of a resized
-    // draw: the draws after it run now, and the next pay choice one of them
-    // raises suspends the step again.
-    if (at !== undefined)
-        commitIndividualDraws(
-            state,
-            drawingPlayerId,
-            { kind: "normal", count: at.count, applied: at.applied },
-            {
-                isTurnBasedDrawStepDraw: true,
-                from: at.index + 1,
-                onIndividualPay: (sub, next) =>
-                    enqueueDrawReplacementPay(
-                        state,
-                        drawingPlayerId,
-                        sub,
-                        next
-                    ),
-            }
-        );
+    // draw: the draws after it run now.
+    if (at !== undefined) drawRestOfResizedDraw(state, drawingPlayerId, at);
     // CR 702.94a — the declined pay let the card be drawn: its miracle window.
     offerStacklessMiracleReveal(state, drawingPlayerId, drawnBefore);
     processPendingActionTriggers(state);
@@ -1220,11 +1244,14 @@ function commitDrawReplacementPay(state: GameState, paid: boolean): void {
     drainAutoPasses(state);
 }
 
-/** Commits a `draw-look-keep` `PendingChoice` (CR 614 — Aladdin's Lamp): the
- *  kept card stays on top, the other looked-at cards go to the bottom of the
- *  library in a random order (seeded PRNG, so replays are deterministic), then
- *  the active player draws the kept card. Resumes the normal draw-step priority
- *  window afterwards (the draw step itself is not yet over — CR 504.2). */
+/** Commits a phase-level `draw-look-keep` `PendingChoice` (CR 614 —
+ *  Aladdin's Lamp): the kept card stays on top, the other looked-at cards go
+ *  to the bottom of the library in a random order (seeded PRNG, so replays
+ *  are deterministic), then the drawing player draws the kept card
+ *  (`commitDrawLookKeep`) — and, when the look replaced one individual draw
+ *  of a resized draw (CR 121.2), the draws after it. Resumes the normal
+ *  draw-step priority window afterwards (the draw step itself is not yet
+ *  over — CR 504.2). */
 export function finalizeDrawLookKeep(
     state: GameState,
     selectedIds: string[]
@@ -1232,32 +1259,26 @@ export function finalizeDrawLookKeep(
     const queue = state.pendingChoices ?? [];
     const head = queue[0];
     if (!head || head.kind !== "draw-look-keep") return;
-    const player = getPlayer(state, head.zoneOwnerId ?? head.playerId);
-    const candidateIds = head.candidateIds ?? [];
-    const keptId = selectedIds[0];
-
-    const lookedSet = new Set(candidateIds);
-    const kept = player.library.find((c) => c.id === keptId);
-    // CR — "put all but one on the bottom in a random order".
-    const rest = player.library.filter(
-        (c) => lookedSet.has(c.id) && c.id !== keptId
-    );
-    seededShuffle(state, rest);
-    // ADR 0026 — a random order nobody witnessed, exactly like a shuffle.
-    clearKnowledge(rest, null);
-    const below = player.library.filter((c) => !lookedSet.has(c.id));
-    player.library = (kept ? [kept] : []).concat(below, rest);
+    const playerId = head.zoneOwnerId ?? head.playerId;
+    const at = head.individualDraw;
 
     queue.shift();
     state.pendingChoices = queue.length > 0 ? queue : undefined;
 
     // CR — "then draw a card" (the kept card is now on top). CR 504.1 — the
-    // draw-look replacement replaced the draw step's turn-based draw, so this
-    // resumed draw IS that draw.
-    const drawnBefore = drawnThisTurnCount(state, player.id);
-    if (drawCard(player) !== null) emitCardDrawn(state, player.id, 1, true);
+    // draw-look replacement replaced the draw step's turn-based draw (or
+    // the first individual draw of it), so this resumed draw IS that draw.
+    const drawnBefore = drawnThisTurnCount(state, playerId);
+    commitDrawLookKeep(
+        state,
+        playerId,
+        head.candidateIds ?? [],
+        selectedIds[0],
+        at === undefined || at.index === 0
+    );
+    if (at !== undefined) drawRestOfResizedDraw(state, playerId, at);
     // CR 702.94a — the miracle reveal window, as the kept card is drawn.
-    offerStacklessMiracleReveal(state, player.id, drawnBefore);
+    offerStacklessMiracleReveal(state, playerId, drawnBefore);
     processPendingActionTriggers(state);
 
     if ((state.pendingChoices?.length ?? 0) > 0) {
