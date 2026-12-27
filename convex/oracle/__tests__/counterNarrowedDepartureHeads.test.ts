@@ -5,6 +5,7 @@
 // that object's last-known counters (CR 122.1 + CR 608.2h). Issue #14343.
 
 import { describe, expect, it } from "vitest";
+import { validateAbilityEffectScript } from "../../gre/effects/validate";
 import { compileCard } from "../compile";
 import { oracleCard } from "./oracle.fixture";
 
@@ -71,6 +72,34 @@ describe("counter-narrowed departure heads (issue #14343)", () => {
                 "Whenever a creature you control with a +1/+1 counter on it enters, draw a card."
             )
         ).toBe(true);
+    });
+
+    it.each([
+        "Whenever a creature you control with a +1/+1 counter on it dies, if you control an artifact, draw a card.",
+        "Whenever this creature or another creature you control with a +1/+1 counter on it dies, draw a card.",
+    ])("refuses the narrowing beside a second gate or subject: %s", (line) => {
+        expect(unparsed(line)).toBe(true);
+    });
+
+    it("the validator refuses a departed counter read with no departure in scope", () => {
+        const effects = [
+            {
+                op: "gainLife" as const,
+                player: "controller" as const,
+                amount: {
+                    counters: {
+                        of: { departed: true as const },
+                        type: "+1/+1",
+                    },
+                },
+            },
+        ];
+        const errors = validateAbilityEffectScript(
+            { id: "t", effects },
+            "test-card",
+            "PERMANENT_ENTERED"
+        );
+        expect(errors.join("\n")).toContain("{ departed: true }");
     });
 
     it("refuses the token count with no departed object in scope", () => {
