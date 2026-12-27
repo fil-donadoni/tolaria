@@ -39,10 +39,9 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 
 // Obelisk of Undoing — Artifact with "{6}, {T}: Return target permanent you
 // both own and control to your hand." (CR 400.7 return to hand; CR 605
-// activated ability with mana + tap cost; the `controller: "you"` filter
-// scopes legal targets to permanents the activator controls — and, since you
-// can only own-and-control a permanent you also own, this is effectively "you
-// both own and control"). `type: "any"` matches only damageable permanent
+// activated ability with mana + tap cost; `controller: "you"` plus
+// `owner: "you"` scope legal targets to permanents the activator both owns and
+// controls, CR 108.3). `type: "any"` matches only damageable permanent
 // types (CR 115.4 — creature/planeswalker/battle), so the target uses the full
 // CR 300.1 permanent-type set (incl. Land) to honor "target permanent" of any
 // type. Mana cost {1} per MTGJSON ATQ.json (ADR 0004 authoritative).
@@ -65,6 +64,7 @@ export const obeliskOfUndoing = defineCard(() => ({
                 type: [...PERMANENT_TYPES],
                 count: 1,
                 controller: "you",
+                owner: "you",
             },
             // Migrated resolve()→effects[] (ADR 0045, #839): return the
             // targeted permanent to its owner's hand (CR 400.7).

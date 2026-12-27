@@ -1636,6 +1636,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     mvAtMostControllerGraveyardSize: true,
     controlledSinceTurnStart: true,
     attachedToFilter: true,
+    owner: true,
     playerAttackedThisTurn: true,
     playerControlsMoreThan: true,
     spellStackKind: true,

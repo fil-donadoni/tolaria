@@ -4942,6 +4942,9 @@ export type PendingTarget = {
      *  TargetRequirement.putIntoGraveyardThisTurn; the graveyard card must
      *  wear the stamp of the same name. */
     putIntoGraveyardThisTurn?: true;
+    /** CR 108.3 — propagated from TargetRequirement.owner; the permanent must
+     *  be owned by the chooser. */
+    owner?: "you";
     /** CR 120.3 — propagated from TargetRequirement.dealtDamageThisTurn;
      *  the permanent must carry a non-empty `damagedBySources`. */
     dealtDamageThisTurn?: true;

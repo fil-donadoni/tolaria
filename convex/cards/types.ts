@@ -1139,6 +1139,11 @@ export interface TargetRequirement {
      *  the active player controls" abilities that any player may activate
      *  (Arcum's Whistle). */
     controller?: "you" | "opponent" | "any" | "active";
+    /** CR 108.3 — "target permanent you own": keeps only battlefield
+     *  permanents the chooser OWNS, whoever controls them. Independent of
+     *  `controller` (set both for "you both own and control"). A graveyard
+     *  card's owner is what `controller` already reads there. */
+    owner?: "you";
     /** Restricts legal permanent targets by live combat role (CR 508.1,
      *  509.1). "attacking" requires `isAttacking === true`; "blocking"
      *  requires `isBlocking === true`. Used by Righteousness ("target

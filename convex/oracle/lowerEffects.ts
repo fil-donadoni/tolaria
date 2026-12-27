@@ -12888,12 +12888,15 @@ function lowerMoveZone(
     // OWNER's graveyard. A permanent you merely control is NOT, and reading
     // "to your hand" as `to: "hand"` there would compile a bounce into a
     // theft that the engine would then silently undo.
+    // A permanent the requirement says you OWN (CR 108.3) is yours by the
+    // same reading.
     const yourHand =
         zone.zone === "hand" &&
         zone.owner === "you" &&
         subject.kind === "target" &&
-        subject.requirement.zone === "graveyard" &&
-        subject.requirement.controller === "you";
+        (subject.requirement.owner === "you" ||
+            (subject.requirement.zone === "graveyard" &&
+                subject.requirement.controller === "you"));
     const targets = objectSelectors(subject, slots, site);
     if (!targets.ok) return targets;
     // CR 400.7 / CR 110.2a — "return target creature card from your graveyard
