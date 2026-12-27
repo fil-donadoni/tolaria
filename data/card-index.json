@@ -117975,6 +117975,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sylvan Basilisk",
+        "scryfallId": "b9c09886-a733-4797-a489-46150cecfc13",
+        "oracleId": "4f348e7a-fe13-4621-bd88-5d2fb5b597f2",
+        "firstSet": "p02",
+        "firstPrintId": "b9c09886-a733-4797-a489-46150cecfc13",
+        "firstPrintSet": "p02",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sylvan Brushstrider",
         "scryfallId": "8bc288a3-ea56-450a-96fd-c2123121f663",
         "oracleId": "67a494dc-deac-43ee-9e47-20fae9788a9f",
