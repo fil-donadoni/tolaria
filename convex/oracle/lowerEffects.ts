@@ -11988,6 +11988,16 @@ function lowerPredefinedToken(
         const x = lowerAmount({ kind: "x" }, site);
         if (!x.ok) return x;
         op.count = x.value;
+    } else if (count.kind === "counters-on-it") {
+        // CR 603.10a — "it" is the object whose departure fired the trigger;
+        // only a departure head supplies it.
+        if (site.antecedents?.departed !== true)
+            return unlowerable(
+                '"for each counter on it" needs a leaves-the-battlefield head'
+            );
+        op.count = {
+            counters: { of: { departed: true }, type: count.counter },
+        };
     } else if (count.value !== 1) op.count = count.value;
     return lowered([op]);
 }

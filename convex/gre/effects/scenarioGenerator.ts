@@ -40,6 +40,7 @@ import type {
     EffectCountSpec,
     EffectMoveZone,
     EffectNegatedValue,
+    EffectDepartedObjectSelector,
     EffectObjectSelector,
     EffectOp,
     EffectPlayerRef,
@@ -782,6 +783,9 @@ const SMOKE_COLORS_SPENT = 2;
  *  amount off the wrong source would mispredict; below the filler's toughness
  *  and `LIBRARY_DEPTH`, so no outcome is clamped. */
 const SMOKE_SOURCE_COUNTERS = 6;
+/** CR 603.10a — the id of the object a departure event names when it is not
+ *  the source (`departedObjectEvent`). It is on no board. */
+const DEPARTED_OBJECT_ID = "smoke-departed";
 /** The speed the canned scenario gives the caster when a script's amount reads
  *  it (CR 702.179f). A speed a player can have (CR 702.179e: max speed is 4)
  *  and distinct from `COUNT_SET_SIZE`, `SMOKE_CHOSEN_X` and
@@ -1462,6 +1466,9 @@ interface Requirements {
     /** An amount reads the counters a source that has LEFT the battlefield
      *  departed with (`departedSource`): the firing event carries them. */
     sourceDepartureRead?: boolean;
+    /** Counter types an amount reads off ANOTHER object whose departure fired
+     *  the ability (`{ departed: true }`, CR 603.10a). */
+    departedCounterReads: Set<string>;
     /** Counter types an Op of the same script puts on `$source` — a read of
      *  one of them would see a count the static prediction cannot size. */
     sourceCounterWrites: Set<string>;
@@ -2174,6 +2181,16 @@ function analyseValue(
     // seeded counters: skip-with-reason — the construct's interpreter test is
     // the behavioural guarantor (per DSL-first authoring, new-construct regime).
     if ("counters" in value) {
+        // CR 603.10a — the departed object: the source itself when its own
+        // departure fired the ability, else another object the scenario names
+        // only on the firing event.
+        if ("departed" in value.counters.of) {
+            if (departedSource(req) !== undefined) {
+                req.sourceDepartureRead = true;
+                req.sourceCounterReads.add(value.counters.type);
+            } else req.departedCounterReads.add(value.counters.type);
+            return;
+        }
         if (
             isSourceRef(value.counters.of) &&
             seedableSource(req) !== undefined
@@ -2910,7 +2927,9 @@ function recordSlot(req: Requirements, slot: number, kind: SlotKind): void {
     req.targetSlots.set(slot, kind);
 }
 
-function isSourceRef(selector: EffectObjectSelector): boolean {
+function isSourceRef(
+    selector: EffectObjectSelector | EffectDepartedObjectSelector
+): boolean {
     return "ref" in selector && selector.ref === "$source";
 }
 
@@ -8391,6 +8410,55 @@ function departureEvent(
     };
 }
 
+/**
+ * CR 603.10a — the firing event of an ability whose script reads the counters
+ * ANOTHER object left the battlefield with (`{ departed: true }` on a host
+ * whose own source did not depart): a creature's `PERMANENT_LEFT` carrying the
+ * seeded counts. The object is on no board — the engine answers from the event
+ * (CR 608.2h). A skip when something else would need the one firing event, or
+ * a count set or sweep would be sized around it.
+ */
+function departedObjectEvent(
+    req: Requirements,
+    otherEventRead: { readonly ref: string } | undefined,
+    sweepCount: number
+): { event: PermanentLeftEvent } | { skip: SmokeSkip[] } | undefined {
+    if (req.departedCounterReads.size === 0) return undefined;
+    const clash =
+        otherEventRead !== undefined
+            ? `the firing event ${otherEventRead.ref} reads`
+            : req.countSets.length > 0 || sweepCount > 0
+              ? "a count set or sweep sized around the departed object"
+              : undefined;
+    if (clash !== undefined)
+        return {
+            skip: [
+                {
+                    code: "runtime-amount",
+                    reason: `amount reads the counters a departed object left with beside ${clash} — the canned scenario builds one departure`,
+                },
+            ],
+        };
+    return {
+        event: {
+            type: "PERMANENT_LEFT",
+            instanceId: DEPARTED_OBJECT_ID,
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            types: ["Creature"],
+            subtypes: [],
+            wasAura: false,
+            toZone: "graveyard",
+            countersBeforeLeave: Object.fromEntries(
+                [...req.departedCounterReads].map((type) => [
+                    type,
+                    SMOKE_SOURCE_COUNTERS,
+                ])
+            ),
+        },
+    };
+}
+
 /** A caster-graveyard card a filtering pick must pass over: a type the filter
  *  does not name, with a subtype no filter names. None for an unfiltered pick —
  *  every card is in its pool. */
@@ -9043,6 +9111,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     );
     if (departure !== undefined && "skip" in departure) return departure;
     if (departure !== undefined) sourcePermanentId = SOURCE_PERMANENT_ID;
+    const departedObject = departedObjectEvent(
+        req,
+        otherEventRead ?? eventPlayer,
+        sweeps.length
+    );
+    if (departedObject !== undefined && "skip" in departedObject)
+        return departedObject;
     // CR 603.10a — a return fired by its source's own leaving keys the bundle
     // to a source that is on no battlefield: seeded by id alone.
     if (req.returnsHeldBundle === true) sourcePermanentId = SOURCE_PERMANENT_ID;
@@ -9191,6 +9266,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                       source ?? offBattlefieldSeed ?? departedSource(req)!,
               }),
         ...(departure === undefined ? {} : { triggerEvent: departure.event }),
+        ...(departedObject === undefined
+            ? {}
+            : { triggerEvent: departedObject.event }),
         ...(req.readsChosenX ? { chosenX: SMOKE_CHOSEN_X } : {}),
         ...(req.readsColorsSpent
             ? { notedManaSpent: { ...SMOKE_NOTED_MANA_SPENT } }
@@ -11984,6 +12062,9 @@ function predictAmount(
     // before this read; any other subject skipped earlier.
     if ("counters" in value) {
         const { of, type } = value.counters;
+        // CR 603.10a — the departed object is seeded on the firing event,
+        // whether it is the source or another one.
+        if ("departed" in of) return SMOKE_SOURCE_COUNTERS;
         const seeded = isSourceRef(of)
             ? scenario.sourceCounters?.[type]
             : undefined;
@@ -15051,6 +15132,7 @@ function emptyRequirements(
         prePickReveals: new Set(),
         scriptLength: 0,
         sourceCounterReads: new Set(),
+        departedCounterReads: new Set(),
         sourceCounterWrites: new Set(),
         sourceCounterRemovals: new Map(),
         mayPayAccepts: new Set(),
