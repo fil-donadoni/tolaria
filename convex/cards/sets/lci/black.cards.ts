@@ -4,6 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
+import { EFFECT_TREASURE_TOKEN } from "../../sharedTokens";
 
 /** Bitter Triumph — {1}{B} Instant. "As an additional cost to cast this spell,
  *  discard a card or pay 3 life. Destroy target creature or planeswalker."
@@ -176,6 +177,51 @@ export const deepCavernBat = defineCard(() => ({
                     op: "moveZone",
                     target: { exiledWithSource: true },
                     to: "hand",
+                },
+            ],
+        },
+    ],
+}));
+
+// Greedy Freebooter — {B} Creature — Human Pirate, 1/1.
+// "When this creature dies, scry 1 and create a Treasure token."
+//
+// CR 700.4: "dies" is put into a graveyard from the battlefield; CR 603.10a: a
+// leaves-the-battlefield ability looks back in time, so the `died` head scoped
+// to self fires off its own death. The body is two exercised ops in printed
+// order: `scryReorder` (CR 701.22a, scry 1 = look at the top card, may put it
+// on the bottom) then `createToken` with the shared Treasure spec (CR 111.10a).
+// hand-tail: When this creature dies, scry 1 and create a Treasure token. (#14312)
+export const greedyFreebooter = defineCard(() => ({
+    id: "692fe4e8-13b4-4bec-938e-a8073a7fbd71",
+    name: "Greedy Freebooter",
+    rarity: "common",
+    oracleText:
+        'When this creature dies, scry 1 and create a Treasure token. (To scry 1, look at the top card of your library. You may put that card on the bottom. A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")',
+    manaCost: { B: 1 },
+    types: ["Creature"],
+    subtypes: ["Human", "Pirate"],
+    power: 1,
+    toughness: 1,
+    triggerDescriptors: [
+        {
+            id: "greedy-freebooter-dies",
+            oracleText:
+                "When this creature dies, scry 1 and create a Treasure token.",
+            head: { kind: "died", scope: "self" },
+            effects: [
+                {
+                    op: "scryReorder",
+                    player: "controller",
+                    count: 1,
+                    destination: "library-bottom",
+                    prompt: "Scry 1 — keep the card on top or send it to the bottom.",
+                },
+                {
+                    op: "createToken",
+                    token: EFFECT_TREASURE_TOKEN,
+                    controller: "controller",
+                    count: 1,
                 },
             ],
         },
