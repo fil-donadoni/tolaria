@@ -2,10 +2,10 @@
 // and a sweep that animates lands (issue #4132, CR 613.4c / 109.5 / 115.1 /
 // 207.2c / 205.1b).
 //
-//  1. GOLDENS — every accepted form is a real corpus card. Those whose
-//     scripts the smoke generator cannot stage are `GOLDEN_FIXTURES` rows
-//     (compared whole by `goldenFixtures.test.ts`); here they must reach
-//     `ready`, and the neighbours that print the same form must follow them.
+//  1. GOLDENS — every accepted form is a real corpus card, compiled whole
+//     here: a `GOLDEN_FIXTURES` row where the smoke generator cannot stage
+//     its script, else a `DOMAIN_GOLDENS` row (`domainGoldens.fixture.ts`);
+//     the neighbours that print the same form must follow them.
 //     Arms of Hadar's sweep the generator clears, so it reaches `ready` bare.
 //     Natural Affinity is the fixture for the animation; Life // Death's own
 //     line (its Death half is issue #4136) is compared as a sentence.
@@ -35,6 +35,7 @@ import { resolveTopOfStack, type GameState } from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { DOMAIN_GOLDENS } from "./domainGoldens.fixture";
 import type { OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
 
@@ -95,11 +96,14 @@ const PUMP_EACH = (power: unknown, toughness: unknown) => ({
 
 describe("mass P/T — goldens (issue #4132)", () => {
     it.each(
-        GOLDEN_FIXTURES.filter((f) => NAMES.includes(f.card.name)).map(
-            (f) => [f.card.name, f] as const
-        )
-    )("%s reaches ready — its fixture clears its smoke form", (_n, f) => {
-        expect(compileCard(f.card).state).toBe("ready");
+        [...GOLDEN_FIXTURES, ...DOMAIN_GOLDENS]
+            .filter((f) => NAMES.includes(f.card.name))
+            .map((f) => [f.card.name, f] as const)
+    )("%s reaches ready, compiled whole to its golden", (_n, f) => {
+        const outcome = compileCard(f.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(sortKeys(outcome.definition)).toEqual(sortKeys(f.expected));
     });
 
     it("Arms of Hadar reaches ready — the smoke generator clears its sweep", () => {

@@ -11,7 +11,6 @@ import { defineCard } from "../../types";
 // duration (CR 611.2a). "It's still a land" (CR 205.1b): `animate` adds
 // Creature to the printed line instead of replacing it. Colourless stays
 // colourless (CR 105.2), so no `colors`.
-// hand-tail: {1}: This land becomes a 1/1 Phyrexian Blinkmoth artifact creature with flying and infect until end of turn. It's still a land. (#10595)
 export const inkmothNexus = defineCard(() => ({
     id: "ec50c1c3-885e-47d3-ada7-cc0edbf09df1",
     rarity: "rare",
