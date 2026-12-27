@@ -138,7 +138,7 @@ describe("Case layout — refusals", () => {
             [TO_SOLVE, solved, ENTERS_LINE],
         ]) {
             const [reason] = refusals(lines);
-            expect(reason).toMatch(/CR 720\.3/);
+            expect(reason).toContain("(CR 720.3)");
         }
     });
 
