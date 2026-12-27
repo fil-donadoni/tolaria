@@ -12310,7 +12310,7 @@ export interface CostReductionMeasure {
  *  never counts).
  *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
- *  of `cardTypes` (CR 404.1 — a graveyard holds only its owner's cards):
+ *  of `cardTypes`, plus those `orHasAdventure` adds (CR 404.1 — a graveyard holds only its owner's cards):
  *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
  *  Huskburster Swarm's "for each creature card you own in exile and in your
  *  graveyard". A card exiled face down has no characteristics (CR 406.3a), so
