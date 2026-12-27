@@ -662,14 +662,13 @@ export type CardType =
  *  once it is already there ("return it to the battlefield. It's an
  *  enchantment." — the DSK "Enduring" cycle, issue #2993).
  *
- *  BOTH halves are required, deliberately. CR 205.1a's correlated-subtype
- *  clause ("if an object's card type is removed, the subtypes correlated with
- *  that card type … are also removed") is answered by the AUTHOR stating the
- *  surviving subtype line, exactly as the shipped `setCardTypes` + `setSubtype`
- *  pair does at a normal call site (ADR 0087 § Amendment) — there is no
- *  subtype → card-type classifier in the engine, and an optional `subtypes`
- *  would fail OPEN, silently leaving a Sheep Glimmer on a permanent that is no
- *  longer a creature. */
+ *  BOTH halves are required: the author states the whole line. Layer 4 derives
+ *  the loss of a REMOVED card type's subtypes on its own
+ *  (`correlatedSubtypes`, `gre/layers2to5.ts`; ADR 0087 § Amendment 4), but
+ *  not the loss of a subtype whose card type stays: an Aura returning as a
+ *  non-Aura enchantment (Takklemaggot) needs the stated `[]`. `subtypes` is an
+ *  indefinite set of its own, so what it clears does not come back with a
+ *  returning card type, as CR 205.1a's correlated subtypes would. */
 export type EntryTypeLine = {
     types: CardType[];
     subtypes: string[];
@@ -5920,38 +5919,31 @@ export interface SpellContext {
         duration?: DurationSpec,
         whileCounter?: string
     ) => void;
-    /** SETS a target permanent's card types INDEFINITELY, replacing every type
-     *  it currently has (CR 205.1a: "Some effects set an object's card type.
-     *  In most such cases, the new card type(s) replaces any existing card
-     *  types."; layer 4, CR 613.1d). Oko, Thief of Crowns' "+1: Target
-     *  artifact or creature ... becomes a green Elk creature" — the affected
-     *  artifact stops being an artifact.
+    /** SETS a target permanent's card types (indefinitely unless a `duration` is
+     *  given, CR 611.2a), replacing every type it currently has (CR 205.1a:
+     *  "Some effects set an object's card type. In most such cases, the new
+     *  card type(s) replaces any existing card types."; layer 4, CR 613.1d).
+     *  Oko, Thief of Crowns' "+1: Target artifact or creature ... becomes a
+     *  green Elk creature": the affected artifact stops being an artifact.
      *
-     *  Not tied to a source staying in play (CR 611.2c — a resolving ability's
-     *  continuous effect doesn't depend on its source once generated), so it
-     *  writes the SAME `grantedTypes` / `suppressedTypes` instance markers the
-     *  aura-style `type-add` / `type-remove` static effects use, keyed to the
-     *  `"indefinite"` sentinel source id — exactly the pattern `setSupertype`
-     *  (CR 205.4a) and `addSubtype` (layer 4) already use, no new storage
-     *  shape. `revertTypeProvenance` (`gre/state.ts`) is already
-     *  source-agnostic and restores the printed type line when the permanent
-     *  leaves the battlefield (CR 400.7).
+     *  Not tied to a source staying in play. The indefinite form writes a
+     *  `typeLineHolds` row on the instance, which `revertTypeProvenance`
+     *  (`gre/state.ts`) deletes when the permanent leaves the battlefield
+     *  (CR 400.7).
      *
      *  SUPERTYPES are untouched — they live on a separate field, which is what
      *  CR 205.1a describes and what Oko's own ruling confirms ("The creature
      *  keeps any supertypes (such as legendary) it has, but loses any other
      *  card types it has (such as artifact)").
      *
-     *  SUBTYPES are deliberately NOT touched here. CR 205.1a's correlated-
-     *  subtype clause ("If an object's card type is removed, the subtypes
-     *  correlated with that card type ... are also removed") is the territory
-     *  of the subtype primitives `setSubtypes` / `setSubtypesUntil`, whose
-     *  non-land arm already replaces a permanent's subtype line wholesale.
-     *  Every "becomes a [subtype] [type]" Oracle line sets both halves, so the
-     *  two primitives are paired at the call site (Oko: `setCardTypes` then
-     *  `setSubtypes(["Elk"])`) rather than one reaching into the other's
-     *  storage. No-op for a non-permanent target or one that has left the
-     *  battlefield (CR 608.2b).
+     *  SUBTYPES: CR 205.1a's correlated-subtype clause needs no second call.
+     *  Layer 4 drops the subtypes of a removed card type for as long as that
+     *  type is gone (`correlatedSubtypes`, `gre/layers2to5.ts`). Never pair
+     *  this with `setSubtypes([])` to clear them: that set does not end with the
+     *  removal, so they stay lost when the card type comes back. Pair it with a subtype
+     *  primitive only when the Oracle line NAMES a subtype (Oko:
+     *  `setSubtypes(["Elk"])`). No-op for a non-permanent target or one that
+     *  has left the battlefield (CR 608.2b).
      *
      *  `duration` (issue #10555) — the same set for a STATED duration (CR
      *  611.2a): "until your next turn, … becomes an artifact creature" (Karn,
@@ -21201,9 +21193,9 @@ export type EffectOp =
            *  `stampBackFaceForEntry`'s "mutate the object between the departure
            *  and the entry" seam (`gre/transform.ts`, issue #2380) rather than
            *  inventing a second entry-mutation model. The stamp writes the SAME
-           *  `grantedTypes` / `suppressedTypes` / `indefiniteSubtypeSet` records
-           *  the `setCardTypes` / `setSubtype` Ops write, through the SAME
-           *  helpers, so CR 400.7 still restores the PRINTED type line when the
+           *  `typeLineHolds` / `indefiniteSubtypeSet` records the
+           *  `setCardTypes` / `setSubtype` Ops write, through the SAME helpers,
+           *  so CR 400.7 still restores the PRINTED type line when the
            *  permanent later leaves. */
           entersAs?: EntryTypeLine;
           /** CR 205.1b / 613.1d / 613.4b — characteristics the returning
@@ -22044,9 +22036,9 @@ export type EffectOp =
            *  creature's artifact type) survives — "becomes that [creature]
            *  type" (Unnatural Selection). Declared, never inferred from the
            *  list: a creature-type list WITHOUT it keeps the wholesale replace
-           *  Oko's Elk depends on (ADR 0087 § Amendment). Requires `duration`
-           *  and is REQUIRED for a `{ ref }` list; with it, a resolved value
-           *  that is not a creature type (CR 205.3m) is dropped.
+           *  (Oko's Elk). Requires `duration` and is REQUIRED for a `{ ref }`
+           *  list; with it, a resolved value that is not a creature type (CR
+           *  205.3m) is dropped.
            *
            *  `"land"` (CR 305.7) declares the list a LAND-type list: a
            *  resolved value outside CR 205.3i's table is dropped. It changes
@@ -22161,21 +22153,22 @@ export type EffectOp =
           duration?: DurationSpec;
       }
     /** CR 205.1a layer 4 (issue #2361) — SETS a permanent's card types,
-     *  REPLACING every type it currently has, INDEFINITELY (CR 611.2c — the
-     *  effect is generated by a resolving ability and never reverts). A thin
-     *  declarative skin over the SpellContext primitive `setCardTypes`, one
-     *  execution path (ADR 0045). Oko, Thief of Crowns' "+1: Target artifact
-     *  or creature ... becomes a green Elk creature": an artifact target stops
-     *  being an artifact.
+     *  REPLACING every type it currently has, indefinitely unless a
+     *  `duration` is given (CR 611.2a). A thin declarative skin over the
+     *  SpellContext primitive `setCardTypes`, one execution path (ADR 0045).
+     *  Oko, Thief of Crowns' "+1: Target artifact or creature ... becomes a
+     *  green Elk creature": an artifact target stops being an artifact.
      *
      *  Distinct from `animate` (which ADDS the Creature type and its
      *  `additionalTypes` on top of the printed line, the "that's still a land"
      *  template of CR 205.1b, and sets base P/T in the same breath) and from
      *  `addSubtype` / `setSubtype` (layer-4 SUBtypes, CR 205.3). This Op
-     *  touches CARD TYPES only: supertypes are untouched (CR 205.1a — Oko's
-     *  ruling keeps Legendary), and the CR 205.1a correlated-subtype clause is
-     *  left to the paired subtype Op, since every "becomes a [subtype] [type]"
-     *  Oracle line sets both halves (Oko pairs this with `setSubtype`).
+     *  sets CARD TYPES only: supertypes are untouched (CR 205.1a — Oko's
+     *  ruling keeps Legendary). The subtypes of a removed card type go with it,
+     *  for as long as it is gone (CR 205.1a): layer 4 derives that, so a
+     *  `setSubtype []` beside this Op is wrong — it outlasts the removal. Pair
+     *  it with `setSubtype` only for a subtype the Oracle line names (Oko's
+     *  Elk).
      *
      *  `target` is an announced target slot, the resolving source
      *  (`$source`), or a `forEach` `$each` member. `types` is the full

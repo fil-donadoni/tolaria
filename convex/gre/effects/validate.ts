@@ -3659,13 +3659,10 @@ function isCounterSource(value: unknown): boolean {
  *  `types` array over the shared card-type vocabulary plus a `subtypes` array,
  *  and NOTHING else.
  *
- *  BOTH keys are REQUIRED, and that is the fail-closed half of this predicate.
- *  There is no subtype → card-type classifier in the engine (ADR 0087 §
- *  Amendment: CR 205.1a's correlated-subtype clause is answered by the author
- *  stating the surviving line), so an optional `subtypes` would let "It's an
- *  enchantment" silently leave a Sheep Glimmer on a permanent that is no longer
- *  a creature. An empty array is the legal, explicit way to say "no subtypes
- *  survive". */
+ *  BOTH keys are REQUIRED: the author states the whole line, since layer 4 cannot
+ *  derive the loss of a subtype whose card type stays (an Aura returning as a
+ *  non-Aura enchantment). An empty array is the legal, explicit way to say "no
+ *  subtypes". */
 function isEntryTypeLine(value: unknown): boolean {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;

@@ -43,9 +43,8 @@
 //   currently has; otherwise, they are also removed." Every printed subtype in
 //   the cycle (Sheep, Cat, Snake, Dog, Elk — and Glimmer itself) is a creature
 //   type only, and Enchantment claims none of them, so all of them leave.
-//   Stated by the author, not derived: the engine has no subtype → card-type
-//   classifier (ADR 0087 § Amendment), which is why the field is REQUIRED
-//   rather than optional.
+//   Stated by the author: `entersAs` requires the whole line. Layer 4 now also
+//   derives this from the card types (ADR 0087 § Amendment 4).
 //
 // IT ENTERS AS AN ENCHANTMENT — it does not enter and then stop being a
 // creature (issue #2993). The type line is applied inside the entry funnel,
