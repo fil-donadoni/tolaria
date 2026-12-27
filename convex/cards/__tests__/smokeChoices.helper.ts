@@ -4,6 +4,7 @@
 
 import {
     applyMayPaySubmit,
+    applyNumberChoiceSubmit,
     applyPendingChoiceSubmit,
 } from "../../gre/pendingChoiceSubmit";
 import { resolveTopOfStack, type GameState } from "../../gre/state";
@@ -28,7 +29,8 @@ function offersExactly(
 /** Resolves the top of the stack with the scenario's chooser answering: each
  *  time the resolution suspends on a pick the scenario answers
  *  (`scenario.choiceAnswers`) or on a costless "you may"
- *  (`scenario.mayPayAnswers`), the answer goes through the real submit path,
+ *  (`scenario.mayPayAnswers`) or on a variable mana payment
+ *  (`scenario.variablePayments`, CR 107.3f), the answer goes through the real submit path,
  *  which re-validates it and resumes the resolution (CR 608.2d). A pick in a
  *  players `forEach` body asks under an iteration-scoped id, so its answer is
  *  read under the authored binding and the asking seat
@@ -55,6 +57,13 @@ export function resolveAnsweringChoices(
             if (accept === undefined) return;
             answered.add(asked);
             applyMayPaySubmit(state, { playerId: head.playerId, accept });
+            continue;
+        }
+        if (head.kind === "number-pick") {
+            const amount = scenario.variablePayments?.[head.choiceId];
+            if (amount === undefined) return;
+            answered.add(asked);
+            applyNumberChoiceSubmit(state, { playerId: head.playerId, amount });
             continue;
         }
         const answer =
