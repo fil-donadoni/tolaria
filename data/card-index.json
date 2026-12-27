@@ -4224,6 +4224,14 @@
         "source": "compiled"
     },
     {
+        "name": "Anthropological Mission",
+        "scryfallId": "93b458aa-a928-48ef-b685-1306cc65ad06",
+        "oracleId": "535c0280-fdb5-4ff8-8608-c2f98b8a7ffc",
+        "firstSet": "trk",
+        "firstPrintId": "93b458aa-a928-48ef-b685-1306cc65ad06",
+        "firstPrintSet": "trk"
+    },
+    {
         "name": "Anti-Magic Aura",
         "scryfallId": "ff78eef1-efaa-4a12-bf5d-fec83c14aff8",
         "oracleId": "6f78c1e2-e38f-431b-8864-8aad982e9912",
