@@ -36,9 +36,9 @@ describe("Optional blight N (CR 701.68a / 118.8b)", () => {
             oracleText,
             kickers: [
                 {
-                    id: "optional-cost",
+                    id: "blight",
                     description: "Blight 1",
-                    keyword: "optional-cost",
+                    keyword: "blight",
                     permanent: {
                         action: "blight",
                         filter: { types: ["Creature"] },
@@ -52,7 +52,7 @@ describe("Optional blight N (CR 701.68a / 118.8b)", () => {
                 {
                     op: "if",
                     predicate: {
-                        left: { additionalCostPaid: "optional-cost" },
+                        left: { additionalCostPaid: "blight" },
                         op: "ge",
                         right: 1,
                     },

@@ -510,11 +510,10 @@ const OPTIONAL_HEAD = "you may ";
 
 /**
  * CR 118.8b — "As an additional cost to cast this spell, you may [cost]." with
- * no keyword naming the cost: an optional cost entry of the kicker family
- * (`keyword: "optional-cost"`), read back by "if this spell's additional cost
- * was paid". The cost is read by the same atom grammar as every other cost
- * site; the one atom it pays today is "blight N" (CR 701.68a), whose leg the
- * cast's permanent picker carries.
+ * no keyword naming the cost: an optional cost entry of the kicker family,
+ * read back by "if this spell's additional cost was paid". The cost is read by the same atom grammar as every other cost
+ * site; the one atom it pays today is "blight N" (CR 701.68a, the entry's
+ * `keyword: "blight"`), whose leg the cast's permanent picker carries.
  *
  * Refused: every other atom ("you may sacrifice an artifact", "you may
  * waterbend {2}"), and more than one atom.
@@ -538,7 +537,6 @@ function optionalCost(body: string, ctx: unknown) {
             {
                 description: `Blight ${atom.amount}`,
                 multi: false,
-                optionalCost: true as const,
                 blight: atom.amount,
             },
         ],

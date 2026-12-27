@@ -81,7 +81,7 @@ function cast(state: GameState, paid: boolean) {
         targetType: "Creature",
         count: 1,
         selected: [{ type: "permanent", id: "bears" }],
-        ...(paid ? { kickerPayments: { "optional-cost": 1 } } : {}),
+        ...(paid ? { kickerPayments: { blight: 1 } } : {}),
     };
     finalizeTargetSelection(state, pt, "p1");
 }
@@ -135,7 +135,7 @@ describe("Blight N as an optional additional cost (CR 701.68a / 118.8b)", () => 
                     state,
                     state.players[0],
                     def,
-                    { "optional-cost": 1 },
+                    { blight: 1 },
                     SPELL_ID,
                     state.players[0].hand[0]
                 );

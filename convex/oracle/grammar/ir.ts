@@ -108,12 +108,9 @@ export interface KickerIR {
     /** CR 702.56a — Replicate: the entry is `keyword: "replicate"`, whose
      *  engine row adds the cast-copy trigger. Always `multi`. */
     readonly replicate?: boolean;
-    /** CR 118.8b — "As an additional cost to cast this spell, you may [cost]"
-     *  with no keyword: the entry is `keyword: "optional-cost"`, read back by
-     *  "if this spell's additional cost was paid". */
-    readonly optionalCost?: true;
-    /** CR 701.68a — "blight N": the N -1/-1 counters one creature you control
-     *  takes. */
+    /** CR 701.68a / 118.8b — "you may blight N" as an optional additional
+     *  cost: the N -1/-1 counters one creature you control takes. Marks the
+     *  entry `keyword: "blight"`. */
     readonly blight?: number;
 }
 

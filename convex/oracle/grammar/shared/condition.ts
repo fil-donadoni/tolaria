@@ -1589,8 +1589,9 @@ export type KickedRefIR =
      *  entry, whose payment makes the spell bargained. */
     | { readonly kind: "bargained" }
     /** CR 118.8b / 400.7d — "if this spell's additional cost was paid": the
-     *  card's one plain optional additional cost entry (`"optional-cost"`),
-     *  read back by the spell, or by the permanent it became ("its"). */
+     *  card's one optional additional cost entry printed with no keyword
+     *  ability of its own ("you may blight N"), read back by the spell, or by
+     *  the permanent it became ("its"). */
     | { readonly kind: "additional-cost" };
 
 /** Nouns naming the kicked object — the spell itself (CR 702.33e). */

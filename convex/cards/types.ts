@@ -467,10 +467,12 @@ export interface EscapeCost {
  *  spell, pay the cost associated with that mode": Spree's per-mode entries
  *  under a mode list of exactly one. Never kicked, no twin trigger.
  *
- *  `"optional-cost"` is no keyword at all: "As an additional cost to cast this
- *  spell, you may [cost]" printed plainly (CR 118.8b: "Some additional costs
- *  are optional"), read back by "if this spell's additional cost was paid".
- *  Never kicked (CR 702.33d), not repeatable, no twin trigger. */
+ *  Blight (CR 701.68a) is a keyword ACTION in the family's cost shape, like
+ *  collect evidence: "As an additional cost to cast this spell, you may blight
+ *  N" (CR 118.8b: "Some additional costs are optional") is one entry whose
+ *  {@link BlightCostLeg} the cast's permanent picker pays, read back by "if
+ *  this spell's additional cost was paid". Never kicked (CR 702.33d), not
+ *  repeatable, no twin trigger. */
 export type AdditionalCostKeyword =
     | "kicker"
     | "offspring"
@@ -484,7 +486,7 @@ export type AdditionalCostKeyword =
     | "bargain"
     | "spree"
     | "tiered"
-    | "optional-cost";
+    | "blight";
 
 /** CR 702.175a / 702.157a — the LINK between the two halves of an additional-cost
  *  keyword that "represents two abilities": the `kickers[]` cost entry and the

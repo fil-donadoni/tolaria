@@ -547,18 +547,13 @@ export function lowerKickers(
             });
             continue;
         }
-        // CR 118.8b — one plain optional additional cost per card, under the
-        // family member's own name; its leg is a blight (CR 701.68a).
-        if (kicker.optionalCost === true) {
-            if (kicker.blight === undefined)
-                return {
-                    ok: false,
-                    reason: "an optional additional cost with no leg this lowering pays",
-                };
+        // CR 701.68a / 118.8b — one entry per card, under the keyword
+        // action's own name, paid by the cast's permanent picker.
+        if (kicker.blight !== undefined) {
             out.push({
-                id: "optional-cost",
+                id: "blight",
                 description: kicker.description,
-                keyword: "optional-cost",
+                keyword: "blight",
                 permanent: {
                     action: "blight",
                     filter: { types: ["Creature"] },

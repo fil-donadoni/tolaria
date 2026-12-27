@@ -332,18 +332,18 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         printedLabel: { single: "Bargain" },
         countFromModes: false,
     },
-    // CR 118.8b — "As an additional cost to cast this spell, you may [cost]"
-    // printed with no keyword: one optional entry, paid at most once, read back
-    // by "if this spell's additional cost was paid" through
-    // `{ additionalCostPaid }`. Never "kicked" (CR 702.33d), no twin trigger,
-    // and no word of its own to print.
-    "optional-cost": {
+    // CR 701.68a / 118.8b — "As an additional cost to cast this spell, you may
+    // blight N": one optional entry whose blight leg the cast's permanent
+    // picker pays, read back by "if this spell's additional cost was paid"
+    // through `{ additionalCostPaid }`. Never "kicked" (CR 702.33d), no twin
+    // trigger, paid at most once.
+    blight: {
         countsAsKicked: false,
         gatesTargets: false,
         requiresTrigger: false,
         castCopyTrigger: false,
         allowsMulti: false,
-        printedLabel: {},
+        printedLabel: { single: "Blight" },
         countFromModes: false,
     },
 };
