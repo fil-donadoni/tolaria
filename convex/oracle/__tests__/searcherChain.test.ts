@@ -4,8 +4,23 @@
 //
 //  1. GOLDENS — real Oracle cards compiled whole, one per accepted searcher.
 //  2. REFUSALS — the printed neighbours the reader must not read.
+//  3. BEHAVIOUR — both modes of Avengers Disassembled through the engine: the
+//     land's controller, not the caster, is offered the search.
 
 import { describe, expect, it } from "vitest";
+import { getCardByName } from "../../cards";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    pushSpell,
+    submitChoice,
+} from "../../cards/__tests__/setup.helper";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition } from "../../cards/types";
+import { projectPublicState } from "../../gameProjections";
+import { applyMayPaySubmit } from "../../gre/pendingChoiceSubmit";
+import { resolveTopOfStack, type GameState } from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
@@ -257,4 +272,85 @@ describe("a search by another player — refusals", () => {
         refused(
             "Destroy target land. Its controller may search their library for that many basic land cards, put them onto the battlefield, then shuffle."
         ));
+});
+
+describe("Avengers Disassembled with both modes chosen (CR 700.2d, CR 608.2c)", () => {
+    const TEXT = `Choose one or both —\n• Avengers Disassembled deals 3 damage to each creature.\n• Destroy target land. ${ITS_CONTROLLER_TAPPED}`;
+
+    /** p1 casts it with both modes at p2's Forest and it resolves up to p2's offer. */
+    function resolvedToOffer(run: (state: GameState) => void) {
+        const definition = {
+            ...compiled(
+                card("Avengers Disassembled", "{1}{R}{R}", "Sorcery", TEXT)
+            ),
+            id: "avengers-disassembled-test",
+        } as CardDefinition;
+        withTemporaryDefinition(definition, () => {
+            const forest = getCardByName("Forest").id;
+            const owned = (playerId: string, id: string, defId = forest) =>
+                makeInstance(defId, {
+                    id,
+                    controllerId: playerId,
+                    ownerId: playerId,
+                });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        library: [owned("p1", "caster-basic")],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [
+                            owned("p2", "land"),
+                            owned(
+                                "p2",
+                                "bear",
+                                getCardByName("Grizzly Bears").id
+                            ),
+                        ],
+                        library: [owned("p2", "basic")],
+                    }),
+                ],
+            });
+            const item = pushSpell(state, definition.id, "p1", [
+                { type: "permanent", id: "land" },
+            ]);
+            item.chosenModeIds = definition.modes!.map((mode) => mode.id);
+            item.modeTargetCounts = [0, 1];
+            resolveTopOfStack(state);
+            run(state);
+        });
+    }
+    const ids = (cards: readonly { id: string }[]) => cards.map((c) => c.id);
+
+    it("runs both modes and offers the search to the land's controller", () => {
+        resolvedToOffer((state) => {
+            const p2 = state.players[1]!;
+            // CR 704.3 — no state-based action mid-resolution: the creature is
+            // still there, with the first mode's damage marked.
+            const bear = p2.battlefield.find((c) => c.id === "bear")!;
+            expect(bear.damageMarked).toBe(3);
+            expect(ids(p2.graveyard)).toEqual(["land"]);
+            const offer = projectPublicState(state, 1, "p2")
+                .pendingChoices![0]!;
+            expect(offer).toMatchObject({ kind: "may-pay", playerId: "p2" });
+            expect(() =>
+                applyMayPaySubmit(state, { playerId: "p1", accept: true })
+            ).toThrow();
+            applyMayPaySubmit(state, { playerId: "p2", accept: true });
+            submitChoice(state, ["basic"]);
+            const basic = p2.battlefield.find((c) => c.id === "basic")!;
+            expect(basic.isTapped).toBe(true);
+            expect(ids(state.players[0]!.library)).toEqual(["caster-basic"]);
+            expect(state.pendingChoices).toBeUndefined();
+        });
+    });
+
+    it("a declined offer searches nothing", () => {
+        resolvedToOffer((state) => {
+            applyMayPaySubmit(state, { playerId: "p2", accept: false });
+            expect(state.pendingChoices).toBeUndefined();
+            expect(ids(state.players[1]!.library)).toEqual(["basic"]);
+            expect(state.stack).toHaveLength(0);
+        });
+    });
 });

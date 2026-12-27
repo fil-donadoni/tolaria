@@ -320,7 +320,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Ephemerate",
     "Equinox",
     "Erhnam Djinn",
-    "Erode",
     "Erosion",
     "Errantry",
     "Essence Filter",
