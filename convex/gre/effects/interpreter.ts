@@ -757,6 +757,8 @@ function drawOneCard(
                 )
                     return "suspend";
             }
+            // A probe's early stop marks it done too: the probe's state is
+            // discarded, and the live run walks every individual draw.
             ctx.noteChoice(doneKey, ["done"]);
             return undefined;
         }

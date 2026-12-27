@@ -4174,12 +4174,6 @@ export type SuspendedChoiceAnswer =
     | { kind: "land-entry"; accept: boolean; beholdIds?: string[] }
     | { kind: "draw-replacement-pay"; accept: boolean };
 
-/** Mid-resolution player choice requested by a spell/ability's resolve step
- *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
- *  the `selectResolutionChoice` mutation. While one or more entries are
- *  present, priority is frozen and no other actions are legal — the engine
- *  is suspended between resolve steps. FIFO order encodes APNAP: the first
- *  entry is the choice currently awaiting input. */
 /** Where one individual draw of a resized draw stands (CR 121.2): read by
  *  the draw step to draw the rest once that draw's pay choice is answered. */
 export type IndividualDrawPosition = {
@@ -4188,6 +4182,12 @@ export type IndividualDrawPosition = {
     applied: readonly string[];
 };
 
+/** Mid-resolution player choice requested by a spell/ability's resolve step
+ *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
+ *  the `selectResolutionChoice` mutation. While one or more entries are
+ *  present, priority is frozen and no other actions are legal — the engine
+ *  is suspended between resolve steps. FIFO order encodes APNAP: the first
+ *  entry is the choice currently awaiting input. */
 export type PendingChoice = {
     /** Stack item whose resolve step enqueued this choice. */
     stackItemId: string;
