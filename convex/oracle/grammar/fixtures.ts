@@ -25140,8 +25140,8 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             modeSelection: { min: 1, max: 2 },
         },
     },
-    // CR 701.23a — the same chain with the find entering untapped, from an
-    // activated ability.
+    // CR 701.23a — the same search from an activated ability, with no state
+    // printed for the find's entry.
     {
         rule: "effect clause",
         card: {
