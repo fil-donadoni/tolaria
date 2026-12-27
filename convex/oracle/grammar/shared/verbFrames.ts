@@ -70,6 +70,12 @@
  *  - `chooseNewTargets` — "You may choose new targets for it" (CR 115.7d), the
  *                 `retarget` Op's `chooseNew` form. "It" is the one spell the
  *                 line announced, which the lowering confirms.
+ *  - `searchZonesForName` — "search <player>'s graveyard, hand, and library
+ *                 for <any number of|all> cards with that name and exile
+ *                 them": one `choice` per zone, then the moves. The member
+ *                 reads its own "and exile them"; the name is the pick of
+ *                 "Choose a card name." or the card the chain exiled before
+ *                 it, which sentence assembly settles.
  *
  * The `moveZone` frame's OBJECT argument classes (issue #6631), each a
  * fixture in `verbFrames.test.ts`:
@@ -91,6 +97,8 @@
  *    their own hand or graveyard as the effect resolves;
  *  - an OWN PERMANENT ("a Forest you control"): the controller picks one of
  *    their permanents (CR 400.3 — it returns to its OWNER's hand).
+ *  - a CARD FROM AN OPPONENT'S GRAVEYARD ("a card from an opponent's
+ *    graveyard"): untargeted, picked as the effect resolves; exiled only.
  *  - the TOP OF A LIBRARY ("the top card of your library", "the top three
  *    cards of target player's library"), exiled only: the `exileTopOfLibrary`
  *    Op (CR 701.13a). A ONE-card exile may carry the sentence behind it, "You
