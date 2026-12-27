@@ -9928,6 +9928,7 @@ export function removePermanentTo(
                 : {}),
             manaValue: snapshotManaValue,
             wasAura: lkiWasAura,
+            ...(creature.isToken === true ? { isToken: true as const } : {}),
             // CR 603.10a / 702.79a — the counters it left with (Persist), to
             // any zone (issue #11428).
             ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),

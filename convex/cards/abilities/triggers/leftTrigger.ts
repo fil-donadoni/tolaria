@@ -211,6 +211,7 @@ function passesFilter(
             // CR 603.10a — the keywords it left with, layer 6 applied.
             staticAbilities: event.keywords ?? [],
             controllerId: event.controllerId,
+            isToken: event.isToken === true,
         },
         filter,
         {
