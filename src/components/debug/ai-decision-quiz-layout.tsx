@@ -20,7 +20,7 @@ export default function AiDecisionQuizLayout({
             data-testid="quiz-board-layout"
             className="flex min-w-0 flex-col gap-2 lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]"
         >
-            <div className="min-w-0 lg:min-h-0">{board}</div>
+            <div className="min-w-0 lg:min-h-0 lg:overflow-auto">{board}</div>
             <div className="flex min-w-0 flex-col gap-1.5 lg:min-h-0 lg:overflow-y-auto">
                 {children}
             </div>
