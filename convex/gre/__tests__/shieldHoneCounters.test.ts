@@ -133,6 +133,7 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
         ]);
         pushSpell(state, id, "p2", [{ type: "permanent", id: "host" }]);
         resolveTopOfStack(state);
+        expect(host(state)).toBeDefined();
         expect(host(state)?.damageMarked ?? 0).toBe(0);
         expect(host(state)?.counters?.shield).toBe(1);
     });
@@ -158,6 +159,7 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
             playerId: head!.playerId,
             optionId: "shield-counter|0",
         });
+        expect(host(state)).toBeDefined();
         expect(host(state)?.damageMarked ?? 0).toBe(0);
         expect(host(state)?.counters?.shield).toBeUndefined();
         expect(state.targetPreventionShields?.[0]?.remaining).toBe(3);
@@ -206,6 +208,7 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
             "regular"
         );
         checkStateBasedActions(state);
+        expect(host(state)).toBeDefined();
         expect(host(state)?.damageMarked ?? 0).toBe(0);
         expect(host(state)?.counters?.shield).toBe(1);
     });
@@ -229,6 +232,7 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
             "regular"
         );
         checkStateBasedActions(state);
+        expect(host(state)).toBeDefined();
         expect(host(state)?.damageMarked ?? 0).toBe(0);
         expect(host(state)?.counters?.shield).toBeUndefined();
     });
