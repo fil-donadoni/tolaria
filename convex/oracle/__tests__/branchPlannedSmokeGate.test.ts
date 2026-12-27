@@ -110,9 +110,10 @@ describe("a battlefield-count if the branch planner runs (CR 608.2c)", () => {
     });
 });
 
-// CR 702.33d / 701.14a — "When this creature enters, if it was kicked, it
-// fights another target creature": the kicked world seeds the source and
-// asserts the fight, the unkicked one asserts nothing changed. The
+// CR 702.33d — "When this creature enters, if it was kicked, it fights
+// another target creature": the kicked world seeds the source and asserts the
+// fight (CR 701.14a: each deals damage equal to its power to the other), the
+// unkicked one asserts nothing changed. The
 // single-scenario plan reads the gated `fight` against no source, so its
 // `$source` skip sits on the body, not on the `if`; the branch planner's
 // proof clears it all the same.
@@ -144,7 +145,7 @@ describe("a kicker-gated body acting on the trigger's source (CR 702.33d)", () =
         expect(smokeReasons(compiled(AGATHAS_CHAMPION))).toEqual([]);
     });
 
-    // CR 702.33c — no canned world kicks twice, so the gated body never runs
+    // CR 702.33d — no canned world kicks twice, so the gated body never runs
     // in any world the branch planner builds: only the unkicked outcome is
     // realised, and the body's skip stands.
     it("a gated fight no world reaches keeps its reason", () => {

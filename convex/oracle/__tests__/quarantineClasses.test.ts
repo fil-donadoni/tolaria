@@ -250,7 +250,7 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
     it("a may-gated $source body the branch planner runs withholds nothing", () => {
         // The source survives "another creature dies", so the accepted
         // `mayPay` world seeds it and asserts the counter: the body the
-        // single-scenario plan skips is proven there (CR 608.2c).
+        // single-scenario plan skips is proven there.
         expect(gate(compiled(MAY_SELF_COUNTER), [])).toEqual([]);
     });
 

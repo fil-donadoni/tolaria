@@ -436,8 +436,7 @@ interface BranchPath {
  *  single-scenario plan reads a gated body against no source (a skipped
  *  script's nested walk is a spell-site walk), so a body acting on the
  *  ability's own source is skipped there even when the branch planner,
- *  seeding that source in the world where the body runs, asserts it
- *  (CR 608.2c). */
+ *  seeding that source in the world where the body runs, asserts it. */
 function branchPaths(
     skip: SmokeSkip,
     effects: readonly EffectOp[]
