@@ -102,6 +102,7 @@ import {
     prunePassUntilActionBaselines,
 } from "./passUntilAction";
 import {
+    applyShieldCounterPrevention,
     beginSimultaneousDamageBatch,
     describeDamageSource,
     damageReplacementChoicePossible,
@@ -1925,6 +1926,18 @@ export function applyAllCombatDamage(
                 isCombatDamagePreventedFromSource(state, targetCard, source)
             )
                 return;
+            // CR 122.1c — a shield counter prevents the damage and one goes,
+            // once for the whole simultaneous instance (CR 510.2); CR 615.12:
+            // unpreventable damage is dealt and the counter still goes.
+            if (
+                applyShieldCounterPrevention(
+                    state,
+                    { target: finalTarget, amount: finalAmount },
+                    unpreventable,
+                    damageBatch
+                )
+            )
+                return;
             const reduced = unpreventable
                 ? finalAmount
                 : applyTargetPrevention(
@@ -2342,7 +2355,9 @@ export function applyAllCombatDamage(
             activePlayer.battlefield.find((c) => c.id === cardId) ??
             defender.battlefield.find((c) => c.id === cardId);
         if (!carrier) return;
-        const wasDestroyed = destroyWithReplacements(state, cardId);
+        const wasDestroyed = destroyWithReplacements(state, cardId, {
+            stateBased: true,
+        });
         if (!wasDestroyed) return;
         // The destroyed card has already been moved to its owner's graveyard
         // by removePermanentTo. Reset combat-only flags on the dead instance

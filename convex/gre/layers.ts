@@ -283,6 +283,31 @@ export const STATIC_EFFECT_CTX: StaticEffectContext = {
  *  engine and the client count it through one function. */
 export { countDevotion };
 
+/** Counter name of the CR 122.1j hone counter. */
+export const HONE_COUNTER = "hone";
+
+/** CR 122.1j — each Equipment attached to `target` that carries hone
+ *  counters, with how many. The counters sit on the Equipment, so the read
+ *  walks the board for what is attached to `target`. */
+function honedEquipmentOn(
+    state: LayerStateView,
+    target: PermanentView
+): { equipment: PermanentView; count: number }[] {
+    const out: { equipment: PermanentView; count: number }[] = [];
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const card = cardList[j];
+            if (card.attachedTo !== target.id) continue;
+            const count = card.counters?.[HONE_COUNTER] ?? 0;
+            if (count <= 0 || !card.subtypes.includes("Equipment")) continue;
+            out.push({ equipment: card, count });
+        }
+    }
+    return out;
+}
+
 /** Per-counter-type contribution to layer 7c (CR 613.4c — "effects AND
  *  COUNTERS that modify power and/or toughness"; CR 122.1a). Only the
  *  P/T-modifying built-in types are recognized here; other types (corpse,
@@ -767,6 +792,28 @@ function layer7EffectsFor(
                 power: contribution.power * count,
                 toughness: contribution.toughness * count,
             },
+            characteristicDefining: false,
+        });
+    }
+
+    // CR 122.1j layer 7c — "A hone counter on an Equipment gives +1/+0 to any
+    // creature that Equipment is attached to": one entry per Equipment
+    // attached to the target, read off that Equipment's counters.
+    const honeList = honedEquipmentOn(state, target);
+    for (let i = 0; i < honeList.length; i++) {
+        const { equipment, count } = honeList[i];
+        entries.push({
+            id: `ce-counter-${equipment.id}-${HONE_COUNTER}`,
+            layer: 7,
+            sublayer: "7c",
+            timestamp: ordinal++,
+            expiry: {
+                kind: "counter",
+                permanentId: equipment.id,
+                counterType: HONE_COUNTER,
+            },
+            affected: { kind: "instances", instanceIds: [target.id] },
+            payload: { kind: "pt-modify", power: count, toughness: 0 },
             characteristicDefining: false,
         });
     }

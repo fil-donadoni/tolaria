@@ -19,7 +19,12 @@ import {
     isProtectedFromSource,
     playerHasProtectionFromEverything,
 } from "./protection";
-import type { ReplacementCandidate } from "./replacements";
+import {
+    applyShieldCounterPrevention,
+    shieldCounterHolder,
+    type ReplacementCandidate,
+    type SimultaneousDamageBatch,
+} from "./replacements";
 import {
     absorbWithTargetShieldAt,
     applyPlayerDamagePreventionAt,
@@ -45,6 +50,7 @@ export type TargetPreventionCandidate = Extract<
  *  entries the event's loop already applied (CR 614.5 — one opportunity per
  *  event), which the downstream appliers skip. */
 export type TargetCandidateContext = {
+    batch?: SimultaneousDamageBatch;
     deferRiders?: PendingPreventionRider[];
     spent: Set<object>;
 };
@@ -64,7 +70,7 @@ function recipientKeyedShieldAt(state: GameState, slot: number) {
 }
 
 /** The stored entry a candidate names; undefined for protection, which is a
- *  characteristic and not an entry. */
+ *  characteristic, and for the shield counters, which the permanent carries. */
 function storedEntryOf(
     state: GameState,
     c: TargetPreventionCandidate
@@ -81,6 +87,7 @@ function storedEntryOf(
         case "targetPreventionShields":
             return state.targetPreventionShields?.[c.slot];
         case "protection":
+        case "shield-counter":
             return undefined;
     }
 }
@@ -137,10 +144,14 @@ export function targetCandidateApplies(
     state: GameState,
     c: TargetPreventionCandidate,
     event: DamageReplacementEvent,
-    spent: ReadonlySet<object>
+    spent: ReadonlySet<object>,
+    batch?: SimultaneousDamageBatch
 ): boolean {
     if (event.amount <= 0) return false;
     if (c.store === "protection") return protectionPreventsDamage(state, event);
+    // CR 122.1c — the recipient carries a shield counter.
+    if (c.store === "shield-counter")
+        return shieldCounterHolder(state, event, batch) !== undefined;
     const entry = storedEntryOf(state, c);
     if (entry === undefined || spent.has(entry)) return false;
     const target = event.target;
@@ -211,6 +222,10 @@ export function applyTargetCandidate(
         case "recipientPreventionShields":
         case "protection":
             return null;
+        // CR 122.1c — prevented, and one shield counter removed.
+        case "shield-counter":
+            applyShieldCounterPrevention(state, event, false, ctx.batch);
+            return null;
         case "recipientKeyedSourceShields": {
             const shield = recipientKeyedShieldAt(state, c.slot);
             if (shield !== undefined)
@@ -274,6 +289,8 @@ export function targetCandidateLabel(
         }
         case "protection":
             return "Protection: prevent this damage";
+        case "shield-counter":
+            return `Shield counter on ${names.recipient}: prevent this damage and remove a shield counter`;
         case "playerDamagePrevention":
             return state.playerDamagePrevention?.[c.slot]?.mode === "half-down"
                 ? "Prevention shield: prevent half this damage, rounded down"

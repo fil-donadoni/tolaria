@@ -26208,4 +26208,99 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 122.1c — a shield counter put on each target: the counter kind keeps
+    // its own form (`RULED_COUNTER_KINDS`), and the engine's shield rule is what
+    // a fixture of it is evidence for.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Protection Magic",
+            manaCost: "{1}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Put a shield counter on each of up to three target creatures. (If a creature with a shield counter would be dealt damage or destroyed, remove a shield counter from it instead.)",
+            oracleId: "1380f0cc-e875-46ec-a802-c6684bf3965c",
+            layout: "normal",
+        },
+        expected: {
+            name: "Protection Magic",
+            types: ["Instant"],
+            manaCost: { X: 1, W: 1 },
+            oracleText:
+                "Put a shield counter on each of up to three target creatures. (If a creature with a shield counter would be dealt damage or destroyed, remove a shield counter from it instead.)",
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "targets" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "shield",
+                            target: { ref: "$each" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: { min: 0, max: 3 } },
+        },
+    },
+    // CR 122.1j — a hone counter put on each Equipment you control: the
+    // counter kind keeps its own form (`RULED_COUNTER_KINDS`), and the engine's
+    // hone rule (layer 7c) is what a fixture of it is evidence for.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Dwalin, Weaponmaster",
+            manaCost: "{1}{R/W}",
+            typeLine: "Legendary Creature — Dwarf Warrior",
+            oracleText:
+                "First strike\nWhenever Dwalin enters or attacks, put a hone counter on each Equipment you control. (Each hone counter on an Equipment grants +1/+0 to equipped creature.)",
+            power: "2",
+            toughness: "1",
+            oracleId: "cee583b7-7cc3-40ea-a227-b760839ec291",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dwalin, Weaponmaster",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Dwarf", "Warrior"],
+            manaCost: { X: 1, hybrid: [["R", "W"]] },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "First strike\nWhenever Dwalin enters or attacks, put a hone counter on each Equipment you control. (Each hone counter on an Equipment grants +1/+0 to equipped creature.)",
+            staticAbilities: ["first strike"],
+            triggerDescriptors: [
+                {
+                    id: "dwalin-weaponmaster-trigger",
+                    oracleText:
+                        "Whenever Dwalin enters or attacks, put a hone counter on each Equipment you control.",
+                    head: { kind: "enters-or-attacks" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { subtype: "Equipment" },
+                            },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "hone",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

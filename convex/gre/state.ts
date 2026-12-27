@@ -526,6 +526,7 @@ import { randomInt, seededShuffle } from "./rng";
 import { createTurnControl, scheduleExtraTurn } from "./turnControl";
 import {
     applyCounterPlacedReplacements,
+    applyShieldCounterPrevention,
     applyUntapReplacements,
     applyDamageReplacements,
     applyDestroyReplacements,
@@ -8405,6 +8406,16 @@ function markDamageFromPermanentSource(
     // (CR 702.16b–d) are enforced elsewhere and untouched.
     if (!unpreventable && isProtectedFromSource(found.card, source, false))
         return;
+    // CR 122.1c — a shield counter prevents the damage and one goes; CR
+    // 615.12: unpreventable damage is dealt and the counter still goes.
+    if (
+        applyShieldCounterPrevention(
+            state,
+            { target: finalTarget, amount: finalAmount },
+            unpreventable
+        )
+    )
+        return;
     const reduced = unpreventable
         ? finalAmount
         : applyTargetPrevention(
@@ -8695,6 +8706,9 @@ export function destroyWithReplacements(
          *  (issue #1054), threaded onto the emitted `PERMANENT_LEFT` event.
          *  Undefined for SBA-driven destroys with no resolving causer. */
         causerControllerId?: string;
+        /** CR 704.5g / 704.5h — the destroy is a state-based action's, not an
+         *  effect's (`DestroyReplacementEvent.stateBased`). */
+        stateBased?: boolean;
     }
 ): boolean {
     const found = findOnBattlefield(state, cardId);
@@ -8712,6 +8726,7 @@ export function destroyWithReplacements(
         kind: "destroy",
         targetInstanceId: cardId,
         ...(opts?.cantBeRegenerated ? { cantBeRegenerated: true } : {}),
+        ...(opts?.stateBased ? { stateBased: true } : {}),
     });
     // null === the destruction was replaced (CR 614.6) — do not destroy.
     if (replaced === null) return false;
@@ -17053,6 +17068,17 @@ export function buildSpellContext(
                         // item is a clone of its source permanent and is
                         // otherwise indistinguishable from one.
                         isSpellStackItem(item)
+                    )
+                )
+                    return;
+                // CR 122.1c — a shield counter prevents the damage and one
+                // goes; CR 615.12: unpreventable damage is dealt and the
+                // counter still goes.
+                if (
+                    applyShieldCounterPrevention(
+                        state,
+                        { target, amount },
+                        unpreventable
                     )
                 )
                     return;
