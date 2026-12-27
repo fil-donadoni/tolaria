@@ -196,7 +196,12 @@ bun run oracle:report --delta >"$SCRATCHPAD/delta.log" 2>&1; echo "exit=$?"; cat
 ```
 
 Per set and corpus, `before / after / delta / lost` against `origin/<base>`,
-then `bot verdicts` (frozen graduations named).
+then `bot verdicts` (frozen graduations named), then `definition moved`: every
+card `ready` on both sides whose compiled definition changed, with the
+top-level keys (printed also at 0). **Each `definition moved` row owes its
+reason in the PR** — the rule meant to move it, or the rule is too wide.
+`--delta --sample <N>` (default 15) also prints Oracle text and definition of N
+newly `ready` cards, drawn by the merge base's sha; the reviewer reads them.
 **`lost` must be 0**: a card leaving `ready` is a regression the rule caused,
 and `check:oracle` refuses it unless `data/oracle-state-regressions.json`
 acknowledges it with a human-written reason. Fix the rule rather than writing

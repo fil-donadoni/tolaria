@@ -85,6 +85,8 @@ const TESTS = new Map<string, GateProject>([
     ["src/components/__tests__/Board.test.tsx", "dom"],
     ["convex/gre/__tests__/gone.test.ts", "node-engine"],
     ["src/lib/__tests__/sentinel.test.ts", "node-engine"],
+    ["convex/oracle/__tests__/gold.test.ts", "node-engine"],
+    ["convex/oracle/__tests__/goldenFixtures.test.ts", "node-engine"],
 ]);
 
 const importsOf = (id: string) => GRAPH[id] ?? [];
@@ -227,6 +229,29 @@ describe("planGate — owed tests and jobs", () => {
                 why: "sentinel",
             },
         ]);
+    });
+});
+
+describe("planGate — the grammar guards (issue #14892)", () => {
+    const GOLD = [
+        "convex/oracle/__tests__/gold.test.ts",
+        "convex/oracle/__tests__/goldenFixtures.test.ts",
+    ];
+
+    it("a diff of one grammar file plans both gold tests, with their own reason", () => {
+        const plan = planGate(
+            input(["convex/oracle/grammar/shared/verbFrames.ts"])
+        );
+        expect(files(plan)).toEqual(expect.arrayContaining(GOLD));
+        for (const t of plan.tests.filter((t) => GOLD.includes(t.file)))
+            expect(t.why).toBe("grammar-guard");
+    });
+
+    it("a diff outside convex/oracle/** does not gain them", () => {
+        const plan = planGate(
+            input(["convex/cards/sets/lea/lightningBolt.ts"])
+        );
+        for (const g of GOLD) expect(files(plan)).not.toContain(g);
     });
 });
 

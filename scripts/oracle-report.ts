@@ -56,7 +56,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { REPORTED_FORMATS } from "./oracle-corpus";
+import { REPORTED_FORMATS, readCorpus } from "./oracle-corpus";
 import { poolOracleIds } from "./oracle-compile";
 import { parseLockfile, type Lockfile } from "./lib/oracle-lockfile";
 import { deriveCounts, deriveFormats } from "./lib/oracle-tally";
@@ -67,8 +67,12 @@ import {
 } from "./lib/oracle-bot-reach";
 import { ORIGIN_BASE } from "./lib/branches";
 import {
+    definitionMoved,
+    formatDefinitionMoved,
     formatReadyDelta,
+    formatReadySample,
     formatVerdictDelta,
+    sampleNewlyReady,
     readyDelta,
     verdictDelta,
     type SetMembership,
@@ -495,6 +499,75 @@ function reportDelta(
     process.stdout.write(
         `\n${formatVerdictDelta(verdictDelta(baseline.cards, lock.cards))}\n`
     );
+    process.stdout.write(
+        `\n${formatDefinitionMoved(definitionMoved(baseline.cards, lock.cards))}`
+    );
+    const sampleAt = process.argv.indexOf("--sample");
+    if (sampleAt !== -1) {
+        const raw = process.argv[sampleAt + 1];
+        const n = raw === undefined || raw.startsWith("--") ? 15 : Number(raw);
+        if (!Number.isInteger(n) || n < 1) {
+            console.error("--sample takes a positive integer");
+            process.exit(2);
+        }
+        const mergeBase = execFileSync("git", ["merge-base", "HEAD", ref], {
+            cwd: ROOT,
+            encoding: "utf8",
+        }).trim();
+        const was = new Set(
+            baseline.cards
+                .filter((c) => c.state === "ready")
+                .map((c) => c.oracleId)
+        );
+        const fresh = lock.cards.filter(
+            (c) => c.state === "ready" && !was.has(c.oracleId)
+        );
+        const picked = new Set(
+            sampleNewlyReady(
+                fresh.map((c) => c.name),
+                n,
+                mergeBase
+            )
+        );
+        const texts = oracleTexts(
+            new Set(
+                fresh.filter((c) => picked.has(c.name)).map((c) => c.oracleId)
+            )
+        );
+        process.stdout.write(
+            `\n${formatReadySample(
+                fresh
+                    .filter((c) => picked.has(c.name))
+                    .sort((a, b) => (a.name < b.name ? -1 : 1))
+                    .map((c) => ({
+                        name: c.name,
+                        text:
+                            texts.get(c.oracleId) ??
+                            "(Oracle text not in the corpus)",
+                        definition: c.definition,
+                    }))
+            )}`
+        );
+    }
+}
+
+/** Oracle text by oracle id, from the corpus the compiler reads (every face). */
+function oracleTexts(ids: ReadonlySet<string>): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const c of readCorpus()) {
+        if (!ids.has(c.oracleId)) continue;
+        const faces = c.faces ?? [c];
+        out.set(
+            c.oracleId,
+            faces
+                .map(
+                    (f) =>
+                        (faces.length > 1 ? `${f.name}\n` : "") + f.oracleText
+                )
+                .join("\n//\n")
+        );
+    }
+    return out;
 }
 
 /** `--flag value`, or `undefined` when the flag is absent. */
