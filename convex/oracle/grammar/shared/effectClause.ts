@@ -729,6 +729,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "pump",
     "animate",
     "become-creature",
+    "become-card-type",
     "grant-ability",
     "grant-flashback",
     "choose-color-grant-protection",
@@ -1123,6 +1124,26 @@ export type EffectSentenceIR =
            * target (Oko's `+1`), not only the source.
            */
           readonly losesAllAbilities?: true;
+      }
+    | {
+          /**
+           * CR 205.1a + CR 613.1d — the source's card types are REPLACED by
+           * one noncreature type, so it stops being a creature and loses its
+           * creature types: "{self} becomes an enchantment" (indefinite), or
+           * "Until your next turn, {self} becomes a land and gains
+           * "{T}: Add {U}."", whose `timed` half carries the duration and the
+           * quoted mana ability (CR 113.1a) that lasts as long.
+           */
+          readonly kind: "become-card-type";
+          readonly subject: SubjectIR;
+          readonly type: "Enchantment" | "Land";
+          readonly timed?: {
+              readonly duration: DurationIR;
+              readonly quoted: {
+                  readonly text: string;
+                  readonly ability: QuotedAbilityIR;
+              };
+          };
       }
     | {
           /**
@@ -8112,17 +8133,21 @@ export function announcedTargetPronounRule(
  * - else nothing: the sentence keeps `part`'s reading alone.
  *
  * A sentence acting on the ability's subject AFTER a target was announced
- * leaves two candidates, so it binds neither.
+ * leaves two candidates, so it binds neither. After "untap {self}" the pronoun
+ * is read behind a leading duration only (`untappedSourceLedFollower`).
  */
 export function pronounFollowerPart(
     part: Rule<SentenceIR>
 ): (read: readonly SentenceIR[]) => Rule<SentenceIR> {
     const announcedFollower = announcedTargetPronounRule(part);
     const ownFollower = ownSubjectFollower(part);
+    const untappedSourceFollower = untappedSourceLedFollower(part);
     return (read) => {
         const announced = read.some(
             (s) => s.role === "when-you-do" || announcesTarget(s)
         );
+        if (!announced && untapsSource(read[read.length - 1]))
+            return untappedSourceFollower;
         if (!actsOnOwnSubject(read[read.length - 1]))
             return announced ? announcedFollower : part;
         return announced ? part : ownFollower;
@@ -8134,6 +8159,31 @@ function announcesTarget(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
     if ((node as { kind?: unknown }).kind === "target") return true;
     return Object.values(node).some(announcesTarget);
+}
+
+/** True when `sentence` untaps the source and nothing else. */
+function untapsSource(sentence: SentenceIR | undefined): boolean {
+    return (
+        sentence?.role === "effect" &&
+        sentence.effect.kind === "tap-untap" &&
+        sentence.effect.action === "untap" &&
+        sentence.effect.subject.kind === "self"
+    );
+}
+
+/** CR 608.2c — "untap {self}. Until your next turn, he becomes …": the pronoun
+ *  behind the leading duration names the source the sentence before untapped. */
+function untappedSourceLedFollower(part: Rule<SentenceIR>): Rule<SentenceIR> {
+    return rule(`untapped-source pronoun ${part.label}`, (span, ctx) => {
+        const led = span.match(LED_PRONOUN_BECOMES);
+        if (led === null) return part.run(span, ctx);
+        const bound = part.run(`${led[1]}${SELF_MARKER} ${led[2]}`, ctx);
+        return bound.ok &&
+            bound.value.role === "effect" &&
+            bound.value.text !== undefined
+            ? ok({ ...bound.value, text: span })
+            : bound;
+    });
 }
 
 /** True when `sentence` puts counters on, pumps or grants a keyword to the
@@ -8318,6 +8368,22 @@ const BECOME_CREATURE = /^(\S+) becomes a (\d+)\/(\d+) (.+) creature$/;
  */
 const LOSE_ABILITIES_BECOME_CREATURE =
     /^(.+) loses all abilities and becomes a (.+) creature with base power and toughness (\d+)\/(\d+)$/;
+/**
+ * CR 205.1a + CR 613.1d — "<source> becomes an enchantment": the card types
+ * are replaced and nothing ends the effect (CR 611.2a).
+ */
+const BECOME_ENCHANTMENT = /^(.+) becomes an enchantment$/;
+/**
+ * CR 205.1a + CR 611.2a — "Until your next turn, <source> becomes a land and
+ * gains "<mana ability>"": the same replacement for a stated duration, printed
+ * first. "a land in addition to …" keeps the other types (CR 205.1b) and is
+ * another clause.
+ */
+const BECOME_LAND_LED =
+    /^(Until your next turn), (\S+) becomes a land and gains "([^"]+)"$/;
+/** The same sentence with the pronoun a sentence on the source leaves. */
+const LED_PRONOUN_BECOMES =
+    /^(Until your next turn, )(?:it|he|she) (becomes .+)$/;
 /** CR 113.1a — the `with` tail of an animation that is ONE quoted ability. */
 const QUOTED_GRANT_TAIL = /^"([^"]+)"$/;
 const DAMAGE = /^(.+) deals (\S+|that much) damage to (.+)$/;
@@ -11359,6 +11425,55 @@ function readBecomeCreature(
     return readReplacedTypeLine(subject.value, m[4]!, m[2]!, m[3]!, span);
 }
 
+/** CR 205.1a + CR 613.1d — "<source> becomes an enchantment", on the source
+ *  only: the target form ("Target creature becomes an enchantment and loses
+ *  all abilities until …") is another clause. */
+function readBecomeEnchantment(
+    m: RegExpMatchArray,
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> {
+    const subject = subjectRule.run(m[1]!, ctx);
+    if (!subject.ok) return subject;
+    if (subject.value.kind !== "self")
+        return fail("a card-type replacement is read on the source only", span);
+    return ok({
+        kind: "become-card-type" as const,
+        subject: subject.value,
+        type: "Enchantment" as const,
+    } satisfies EffectSentenceIR);
+}
+
+/** CR 205.1a + CR 611.2a + CR 113.1a — "Until your next turn, <source> becomes
+ *  a land and gains "<mana ability>"". Only a mana ability is read. */
+function readBecomeLand(
+    m: RegExpMatchArray,
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> {
+    const subject = subjectRule.run(m[2]!, ctx);
+    if (!subject.ok) return subject;
+    if (subject.value.kind !== "self")
+        return fail("a card-type replacement is read on the source only", span);
+    const duration = durationRule.run(m[1]!, ctx);
+    if (!duration.ok) return duration;
+    // The full stop sits inside the marks when the quote ends the sentence.
+    const text = m[3]!.endsWith(".") ? m[3]! : `${m[3]!}.`;
+    const ability = readQuotedAbilityOf(text, ctx as ParseContext);
+    if (!ability.ok) return ability;
+    if (ability.value.kind !== "mana-ability")
+        return fail("what the new land gains is a mana ability", span);
+    return ok({
+        kind: "become-card-type" as const,
+        subject: subject.value,
+        type: "Land" as const,
+        timed: {
+            duration: duration.value,
+            quoted: { text, ability: ability.value },
+        },
+    } satisfies EffectSentenceIR);
+}
+
 /**
  * CR 613.1f + CR 205.1a — "<subject> loses all abilities and becomes a
  * [color] <Subtype> creature with base power and toughness N/N". The subject
@@ -12571,6 +12686,13 @@ function effectSentence(
     const becomeCreature = span.match(BECOME_CREATURE);
     if (becomeCreature !== null)
         return readBecomeCreature(becomeCreature, span, ctx);
+
+    // ── the source becomes a noncreature card type (CR 205.1a) ────────────
+    const becomeEnchantment = span.match(BECOME_ENCHANTMENT);
+    if (becomeEnchantment !== null)
+        return readBecomeEnchantment(becomeEnchantment, span, ctx);
+    const becomeLand = span.match(BECOME_LAND_LED);
+    if (becomeLand !== null) return readBecomeLand(becomeLand, span, ctx);
 
     // ── the ability strip with the same replacement (CR 613.1f) ───────────
     const loseBecome = span.match(LOSE_ABILITIES_BECOME_CREATURE);
