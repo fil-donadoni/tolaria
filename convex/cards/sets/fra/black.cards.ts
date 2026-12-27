@@ -118,3 +118,32 @@ export const darkMatterManipulator = defineCard(() => ({
         },
     ],
 }));
+
+// Terminal Criticism — {1}{B} Instant (FRA, issue #14337). "Destroy target
+// creature or planeswalker that's blue or red. You gain 1 life."
+//
+// Authored DSL-first (ADR 0045), no new Op: the target is a multi-type
+// `["Creature", "Planeswalker"]` requirement restricted at announcement to
+// permanents that are blue OR red (CR 202.2 — a multicolored object with
+// either colour qualifies; OR-semantics `colorFilterAny`); destroy is
+// CR 701.8a, and the life gain is a plain `gainLife` for the controller
+// (CR 119.3), in the same resolution after the destroy.
+// hand-tail: Destroy target creature or planeswalker that's blue or red. You gain 1 life. (#14337)
+export const terminalCriticism = defineCard(() => ({
+    id: "7ebd7e38-b27c-4c6e-aaea-e8ee5ba5e5df",
+    name: "Terminal Criticism",
+    rarity: "uncommon",
+    oracleText:
+        "Destroy target creature or planeswalker that's blue or red. You gain 1 life.",
+    manaCost: { X: 1, B: 1 },
+    types: ["Instant"],
+    targetRequirement: {
+        type: ["Creature", "Planeswalker"],
+        count: 1,
+        colorFilterAny: ["U", "R"],
+    },
+    effects: [
+        { op: "destroy", target: { target: 0 } },
+        { op: "gainLife", player: "controller", amount: 1 },
+    ],
+}));
