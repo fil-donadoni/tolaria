@@ -140,7 +140,12 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
     it("beside a prevention shield, the controller chooses which one applies (CR 616.1)", () => {
         const state = board([shielded(1)]);
         state.targetPreventionShields = [
-            { targetType: "permanent", targetId: "host", remaining: 3 },
+            {
+                targetType: "permanent",
+                targetId: "host",
+                remaining: 3,
+                duration: { phase: "end-of-turn" },
+            },
         ];
         const id = script("test-shield-damage-choice", [
             { op: "dealDamage", amount: 2, to: { target: 0 } },
