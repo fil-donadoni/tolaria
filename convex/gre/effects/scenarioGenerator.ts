@@ -3128,11 +3128,12 @@ interface EventSubject {
 /**
  * The firing events the canned scenario can build, per event type and
  * `$event` OBJECT field: each names `subjectId` — the seeded filler creature —
- * as the object that field reads (ADR 0049). A row is admitted only where that
- * object is a creature the caster controls, because that is what the filler
- * is; `eventSubjectFor` round-trips every build through the field's own
- * `EVENT_FIELD_REGISTRY` row, so a row that names nothing is a skip, never a
- * run against the wrong object.
+ * as the object that field reads (ADR 0049). A row is admitted only where the
+ * event can name a creature the caster controls, because that is what the
+ * filler is; `eventSubjectFor` round-trips every build through the field's own
+ * `EVENT_FIELD_REGISTRY` row, so a row that names nothing is a skip. The
+ * host's Trigger Head is NOT read: a head whose scope or filter the filler
+ * fails (an opponent's creature, a token, a land) still runs against it.
  */
 const EVENT_SUBJECT_BUILDERS: Partial<
     Record<
@@ -12688,9 +12689,9 @@ const OP_ASSERTORS: AssertorTable = {
                 },
             };
         }
-        // An announced slot or the seeded `$event` subject; `$each`
-        // recipients never reach the assertor (their script is skipped in
-        // analysis) — defensive.
+        // An announced slot or the seeded `$event` subject; any other ref
+        // recipient never reaches the assertor (analysis skips its script)
+        // — defensive.
         if ("attackTargetOf" in op.to) return null;
         const permId = subjectPermanentId(scenario, op.to);
         if (permId === undefined) return null;
