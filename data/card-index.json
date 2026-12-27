@@ -15910,6 +15910,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cabaretti Charm",
+        "scryfallId": "08f33c8a-8e93-4296-964b-da132a854b3b",
+        "oracleId": "36d8b701-f5dc-42c0-9869-268f8149cbd1",
+        "firstSet": "snc",
+        "firstPrintId": "08f33c8a-8e93-4296-964b-da132a854b3b",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Cabaretti Confluence",
         "scryfallId": "374198ef-91b6-45ad-acc9-adf659b5763b",
         "oracleId": "99c32f20-da98-477d-9eb2-9c0b189d8d88",
@@ -17339,6 +17349,16 @@
         "firstPrintId": "d2187a64-2823-4f58-ad35-70f8913db2dc",
         "firstPrintSet": "leg",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Cat-Gator",
+        "scryfallId": "ec83a825-79e6-42a4-919c-3bc498ff4433",
+        "oracleId": "349e6b9e-40a8-49bc-9cd3-4a22f5363fa5",
+        "firstSet": "tla",
+        "firstPrintId": "ec83a825-79e6-42a4-919c-3bc498ff4433",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -22184,6 +22204,16 @@
         "firstSet": "iko",
         "firstPrintId": "129c404b-2c1e-4f0b-bb4e-7e8e627a69a8",
         "firstPrintSet": "iko",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Coordinated Maneuver",
+        "scryfallId": "c6569487-53c5-4b91-877d-e4e31bfa90c0",
+        "oracleId": "6ff39311-565e-4414-b32b-eb24c70b3090",
+        "firstSet": "tdm",
+        "firstPrintId": "c6569487-53c5-4b91-877d-e4e31bfa90c0",
+        "firstPrintSet": "tdm",
         "rarity": "common",
         "source": "compiled"
     },
@@ -59826,6 +59856,16 @@
         "source": "compiled"
     },
     {
+        "name": "Jet, Freedom Fighter",
+        "scryfallId": "9202c044-15e4-4218-a94d-16287ba19d69",
+        "oracleId": "77cd2246-6906-4dce-8580-4c9d2e68c477",
+        "firstSet": "tla",
+        "firstPrintId": "9202c044-15e4-4218-a94d-16287ba19d69",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Jet's Brainwashing",
         "scryfallId": "b17e8bdb-4b91-4a9d-bfe1-8a55f0bd040b",
         "oracleId": "5cca85e0-43e8-4b97-a43b-1b8f23f541d1",
@@ -60585,6 +60625,16 @@
         "firstPrintId": "a776decb-cdb5-4f41-8a3a-c0cece18eb35",
         "firstPrintSet": "zen",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kabira Takedown // Kabira Plateau",
+        "scryfallId": "366e9845-019d-47cc-adb8-8fbbaad35b6d",
+        "oracleId": "0bb73c07-0220-4ba9-8d85-3c357c223833",
+        "firstSet": "znr",
+        "firstPrintId": "366e9845-019d-47cc-adb8-8fbbaad35b6d",
+        "firstPrintSet": "znr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -104939,6 +104989,16 @@
         "source": "compiled"
     },
     {
+        "name": "Smaug the Magnificent",
+        "scryfallId": "6a5d8fad-2ffd-4645-8c49-907999b6cecf",
+        "oracleId": "c53b7602-5e36-4900-896c-844bf6eac22e",
+        "firstSet": "hob",
+        "firstPrintId": "6a5d8fad-2ffd-4645-8c49-907999b6cecf",
+        "firstPrintSet": "hob",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Smaug, the Great Calamity // Spew Flame",
         "scryfallId": "419ca9e5-8413-4378-a4ef-eda5a1024218",
         "oracleId": "fc75cfec-e1f6-4cb5-8a3c-2f7b2c39c03f",
@@ -109098,6 +109158,16 @@
         "firstPrintId": "89c31d9d-fd77-4275-b89c-f9b64073c54b",
         "firstPrintSet": "m11",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stadium Headliner",
+        "scryfallId": "37d4ab2a-a06a-4768-b5e1-e1def957d7f4",
+        "oracleId": "d8cfa20a-343e-4661-9f5a-a8265f6917a8",
+        "firstSet": "tdm",
+        "firstPrintId": "37d4ab2a-a06a-4768-b5e1-e1def957d7f4",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -123141,6 +123211,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ultimate Alliance",
+        "scryfallId": "6b328224-fa09-41b0-aa55-8ebc841f8f7e",
+        "oracleId": "e59c07ab-08fd-4d5b-978e-1594604ba410",
+        "firstSet": "msc",
+        "firstPrintId": "6b328224-fa09-41b0-aa55-8ebc841f8f7e",
+        "firstPrintSet": "msc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Ultimate Price",
         "scryfallId": "d2b4912a-83a2-4870-8fac-81fa79da2830",
         "oracleId": "d740453b-d8f8-48d0-8c50-72a7cdb791b5",
@@ -129888,6 +129968,16 @@
         "firstPrintId": "bad9e58e-c9a3-4a0d-9a59-71c20a3275b6",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Warmaker Gunship",
+        "scryfallId": "9e5957f4-1cae-4989-8b40-27fc6e2fcf5e",
+        "oracleId": "c947171b-ed9e-4b83-af45-bd595a8d84ee",
+        "firstSet": "eoe",
+        "firstPrintId": "9e5957f4-1cae-4989-8b40-27fc6e2fcf5e",
+        "firstPrintSet": "eoe",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
