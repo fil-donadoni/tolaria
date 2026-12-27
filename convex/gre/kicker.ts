@@ -332,6 +332,20 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         printedLabel: { single: "Bargain" },
         countFromModes: false,
     },
+    // CR 701.68a / 118.8b — "As an additional cost to cast this spell, you may
+    // blight N": one optional entry whose blight leg the cast's permanent
+    // picker pays, read back by "if this spell's additional cost was paid"
+    // through `{ additionalCostPaid }`. Never "kicked" (CR 702.33d), no twin
+    // trigger, paid at most once.
+    blight: {
+        countsAsKicked: false,
+        gatesTargets: false,
+        requiresTrigger: false,
+        castCopyTrigger: false,
+        allowsMulti: false,
+        printedLabel: { single: "Blight" },
+        countFromModes: false,
+    },
 };
 
 /** CR 702.33c / 702.157a (issue #3220) — the word this cost entry PRINTS as,
@@ -680,7 +694,7 @@ export function resolveKickerPayments(
             .map((p) => p.kicker.permanent?.action)
             .filter(
                 (a): a is "return" | "sacrifice" =>
-                    a !== undefined && a !== "tap"
+                    a !== undefined && a !== "tap" && a !== "blight"
             )
     );
     if (actions.size > 1) {

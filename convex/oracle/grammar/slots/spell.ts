@@ -506,6 +506,43 @@ function isCostOrPayAtom(atom: CostAtomIR): boolean {
     );
 }
 
+const OPTIONAL_HEAD = "you may ";
+
+/**
+ * CR 118.8b — "As an additional cost to cast this spell, you may [cost]." with
+ * no keyword naming the cost: an optional cost entry of the kicker family,
+ * read back by "if this spell's additional cost was paid". The cost is read by the same atom grammar as every other cost
+ * site; the one atom it pays today is "blight N" (CR 701.68a, the entry's
+ * `keyword: "blight"`), whose leg the cast's permanent picker carries.
+ *
+ * Refused: every other atom ("you may sacrifice an artifact", "you may
+ * waterbend {2}"), and more than one atom.
+ */
+function optionalCost(body: string, ctx: unknown) {
+    const parsed = terminated(
+        ".",
+        rule("optional additional cost atoms", readCostAtoms)
+    ).run(body.slice(OPTIONAL_HEAD.length), ctx);
+    if (!parsed.ok) return parsed;
+    const atoms = parsed.value.atoms;
+    const atom = atoms[0];
+    if (atoms.length !== 1 || atom?.kind !== "blight")
+        return fail(
+            "an optional additional cost this grammar pays is one blight",
+            body
+        );
+    return ok({
+        kind: "kicker" as const,
+        kickers: [
+            {
+                description: `Blight ${atom.amount}`,
+                multi: false,
+                blight: atom.amount,
+            },
+        ],
+    });
+}
+
 /**
  * "As an additional cost to cast this spell, [cost]."
  *
@@ -581,6 +618,7 @@ const additionalCostLine: Rule<SlotIR> = rule<SlotIR>(
                     printed: costOr[2]!,
                 });
         }
+        if (body.startsWith(OPTIONAL_HEAD)) return optionalCost(body, ctx);
         const parsed = terminated(
             ".",
             rule("additional cost atoms", readCostAtoms)

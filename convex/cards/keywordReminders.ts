@@ -196,6 +196,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "701.62a",
         text: "To manifest dread, look at the top two cards of your library, put one onto the battlefield face down as a 2/2 creature, and put the other into your graveyard.",
     },
+    blight: {
+        source: "701.68a",
+        text: "To blight N, put N -1/-1 counters on a creature you control.",
+    },
     heal: {
         source: "701.69a",
         text: "To heal damage dealt to a permanent, remove all damage marked on it.",

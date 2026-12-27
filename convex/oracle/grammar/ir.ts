@@ -108,6 +108,10 @@ export interface KickerIR {
     /** CR 702.56a — Replicate: the entry is `keyword: "replicate"`, whose
      *  engine row adds the cast-copy trigger. Always `multi`. */
     readonly replicate?: boolean;
+    /** CR 701.68a / 118.8b — "you may blight N" as an optional additional
+     *  cost: the N -1/-1 counters one creature you control takes. Marks the
+     *  entry `keyword: "blight"`. */
+    readonly blight?: number;
 }
 
 /**

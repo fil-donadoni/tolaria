@@ -14,6 +14,7 @@ import type {
     StackItem,
 } from "./state";
 import {
+    addCounterToCard,
     withCardsExiledBatch,
     emitPermanentTapped,
     getPlayer,
@@ -71,8 +72,13 @@ export type SacrificeRequirement = {
      *  Absent = the selection's action, which is the shape every pre-existing
      *  producer uses. `"tap"` (CR 702.78a conspire) exists only here: the picked
      *  permanent stays on the battlefield, tapped. `"exile"` (CR 701.13a, an
-     *  activation's `exileFilter` cost) moves the pick to its owner's exile. */
-    action?: "sacrifice" | "return" | "tap" | "exile";
+     *  activation's `exileFilter` cost) moves the pick to its owner's exile.
+     *  `"blight"` (CR 701.68a) keeps the pick on the battlefield and puts
+     *  {@link counters} -1/-1 counters on it. */
+    action?: "sacrifice" | "return" | "tap" | "exile" | "blight";
+    /** CR 701.68a — the N of a `"blight"` requirement: how many -1/-1
+     *  counters its pick takes. Set on that action and on no other. */
+    counters?: number;
 };
 
 export type SacrificeSelection = {
@@ -545,7 +551,18 @@ function applyPicks(
         const action = req?.action ?? sel.action;
         const characteristics = victimCharacteristics(state, victim);
         results.push({ id, ...characteristics, snapshot });
-        if (action === "tap") {
+        if (action === "blight") {
+            // CR 701.68a — "put N -1/-1 counters on a creature you control":
+            // the pick stays where it is and takes the counters, through the
+            // one counter mutator (replacements, the keyword grant, the event).
+            addCounterToCard(
+                state,
+                victim,
+                "-1/-1",
+                req?.counters ?? 0,
+                sel.playerId
+            );
+        } else if (action === "tap") {
             // CR 702.78a — not a {T} cost, so summoning sickness is irrelevant.
             victim.isTapped = true;
             emitPermanentTapped(state, victim, false);

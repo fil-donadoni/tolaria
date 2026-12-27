@@ -1587,7 +1587,12 @@ export type KickedRefIR =
     | { readonly kind: "gift" }
     /** CR 702.166b — "if this spell was bargained": the card's bargain cost
      *  entry, whose payment makes the spell bargained. */
-    | { readonly kind: "bargained" };
+    | { readonly kind: "bargained" }
+    /** CR 118.8b / 400.7d — "if this spell's additional cost was paid": the
+     *  card's one optional additional cost entry printed with no keyword
+     *  ability of its own ("you may blight N"), read back by the spell, or by
+     *  the permanent it became ("its"). */
+    | { readonly kind: "additional-cost" };
 
 /** Nouns naming the kicked object — the spell itself (CR 702.33e). */
 const KICKED_SUBJECTS: ReadonlySet<string> = new Set([
@@ -1603,6 +1608,16 @@ const GIFT_PROMISED = "if the gift was promised";
 
 /** CR 702.166b — the bargained spell, by the same nouns as the kicked one. */
 const BARGAINED = /^if (.+?) was bargained$/;
+
+/** CR 118.8b — the spell's, or the permanent's, optional additional cost. */
+const ADDITIONAL_COST_PAID = /^if (.+?) additional cost was paid$/;
+
+/** The possessive of a subject noun: "this spell's" → "this spell", "its" →
+ *  "it"; anything else names no subject. */
+function possessed(word: string): string | undefined {
+    if (word === "its") return "it";
+    return word.endsWith("'s") ? word.slice(0, -2) : undefined;
+}
 
 /**
  * `"if this spell was kicked"` / `"if this spell was kicked with its {2}{R}
@@ -1638,6 +1653,16 @@ function kickedConditionRuleFor(
                       `"${bargained[1]}" is not the bargained spell (CR 702.166c)`,
                       span
                   );
+        const paid = span.match(ADDITIONAL_COST_PAID);
+        if (paid !== null) {
+            const subject = possessed(paid[1]!);
+            return subject !== undefined && subjects.has(subject)
+                ? ok({ kind: "additional-cost" as const })
+                : fail(
+                      `"${paid[1]}" names no cost of this object (CR 400.7d)`,
+                      span
+                  );
+        }
         const match = span.match(KICKED);
         if (match === null)
             return fail("not a kicked condition this grammar knows", span);

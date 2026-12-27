@@ -27,6 +27,7 @@ import type {
     EffectOp,
     EffectMoveZone,
     CardSupertype,
+    AdditionalCostKeyword,
     CardType,
     Color,
     CostLegs,
@@ -12730,6 +12731,13 @@ function lowerLinkedExileToken(
     ]);
 }
 
+/** CR 118.8b — the cost entries printed as "As an additional cost to cast
+ *  this spell, you may <keyword action> …", which "this spell's additional
+ *  cost" can name. */
+const PLAIN_OPTIONAL_COSTS: ReadonlySet<AdditionalCostKeyword> = new Set([
+    "blight",
+]);
+
 /**
  * CR 702.33d / 702.33f — the value a kicked gate reads.
  *
@@ -12772,6 +12780,20 @@ export function kickedValue(
         return entry === undefined
             ? unlowerable(
                   '"if this spell was bargained" on a card with no bargain (CR 702.166b)'
+              )
+            : lowered({ additionalCostPaid: entry.id });
+    }
+    if (kicked.kind === "additional-cost") {
+        // CR 118.8b — "this spell's additional cost": the card's ONE optional
+        // cost entry, and one printed as a plain keyword action ("you may
+        // blight N"); beside a second cost entry the phrase names no one cost.
+        const [entry, ...others] = kickers;
+        return entry === undefined ||
+            others.length > 0 ||
+            entry.keyword === undefined ||
+            !PLAIN_OPTIONAL_COSTS.has(entry.keyword)
+            ? unlowerable(
+                  '"if this spell\'s additional cost was paid" on a card with no single optional additional cost (CR 118.8b)'
               )
             : lowered({ additionalCostPaid: entry.id });
     }

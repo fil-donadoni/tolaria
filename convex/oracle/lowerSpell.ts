@@ -547,6 +547,22 @@ export function lowerKickers(
             });
             continue;
         }
+        // CR 701.68a / 118.8b — one entry per card, under the keyword
+        // action's own name, paid by the cast's permanent picker.
+        if (kicker.blight !== undefined) {
+            out.push({
+                id: "blight",
+                description: kicker.description,
+                keyword: "blight",
+                permanent: {
+                    action: "blight",
+                    filter: { types: ["Creature"] },
+                    count: 1,
+                    counters: kicker.blight,
+                },
+            });
+            continue;
+        }
         // CR 702.56a — one entry per card, under the keyword's own name.
         if (kicker.replicate === true) {
             const cost: KickerCost = {
