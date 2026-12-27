@@ -358,7 +358,9 @@ describe("three-zone search — the compiled script resolved (CR 701.23a, CR 121
     const bolt = () => lightningBolt().id;
     const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 
-    function opponentZones(): ReturnType<typeof makePlayer> {
+    function opponentZones(
+        emptyGraveyard = false
+    ): ReturnType<typeof makePlayer> {
         const card = (cardId: string, id: string, zone: string) =>
             makeInstance(cardId, {
                 id,
@@ -367,11 +369,13 @@ describe("three-zone search — the compiled script resolved (CR 701.23a, CR 121
                 zone: zone as "graveyard",
             });
         return makePlayer("p2", {
-            graveyard: [
-                card(bolt(), "g-bolt-1", "graveyard"),
-                card(BEARS, "g-bears", "graveyard"),
-                card(bolt(), "g-bolt-2", "graveyard"),
-            ],
+            graveyard: emptyGraveyard
+                ? []
+                : [
+                      card(bolt(), "g-bolt-1", "graveyard"),
+                      card(BEARS, "g-bears", "graveyard"),
+                      card(bolt(), "g-bolt-2", "graveyard"),
+                  ],
             hand: [
                 card(bolt(), "h-bolt", "hand"),
                 card(BEARS, "h-bears", "hand"),
@@ -387,7 +391,8 @@ describe("three-zone search — the compiled script resolved (CR 701.23a, CR 121
     function cast(
         oracleText: string,
         targets: Parameters<typeof pushSpell>[3],
-        act: (state: GameState) => void
+        act: (state: GameState) => void,
+        emptyGraveyard = false
     ): GameState {
         const definition = {
             ...compiled(sorcery(oracleText)),
@@ -397,7 +402,7 @@ describe("three-zone search — the compiled script resolved (CR 701.23a, CR 121
         expect(getDefinition(BEARS)?.name).toBe("Grizzly Bears");
         return withTemporaryDefinition(definition, () => {
             const state = makeState({
-                players: [makePlayer("p1"), opponentZones()],
+                players: [makePlayer("p1"), opponentZones(emptyGraveyard)],
             });
             pushSpell(state, ID, "p1", targets);
             resolveTopOfStack(state);
@@ -452,6 +457,38 @@ describe("three-zone search — the compiled script resolved (CR 701.23a, CR 121
         const p2 = state.players[1]!;
         expect(p2.exile.map((c) => c.id)).toEqual(["g-bears"]);
         expect(ids(p2.graveyard)).toEqual(["g-bolt-1", "g-bolt-2"]);
+    });
+
+    it("an empty opponent graveyard names nothing: no namesake leaves, nothing is drawn", () => {
+        const state = cast(
+            `Exile a card from an opponent's graveyard. Then search its owner's ${SEARCH_THAT_NAME} ${DRAW_TAIL}`,
+            [],
+            (s) => {
+                // Each pick is offered the opponent's Lightning Bolt: no card
+                // was exiled, so no card has "that name" (CR 201.2a) and the
+                // pick is refused, leaving only the empty answer.
+                for (let i = 0; i < 6 && (s.pendingChoices ?? []).length; i++) {
+                    const head = s.pendingChoices![0]!;
+                    const offer =
+                        head.zone === "hand"
+                            ? ["h-bolt"]
+                            : head.zone === "library"
+                              ? ["l-bolt"]
+                              : [];
+                    try {
+                        submitChoice(s, offer);
+                    } catch {
+                        // a refused pick may raise
+                    }
+                    if (s.pendingChoices?.[0] === head) submitChoice(s, []);
+                }
+            },
+            true
+        );
+        const p2 = state.players[1]!;
+        expect(p2.exile).toEqual([]);
+        expect(ids(p2.hand)).toEqual(["h-bears", "h-bolt"]);
+        expect(p2.library).toHaveLength(3);
     });
 
     it("all: the chosen name's graveyard copies go without a pick; hand and library are picked", () => {

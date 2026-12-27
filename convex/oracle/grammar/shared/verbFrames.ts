@@ -3413,14 +3413,6 @@ function readPlayerExilesMember(
 }
 
 /**
- * CR 701.23a — the quantity that opens the search's object: how many cards,
- * whether the count is a range, and the noun phrase left for the descriptor.
- * A count word that is not one ("exactly two", "that many", "X") is refused by
- * name — a count the engine would have to invent is a card that resolves and
- * does nothing. "up to one" is refused too: no corpus card prints it, and
- * reading it would make "up to" and "a" two spellings of one class.
- */
-/**
  * CR 701.23a — "search <player>'s graveyard, hand, and library for <any number
  * of|all> cards with that name and exile them". The player is an announced
  * one ("target player", "target opponent") or "its owner" — the owner of the
@@ -3465,6 +3457,14 @@ function readSearchZonesForName(
     };
 }
 
+/**
+ * CR 701.23a — the quantity that opens the search's object: how many cards,
+ * whether the count is a range, and the noun phrase left for the descriptor.
+ * A count word that is not one ("exactly two", "that many", "X") is refused by
+ * name — a count the engine would have to invent is a card that resolves and
+ * does nothing. "up to one" is refused too: no corpus card prints it, and
+ * reading it would make "up to" and "a" two spellings of one class.
+ */
 function readSearchQuantity(rest: string):
     | {
           readonly count: number | "X";

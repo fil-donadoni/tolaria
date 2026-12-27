@@ -81215,6 +81215,7 @@
         {"id":"702.34","line":"// (`wasCastFromGraveyard`, CR 702.34) and drives the \"copy this spell + choose a","sites":1,"status":"baseline"},
         {"id":"602.5d","line":"// `sorcerySpeedOnly` (CR 602.5d).","sites":1,"status":"confirmed","ruleHash":"eca60ce1090e7b52"},
         {"id":"102.2","line":"// a 2-player game (CR 102.2), so \"each opponent\" is the plain","sites":1,"status":"baseline"},
+        {"id":"201.2a","line":"// was exiled, so no card has \"that name\" (CR 201.2a) and the","sites":1,"status":"confirmed","ruleHash":"0875b9ec1d07da55"},
         {"id":"101.4","line":"// CR 101.4 — the two sentences of Planar Overlay's per-land-type","sites":1,"status":"confirmed","ruleHash":"4edac0771bb61980"},
         {"id":"205.3","line":"* least one of these (CR 205.3). Single string is a shorthand for one","sites":1,"status":"baseline"},
         {"id":"122.1","line":"// CR 122.1 (issue #14340) — the sign is the picked KIND's: a -1/-1 counter","sites":1,"status":"confirmed","ruleHash":"15db71321b105e72"},
