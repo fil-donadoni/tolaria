@@ -8080,6 +8080,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bandit's Haul",
+        "scryfallId": "68b2e74b-933b-4285-963b-dda3a986a914",
+        "oracleId": "84b08b55-0623-4202-98c6-1756d3c1bb8f",
+        "firstSet": "otj",
+        "firstPrintId": "68b2e74b-933b-4285-963b-dda3a986a914",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bandit's Talent",
         "scryfallId": "485dc8d8-9e44-4a0f-9ff6-fa448e232290",
         "oracleId": "bcbe879a-4609-4493-bd7d-47c26d27e83c",
@@ -11977,6 +11987,16 @@
         "firstPrintId": "28ff52a2-4223-4551-b388-b4dd21cc1437",
         "firstPrintSet": "m21",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Blood Hustler",
+        "scryfallId": "1016a750-2a18-4443-a600-957eb4026d3a",
+        "oracleId": "bb02e64c-0c4a-41ae-972e-ce83e6fc4cb9",
+        "firstSet": "otj",
+        "firstPrintId": "1016a750-2a18-4443-a600-957eb4026d3a",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -27306,6 +27326,16 @@
         "firstSet": "csp",
         "firstPrintId": "a26cf431-b79b-4619-9d19-bc4557f2f9bf",
         "firstPrintSet": "csp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Deepmuck Desperado",
+        "scryfallId": "f95ee726-7465-40f8-a954-19b19e636c12",
+        "oracleId": "b75ffa62-a291-44d7-a950-b50c8394e066",
+        "firstSet": "otj",
+        "firstPrintId": "f95ee726-7465-40f8-a954-19b19e636c12",
+        "firstPrintSet": "otj",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -43110,6 +43140,16 @@
         "source": "compiled"
     },
     {
+        "name": "Freestrider Lookout",
+        "scryfallId": "32370f05-52a2-405f-b2bb-1b8a9b0b69f8",
+        "oracleId": "b7d3e234-0954-4422-96c0-cda91101faa3",
+        "firstSet": "otj",
+        "firstPrintId": "32370f05-52a2-405f-b2bb-1b8a9b0b69f8",
+        "firstPrintSet": "otj",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Freewind Falcon",
         "scryfallId": "33dc0244-319c-4e15-9083-8d21ad0364d8",
         "oracleId": "8cdda36f-5e82-4c2f-8eaa-75b9bbc93a02",
@@ -52151,6 +52191,16 @@
         "firstPrintId": "5d3dc219-f024-49de-b88d-dc1e9e84184c",
         "firstPrintSet": "tmt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Hardbristle Bandit",
+        "scryfallId": "cbe544fb-93b7-4640-b886-cb0b3e437357",
+        "oracleId": "116eea43-4235-4608-8c6a-599e860ae2f1",
+        "firstSet": "otj",
+        "firstPrintId": "cbe544fb-93b7-4640-b886-cb0b3e437357",
+        "firstPrintSet": "otj",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -69541,6 +69591,16 @@
         "firstSet": "dft",
         "firstPrintId": "9efbfd67-e0f5-43e0-9fff-1eb4a2bed0d8",
         "firstPrintSet": "dft"
+    },
+    {
+        "name": "Marauding Sphinx",
+        "scryfallId": "34071884-c5b6-42c0-9eb3-9f32910c29d8",
+        "oracleId": "70bea459-f6e9-411a-bd33-339bf95ea47a",
+        "firstSet": "otj",
+        "firstPrintId": "34071884-c5b6-42c0-9eb3-9f32910c29d8",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Marble Chalice",
@@ -89227,6 +89287,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rattleback Apothecary",
+        "scryfallId": "9a88e233-f09c-49e7-b1e3-386fba851fdf",
+        "oracleId": "5538d4cf-98eb-4e20-a9c1-42c7cdcad194",
+        "firstSet": "otj",
+        "firstPrintId": "9a88e233-f09c-49e7-b1e3-386fba851fdf",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rattleblaze Scarecrow",
         "scryfallId": "4b46425f-516c-42f5-8df1-79af17d02a4a",
         "oracleId": "313130ab-13db-4d0a-b3f3-b60e060b303c",
@@ -89333,6 +89403,16 @@
         "firstPrintSet": "ulg",
         "source": "compiled",
         "rarity": "uncommon"
+    },
+    {
+        "name": "Raven of Fell Omens",
+        "scryfallId": "e2df3cb4-1658-450a-912a-df336706acdc",
+        "oracleId": "eec7d4f4-4141-49ed-8978-aefacc0a6609",
+        "firstSet": "otj",
+        "firstPrintId": "e2df3cb4-1658-450a-912a-df336706acdc",
+        "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Raven Wings",
