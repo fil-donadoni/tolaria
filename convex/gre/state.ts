@@ -666,6 +666,7 @@ export type {
     PlayerRestriction,
     PlayerRestrictionDuration,
     PlayerRestrictionKind,
+    IndividualDrawPosition,
 } from "./state/declarations";
 import type {
     CastFromZone,
@@ -681,6 +682,7 @@ import type {
     AssistPaymentWindow,
     SpellManaRiders,
     PendingChoice,
+    IndividualDrawPosition,
     PendingTarget,
     RevealNotification,
     GameState,
@@ -26779,7 +26781,11 @@ export function commitDrawPlan(
     state: GameState,
     playerId: string,
     plan: DrawStepPlan,
-    opts: { isTurnBasedDrawStepDraw: boolean; paid?: boolean }
+    opts: {
+        isTurnBasedDrawStepDraw: boolean;
+        paid?: boolean;
+        onIndividualPay?: IndividualDrawPay;
+    }
 ): number {
     const { paid, isTurnBasedDrawStepDraw } = opts;
     const player = getPlayer(state, playerId);
@@ -26858,27 +26864,42 @@ function commitDredge(
     grantKnowledgeToAll(state, player.id, [plan.sourceId]);
 }
 
+/** Parks the pay choice one individual draw of a resized draw raised
+ *  (CR 121.2): the caller enqueues it, and its answer commits that draw and
+ *  draws the rest from `at.index + 1` (`commitIndividualDraws`). */
+export type IndividualDrawPay = (
+    plan: Extract<DrawStepPlan, { kind: "may-pay-bin" }>,
+    at: IndividualDrawPosition
+) => void;
+
 /** CR 121.2 / 616.1f — a draw a count replacement resized is `plan.count`
  *  individual draws: each is a new event the seam settles (the
  *  replacements in `plan.applied` excluded, CR 614.5), so a terminal
  *  replacement or one reading the turn's draw index (CR 121.2b) is asked
- *  about each draw. A pay choice raised by one of them (Zur's Weirding) is
- *  declined: this commit cannot suspend, the limit the synchronous
- *  `drawCards` primitive has (ADR 0061); tracked-by: #14257. Returns the
- *  cards drawn. */
-function commitIndividualDraws(
+ *  about each draw. A pay choice raised by one of them (Zur's Weirding)
+ *  suspends there when the caller can park it (`opts.onIndividualPay`, the
+ *  draw step): the draws after it wait for its answer. With no such caller
+ *  (the synchronous `drawCards` primitive, ADR 0061) it is declined. The
+ *  DSL `draw` Op walks the individual draws itself, one replay marker each.
+ *  `opts.from` resumes after an answered draw. Returns the cards drawn. */
+export function commitIndividualDraws(
     state: GameState,
     playerId: string,
     plan: Extract<DrawStepPlan, { kind: "normal" }>,
-    opts: { isTurnBasedDrawStepDraw: boolean }
+    opts: {
+        isTurnBasedDrawStepDraw: boolean;
+        onIndividualPay?: IndividualDrawPay;
+        from?: number;
+    }
 ): number {
     // CR 616.1f — on a probe, an open pick ends the walk: the draws after it
     // depend on its answer, so asking about them now would ask on a guess.
     const session = replacementChoiceSession(state);
     const probe = session?.probe === true ? session : undefined;
     const openBefore = probe?.requests.length ?? 0;
+    const applied = plan.applied ?? [];
     let drawn = 0;
-    for (let i = 0; i < plan.count && !state.gameOver; i++) {
+    for (let i = opts.from ?? 0; i < plan.count && !state.gameOver; i++) {
         if (probe !== undefined && probe.requests.length > openBefore) break;
         // CR 504.1 — the draw step's turn-based action draws ONE card: of
         // the draws it was resized into, only the first is it (as for the
@@ -26889,8 +26910,19 @@ function commitIndividualDraws(
             playerId,
             1,
             isTurnBasedDrawStepDraw,
-            plan.applied
+            applied
         );
+        if (sub.kind === "may-pay-bin" && opts.onIndividualPay !== undefined) {
+            // A probe stops here too: the draws after this one depend on
+            // the pay answer.
+            if (probe === undefined)
+                opts.onIndividualPay(sub, {
+                    index: i,
+                    count: plan.count,
+                    applied,
+                });
+            break;
+        }
         drawn += commitDrawPlan(state, playerId, sub, {
             isTurnBasedDrawStepDraw,
             paid: false,
