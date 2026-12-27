@@ -2380,6 +2380,114 @@ describe("a speed amount (CR 702.179f)", () => {
     });
 });
 
+// CR 207.2c (Domain, an ability word) / CR 305.6 — the amount reads how many basic land
+// types are among the lands a player controls; the canned run seeds the
+// caster's lands to size it.
+describe("a Domain amount (issue #11052)", () => {
+    const effects: EffectOp[] = [
+        {
+            op: "dealDamage",
+            amount: { domain: { of: "controller" } },
+            to: { player: "opponent" },
+        },
+        {
+            op: "gainLife",
+            player: "controller",
+            amount: { domain: { of: "controller", times: 2 } },
+        },
+    ];
+
+    function resolveAsSpell(plan: Extract<Plan, { kind: "run" }>): void {
+        const id = "test-11052-domain-spell";
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { R: 1 },
+            types: ["Sorcery"],
+            effects,
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: [],
+        });
+        resolveTopOfStack(plan.scenario.state);
+    }
+
+    function casterLands(plan: Extract<Plan, { kind: "run" }>) {
+        return plan.scenario.state.players
+            .find((p) => p.id === CASTER_ID)!
+            .battlefield.filter((card) => card.types.includes("Land"));
+    }
+
+    it("seeds the caster's basic lands and predicts the amount from their types", () => {
+        const plan = planSmokeTest(effects);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        // Five basic land types on six lands: a read of the land COUNT, not
+        // of the distinct types, mispredicts.
+        const lands = casterLands(plan);
+        expect(lands).toHaveLength(6);
+        expect(new Set(lands.flatMap((land) => land.subtypes)).size).toBe(5);
+        resolveAsSpell(plan);
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("fails its assertions when the Domain read is not the one seeded", () => {
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error("expected a run plan");
+        const caster = plan.scenario.state.players.find(
+            (p) => p.id === CASTER_ID
+        )!;
+        const dropped = casterLands(plan).find((land) =>
+            land.subtypes.includes("Island")
+        )!;
+        caster.battlefield = caster.battlefield.filter(
+            (card) => card.id !== dropped.id
+        );
+        resolveAsSpell(plan);
+        expect(failedAssertions(plan)).toHaveLength(2);
+    });
+
+    it("skips another player's Domain with a reason", () => {
+        const plan = planSmokeTest([
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { domain: { of: "opponent" } },
+            },
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.reason).toMatch(/Domain of a player other than/);
+    });
+
+    it("skips a Domain read beside a battlefield count the seeded lands would join", () => {
+        const plan = planSmokeTest([
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { domain: { of: "controller" } },
+            },
+            {
+                op: "draw",
+                player: "controller",
+                count: {
+                    count: { zone: "battlefield", controller: "controller" },
+                },
+            },
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.reason).toMatch(/seeded basic lands/);
+    });
+});
+
 // CR 608.2h — "twice the number of …": the count is read once at resolution
 // and scaled by the count set's fixed `times` multiplier.
 describe("a count set's times multiplier (CR 608.2h)", () => {
