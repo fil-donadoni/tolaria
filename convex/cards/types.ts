@@ -662,12 +662,13 @@ export type CardType =
  *  once it is already there ("return it to the battlefield. It's an
  *  enchantment." — the DSK "Enduring" cycle, issue #2993).
  *
- *  BOTH halves are required: the author states the whole line. `subtypes` is an
- *  indefinite subtype SET of its own, so it is not what CR 205.1a's
- *  correlated-subtype clause needs — layer 4 derives that from the card types
- *  alone (`correlatedSubtypes`, `gre/layers2to5.ts`; ADR 0087 § Amendment 4),
- *  and gives the subtypes back if the card type returns. A stated `[]` does
- *  not give them back. */
+ *  BOTH halves are required: the author states the whole line. Layer 4 derives
+ *  the loss of a REMOVED card type's subtypes on its own
+ *  (`correlatedSubtypes`, `gre/layers2to5.ts`; ADR 0087 § Amendment 4), but
+ *  not the loss of a subtype whose card type stays: an Aura returning as a
+ *  non-Aura enchantment (Takklemaggot) needs the stated `[]`. `subtypes` is an
+ *  indefinite set of its own, so what it clears does not come back with a
+ *  returning card type, as CR 205.1a's correlated subtypes would. */
 export type EntryTypeLine = {
     types: CardType[];
     subtypes: string[];
@@ -5918,22 +5919,17 @@ export interface SpellContext {
         duration?: DurationSpec,
         whileCounter?: string
     ) => void;
-    /** SETS a target permanent's card types INDEFINITELY, replacing every type
-     *  it currently has (CR 205.1a: "Some effects set an object's card type.
-     *  In most such cases, the new card type(s) replaces any existing card
-     *  types."; layer 4, CR 613.1d). Oko, Thief of Crowns' "+1: Target
-     *  artifact or creature ... becomes a green Elk creature" — the affected
-     *  artifact stops being an artifact.
+    /** SETS a target permanent's card types (indefinitely unless a `duration` is
+     *  given, CR 611.2a), replacing every type it currently has (CR 205.1a:
+     *  "Some effects set an object's card type. In most such cases, the new
+     *  card type(s) replaces any existing card types."; layer 4, CR 613.1d).
+     *  Oko, Thief of Crowns' "+1: Target artifact or creature ... becomes a
+     *  green Elk creature": the affected artifact stops being an artifact.
      *
-     *  Not tied to a source staying in play (CR 611.2c — a resolving ability's
-     *  continuous effect doesn't depend on its source once generated), so it
-     *  writes the SAME `grantedTypes` / `suppressedTypes` instance markers the
-     *  aura-style `type-add` / `type-remove` static effects use, keyed to the
-     *  `"indefinite"` sentinel source id — exactly the pattern `setSupertype`
-     *  (CR 205.4a) and `addSubtype` (layer 4) already use, no new storage
-     *  shape. `revertTypeProvenance` (`gre/state.ts`) is already
-     *  source-agnostic and restores the printed type line when the permanent
-     *  leaves the battlefield (CR 400.7).
+     *  Not tied to a source staying in play. The indefinite form writes a
+     *  `typeLineHolds` row on the instance, which `revertTypeProvenance`
+     *  (`gre/state.ts`) deletes when the permanent leaves the battlefield
+     *  (CR 400.7).
      *
      *  SUPERTYPES are untouched — they live on a separate field, which is what
      *  CR 205.1a describes and what Oko's own ruling confirms ("The creature
@@ -5943,8 +5939,8 @@ export interface SpellContext {
      *  SUBTYPES: CR 205.1a's correlated-subtype clause needs no second call.
      *  Layer 4 drops the subtypes of a removed card type for as long as that
      *  type is gone (`correlatedSubtypes`, `gre/layers2to5.ts`). Never pair
-     *  this with `setSubtypes([])` to clear them: that set is unconditional,
-     *  so they stay lost when the card type comes back. Pair it with a subtype
+     *  this with `setSubtypes([])` to clear them: that set does not end with the
+     *  removal, so they stay lost when the card type comes back. Pair it with a subtype
      *  primitive only when the Oracle line NAMES a subtype (Oko:
      *  `setSubtypes(["Elk"])`). No-op for a non-permanent target or one that
      *  has left the battlefield (CR 608.2b).
@@ -21197,9 +21193,9 @@ export type EffectOp =
            *  `stampBackFaceForEntry`'s "mutate the object between the departure
            *  and the entry" seam (`gre/transform.ts`, issue #2380) rather than
            *  inventing a second entry-mutation model. The stamp writes the SAME
-           *  `grantedTypes` / `suppressedTypes` / `indefiniteSubtypeSet` records
-           *  the `setCardTypes` / `setSubtype` Ops write, through the SAME
-           *  helpers, so CR 400.7 still restores the PRINTED type line when the
+           *  `typeLineHolds` / `indefiniteSubtypeSet` records the
+           *  `setCardTypes` / `setSubtype` Ops write, through the SAME helpers,
+           *  so CR 400.7 still restores the PRINTED type line when the
            *  permanent later leaves. */
           entersAs?: EntryTypeLine;
           /** CR 205.1b / 613.1d / 613.4b — characteristics the returning

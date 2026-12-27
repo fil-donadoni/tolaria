@@ -3659,8 +3659,10 @@ function isCounterSource(value: unknown): boolean {
  *  `types` array over the shared card-type vocabulary plus a `subtypes` array,
  *  and NOTHING else.
  *
- *  BOTH keys are REQUIRED: the author states the whole line, and an empty array
- *  is the legal, explicit way to say "no subtypes". */
+ *  BOTH keys are REQUIRED: the author states the whole line, since layer 4 cannot
+ *  derive the loss of a subtype whose card type stays (an Aura returning as a
+ *  non-Aura enchantment). An empty array is the legal, explicit way to say "no
+ *  subtypes". */
 function isEntryTypeLine(value: unknown): boolean {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;

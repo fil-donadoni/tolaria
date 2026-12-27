@@ -274,7 +274,8 @@ subtypes of a removed card type for as long as that type is gone
 (`correlatedSubtypes`, `gre/layers2to5.ts`).
 
 So `setCardTypes` is complete on its own. A `setSubtype []` beside it is wrong,
-not merely redundant: it is an unconditional set, so the subtypes stay lost when
-the card type returns. Pair the two Ops only when the Oracle line names a
-subtype. `entersAs` still requires both halves, and its stated `[]` has that
-same limit.
+not merely redundant: it does not end with the removal, so the subtypes stay
+lost when the card type returns. Pair the two Ops only when the Oracle line names a
+subtype. `entersAs` still requires both halves, because layer 4 cannot derive
+the loss of a subtype whose card type stays (an Aura returning as a non-Aura
+enchantment); a stated `[]` there has that same limit.

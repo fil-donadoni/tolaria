@@ -9767,7 +9767,7 @@ export function removePermanentTo(
     // source left still reads the saddled state it last had (CR 608.2h).
     delete creature.saddled;
     const owner = getPlayer(state, creature.ownerId);
-    // CR 404.3 (issue #1967) — APPEND, never prepend. This is the funnel for
+    // CR 404.1 (issue #1967) — APPEND, never prepend. This is the funnel for
     // every battlefield departure (death, sacrifice, bounce, tuck), so it is
     // the site that decides graveyard order for the overwhelming majority of
     // cards that ever reach one. A card put into a graveyard goes on TOP of
@@ -27573,7 +27573,7 @@ export function moveCard(
     // new object, so the memory does not travel with it.
     delete card.countersAtLeave;
 
-    // CR 404.3 (issue #1967) — the graveyard is an ORDERED zone, and this
+    // CR 404.2 (issue #1967) — the graveyard is an ORDERED zone, and this
     // `push` is what makes that order well-defined for the universal
     // zone-mover: a card entering a graveyard goes on TOP of the pile, i.e.
     // the END of the array. Index 0 is therefore the OLDEST card (the bottom)
