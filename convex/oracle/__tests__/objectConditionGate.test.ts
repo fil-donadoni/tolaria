@@ -411,12 +411,28 @@ describe("object condition — refusals", () => {
             ),
         ],
         [
-            // Stored as "toxic 1": the bare name would never match.
-            "a parameterised keyword (Compleat Devotion)",
+            // Stored as "ward {2}": the bare name would never match.
+            "a parameterised keyword",
+            spell(
+                "Probe",
+                "{W}",
+                "Tap target creature. If that creature has ward, draw a card."
+            ),
+        ],
+        [
+            "a keyword the engine does not implement (Compleat Devotion)",
             spell(
                 "Compleat Devotion",
                 "{1}{W}",
                 "Target creature you control gets +2/+2 until end of turn. If that creature has toxic, draw a card."
+            ),
+        ],
+        [
+            "a past-tense question about a card put onto the battlefield",
+            spell(
+                "Probe",
+                "{B}",
+                "Return target creature card from your graveyard to the battlefield. If it was a Zombie, draw a card."
             ),
         ],
         [

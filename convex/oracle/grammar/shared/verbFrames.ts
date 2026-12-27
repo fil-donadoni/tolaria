@@ -5301,7 +5301,7 @@ type ObjectConditionIR = Extract<
 >;
 
 /** The keyword a permanent simply has (CR 702): one whose printed name is the
- *  whole ability. A parameterised one ("toxic 1") is stored with its number,
+ *  whole ability. A parameterised one ("toxic 1") is stored with its operand,
  *  which a bare name does not match, so it is refused. */
 function readBareKeyword(span: string): string | null {
     const keyword = keywordVocabulary().get(span);
