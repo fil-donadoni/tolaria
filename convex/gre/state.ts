@@ -2548,7 +2548,11 @@ function resolveManaAbilityTriggerImmediately(
  *  extra mana is available within the very cost payment / cumulative-upkeep
  *  step that tapped the land — no intervening priority pass, and the player is
  *  never forced to commit "pay"/"skip" before the bonus mana arrives. */
-export function processPendingActionTriggers(state: GameState): void {
+export function processPendingActionTriggers(
+    state: GameState,
+    /** Internal: how many announcement re-drains led here (see the end). */
+    announcementDepth = 0
+): void {
     // CR 702.94a / 603.3 — an open STACKLESS miracle reveal window belongs to
     // the draw that raised it: its linked trigger, if the card is revealed,
     // triggered on that same draw, so it must join the SAME batch as the
@@ -2608,8 +2612,24 @@ export function processPendingActionTriggers(state: GameState): void {
     if (placeTriggersOnStack(state, stackTriggers)) {
         state.priorityPlayerId = state.activePlayerId;
         state.passCount = 0;
+        // CR 603.3 + CR 700.13 — announcing these triggers locked their
+        // targets, which can itself be a trigger event (a crime, a permanent
+        // becoming a target). Those triggers too go on the stack before any
+        // player receives priority. Bounded: a mandatory loop of triggers
+        // whose every announcement re-triggers stops here rather than
+        // spinning one mutation forever; its remaining events wait for the
+        // next drain.
+        if (
+            (state.pendingEvents?.length ?? 0) > 0 &&
+            announcementDepth < MAX_ANNOUNCEMENT_REDRAINS
+        )
+            processPendingActionTriggers(state, announcementDepth + 1);
     }
 }
+
+/** How many times one trigger pass re-drains the events its own trigger
+ *  announcements queued before leaving the rest for the next drain. */
+const MAX_ANNOUNCEMENT_REDRAINS = 8;
 
 /** CR 605.4 — resolve ONLY the triggered MANA abilities (Wild Growth, Mana
  *  Flare, Gauntlet of Might) waiting in `pendingEvents` for a for-mana tap,

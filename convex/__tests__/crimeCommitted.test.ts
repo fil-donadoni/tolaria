@@ -17,7 +17,10 @@ import {
 import { getCardByName, getDefinition } from "../cards";
 import { withTemporaryDefinition } from "../cards/registry";
 import type { CardDefinition, GameEvent } from "../cards/types";
-import { emitBecameTargetEvents } from "../gre/state";
+import {
+    emitBecameTargetEvents,
+    processPendingActionTriggers,
+} from "../gre/state";
 import type {
     CardInstanceState,
     GameState,
@@ -52,6 +55,34 @@ function watcherDefinition(maxTriggersPerTurn?: number): CardDefinition {
                     ? { maxTriggersPerTurn }
                     : {}),
                 effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
+    };
+}
+
+const PROWLER_ID = "crime-prowler-test";
+
+/** "Whenever you cast an instant or sorcery spell, target opponent loses 1
+ *  life." — its lone legal target is auto-selected as it goes on the stack. */
+function prowlerDefinition(anyPlayer = false): CardDefinition {
+    return {
+        ...getDefinition(ORNITHOPTER),
+        id: PROWLER_ID,
+        name: "Crime Prowler (test)",
+        triggerDescriptors: [
+            {
+                id: "crime-prowler-drain",
+                oracleText:
+                    "Whenever you cast an instant or sorcery spell, target opponent loses 1 life.",
+                head: {
+                    kind: "spell-cast",
+                    scope: "you",
+                    filter: { types: ["Instant", "Sorcery"] },
+                },
+                targetRequirement: anyPlayer
+                    ? { type: "player", count: 1 }
+                    : { type: "player", count: 1, controller: "opponent" },
+                effects: [{ op: "loseLife", player: { target: 0 }, amount: 1 }],
             },
         ],
     };
@@ -231,6 +262,95 @@ describe("committing a crime (CR 700.13)", () => {
             expect(state.stack.some((s) => s.id === "twiddle2")).toBe(true);
             expect(watcherTriggers(state)).toHaveLength(1);
         });
+    });
+
+    it("a triggered ability whose target is locked as it goes on the stack commits a crime before priority", () => {
+        withTemporaryDefinition(watcherDefinition(), () =>
+            withTemporaryDefinition(prowlerDefinition(), () => {
+                const state = castBoard();
+                state.players[0].battlefield.push(
+                    makeInstance(PROWLER_ID, {
+                        id: "prowler",
+                        controllerId: "p1",
+                        ownerId: "p1",
+                    })
+                );
+                castTwiddleAt(state, "mine");
+                const prowlerAt = state.stack.findIndex(
+                    (s) => s.triggerSourceId === "prowler"
+                );
+                expect(prowlerAt).toBeGreaterThan(-1);
+                expect(state.stack[prowlerAt].targets).toEqual([
+                    { type: "player", id: "p2" },
+                ]);
+                // CR 603.3 — the crime's trigger goes on the stack above the
+                // ability that committed it, before anyone gets priority.
+                expect(watcherTriggers(state)).toHaveLength(1);
+                expect(
+                    state.stack.indexOf(watcherTriggers(state)[0])
+                ).toBeGreaterThan(prowlerAt);
+                expect(crimesIn(state.pendingEvents)).toHaveLength(0);
+            })
+        );
+    });
+
+    it("one trigger pass places the crime trigger its own announcement queued (CR 603.3)", () => {
+        withTemporaryDefinition(watcherDefinition(), () =>
+            withTemporaryDefinition(prowlerDefinition(), () => {
+                const state = castBoard();
+                state.players[0].battlefield.push(
+                    makeInstance(PROWLER_ID, {
+                        id: "prowler",
+                        controllerId: "p1",
+                        ownerId: "p1",
+                    })
+                );
+                const cast = {
+                    type: "SPELL_CAST",
+                    casterId: "p1",
+                    spellInstanceId: "twiddle1",
+                    spellCardId: TWIDDLE,
+                    spellTypes: ["Instant"],
+                    spellSubtypes: [],
+                    spellColors: ["U"],
+                    priorSpellCount: 0,
+                    casterSpellCountThisTurn: 0,
+                    casterSpellTypeCountsThisTurn: {},
+                    casterPriorSpellsThisTurn: [],
+                } as GameEvent;
+                state.pendingEvents = [cast];
+                processPendingActionTriggers(state);
+                expect(
+                    state.stack.some((s) => s.triggerSourceId === "prowler")
+                ).toBe(true);
+                expect(watcherTriggers(state)).toHaveLength(1);
+                expect(crimesIn(state.pendingEvents)).toHaveLength(0);
+            })
+        );
+    });
+
+    it("a trigger whose target its controller chooses commits the crime as the choice locks (CR 603.3d)", () => {
+        withTemporaryDefinition(watcherDefinition(), () =>
+            withTemporaryDefinition(prowlerDefinition(true), () => {
+                const state = castBoard();
+                state.players[0].battlefield.push(
+                    makeInstance(PROWLER_ID, {
+                        id: "prowler",
+                        controllerId: "p1",
+                        ownerId: "p1",
+                    })
+                );
+                castTwiddleAt(state, "mine");
+                expect(state.pendingTarget?.kind).toBe("trigger");
+                applyOneTargetSelection(state, "p1", {
+                    targetType: "player",
+                    targetId: "p2",
+                });
+                expect(state.pendingTarget).toBeUndefined();
+                expect(watcherTriggers(state)).toHaveLength(1);
+                expect(crimesIn(state.pendingEvents)).toHaveLength(0);
+            })
+        );
     });
 
     it("activating an ability that targets an opponent commits a crime", () => {
