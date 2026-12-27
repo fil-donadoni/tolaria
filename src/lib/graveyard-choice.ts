@@ -1,4 +1,6 @@
 import type { PendingChoice } from "~/types/game";
+import { graveyardCardManaValue } from "@convex/gre/collectEvidence";
+import { canAddUnderTotalManaValue } from "@convex/gre/totalManaValuePick";
 
 /** Whether a mid-resolution `choose-graveyard-card` choice (CR 608.2) — or a
  *  `may-pay` graveyard-leg pick — is active for `viewer` and picks from
@@ -55,4 +57,25 @@ export function graveyardChoiceCards<C>(
     return choice?.allControllers
         ? allPlayers.flatMap((p) => p.graveyard)
         : player.graveyard;
+}
+
+/** CR 202.3 — may `cardId` join `buffer` under the pick's total-mana-value
+ *  cap ("up to two creature cards with total mana value 4 or less")? Always
+ *  true for a pick with no cap. The pile's per-card click gate: the graveyard
+ *  is public (CR 400.2), so each card is priced off the projected pile by the
+ *  same leaf rule the server's submit check applies
+ *  (`gre/totalManaValuePick.ts`). */
+export function canAddGraveyardPick(
+    choice: Pick<PendingChoice, "maxTotalManaValue"> | undefined,
+    graveyard: readonly { id: string; card: { id?: string } }[],
+    buffer: readonly string[],
+    cardId: string
+): boolean {
+    const cap = choice?.maxTotalManaValue;
+    if (cap === undefined) return true;
+    const manaValueOf = (id: string): number => {
+        const card = graveyard.find((c) => c.id === id);
+        return card ? graveyardCardManaValue(card) : 0;
+    };
+    return canAddUnderTotalManaValue(buffer, cardId, manaValueOf, cap);
 }

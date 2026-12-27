@@ -154,6 +154,7 @@ import {
     forcedCategorizedCover,
 } from "../categorizedPick";
 import { distinctEligibleIds, maxDistinctPicks } from "../distinctPick";
+import { maxPicksUnderTotalManaValue } from "../totalManaValuePick";
 import { manaCostsEqual } from "../constants";
 import { readTaggedNumber, writeTaggedNumber } from "../numberBinding";
 import {
@@ -3737,6 +3738,33 @@ function resolveDistinctKeys(
         if (key !== undefined) keys[card.id] = key;
     }
     return keys;
+}
+
+/** CR 202.3 — narrow a graveyard pick's pool to the cards a
+ *  `maxTotalManaValue` cap admits (one whose own mana value exceeds the cap
+ *  never fits) and size the pick by the cheapest candidates that fit together
+ *  (`gre/totalManaValuePick.ts`). Cut out of the pool `choiceCandidates`
+ *  produced, so `filter` and `candidates` compose. */
+function resolveManaValueCap(
+    ctx: SpellContext,
+    cap: number,
+    zoneOwnerId: string,
+    poolIds: string[] | undefined
+): { candidateIds: string[]; available: number } {
+    const manaValues = new Map<string, number>();
+    const zoneCards = ctx.getGraveyardCards(zoneOwnerId);
+    for (let i = 0; i < zoneCards.length; i++) {
+        const card = zoneCards[i];
+        if (poolIds !== undefined && !poolIds.includes(card.id)) continue;
+        if (card.manaValue <= cap) manaValues.set(card.id, card.manaValue);
+    }
+    const candidateIds = [...manaValues.keys()];
+    const available = maxPicksUnderTotalManaValue(
+        candidateIds,
+        (id) => manaValues.get(id) ?? 0,
+        cap
+    );
+    return { candidateIds, available };
 }
 
 /** `revealUntilMatch`'s router (issue #10561): send revealed library cards
@@ -8902,16 +8930,33 @@ export const OP_EXECUTORS: {
             !categories
                 ? resolveDistinctKeys(ctx, op, zoneOwnerId, poolIds)
                 : undefined;
+        // CR 202.3 — a cap on the picks' TOTAL mana value ("up to two
+        // creature cards with total mana value 4 or less"): a card over the
+        // cap alone is never pickable, and the ceiling is how many of the
+        // cheapest candidates fit (CR 609.3).
+        const manaValueCap =
+            op.maxTotalManaValue !== undefined && op.zone === "graveyard"
+                ? resolveManaValueCap(
+                      ctx,
+                      op.maxTotalManaValue,
+                      zoneOwnerId,
+                      poolIds
+                  )
+                : undefined;
         const available = categories
             ? maxCategorizedPicks(categories)
             : distinctKeys
               ? maxDistinctPicks(distinctKeys)
-              : poolSize;
+              : manaValueCap
+                ? manaValueCap.available
+                : poolSize;
         const candidateIds = categories
             ? categorizedEligibleIds(categories)
             : distinctKeys
               ? distinctEligibleIds(distinctKeys)
-              : poolIds;
+              : manaValueCap
+                ? manaValueCap.candidateIds
+                : poolIds;
         // CR 608.2b / 701.9b — clamp to what exists; nothing to choose from
         // means no choice at all (and no binding, so consumers skip too).
         // A plain number is an EXACT count; a `{ min, max }` range (issue
@@ -9026,6 +9071,12 @@ export const OP_EXECUTORS: {
             // so the submit validator, the client's click gate and the Bot
             // read the same `gre/distinctPick.ts` legality.
             ...(distinctKeys ? { distinctKeys } : {}),
+            // CR 202.3 — the cap rides the PendingChoice so the submit
+            // validator, the client's click gate and the Bot read the same
+            // `gre/totalManaValuePick.ts` legality.
+            ...(manaValueCap
+                ? { maxTotalManaValue: op.maxTotalManaValue }
+                : {}),
         });
         if (picks === undefined) return "suspend"; // enqueued — wait
         // issue #1282 — when `id` diverges from `bind`, `requestChoice`

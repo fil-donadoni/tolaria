@@ -22668,6 +22668,8 @@ export function buildSpellContext(
             if (req.categories) entry.categories = req.categories;
             if (req.categoryRule) entry.categoryRule = req.categoryRule;
             if (req.distinctKeys) entry.distinctKeys = req.distinctKeys;
+            if (req.maxTotalManaValue !== undefined)
+                entry.maxTotalManaValue = req.maxTotalManaValue;
             if (req.pickPolarity) entry.pickPolarity = req.pickPolarity;
             if (req.putOnTop) entry.putOnTop = true;
             if (req.isSearch) entry.isSearch = true;

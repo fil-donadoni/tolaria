@@ -27,6 +27,7 @@ import type {
     CardDefinition,
     ExpandedCardDefinition,
     DelayedTriggerTiming,
+    EffectChoiceCount,
     EffectChoiceKind,
     EffectOp,
     EffectValue,
@@ -34,6 +35,7 @@ import type {
 } from "../../cards/types";
 import {
     CARD_TYPES,
+    isChoiceCountRange,
     PERMANENT_TYPES,
     PLAYER_COUNTER_KINDS,
 } from "../../cards/types";
@@ -7819,9 +7821,39 @@ const OP_SCHEMAS: OpSchemaTable = {
             // ("up to four cards with different names / powers"). Which kind
             // and zone may carry it is gated in `check` below.
             distinctBy: (v) => v === "name" || v === "power",
+            // CR 202.3 — a cap on the picks' TOTAL mana value ("with total
+            // mana value 4 or less"). Which zone may carry it is gated in
+            // `check` below.
+            maxTotalManaValue: isPositiveInt,
         },
         check: (entry) => {
             const errors: string[] = [];
+            // CR 202.3 — the cap prices cards every surface can see: the
+            // graveyard is public (CR 400.2), the one zone a capped pick is
+            // printed over.
+            if (
+                entry.maxTotalManaValue !== undefined &&
+                entry.zone !== "graveyard"
+            ) {
+                errors.push(
+                    '"maxTotalManaValue" is valid only with zone: "graveyard" (CR 202.3)'
+                );
+            }
+            // A cap on a SET is printed on an "up to N" pick: with an exact
+            // count, picking an expensive card first could leave no second
+            // card that fits. One zone owner's graveyard is the pool priced.
+            if (entry.maxTotalManaValue !== undefined) {
+                if (!isChoiceCountRange(entry.count as EffectChoiceCount)) {
+                    errors.push(
+                        '"maxTotalManaValue" needs a { min, max } count range'
+                    );
+                }
+                if (entry.allControllers !== undefined) {
+                    errors.push(
+                        '"maxTotalManaValue" never pairs with "allControllers"'
+                    );
+                }
+            }
             // CR 701.23a (issue #6475) — a distinct pick describes the SET a
             // hidden-zone SEARCH finds. A revealed set (`choose-library-card`)
             // is not searched, and no card needs `distinctBy` jointly with

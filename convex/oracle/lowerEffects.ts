@@ -11700,6 +11700,10 @@ function chosenMoveOps(
         ...(Object.keys(object.filter).length > 0
             ? { filter: object.filter }
             : {}),
+        // CR 202.3 — "with total mana value N or less": the set cap.
+        ...(object.maxTotalManaValue !== undefined
+            ? { maxTotalManaValue: object.maxTotalManaValue }
+            : {}),
         count,
         prompt,
         bind,

@@ -14,6 +14,7 @@ import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import {
     graveyardChoiceCards,
     isGraveyardChoiceActive,
+    canAddGraveyardPick,
 } from "~/lib/graveyard-choice";
 import {
     buildTriggerStateView,
@@ -114,6 +115,17 @@ export default function PlayerGraveyard({
                   bufferCtx.toggle(card.id);
                   return;
               }
+              // CR 202.3 — a card that would carry the picks' total mana
+              // value past the choice's cap cannot be added.
+              if (
+                  !canAddGraveyardPick(
+                      head,
+                      player.graveyard,
+                      choiceMax === 1 ? [] : bufferCtx.buffer,
+                      card.id
+                  )
+              )
+                  return;
               if (bufferCtx.buffer.length >= choiceMax) {
                   if (choiceMax === 1) {
                       bufferCtx.clear();
