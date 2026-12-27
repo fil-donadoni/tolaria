@@ -1758,7 +1758,20 @@ function isCountersValue(value: unknown): boolean {
     const allowed = new Set(["of", "type"]);
     if (!Object.keys(s).every((k) => allowed.has(k))) return false;
     if (typeof s.type !== "string" || s.type.length === 0) return false;
-    return isObjectSelector(s.of);
+    return isObjectSelector(s.of) || isDepartedObjectSelector(s.of);
+}
+
+/** True when any value under `node` reads `{ counters: { of: { departed } } }`. */
+function readsDepartedCounters(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    if (
+        isCountersValue(node) &&
+        isDepartedObjectSelector(
+            (node as { counters: { of: unknown } }).counters.of
+        )
+    )
+        return true;
+    return Object.values(node).some(readsDepartedCounters);
 }
 
 /** `{ kickerCount: true }` — SHAPE of the kicker-count value construct
@@ -10753,8 +10766,9 @@ function checkOpListRefs(
         // whose departure fired this trigger, so every event in scope must be
         // a departure, and live (never a delayed body whose event is gone).
         if (
-            entry.op === "moveCounters" &&
-            isDepartedObjectSelector(entry.source) &&
+            ((entry.op === "moveCounters" &&
+                isDepartedObjectSelector(entry.source)) ||
+                readsDepartedCounters(entry)) &&
             (eventScope.inDelayedBody ||
                 eventScope.eventTypes === undefined ||
                 !eventScope.eventTypes.every(

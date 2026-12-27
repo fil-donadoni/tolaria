@@ -81,6 +81,14 @@ const TYPE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
     "subtypes",
 ]);
 
+/** CR 603.10a — the type line, plus the counters the departed object left
+ *  with (`PERMANENT_LEFT.countersBeforeLeave`). */
+const DEPARTURE_FIELDS: ReadonlySet<SubjectFilterKey> = new Set([
+    "types",
+    "subtypes",
+    "hasCounter",
+]);
+
 /** The filter without its creature type, when the event already is one. */
 function withoutCreatureType(filter: SubjectFilterIR): SubjectFilterIR {
     if (filter.types === undefined) return filter;
@@ -231,6 +239,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "powerAtLeast",
                 "powerAtMost",
                 "requireAbility",
+                "hasCounter",
             ]),
             scopes: ALL_SCOPES,
             creatureNoun: true,
@@ -253,7 +262,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     [
         "leaves the battlefield",
         {
-            fields: TYPE_FIELDS,
+            fields: DEPARTURE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({
@@ -268,7 +277,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     [
         "is put into a graveyard from the battlefield",
         {
-            fields: TYPE_FIELDS,
+            fields: DEPARTURE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: false,
             build: (subject) => ({

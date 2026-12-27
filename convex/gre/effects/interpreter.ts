@@ -1355,6 +1355,16 @@ function resolveValue(
     // object left play — CR 608.2b) makes the value unresolvable, so the caller
     // skips exactly as it does for any other missing ref.
     if ("counters" in value) {
+        if ("departed" in value.counters.of) {
+            // CR 603.10a / 608.2h — the departed object's counters as it
+            // last existed; no departure event, no number.
+            const id = departedObjectId(ctx.triggerEvent);
+            if (id === undefined) return undefined;
+            return ctx.getCounterCount(
+                { type: "permanent", id },
+                value.counters.type
+            );
+        }
         const target = resolveObjectRef(ctx, value.counters.of);
         if (target) return ctx.getCounterCount(target, value.counters.type);
         // CR 608.2g LAST-KNOWN INFORMATION — a `$source` sacrificed as an

@@ -77,13 +77,43 @@ const OWN_TURN_STEPS_BEFORE_END: ReadonlySet<string> = new Set([
  * `PermanentFilter` (`triggerSubject.ts` names its fields after it).
  */
 function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
-    const { types, subtypes, colors, ...scalars } = filter;
+    // CR 122.1 — `hasCounter` is no `PermanentFilter` field: it lowers to the
+    // descriptor's condition (`counterNarrowing`).
+    const {
+        types,
+        subtypes,
+        colors,
+        hasCounter: _lowered,
+        ...scalars
+    } = filter;
     return {
         ...(types !== undefined ? { types: [...types] } : {}),
         ...(subtypes !== undefined ? { subtypes: [...subtypes] } : {}),
         ...(colors !== undefined ? { colors: [...colors] } : {}),
         ...scalars,
     };
+}
+
+/** CR 122.1 + CR 603.10a — "a creature with a +1/+1 counter on it dies": the
+ *  narrowing the head's subject printed, on any half of the head. */
+function counterNarrowing(
+    head: TriggerHeadIR
+): { readonly type?: string } | undefined {
+    for (const half of headHalves(head))
+        if ("filter" in half && half.filter !== undefined) {
+            const { hasCounter } = half.filter as SubjectFilterIR;
+            if (hasCounter !== undefined) return hasCounter;
+        }
+    return undefined;
+}
+
+/** The head with a filter its counter narrowing alone made non-empty
+ *  dropped: the narrowing lives in the condition. */
+function withoutEmptyFilter<T extends TriggerDescriptor["head"]>(head: T): T {
+    if (!("filter" in head) || head.filter === undefined) return head;
+    if (Object.keys(head.filter).length > 0) return head;
+    const { filter: _empty, ...rest } = head;
+    return rest as T;
 }
 
 /** CR 508.3a — an attack head's attacker type line, tested per declared
@@ -1550,6 +1580,29 @@ export function lowerTriggeredAbility(input: {
             ? lowerCondition(conditionIR, input.head, input.kickers ?? [])
             : undefined;
     if (typeof condition === "string") return { ok: false, reason: condition };
+    const narrowing = counterNarrowing(input.head);
+    // The descriptor holds ONE condition, and a union or "<self> or another"
+    // head would gate the half that printed no counter too.
+    if (
+        narrowing !== undefined &&
+        (condition !== undefined ||
+            input.head.kind === "union" ||
+            ("orSelf" in input.head && input.head.orSelf === true))
+    )
+        return {
+            ok: false,
+            reason: "a counter-narrowed subject beside a second condition or subject is not read",
+        };
+    const gate: typeof condition =
+        narrowing === undefined
+            ? condition
+            : {
+                  kind: "has-counters",
+                  object: "departed",
+                  ...(narrowing.type !== undefined
+                      ? { counterType: narrowing.type }
+                      : {}),
+              };
     const headRead = headAntecedents(input.head);
     // CR 608.2h — a source-subject intervening-if gives "it" its referent when
     // the head names none.
@@ -1726,8 +1779,8 @@ export function lowerTriggeredAbility(input: {
         ability: {
             id: input.id,
             oracleText: input.oracleText,
-            head,
-            ...(condition !== undefined ? { condition } : {}),
+            head: narrowing === undefined ? head : withoutEmptyFilter(head),
+            ...(gate !== undefined ? { condition: gate } : {}),
             ...(firstTimeEachTurn ? { maxTriggersPerTurn: 1 } : {}),
             ...(input.maxTriggersPerTurn !== undefined
                 ? { maxTriggersPerTurn: input.maxTriggersPerTurn }
