@@ -2832,11 +2832,11 @@ function analyseValue(
             "runtime-amount",
             `count set reads ${unsized.join(", ")} — the filler banks a plain card count`
         );
-    // The filler is hydrated from a type and a subtype only: a filter on
-    // anything else it does not carry (a supertype, a mana value) would count a seeded card the engine does not, and
-    // mispredict instead of skipping. An allowlist, so a new filter field is
-    // unmodelled until the filler learns it. `name` raised its own reason
-    // above.
+    // A filter on something the filler neither is hydrated with nor is seeded
+    // with (a supertype, a mana value) would count a seeded card the engine
+    // does not, and mispredict instead of skipping. An allowlist, so a new
+    // filter field is unmodelled until the filler learns it. `name` raised its
+    // own reason above.
     const filter = value.count.filter;
     if (filter !== undefined) {
         const unmodelled = Object.keys(filter).filter(

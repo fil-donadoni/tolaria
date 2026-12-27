@@ -778,16 +778,16 @@ function countFilter(
 
 /**
  * CR 608.2c — "their hand", "creatures they control": the player the sentence
- * is about. A line that announced exactly one player means that one; else it
- * is the player of the fan-out, or the one the head named.
+ * is about. Inside "each player …" that is each of them in turn; else the
+ * player the line announced, or the one the head named.
  */
 function countedTheyRef(
     slots: TargetSlots,
     site: SiteOptions
 ): Lowered<EffectPlayerRef> {
+    if (site.fanOutPlayer !== undefined) return lowered(site.fanOutPlayer);
     if (slots.requirements().some((r) => r.type === "player"))
         return playerRef({ kind: "chosen-player" }, slots, site);
-    if (site.fanOutPlayer !== undefined) return lowered(site.fanOutPlayer);
     return playerRef({ kind: "that-player" }, slots, site);
 }
 

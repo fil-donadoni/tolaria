@@ -364,6 +364,21 @@ describe("counted set — which objects (CR 109.2, CR 109.5)", () => {
         ]);
     });
 
+    it("'they' inside \"each opponent …\" is each of them, whoever the line targeted (CR 608.2c)", () => {
+        const sweep = countsIn(
+            scriptOf(
+                "Each opponent loses 1 life for each creature they control."
+            )
+        );
+        const afterTarget = countsIn(
+            scriptOf(
+                "Target player draws a card. Each opponent loses 1 life for each creature they control."
+            )
+        );
+        expect(sweep).toHaveLength(1);
+        expect(afterTarget).toEqual(sweep);
+    });
+
     it("counters on the source, or on the object that left (CR 603.10a)", () => {
         expect(
             abilityScriptOf(
