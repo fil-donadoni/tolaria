@@ -71,7 +71,7 @@ describe("Terminal Criticism", () => {
         expect(ids).toEqual(["blue-creature", "gold-creature", "red-walker"]);
     });
 
-    it("destroys the target and gains its controller 1 life", () => {
+    it("destroys the target and gains the caster 1 life", () => {
         const target = permanent("blue-creature", ["Creature"], ["U"]);
         const state = makeState({
             players: [
@@ -83,9 +83,8 @@ describe("Terminal Criticism", () => {
             { type: "permanent", id: "blue-creature" },
         ]);
         resolveTopOfStack(state);
-        const next = state;
-        const p1 = next.players.find((p) => p.id === "p1")!;
-        const p2 = next.players.find((p) => p.id === "p2")!;
+        const p1 = state.players.find((p) => p.id === "p1")!;
+        const p2 = state.players.find((p) => p.id === "p2")!;
         expect(p2.battlefield.map((c) => c.id)).not.toContain("blue-creature");
         expect(p2.graveyard.map((c) => c.id)).toContain("blue-creature");
         expect(p1.life).toBe(21);
