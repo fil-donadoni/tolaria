@@ -1614,8 +1614,8 @@ function damageLockSuppresses(
  *  True when at least two effects that can join the free choice are up: a
  *  source-scoped shield, a CR 614 damage replacement, a transient damage
  *  entry (`damageRedirections`), a recipient-keyed CR 615 shield, or
- *  protection on some permanent or player (counted once: one event has one
- *  recipient). A cheap over-approximation; the decision probes
+ *  protection or a shield counter on some permanent, or protection on a
+ *  player (counted once: one event has one recipient). A cheap over-approximation; the decision probes
  *  (`gre/replacementOrder.ts`) run only when it holds, so the common board
  *  pays one candidate scan per unit of work and no clone. */
 export function damageReplacementChoicePossible(state: GameState): boolean {
@@ -1692,7 +1692,7 @@ export function rewriteReplacementChoicePossible(state: GameState): boolean {
  *  two CR 614 replacements of the kind on the battlefield; a discard replacement beside a card in hand that
  *  carries its own (Dodecapod); or, for one permanent, two among the
  *  battlefield's destroy replacements, the Pyramids shields keyed to it, its
- *  regeneration and the umbra armor Auras on it. One optional effect of
+ *  regeneration, the umbra armor Auras on it and its shield counters. One optional effect of
  *  those kinds is enough (`declinableRound`). A cheap over-approximation,
  *  like `damageReplacementChoicePossible`. */
 export function subjectReplacementChoicePossible(state: GameState): boolean {
