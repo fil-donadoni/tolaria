@@ -4525,6 +4525,23 @@ describe("next-end-step delayedTrigger on a returned slot — the queued instanc
         expect(failedAssertions(plan)).toHaveLength(1);
     });
 
+    it("reds a run whose delayed trigger captures something else", () => {
+        const plan = planSmokeTest(
+            returnThenLater(sacrificeIt),
+            SPELL_HOST,
+            zone
+        );
+        if (plan.kind !== "run") throw new Error("expected a run");
+        resolveSlotPlan(
+            plan,
+            returnThenLater(sacrificeIt, {
+                $captured: { ref: "$back.controller" },
+            }),
+            "gen-delayed-returned-slot-other"
+        );
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
     it("keeps a skip for a body that does more than act on the capture", () => {
         const plan = planSmokeTest(
             returnThenLater([
