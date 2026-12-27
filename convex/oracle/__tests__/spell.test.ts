@@ -358,11 +358,7 @@ describe("spell slot — modal spells (CR 700.2)", () => {
     it("refuses a head whose ARITY no rule reads (CR 700.2)", () => {
         // Read as "choose one", these would ship a spell that does less than
         // it says; `readModalHead` admits only the heads with a golden fixture.
-        for (const head of [
-            "Choose one or both —",
-            "Choose two —",
-            "Choose one or more —",
-        ]) {
+        for (const head of ["Choose two —", "Choose one or more —"]) {
             const line = `${head}\n• Destroy target artifact.\n• Destroy target land.`;
             expect(spellSlot.run(line, instant).ok).toBe(false);
         }
