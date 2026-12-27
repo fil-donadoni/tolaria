@@ -933,6 +933,25 @@ function forcedDiscardIdsFor(
         : undefined;
 }
 
+/** CR 202.3 — a `choose-graveyard-card` pick's total-mana-value cap with each
+ *  of the zone owner's graveyard cards priced (a public zone, CR 400.2), or
+ *  undefined for a pick with no cap. */
+function graveyardManaValueCap(
+    state: PublicGameState,
+    head: NonNullable<PublicGameState["pendingChoices"]>[number]
+): OwedChoice["manaValueCap"] {
+    const max = head.maxTotalManaValue;
+    if (head.kind !== "choose-graveyard-card" || max === undefined)
+        return undefined;
+    const ownerId = head.zoneOwnerId ?? head.playerId;
+    const owner = state.players.find((p) => p.id === ownerId);
+    const manaValues: Record<string, number> = {};
+    for (const card of owner?.graveyard ?? []) {
+        manaValues[card.id] = graveyardCardManaValue(card);
+    }
+    return { max, manaValues };
+}
+
 /** Project the active bot-owed `PendingChoice` into the {@link OwedChoice} the
  *  default policy reasons about. Skips `mulligan-bottom` (handled by the
  *  pre-game mulligan branch) and choices owed to another player. */
@@ -1057,6 +1076,10 @@ function buildOwedChoice(
         // addition (`gre/distinctPick.ts`) instead of slicing the best cards.
         distinctKeys:
             head.kind === "search-library" ? head.distinctKeys : undefined,
+        // CR 202.3 — a total-mana-value cap constrains the SET, so the policy
+        // tests each addition (`gre/totalManaValuePick.ts`) instead of slicing
+        // the best cards.
+        manaValueCap: graveyardManaValueCap(state, head),
         // issue #1945 — the two extra signals a `choose-categorized` pick
         // carries, both invisible in `categories` alone and both required for
         // a LEGAL, non-self-harming answer:

@@ -50,6 +50,7 @@ import {
     type PickCategory,
 } from "@convex/gre/categorizedPick";
 import { canAddDistinctPick } from "@convex/gre/distinctPick";
+import { canAddUnderTotalManaValue } from "@convex/gre/totalManaValuePick";
 import {
     asEntersDiscardPays,
     LAND_LIGHT_LANDS_IN_PLAY,
@@ -421,6 +422,12 @@ export type OwedChoice = {
      *  server rejects it (freezing the bot), so each addition is tested
      *  through `canAddDistinctPick`. */
     distinctKeys?: Record<string, string>;
+    /** `choose-graveyard-card` (CR 202.3) — a cap on the picks' TOTAL mana
+     *  value (`PendingChoice.maxTotalManaValue`) and each candidate's mana
+     *  value. When present, a bare `slice` of the best cards can sum past the
+     *  cap and the server rejects it (freezing the bot), so each addition is
+     *  tested through `canAddUnderTotalManaValue`. */
+    manaValueCap?: { max: number; manaValues: Record<string, number> };
     /** Whether being picked is the GOOD half or the BAD half for the chooser
      *  (issue #1945, `PendingChoice.pickPolarity`). `"picked-removed"`
      *  (Planar Overlay's bounce) inverts the value ordering: the picks are
@@ -1028,6 +1035,26 @@ function distinctGreedyPicks(
     return picks;
 }
 
+/** Greedy best-first walk keeping only picks whose summed mana value stays
+ *  under the cap (`gre/totalManaValuePick.ts`), up to `max`. */
+function manaValueCapGreedyPicks(
+    cap: { max: number; manaValues: Record<string, number> },
+    ordered: readonly { id: string }[],
+    max: number
+): string[] {
+    const manaValueOf = (id: string): number => cap.manaValues[id] ?? 0;
+    const picks: string[] = [];
+    for (const candidate of ordered) {
+        if (picks.length >= max) break;
+        if (
+            canAddUnderTotalManaValue(picks, candidate.id, manaValueOf, cap.max)
+        ) {
+            picks.push(candidate.id);
+        }
+    }
+    return picks;
+}
+
 export function chooseResolution(choice: OwedChoice): string[] {
     const { kind, candidates, min, max } = choice;
     switch (kind) {
@@ -1184,7 +1211,16 @@ export function chooseResolution(choice: OwedChoice): string[] {
         // Recall (CR 400.7): return up to `max` cards from the graveyard to
         // hand. Greedy value-max (ADR 0018) — take the best-valued cards first
         // so the bot recurs its strongest cards, capping at `max`.
+        // CR 202.3 — under a total-mana-value cap, each addition must keep
+        // the sum at or under it.
         case "choose-graveyard-card":
+            if (choice.manaValueCap) {
+                return manaValueCapGreedyPicks(
+                    choice.manaValueCap,
+                    bestFirst(candidates),
+                    max
+                );
+            }
             return bestFirst(candidates)
                 .slice(0, max)
                 .map((c) => c.id);
