@@ -374,6 +374,90 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
         );
     });
 
+    describe("a `counters` Op's form (CR 122.1, issue #14889)", () => {
+        const form = (op: Record<string, unknown>): string =>
+            smokeSkipForm(
+                {
+                    code: "source-or-each-subject",
+                    reason: "same reason",
+                    op: op as unknown as EffectOp,
+                },
+                undefined
+            );
+        const removal = {
+            op: "counters",
+            action: "remove",
+            counter: "+1/+1",
+            target: { ref: "$source" },
+            count: 1,
+            bindCount: "$removed1",
+        };
+
+        it("is one form for every counter kind with no rule of its own", () => {
+            for (const counter of ["deathtouch", "oil", "spore"])
+                expect(form({ ...removal, counter })).toBe(form(removal));
+        });
+
+        it("keeps a kind the engine must implement a rule for (CR 122.1b-j)", () => {
+            // A shield counter that prevents nothing is still "put on" the
+            // creature: a +1/+1 fixture proves the placement, not the rule.
+            const ruled = [
+                "decayed",
+                "shield",
+                "stun",
+                "loyalty",
+                "defense",
+                "finality",
+                "hone",
+            ];
+            const forms = [removal.counter, ...ruled].map((counter) =>
+                form({ ...removal, counter })
+            );
+            expect(new Set(forms).size).toBe(forms.length);
+        });
+
+        it("reads the `bindCount` name as wiring, on every Op that has one", () => {
+            expect(form({ ...removal, bindCount: "$removed3" })).toBe(
+                form(removal)
+            );
+            const anyKind = {
+                op: "removeAnyCounter",
+                target: { ref: "$source" },
+                bindCount: "$removed1",
+            };
+            expect(form({ ...anyKind, bindCount: "$removed3" })).toBe(
+                form(anyKind)
+            );
+        });
+
+        it("keeps the action, the target and the presence of `bindCount`", () => {
+            const { bindCount: _bindCount, ...unbound } = removal;
+            const forms = [
+                removal,
+                { ...removal, action: "add" },
+                { ...removal, target: { ref: "$each" } },
+                { ...removal, target: { target: 0 } },
+                unbound,
+            ].map(form);
+            expect(new Set(forms).size).toBe(forms.length);
+        });
+
+        it("keeps a counter kind read anywhere else", () => {
+            // An amount that counts oil counters depends on what the scenario
+            // seeds, so its kind stays in the form — on a `counters` Op too.
+            const sized = (type: string) => ({
+                ...removal,
+                count: { counters: { type, of: { ref: "$source" } } },
+            });
+            expect(form(sized("oil"))).not.toBe(form(sized("charge")));
+            const filtered = (counter: string) => ({
+                op: "destroy",
+                filter: { counter },
+            });
+            expect(form(filtered("oil"))).not.toBe(form(filtered("charge")));
+        });
+    });
+
     it("a zone change's form carries the zone its announced object comes from", () => {
         // Same Op, same skeleton, same reason: only the HOST's requirement
         // says whether the object is on the battlefield or in a graveyard.
