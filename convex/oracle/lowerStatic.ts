@@ -1609,6 +1609,9 @@ export function lowerStaticClause(
                             perCount: { X: clause.generic },
                             countMode: "owned-cards",
                             cardTypes: [...clause.cardTypes],
+                            ...(clause.orHasAdventure === true
+                                ? { orHasAdventure: true as const }
+                                : {}),
                             zones: [...clause.zones],
                         },
                     },

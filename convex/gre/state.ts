@@ -188,6 +188,7 @@ import {
     isModalDoubleFaced,
     modalFrontFaceIsPermanentCard,
 } from "../cards/modalDfc";
+import { hasAdventure } from "../cards/insetSpell";
 import { landPlayFaces } from "./modalLandPlay";
 import type { FaceDownProducer } from "./faceDown";
 import {
@@ -30076,7 +30077,8 @@ function countDifferentlyNamedLands(
 }
 
 /** The `"owned-cards"` census: the cards `player` owns in the named zones that
- *  carry any of `cardTypes`. CR 404.1 — a graveyard holds its owner's cards
+ *  carry any of `cardTypes`, or have an Adventure when `orHasAdventure` asks
+ *  (CR 716.2a: a question about the card, whatever it currently is). CR 404.1 — a graveyard holds its owner's cards
  *  only; the exile array is not read as proof of ownership, so each card's
  *  owner (CR 108.3) is checked. CR 406.3a — a card exiled face down has no
  *  characteristics and never counts. */
@@ -30086,9 +30088,14 @@ function countOwnedCards(
 ): number {
     const types = reduction.cardTypes ?? [];
     const zones = reduction.zones ?? [];
+    const adventure = (c: CardInstanceState): boolean => {
+        const id = (c.card as { id?: string }).id;
+        return id !== undefined && hasAdventure(tryGetDefinition(id));
+    };
     const counts = (c: CardInstanceState): boolean =>
         (c.ownerId ?? player.id) === player.id &&
-        types.some((t) => c.types.includes(t));
+        (types.some((t) => c.types.includes(t)) ||
+            (reduction.orHasAdventure === true && adventure(c)));
     let n = 0;
     if (zones.includes("graveyard"))
         n += player.graveyard.filter(counts).length;

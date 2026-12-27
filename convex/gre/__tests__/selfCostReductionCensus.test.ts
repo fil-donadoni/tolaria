@@ -10,7 +10,9 @@
 //    a matching permanent;
 //  - the `"owned-cards"` census: "for each instant and sorcery card in your
 //    graveyard" (Tolarian Terror) and "for each creature card you own in exile
-//    and in your graveyard" (Huskburster Swarm);
+//    and in your graveyard" (Huskburster Swarm), and "… that are instant
+//    cards, sorcery cards, and/or have an Adventure" (Hearth Elemental,
+//    CR 716.2a);
 //  - the `measure` of a permanent count: "where X is the greatest mana value
 //    among Elementals you control" (Sunderflock).
 
@@ -86,6 +88,23 @@ const SWARM: CardDefinition = {
         },
     },
 };
+
+const HEARTH: CardDefinition = {
+    ...TERROR,
+    name: "Hearth Probe",
+    selfCostReduction: {
+        costReduction: {
+            perCount: { X: 1 },
+            countMode: "owned-cards",
+            cardTypes: ["Instant", "Sorcery"],
+            orHasAdventure: true,
+            zones: ["graveyard"],
+        },
+    },
+};
+
+/** Brazen Borrower (ELD): a Faerie creature card that has an Adventure. */
+const ADVENTURE_CARD_ID = "c2089ec9-0665-448f-bfe9-d181de127814";
 
 /** The cast cost the payment path charges: printed cost, then every 601.2f
  *  modifier the shared collector returns for `casterId`. */
@@ -203,6 +222,24 @@ describe("owned-cards census (CR 601.2f, CR 404.1, CR 406.3a)", () => {
             players: [makePlayer("p1"), makePlayer("p2", { graveyard })],
         });
         expect(castCost(TERROR, state)).toEqual({ X: 6, U: 1 });
+    });
+
+    it("an Adventure card counts whatever its types, once (CR 716.2a)", () => {
+        const graveyard = [
+            makeInstance(ADVENTURE_CARD_ID, {
+                id: "borrower",
+                controllerId: "p1",
+                ownerId: "p1",
+            }),
+            card("bolt", ["Instant"]),
+            card("wurm", ["Creature"]),
+        ];
+        const state = makeState({
+            players: [makePlayer("p1", { graveyard }), makePlayer("p2")],
+        });
+        expect(castCost(HEARTH, state)).toEqual({ X: 4, U: 1 });
+        // The same graveyard under a census that does not ask for it.
+        expect(castCost(TERROR, state)).toEqual({ X: 5, U: 1 });
     });
 
     it("graveyard-only: a creature card in exile does not count for Terror", () => {

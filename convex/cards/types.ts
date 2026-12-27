@@ -12356,6 +12356,10 @@ export interface CensusDrivenCostReduction {
     /** `"owned-cards"` only: a card counts when it has ANY of these card types
      *  ("instant and sorcery card" is one card of either type). */
     cardTypes?: CardType[];
+    /** `"owned-cards"` only: a card that has an Adventure counts whatever its
+     *  types (CR 716.2a), once even when `cardTypes` matches it too — Hearth
+     *  Elemental's "instant cards, sorcery cards, and/or have an Adventure". */
+    orHasAdventure?: true;
     /** `"owned-cards"` only: the zones the cards are counted in. */
     zones?: ("graveyard" | "exile")[];
 }
