@@ -1263,7 +1263,8 @@ function lowerLine(
                 ir.cost.atoms,
                 ir.printedCost,
                 ir.mana,
-                ir.printed
+                ir.printed,
+                ir.manaFirst
             );
             if (!costs.ok) return costs.reason;
             acc.additionalCosts = costs.value;

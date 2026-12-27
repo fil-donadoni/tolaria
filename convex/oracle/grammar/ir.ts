@@ -395,7 +395,7 @@ export type SlotIR =
           readonly printed: string;
       }
     /** CR 601.2b — "discard a card or pay {5}", "sacrifice a creature or pay
-     *  {3}": the caster announces which. */
+     *  {3}", "pay {4} or sacrifice …": the caster announces which. */
     | {
           readonly kind: "additional-cost-or-mana";
           readonly cost: ActivationCostIR;
@@ -403,6 +403,8 @@ export type SlotIR =
           readonly printedCost: string;
           readonly mana: ManaCost;
           readonly printed: string;
+          /** The mana half is printed first, so its leg is offered first. */
+          readonly manaFirst?: boolean;
       }
     /** CR 702.34a — a "Flashback [cost]" line (a graveyard-cast permission). */
     | { readonly kind: "flashback"; readonly cost: FlashbackCostIR }

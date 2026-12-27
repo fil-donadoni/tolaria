@@ -477,6 +477,9 @@ const FORAGE_OR_PAY = /^forage or pay (\{.+\})\.$/;
 /** CR 601.2b — "[cost] or pay {…}": the caster announces which one. The left
  *  half is read by the shared cost sub-grammar. */
 const COST_OR_PAY = /^(.+) or pay (\{.+\})\.$/;
+/** CR 601.2b — the same disjunction printed mana first ("pay {4} or
+ *  sacrifice …"); only a sacrifice is printed on the right. */
+const PAY_OR_COST = /^pay (\{[^ ]+\}) or (.+)\.$/;
 
 function readCostAtoms(span: string, ctx: unknown) {
     return activationCostRule.run(
@@ -527,6 +530,27 @@ const additionalCostLine: Rule<SlotIR> = rule<SlotIR>(
                       printed: forageOr[1]!,
                   })
                 : fail(read.reason, read.fragment);
+        }
+        const payOr = body.match(PAY_OR_COST);
+        if (payOr !== null) {
+            const mana = readManaCost(payOr[1]!);
+            const right = readCostAtoms(payOr[2]!, ctx);
+            if (
+                mana.ok &&
+                right.ok &&
+                right.value.atoms.length === 1 &&
+                right.value.atoms[0]!.kind === "sacrifice-other" &&
+                isCostOrPayAtom(right.value.atoms[0]!)
+            )
+                return ok({
+                    kind: "additional-cost-or-mana" as const,
+                    cost: right.value,
+                    printedCost:
+                        payOr[2]!.charAt(0).toUpperCase() + payOr[2]!.slice(1),
+                    mana: mana.cost,
+                    printed: payOr[1]!,
+                    manaFirst: true,
+                });
         }
         // A left half the form does not accept falls through to the generic
         // parse, so its gap stays attributed to the cost grammar.
