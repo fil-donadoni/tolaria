@@ -339,9 +339,11 @@ async function buildProposalsAtGameEnd(
     // The funnel measurement (ADR 0129 §8): off unless the tab opted in, and
     // then a lazy chunk beside the sample, never in its way.
     if (verdictFunnelEnabled()) {
-        void import("~/lib/ai/verdict-funnel").then((m) =>
-            m.reportVerdictFunnel(gameId, decisions)
-        );
+        void import("~/lib/ai/verdict-funnel")
+            .then((m) => m.reportVerdictFunnel(gameId, decisions))
+            .catch((cause: unknown) =>
+                console.warn("[verdict-funnel] chunk failed to load", cause)
+            );
     }
     // The answers found during play, read back after a reload.
     await session.ready;
