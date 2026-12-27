@@ -659,3 +659,78 @@ describe("CR 616.1 / 614.5 — an armed next-draw look (Aladdin's Lamp) joins th
         expect(state.players[0].graveyard).toHaveLength(0);
     });
 });
+
+describe("CR 121.2 — a pay choice inside an individual draw of a resized draw suspends at that draw", () => {
+    // p1's +1 resizes p1's draw into two individual draws; p2's Zur's
+    // Weirding replaces each of them (the +1 does not re-apply, CR 614.5),
+    // so p2 is offered the pay choice once per individual draw.
+    const ADD = `add|${ADD_ONE}-draw`;
+    const opp = () => [permanent(zursWeirding().id, "p2", "zurs")];
+    const own = () => [permanent(ADD_ONE, "p1", "add")];
+    const p1 = (state: GameState) => state.players[0];
+    const p2 = (state: GameState) => state.players[1];
+
+    it("DSL draw Op: one pay choice per individual draw, each answer commits only its own draw", () => {
+        let state = stackBoard(opp(), own());
+        resolveTopOfStack(state);
+        answer(state, ADD);
+        expect(state.pendingChoices?.[0]?.kind).toBe("may-pay");
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p2");
+        expect(p1(state).hand).toHaveLength(0);
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        // The first individual draw is drawn; the second asks again.
+        expect(p1(state).hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.pendingChoices).toHaveLength(1);
+        expect(state.pendingChoices?.[0]?.kind).toBe("may-pay");
+        expect(state.stack).toHaveLength(1);
+        state = expandState(compactState(state));
+        applyMayPaySubmit(state, { playerId: "p2", accept: true });
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        // The earlier individual draw is not re-committed on the resume.
+        expect(p1(state).hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(p1(state).graveyard.map((c) => c.id)).toContain("p1-lib-1");
+        expect(p1(state).library).toHaveLength(3);
+        expect(p2(state).life).toBe(18);
+    });
+
+    function drawStepBoard(): GameState {
+        const state = makeState({
+            turn: 2,
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 4),
+                    battlefield: own(),
+                }),
+                makePlayer("p2", { battlefield: opp() }),
+            ],
+        });
+        advancePhase(state); // → DRAW
+        return state;
+    }
+
+    it("draw step: one pay choice per individual draw, then the priority window resumes", () => {
+        let state = drawStepBoard();
+        answer(state, ADD);
+        expect(state.pendingChoices?.[0]?.kind).toBe("draw-replacement");
+        expect(state.pendingChoices?.[0]?.cardInstanceId).toBe("p1-lib-0");
+        finalizeDrawReplacementPay(state, false);
+        expect(p1(state).hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.pendingChoices).toHaveLength(1);
+        expect(state.pendingChoices?.[0]?.kind).toBe("draw-replacement");
+        expect(state.pendingChoices?.[0]?.cardInstanceId).toBe("p1-lib-1");
+        expect(state.priorityPlayerId).toBe("p2");
+        state = expandState(compactState(state));
+        finalizeDrawReplacementPay(state, true);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(p1(state).hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(p1(state).graveyard.map((c) => c.id)).toEqual(["p1-lib-1"]);
+        expect(p1(state).library).toHaveLength(2);
+        expect(p2(state).life).toBe(18);
+        expect(state.phase).toBe("DRAW");
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+});
