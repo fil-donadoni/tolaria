@@ -1,5 +1,5 @@
 {
-  "cardsRead": 14352,
+  "cardsRead": 14353,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2372,"unread":67},
     {"rule":"in-graveyard.land.enabler","fires":1203,"unread":67},
@@ -43,13 +43,13 @@
     {"rule":"spells-cast.payoff","fires":163,"unread":0},
     {"rule":"artifact-count.enabler","fires":1635,"unread":0},
     {"rule":"artifact-count.payoff","fires":54,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":3098,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":3099,"unread":0},
     {"rule":"cheap-spell.payoff","fires":216,"unread":0},
     {"rule":"go-wide.enabler","fires":773,"unread":68},
     {"rule":"go-wide.payoff","fires":501,"unread":0},
     {"rule":"sacrifice-fodder.enabler","fires":1121,"unread":75},
     {"rule":"sacrifice-fodder.payoff","fires":432,"unread":0},
-    {"rule":"removal.creature.enabler","fires":1942,"unread":0},
+    {"rule":"removal.creature.enabler","fires":1943,"unread":0},
     {"rule":"removal.land.enabler","fires":116,"unread":0},
     {"rule":"removal.permanent.enabler","fires":748,"unread":0},
     {"rule":"removal.spell.enabler","fires":208,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":279,"unread":10},
     {"rule":"go-wide.hate","fires":268,"unread":21},
     {"rule":"mass-removal.hate","fires":40,"unread":7},
-    {"rule":"aggro.hate","fires":1301,"unread":35}
+    {"rule":"aggro.hate","fires":1302,"unread":35}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -8987,6 +8987,7 @@
     {"id":"35000e93-85d3-44f8-976a-5918ee4c71e0","name":"Repurposed Enforcer","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","sacrifice-fodder","aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.attacks","go-wide"]},
     {"id":"b7d0591e-7fb7-40ea-ba2a-cfe544d40216","name":"Reputable Merchant","enabler":[],"payoff":["ramp"]},
     {"id":"154e9ba9-0d0e-4b0e-acf2-f66a993cf3a2","name":"Requisition Raid","enabler":["cheap-spell","removal.permanent"],"payoff":[]},
+    {"id":"f21b0fb7-91b6-403f-a81a-562665961276","name":"Requiting Hex","enabler":["cheap-spell","removal.creature"],"payoff":[],"hate":["aggro"]},
     {"id":"3bbdba38-2b99-4226-98e3-6d2580345d6d","name":"Reroute Systems","enabler":["cheap-spell","removal.creature"],"payoff":[]},
     {"id":"58dde1dc-8eee-4a66-87d9-fdfb42270744","name":"Rescind","enabler":["in-graveyard.any","discard","cheap-spell","removal.permanent"],"payoff":[],"hate":["ramp"]},
     {"id":"63fc979e-7758-4310-9259-659e9ced2c7f","name":"Rescue","enabler":["trigger.leaves","cheap-spell"],"payoff":[]},
