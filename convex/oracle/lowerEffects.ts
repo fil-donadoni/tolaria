@@ -11343,7 +11343,6 @@ function gatePredicate(
             const actedOn = walk.actedOn;
             if (
                 actedOn === null ||
-                !leavesTheBattlefield(actedOn.op) ||
                 walk.introduced !== null ||
                 walk.gatedRemoval ||
                 walk.targets.requirements().length !== 1 ||
@@ -11537,18 +11536,6 @@ function actsOnObject(op: EffectOp, object: EffectObjectSelector): boolean {
         );
     const { target } = op as { target?: unknown };
     return JSON.stringify(target) === JSON.stringify(object);
-}
-
-/** Whether `op` takes the permanent it names off the battlefield. */
-function leavesTheBattlefield(op: {
-    readonly op: string;
-    readonly to?: string;
-}): boolean {
-    return (
-        op.op === "destroy" ||
-        op.op === "exile" ||
-        (op.op === "moveZone" && op.to !== "battlefield")
-    );
 }
 
 /**
