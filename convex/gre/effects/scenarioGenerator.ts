@@ -3881,11 +3881,11 @@ const SCENARIO_SKIPS = {
         reason: `Op "lookHand" changes card visibility (knownTo) — not a state change the canned generator asserts`,
     },
     // CR 107.3f (issue #1701) — a `payVariableMana` Op suspends
-    // resolution for a live amount nomination, which a canned scenario
-    // cannot submit any more than it can answer a Pay/Skip prompt
-    // below. Explicit skip; execution coverage is the Op's own
-    // interpreter tests, which drive the nominate → pay → bound-value
-    // round trip and the amount-0 decline.
+    // resolution for a live amount nomination. The canned controller
+    // answers its own top-level payment (`admitVariablePayment`); any
+    // other payer or a nested one keeps this skip, and the Op's own
+    // interpreter tests drive the nominate → pay → bound-value round
+    // trip and the amount-0 decline.
     payVariableMana: {
         code: "suspends-for-input",
         reason: `Op "payVariableMana" suspends for a variable mana-payment nomination — covered by the Op's interpreter tests`,
@@ -4594,7 +4594,7 @@ function admitVariablePayment(
     return true;
 }
 
-/** CR 107.3f / 118.4 — the canned amount was paid out of the payer's floating
+/** CR 107.3f — the canned amount was paid out of the payer's floating
  *  pool, which held exactly that much. Null for any Op but an admitted
  *  `payVariableMana` (`admitVariablePayment`). */
 function variablePaymentAssertion(
