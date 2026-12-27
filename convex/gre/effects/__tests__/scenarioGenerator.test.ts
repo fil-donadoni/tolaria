@@ -4114,6 +4114,7 @@ describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
     // Each state clause (tapped, token, attacking, keyword) is
     // seeded on the bank beside one decoy that fails it alone (issue #14499).
     it.each<[string, EffectCardFilter]>([
+        ["attacking", { isAttacking: true }],
         ["tapped", { tapped: true }],
         ["untapped", { tapped: false }],
         ["token", { isToken: true }],

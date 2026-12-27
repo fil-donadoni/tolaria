@@ -449,6 +449,20 @@ describe("counted set — refused neighbours (fail-closed)", () => {
             '\\"other\\" beside',
         ],
         [
+            "'other' beside counters on something that is not the source",
+            spell(
+                "Put a +1/+1 counter on target creature for each other creature you control."
+            ),
+            '\\"other\\" beside',
+        ],
+        [
+            "'other' beside counters on every member of a group",
+            spell(
+                "Put a +1/+1 counter on each creature you control for each other creature you control."
+            ),
+            '\\"other\\" beside',
+        ],
+        [
             "'it' beside another announced object",
             creature(
                 "{T}: Target creature gets +1/+1 until end of turn for each +1/+1 counter on it."
