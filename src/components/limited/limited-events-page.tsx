@@ -1,4 +1,7 @@
 import { useMemo } from "react";
+import { useQuery } from "convex/react";
+import { api } from "@convex/_generated/api";
+import ActiveGameNotice from "~/components/lobby/active-game-notice";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Id } from "@convex/_generated/dataModel";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
@@ -64,6 +67,7 @@ export default function LimitedEventsPage({
     const packSources = usePackSources();
     const { join } = useLimitedEventMutations();
     const again = useLimitedAgain(packSources);
+    const activeGame = useQuery(api.gameReads.myActiveGame);
 
     const viewerId = user?._id ?? "";
 
@@ -153,6 +157,9 @@ export default function LimitedEventsPage({
             }
         >
             <SurfaceReadyMarker />
+            {activeGame && user && (
+                <ActiveGameNotice activeGame={activeGame} userId={user._id} />
+            )}
             {joinError && <Banner tone="danger">{joinError}</Banner>}
 
             {showHistory ? (

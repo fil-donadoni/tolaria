@@ -25,10 +25,13 @@ export default function LimitedChallengePanel({
     eventId,
     event,
     viewerSeatIndex,
+    blocked = false,
 }: {
     eventId: Id<"limitedEvents">;
     event: LimitedEventView;
     viewerSeatIndex: number;
+    /** An active game elsewhere: the server rejects every create/join. */
+    blocked?: boolean;
 }) {
     const navigate = useNavigate();
     const user = useCurrentUser();
@@ -138,7 +141,7 @@ export default function LimitedChallengePanel({
                             <Button
                                 size="large"
                                 variant="primary"
-                                disabled={pending || !myDeck}
+                                disabled={pending || blocked || !myDeck}
                                 onClick={() => handleAccept(c.gameId)}
                             >
                                 Accept
@@ -171,7 +174,7 @@ export default function LimitedChallengePanel({
                             name={seat.nickname ?? `Seat ${seat.seatIndex + 1}`}
                             actionLabel="Challenge"
                             onAction={() => handleChallenge(seat.seatIndex)}
-                            disabled={pending}
+                            disabled={pending || blocked}
                         />
                     ))}
                 </div>
