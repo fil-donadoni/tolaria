@@ -736,7 +736,7 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
     },
     solved: {
         source: "702.169a",
-        text: "At the beginning of your end step, if this Case’s “To solve” condition is met, it becomes solved for as long as it stays on the battlefield. This ability functions only while this Case is solved.",
+        text: "This ability functions only while this Case is solved, which happens at the beginning of your end step if its “To solve” condition is met.",
     },
     warp: {
         source: "702.185a",
