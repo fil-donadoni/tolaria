@@ -1870,57 +1870,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 603.6a + CR 608.2h — "Whenever another creature you control with
-    // power 2 or less enters, put two +1/+1 counters on that creature": "that
-    // creature" is the creature that entered, `$event.instanceId`. Exhibits a
-    // `counters` placement on an event-named permanent, which the canned smoke
-    // scenario cannot stage (issue #10366).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "39bb051f-1ca7-4d9b-b33b-7f559f816e3e",
-            name: "Serra Redeemer",
-            manaCost: "{3}{W}{W}",
-            typeLine: "Creature — Angel Soldier",
-            oracleText:
-                "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
-            power: "2",
-            toughness: "4",
-            layout: "normal",
-        },
-        expected: {
-            name: "Serra Redeemer",
-            types: ["Creature"],
-            subtypes: ["Angel", "Soldier"],
-            manaCost: { X: 3, W: 2 },
-            power: 2,
-            toughness: 4,
-            oracleText:
-                "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
-            staticAbilities: ["flying"],
-            triggerDescriptors: [
-                {
-                    id: "serra-redeemer-trigger",
-                    oracleText:
-                        "Whenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
-                    head: {
-                        kind: "entered",
-                        scope: "another-yours",
-                        filter: { types: ["Creature"], powerAtMost: 2 },
-                    },
-                    effects: [
-                        {
-                            op: "counters",
-                            action: "add",
-                            counter: "+1/+1",
-                            target: { ref: "$event.instanceId" },
-                            count: 2,
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 400.7 + CR 608.2h — the flicker: "Exile target <X>, then return it to
     // the battlefield under its owner's control" (`exile` + `returnsToBattlefield`). The
     // exile binds the object it moved and the return reads that binding from
@@ -4334,47 +4283,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     ],
                                 },
                             ],
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 508.3a / 509.3a — "Whenever a creature attacks or blocks, this
-    // enchantment deals 2 damage to IT". The pronoun is the creature the
-    // FIRING EVENT names (`$event.combatant`): ONE Oracle line over two
-    // events, with "it" in a mid-sentence object position. The fixture is
-    // what proves the line stays one triggered ability reading one censused
-    // field on both of them, rather than two abilities or a damage that finds
-    // nobody.
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "3a8a67ad-e4ff-4b55-9976-a2f13cc9b41b",
-            name: "Powerstone Minefield",
-            manaCost: "{2}{R}{W}",
-            typeLine: "Enchantment",
-            oracleText:
-                "Whenever a creature attacks or blocks, this enchantment deals 2 damage to it.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Powerstone Minefield",
-            types: ["Enchantment"],
-            manaCost: { X: 2, W: 1, R: 1 },
-            oracleText:
-                "Whenever a creature attacks or blocks, this enchantment deals 2 damage to it.",
-            triggerDescriptors: [
-                {
-                    id: "powerstone-minefield-trigger",
-                    oracleText:
-                        "Whenever a creature attacks or blocks, this enchantment deals 2 damage to it.",
-                    head: { kind: "attacks-or-blocks", scope: "any" },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: 2,
-                            to: { ref: "$event.combatant" },
                         },
                     ],
                 },

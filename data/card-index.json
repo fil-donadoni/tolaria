@@ -5516,6 +5516,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ardoz, Cobbler of War",
+        "scryfallId": "2a012f05-0009-42cf-8a69-07140b2a2aef",
+        "oracleId": "bcd5e175-2ef0-48f4-b9bd-14383dd234e0",
+        "firstSet": "j22",
+        "firstPrintId": "2a012f05-0009-42cf-8a69-07140b2a2aef",
+        "firstPrintSet": "j22",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Arena of Glory",
         "scryfallId": "dd148edc-9e43-41aa-bb50-f912115d3e72",
         "oracleId": "63dfe794-5f56-41ec-9883-5523b41cc3e0",
@@ -42177,6 +42187,16 @@
         "firstPrintId": "752d7e8e-0dd0-4ace-9c89-a8f9ce73775e",
         "firstPrintSet": "ecl",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Flame-Kin War Scout",
+        "scryfallId": "c8092518-99ba-43b8-b5e9-8b46f1679696",
+        "oracleId": "b00171b4-d1be-47e9-9293-ea57092f196b",
+        "firstSet": "dis",
+        "firstPrintId": "c8092518-99ba-43b8-b5e9-8b46f1679696",
+        "firstPrintSet": "dis",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -81421,6 +81441,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ogre Battledriver",
+        "scryfallId": "bff2d740-22cc-4719-ac58-28621951e68d",
+        "oracleId": "c834c4b5-c122-4c63-81c7-884ca4c0dc3b",
+        "firstSet": "m14",
+        "firstPrintId": "bff2d740-22cc-4719-ac58-28621951e68d",
+        "firstPrintSet": "m14",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ogre Berserker",
         "scryfallId": "b6969d4d-c311-4663-bcd6-77a4d6458335",
         "oracleId": "9e6f76dc-b7db-49b6-a61e-3495b81e61d7",
@@ -88164,6 +88194,16 @@
         "firstPrintId": "e928f694-c53b-46c5-8390-fa24b53f559c",
         "firstPrintSet": "emn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Primal Forcemage",
+        "scryfallId": "2b824626-eebb-4ccd-8266-b70d81cdaa48",
+        "oracleId": "0daed54c-ced9-4910-b62f-693f25190607",
+        "firstSet": "psal",
+        "firstPrintId": "2b824626-eebb-4ccd-8266-b70d81cdaa48",
+        "firstPrintSet": "psal",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 450;
+export const UNGUARDED_SMOKE_SITES_CEILING = 448;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -137,7 +137,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Emperor of Bones (df9d9075-2d1e-4848-b661-816d539e05eb) ability "emperor-of-bones-reanimate"',
     'Emrakul, the Aeons Torn (67600383-bbb8-411c-b8e6-2296650bc747) ability "emrakul-shuffle-graveyard"',
     'Emry, Lurker of the Loch (bf4b9a8a-b42a-46fb-b0d0-9cf800f63c8a) ability "emry-lurker-of-the-loch-graveyard-cast"',
-    'Enduring Courage (f46ac55f-d68e-4d5d-af0a-3879f97f705e) ability "enduring-courage-pump"',
     'Enduring Courage (f46ac55f-d68e-4d5d-af0a-3879f97f705e) ability "enduring-courage-return"',
     'Enduring Curiosity (8616629e-08f9-41ad-bfec-f86c8096f1cb) ability "enduring-curiosity-return"',
     'Enduring Innocence (08f79439-b8f8-418f-9772-26d81844749e) ability "enduring-innocence-return"',
@@ -344,7 +343,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Seasoned Cryomancer (51d86875-420d-4e82-b69c-4feeb99c9428) ability "seasoned-cryomancer-etb"',
     'Seasoned Pyromancer (2e139ad1-1079-49e9-babd-6399c44ad333) ability "seasoned-pyromancer-etb"',
     'Securitron Squadron (b689a206-aec3-4a31-95cf-3d4b840db04c) ability "securitron-squadron-squad"',
-    'Securitron Squadron (b689a206-aec3-4a31-95cf-3d4b840db04c) ability "securitron-squadron-token-counter"',
     'Seer\'s Vision (0c94618a-808c-4b3c-8f34-45e64d0414d3) ability "seers-vision-discard"',
     'Seizures (da369c86-7e17-43d8-b626-b6842e3d2d50) ability "seizures-tapped"',
     'Seraph (ab675291-3189-43f3-b11b-0724eca8b941) ability "seraph-mark"',
