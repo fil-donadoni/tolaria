@@ -80,6 +80,10 @@ export default function LimitedRoundAction({
                 : null
             : null;
 
+    // Any active game that is not this pairing's own Match blocks Start/Accept
+    // (the server admits one active Match per user, issue #14912).
+    const blocked = !!activeGame && !resumable;
+
     const enter = async (
         gameId: Id<"games">,
         seatId: string
@@ -156,7 +160,7 @@ export default function LimitedRoundAction({
                     <Button
                         size="large"
                         variant="primary"
-                        disabled={pending || !myDeck}
+                        disabled={pending || blocked || !myDeck}
                         onClick={handleAccept}
                     >
                         Accept Match
@@ -186,7 +190,7 @@ export default function LimitedRoundAction({
                     <Button
                         size="large"
                         variant="primary"
-                        disabled={pending || !myDeck}
+                        disabled={pending || blocked || !myDeck}
                         onClick={handleStart}
                     >
                         Start Match

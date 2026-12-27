@@ -30,6 +30,17 @@ vi.mock("~/hooks/useCurrentUser", () => ({
     useCurrentUser: () => ({ _id: "user-1", nickname: "Alice" }),
 }));
 
+let activeGameMock: unknown = null;
+vi.mock("convex/react", () => ({
+    useMutation: () => vi.fn(),
+    useQuery: () => activeGameMock,
+}));
+
+vi.mock("@convex/_generated/api", () => {
+    const apiProxy: unknown = new Proxy({}, { get: () => apiProxy });
+    return { api: apiProxy };
+});
+
 const openEventsMock = vi.fn();
 const myEventsMock = vi.fn();
 const createMock = vi.fn();
@@ -92,6 +103,7 @@ vi.mock("~/hooks/useLimitedEvent", async (importOriginal) => {
 beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    activeGameMock = null;
     openEventsMock.mockReturnValue([]);
     myEventsMock.mockReturnValue([]);
 });
@@ -577,5 +589,43 @@ describe("LimitedEventsPage — fixture label filter (issue #2822)", () => {
         expect(
             document.querySelectorAll('[data-hub-tile="event"]')
         ).toHaveLength(3);
+    });
+});
+
+describe("LimitedEventsPage — active game banner (issue #14912)", () => {
+    it("shows Resume and Concede Match while the viewer has an active game", () => {
+        activeGameMock = {
+            gameId: "game-9",
+            matchId: "match-9",
+            name: "Elsewhere",
+            status: "playing",
+            matchStatus: "active",
+            solo: false,
+            vsAi: false,
+            mode: null,
+        };
+
+        render(
+            <LimitedEventsPage
+                status={undefined}
+                label={undefined}
+                onStatusChange={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText("Resume")).toBeTruthy();
+        expect(screen.getByText("Concede Match")).toBeTruthy();
+    });
+
+    it("shows no banner without an active game", () => {
+        render(
+            <LimitedEventsPage
+                status={undefined}
+                label={undefined}
+                onStatusChange={vi.fn()}
+            />
+        );
+
+        expect(screen.queryByText("Concede Match")).toBeNull();
     });
 });
