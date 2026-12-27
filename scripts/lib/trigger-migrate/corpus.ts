@@ -561,6 +561,7 @@ const GENERATORS: Readonly<
                 values("subtypes", SUBTYPES),
                 values("keywords", KEYWORDS),
                 values("wasAura", [true]),
+                values("isToken", [true]),
                 values("countersBeforeLeave", [{ "+1/+1": 2 }]),
                 values("attachedToBeforeLeave", ["S", "H", "O"]),
                 values("attachmentsBeforeLeave", [["S"], ["Y"]]),
