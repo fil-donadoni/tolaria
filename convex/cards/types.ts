@@ -18293,7 +18293,12 @@ export type EffectXValue = { X: true };
  *  issue #997; damage / pump / draw scaled by counters). Still no arithmetic:
  *  it reads back one count, nothing composes it. */
 export type EffectCountersValue = {
-    counters: { of: EffectObjectSelector; type: string };
+    counters: {
+        /** `{ departed: true }` — the object whose departure fired the
+         *  trigger, read off its last-known counters (CR 603.10a). */
+        of: EffectObjectSelector | EffectDepartedObjectSelector;
+        type: string;
+    };
 };
 
 /** kickerCount — how many times the resolving spell's Kicker cost was paid as

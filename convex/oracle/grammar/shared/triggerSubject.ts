@@ -83,6 +83,10 @@ export interface SubjectFilterIR {
     readonly requireAbility?: string;
     /** CR 208.1 — "with toughness greater than its power". */
     readonly toughnessGreaterThanPower?: true;
+    /** CR 122.1 — "with a +1/+1 counter on it": at least one counter, of the
+     *  named kind or (no `type`) of any. Not a filter field of any event: the
+     *  departure verbs lower it to a condition on the departed object. */
+    readonly hasCounter?: { readonly type?: string };
 }
 
 export type SubjectFilterKey = keyof SubjectFilterIR;
@@ -108,6 +112,11 @@ const BOUND =
 /** CR 208.1 — toughness against the same creature's power, last in the
  *  phrase. */
 const TOUGHNESS_OVER_POWER = " with toughness greater than its power";
+
+/** CR 122.1 — "with a[n] [<kind>] counter on it" / "with one or more [<kind>]
+ *  counters on it", last in the phrase. */
+const WITH_COUNTER =
+    /^(.+) with (?:(?:a|an) (?:(\S+) )?counter|one or more (?:(\S+) )?counters) on it$/;
 
 /** CR 702.1d — "with <keyword>", last in the phrase. */
 const WITH_KEYWORD = /^(.+) with ([a-z ]+)$/;
@@ -269,7 +278,12 @@ export function readOneOrMoreSubject(phrase: string): TriggerSubjectIR | null {
     // no plural form the corpus prints pairs one with a verb whose head can
     // carry it ("one or more creatures you control with flying deal combat
     // damage" — the damage head reads no keyword), so none is accepted.
-    return subject?.filter.requireAbility === undefined ? subject : null;
+    // CR 603.2c — a batch has no ONE departed object whose counters a
+    // condition could read, so the counter narrowing is singular-only too.
+    return subject?.filter.requireAbility === undefined &&
+        subject?.filter.hasCounter === undefined
+        ? subject
+        : null;
 }
 
 /** Everything after the determiner: bound, controller, "nontoken", colour,
@@ -281,6 +295,14 @@ function readNarrowedSubject(
     nounOf: (noun: string) => SubjectFilterIR | null
 ): TriggerSubjectIR | null {
     let rest = phrase;
+
+    let counter: Partial<SubjectFilterIR> = {};
+    const counterMatch = WITH_COUNTER.exec(rest);
+    if (counterMatch !== null) {
+        rest = counterMatch[1]!;
+        const type = counterMatch[2] ?? counterMatch[3];
+        counter = { hasCounter: type === undefined ? {} : { type } };
+    }
 
     let bound: Partial<SubjectFilterIR> = {};
     const keyword = readKeywordNarrowing(rest);
@@ -352,6 +374,7 @@ function readNarrowedSubject(
             ...(nontoken ? { isToken: false } : {}),
             ...(colors !== undefined ? { colors } : {}),
             ...bound,
+            ...counter,
         },
     };
 }

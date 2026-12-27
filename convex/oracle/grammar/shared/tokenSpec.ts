@@ -175,10 +175,11 @@ export interface CreatePredefinedTokenIR {
      * land: Create X Treasure tokens"), gated by the lowering on a site
      * that announces one.
      */
-    readonly count: Extract<
-        TokenCountIR,
-        { kind: "fixed" } | { kind: "announced-x" }
-    >;
+    readonly count:
+        | Extract<TokenCountIR, { kind: "fixed" } | { kind: "announced-x" }>
+        /** CR 122.1 + CR 608.2h — "a … token for each <kind> counter on it",
+         *  "it" the object whose departure fired the trigger. */
+        | { readonly kind: "counters-on-it"; readonly counter: string };
     /** CR 111.10 — "tapped": the creating effect's own modification. */
     readonly tapped: boolean;
 }
@@ -237,6 +238,10 @@ const CREATE_FOR_EACH_NONTOKEN_DEATH =
  * creature token's "1/1" or a colour word never reaches it.
  */
 const CREATE_PREDEFINED = /^Create (\S+) (tapped )?([A-Z][a-z]+) (tokens?)$/;
+
+/** The per-counter form: singular by construction. */
+const CREATE_PREDEFINED_PER_COUNTER =
+    /^Create a (tapped )?([A-Z][a-z]+) token for each (\S+) counter on it$/;
 
 /** CR 111.3 — the legendary form: the name leads ("Create Cragflame, a …"). */
 const CREATE_EQUIPMENT_LEGENDARY =
@@ -478,6 +483,23 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
         if (colorless !== null) return readRiderToken(span, colorless);
         const predefined = span.match(CREATE_PREDEFINED);
         if (predefined !== null) return readPredefined(span, predefined);
+        const perCounter = span.match(CREATE_PREDEFINED_PER_COUNTER);
+        if (perCounter !== null) {
+            const name = predefinedTokenName(perCounter[2]!);
+            if (name === null)
+                return fail(
+                    `"${perCounter[2]}" is not a predefined token the engine defines`,
+                    span
+                );
+            return ok({
+                predefined: name,
+                count: {
+                    kind: "counters-on-it" as const,
+                    counter: perCounter[3]!,
+                },
+                tapped: perCounter[1] !== undefined,
+            });
+        }
         const x = span.match(CREATE_X_THAT);
         if (x !== null) {
             const token = readToken(x[1]!, x[2]!, x[3]!, undefined);
