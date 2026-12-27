@@ -1,6 +1,6 @@
 # Bot reachability — can the Bot actually play what you just shipped?
 
-Rule: `.claude/rules/gre-development.md` § Bot reachability analysis (resident).
+Rule: `convex/CLAUDE.md` § Bot reachability analysis.
 This guide is the procedure and the failure gallery; it is read on demand and
 costs nothing when it is not.
 

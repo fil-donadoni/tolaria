@@ -1,8 +1,8 @@
 # Browser verification
 
-**How to prove a UI change actually renders.** The norm itself — when this is
-mandatory — is resident in `.claude/rules/chrome-debug.md`; this guide is the
-procedure, read on demand.
+**How to prove a UI change actually renders.** The norm itself (no PR
+owes it) is in `src/CLAUDE.md` § Browser verification; this guide is the
+procedure.
 
 Task-by-task click sequences (start a game, reach the deck builder, load a
 scenario) live in [UI runbooks](ui-runbooks.md). Read that one when the

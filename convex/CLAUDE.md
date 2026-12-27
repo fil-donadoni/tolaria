@@ -1,9 +1,7 @@
 # Engine & card authoring rules
 
-Loaded **on demand** — this file enters context the first time a session reads
-a file under `convex/`, and costs nothing to a session that never does. The
-resident index is `.claude/rules/gre-development.md`; this is the full text it
-points at, and every `§` anchor cited from the codebase resolves here.
+Loaded on demand, not in every session. Every `gre-development.md § …` anchor
+cited from the codebase resolves here.
 
 ## Rules compliance
 
@@ -245,7 +243,9 @@ simply never shows up in a game against the Bot.
 | `CHOICE_CANDIDATE_GENERATORS` + minimal-legal fallback | can the Bot ANSWER it?    | partial by design; no generator = never a search decision, no fallback = freeze         |
 | `OP_VALUERS` / `OP_BENEFICENCE`                        | does it know it WANTS to? | both censused in the bot suite; a `"neutral"` sign needs a written reason (issue #3006) |
 
-Procedure, checklist and the failure gallery: `docs/guides/bot-reachability.md`.
+Declare the outcome in the PR: a `must` blade entry, or one line naming the
+covering seam. Ignored and frozen are both unshipped. Procedure, checklist and
+the failure gallery: `docs/guides/bot-reachability.md`.
 
 ## Pending-choice wire safety (CR 406.3)
 
@@ -293,6 +293,7 @@ data fixed for the entity's life. Narrowed read set → read-set test.
 
 ## Code patterns
 
+- GRE functions are pure: no `async`, no `ctx`
 - Mana abilities use `useStack: false` (CR 605.3b)
 
 ## Doc comments: the mechanism, not an issue log (issue #6170)
@@ -302,6 +303,15 @@ distinct `issue #N` is refused by `bun run check:issue-log-comments`; one
 `(issue #N)` pointer is fine. Legacy blocks:
 `data/issue-log-comments-baseline.json` (only shrinks; `-- --update` drops
 rewritten ones).
+
+## Naming — the mechanic, never the card (issue #1917)
+
+Engine identifiers name the MECHANIC: `playerAttackRequirements`, never
+`islandSanctuaryProtection`. The NAME is generic from card #1; a generic SHAPE
+waits for card #2 to show the axis of variation. Enforced by
+`engineIdentifierNames.test.ts` (issue #1918) over `gre/state.ts`,
+`cards/types.ts` and Op names. Derivation: `docs/agents/gre-guards.md` § No
+card name in an engine identifier.
 
 ## Primitive reuse (mandatory)
 
