@@ -125,9 +125,8 @@ exception — never judge a tier from what an issue touches.
 Say the tier in one line, then:
 
 - A tier above this session's, by label or by area → **stop**; tell the
-  user to relaunch (`claude --model opus`). Never "try anyway".
-- Otherwise → proceed. A session above the issue's tier is never a reason to
-  stop.
+  user to relaunch (`claude --model opus`).
+- Otherwise → proceed, also from a tier above the issue's.
 - Tier Sonnet, but the issue meets the label's criterion (a wrong mental model
   no gate catches) → `gh issue edit N --add-label model:opus` FIRST, then
   stop or continue. Same if review later finds such a defect.
@@ -160,8 +159,9 @@ the issue's worktree (fresh, or the dead pass's branch on `--resume`).
 - **A mutation run on each new test**: `bun run proof --break
 <file>:<pattern> --test <path>` breaks the code, sees the test red, reverts.
   It is a tool: its output goes nowhere, and no receipt is owed.
-- Path rules apply unchanged (`.claude/rules/gre-development.md`,
-  `frontend-components.md`, `bot-development.md`).
+- **Read the area's rules before the first edit**: `convex/CLAUDE.md`,
+  `src/CLAUDE.md`, in the worktree. A session started in the primary checkout
+  does not load them by itself (issue #14911).
 - Iterate with targeted `bunx vitest run <path>`; card variants via
   `withTemporaryDefinition`. `bun run batch:gate --plan` prints the tests the
   gate will run for the diff (one import hop): run the ones you did not.
@@ -171,9 +171,7 @@ check:test-hygiene` (`scripts/lib/identity-test-allowlist.json`).
   `convex/CLAUDE.md` § Lowering requirement).
 - CR lines: `bun run cr <id>`, then `bun run cr:ledger confirm
 <file>:<line>`.
-- Touching the Bot (`convex/gre/{search,evaluate,moves,applyMove,ai}`,
-  `src/lib/ai/`, `convex/limited/botDrafter`) → `/bot-change` FIRST, find
-  your Seams row.
+- Touching the Bot → `/bot-change` FIRST, find your Seams row.
 - **Rebase first, verify after** (issue #6647): targeted tests green →
   commit → `bun run base:drift --rebase` BEFORE the §4 review or
   `oracle:compile`. Exit 0: current or rebased (a pushed branch: `git push

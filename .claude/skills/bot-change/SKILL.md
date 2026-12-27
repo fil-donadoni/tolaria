@@ -174,8 +174,8 @@ stupid or stuck.
 | **A new keyword / evasion / combat rule**   | `evaluate.ts`'s creature-quality terms, and the combat tie-breaks in `selectRootMove`                                                                                                                                                                                                                                                                                                               |
 | **Anything in `convex/limited/`**           | `cardProfiles.ts` / `cards/capabilityRegistry.ts` censuses — catalogue-wide, red on an unclassified card                                                                                                                                                                                                                                                                                   |
 
-All of those guards live in the **bot suite**, which `test:app` and an
-`engine`-lane `land` never run (§ Gate).
+Those guards live in the **bot suite**, which `test:app` never runs and
+the Batch Gate skips on a non-Bot diff (§ Gate).
 
 ## Verification doctrine (this is the part that is easy to get wrong)
 
@@ -195,7 +195,7 @@ All of those guards live in the **bot suite**, which `test:app` and an
    sub-second, and it names the actual mechanism.
 3. **Self-play is NOT how you debug a decision** (`feedback_single_scenarios_over_selfplay`).
    A bad pick reproduced in a 200-game run tells you nothing about _why_.
-   Reproduce it as one preset scenario + one deterministic unit test.
+   Reproduce it as one blade scenario + one deterministic unit test.
 4. **Strength = Held-out Agreement** (PRD issue #3980,
    `bun run verdicts:pick-agreement`): a claim owes its delta + green `must`.
    **The ladder (`src/lib/ai/selfplay/ladder.ts`) is an unowed experiment** (ADR

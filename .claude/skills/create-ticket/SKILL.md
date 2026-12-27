@@ -68,7 +68,7 @@ frequency, fan-out, expected shape.
 
 - [ ] Specific, testable criterion 1
 - [ ] Specific, testable criterion 2
-- [ ] Lane green at `land`
+- [ ] Batch Gate green on the PR head
 - [ ] `area:game-bot` only: `Blade: <expected position and move | none — <why>>`
 
 **Out of scope:**

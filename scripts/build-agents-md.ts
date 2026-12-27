@@ -184,7 +184,7 @@ export function buildRootAgentsMd(): string {
 
     for (const rel of ruleFiles()) {
         const body = stripIndexPreamble(stripFrontmatter(read(rel)));
-        parts.push(`## ${titleOf(body).replace(/\s*—\s*resident index$/, "")}`);
+        parts.push(`## ${titleOf(body).replace(/\s*—\s*index$/, "")}`);
         parts.push("");
         parts.push(`<!-- source: ${rel} -->`);
         parts.push("");

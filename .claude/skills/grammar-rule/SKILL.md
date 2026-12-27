@@ -10,15 +10,13 @@ The unit of card work is the **Grammar Rule**, not the card (ADR 0137): one
 clause form accepted by a slot or a shared sub-grammar, delivered with its
 golden fixtures, measured by how many corpus cards it turns `ready`. This skill
 is the sequence one such rule owes. It runs inside `/next-ticket` (claim,
-worktree, review, `land` are that skill's); everything below is §3 of it.
+worktree, review, hand-off are that skill's); everything below is §3 of it.
 
 **The ticket is a Grammar Cluster** (the grammar case of a Gap Cluster, ADR
 0146; `/new-set` Phase 3): the gaps one rule
 family closes, listed under the issue's `## Grammar Gaps`. Steps 1–4 run per
-member gap — read it, sort its forms, place its rule, fixture every accepted
-form; steps 5–10 run ONCE for the whole cluster — one recompile, one delta, one
-graduation, one PR. That is the point of the cluster: the fixed cost is paid
-once, the evidence is still paid per form.
+member gap; steps 5–10 run ONCE for the whole cluster: one recompile, one
+delta, one graduation, one PR.
 
 **Acceptance: every accepted form compiles** (ADR 0152 § 5, amending ADR 0146
 § 6 for `grammar`) — not every key closed. A cluster may claim a whole Clause
@@ -34,9 +32,8 @@ the diff, is what `check:targets` reads.
 
 ## The three anti-Forge guards — read before writing a line
 
-A grammar that grows by hand, per card, ever fatter, is Forge. ADR 0137 names
-the three things that keep it from becoming one, and a rule that breaks any of
-them is not a rule this skill ships:
+A grammar that grows by hand, per card, is Forge (ADR 0137). A rule that breaks
+any of these three is not one this skill ships:
 
 1. **No structural construct.** The Effect Script's structure is frozen at
    ADR 0045's four constructs (`bind`, `ref`, `if`, `forEach`). A Grammar Rule
@@ -44,7 +41,7 @@ them is not a rule this skill ships:
    of reach — stop and say so in the issue.
 2. **No Op named for a line.** An Op is named and shaped for the MECHANIC,
    never for the Oracle line that asked for it (issue #1917,
-   `.claude/rules/gre-development.md` § Primitive reuse). Decompose into
+   `convex/CLAUDE.md` § Primitive reuse). Decompose into
    existing Ops first; a new Op goes through `/new-op` (step 3).
 3. **No leniency.** The parser stays fail-closed (ADR 0105 § 2): a rule
    accepts exactly the forms it has a fixture for and refuses their
@@ -153,7 +150,7 @@ form decides which:
 uncommitted work discards the implementation). Break the rule — drop the
 alternative reading the form, or the lowering branch — watch that golden go
 red, revert. **Assert the break applied** (`grep -c` the broken text ≥ 1)
-before believing either colour. List every break in the PR.
+before believing either colour. No receipt is owed (ADR 0191 §5).
 
 ## 5. Gold precision over the hand-written catalogue
 
@@ -241,7 +238,7 @@ removing the card's `hand-tail:` marker. The `check:gaps` guard (issue #4514)
 catches a marker that misses its claim, and the `gaps:sync` closer (issue #4516)
 closes a claim a landing settled — nets for a miss, so never hand-close.
 
-## 9. Targeted runs, then `gaps:sync` — from the primary checkout only
+## 9. Targeted runs; `gaps:sync` is the cron's
 
 ```bash
 L="$SCRATCHPAD/oracle-tests.log"
@@ -253,7 +250,7 @@ bunx vitest run convex/oracle convex/cards/__tests__ scripts/__tests__/grammar-g
 rows — `frozen` is quarantined `bot-unreachable` (named in step 7),
 `ignored` ships and counts toward a Bot Gap `gaps:sync` files after the
 merge. Only `harness-error` owes the manual three-seam walk of
-`.claude/rules/gre-development.md` § Bot reachability.
+`convex/CLAUDE.md` § Bot reachability analysis.
 
 **The gaps this ticket's landing files go under their kind's umbrella, with
 that umbrella's Priority via the mirror.** The hourly `housekeeping` cron runs
@@ -262,8 +259,7 @@ the landing.
 
 **Never run `bun run gaps:sync` from the worktree.** It commits the allowlist
 and pushes `HEAD:<base>` from its cwd — from a feature branch that pushes the
-branch onto the base. The `housekeeping` cron runs it post-merge from the
-primary checkout (`.claude/telemetry/housekeeping/housekeeping.log`). (Until
+branch onto the base. The `housekeeping` cron runs it after the merge. (Until
 issue #3869 it files the Op-census rows only; a fragment gap closed by this
 rule is closed by the PR's own `Closes #N`.)
 
@@ -273,7 +269,7 @@ names a hole).
 
 ## 10. The PR body
 
-Review and `land` are `/next-ticket` §4–§5. The body:
+Review and hand-off are `/next-ticket` §4–§5. The body:
 
 ````markdown
 Closes #<cluster issue>
@@ -292,9 +288,9 @@ Refused neighbours (fail-closed, pinned by refusal tests): <form — why>, …
 
 ## Fixtures
 
-| Form   | Card               | Where                                       | Proof of failure        |
-| ------ | ------------------ | ------------------------------------------- | ----------------------- |
-| <form> | <real corpus card> | `<rule>.test.ts` golden / `GOLDEN_FIXTURES` | <what was broken → red> |
+| Form   | Card               | Where                                       |
+| ------ | ------------------ | ------------------------------------------- |
+| <form> | <real corpus card> | `<rule>.test.ts` golden / `GOLDEN_FIXTURES` |
 
 ## ready delta
 
@@ -315,17 +311,3 @@ Gold: <no new divergence | adjudication>.
 
 <seam walk over the graduates' Ops — `enumerateMoves`, the choice surface, `OP_VALUERS` + `OP_BENEFICENCE`>.
 ````
-
-A graduated card is a new card in the catalogue, so the scenario is owed
-(ADR 0044) — pick a graduate that shows the form. `land` refuses a
-`convex/gre/**` or `convex/cards/sets/**` diff without the section; say
-"none owed" only when no card graduated.
-
-## Dry run — the rule already shipped
-
-Before trusting this skill on a new gap, run steps 0, 4 and 6 against a rule
-already on the base branch — `kicker` (issue #3826): its `GOLDEN_FIXTURES` row
-(Dismantling Blow) and `kickerLine.test.ts` goldens stay green, and
-`oracle:compile --check` reports `lockfile is current`, i.e. recompiling
-reproduces every fixture and every lockfile row unchanged. Recorded in the
-PR that shipped this skill (issue #3834).
