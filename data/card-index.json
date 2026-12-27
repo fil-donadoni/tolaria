@@ -66311,6 +66311,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lively Dirge",
+        "scryfallId": "0c35a0d3-12f7-46f3-a6b3-02a490d45ca0",
+        "oracleId": "0b23d9aa-d4ed-4ccf-8810-4a4d11d6fb9c",
+        "firstSet": "otj",
+        "firstPrintId": "0c35a0d3-12f7-46f3-a6b3-02a490d45ca0",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Living Airship",
         "scryfallId": "b0441eef-392e-4af4-b189-2f1fb8bf3fca",
         "oracleId": "3bcead90-f7be-4fba-84e7-3d7c788a8b64",

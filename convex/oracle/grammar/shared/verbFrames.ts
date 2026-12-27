@@ -282,6 +282,10 @@ export type MoveObjectIR =
           readonly filter: EffectCardFilter;
           readonly count: number | { readonly min: 0; readonly max: number };
           readonly random?: true;
+          /** CR 202.3 — "<quantity> <descriptor> with total mana value N or
+           *  less from your graveyard": a cap on the picks' summed mana value.
+           *  A graveyard pick of several cards, onto the battlefield only. */
+          readonly maxTotalManaValue?: number;
       }
     /**
      * CR 400.7j — "a creature card put into your graveyard this way": the
@@ -2336,6 +2340,10 @@ function readChosenQuantity(
 }
 type ChosenCount = Extract<MoveObjectIR, { kind: "chosen" }>["count"];
 
+/** CR 202.3 — the set cap a graveyard pick's noun may close on: "creature
+ *  cards with total mana value 4 or less". */
+const TOTAL_MANA_VALUE_CAP = /^(.+) with total mana value (\d+) or less$/;
+
 /**
  * Read the OBJECT of a `moveZone` member — one of the argument classes the
  * frame declares — or the reason it is none of them. `referent` is the find
@@ -2484,8 +2492,27 @@ function readMoveObject(
                 "a card at random is picked by the moveZone frame from your graveyard only",
                 span
             );
-        const quantity = readChosenQuantity(picked);
-        if (typeof quantity === "string") return fail(quantity, span);
+        const read = readChosenQuantity(picked);
+        if (typeof read === "string") return fail(read, span);
+        // CR 202.3 — "up to two creature cards with total mana value 4 or
+        // less": the cap describes the SET of picks, so it is read off the
+        // noun before the per-card descriptor, on a graveyard pick of
+        // several cards only.
+        const capped = read.noun.match(TOTAL_MANA_VALUE_CAP);
+        const maxTotalManaValue =
+            capped === null ? undefined : Number(capped[2]);
+        if (maxTotalManaValue !== undefined) {
+            if (zone !== "your graveyard" || randomPick !== null)
+                return fail(
+                    "a total mana value cap is read on a pick from your graveyard only",
+                    span
+                );
+            const most =
+                typeof read.count === "number" ? read.count : read.count.max;
+            if (most < 2)
+                return fail("a total mana value caps a set of cards", span);
+        }
+        const quantity = capped === null ? read : { ...read, noun: capped[1]! };
         if (randomPick !== null && typeof quantity.count !== "number")
             return fail(
                 '"up to N" is not a quantity of a pick at random — the PRNG picks an exact count',
@@ -2530,6 +2557,7 @@ function readMoveObject(
             filter: filters.length === 1 ? filters[0]! : { any: filters },
             count: quantity.count,
             ...(randomPick !== null ? { random: true as const } : {}),
+            ...(maxTotalManaValue !== undefined ? { maxTotalManaValue } : {}),
         });
     }
     const subject = subjectRule.run(span, ctx);
@@ -2652,6 +2680,12 @@ function admits(
             if (to.zone === "hand" && to.owner === "you") return null;
             return `"${dest}" is not where the moveZone frame puts a graveyard's end card`;
         case "chosen":
+            // CR 202.3 — the capped pick is printed onto the battlefield only.
+            if (
+                object.maxTotalManaValue !== undefined &&
+                to.zone !== "battlefield"
+            )
+                return "a total mana value cap is printed on a return to the battlefield only";
             // CR 400.1 — the two-zone pick is read onto the battlefield only,
             // the one destination its `moveZone` source enters.
             if (
