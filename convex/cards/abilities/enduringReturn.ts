@@ -1,6 +1,5 @@
-// `enduringReturnTrigger` — the DSK "Enduring" cycle's shared dies-trigger
-// (issue #2084 shipped the shape on Enduring Innocence; issue #2085 extracts
-// it here for the remaining four, per the extract-on-the-second rule).
+// `enduringReturnTrigger` — the DSK "Enduring" cycle's shared dies-trigger,
+// extracted once for the whole cycle (issue #2085).
 //
 // Every card in the cycle ends with the SAME clause, differing only in the
 // card name the modern Scryfall oracle spells out (ADR 0004 — the oracle names
@@ -17,9 +16,9 @@
 //
 // The whole body is ONE already-exercised Op (per-Op test regime, ADR
 // 0045/0046) — `moveZone`'s self-reanimation shape carrying the `entersAs`
-// type line (issue #2993):
+// type line:
 //
-//   The self-reanimation half is the issue #737 Ashen Ghoul / #1469 shape: the
+//   The self-reanimation half is the Ashen Ghoul shape: the
 //   `$source` recovery re-derives the card in the graveyard the trigger fired
 //   from. "Under its OWNER's control" needs NO `controller` field — `moveZone`'s
 //   reanimation branch already defaults the new controller to the source pile's
