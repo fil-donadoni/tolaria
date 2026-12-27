@@ -156,6 +156,7 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
             'At the beginning of your end step, until your next turn, he becomes a land and gains "{T}: Add {U}."',
             // An announced target is the nearer antecedent (CR 608.2c).
             'At the beginning of your end step, untap target creature. Until your next turn, he becomes a land and gains "{T}: Add {U}."',
+            'At the beginning of your end step, tap target creature. Untap Hydro-Man. Until your next turn, he becomes a land and gains "{T}: Add {U}."',
             // Another type, another duration, no duration, a non-mana quote.
             `${END_STEP} Until your next turn, he becomes an artifact and gains "{T}: Add {U}."`,
             `${END_STEP} Until end of turn, he becomes a land and gains "{T}: Add {U}."`,
