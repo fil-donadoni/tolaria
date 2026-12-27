@@ -846,6 +846,11 @@ export interface Scenario {
      *  (`recordSlotBinding`); absent when no analysed Op binds one. The
      *  `delayedTrigger` assertor predicts a `$b.controller` capture from it. */
     slotBindings?: Readonly<Record<string, number>>;
+    /** The announced graveyard-card slot each `bind` of a modelled
+     *  `moveZone` to the battlefield names (`returnedSlotBindings`); absent
+     *  when none. The `delayedTrigger` assertor pins a capture of one to the
+     *  returned card's id. */
+    returnedSlotBindings?: Readonly<Record<string, number>>;
     /** Ids of the filler cards seeded in the opponent's graveyard as announced
      *  graveyard-card targets, indexed by target slot; absent when no slot is
      *  one. The `moveZone` assertor looks the moved card up by these. */
@@ -1661,6 +1666,11 @@ interface Requirements {
      *  under, by binding (`recordSlotBinding`) — what a delayed trigger's
      *  `$b.controller` capture is predicted from. */
     slotBindings: Map<string, number>;
+    /** The `bind` names a modelled slot `moveZone` to the battlefield puts the
+     *  announced card under (CR 400.7: the object it became), by binding —
+     *  what a next-end-step delayed trigger's capture is predicted from
+     *  (`returnedSlotCaptures`). */
+    returnedSlotBindings: Map<string, number>;
     /** A `returnExiledForSource` the scenario pairs with a bundle it arms
      *  (`analyseBundleReturn`). */
     returnsHeldBundle?: true;
@@ -5074,6 +5084,12 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
             zone === "graveyard" ? "graveyard-card" : "permanent"
         );
         req.movedSlots.set(slot, op);
+        if (
+            zone === "graveyard" &&
+            op.to === "battlefield" &&
+            typeof op.bind === "string"
+        )
+            req.returnedSlotBindings.set(op.bind, slot);
         return;
     }
     if (analyseSourceMove(op, req)) return;
@@ -7350,6 +7366,134 @@ function returnedPickAssertion(
     };
 }
 
+/** The body Ops a returned-slot delayed trigger may hold: each acts on one
+ *  captured object and nothing else ("sacrifice that creature", "exile it"),
+ *  so whatever it does happens at the end step the canned run never reaches. */
+const RETURNED_SLOT_BODY_OPS: ReadonlySet<EffectOp["op"]> = new Set([
+    "sacrifice",
+    "exile",
+]);
+
+/**
+ * "Return target creature card from your graveyard to the battlefield.
+ * Sacrifice that creature at the beginning of the next end step": a delayed
+ * trigger watching nothing, each capture a bare ref to the object a modelled
+ * slot `moveZone` just put onto the battlefield, and a body that only acts on
+ * a capture. The queued instance is as predictable as the returned card: the
+ * capture names it. Each capture as its payload key and announced slot, or
+ * null for any other shape.
+ */
+function returnedSlotCaptures(
+    op: DelayedTriggerOp,
+    returned: Readonly<Record<string, number>> | ReadonlyMap<string, number>
+): { key: string; slot: number }[] | null {
+    if (
+        op.timing !== "next-end-step" ||
+        !holdsOnlyKeys(op, ["timing", "oracleText", "capture", "effects"])
+    )
+        return null;
+    const slotOf = (name: string): number | undefined =>
+        returned instanceof Map
+            ? returned.get(name)
+            : (returned as Readonly<Record<string, number>>)[name];
+    const captures: { key: string; slot: number }[] = [];
+    const names = new Set<string>();
+    const entries2 = Object.entries(op.capture ?? {});
+    for (let i = 0; i < entries2.length; i++) {
+        const [name, source] = entries2[i]!;
+        if (typeof source !== "object" || !holdsOnlyKeys(source, ["ref"]))
+            return null;
+        if (!("ref" in source)) return null;
+        const slot = slotOf(source.ref);
+        if (slot === undefined) return null;
+        captures.push({ key: name.slice(1), slot });
+        names.add(name);
+    }
+    if (captures.length === 0 || op.effects.length === 0) return null;
+    const actsOnCapture = (body: EffectOp): boolean =>
+        RETURNED_SLOT_BODY_OPS.has(body.op) &&
+        holdsOnlyKeys(body, ["target"]) &&
+        "target" in body &&
+        typeof body.target === "object" &&
+        body.target !== null &&
+        holdsOnlyKeys(body.target, ["ref"]) &&
+        names.has((body.target as { ref?: string }).ref ?? "");
+    return op.effects.every(actsOnCapture) ? captures : null;
+}
+
+/** The `bind` of each top-level `moveZone` putting an announced slot's object
+ *  onto the battlefield, read off the script alone — whether or not the
+ *  planner models that move. */
+function movedSlotBindings(effects: readonly EffectOp[]): Map<string, number> {
+    const found = new Map<string, number>();
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i]!;
+        if (
+            op.op === "moveZone" &&
+            op.to === "battlefield" &&
+            typeof op.bind === "string" &&
+            "target" in op &&
+            typeof op.target === "object" &&
+            holdsOnlyKeys(op.target, ["target"]) &&
+            "target" in op.target &&
+            typeof op.target.target === "number"
+        )
+            found.set(op.bind, op.target.target);
+    }
+    return found;
+}
+
+/** Whether a top-level Op is a `returnedSlotCaptures` delayed trigger over a
+ *  move of the same script. Its body acts only on the returned object, at the
+ *  end step: the container's `later-outcome` skip is that body's whole
+ *  outcome, so the skipped script's nested walk does not read it as a clause
+ *  of its own. */
+function returnsMovedSlotLater(
+    op: EffectOp,
+    effects: readonly EffectOp[]
+): boolean {
+    return (
+        op.op === "delayedTrigger" &&
+        returnedSlotCaptures(op, movedSlotBindings(effects)) !== null
+    );
+}
+
+/** CR 603.7a — the instance `returnedSlotCaptures` predicts is queued, each
+ *  payload value the id of the card its slot's move returned. */
+function returnedSlotAssertion(
+    op: DelayedTriggerOp,
+    scenario: Scenario
+): Assertion | null {
+    const captures = returnedSlotCaptures(
+        op,
+        scenario.returnedSlotBindings ?? {}
+    );
+    if (captures === null) return null;
+    const expected: Record<string, string | undefined> = {};
+    for (let i = 0; i < captures.length; i++) {
+        const capture = captures[i]!;
+        expected[capture.key] = scenario.targetGraveyardCardIds?.[capture.slot];
+    }
+    const want = JSON.stringify(expected, Object.keys(expected).sort());
+    return {
+        label: `delayedTrigger "${op.timing}" queued, payload ${want}`,
+        check: (post) => {
+            const queued = (post.delayedTriggers ?? []).find(
+                (t) => t.timing === op.timing && t.oracleText === op.oracleText
+            );
+            if (!queued) return { ok: false, detail: "no queued instance" };
+            const got = JSON.stringify(
+                queued.payload,
+                Object.keys(queued.payload).sort()
+            );
+            return {
+                ok: got === want,
+                detail: `payload ${got}, expected ${want}`,
+            };
+        },
+    };
+}
+
 /**
  * CR 603.7a — a delayed triggered ability is created as the spell or ability
  * resolves; its body happens later, when the trigger event occurs. The one
@@ -7368,6 +7512,7 @@ function returnedPickAssertion(
  */
 function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
     if (returnedPickCaptures(op, req) !== null) return;
+    if (returnedSlotCaptures(op, req.returnedSlotBindings) !== null) return;
     const captures = delayedTriggerCaptures(op, req.slotBindings);
     if (
         !MODELLED_DELAYED_TIMINGS.has(op.timing) ||
@@ -9477,6 +9622,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(req.slotBindings.size === 0
             ? {}
             : { slotBindings: Object.fromEntries(req.slotBindings) }),
+        ...(req.returnedSlotBindings.size === 0
+            ? {}
+            : {
+                  returnedSlotBindings: Object.fromEntries(
+                      req.returnedSlotBindings
+                  ),
+              }),
         // A script mixing player and permanent slots is announced as `any`
         // (CR 115.4: "any target" admits both), so the `permanent` kind.
         targetKind:
@@ -12308,7 +12460,11 @@ const OP_ASSERTORS: AssertorTable = {
     // script ran).
     delayedTrigger(rawOp, scenario, pre) {
         const op = rawOp as DelayedTriggerOp;
-        if (op.watch === undefined) return returnedPickAssertion(op, scenario);
+        if (op.watch === undefined)
+            return (
+                returnedSlotAssertion(op, scenario) ??
+                returnedPickAssertion(op, scenario)
+            );
         if (!("target" in op.watch)) return null;
         const captures = delayedTriggerCaptures(
             op,
@@ -15100,7 +15256,10 @@ function planWith(
         req.slotBindings.forEach((slot, name) =>
             nested.slotBindings.set(name, slot)
         );
-        const opList = nestedOps(effects, host);
+        const opList = nestedOps(
+            effects.filter((op) => !returnsMovedSlotLater(op, effects)),
+            host
+        );
         for (let i = 0; i < opList.length; i++) {
             const op = opList[i];
             analyseOpFully(op, nested);
@@ -15310,6 +15469,7 @@ function emptyRequirements(
         pendingMills: new Map(),
         handCounts: [],
         slotBindings: new Map(),
+        returnedSlotBindings: new Map(),
     };
 }
 

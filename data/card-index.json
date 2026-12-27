@@ -43390,6 +43390,16 @@
         "source": "compiled"
     },
     {
+        "name": "Footsteps of the Goryo",
+        "scryfallId": "ca7bedbe-8b87-402f-9a0c-83e46ae10279",
+        "oracleId": "d0e8d9f0-86e9-46b7-ba6f-2976ff9148d6",
+        "firstSet": "sok",
+        "firstPrintId": "ca7bedbe-8b87-402f-9a0c-83e46ae10279",
+        "firstPrintSet": "sok",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "For the Common Good",
         "scryfallId": "3ec72a27-b622-47d7-bdf3-970ccaef0d2a",
         "oracleId": "de6e4aa2-23f1-46e5-a061-05522944e0c6",
