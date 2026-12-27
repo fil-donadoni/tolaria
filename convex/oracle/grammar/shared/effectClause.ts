@@ -3717,9 +3717,11 @@ function endsInOwnSacrifice(chain: FrameChainIR): boolean {
     );
 }
 
-/** CR 118.12 + CR 122.1 — the chain's last frame removes a counter from the source. */
-function endsInOwnCounterRemoval(chain: FrameChainIR): boolean {
-    return chain.frames[chain.frames.length - 1]?.frame === "removeCounters";
+/** CR 118.12 + CR 122.1 — the chain's last frame removes a counter, of a named
+ *  kind or of any. */
+function endsInCounterRemoval(chain: FrameChainIR): boolean {
+    const last = chain.frames[chain.frames.length - 1]?.frame;
+    return last === "removeCounters" || last === "removeAnyCounter";
 }
 
 /** The lone `gate` frame a chain is, or null. */
@@ -4684,7 +4686,7 @@ export function assembleSentences(
                     (last.kind === undefined &&
                         (endsInOwnSacrifice(last) ||
                             endsInOwnReturn(last) ||
-                            endsInOwnCounterRemoval(last)))) &&
+                            endsInCounterRemoval(last)))) &&
                 last.then === undefined
             ) {
                 effects[effects.length - 1] = {

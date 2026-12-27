@@ -122,6 +122,8 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     scryReorder: true,
     // CR 106.1b — a tap that produced several types raises an option pick.
     addManaOfProducedType: true,
+    // CR 122.1 — a permanent with several counter kinds raises an option pick.
+    removeAnyCounter: true,
     // --- resolves without input -----------------------------------------
     addMana: false,
     drainManaPool: false,

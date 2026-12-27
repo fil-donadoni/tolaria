@@ -2004,6 +2004,21 @@ export function headNamesOpponent(head: TriggerHeadIR): boolean {
 }
 
 /**
+ * CR 506.2 — true behind "whenever <the source> deals combat damage to a
+ * player": the source is a creature its controller attacks with, so in a
+ * two-player game (ADR 0010) the damaged player is that controller's one
+ * opponent — the collapse "defending player controls" makes. Every other
+ * damage head stays out: noncombat damage can be dealt to either player.
+ *
+ * Known limit: combat damage REDIRECTED to the attacker's own controller
+ * (Captain's Maneuver) still reads as the opponent, because
+ * `TargetRequirement.controller` has no value for "the damaged player".
+ */
+export function headNamesCombatDamagedPlayer(head: TriggerHeadIR): boolean {
+    return head.kind === "combat-damage-to-player";
+}
+
+/**
  * CR 603.2 — true when the head watches ONE permanent of yours become a
  * target, so "that creature" in "other than that creature" is that permanent.
  */

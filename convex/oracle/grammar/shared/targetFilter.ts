@@ -340,6 +340,9 @@ export interface DescriptorState {
     /** CR 102.2 — `controller` came from "that player controls" / "that
      *  opponent controls". */
     headOpponent?: true;
+    /** `headOpponent` said "that player": a head naming a player without
+     *  calling them an opponent is antecedent enough. */
+    headPlayer?: true;
     /** See `DescriptorIR.excludeHeadTarget`. */
     excludeHeadTarget?: true;
     tapped?: "tapped" | "untapped";
@@ -628,9 +631,18 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
             return null;
         },
     ],
-    // CR 102.2 — "that player controls" behind a head naming an opponent: in a
-    // two-player game (ADR 0010) that player is the controller's one opponent.
-    [" that player controls", setHeadOpponent],
+    // CR 102.2 — "that player controls" behind a head naming an opponent, or
+    // the player combat damage was dealt to (CR 506.2): in a two-player game
+    // (ADR 0010) that player is the controller's one opponent.
+    [
+        " that player controls",
+        (into) => {
+            const refused = setHeadOpponent(into);
+            if (refused !== null) return refused;
+            into.headPlayer = true;
+            return null;
+        },
+    ],
     // CR 102.2 — the same player, by the word the head introduced them with
     // ("a spell or ability an opponent controls … that opponent controls").
     [" that opponent controls", setHeadOpponent],
@@ -1203,7 +1215,12 @@ export function descriptorRuleWith(
         if (
             withQualifiers.headOpponent === true &&
             (ctx as { headNamesOpponent?: true } | null)?.headNamesOpponent !==
-                true
+                true &&
+            !(
+                withQualifiers.headPlayer === true &&
+                (ctx as { headNamesCombatDamagedPlayer?: true } | null)
+                    ?.headNamesCombatDamagedPlayer === true
+            )
         )
             return fail(
                 '"that player controls" / "that opponent controls" is read only behind a head naming an opponent',

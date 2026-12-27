@@ -471,6 +471,9 @@ export const OPTION_CHOICE_ID = "optionChoiceMode";
 /** The fixed `choiceId` of `addManaOfProducedType`'s type pick. */
 const PRODUCED_TYPE_CHOICE_ID = "producedManaType";
 
+/** The fixed `choiceId` of `removeAnyCounter`'s kind pick. */
+const COUNTER_KIND_CHOICE_ID = "removedCounterKind";
+
 /** CR 106.1b — the six types of mana, in the order a pick offers them. */
 type ManaType = "W" | "U" | "B" | "R" | "G" | "C";
 const MANA_TYPES: readonly ManaType[] = ["W", "U", "B", "R", "G", "C"];
@@ -6211,6 +6214,38 @@ export const OP_EXECUTORS: {
             ctx.noteChoice(op.bindCount, writeTaggedNumber(Math.max(0, moved)));
         }
     },
+    // CR 122.1 (issue #14340) — one counter of a kind the controller picks
+    // among those present (CR 608.2d). A thin declarative skin over
+    // `getCounterKinds` + `requestOptionChoice` + `removeCounter`, ONE
+    // execution path (ADR 0045). One kind is no choice; the Op re-runs on
+    // resume and reads the stored pick back, so nothing is removed twice.
+    removeAnyCounter(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
+        if (!target || target.type !== "permanent") return;
+        const kinds = ctx.getCounterKinds(target.id);
+        const kind =
+            kinds.length <= 1
+                ? kinds[0]
+                : ctx.requestOptionChoice({
+                      playerId: ctx.controller,
+                      // `requestOptionChoice` folds this Op's checkpointed
+                      // position into the key, so a fixed id is unique.
+                      choiceId: COUNTER_KIND_CHOICE_ID,
+                      options: kinds.map((id) => ({
+                          id,
+                          label: `${id} counter`,
+                      })),
+                      prompt: "Remove which counter?",
+                  });
+        if (kind === undefined && kinds.length > 1) return "suspend"; // enqueued — wait
+        // CR 609.3 — no counter on it: nothing is removed.
+        const removed =
+            kind === undefined ? 0 : ctx.removeCounter(target, kind, 1);
+        if (op.bindCount !== undefined) {
+            ctx.noteChoice(op.bindCount, writeTaggedNumber(removed));
+        }
+    },
     // CR 122.5 / 122.8 (issue #11428) — every counter of every kind from
     // `source` onto `onto`. A thin declarative skin over `getCounters` +
     // `removeCounter` / `addCounter`, ONE execution path (ADR 0045).
@@ -10268,6 +10303,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     preventRegeneration: BATTLEFIELD_ONLY,
     pump: BATTLEFIELD_ONLY,
     regenerate: BATTLEFIELD_ONLY,
+    removeAnyCounter: BATTLEFIELD_ONLY,
     restrictCombat: BATTLEFIELD_ONLY,
     returnToHandAtNextUntap: BATTLEFIELD_ONLY,
     sacrifice: BATTLEFIELD_ONLY,
