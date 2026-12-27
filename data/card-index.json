@@ -64320,6 +64320,16 @@
         "source": "compiled"
     },
     {
+        "name": "Laid to Rest",
+        "scryfallId": "141f7948-3140-40f2-95dd-ab6c79f2a821",
+        "oracleId": "ae6dc45c-b8c9-4cbf-892f-8c00f4199aaf",
+        "firstSet": "vow",
+        "firstPrintId": "141f7948-3140-40f2-95dd-ab6c79f2a821",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Lake of the Dead",
         "scryfallId": "aee806ce-effa-4244-9659-43246e944d80",
         "oracleId": "bdf476e5-1d57-4b17-b45b-d52fd75aadeb",
@@ -70899,6 +70909,16 @@
         "firstSet": "ice",
         "firstPrintId": "8d90065e-2c7e-44e5-9f59-015d468214bf",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Meltstrider Eulogist",
+        "scryfallId": "df61aa0c-effc-4d57-be19-876a82c41d33",
+        "oracleId": "046b60da-0a14-40b0-a36c-5328f6b8972b",
+        "firstSet": "eoe",
+        "firstPrintId": "df61aa0c-effc-4d57-be19-876a82c41d33",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Meltstrider's Gear",
@@ -104351,6 +104371,16 @@
         "source": "compiled"
     },
     {
+        "name": "Skyclave Shadowcat",
+        "scryfallId": "b27fcfc5-a1a9-4b21-8240-2ed6346c64e1",
+        "oracleId": "043ded41-2506-4dab-91c4-142d9287e7d7",
+        "firstSet": "znr",
+        "firstPrintId": "b27fcfc5-a1a9-4b21-8240-2ed6346c64e1",
+        "firstPrintSet": "znr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Skyclaw Thrash",
         "scryfallId": "fafde9c4-57c0-4ae5-a4db-38aae434ddcd",
         "oracleId": "5d11cdb2-5a44-4e0e-b357-bb1be59f68fb",
@@ -117909,6 +117939,16 @@
         "firstPrintSet": "ltr"
     },
     {
+        "name": "The Ooze",
+        "scryfallId": "1f9bd4da-4626-40ba-95f4-14e3de36f989",
+        "oracleId": "82a6fa6f-13c2-4ea3-bec2-c51b56b2783b",
+        "firstSet": "tmt",
+        "firstPrintId": "1f9bd4da-4626-40ba-95f4-14e3de36f989",
+        "firstPrintSet": "tmt",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "The Ozolith",
         "scryfallId": "9341ed06-53db-4604-b60a-3ea9129afbc2",
         "oracleId": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
@@ -122363,6 +122403,16 @@
         "firstSet": "inv",
         "firstPrintId": "9b32531e-c759-4603-abd0-1724e8df70db",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Tributary Instructor",
+        "scryfallId": "af57728e-6f64-4df1-bdf8-55137b8d129e",
+        "oracleId": "1c70b9d8-b04e-48f8-a4e0-12ce077d22f2",
+        "firstSet": "lcc",
+        "firstPrintId": "af57728e-6f64-4df1-bdf8-55137b8d129e",
+        "firstPrintSet": "lcc",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Tributary Vaulter",
