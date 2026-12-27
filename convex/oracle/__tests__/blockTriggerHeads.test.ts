@@ -3,9 +3,7 @@
 // creature" (CR 509.3, ADR 0182 §3).
 //
 //  1. GOLDENS — every accepted form on a real corpus card, compiled whole and
-//     compared with `sortKeys` equality. Inferno Elemental is also a
-//     `GOLDEN_FIXTURES` row: the canned smoke scenario cannot seed the other
-//     creature of a block pair (`$event.otherCombatant`).
+//     compared with `sortKeys` equality.
 //  2. HEADS — "blocks a creature" (CR 509.3b): the head reads, while no
 //     corpus body behind it compiles yet, so the form is pinned at the head.
 //  3. REFUSALS — the neighbours the rules must NOT read, each behind a body

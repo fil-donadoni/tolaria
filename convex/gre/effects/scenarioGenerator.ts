@@ -1473,6 +1473,20 @@ function sourceCardId(
     return id;
 }
 
+/** The card the seeded `$event` subject is: the filler creature, carrying
+ *  the keywords a `loseAbility` on it removes (none: the filler itself). */
+function eventSubjectCardId(keywords: readonly string[] = []): string {
+    if (keywords.length === 0) return FILLER_CARD_ID;
+    const id = `${FILLER_CARD_ID}|kw:${keywords.join(",")}`;
+    registerTokenDefinition({
+        ...FILLER_CARD_DEFINITION,
+        id,
+        name: id,
+        staticAbilities: [...keywords],
+    });
+    return id;
+}
+
 // --- Requirement analysis ---------------------------------------------------
 
 /** Accumulated scenario requirements gathered while walking the Ops. */
@@ -1564,6 +1578,9 @@ interface Requirements {
     /** The host keywords a `loseAbility` on `$source` removes: the seeded
      *  source carries them, so the removal has something to remove. */
     sourceKeywords?: string[];
+    /** The keywords a `loseAbility` on the `$event` subject removes: the
+     *  seeded subject carries them (`eventSubjectCardId`). */
+    eventSubjectKeywords?: string[];
     /** An amount reads the chosen-cost X: announce `SMOKE_CHOSEN_X`. */
     readsChosenX?: boolean;
     /** An amount reads the colours of mana spent to cast: record a payment. */
@@ -3123,7 +3140,18 @@ function departedSource(req: Requirements): SmokeSourceSpec | undefined {
 interface EventSubject {
     readonly ref: string;
     readonly event: GameEvent;
+    /** The field is read against the resolving ability's source
+     *  (`SOURCE_RELATIVE_EVENT_FIELDS`): the source must be seeded. */
+    readonly readsSource?: boolean;
 }
+
+/** The `$event` object fields whose `EVENT_FIELD_REGISTRY` row resolves
+ *  against the resolving ability's own source (CR 509.3b / 509.3d — the pair
+ *  complement): the event names the subject only when the stack item is
+ *  pushed under `SOURCE_PERMANENT_ID`, so the source is seeded with it. */
+const SOURCE_RELATIVE_EVENT_FIELDS: ReadonlySet<string> = new Set([
+    "otherCombatant",
+]);
 
 /**
  * The firing events the canned scenario can build, per event type and
@@ -3190,6 +3218,24 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
         }),
     },
+    // CR 509.3b + CR 509.3d — "whenever this creature blocks or becomes
+    // blocked by a creature" fires once per blocking pair. "That creature" is
+    // the pair's other member, read against the resolving ability's source:
+    // the pair names the seeded source as the attacker and the subject as
+    // its blocker (`SOURCE_RELATIVE_EVENT_FIELDS`).
+    BLOCKERS_CONFIRMED: {
+        otherCombatant: (subjectId) => ({
+            type: "BLOCKERS_CONFIRMED",
+            attackerId: SOURCE_PERMANENT_ID,
+            attackerControllerId: CASTER_ID,
+            attackerTypes: ["Creature"],
+            attackerSubtypes: [],
+            blockerId: subjectId,
+            blockerControllerId: CASTER_ID,
+            blockerTypes: FILLER_CARD_DEFINITION.types,
+            blockerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
+        }),
+    },
     // CR 509.1h — "whenever a creature you control attacks and isn't
     // blocked" fires for the unblocked attacker, one event per attacker.
     ATTACKER_UNBLOCKED: {
@@ -3232,8 +3278,16 @@ function eventSubjectFor(
         const row = getEventFieldRow(type, field);
         if (build === undefined || row?.family !== "object") continue;
         const event = build(EVENT_SUBJECT_PERMANENT_ID);
-        if (row.resolve(event) !== EVENT_SUBJECT_PERMANENT_ID) continue;
-        return { ref: selector.ref, event };
+        // A source-relative field names the subject only against the seeded
+        // source: no seedable source, no subject.
+        const readsSource = SOURCE_RELATIVE_EVENT_FIELDS.has(field);
+        if (readsSource && seedableSource(req) === undefined) continue;
+        const named = row.resolve(
+            event,
+            readsSource ? SOURCE_PERMANENT_ID : undefined
+        );
+        if (named !== EVENT_SUBJECT_PERMANENT_ID) continue;
+        return { ref: selector.ref, event, readsSource };
     }
     return undefined;
 }
@@ -3631,6 +3685,7 @@ function recordSubject(
             return;
         }
         req.eventSubject = eventSubject;
+        if (eventSubject.readsSource === true) req.sourceSubject = true;
         return;
     }
     // The ONE funnel every accepted `$source` subject goes through, which is
@@ -7270,7 +7325,10 @@ const LOSE_ABILITY_OWN_TESTS_REASON = `Op "loseAbility" removes one keyword (CR 
  * duration it lasts at least until end of turn (CR 611.2a), so it reads right
  * after resolution. The seeded source carries the host's printed keywords that
  * the Op names (`sourceKeywords`), so the run removes a keyword the permanent
- * really has.
+ * really has. On a trigger's `$event` subject ("that creature loses first
+ * strike") the seeded subject carries the keyword the Op names
+ * (`eventSubjectKeywords`) — the trigger's own wording says nothing of what
+ * the other creature prints, so the run gives it what the Op removes.
  *
  * Every other form keeps the op-covered skip (`LOSE_ABILITY_OWN_TESTS_REASON`),
  * whose argument walk still names a `$source` the scenario cannot seed: an
@@ -7281,6 +7339,15 @@ function analyseLoseAbility(
     op: Extract<EffectOp, { op: "loseAbility" }>,
     req: Requirements
 ): void {
+    if (eventSubjectFor(req, op.target) !== undefined) {
+        // "That creature loses first strike": the subject the firing event
+        // names is seeded carrying the keyword, so the loss is observable.
+        const seeded = new Set(req.eventSubjectKeywords ?? []);
+        seeded.add(op.ability);
+        req.eventSubjectKeywords = [...seeded];
+        recordSubject(req, op.target);
+        return;
+    }
     const source = seedableSource(req);
     const printed = (source?.keywords ?? []).filter((kw) =>
         keywordDenotes(kw, op.ability)
@@ -9522,7 +9589,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             };
         }
         p1Bf.push(
-            makeInstance(FILLER_CARD_ID, {
+            makeInstance(eventSubjectCardId(req.eventSubjectKeywords), {
                 id: EVENT_SUBJECT_PERMANENT_ID,
                 controllerId: CASTER_ID,
                 ownerId: CASTER_ID,
@@ -14045,13 +14112,14 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
-    // `loseAbility` on the seeded `$source` (CR 613.1f) — the keyword the host
-    // prints is gone from the source's abilities right after resolution
-    // (CR 611.2a: it lasts at least until end of turn). Every other subject is
-    // skipped upstream in `analyseLoseAbility` (returns null defensively here).
+    // `loseAbility` on the seeded `$source` or `$event` subject (CR 613.1f)
+    // — the keyword the permanent was seeded with is gone from its abilities
+    // right after resolution (CR 611.2a: it lasts at least until end of
+    // turn). Every other subject is skipped upstream in `analyseLoseAbility`
+    // (returns null defensively here).
     loseAbility(rawOp, scenario) {
         const op = rawOp as Extract<EffectOp, { op: "loseAbility" }>;
-        if (!isSourceRef(op.target)) return null;
+        if ("target" in op.target) return null;
         const permId = subjectPermanentId(scenario, op.target);
         if (permId === undefined) return null;
         const ability = op.ability;
@@ -14062,7 +14130,7 @@ const OP_ASSERTORS: AssertorTable = {
                     .flatMap((p) => p.battlefield)
                     .find((c) => c.id === permId);
                 if (!perm) {
-                    return { ok: false, detail: "source permanent gone" };
+                    return { ok: false, detail: "permanent gone" };
                 }
                 const has = hasKeywordAbility(perm.staticAbilities, ability);
                 return {
