@@ -457,13 +457,14 @@ export function lowerForageOrMana(
 /**
  * CR 601.2b — "[cost] or pay {…}" → two announced legs, so the existing
  * picker, legality gate and Bot enumerator offer each on its own payability
- * (CR 118.3).
+ * (CR 118.3). Legs keep the printed order.
  */
 export function lowerCostOrMana(
     atoms: readonly CostAtomIR[],
     printedCost: string,
     mana: ManaCost,
-    printed: string
+    printed: string,
+    manaFirst = false
 ): LowerSpellResult<AdditionalCosts> {
     const costs = lowerAdditionalCosts(atoms);
     if (!costs.ok) return costs;
@@ -483,11 +484,10 @@ export function lowerCostOrMana(
             reason: `"${printedCost}" is not a leg of "… or pay" (CR 601.2b)`,
         };
     }
+    const payMana = { id: "pay-mana", label: `Pay ${printed}`, mana };
     return {
         ok: true,
-        value: {
-            oneOf: [leg, { id: "pay-mana", label: `Pay ${printed}`, mana }],
-        },
+        value: { oneOf: manaFirst ? [payMana, leg] : [leg, payMana] },
     };
 }
 
