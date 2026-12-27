@@ -9599,6 +9599,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "becomeCardType": {
+                const read = lowerBecomeCardType(frame, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             // CR 115.7d — "it" reads the one spell announced before it. No
             // "may" gate: declining the offer leaves the targets unchanged.
             case "chooseNewTargets": {
@@ -10833,6 +10839,42 @@ export function laterAntecedents(
     delete (later as { object?: unknown }).object;
     delete (later as { landController?: unknown }).landController;
     return later;
+}
+
+/**
+ * The Ops of a `becomeCardType` frame, every one on `$source`. CR 205.1a — the
+ * subtypes of the lost types go with them only while those types are gone,
+ * which layer 4 derives from the card-type set itself (`correlatedSubtypes`,
+ * `gre/layers2to5.ts`): no subtype Op is owed, and one would outlast that.
+ */
+function lowerBecomeCardType(
+    frame: Extract<FrameIR, { frame: "becomeCardType" }>,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const target = { ref: "$source" } as const;
+    const { timed } = frame;
+    const lasting =
+        timed !== undefined ? { duration: durationSpec(timed.duration) } : {};
+    const ops: EffectOp[] = [
+        { op: "setCardTypes", target, types: [frame.type], ...lasting },
+    ];
+    if (timed === undefined) return lowered(ops);
+    if (site.grantQuotedAbility === undefined)
+        return unlowerable(
+            "a quoted ability granted where no card template can carry it"
+        );
+    // CR 113.1a + CR 613.1f — the quoted ability, for as long.
+    const template = site.grantQuotedAbility(timed.quoted);
+    if (!template.ok) return template;
+    ops.push({
+        op: "grantAbility",
+        target,
+        ...(template.value.kind === "activated"
+            ? { grantedActivatedId: template.value.id }
+            : { grantedTriggeredId: template.value.id }),
+        ...lasting,
+    });
+    return lowered(ops);
 }
 
 /** The Ops of a `becomeSubtypes` frame, every one on `$source`. */

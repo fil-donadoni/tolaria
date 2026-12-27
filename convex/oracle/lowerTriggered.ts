@@ -50,6 +50,7 @@ import {
     type SiteAntecedents,
     TargetSlots,
     type FirstAnother,
+    type SiteOptions,
 } from "./lowerEffects";
 
 export type LowerTriggerResult =
@@ -1400,6 +1401,8 @@ export function lowerTriggeredAbility(input: {
     readonly kickers?: readonly KickerCost[];
     /** CR 107.3m — the card's printed mana cost has an {X} pip. */
     readonly castX?: boolean;
+    /** CR 113.1a — see `SiteOptions.grantQuotedAbility`. */
+    readonly grantQuotedAbility?: SiteOptions["grantQuotedAbility"];
 }): LowerTriggerResult {
     // CR 113.6b — "if this card is in your graveyard" is the ability's zone.
     // Only a phase head or another-permanent "enters" head has a factory that
@@ -1669,6 +1672,9 @@ export function lowerTriggeredAbility(input: {
                 ? { resolvesIfTargetsIllegal: true as const }
                 : {}),
             selfName: input.cardName,
+            ...(input.grantQuotedAbility !== undefined
+                ? { grantQuotedAbility: input.grantQuotedAbility }
+                : {}),
             antecedents: index === 0 ? antecedents : laterSentenceAntecedents,
             ...(input.kickers !== undefined ? { kickers: input.kickers } : {}),
         });
