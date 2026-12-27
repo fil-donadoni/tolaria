@@ -1,7 +1,7 @@
 // Get Out, mode 2 (CR 108.3, CR 601.2c, issue #14372): "Return one or two
 // target creatures and/or enchantments you own to your hand." The `owner`
 // filter through the offered set, the `selectTarget` accepted set, resolution
-// and the client's highlight predicate.
+// (client highlight: src/lib/__tests__/get-out-owned.fullpath.test.ts).
 
 import { describe, expect, it } from "vitest";
 import { announceCast, confirmTargets, selectTarget } from "../game";
@@ -13,7 +13,6 @@ import {
 } from "../cards/__tests__/setup.helper";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../gre/rules";
 import { resolveTopOfStack, type GameState } from "../gre/state";
-import { matchesPermanentTargetFilters } from "../../src/lib/card-utils";
 import type { Id } from "../_generated/dataModel";
 import {
     gameStateSeed,
@@ -121,23 +120,6 @@ describe("Get Out — creatures you own (CR 108.3)", () => {
         expect(harness.state().stack[0]!.targets).toEqual([
             { type: "permanent", id: "mine" },
         ]);
-    });
-
-    it("highlights only the owned permanents on the client", async () => {
-        const state = (await announced()).state();
-        const lit = state.players
-            .flatMap((p) => p.battlefield)
-            .filter((card) =>
-                matchesPermanentTargetFilters(
-                    card,
-                    state.pendingTarget!,
-                    state.players,
-                    state.activePlayerId,
-                    undefined
-                )
-            )
-            .map((c) => c.id);
-        expect(lit.sort()).toEqual(["mine", "stolen"]);
     });
 });
 

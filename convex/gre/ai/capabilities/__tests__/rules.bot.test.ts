@@ -511,6 +511,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Goryo's Vengeance",
             "Obelisk of Undoing",
             "Escape Routes",
+            "Get Out",
         ],
         // A cheat that never takes its card away; a return from a graveyard; a
         // bounce of lands only; a bounce of any player's creature.
@@ -1130,7 +1131,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Council's Judgment",
             "Vandalblast",
         ],
-        not: ["Swords to Plowshares", "Stone Rain", "Counterspell"],
+        // "you own" (CR 108.3) takes nothing an opponent controls by right.
+        not: [
+            "Swords to Plowshares",
+            "Stone Rain",
+            "Counterspell",
+            "Despotic Scepter",
+            "Get Out",
+        ],
     },
     "removal.spell.enabler": {
         tags: ["Counterspell", "Mana Leak", "Force of Will", "Mana Drain"],

@@ -646,6 +646,13 @@ const ownerDescriptor = defineFilter<"you">({
     },
 });
 
+/** Whether a requirement names only its chooser's own objects — "you control"
+ *  or "you own" (CR 108.3): nothing an opponent has by right. The AI's readers
+ *  of "can this be aimed at the other side" ask this, never one field. */
+export function namesOnlyYours(requirement: TargetRequirement): boolean {
+    return requirement.controller === "you" || requirement.owner === "you";
+}
+
 // CR 205.3 — subtype filter ("target Mountains"): at least one present.
 const subtypeFilterDescriptor = defineFilter<string[]>({
     lower: (req) => shorthandArray(req.subtypeFilter),

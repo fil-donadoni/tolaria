@@ -24,6 +24,7 @@
  * the Bot hash (`scripts/lib/oracle-bot-reach.ts`).
  */
 
+import { namesOnlyYours } from "../targetFilters";
 import { tryGetCardByName } from "../../cards/catalogue";
 import { getCardColors } from "../../cards/colors";
 import { expandDefinition, registeredDefinitions } from "../../cards/registry";
@@ -441,7 +442,7 @@ function favoursItsTarget(
     slot = 0
 ): boolean {
     return (
-        req.controller === "you" ||
+        namesOnlyYours(req) ||
         targetSlotBeneficence(expandDefinition(def), modeId, slot) ===
             "beneficial"
     );
@@ -1520,7 +1521,7 @@ function hostilePairPose(
 ): TargetPose | null {
     const count = req?.count;
     if (!req || typeof count !== "number" || count < 2) return null;
-    if (req.controller === "you") return null;
+    if (namesOnlyYours(req)) return null;
     const expanded = expandDefinition(def);
     for (let slot = 0; slot < count; slot++)
         if (targetSlotBeneficence(expanded, undefined, slot) !== "harmful")

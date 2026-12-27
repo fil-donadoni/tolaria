@@ -2436,7 +2436,8 @@ const COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> = new Map<
  * `"target creature you control"`, `"any target"`, `"up to one target
  * creature or planeswalker"`, `"up to two target creature cards from your
  * graveyard"` — a descriptor introduced by the word "target" (CR 115.1),
- * optionally under a CR 601.2c count head: "up to N", a RANGE from zero, or a
+ * optionally under a CR 601.2c count head: "up to N", a RANGE from zero,
+ * "one or two", or a
  * fixed "two" / "three", which demands an appropriate object for EACH target.
  */
 /**
