@@ -8078,7 +8078,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 filterUsesLiveState(entry.filter)
             ) {
                 errors.push(
-                    '"filter.isAttacking" / "filter.tapped" / "filter.saddled" / "filter.powerAtLeast" are valid only with zone: "battlefield" — a hand/library/graveyard/exile card carries no combat role, tapped status, saddled designation or effective power to match against'
+                    '"filter.isAttacking" / "filter.tapped" / "filter.saddled" / "filter.warped" / "filter.powerAtLeast" are valid only with zone: "battlefield" — a hand/library/graveyard/exile card carries no combat role, tapped status, saddled designation, warp marker or effective power to match against'
                 );
             }
             // `controlledSinceTurnStart` — the `hasAbility`/`isAttacking` rule
