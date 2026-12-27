@@ -21806,11 +21806,18 @@ export function buildSpellContext(
             ]);
         },
 
-        setExileOnDeath(target: TargetSelection): void {
+        setExileOnDeath(
+            target: TargetSelection,
+            includePlaneswalkers?: boolean
+        ): void {
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
-            if (!found.card.types.includes("Creature")) return;
+            const armable =
+                found.card.types.includes("Creature") ||
+                (includePlaneswalkers === true &&
+                    found.card.types.includes("Planeswalker"));
+            if (!armable) return;
             found.card.exileOnDeath = true;
         },
 
