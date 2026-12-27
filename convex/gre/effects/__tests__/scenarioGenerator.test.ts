@@ -1279,6 +1279,16 @@ describe("a paid variable amount (CR 107.3f, issue #11617)", () => {
         expect(failedAssertions(plan)).toHaveLength(2);
     });
 
+    it("a second payment out of the one seeded pool stays the suspension skip", () => {
+        const [pay, make] = paidSoldiers("controller");
+        const plan = planSmokeTest([
+            pay!,
+            make!,
+            { ...pay!, bind: "$paid2" } as EffectOp,
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+
     it("another player's payment stays the suspension skip", () => {
         const plan = planSmokeTest(paidSoldiers("opponent"));
         if (plan.kind !== "skip") throw new Error("expected a skip");

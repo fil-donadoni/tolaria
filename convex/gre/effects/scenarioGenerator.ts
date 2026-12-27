@@ -4572,7 +4572,9 @@ function analyseMayPay(
  * out of a seeded floating pool, the caller submits it through the real
  * number-pick path, and `predictAmount` answers the binding with it. Another
  * payer, a nested Op (it may not run, or asks once per iteration), or a
- * script that also drains the pool returns false and keeps the row's skip.
+ * script with another top-level mana Op (a second payment the seeded pool
+ * cannot cover, a mana add or drain that moves the pool the assertion reads)
+ * returns false and keeps the row's skip.
  */
 function admitVariablePayment(
     op: Extract<EffectOp, { op: "payVariableMana" }>,
@@ -4586,7 +4588,9 @@ function admitVariablePayment(
         !("bind" in op) ||
         !holdsOnlyKeys(op, ["player", "prompt", "bind"]) ||
         op.player !== "controller" ||
-        [...req.topLevelOps].some((other) => other.op === "drainManaPool")
+        [...req.topLevelOps].some(
+            (other) => other !== op && /mana/i.test(other.op)
+        )
     )
         return false;
     req.variablePayments.add(op.bind);
