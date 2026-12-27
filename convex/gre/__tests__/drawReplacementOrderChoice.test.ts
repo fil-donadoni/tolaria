@@ -25,6 +25,7 @@ import { narsetParterOfVeils } from "../../cards/sets/war/blue.cards";
 import { advancePhase, finalizeDrawReplacementPay } from "../phases";
 import {
     applyMayPaySubmit,
+    applyPendingChoiceSubmit,
     applyReplacementOrderSubmit,
 } from "../pendingChoiceSubmit";
 import {
@@ -730,6 +731,118 @@ describe("CR 121.2 — a pay choice inside an individual draw of a resized draw 
         expect(p1(state).graveyard.map((c) => c.id)).toEqual(["p1-lib-1"]);
         expect(p1(state).library).toHaveLength(2);
         expect(p2(state).life).toBe(18);
+        expect(state.phase).toBe("DRAW");
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+});
+
+describe("CR 614.1a / 614.6 — an armed next-draw look (Aladdin's Lamp) replaces any draw this turn", () => {
+    // p1 armed a "look at the top 2" next-draw replacement this turn. The
+    // look replaces the next card p1 would draw, wherever that draw comes
+    // from: a resolving spell's draw, or one individual draw of a draw a
+    // count replacement resized (CR 121.2 / 616.1f).
+    const LAMP = "drawLookReplacements|0";
+    const DOUBLE_ID = `double|${DOUBLE}-draw`;
+    const p1 = (state: GameState) => state.players[0];
+
+    function keep(state: GameState, cardId: string) {
+        const head = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: [cardId],
+        });
+    }
+
+    function armedStackBoard(own: ReturnType<typeof permanent>[] = []) {
+        const state = stackBoard([], own);
+        state.players[0].drawnThisTurn = [];
+        state.drawLookReplacements = [{ playerId: "p1", x: 2 }];
+        return state;
+    }
+
+    it("a one-card draw spell: the keep prompt opens mid-resolution and the resolution finishes after the answer", () => {
+        let state = armedStackBoard();
+        resolveTopOfStack(state);
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("draw-look-keep");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.stackItemId).toBe(state.stack[0]?.id);
+        expect(head?.candidateIds).toEqual(["p1-lib-0", "p1-lib-1"]);
+        // CR 614.5 — the look applied: the one-shot arming is spent.
+        expect(state.drawLookReplacements).toBeUndefined();
+        expect(p1(state).hand).toHaveLength(0);
+        // The suspended resolution survives a serialize round-trip.
+        state = expandState(compactState(state));
+        keep(state, "p1-lib-1");
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(p1(state).hand.map((c) => c.id)).toEqual(["p1-lib-1"]);
+        // The other looked-at card went to the bottom; nothing else moved.
+        const lib = p1(state).library.map((c) => c.id);
+        expect(lib).toHaveLength(4);
+        expect(lib[lib.length - 1]).toBe("p1-lib-0");
+        expect(lib[0]).toBe("p1-lib-2");
+    });
+
+    it("a resized draw in a resolution: the count picked first, the look replaces the first individual draw only", () => {
+        const state = armedStackBoard([permanent(DOUBLE, "p1", "double")]);
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("replacement-order");
+        answer(state, DOUBLE_ID);
+        expect(state.pendingChoices?.[0]?.kind).toBe("draw-look-keep");
+        expect(state.drawLookReplacements).toBeUndefined();
+        keep(state, "p1-lib-1");
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        // The kept card, then the second individual draw: the new top.
+        expect(p1(state).hand.map((c) => c.id)).toEqual([
+            "p1-lib-1",
+            "p1-lib-2",
+        ]);
+    });
+
+    function drawStepBoard(): GameState {
+        const state = makeState({
+            turn: 2,
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 5),
+                    battlefield: [permanent(DOUBLE, "p1", "double")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        state.drawLookReplacements = [{ playerId: "p1", x: 2 }];
+        advancePhase(state); // → DRAW
+        return state;
+    }
+
+    it("draw step: the doubling picked first, the look still replaces one individual draw", () => {
+        let state = drawStepBoard();
+        const order = state.pendingChoices?.[0];
+        expect(order?.kind).toBe("replacement-order");
+        expect([...(order?.options?.map((o) => o.id) ?? [])].sort()).toEqual(
+            [DOUBLE_ID, LAMP].sort()
+        );
+        answer(state, DOUBLE_ID);
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("draw-look-keep");
+        expect(head?.candidateIds).toEqual(["p1-lib-0", "p1-lib-1"]);
+        expect(state.drawLookReplacements).toBeUndefined();
+        expect(p1(state).hand).toHaveLength(0);
+        state = expandState(compactState(state));
+        keep(state, "p1-lib-1");
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(p1(state).hand.map((c) => c.id)).toEqual([
+            "p1-lib-1",
+            "p1-lib-2",
+        ]);
         expect(state.phase).toBe("DRAW");
         expect(state.priorityPlayerId).toBe("p1");
     });

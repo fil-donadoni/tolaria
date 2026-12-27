@@ -6415,6 +6415,20 @@ export interface SpellContext {
         plan: DrawStepPlan,
         paid?: boolean
     ) => number;
+    /** CR 614.1a — an armed draw look (`planDraw` → `look-keep`) replaced
+     *  the draw: `spendDrawLook` spends its one-shot arming and returns the
+     *  top-card ids looked at; once the drawing player picked one to keep
+     *  (a `draw-look-keep` pick), `commitDrawLookKeep` bottoms the others in
+     *  a random order and draws (CR 121.1), returning the cards drawn. */
+    spendDrawLook: (
+        playerId: string,
+        plan: Extract<DrawStepPlan, { kind: "look-keep" }>
+    ) => string[];
+    commitDrawLookKeep: (
+        playerId: string,
+        lookedIds: readonly string[],
+        keptId: string | undefined
+    ) => number;
     /** CR 702.94a — the Miracle reveal window at the DSL `draw` Op's seam
      *  (`gre/miracle.ts`). `drawnThisTurnCount` is the snapshot the Op takes
      *  BEFORE a `commitDraw`; `miracleRevealCandidate` then names the card
@@ -6454,7 +6468,7 @@ export interface SpellContext {
     millCards: (playerId: string, amount: number) => string[];
     /** CR 614 — arms a one-shot replacement for the NEXT card `playerId` would
      *  draw this turn (Aladdin's Lamp): look at the top X, keep one to draw,
-     *  bottom the rest in a random order. The draw step consumes it and
+     *  bottom the rest in a random order. The next draw consumes it and
      *  suspends on a `draw-look-keep` choice. No-op for `x ≤ 0` ("X can't be
      *  0"). Turn-scoped — cleared at the start of the next turn. */
     armNextDraw: (playerId: string, x: number) => void;

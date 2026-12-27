@@ -111,9 +111,14 @@ else's, each in battlefield order. Their private ordering rule is gone.
   (`#draw:<pos>:<i>:<j>`); the draw step's `draw-replacement` choice carries
   the draw's place (`individualDraw`) and its answer draws the rest. The
   synchronous `drawCards` primitive still declines it. An armed Aladdin's Lamp
-  look is a candidate of the draw step's unresized draw, spent only when it
-  applies (CR 614.5 / 614.6, issue #14256); other draws this turn do not
-  see it yet (issue #14579).
+  look is a candidate of every draw this turn whose caller can suspend on its
+  keep prompt (issue #14579): the draw step's draw, a resolution's `draw` Op,
+  and an individual draw of a resized one (the look is terminal, so a count
+  applied first leaves it unspent). It is spent only when it applies
+  (CR 614.5 / 614.6). The DSL `draw` Op suspends on a stack-coupled
+  `draw-look-keep` pick; an individual draw-step draw's keep carries
+  `individualDraw` and its answer draws the rest. The synchronous
+  `drawCards` primitive does not offer it, and leaves it armed.
 
 ## Amendment II — the graveyard-bound and entry families join (2026-12-05, issue #3352)
 
