@@ -3140,6 +3140,17 @@ const EVENT_SUBJECT_BUILDERS: Partial<
         Readonly<Record<string, (subjectId: string) => GameEvent>>
     >
 > = {
+    // CR 603.2 — "whenever another creature enters" fires once per entering
+    // permanent, the event naming it.
+    PERMANENT_ENTERED: {
+        instanceId: (subjectId) => ({
+            type: "PERMANENT_ENTERED",
+            instanceId: subjectId,
+            controllerId: CASTER_ID,
+            cardId: FILLER_CARD_ID,
+            types: FILLER_CARD_DEFINITION.types.slice(),
+        }),
+    },
     // CR 508.3a — "whenever a creature attacks" fires once per declared
     // attacker, each firing a single-attacker declaration naming its own.
     ATTACKERS_DECLARED: {
@@ -7906,6 +7917,10 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                     "unmodelled-object-or-zone",
                     "recipient is the player or planeswalker a creature is attacking — the canned generator declares no combat"
                 );
+            } else if (eventSubjectFor(req, op.to) !== undefined) {
+                // The object a trigger's firing event names ("deals 4 damage
+                // to that creature"): the seeded filler creature.
+                recordSubject(req, op.to);
             } else {
                 // `{ ref: "$each" }` — only reachable inside a forEach body,
                 // which `analyseForEach` reads itself; this is the nested walk
@@ -12673,12 +12688,14 @@ const OP_ASSERTORS: AssertorTable = {
                 },
             };
         }
-        // `{ ref: "$each" }` recipients never reach the assertor (their
-        // script is skipped in analysis) — defensive.
-        if (!("target" in op.to)) return null;
-        const permId = scenario.targetPermanentIds[op.to.target];
+        // An announced slot or the seeded `$event` subject; `$each`
+        // recipients never reach the assertor (their script is skipped in
+        // analysis) — defensive.
+        if ("attackTargetOf" in op.to) return null;
+        const permId = subjectPermanentId(scenario, op.to);
+        if (permId === undefined) return null;
         return {
-            label: `dealDamage ${amount} marks target permanent ${permId}`,
+            label: `dealDamage ${amount} marks permanent ${permId}`,
             check: (post) => {
                 const perm = post.players
                     .flatMap((p) => p.battlefield)
