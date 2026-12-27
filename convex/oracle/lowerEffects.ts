@@ -2920,8 +2920,9 @@ function damageTarget(
  * infect key off it, and its power is read live as the damage is dealt
  * (`$target<N>.power`). Each side is ONE creature: the dealer an
  * announced creature target or the "It" naming one an earlier
- * sentence announced, the recipient a creature target. A dealer slot
- * the legality gate blanks deals nothing (CR 608.2b).
+ * sentence announced, the recipient a creature target, or a "creature
+ * or planeswalker" one (CR 120.3c). A dealer slot the legality gate
+ * blanks deals nothing (CR 608.2b).
  */
 function lowerDamageByPower(
     sentence: Extract<EffectSentenceIR, { kind: "deal-damage" }> & {
@@ -2939,6 +2940,15 @@ function lowerDamageByPower(
         side.kind === "target" &&
         side.requirement.type === "Creature" &&
         namesAtMostOneObject(side.requirement.count);
+    const creatureOrPlaneswalkerTarget = (side: SubjectIR): boolean => {
+        if (side.kind !== "target") return false;
+        const types = announcedTypes(side.requirement);
+        return (
+            types.includes("Creature") &&
+            types.every((t) => t === "Creature" || t === "Planeswalker") &&
+            namesAtMostOneObject(side.requirement.count)
+        );
+    };
     const announced = slots.requirements();
     const announcedCreatureDealer =
         sentence.dealer.kind === "announced-pronoun" &&
@@ -2949,7 +2959,7 @@ function lowerDamageByPower(
         namesAtMostOneObject(announced[0]!.count);
     if (
         !(announcedCreatureDealer || oneCreatureTarget(sentence.dealer)) ||
-        !oneCreatureTarget(sentence.to)
+        !creatureOrPlaneswalkerTarget(sentence.to)
     )
         return unlowerable(
             "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
