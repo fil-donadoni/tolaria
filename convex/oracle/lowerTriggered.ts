@@ -1036,7 +1036,7 @@ const CONTROLS_SUBJECT: Record<
 };
 
 /** CR 603.4 — the condition IR to the engine's shape. */
-function lowerCondition(
+export function lowerCondition(
     condition: TriggerConditionIR,
     head: TriggerHeadIR,
     kickers: readonly KickerCost[]

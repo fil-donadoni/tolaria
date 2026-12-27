@@ -67,6 +67,7 @@ import type {
     ExpandedCardBackFace,
     ExpandedCardDefinition,
     ExpandedClassLevelBar,
+    ExpandedCaseSections,
     ExpandedStationThreshold,
 } from "./types";
 import {
@@ -195,6 +196,7 @@ import {
 } from "./abilities/triggers/cardLeftGraveyardTrigger";
 import { cycledTrigger } from "./abilities/cycling";
 import { classLevelGainedTrigger } from "./abilities/classLevels";
+import { toSolveTriggerDescriptor } from "./abilities/caseSections";
 import {
     additionalCostPaidCondition,
     wasKickedCondition,
@@ -3907,6 +3909,38 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
     };
 }
 
+/** CR 720.3a / 702.169c — a Case's "To solve" line and the triggers of its
+ *  "Solved" section, rebuilt in place so `expandCaseSections`, which runs after
+ *  this seam, gates them. */
+function expandCaseTriggers(base: CardDefinition): CardDefinition {
+    const sections = base.caseSections as ExpandedCaseSections | undefined;
+    // Rebuilt already: a definition registered expanded.
+    if (sections === undefined || sections.toSolve.ability !== undefined)
+        return base;
+    const { triggerDescriptors: descriptors, ...solved } =
+        base.caseSections!.solved;
+    const expanded: ExpandedCaseSections = {
+        toSolve: {
+            ...sections.toSolve,
+            ability: resolveCompiledTrigger(
+                toSolveTriggerDescriptor(sections.toSolve)
+            ),
+        },
+        solved:
+            descriptors === undefined
+                ? solved
+                : {
+                      ...solved,
+                      triggeredAbilities: rebuildTriggers(
+                          base.name,
+                          descriptors,
+                          sections.solved.triggeredAbilities
+                      ),
+                  },
+    };
+    return { ...base, caseSections: expanded };
+}
+
 /** CR 712.6d — a compiled back face's descriptors, rebuilt onto the face on the
  *  card that declares it: `registerBackFaceDefinition` and a cold decode of the
  *  face's id (`printedBackFaceTriggers`) both read `backFace.triggeredAbilities`
@@ -3946,7 +3980,7 @@ export function expandCompiledTriggers(
     raw: CardDefinition
 ): ExpandedCardDefinition {
     const base = expandBackFaceTriggers(
-        expandStationTriggers(expandBarTriggers(raw))
+        expandCaseTriggers(expandStationTriggers(expandBarTriggers(raw)))
     );
     const {
         triggerDescriptors: descriptors = [],

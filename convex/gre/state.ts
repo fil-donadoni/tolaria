@@ -9781,6 +9781,8 @@ export function removePermanentTo(
     // departure. Cleared AFTER the `sourceLki` stamp above, so an ability whose
     // source left still reads the saddled state it last had (CR 608.2h).
     delete creature.saddled;
+    // CR 720.3b — "it stays solved until it leaves the battlefield".
+    delete creature.solved;
     const owner = getPlayer(state, creature.ownerId);
     // CR 404.1 (issue #1967) — APPEND, never prepend. This is the funnel for
     // every battlefield departure (death, sacrifice, bounce, tuck), so it is
@@ -12011,6 +12013,19 @@ export function becomeMonstrousOnCard(
  *  battlefield card. */
 export function becomeSaddledOnCard(card: CardInstanceState): void {
     card.saddled = true;
+}
+
+/** CR 720.3a — "this Case becomes solved." The single writer of
+ *  `CardInstanceState.solved`. The recompute is what makes the materialized
+ *  effects of the "Solved" section (a layer-6 keyword grant) start with the
+ *  designation, as `setClassLevelOnCard` does for a class level. */
+export function becomeSolvedOnCard(
+    state: GameState,
+    card: CardInstanceState
+): void {
+    if (card.solved === true) return;
+    card.solved = true;
+    recomputeContinuousEffects(state);
 }
 
 /** CR 702.90a/b — Infect (creature half) and Wither: a source with either
@@ -17781,6 +17796,15 @@ export function buildSpellContext(
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
             becomeSaddledOnCard(found.card);
+        },
+        // CR 720.3a — "this Case becomes solved." Routed through
+        // `becomeSolvedOnCard`, the single writer of the designation; a
+        // permanent that has left the battlefield is skipped (CR 609.3).
+        becomeSolved(target: TargetSelection): void {
+            if (target.type !== "permanent") return;
+            const found = findOnBattlefield(state, target.id);
+            if (!found) return;
+            becomeSolvedOnCard(state, found.card);
         },
         // CR 700.2c — re-write a permanent's stored modal colour post-ETB. The
         // "choose a color" half of a re-choosable modal permanent (Chromatic

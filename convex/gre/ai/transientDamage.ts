@@ -99,6 +99,7 @@ const DAMAGE_OR_SIZE_OPS: ReadonlySet<EffectOp["op"]> = new Set<EffectOp["op"]>(
         "setCardTypes",
         "addCardType",
         "setLevel",
+        "becomeSolved",
         "monstrosity",
         "explore",
         "meld",

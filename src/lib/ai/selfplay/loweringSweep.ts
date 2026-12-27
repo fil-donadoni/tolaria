@@ -464,7 +464,7 @@ const FIELD_FAMILY_RULES: readonly (readonly [string, RegExp])[] = [
     ["per-turn and per-game history", /CastThisTurn$/],
     [
         "characteristics: type, colour, text, copy, face",
-        /colou?r|type|subtype|supertype|text|copy|animation|transform|meld|override|monstrous|classLevel|chosen|pileLabel|holds|keywords|abilities|enchant|adventureOf|splitHalfOf|createdBy|linkedToken|entersAs|Seq$|exhausted|PTMods/i,
+        /colou?r|type|subtype|supertype|text|copy|animation|transform|meld|override|monstrous|solved|classLevel|chosen|pileLabel|holds|keywords|abilities|enchant|adventureOf|splitHalfOf|createdBy|linkedToken|entersAs|Seq$|exhausted|PTMods/i,
     ],
     [
         "per-turn and per-game history",

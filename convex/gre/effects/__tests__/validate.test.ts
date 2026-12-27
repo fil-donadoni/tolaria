@@ -1657,6 +1657,34 @@ describe("grantFlashback `card` — a target slot or a forEach member (CR 702.34
     });
 });
 
+describe("grantCastFromGraveyard `card` — a forEach member (CR 601.3)", () => {
+    const grant = (card: unknown) =>
+        ({
+            op: "grantCastFromGraveyard",
+            card,
+            player: "controller",
+            window: "this-turn",
+        }) as never;
+
+    it("accepts a graveyard forEach member's `$each`, an announced slot, and no `$each` outside a forEach", () => {
+        const errors = (effects: EffectOp[]) =>
+            validateEffectScript(host({ effects }));
+        expect(
+            errors([
+                {
+                    op: "forEach",
+                    select: { set: "graveyard", controller: "controller" },
+                    effects: [grant({ ref: "$each" })],
+                },
+            ])
+        ).toEqual([]);
+        expect(errors([grant({ target: 0 })])).toEqual([]);
+        expect(errors([grant({ ref: "$each" })])).not.toEqual([]);
+        // Any other ref there is still a picks ref, which nothing bound.
+        expect(errors([grant({ ref: "$nothing" })])).not.toEqual([]);
+    });
+});
+
 // --- EffectCardFilter.hasAbility — battlefield-only (issue #1097) -----------
 //
 // `hasAbility` reads the LIVE `staticAbilities` array via `toPermanentFilter`

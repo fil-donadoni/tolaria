@@ -353,6 +353,10 @@ export interface CardInstance {
      *  warp cost became. Rides `slimCard` intact; read by
      *  `PermanentFilter.warped`. */
     warped?: boolean;
+    /** CR 720.3b — true once this Case has become solved, until it leaves the
+     *  battlefield. Rides `slimCard` intact; drives the solved badge and the
+     *  "Solved" section's activation gate. */
+    solved?: boolean;
     /** One-shot P/T modifications scoped to a phase boundary (CR 611.1).
      *  Each entry adds to effective P/T at read time. */
     temporaryPTMods?: ReadonlyArray<{ power: number; toughness: number }>;

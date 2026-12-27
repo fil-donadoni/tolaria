@@ -28,6 +28,7 @@ import {
 } from "~/lib/landscape-board-bands";
 import ClassLevelBadge from "./class-level-badge";
 import SaddledBadge from "./saddled-badge";
+import SolvedBadge from "./solved-badge";
 import CounterBadges from "./counter-badges";
 import LoyaltyBadge from "./loyalty-badge";
 import NotedManaBadge from "./noted-mana-badge";
@@ -466,6 +467,7 @@ export default function BoardBattlefieldCard({
                     {!phased && <BlockedBadge card={card} />}
                     {!phased && <PreparedBadge card={card} />}
                     {!phased && <SaddledBadge card={card} />}
+                    {!phased && <SolvedBadge card={card} />}
                     <NotedManaBadge card={card} />
                     <TokenBadge card={card} />
                     <ManualNoteBadge card={card} />

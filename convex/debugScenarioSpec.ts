@@ -745,6 +745,7 @@ export type ScenarioTurnStructure = Omit<
  *  - `monstrous` — CR 701.37b: the monstrous designation.
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
+ *  - `solved` — CR 720.3b: the solved designation of a Case.
  *  - `classLevel` — CR 717.2b: the level a permanent reached.
  *  - `regenerationShields` — CR 701.19a: regeneration shields standing on
  *    it this turn; `cantBeRegeneratedThisTurn` — CR 701.19c;
@@ -829,6 +830,7 @@ export const scenarioCardOverlaysValidator = v.object({
     subtypeAdds: v.optional(v.array(v.string())),
     monstrous: v.optional(v.literal(true)),
     saddled: v.optional(v.literal(true)),
+    solved: v.optional(v.literal(true)),
     classLevel: v.optional(v.number()),
     regenerationShields: v.optional(v.number()),
     cantBeRegeneratedThisTurn: v.optional(v.literal(true)),
@@ -4355,6 +4357,7 @@ export type ScenarioCardOverlays = {
     subtypeAdds?: string[];
     monstrous?: true;
     saddled?: true;
+    solved?: true;
     classLevel?: number;
     regenerationShields?: number;
     cantBeRegeneratedThisTurn?: true;
@@ -6051,6 +6054,7 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
     set(out, "subtypeAdds", pickStringArray(raw.subtypeAdds));
     if (raw.monstrous === true) out.monstrous = true;
     if (raw.saddled === true) out.saddled = true;
+    if (raw.solved === true) out.solved = true;
     // CR 701.19a / 701.19c / 615.12 (issue #12476) — the card's shields.
     const shields = pickNumber(raw.regenerationShields);
     if (shields !== undefined && Number.isInteger(shields) && shields > 0) {

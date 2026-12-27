@@ -37,6 +37,7 @@ import { expandDefinition } from "../cards/registry";
 import type {
     CardBackFace,
     CardDefinition,
+    CaseSectionsDefinition,
     ExpandedCardDefinition,
     GameEventType,
     InsetSpell,
@@ -50,6 +51,7 @@ import {
     MODAL_DFC_LAYOUT,
     oracleLayoutForInsetKind,
     TRANSFORM_LAYOUT,
+    CASE_LAYOUT,
     CLASS_LAYOUT,
 } from "./compile";
 import { canonicaliseShorthands, sortKeys } from "./gates";
@@ -377,6 +379,20 @@ export function behaviouralProjection(
             out[key] = value.map((bar) =>
                 behaviouralProjection(bar as CardDefinition, options)
             );
+            continue;
+        }
+        // CR 720.3 — a Case's sections: the condition, and the "Solved" arrays
+        // folded as a bar's are. The printed "To solve" line is display text.
+        if (key === "caseSections" && definition.caseSections !== undefined) {
+            const { toSolve, solved } =
+                definition.caseSections as CaseSectionsDefinition;
+            out[key] = {
+                toSolve: sortKeys(toSolve.condition),
+                solved: behaviouralProjection(
+                    solved as CardDefinition,
+                    options
+                ),
+            };
             continue;
         }
         // A back face's `imagePrintId` is ART, as the card's own is (a
@@ -749,7 +765,10 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                         // box, so the input is the whole `oracleText` and the
                         // layout alone says to read its bars.
                         { layout: CLASS_LAYOUT }
-                      : { layout: "normal" }),
+                      : definition.caseSections
+                        ? // CR 720.3 — a Case likewise.
+                          { layout: CASE_LAYOUT }
+                        : { layout: "normal" }),
     };
 }
 

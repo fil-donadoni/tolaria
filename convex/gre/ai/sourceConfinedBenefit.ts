@@ -115,6 +115,8 @@ const SOURCE_CONFINED_OPS: ReadonlySet<string> = new Set([
     "monstrosity",
     // CR 702.171a — the designation lands on the permanent `target` names.
     "becomeSaddled",
+    // CR 720.3a — likewise: what it turns on is the Case's own.
+    "becomeSolved",
     "tapUntap",
     "skipNextUntap",
     "grantAbility",

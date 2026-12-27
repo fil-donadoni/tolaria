@@ -15,12 +15,15 @@
  */
 
 import { expanderOps, runGates } from "./gates";
+import { readCaseSections } from "./grammar/caseSections";
 import { readClassSections } from "./grammar/classSections";
+import { conditionRule } from "./grammar/shared/condition";
 import { readStationSections } from "./grammar/stationSections";
 import { groupLines } from "./grammar/lineGroups";
 import { routeLine } from "./grammar/router";
 import type { LineParse } from "./grammar/ir";
 import { lowerCard } from "./lower";
+import { lowerCondition } from "./lowerTriggered";
 import { normalizeOracleText, SELF_MARKER } from "./normalize";
 import { BASIC_LAND_TYPES, readTypeLine } from "./typeLine";
 import type {
@@ -35,9 +38,11 @@ import type {
 } from "./types";
 import type {
     CardType,
+    CaseSolvedDefinition,
     ClassLevelBarDefinition,
     Color,
     StationThresholdDefinition,
+    TriggerCondition,
     InsetSpellKind,
     SplitHalf,
 } from "../cards/types";
@@ -95,6 +100,28 @@ const CLASS_SECTION_FIELDS = new Set<string>([
     "compiledStaticEffects",
     "compiledReplacements",
     "extraLandDrops",
+    "looksAtLibraryTop",
+]);
+
+/** Scryfall's layout string for a Case card (CR 720). */
+export const CASE_LAYOUT = "case";
+
+/**
+ * CR 702.169 — what a "Solved" line may compile to, beyond the identity every
+ * compile carries: the kinds of ability `expandCaseSections` gates on the
+ * solved designation. Anything else would function on an unsolved Case.
+ */
+const CASE_SECTION_FIELDS = new Set<string>([
+    "name",
+    "manaCost",
+    "types",
+    "subtypes",
+    "supertypes",
+    "oracleText",
+    "activatedAbilities",
+    "triggerDescriptors",
+    "compiledStaticEffects",
+    "compiledReplacements",
     "looksAtLibraryTop",
 ]);
 
@@ -388,6 +415,7 @@ function compileCardBody(card: OracleCard): CompileOutcome {
     if (layout === MELD_LAYOUT) return compileMeldLayout(card);
     if (layout === TRANSFORM_LAYOUT) return compileTransformLayout(card);
     if (layout === CLASS_LAYOUT) return compileClassLayout(card);
+    if (layout === CASE_LAYOUT) return compileCaseLayout(card);
     // CR 722 (issue #10528) — a station card is a "normal" layout whose text
     // box is striated; its printed keyword is what says so.
     if (layout === "normal" && readStationSections(card.oracleText) !== null)
@@ -1140,6 +1168,183 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
     ].sort();
     const slots = [
         ...new Set([...parsed.flatMap((o) => o.slots), "class-level-bar"]),
+    ].sort();
+    // One card is one card: a quarantined section quarantines the card.
+    const reasons = parsed.flatMap((o) =>
+        o.state === "quarantine" ? o.reasons : []
+    );
+    return reasons.length > 0
+        ? { state: "quarantine", definition, opsUsed, slots, reasons }
+        : { state: "ready", definition, opsUsed, slots };
+}
+
+/** What a compiled "Solved" line cannot carry, or `null`. */
+function caseSolvedRefusal(section: CompiledDefinition): string | null {
+    const carried = Object.keys(section).filter(
+        (k) => !CASE_SECTION_FIELDS.has(k)
+    );
+    if (carried.length > 0)
+        return `the "Solved" section carries ${carried.join(", ")}, which has no solved gate`;
+    for (const descriptor of section.compiledStaticEffects ?? []) {
+        if (!isGateableStaticEffect(resolveCompiledStatic(descriptor)))
+            return `the "Solved" section holds a ${descriptor.kind} static, which has no solved gate`;
+    }
+    // A draw replacement is a field of the whole card, not one the gate reads.
+    if (section.compiledReplacements?.some((r) => r.kind === "draw-count"))
+        return 'the "Solved" section holds a draw replacement, which has no solved gate';
+    if (
+        section.triggerDescriptors?.some(
+            (t) => t.head.kind === "class-level-gained"
+        )
+    )
+        return 'the "Solved" section prints a "becomes level" trigger';
+    return null;
+}
+
+/**
+ * CR 720.3a — the condition of a "To solve" line, read by the rule every
+ * intervening "if" goes through (CR 603.4) and lowered behind the end-step head
+ * the line stands for.
+ */
+function compileToSolveCondition(
+    card: OracleCard,
+    line: string,
+    clause: string
+): TriggerCondition | Gap {
+    const refuse = (reason: string): Gap => ({
+        line,
+        fragment: clause,
+        reason,
+    });
+    const typeLine = readTypeLine(card.typeLine);
+    if (!typeLine.ok) return refuse(typeLine.reason);
+    const normalized = normalizeOracleText({ ...card, oracleText: clause });
+    if (!normalized.ok) return refuse(normalized.reason);
+    const ctx: ParseContext = {
+        card,
+        typeLine: typeLine.parsed,
+        selfMarker: SELF_MARKER,
+    };
+    const parsed = conditionRule.run(
+        `if ${normalized.text.lines.join(" ")}`,
+        ctx
+    );
+    if (!parsed.ok)
+        return {
+            ...refuse(`"To solve" condition: ${parsed.reason}`),
+            // The slot whose sub-grammar this is, so the gap ranks with the
+            // same missing condition behind an ordinary trigger.
+            ...(parsed.trace === undefined
+                ? {}
+                : {
+                      attribution: {
+                          slot: "triggered",
+                          path: parsed.trace.path,
+                          span: parsed.trace.span,
+                      },
+                  }),
+        };
+    const lowered = lowerCondition(
+        parsed.value,
+        { kind: "phase", phase: "END_STEP", scope: "your" },
+        []
+    );
+    return typeof lowered === "string"
+        ? refuse(`"To solve" condition: ${lowered}`)
+        : lowered;
+}
+
+/**
+ * CR 720.3 / 702.169 — compile a CASE layout: the lines above "To solve" are
+ * the card, that line is a condition, and "Solved —" owns one ability.
+ *
+ * The top lines and the solved ability each run the ordinary `"normal"`
+ * pipeline, as a Class section does. Both sections stay data on the definition:
+ * `expandCaseSections` supplies the end-step trigger and the solved gates.
+ */
+function compileCaseLayout(card: OracleCard): CompileOutcome {
+    const read = readCaseSections(card.oracleText);
+    if (!read.ok)
+        return unparsed([
+            {
+                line: read.fragment,
+                fragment: read.fragment,
+                reason: read.reason,
+            },
+        ]);
+    const asCard = (lines: readonly string[]): OracleCard => ({
+        ...card,
+        oracleText: lines.join("\n"),
+        layout: "normal",
+    });
+    const top = compileCard(asCard(read.top));
+    const solvedOutcome = compileCard(asCard([read.solved.ability]));
+    const condition = compileToSolveCondition(
+        card,
+        read.toSolve.line,
+        read.toSolve.condition
+    );
+    const gaps: Gap[] = [];
+    if (top.state === "unparsed") gaps.push(...top.gaps);
+    if ("fragment" in condition) gaps.push(condition);
+    if (solvedOutcome.state === "unparsed") gaps.push(...solvedOutcome.gaps);
+    if (
+        top.state === "unparsed" ||
+        solvedOutcome.state === "unparsed" ||
+        "fragment" in condition
+    )
+        return unparsed(gaps);
+    const refusal = caseSolvedRefusal(solvedOutcome.definition);
+    if (refusal !== null)
+        return unparsed([
+            {
+                line: read.solved.line,
+                fragment: read.solved.line,
+                reason: refusal,
+            },
+        ]);
+
+    const {
+        activatedAbilities,
+        triggerDescriptors,
+        compiledStaticEffects,
+        compiledReplacements,
+        looksAtLibraryTop,
+    } = solvedOutcome.definition;
+    // The section lowered alone, so it numbered its ids from one; the card's
+    // abilities are told apart by id.
+    const suffixed = <T extends { id: string }>(list: readonly T[]): T[] =>
+        list.map((ability) => ({ ...ability, id: `${ability.id}-solved` }));
+    const solved: CaseSolvedDefinition = {
+        ...(activatedAbilities?.length
+            ? { activatedAbilities: suffixed(activatedAbilities) }
+            : {}),
+        ...(triggerDescriptors
+            ? { triggerDescriptors: suffixed(triggerDescriptors) }
+            : {}),
+        ...(compiledStaticEffects ? { compiledStaticEffects } : {}),
+        ...(compiledReplacements
+            ? { compiledReplacements: suffixed(compiledReplacements) }
+            : {}),
+        ...(looksAtLibraryTop !== undefined ? { looksAtLibraryTop } : {}),
+    };
+    const definition: CompiledDefinition = {
+        ...top.definition,
+        oracleText: card.oracleText,
+        caseSections: {
+            toSolve: { oracleText: read.toSolve.line, condition },
+            solved,
+        },
+    };
+    const parsed = [top, solvedOutcome];
+    const opsUsed = [
+        ...new Set([
+            ...parsed.flatMap((o) => o.opsUsed),
+            ...expanderOps(definition),
+        ]),
+    ].sort();
+    const slots = [
+        ...new Set([...parsed.flatMap((o) => o.slots), "solved"]),
     ].sort();
     // One card is one card: a quarantined section quarantines the card.
     const reasons = parsed.flatMap((o) =>
