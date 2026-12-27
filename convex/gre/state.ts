@@ -30090,7 +30090,9 @@ function countOwnedCards(
     const zones = reduction.zones ?? [];
     const adventure = (c: CardInstanceState): boolean => {
         const id = (c.card as { id?: string }).id;
-        return id !== undefined && hasAdventure(tryGetDefinition(id));
+        return (
+            id !== undefined && hasAdventure(tryGetDefinition(id) ?? undefined)
+        );
     };
     const counts = (c: CardInstanceState): boolean =>
         (c.ownerId ?? player.id) === player.id &&
