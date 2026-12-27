@@ -533,6 +533,16 @@ npx convex run verdictAuthorAliases:record \
 Aliases chain: joining A to B and B to C makes one person. The person is shown
 under the smallest of their authors.
 
+## The proposal funnel
+
+`bun run verdicts:funnel <log>` counts, for measured games, how many decisions
+would become Verdict Proposals (ADR 0129 §8). A tab measures only after
+`localStorage.setItem("tolaria.verdictFunnel", "1")`. Each measured game then
+prints one `[verdict-funnel]` console line of class counts at its end. Paste
+those lines into a file and the command prints the per-class table and the
+per-game median. Procedure and results:
+`docs/research/verdict-proposal-funnel.md`.
+
 ## Rotate or revoke
 
 `gcloud iam service-accounts keys list --iam-account=<account>` lists the
