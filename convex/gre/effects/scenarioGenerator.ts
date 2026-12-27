@@ -2017,6 +2017,14 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
                 record.ref !== "$each"
             )
                 return;
+            // A player `$event.<field>` the seeded firing event names
+            // (`eventPlayerFor`, ADR 0049) is a seat of the canned scenario,
+            // not a runtime binding.
+            const eventPlayer = eventPlayerFor(req, record.ref);
+            if (eventPlayer !== undefined) {
+                recordEventPlayer(req, eventPlayer);
+                return;
+            }
             if (record.ref === "$source" || record.ref === "$each")
                 skipBecause(
                     req,

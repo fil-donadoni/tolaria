@@ -3790,6 +3790,26 @@ describe("$event player fields — the player a trigger's firing event names (AD
         expect(SMOKE_SKIP_CLASS["runtime-amount"]).toBe("card-dependent");
     });
 
+    // "Look at that player's hand": an op-covered Op's player
+    // argument the seeded firing event names is a seat of the canned
+    // scenario, not a card-dependent runtime binding. With no builder for the
+    // field, it stays one.
+    const lookAtDamaged: EffectOp[] = [{ op: "lookHand", player: damaged }];
+    it("an op-covered Op's $event player the seeded event names is op-covered only", () => {
+        const plan = planSmokeTest(lookAtDamaged, damageHost);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toEqual(["visibility-only"]);
+    });
+
+    it("an op-covered Op's $event player with no builder stays card-dependent", () => {
+        const plan = planSmokeTest(
+            lookAtDamaged,
+            abilityHost({ types: ["Creature"] }, true, true)
+        );
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
+    });
+
     it("two different $event player fields are a skip, not a guess", () => {
         const plan = planSmokeTest(
             [
