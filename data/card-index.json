@@ -116921,6 +116921,14 @@
         "source": "compiled"
     },
     {
+        "name": "Terminal Criticism",
+        "scryfallId": "7ebd7e38-b27c-4c6e-aaea-e8ee5ba5e5df",
+        "oracleId": "213b0814-f768-4408-9cb7-6f5960bcbb7a",
+        "firstSet": "fra",
+        "firstPrintId": "7ebd7e38-b27c-4c6e-aaea-e8ee5ba5e5df",
+        "firstPrintSet": "fra"
+    },
+    {
         "name": "Terminal Moraine",
         "scryfallId": "353a8ea8-3f1f-4f77-95bc-b09b96996285",
         "oracleId": "58eaaa8b-45c6-439b-bdd1-5f4e77a75a8c",
