@@ -238,7 +238,7 @@ removing the card's `hand-tail:` marker. The `check:gaps` guard (issue #4514)
 catches a marker that misses its claim, and the `gaps:sync` closer (issue #4516)
 closes a claim a landing settled — nets for a miss, so never hand-close.
 
-## 9. Targeted runs, then `gaps:sync` — from the primary checkout only
+## 9. Targeted runs; `gaps:sync` is the cron's
 
 ```bash
 L="$SCRATCHPAD/oracle-tests.log"
@@ -259,8 +259,7 @@ the landing.
 
 **Never run `bun run gaps:sync` from the worktree.** It commits the allowlist
 and pushes `HEAD:<base>` from its cwd — from a feature branch that pushes the
-branch onto the base. The `housekeeping` cron runs it post-merge from the
-primary checkout (`.claude/telemetry/housekeeping/housekeeping.log`). (Until
+branch onto the base. The `housekeeping` cron runs it after the merge. (Until
 issue #3869 it files the Op-census rows only; a fragment gap closed by this
 rule is closed by the PR's own `Closes #N`.)
 

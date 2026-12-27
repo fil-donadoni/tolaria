@@ -124,7 +124,7 @@ describe("the inlined rules actually reach the other harnesses", () => {
         // Shipping CLAUDE.md's "loaded on first access" explanation to them
         // would be a documented lie AND ~950 bytes of a 32 KiB budget.
         expect(buildAll().get("AGENTS.md")).not.toContain(
-            "Path-specific rules — index resident"
+            "### Path-specific rules"
         );
     });
 });

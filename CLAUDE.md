@@ -144,7 +144,8 @@ How it works: `docs/guides/github-pipeline.md`; why:
   worktrees. **Exit 77 = infrastructure, nothing ran**: re-issue the command.
 - A Bot/AI test is named `*.bot.test.ts`; a wall-clock assert goes in
   `*.perf.test.ts`.
-- Pipeline jobs run on GitHub-hosted runners, never the owner's machines.
+- Pipeline jobs run on GitHub-hosted runners. The owner's machines run agent
+  passes and keep their own checkouts in sync, nothing else.
 
 **The shared checkout is read-only**: every authored file, even one markdown
 line, goes through a worktree. Docs-only: `bun run wt:docs <slug>` → write →

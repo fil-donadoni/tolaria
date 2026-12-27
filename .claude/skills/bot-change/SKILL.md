@@ -174,8 +174,8 @@ stupid or stuck.
 | **A new keyword / evasion / combat rule**   | `evaluate.ts`'s creature-quality terms, and the combat tie-breaks in `selectRootMove`                                                                                                                                                                                                                                                                                                               |
 | **Anything in `convex/limited/`**           | `cardProfiles.ts` / `cards/capabilityRegistry.ts` censuses — catalogue-wide, red on an unclassified card                                                                                                                                                                                                                                                                                   |
 
-All of those guards live in the **bot suite**, which `test:app` never runs and
-the Batch Gate runs only on a Bot diff (§ Gate).
+Those guards live in the **bot suite**, which `test:app` never runs and
+the Batch Gate does not reach on a non-Bot diff (§ Gate).
 
 ## Verification doctrine (this is the part that is easy to get wrong)
 
