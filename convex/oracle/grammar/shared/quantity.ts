@@ -135,7 +135,7 @@ export const CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN =
     "creature that died under your control this turn";
 
 /**
- * The SET an effect site counts (CR 107.1) — the noun phrase behind "for each
+ * The SET an effect site counts (CR 608.2h) — the noun phrase behind "for each
  * …" and "the number of …", read by ONE reader ({@link readCountedNoun}) for
  * every verb that takes an amount. The lowering decides which clauses of a
  * descriptor the engine's `count` can express.
@@ -383,7 +383,7 @@ function readCountedNoun(
 }
 
 /** `"for each Swamp you control"`, `"for each card in target opponent's
- *  hand"` (CR 107.1). */
+ *  hand"` (CR 608.2h). */
 export const countedSetRule: Rule<CountedSetIR> = subGrammar(
     "counted set",
     rule<CountedSetIR>("counted set", (span, ctx) =>
@@ -393,7 +393,7 @@ export const countedSetRule: Rule<CountedSetIR> = subGrammar(
     )
 );
 
-/** CR 107.1 — "the number of Mountains you control": the same counted set,
+/** CR 608.2h — "the number of Mountains you control": the same counted set,
  *  printed as a plural noun phrase. */
 export const numberOfSetRule: Rule<CountedSetIR> = subGrammar(
     "number of set",

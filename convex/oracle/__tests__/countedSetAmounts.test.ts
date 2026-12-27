@@ -1,4 +1,4 @@
-// A counted set as a one-shot amount (issue #14499, CR 107.1, CR 107.3,
+// A counted set as a one-shot amount (issue #14499, CR 107.3,
 // CR 608.2h): "for each <set>", "X …, where X is the number of <set>" and
 // "equal to the number of <set>" are one construct, read once and offered to
 // every verb that takes an amount.
@@ -96,7 +96,7 @@ const OWN_ELVES = {
     filter: { subtype: "Elf" },
 };
 
-describe("counted set — one piece behind every verb (CR 107.1, CR 608.2h)", () => {
+describe("counted set — one piece behind every verb (CR 608.2h)", () => {
     it.each([
         ["draw, for each", "Draw a card for each Elf you control."],
         [
@@ -394,7 +394,7 @@ describe("counted set — which objects (CR 109.2, CR 109.5)", () => {
 
 describe("counted set — refused neighbours (fail-closed)", () => {
     it.each([
-        // CR 107.1 — "for each" takes a singular, "the number of" a plural.
+        // "for each" takes a singular, "the number of" a plural.
         [
             "a plural after 'for each'",
             spell("Draw a card for each Elves you control."),
@@ -477,7 +477,7 @@ describe("counted set — refused neighbours (fail-closed)", () => {
             "its own power changes",
         ],
         [
-            "a colour picked apart for each mana (CR 106.1a)",
+            "a colour picked apart for each mana",
             spell("Add one mana of any color for each Elf you control."),
             "",
         ],

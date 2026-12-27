@@ -1,6 +1,6 @@
 /**
  * Shared sub-grammar: COUNTED AMOUNT — a one-shot effect whose magnitude is
- * the size of a set (CR 107.1, CR 107.3, CR 608.2h).
+ * the size of a set (CR 107.3, CR 608.2h).
  *
  * English prints one instruction three ways, whatever the verb:
  *

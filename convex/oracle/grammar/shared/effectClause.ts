@@ -1025,7 +1025,7 @@ export type EffectSentenceIR =
            * CR 107.3 + CR 608.2h — "+X/+0 …, where X is <amount>": the
            * printed step (+1 on power, 0 on toughness) times the amount the
            * tail defines, or "+N/+M … for each <set>", the step per member
-           * (CR 107.1). Read as the pump is applied; `lowerPumpX` decides
+           * (CR 608.2h). Read as the pump is applied; `lowerPumpX` decides
            * which amounts lower.
            */
           readonly perX?: AmountIR;
@@ -8453,7 +8453,7 @@ const EXILED_CARD_MANA_VALUE = /^the exiled card(?:'|’)s mana value$/;
 const YOUR_DOMAIN = "the number of basic land types among lands you control";
 /** The same tally printed per member ("for each …"). */
 const YOUR_DOMAIN_MEMBER = "basic land type among lands you control";
-/** CR 107.1 — "twice the number of <set>": the count, doubled. */
+/** CR 608.2h — "twice the number of <set>": the count, doubled. */
 const TWICE = "twice ";
 const CARDS_IN_HAND_MINUS =
     /^the number of cards in (your|their) hand minus (\S+)$/;
@@ -8679,7 +8679,7 @@ const DAMAGE_EQUAL_MANA_VALUE = new RegExp(
  */
 const ACTED_ON_DEALS_DAMAGE_EQUAL_MANA_VALUE =
     /^That (\S+) deals damage equal to its mana value to (.+)$/;
-/** CR 107.1 + CR 120.1 — each player dealt THEIR own count: one amount per
+/** CR 608.2h + CR 120.1 — each player dealt THEIR own count: one amount per
  *  recipient, so no single counted amount (`countedAmount.ts`) says it. */
 const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
@@ -11131,7 +11131,7 @@ function readUpgrade(
         case "pump": {
             const m = body.match(UPGRADE_PUMP);
             if (m === null) return `"${body}" does not upgrade a pump`;
-            // CR 107.1 — a scaled base ("for each …") is a STEP, and the flat
+            // A scaled base ("for each …") is a STEP, and the flat
             // "+5/+5 instead" is a magnitude: copying the base's tally onto it
             // would read the printed 5 as a step of one.
             if (base.perX !== undefined)
@@ -12006,7 +12006,7 @@ function bindWhereX(
     sentence: EffectSentenceIR,
     amount: AmountIR
 ): EffectSentenceIR | null {
-    // CR 118.12 — the payment's X is the one a power tail binds; a draw count
+    // CR 118.12a — the "unless" payment's X is the one a power tail binds; a draw count
     // reading it is refused at lowering.
     if (sentence.kind === "draw" && sentence.unlessPays?.amount.kind === "x")
         return {
@@ -12090,7 +12090,7 @@ function readWhereXPump(
 }
 
 /**
- * The amount a multiplied sentence's "for each …" names (CR 107.1): the two
+ * The amount a multiplied sentence's "for each …" names (CR 608.2h): the two
  * tallies that are a player's number rather than a set of objects, then the
  * counted set.
  */
@@ -12108,7 +12108,7 @@ function perMemberAmount(phrase: string, ctx: unknown): RuleResult<AmountIR> {
     return ok({ kind: "counted" as const, times: 1, set: set.value });
 }
 
-/** N of the printed unit per member (CR 107.1); a tally that is no set has no
+/** N of the printed unit per member (CR 608.2h); a tally that is no set has no
  *  multiplier of its own, so it is read at one only. */
 function perMember(printed: AmountIR, per: AmountIR): AmountIR | null {
     if (printed.kind !== "fixed" || printed.value < 1) return null;
@@ -12116,7 +12116,7 @@ function perMember(printed: AmountIR, per: AmountIR): AmountIR | null {
     return printed.value === 1 ? per : null;
 }
 
-/** "<head> for each <set>" (CR 107.1), or `null` when the head is no sentence
+/** "<head> for each <set>" (CR 608.2h), or `null` when the head is no sentence
  *  a count multiplies. */
 function readForEachSentence(
     span: string,
@@ -12132,7 +12132,7 @@ function readForEachSentence(
         sentence.kind === "pump" && sentence.perX === undefined
             ? sentence
             : null;
-    // CR 106.1a — "one mana of any color for each …" picks each mana's colour
+    // "One mana of any color for each …" picks each mana's colour
     // apart, which one chosen colour times a count is not.
     if (sentence.kind === "add-mana") return null;
     if (pump === null && mapMagnitude(sentence, (n) => n) === null) return null;

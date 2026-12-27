@@ -153,7 +153,7 @@ export type TokenCountIR =
     | { readonly kind: "creatures-exiled-under-opponents-control-this-turn" }
     | CountedTokensIR;
 
-/** CR 107.1 + CR 608.2h — one token per member of a set, or X tokens where X
+/** CR 608.2h — one token per member of a set, or X tokens where X
  *  is a count: bound by `countedAmount.ts`, never read here. */
 export interface CountedTokensIR {
     readonly kind: "counted";

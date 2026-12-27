@@ -4111,7 +4111,7 @@ describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
         expect(plan.reason).toMatch(/filters by supertype/);
     });
 
-    // CR 110.5 (tapped), CR 111.1 (token), CR 702.1 (keyword) — each clause is
+    // Each state clause (tapped, token, attacking, keyword) is
     // seeded on the bank beside one decoy that fails it alone (issue #14499).
     it.each<[string, EffectCardFilter]>([
         ["tapped", { tapped: true }],

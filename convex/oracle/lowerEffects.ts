@@ -682,7 +682,7 @@ const COUNT_SCOPE_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * CR 107.1 — a counted descriptor's clauses as the `count` construct's filter.
+ * CR 608.2h — a counted descriptor's clauses as the `count` construct's filter.
  *
  * Each clause is mapped to the filter field that says the same thing, or the
  * count is refused: a dropped clause counts objects the card does not mean.
@@ -792,7 +792,7 @@ function countedTheyRef(
 }
 
 /**
- * CR 107.1 — the set an amount counts, as the `count` construct. Every
+ * CR 608.2h — the set an amount counts, as the `count` construct. Every
  * descriptor clause is mapped or the count refused (`countFilter`).
  */
 function lowerCountedSet(
@@ -907,7 +907,7 @@ function lowerCountedSet(
 }
 
 /**
- * CR 107.1 + CR 608.2h — a counted set as a value, `times` per member.
+ * CR 608.2h — a counted set as a value, `times` per member.
  *
  * Counters are read off the ability's own source: the `counters` value answers
  * from last known information once the source has left the battlefield.
@@ -1344,7 +1344,7 @@ function fromPositiveX(pump: EffectOp, x: EffectValue | null): EffectOp {
 }
 
 /**
- * CR 109.1 — "for each OTHER …" excludes the object the instruction acts on,
+ * "for each OTHER …" excludes the object the instruction acts on,
  * and a count can exclude the source alone: read only when that object IS the
  * source.
  */
@@ -3790,7 +3790,7 @@ function lowerSentenceBody(
                     ? null
                     : lowerPumpX(sentence, sentence.perX, walk, site);
             if (x !== null && !x.ok) return x;
-            // CR 107.1 — only a count carries a per-member multiple; a tally
+            // Only a count carries a per-member multiple; a tally
             // of another kind steps by one.
             if (
                 x !== null &&
