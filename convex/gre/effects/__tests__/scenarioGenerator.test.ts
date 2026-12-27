@@ -4467,6 +4467,119 @@ describe("instance-watch delayedTrigger — the queued instance is asserted (CR 
     });
 });
 
+describe("next-end-step delayedTrigger on a returned slot — the queued instance is asserted (CR 603.7a)", () => {
+    // "Return target creature card from your graveyard to the battlefield.
+    // Sacrifice that creature at the beginning of the next end step." The
+    // delayed trigger is created as the spell resolves (CR 603.7a); its
+    // capture freezes the object the move just put onto the battlefield.
+    const returnThenLater = (
+        body: EffectOp[],
+        capture: Record<string, unknown> = { $captured: { ref: "$back" } }
+    ): EffectOp[] => [
+        {
+            op: "moveZone",
+            target: { target: 0 },
+            to: "battlefield",
+            bind: "$back",
+        } as EffectOp,
+        {
+            op: "delayedTrigger",
+            timing: "next-end-step",
+            oracleText:
+                "Sacrifice that creature at the beginning of the next end step.",
+            capture,
+            effects: body,
+        } as EffectOp,
+    ];
+    const sacrificeIt: EffectOp[] = [
+        { op: "sacrifice", target: { ref: "$captured" } } as EffectOp,
+    ];
+    const zone = announcedSlotZone({ type: "card", zone: "graveyard" });
+
+    it("runs the script and pins the payload to the returned card", () => {
+        const script = returnThenLater(sacrificeIt);
+        const plan = planSmokeTest(script, SPELL_HOST, zone);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(
+            plan.assertions.some((a) =>
+                a.label.startsWith('delayedTrigger "next-end-step"')
+            )
+        ).toBe(true);
+        resolveSlotPlan(plan, script, "gen-delayed-returned-slot");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run whose delayed trigger captures nothing", () => {
+        const plan = planSmokeTest(
+            returnThenLater(sacrificeIt),
+            SPELL_HOST,
+            zone
+        );
+        if (plan.kind !== "run") throw new Error("expected a run");
+        resolveSlotPlan(
+            plan,
+            returnThenLater(sacrificeIt, { $captured: { ref: "$elsewhere" } }),
+            "gen-delayed-returned-slot-wrong"
+        );
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("reds a run whose delayed trigger captures something else", () => {
+        const plan = planSmokeTest(
+            returnThenLater(sacrificeIt),
+            SPELL_HOST,
+            zone
+        );
+        if (plan.kind !== "run") throw new Error("expected a run");
+        resolveSlotPlan(
+            plan,
+            returnThenLater(sacrificeIt, {
+                $captured: { ref: "$back.controller" },
+            }),
+            "gen-delayed-returned-slot-other"
+        );
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("keeps a skip for a body that does more than act on the capture", () => {
+        const plan = planSmokeTest(
+            returnThenLater([
+                {
+                    op: "sacrifice",
+                    target: { ref: "$captured" },
+                    bind: "$gone",
+                } as EffectOp,
+            ]),
+            SPELL_HOST,
+            zone
+        );
+        expect(plan.kind).toBe("skip");
+    });
+
+    // The compile gate plans with no announced zone: the move stays its own
+    // skip, and the delayed body is the container's later outcome, not a
+    // clause of its own.
+    it("raises no skip of the delayed body when the move is not modelled", () => {
+        const plan = planSmokeTest(returnThenLater(sacrificeIt));
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("later-outcome");
+        expect(plan.skips.filter((s) => s.op?.op === "sacrifice")).toEqual([]);
+    });
+
+    it("keeps the later-outcome skip for a capture the move did not bind", () => {
+        const plan = planSmokeTest(
+            returnThenLater(sacrificeIt, { $captured: { ref: "$unbound" } }),
+            SPELL_HOST,
+            zone
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("later-outcome");
+    });
+});
+
 describe("player ref to a bound permanent's controller — the snapshot names the opponent (CR 608.2h)", () => {
     // "Destroy target artifact. {self} deals 3 damage to that artifact's
     // controller." — the `$b.controller` recipient is read from the snapshot
