@@ -352,3 +352,38 @@ describe("LimitedRoundAction — resuming, and when it hides", () => {
         expect(screen.queryByTestId("round-action")).toBeNull();
     });
 });
+
+describe("LimitedRoundAction — an active game elsewhere blocks it (issue #14912)", () => {
+    const OTHER_GAME = {
+        gameId: "game-3",
+        matchId: "match-other",
+        solo: false,
+        vsAi: false,
+    };
+
+    it("disables Start Match while another active game stands", () => {
+        activeGame = OTHER_GAME;
+        renderPanel(projectedEvent([{ seatA: 0, seatB: 2 }]));
+
+        const start = screen.getByText("Start Match") as HTMLButtonElement;
+        expect(start.disabled).toBe(true);
+    });
+
+    it("disables Accept Match while another active game stands", () => {
+        activeGame = OTHER_GAME;
+        renderPanel(
+            projectedEvent([{ seatA: 1, seatB: 0, matchId: "match-1" }], {
+                viewerIncomingChallenges: [
+                    {
+                        gameId: "game-7",
+                        matchId: "match-1",
+                        challengerSeatIndex: 1,
+                    },
+                ],
+            })
+        );
+
+        const accept = screen.getByText("Accept Match") as HTMLButtonElement;
+        expect(accept.disabled).toBe(true);
+    });
+});

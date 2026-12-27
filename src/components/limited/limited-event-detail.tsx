@@ -1,6 +1,9 @@
 // surface-form: dialog
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "convex/react";
+import { api } from "@convex/_generated/api";
+import ActiveGameNotice from "~/components/lobby/active-game-notice";
 import { limitedEventName } from "~/lib/limitedEventName";
 import type { Id } from "@convex/_generated/dataModel";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
@@ -70,6 +73,10 @@ export default function LimitedEventDetail({
     const navigate = useNavigate();
     const user = useCurrentUser();
     const event = useLimitedEvent(eventId);
+    // The server admits one active Match per user, so any other game blocks
+    // every Start / Accept / Challenge / Play here: surface it with Resume and
+    // Concede, as the lobby does (issue #14912, pattern of issue #7703).
+    const activeGame = useQuery(api.gameReads.myActiveGame);
     // The one way out, drawn by the page header (issue #11636).
     const backToEvents = {
         label: "Back to Limited Events",
@@ -273,6 +280,9 @@ export default function LimitedEventDetail({
             }
         >
             <SurfaceReadyMarker />
+            {activeGame && user && (
+                <ActiveGameNotice activeGame={activeGame} userId={user._id} />
+            )}
             {/* `gap-6` is the page container's own rhythm: the Tabs root
                 wraps what were two of its children, so it keeps their gap. */}
             <Tabs
@@ -419,11 +429,13 @@ export default function LimitedEventDetail({
                                     eventId={eventId}
                                     event={event}
                                     viewerSeatIndex={viewerSeat.seatIndex}
+                                    blocked={!!activeGame}
                                 />
                                 <LimitedVsAiPanel
                                     eventId={eventId}
                                     event={event}
                                     viewerSeatIndex={viewerSeat.seatIndex}
+                                    blocked={!!activeGame}
                                 />
                             </>
                         )}

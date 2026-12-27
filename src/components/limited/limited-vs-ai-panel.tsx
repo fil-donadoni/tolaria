@@ -28,10 +28,13 @@ export default function LimitedVsAiPanel({
     eventId,
     event,
     viewerSeatIndex,
+    blocked = false,
 }: {
     eventId: Id<"limitedEvents">;
     event: LimitedEventView;
     viewerSeatIndex: number;
+    /** An active game elsewhere: the server rejects every create/join. */
+    blocked?: boolean;
 }) {
     const navigate = useNavigate();
     const user = useCurrentUser();
@@ -124,7 +127,7 @@ export default function LimitedVsAiPanel({
                             colors={seat.autoBuiltDeck?.colors}
                             actionLabel="Play"
                             onAction={() => void handlePlay(seat)}
-                            disabled={pendingSeat !== null}
+                            disabled={pendingSeat !== null || blocked}
                         />
                     ))}
                 </div>

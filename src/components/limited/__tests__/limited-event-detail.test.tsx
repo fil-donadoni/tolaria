@@ -60,8 +60,10 @@ vi.mock("~/hooks/useCurrentUser", () => ({
 // `LimitedVsAiPanel` renders for any started+pool-final event with a viewer
 // seat — pull in its own mocking discipline (`limited-vs-ai-panel.test.tsx`)
 // so a STARTED-status fixture here doesn't crash on a missing ConvexProvider.
+let activeGameMock: unknown = null;
 vi.mock("convex/react", () => ({
     useMutation: () => vi.fn(),
+    useQuery: () => activeGameMock,
 }));
 
 vi.mock("@convex/_generated/api", () => {
@@ -95,6 +97,7 @@ vi.mock("~/hooks/useLimitedEvent", () => ({
 beforeEach(() => {
     vi.clearAllMocks();
     userDecksMock = [];
+    activeGameMock = null;
     // `useDraftRoomRedirect` / `useAutoOpenLimitedBuilder` are one-shot per
     // tab via `sessionStorage`; a marker left by an earlier test would make
     // the next one's redirect silently disappear.
@@ -835,5 +838,66 @@ describe("Games phase leads with Standings + Deck preview, table last (issue #69
         expect(
             container.querySelector('[data-slot="event-table"]')
         ).not.toBeNull();
+    });
+});
+
+// The active game that blocks every Start (issue #14912): the page shows the
+// lobby's `ActiveGameNotice` and disables each action that starts or joins a
+// Match, instead of leaving a Start that answers only with a server error.
+describe("LimitedEventDetail — active game banner (issue #14912)", () => {
+    const ACTIVE_GAME = {
+        gameId: "game-9",
+        matchId: "match-9",
+        name: "Elsewhere",
+        status: "playing",
+        matchStatus: "active",
+        solo: false,
+        vsAi: false,
+        mode: null,
+    };
+
+    it("shows Resume and Concede Match, and disables Play vs Bots", () => {
+        activeGameMock = ACTIVE_GAME;
+        userDecksMock = [CHALLENGE_LEGAL_DECK];
+        eventMock.mockReturnValue(makePoolFinalEvent("started"));
+
+        render(<LimitedEventDetail eventId={"event-1" as never} />);
+
+        expect(screen.getByText("Resume")).toBeTruthy();
+        expect(screen.getByText("Concede Match")).toBeTruthy();
+        const play = screen.getByRole("button", { name: /Play/ });
+        expect((play as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("offers Leave, not Concede Match, for a game still waiting", () => {
+        activeGameMock = { ...ACTIVE_GAME, status: "waiting" };
+        eventMock.mockReturnValue(makePoolFinalEvent("started"));
+
+        render(<LimitedEventDetail eventId={"event-1" as never} />);
+
+        expect(screen.getByText("Leave")).toBeTruthy();
+        expect(screen.queryByText("Concede Match")).toBeNull();
+    });
+
+    it("disables the free Challenge tile", () => {
+        activeGameMock = ACTIVE_GAME;
+        userDecksMock = [CHALLENGE_LEGAL_DECK];
+        eventMock.mockReturnValue(projectedChallengeableEvent("started"));
+
+        render(<LimitedEventDetail eventId={"event-1" as never} />);
+
+        const challenge = screen.getByRole("button", { name: /Challenge/ });
+        expect((challenge as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("shows no banner and leaves the actions live with no active game", () => {
+        userDecksMock = [CHALLENGE_LEGAL_DECK];
+        eventMock.mockReturnValue(projectedChallengeableEvent("started"));
+
+        render(<LimitedEventDetail eventId={"event-1" as never} />);
+
+        expect(screen.queryByText("Concede Match")).toBeNull();
+        const challenge = screen.getByRole("button", { name: /Challenge/ });
+        expect((challenge as HTMLButtonElement).disabled).toBe(false);
     });
 });

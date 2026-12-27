@@ -31,6 +31,7 @@ vi.mock("~/hooks/useCurrentUser", () => ({
 
 vi.mock("convex/react", () => ({
     useMutation: () => vi.fn(),
+    useQuery: () => null,
 }));
 
 vi.mock("@convex/_generated/api", () => {
