@@ -106,7 +106,11 @@ else's, each in battlefield order. Their private ordering rule is gone.
   step's probe draws the individual draws, so a pick one of them owes
   suspends the step. Of a resized draw-step draw, only the first individual
   draw is the turn-based one (CR 504.1). A pay choice inside an individual
-  draw is declined, not suspended (issue #14257). An armed Aladdin's Lamp
+  draw suspends at that draw (issue #14257): the DSL `draw` Op keeps the
+  resized plan and gives each individual draw its own replay marker
+  (`#draw:<pos>:<i>:<j>`); the draw step's `draw-replacement` choice carries
+  the draw's place (`individualDraw`) and its answer draws the rest. The
+  synchronous `drawCards` primitive still declines it. An armed Aladdin's Lamp
   look is a candidate of the draw step's unresized draw, spent only when it
   applies (CR 614.5 / 614.6, issue #14256); other draws this turn do not
   see it yet (issue #14579).
