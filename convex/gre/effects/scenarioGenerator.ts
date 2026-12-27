@@ -2376,6 +2376,15 @@ function analyseValue(
     // opens a fresh turn with no deaths, so it cannot size a declared outcome;
     // skip-with-reason — the value member's own interpreter test is the
     // behavioural guarantor (new-construct regime).
+    // sacrificedThisTurn (CR 701.21a): the canned turn holds no sacrifice.
+    if ("sacrificedThisTurn" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads the permanents a player sacrificed this turn — the canned generator sacrifices nothing before resolving`
+        );
+        return;
+    }
     if ("creaturesDiedUnderControlThisTurn" in value) {
         skipBecause(
             req,
@@ -11979,6 +11988,7 @@ function predictAmount(
     if ("spellsCastThisTurn" in value) return null; // skipped earlier
     if ("nontokenCreaturesToGraveyardThisTurn" in value) return null; // skipped earlier
     if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
+    if ("sacrificedThisTurn" in value) return null; // skipped earlier
     if ("creaturesExiledUnderControlThisTurn" in value) return null; // skipped earlier
     if ("greatestPower" in value) return null; // skipped earlier
     if ("totalPower" in value) return null; // skipped earlier

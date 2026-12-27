@@ -1531,6 +1531,8 @@ export type GateConditionIR =
     /** CR 208.1 — "if creatures you control have total power N or greater":
      *  the sum of their powers as the ability resolves. */
     | { readonly kind: "total-power"; readonly atLeast: number }
+    /** CR 107.3 — "If X is N or more": the X a sentence before it defined. */
+    | { readonly kind: "x-at-least"; readonly atLeast: number }
     /**
      * CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>":
      * the creature the sentence before put onto the battlefield lacks the

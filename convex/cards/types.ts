@@ -7081,6 +7081,11 @@ export interface SpellContext {
      *  player's control this turn. Reads `PlayerState.creaturesDiedUnderControlThisTurn`.
      *  Used by the `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue member. */
     getCreaturesDiedUnderControlThisTurn: (playerId: string) => number;
+    /** CR 701.21a + CR 608.2h — the last known type line of each permanent
+     *  `playerId` sacrificed this turn, oldest first. */
+    getSacrificedThisTurn: (
+        playerId: string
+    ) => ReadonlyArray<PermanentTypeRecord>;
     /** CR 406.2 + CR 603.10a — creatures (tokens included) exiled from the
      *  battlefield under the player's control this turn. Used by the
      *  `{ creaturesExiledUnderControlThisTurn: { of } }` EffectValue member. */
@@ -18769,6 +18774,7 @@ export type EffectValue =
     | EffectNontokenCreaturesToGraveyardThisTurnValue
     | EffectCreaturesDiedUnderControlThisTurnValue
     | EffectCreaturesExiledUnderControlThisTurnValue
+    | EffectSacrificedThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectGreatestPowerValue
@@ -18972,6 +18978,20 @@ export type EffectCreaturesDiedUnderControlThisTurnValue = {
  *  selector, unresolvable yields undefined. */
 export type EffectCreaturesExiledUnderControlThisTurnValue = {
     creaturesExiledUnderControlThisTurn: { of: EffectPlayerRef };
+};
+
+/** sacrificedThisTurn — how many permanents a PLAYER has sacrificed so far
+ *  this turn (CR 701.21a), tokens included, optionally only those whose last
+ *  known types and subtypes (CR 608.2h) match `filter`. A thin JSON-pure skin
+ *  over `SpellContext.getSacrificedThisTurn`; NOT an Op and NOT a structural
+ *  construct. `of` is a PLAYER selector resolved through `resolvePlayerRef`;
+ *  an unresolvable player yields undefined (CR 608.2b). The effect-time twin
+ *  of `ActivationSacrificedThisTurnOperand`, same `filter` shape. */
+export type EffectSacrificedThisTurnValue = {
+    sacrificedThisTurn: {
+        of: EffectPlayerRef;
+        filter?: ActivationTypeLineFilter;
+    };
 };
 
 /** opponentsAttackedThisCombat — how many opponents a PLAYER attacked with a creature this

@@ -22,6 +22,7 @@ import type { CardInstanceState, GameState, PlayerState } from "../state";
 import { floatingManaByColor, getOpponentId, getPlayer } from "../state";
 import { opponentsAttackedThisCombat } from "../combat";
 import { findPermanent } from "../lookup";
+import { typeLineMatcher } from "../activationPrecondition";
 import { getEffectivePT } from "../layers";
 import { getInstanceManaCost, tryGetDefinition } from "../../cards";
 import {
@@ -1182,6 +1183,16 @@ function resolveValueAgainstBoard(
         return v.creaturesDiedUnderControlThisTurn.of === "controller"
             ? (state.players.find((p) => p.id === perspectivePlayerId)
                   ?.creaturesDiedUnderControlThisTurn ?? 0)
+            : CF_ASSUMED_REF_FALLBACK;
+    }
+    // sacrificedThisTurn (CR 701.21a) — the controller's per-turn record is a
+    // live board fact; any other selector is not announced yet.
+    if ("sacrificedThisTurn" in v) {
+        return v.sacrificedThisTurn.of === "controller"
+            ? (
+                  state.players.find((p) => p.id === perspectivePlayerId)
+                      ?.sacrificedThisTurn ?? []
+              ).filter(typeLineMatcher(v.sacrificedThisTurn)).length
             : CF_ASSUMED_REF_FALLBACK;
     }
     if ("creaturesExiledUnderControlThisTurn" in v) {

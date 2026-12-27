@@ -24834,4 +24834,151 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.21a + CR 608.2h — the controller's sacrifices this turn, as an
+    // amount and as the threshold the next sentence gates on (Obsessive
+    // Pursuit): the canned smoke scenario sacrifices nothing to count.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Obsessive Pursuit",
+            manaCost: "{1}{B}",
+            typeLine: "Enchantment",
+            oracleText:
+                "When this enchantment enters and at the beginning of your upkeep, you lose 1 life and create a Clue token. (It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you attack, put X +1/+1 counters on target attacking creature, where X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink until end of turn.",
+            oracleId: "7e7abb44-47b0-4d80-b8a1-36f0c1032aa3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Obsessive Pursuit",
+            types: ["Enchantment"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "When this enchantment enters and at the beginning of your upkeep, you lose 1 life and create a Clue token. (It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you attack, put X +1/+1 counters on target attacking creature, where X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "obsessive-pursuit-trigger",
+                    oracleText:
+                        "When this enchantment enters and at the beginning of your upkeep, you lose 1 life and create a Clue token.",
+                    head: { kind: "enters-or-upkeep" },
+                    effects: [
+                        { op: "loseLife", player: "controller", amount: 1 },
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Clue",
+                                types: ["Artifact"],
+                                subtypes: ["Clue"],
+                                activatedAbilities: [
+                                    {
+                                        id: "sacrifice-draw",
+                                        oracleText:
+                                            "{2}, Sacrifice this token: Draw a card.",
+                                        cost: {
+                                            mana: { generic: 2 },
+                                            sacrifice: true,
+                                        },
+                                        useStack: true,
+                                        effects: [
+                                            {
+                                                op: "draw",
+                                                player: "controller",
+                                                count: 1,
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                            controller: "controller",
+                        },
+                    ],
+                },
+                {
+                    id: "obsessive-pursuit-trigger-2",
+                    oracleText:
+                        "Whenever you attack, put X +1/+1 counters on target attacking creature, where X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink until end of turn.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        oncePerEventBatch: true,
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        combatRoleFilter: ["attacking"],
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { target: 0 },
+                            count: { sacrificedThisTurn: { of: "controller" } },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    sacrificedThisTurn: { of: "controller" },
+                                },
+                                op: "ge",
+                                right: 3,
+                            },
+                            then: [
+                                {
+                                    op: "grantAbility",
+                                    target: { target: 0 },
+                                    ability: "lifelink",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.21a — the same tally as damage (Pyre-Sledge Arsonist).
+    {
+        rule: "effect clause",
+        card: {
+            name: "Pyre-Sledge Arsonist",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — Lizard Shaman",
+            oracleText:
+                "{1}, {T}: This creature deals X damage to any target, where X is the number of permanents you've sacrificed this turn.",
+            power: "2",
+            toughness: "2",
+            oracleId: "7f42a05c-9e6d-4cbc-92f1-4433cd22f149",
+            layout: "normal",
+        },
+        expected: {
+            name: "Pyre-Sledge Arsonist",
+            types: ["Creature"],
+            subtypes: ["Lizard", "Shaman"],
+            manaCost: { X: 2, R: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "{1}, {T}: This creature deals X damage to any target, where X is the number of permanents you've sacrificed this turn.",
+            activatedAbilities: [
+                {
+                    id: "pyre-sledge-arsonist-ability",
+                    oracleText:
+                        "{1}, {T}: This creature deals X damage to any target, where X is the number of permanents you've sacrificed this turn.",
+                    cost: { mana: { X: 1 }, tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: {
+                                sacrificedThisTurn: { of: "controller" },
+                            },
+                            to: { target: 0 },
+                        },
+                    ],
+                    targetRequirement: { type: "any", count: 1 },
+                },
+            ],
+        },
+    },
 ]);
