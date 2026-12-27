@@ -4,16 +4,14 @@
 // that's blue or red. You gain 1 life." The announcement filter is the
 // single authority: a blue or red creature/planeswalker
 // is offered, a green creature or a blue non-creature permanent is not.
-// Resolution destroys then gains 1 life.
+// Resolution is proved by the Op per-Op tests and the smoke sweep.
 
 import { describe, it, expect } from "vitest";
 import {
     makeInstance,
     makePlayer,
     makeState,
-    pushSpell,
 } from "../../../__tests__/setup.helper";
-import { resolveTopOfStack } from "../../../../gre/state";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 import { getDefinition, preloadDefinitions } from "../../../index";
 import { terminalCriticism } from "../black.cards";
@@ -69,24 +67,5 @@ describe("Terminal Criticism", () => {
         );
         const ids = legal.map((t) => ("id" in t ? t.id : "")).sort();
         expect(ids).toEqual(["blue-creature", "gold-creature", "red-walker"]);
-    });
-
-    it("destroys the target and gains the caster 1 life", () => {
-        const target = permanent("blue-creature", ["Creature"], ["U"]);
-        const state = makeState({
-            players: [
-                makePlayer("p1", { life: 20 }),
-                makePlayer("p2", { battlefield: [target] }),
-            ],
-        });
-        pushSpell(state, TERMINAL_CRITICISM, "p1", [
-            { type: "permanent", id: "blue-creature" },
-        ]);
-        resolveTopOfStack(state);
-        const p1 = state.players.find((p) => p.id === "p1")!;
-        const p2 = state.players.find((p) => p.id === "p2")!;
-        expect(p2.battlefield.map((c) => c.id)).not.toContain("blue-creature");
-        expect(p2.graveyard.map((c) => c.id)).toContain("blue-creature");
-        expect(p1.life).toBe(21);
     });
 });
