@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { GOLDEN_FIXTURES, type GoldenFixture } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 /** Compile a card and return its definition, failing the test if refused. */
@@ -25,6 +25,53 @@ function compiled(card: ReturnType<typeof oracleCard>) {
         );
     return outcome.definition;
 }
+
+// CR 701.20a — "that player reveals a card at random from their hand" on
+// a combat-damage trigger: the revealing player is the damaged player the
+// event names, a runtime binding the canned smoke scenario cannot stage. Held
+// here, not in GOLDEN_FIXTURES: the smoke now stages it, so it clears no form.
+const MERFOLK_SPY: GoldenFixture = {
+    rule: "effect clause",
+    card: {
+        oracleId: "d004b481-a1d5-459d-8282-76baa9d13652",
+        name: "Merfolk Spy",
+        manaCost: "{U}",
+        typeLine: "Creature — Merfolk Rogue",
+        oracleText:
+            "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, that player reveals a card at random from their hand.",
+        layout: "normal",
+        power: "1",
+        toughness: "1",
+    },
+    expected: {
+        name: "Merfolk Spy",
+        types: ["Creature"],
+        subtypes: ["Merfolk", "Rogue"],
+        manaCost: { U: 1 },
+        power: 1,
+        toughness: 1,
+        oracleText:
+            "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, that player reveals a card at random from their hand.",
+        staticAbilities: ["islandwalk"],
+        triggerDescriptors: [
+            {
+                id: "merfolk-spy-trigger",
+                oracleText:
+                    "Whenever this creature deals combat damage to a player, that player reveals a card at random from their hand.",
+                head: { kind: "combat-damage-to-player" },
+                effects: [
+                    {
+                        op: "reveal",
+                        player: { ref: "$event.damagedPlayer" },
+                        zone: "hand",
+                        random: true,
+                        bind: "$revealed",
+                    },
+                ],
+            },
+        ],
+    },
+};
 
 function fixture(name: string) {
     const row = GOLDEN_FIXTURES.find((f) => f.card.name === name);
@@ -257,7 +304,7 @@ describe("opponents play with their hands revealed (CR 701.18c, CR 402.3)", () =
 
 describe("random hand reveal by the trigger's damaged player (CR 701.20a)", () => {
     it("Merfolk Spy — the revealing player is the event's damaged player", () => {
-        const row = fixture("Merfolk Spy");
+        const row = MERFOLK_SPY;
         expect(sortKeys(compiled(row.card))).toEqual(sortKeys(row.expected));
     });
 });
