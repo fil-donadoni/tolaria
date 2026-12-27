@@ -426,7 +426,8 @@ export const despoticScepter = defineCard(() => ({
             targetRequirement: {
                 type: ["Artifact", "Creature", "Enchantment", "Land"],
                 count: 1,
-                controller: "you",
+                // CR 108.3 — "you own", whoever controls it.
+                owner: "you",
             },
             // Migrated resolve()→effects[] (ADR 0045, PRD #795): destroy the
             // announced target, can't-be-regenerated (CR 701.8 / 701.19c).

@@ -33,6 +33,7 @@
 // Not removal: a target its controller can only aim at their own permanents,
 // a card in a graveyard (graveyard hate), damage to a player.
 
+import { namesOnlyYours } from "../../../targetFilters";
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import {
     compiledStaticOf,
@@ -174,7 +175,7 @@ export function reachesLand(reach: RemovalReach): boolean {
 /** Whether a target requirement can be aimed at a permanent an opponent
  *  controls. */
 export function aimsAtOpponents(req: TargetRequirement): boolean {
-    return req.controller !== "you" && req.zone !== "graveyard";
+    return !namesOnlyYours(req) && req.zone !== "graveyard";
 }
 
 /** The operand of a removal Op naming the permanent it takes or hurts; null

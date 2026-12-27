@@ -18,6 +18,7 @@
 // Kept isomorphic (types + pure `valueEffectScript`) so it rides in the
 // client-importable `cardValue` barrel.
 
+import { namesOnlyYours } from "../targetFilters";
 import type {
     CardDefinition,
     ExpandedCardDefinition,
@@ -1676,7 +1677,7 @@ function reachesForeignPermanent(
     return (
         requirement !== undefined &&
         admitsPermanents(requirement) &&
-        requirement.controller !== "you"
+        !namesOnlyYours(requirement)
     );
 }
 

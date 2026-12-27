@@ -2424,6 +2424,7 @@ const COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> = new Map<
     string,
     TargetRequirement["count"]
 >([
+    ["one or two target ", { min: 1, max: 2 }],
     ["two target ", 2],
     ["three target ", 3],
     ["up to one target ", { min: 0, max: 1 }],
@@ -2435,7 +2436,8 @@ const COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> = new Map<
  * `"target creature you control"`, `"any target"`, `"up to one target
  * creature or planeswalker"`, `"up to two target creature cards from your
  * graveyard"` — a descriptor introduced by the word "target" (CR 115.1),
- * optionally under a CR 601.2c count head: "up to N", a RANGE from zero, or a
+ * optionally under a CR 601.2c count head: "up to N", a RANGE from zero,
+ * "one or two", or a
  * fixed "two" / "three", which demands an appropriate object for EACH target.
  */
 /**
@@ -2461,6 +2463,9 @@ const EITHER_TYPE_NOUN = /^(\w+s) and\/or (\w+s)$/;
  *  every member's own, which is what a requirement's filter already says of
  *  each target it admits. Read behind a plural noun only. */
 const DISTRIBUTED_BOUND = /^(\S.*s) each (with .+)$/;
+/** CR 108.3 — "… you own", said of the group as a whole: whoever controls each
+ *  member, its owner is the chooser. */
+const OWNED_TAIL = " you own";
 /** CR 601.2c — "controlled by different players", said of the group as a whole. */
 const DIFFERENT_CONTROLLERS_TAIL = " controlled by different players";
 
@@ -2481,9 +2486,12 @@ function countedTargetGroup(
     ctx: RuleContext
 ): RuleResult<TargetRequirement> {
     const apart = noun.endsWith(DIFFERENT_CONTROLLERS_TAIL);
+    const owned = noun.endsWith(OWNED_TAIL);
     const members = apart
         ? noun.slice(0, -DIFFERENT_CONTROLLERS_TAIL.length)
-        : noun;
+        : owned
+          ? noun.slice(0, -OWNED_TAIL.length)
+          : noun;
     // "A or B" under a fixed plural count is a spelling no card prints.
     if (typeof count === "number" && / or /.test(members))
         return fail('a fixed group joins two types with "and/or"', noun);
@@ -2496,6 +2504,13 @@ function countedTargetGroup(
         descriptor.value,
         count
     );
+    if (requirement.ok && owned) {
+        // Ownership of a battlefield permanent: a graveyard card's owner is
+        // already what its requirement's `controller` says.
+        if (requirement.value.zone !== undefined)
+            return fail('"you own" bounds a group of permanents', noun);
+        return ok({ ...requirement.value, owner: "you" });
+    }
     if (!requirement.ok || !apart) return requirement;
     // The clause names a permanent's controller, and relates two or more.
     if (
@@ -2549,6 +2564,31 @@ const STACK_SPELL_WITH_MV_AT_MOST =
 const STACK_RED_OR_GREEN_SPELL_MV_AT_MOST =
     /^target red or green spell with mana value (\d+) or less$/;
 
+/** CR 205.2a — the card types a counter's "X or Y spell" union may name. */
+const STACK_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map([
+    ["artifact", "Artifact"],
+    ["creature", "Creature"],
+    ["enchantment", "Enchantment"],
+    ["instant", "Instant"],
+    ["planeswalker", "Planeswalker"],
+    ["sorcery", "Sorcery"],
+]);
+
+/** CR 112.1 + CR 205.2a — "target <type> or <type> spell", or the three-type
+ *  "<type>, <type>, or <type>": a spell of ANY of them. A subtype ("Aura") or
+ *  supertype ("legendary") is not a card type, so it stays refused. */
+const STACK_TYPE_UNION = /^target (?:(\w+), (\w+), or |(\w+) or )(\w+) spell$/;
+
+function stackTypeUnion(span: string): CardType[] | null {
+    const match = span.match(STACK_TYPE_UNION);
+    if (match === null) return null;
+    const words = match.slice(1).filter((word) => word !== undefined);
+    const types = words.map((word) => STACK_TYPE_WORDS.get(word));
+    if (types.includes(undefined) || new Set(words).size !== words.length)
+        return null;
+    return types as CardType[];
+}
+
 /**
  * CR 115.2 + CR 113.3 — the narrowed stack-object phrases, read by
  * exact spelling for the reason the bare "target spell" is: every facet lives
@@ -2567,11 +2607,12 @@ const STACK_RED_OR_GREEN_SPELL_MV_AT_MOST =
 export function narrowedStackRequirement(
     span: string
 ): TargetRequirement | null {
-    if (span === "target artifact or enchantment spell")
+    const union = stackTypeUnion(span);
+    if (union !== null)
         return {
             type: "spell",
             count: 1,
-            spellTypeFilter: ["Artifact", "Enchantment"],
+            spellTypeFilter: union,
         } as TargetRequirement;
     // CR 115.2 — a spell is a legal target of a counter: one card type, or
     // every spell but that type ("noncreature").

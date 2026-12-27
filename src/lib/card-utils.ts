@@ -1687,6 +1687,7 @@ export function hasBattlefieldTargetCandidate(
     };
     const values: PermanentFilterValues = {
         controller: requirement.controller,
+        owner: requirement.owner,
         subtypeFilter: shorthandArray(requirement.subtypeFilter),
         typeOrSubtypeFilter: requirement.typeOrSubtypeFilter,
     };

@@ -634,6 +634,25 @@ const controllerFilter = defineFilter<TargetRequirement["controller"]>({
     },
 });
 
+// CR 108.3 — "you own": the permanent's owner is the chooser, whoever controls
+// it. Permanent kind only (a graveyard card's owner is read by `controller`).
+const ownerDescriptor = defineFilter<"you">({
+    lower: (req) => req.owner,
+    checks: {
+        permanent: (card, _value, ctx) =>
+            card.ownerId === ctx.chooserId
+                ? null
+                : "Must target a permanent you own",
+    },
+});
+
+/** Whether a requirement names only its chooser's own objects — "you control"
+ *  or "you own" (CR 108.3): nothing an opponent has by right. The AI's readers
+ *  of "can this be aimed at the other side" ask this, never one field. */
+export function namesOnlyYours(requirement: TargetRequirement): boolean {
+    return requirement.controller === "you" || requirement.owner === "you";
+}
+
 // CR 205.3 — subtype filter ("target Mountains"): at least one present.
 const subtypeFilterDescriptor = defineFilter<string[]>({
     lower: (req) => shorthandArray(req.subtypeFilter),
@@ -1947,6 +1966,7 @@ export const PERMANENT_FILTER_KEYS = [
     "mvAtMostControllerGraveyardSize",
     "controlledSinceTurnStart",
     "attachedToFilter",
+    "owner",
 ] as const;
 
 export type PermanentFilterKey = (typeof PERMANENT_FILTER_KEYS)[number];
@@ -2070,6 +2090,7 @@ export const REGISTRY = {
     controlledSinceTurnStart:
         controlledSinceTurnStartDescriptor as FilterDescriptor<unknown>,
     attachedToFilter: attachedToFilterDescriptor as FilterDescriptor<unknown>,
+    owner: ownerDescriptor as FilterDescriptor<unknown>,
 } satisfies Record<FilterKey, FilterDescriptor<unknown>>;
 
 /** The requirement-derived filter VALUES for the permanent kind — the
@@ -2115,6 +2136,7 @@ export type PermanentFilterValues = Partial<{
         types?: CardType[];
         controlledBy?: TargetRequirement["controller"];
     };
+    owner: "you";
 }>;
 
 /** Runs every SET filter in `values` against `candidate` through the

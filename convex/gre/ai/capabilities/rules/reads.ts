@@ -5,6 +5,7 @@
 // reads structured definition fields only — never a card's name, id or
 // Oracle text (`__tests__/ruleSource.bot.test.ts`).
 
+import { namesOnlyYours } from "../../../targetFilters";
 import {
     compiledStaticOf,
     type CompiledStaticEffect,
@@ -1027,7 +1028,7 @@ export function bouncesOwnPermanent(site: ScriptedSite): boolean {
         const target = targetAt(site, op, targetIndexOf(f.target));
         return (
             target !== undefined &&
-            target.controller === "you" &&
+            namesOnlyYours(target) &&
             (target.zone === undefined || target.zone === "battlefield") &&
             !filtersLands(target)
         );

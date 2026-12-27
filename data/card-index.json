@@ -15010,6 +15010,16 @@
         "source": "compiled"
     },
     {
+        "name": "Broken Dam",
+        "scryfallId": "a0f7b8b1-f1dc-46a3-8f4a-c6181e8a049f",
+        "oracleId": "75fffc1b-db65-4c6b-9503-db50fccb837c",
+        "firstSet": "ptk",
+        "firstPrintId": "a0f7b8b1-f1dc-46a3-8f4a-c6181e8a049f",
+        "firstPrintSet": "ptk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Broken Fall",
         "scryfallId": "d43f5349-a3f8-492d-a835-24a9f948741c",
         "oracleId": "79791c7f-dd33-406a-8c2e-6b722abd5161",
@@ -22903,6 +22913,16 @@
         "firstPrintId": "4401911c-bfb0-4c94-9fc1-49198ccecc94",
         "firstPrintSet": "chk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Counterintelligence",
+        "scryfallId": "eafbeafb-ef84-4a8d-9ca8-ca305b1feeea",
+        "oracleId": "0c4e64d1-cdcf-4e96-8bf4-ed1414f6ad62",
+        "firstSet": "ptk",
+        "firstPrintId": "eafbeafb-ef84-4a8d-9ca8-ca305b1feeea",
+        "firstPrintSet": "ptk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -45360,6 +45380,16 @@
         "firstPrintSet": "lci"
     },
     {
+        "name": "Get Out",
+        "scryfallId": "5d9471c8-2db9-4ce3-a1e5-42b85134cb8e",
+        "oracleId": "b2f3c27e-b646-4449-901a-8b809cdfa84e",
+        "firstSet": "dsk",
+        "firstPrintId": "5d9471c8-2db9-4ce3-a1e5-42b85134cb8e",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Get the Point",
         "scryfallId": "821c4ab5-eb75-445a-bbec-e50af54dba7a",
         "oracleId": "57c704bc-8dff-4b90-b4e1-38d12e41b3d1",
@@ -64791,6 +64821,16 @@
         "source": "compiled"
     },
     {
+        "name": "Launch Mishap",
+        "scryfallId": "abc561d3-9e52-41fd-8311-60cc9dfffdd1",
+        "oracleId": "5d4ed768-0a37-4604-8121-43920ed9fb4a",
+        "firstSet": "j22",
+        "firstPrintId": "abc561d3-9e52-41fd-8311-60cc9dfffdd1",
+        "firstPrintSet": "j22",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Launch Party",
         "scryfallId": "53f29821-902e-41bc-97a2-6fc7a710cbdb",
         "oracleId": "f713a6b4-bd9c-4bc3-9e00-26ecf16e4a92",
@@ -74731,6 +74771,16 @@
         "source": "compiled"
     },
     {
+        "name": "More of That Strange Oil...",
+        "scryfallId": "3471b267-4ca0-4fbc-bb81-4cfcce0ed2e4",
+        "oracleId": "2e7d04df-f754-43fe-b207-412d382e6a56",
+        "firstSet": "unk",
+        "firstPrintId": "3471b267-4ca0-4fbc-bb81-4cfcce0ed2e4",
+        "firstPrintSet": "unk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Morgue Theft",
         "scryfallId": "937465ca-4cf7-4412-86eb-264efb0fdddd",
         "oracleId": "0b8a508b-20c0-4a87-a73a-08af72c39a0a",
@@ -75926,6 +75976,16 @@
         "firstPrintId": "81bbffc2-6f58-4baa-8f95-168eab106b15",
         "firstPrintSet": "c15",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Mystic Denial",
+        "scryfallId": "52d60f29-6da0-4ce6-9c92-96f313007271",
+        "oracleId": "d2bd23a6-4f77-4d6e-bf8f-339cb7a4184d",
+        "firstSet": "por",
+        "firstPrintId": "52d60f29-6da0-4ce6-9c92-96f313007271",
+        "firstPrintSet": "por",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -97669,6 +97729,16 @@
         "source": "compiled"
     },
     {
+        "name": "Scatter Ray",
+        "scryfallId": "1c2852c9-d566-4824-836a-2f4c7a5148a1",
+        "oracleId": "b515dfc6-1a1e-46d6-a7a3-0e3af8279f49",
+        "firstSet": "bro",
+        "firstPrintId": "1c2852c9-d566-4824-836a-2f4c7a5148a1",
+        "firstPrintSet": "bro",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Scatter the Seeds",
         "scryfallId": "18cd73f4-78ba-404b-bdb2-7213a56daa4f",
         "oracleId": "c17d5153-cc74-4fbb-9d75-f7ee7b557b0a",
@@ -107921,6 +107991,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spectral Interference",
+        "scryfallId": "860cb8af-a5f6-47e7-a34b-7b9f11ddc8c6",
+        "oracleId": "cb5ed146-5079-46ef-a3e0-e584fa4467f6",
+        "firstSet": "dft",
+        "firstPrintId": "860cb8af-a5f6-47e7-a34b-7b9f11ddc8c6",
+        "firstPrintSet": "dft",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spectral Lynx",
         "scryfallId": "13099abe-721e-42b4-9666-9e6b5f1d75c9",
         "oracleId": "b5187725-9a39-433c-ae09-eccd6111574c",
@@ -115120,6 +115200,16 @@
         "firstPrintId": "a16ef3b5-31ad-45f8-bac1-3b0a08964888",
         "firstPrintSet": "5dn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Syphon Essence",
+        "scryfallId": "435a2d31-ac2c-45aa-8369-6c2d6fbba4e4",
+        "oracleId": "e6e7b5ba-ea10-4f53-8afc-045aa1906c6b",
+        "firstSet": "vow",
+        "firstPrintId": "435a2d31-ac2c-45aa-8369-6c2d6fbba4e4",
+        "firstPrintSet": "vow",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -127033,6 +127123,16 @@
         "source": "compiled"
     },
     {
+        "name": "Velvetwing Butterflies // Gaze in Wonder",
+        "scryfallId": "5cc0f994-5048-4898-926e-b56cbc97e0ca",
+        "oracleId": "70a702fe-1dd6-4d7b-a85a-45744ecad741",
+        "firstSet": "hob",
+        "firstPrintId": "5cc0f994-5048-4898-926e-b56cbc97e0ca",
+        "firstPrintSet": "hob",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Venarian Gold",
         "scryfallId": "11fb92c0-bb1e-463a-a6b6-887a5d0cb873",
         "oracleId": "5d7acb89-1778-409a-9e91-aaeadd13ca27",
@@ -129569,6 +129669,16 @@
         "firstSet": "inv",
         "firstPrintId": "9d8c5669-11a9-4d95-8431-7065037f1fb6",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Voracious Greatshark",
+        "scryfallId": "1400155f-8911-45fd-aab2-998c8a28292c",
+        "oracleId": "5d96840e-f9b3-4c86-8f59-f12e5736318f",
+        "firstSet": "iko",
+        "firstPrintId": "1400155f-8911-45fd-aab2-998c8a28292c",
+        "firstPrintSet": "iko",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Voracious Hatchling",
