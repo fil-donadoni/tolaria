@@ -53232,6 +53232,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hearth Elemental // Stoke Genius",
+        "scryfallId": "a8f5f102-cc75-4cee-a117-4bdaaf86c2e9",
+        "oracleId": "f01cf0c5-0ac6-4ad3-8642-dd21c8e8563e",
+        "firstSet": "woe",
+        "firstPrintId": "a8f5f102-cc75-4cee-a117-4bdaaf86c2e9",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hearth Kami",
         "scryfallId": "d7361289-5111-49c2-a786-b7181384596b",
         "oracleId": "2496424b-2312-40d9-acbf-e22272d90bad",

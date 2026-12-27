@@ -35,6 +35,7 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+import { projectPublicState } from "../../gameProjections";
 
 const SPELL_ID = "test-self-cost-reduction-census";
 
@@ -240,6 +241,25 @@ describe("owned-cards census (CR 601.2f, CR 404.1, CR 406.3a)", () => {
         expect(castCost(HEARTH, state)).toEqual({ X: 4, U: 1 });
         // The same graveyard under a census that does not ask for it.
         expect(castCost(TERROR, state)).toEqual({ X: 5, U: 1 });
+    });
+
+    it("still counts the Adventure card on the client's projection", () => {
+        const graveyard = [
+            makeInstance(ADVENTURE_CARD_ID, {
+                id: "borrower",
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "graveyard",
+            }),
+        ];
+        const state = makeState({
+            players: [makePlayer("p1", { graveyard }), makePlayer("p2")],
+        });
+        const view = projectPublicState(state, 1, "p1");
+        expect(castCost(HEARTH, view as unknown as GameState)).toEqual({
+            X: 5,
+            U: 1,
+        });
     });
 
     it("graveyard-only: a creature card in exile does not count for Terror", () => {
