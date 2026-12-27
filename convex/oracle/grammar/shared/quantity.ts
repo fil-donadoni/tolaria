@@ -19,12 +19,21 @@
  * know the noun.
  */
 
-import { fail, ok, rule, type Rule, subGrammar } from "../../rule";
+import {
+    fail,
+    ok,
+    rule,
+    type Rule,
+    type RuleResult,
+    subGrammar,
+} from "../../rule";
 import { SELF_MARKER } from "../../normalize";
 import type { PlayerRefIR } from "./playerRef";
 import {
     countedDescriptorRule,
     descriptorRule,
+    isSelfPhrase,
+    TYPE_NOUNS,
     type DescriptorIR,
 } from "./targetFilter";
 
@@ -126,11 +135,10 @@ export const CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN =
     "creature that died under your control this turn";
 
 /**
- * The SET an effect site counts (CR 107.1) — the noun phrase behind
- * "N life for each …". Two shapes, and only the two the corpus prints at a
- * life-change site: the controller's permanents a descriptor names ("for each
- * Swamp you control"), and the cards in a hand ("for each card in target
- * opponent's hand" — a hidden zone whose SIZE is public, CR 402.3).
+ * The SET an effect site counts (CR 608.2h) — the noun phrase behind "for each
+ * …" and "the number of …", read by ONE reader ({@link readCountedNoun}) for
+ * every verb that takes an amount. The lowering decides which clauses of a
+ * descriptor the engine's `count` can express.
  */
 export type CountedSetIR =
     | {
@@ -142,13 +150,21 @@ export type CountedSetIR =
            */
           readonly wholeBoard?: true;
       }
-    | { readonly kind: "cards-in-hand"; readonly player: PlayerRefIR }
+    | { readonly kind: "cards-in-hand"; readonly player: CountedPlayerIR }
     /**
      * CR 201.2 + CR 404.1 — "the number of cards named {self} in all
-     * graveyards": the cards, in every player's graveyard, bearing the name of
-     * the card that prints the phrase.
+     * graveyards" / "in your graveyard": the cards bearing the name of the
+     * card that prints the phrase.
      */
     | { readonly kind: "named-self-in-all-graveyards" }
+    | { readonly kind: "named-self-in-your-graveyard" }
+    /** CR 404.1 — "creature cards in all graveyards", "cards in their
+     *  graveyard": a graveyard scope a descriptor has no clause for. */
+    | {
+          readonly kind: "graveyard-cards";
+          readonly descriptor: DescriptorIR;
+          readonly owner: "all" | "they";
+      }
     /**
      * CR 115.1 — "the number of Islands target opponent controls":
      * the permanents of an opponent the ability TARGETS, announced as it is
@@ -159,112 +175,235 @@ export type CountedSetIR =
     | {
           readonly kind: "target-opponent-permanents";
           readonly permanents: DescriptorIR;
+      }
+    /** CR 608.2c — "the number of creatures they control": the permanents of
+     *  the player the sentence is about. */
+    | {
+          readonly kind: "their-permanents";
+          readonly permanents: DescriptorIR;
+      }
+    /** CR 122.1 — "charge counters on this artifact" / "on it". */
+    | {
+          readonly kind: "source-counters";
+          readonly counter: string;
+          /** The object is the pronoun "it"; the lowering confirms it is
+           *  the source (CR 608.2h). */
+          readonly pronoun?: true;
       };
 
-/** CR 201.2 + CR 404.1 — a name count over every graveyard. */
-const NAMED_SELF_IN_ALL_GRAVEYARDS = `the number of cards named ${SELF_MARKER} in all graveyards`;
+/** Whose hand is counted: a printed player, or "their", the player the
+ *  sentence is about. */
+export type CountedPlayerIR = PlayerRefIR | { readonly kind: "they" };
 
 const ON_THE_BATTLEFIELD = " on the battlefield";
+/** CR 102.2 — every opponent's permanents. */
+const YOUR_OPPONENTS_CONTROL = " your opponents control";
+const THEY_CONTROL = " they control";
 /** CR 115.1 — the controller clause naming a targeted opponent. */
 const TARGET_OPPONENT_CONTROLS = " target opponent controls";
+/** CR 402.3 — the hands a count is printed over; a hand's SIZE is public. */
+const CARDS_IN_HAND = /^cards? in (your|their|target opponent's) hand$/;
+/** CR 201.2 + CR 404.1 — a name count over the graveyards. */
+const NAMED_SELF_IN_GRAVEYARD = new RegExp(
+    `^cards? named ${SELF_MARKER.replace(/[{}]/g, "\\$&")} in (your graveyard|all graveyards|each graveyard)$`
+);
+const GRAVEYARD_SCOPE = / in (all graveyards|each graveyard|their graveyard)$/;
+/** CR 122.1 — the tally of ONE printed counter kind on one object. */
+const COUNTERS_ON = /^(\S+) counters? on (.+)$/;
 
-/** CR 402.3 — the two hands a count is printed over. */
-const CARDS_IN_HAND = /^for each card in (your|target opponent's) hand$/;
-
+/** One word naming a card type, in either number. */
+const TYPE_WORD = [...TYPE_NOUNS.keys()].map((noun) => `${noun}s?`).join("|");
 /**
- * `"for each Swamp you control"`, `"for each card in target opponent's hand"`.
- *
- * The permanent form is `forEachRule`'s descriptor read whole — this rule adds
- * no vocabulary of its own — and asks nothing of the descriptor beyond
- * "counts something": whether the engine's `count` can express every clause it
- * carries is the LOWERING's refusal to make, because only there is a clause
- * that would be dropped visible.
+ * CR 205.2a — "artifacts and enchantments", "artifact and/or creature card":
+ * a counted "and" between card TYPES names the union, the set "or" spells, so
+ * the descriptor reads it as that.
  */
-export const countedSetRule: Rule<CountedSetIR> = subGrammar(
-    "counted set",
-    rule<CountedSetIR>("counted set", (span, ctx) => {
-        const hand = span.match(CARDS_IN_HAND);
-        if (hand !== null)
-            return ok({
-                kind: "cards-in-hand" as const,
-                player:
-                    hand[1] === "your"
-                        ? ({ kind: "you" } as const)
-                        : ({ kind: "target", opponent: true } as const),
-            });
-        const each = forEachRule.run(span, ctx);
-        if (!each.ok) return each;
-        if (each.value.kind !== "for-each")
-            return fail("not a counted set", span);
-        return ok({
-            kind: "permanents" as const,
-            descriptor: each.value.per,
-        });
-    })
+const TYPE_AND_LIST = new RegExp(
+    `\\b(${TYPE_WORD}),? and(?:/or)? (${TYPE_WORD})\\b`,
+    "g"
+);
+/**
+ * Two card types side by side are an INTERSECTION ("artifact creature card",
+ * CR 205.2a), which a count's type list, an OR, cannot say.
+ */
+const STACKED_TYPES = new RegExp(
+    `\\b(?:${TYPE_WORD}) (?:${TYPE_WORD})\\b`,
+    "i"
 );
 
+type GrammaticalNumber = "singular" | "plural";
+
 /**
- * CR 107.1 — "the number of Mountains you control": the same counted set as
- * "for each Mountain you control", printed as a plural noun phrase after
- * "equal to". The descriptor is `countedDescriptorRule`'s read whole and must be
- * plural (a singular "the number of Mountain" is a phrase we have misread);
- * whether the engine's `count` can express every clause it carries is the
- * LOWERING's refusal to make, as for `countedSetRule`.
+ * The counted noun phrase itself: "Swamp you control", "Goblins on the
+ * battlefield", "cards in your hand", "+1/+1 counters on this creature".
+ * `number` is the one the wrapper prints ("for each Swamp", "the number of
+ * Swamps"); a descriptor that disagrees is a phrase we have misread.
  */
-export const numberOfSetRule: Rule<CountedSetIR> = subGrammar(
-    "number of set",
-    rule<CountedSetIR>("number of set", (span, ctx) => {
-        if (!span.startsWith("the number of "))
-            return fail('not a "the number of" phrase', span);
-        if (span === NAMED_SELF_IN_ALL_GRAVEYARDS)
-            return ok({ kind: "named-self-in-all-graveyards" as const });
-        // CR 109.2 — "on the battlefield" is the whole-board scope; behind a
-        // controller clause it would contradict it, so that stays refused.
-        const noun = span.slice("the number of ".length);
-        // CR 115.1 — "<permanents> target opponent controls": the descriptor
-        // in front carries no controller or zone clause of its own.
-        if (noun.endsWith(TARGET_OPPONENT_CONTROLS)) {
-            const permanents = descriptorRule.run(
-                noun.slice(0, -TARGET_OPPONENT_CONTROLS.length),
-                ctx
-            );
-            if (!permanents.ok) return permanents;
-            if (permanents.value.plural !== true)
-                return fail('"the number of" counts a plural descriptor', span);
-            if (
-                permanents.value.controller !== undefined ||
-                permanents.value.zone !== undefined
-            )
-                return fail(
-                    '"target opponent controls" beside another controller or zone clause',
-                    span
-                );
-            return ok({
-                kind: "target-opponent-permanents" as const,
-                permanents: permanents.value,
-            });
-        }
-        const wholeBoard = noun.endsWith(ON_THE_BATTLEFIELD);
-        const descriptor = countedDescriptorRule.run(
-            wholeBoard ? noun.slice(0, -ON_THE_BATTLEFIELD.length) : noun,
-            ctx
+function readCountedNoun(
+    noun: string,
+    number: GrammaticalNumber,
+    ctx: unknown
+): RuleResult<CountedSetIR> {
+    const hand = noun.match(CARDS_IN_HAND);
+    if (hand !== null) {
+        if (noun.startsWith("cards ") !== (number === "plural"))
+            return fail("the counted noun disagrees in number", noun);
+        return ok({
+            kind: "cards-in-hand" as const,
+            player:
+                hand[1] === "your"
+                    ? ({ kind: "you" } as const)
+                    : hand[1] === "their"
+                      ? ({ kind: "they" } as const)
+                      : ({ kind: "target", opponent: true } as const),
+        });
+    }
+    const named = noun.match(NAMED_SELF_IN_GRAVEYARD);
+    if (named !== null)
+        return ok({
+            kind:
+                named[1] === "your graveyard"
+                    ? ("named-self-in-your-graveyard" as const)
+                    : ("named-self-in-all-graveyards" as const),
+        });
+    const counters = noun.match(COUNTERS_ON);
+    if (counters !== null) {
+        const object = counters[2]!;
+        if (object !== "it" && !isSelfPhrase(object))
+            return fail(`"${object}" is not the source of the ability`, noun);
+        return ok({
+            kind: "source-counters" as const,
+            counter: counters[1]!,
+            ...(object === "it" ? { pronoun: true as const } : {}),
+        });
+    }
+    if (STACKED_TYPES.test(noun))
+        return fail(
+            "two stacked card types are an intersection no count can say (CR 205.2a)",
+            noun
         );
+    const phrase = noun.replace(TYPE_AND_LIST, "$1 or $2");
+    const read = (
+        span: string,
+        reader: Rule<DescriptorIR> = countedDescriptorRule
+    ): RuleResult<DescriptorIR> => {
+        const descriptor = reader.run(span, ctx);
         if (!descriptor.ok) return descriptor;
-        if (descriptor.value.plural !== true)
-            return fail('"the number of" counts a plural descriptor', span);
-        if (
-            wholeBoard &&
-            (descriptor.value.controller !== undefined ||
-                descriptor.value.zone !== undefined)
-        )
+        if ((descriptor.value.plural === true) !== (number === "plural"))
             return fail(
-                '"on the battlefield" beside a controller clause',
+                number === "plural"
+                    ? '"the number of" counts a plural descriptor'
+                    : '"for each" counts a singular descriptor',
                 span
             );
+        return descriptor;
+    };
+    /** The descriptor in front of a scope this reader peeled off: it carries
+     *  no controller or zone clause of its own. */
+    const scoped = (
+        suffix: string,
+        reader?: Rule<DescriptorIR>
+    ): RuleResult<DescriptorIR> => {
+        const descriptor = read(phrase.slice(0, -suffix.length), reader);
+        if (!descriptor.ok) return descriptor;
+        return descriptor.value.controller === undefined &&
+            descriptor.value.zone === undefined
+            ? descriptor
+            : fail(
+                  `"${suffix.trim()}" beside another controller or zone clause`,
+                  noun
+              );
+    };
+    const graveyard = phrase.match(GRAVEYARD_SCOPE);
+    if (graveyard !== null) {
+        const cards = scoped(graveyard[0]);
+        if (!cards.ok) return cards;
+        if (cards.value.card !== true)
+            return fail("a graveyard holds cards (CR 404.1)", noun);
+        return ok({
+            kind: "graveyard-cards" as const,
+            descriptor: cards.value,
+            owner:
+                graveyard[1] === "their graveyard"
+                    ? ("they" as const)
+                    : ("all" as const),
+        });
+    }
+    if (phrase.endsWith(TARGET_OPPONENT_CONTROLS)) {
+        const permanents = scoped(TARGET_OPPONENT_CONTROLS, descriptorRule);
+        if (!permanents.ok) return permanents;
+        return ok({
+            kind: "target-opponent-permanents" as const,
+            permanents: permanents.value,
+        });
+    }
+    if (phrase.endsWith(THEY_CONTROL)) {
+        const permanents = scoped(THEY_CONTROL);
+        if (!permanents.ok) return permanents;
+        return ok({
+            kind: "their-permanents" as const,
+            permanents: permanents.value,
+        });
+    }
+    if (phrase.endsWith(YOUR_OPPONENTS_CONTROL)) {
+        const permanents = scoped(YOUR_OPPONENTS_CONTROL);
+        if (!permanents.ok) return permanents;
         return ok({
             kind: "permanents" as const,
-            descriptor: descriptor.value,
-            ...(wholeBoard ? { wholeBoard: true as const } : {}),
+            descriptor: {
+                ...permanents.value,
+                controller: "opponent" as const,
+            },
         });
-    })
+    }
+    // CR 109.2 — "on the battlefield" is the whole-board scope; behind a
+    // controller clause it would contradict it, so that stays refused.
+    if (phrase.endsWith(ON_THE_BATTLEFIELD)) {
+        const permanents = scoped(ON_THE_BATTLEFIELD);
+        if (!permanents.ok) return permanents;
+        return ok({
+            kind: "permanents" as const,
+            descriptor: permanents.value,
+            wholeBoard: true as const,
+        });
+    }
+    const descriptor = read(phrase);
+    if (!descriptor.ok) return descriptor;
+    return ok({
+        kind: "permanents" as const,
+        descriptor: descriptor.value,
+        // CR 109.2 + CR 508.1k — "attacking creatures" names a combat role
+        // only a permanent has, whoever controls it.
+        ...(descriptor.value.controller === undefined &&
+        descriptor.value.zone === undefined &&
+        descriptor.value.combatRole !== undefined
+            ? { wholeBoard: true as const }
+            : {}),
+    });
+}
+
+/** `"for each Swamp you control"`, `"for each card in target opponent's
+ *  hand"` (CR 608.2h). */
+export const countedSetRule: Rule<CountedSetIR> = subGrammar(
+    "counted set",
+    rule<CountedSetIR>("counted set", (span, ctx) =>
+        span.startsWith("for each ")
+            ? readCountedNoun(span.slice("for each ".length), "singular", ctx)
+            : fail('not a "for each" phrase', span)
+    )
+);
+
+/** CR 608.2h — "the number of Mountains you control": the same counted set,
+ *  printed as a plural noun phrase. */
+export const numberOfSetRule: Rule<CountedSetIR> = subGrammar(
+    "number of set",
+    rule<CountedSetIR>("number of set", (span, ctx) =>
+        span.startsWith("the number of ")
+            ? readCountedNoun(
+                  span.slice("the number of ".length),
+                  "plural",
+                  ctx
+              )
+            : fail('not a "the number of" phrase', span)
+    )
 );

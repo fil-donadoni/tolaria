@@ -86,12 +86,14 @@ describe("Bloodtithe Harvester (CR 603.6a self-ETB, 111/701.7 token, 602.5b/602.
         });
         // Two Blood tokens already under the controller — X = 2 * 2 = 4.
         const blood1 = makeInstance(registerTestBlood("test-blood-1a"), {
+            isToken: true,
             id: "blood-1",
             controllerId: "p1",
             ownerId: "p1",
             zone: "battlefield",
         });
         const blood2 = makeInstance(registerTestBlood("test-blood-2a"), {
+            isToken: true,
             id: "blood-2",
             controllerId: "p1",
             ownerId: "p1",
@@ -179,6 +181,7 @@ describe("Bloodtithe Harvester (CR 603.6a self-ETB, 111/701.7 token, 602.5b/602.
             zone: "battlefield",
         });
         const blood1 = makeInstance(registerTestBlood("test-blood-1b"), {
+            isToken: true,
             id: "blood-1",
             controllerId: "p1",
             ownerId: "p1",

@@ -94,7 +94,7 @@ describe("damage equal to the number of <permanents> you control", () => {
                     "Wrapper",
                     "{R}",
                     "Sorcery",
-                    "Wrapper deals damage to target creature equal to the number of Mountains your opponents control."
+                    "Wrapper deals damage to target creature equal to the number of Mountains target player controls."
                 )
             )
         ).toBe(true);
@@ -120,7 +120,7 @@ describe("damage equal to the number of <permanents> you control", () => {
                     "Wrapper",
                     "{R}",
                     "Sorcery",
-                    "Wrapper deals damage to target creature equal to the number of tapped Mountains you control."
+                    "Wrapper deals damage to target creature equal to the number of blocking creatures you control."
                 )
             )
         ).toBe(true);

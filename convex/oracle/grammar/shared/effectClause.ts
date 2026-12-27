@@ -25,6 +25,7 @@
  * the line rather than being dropped.
  */
 
+import { equalToAsX, mapMagnitude, splitForEach } from "./countedAmount";
 import { readManaCost } from "../../manaCost";
 import type {
     Color,
@@ -386,14 +387,7 @@ export type AmountIR =
      * own graveyard, read as the effect resolves (CR 608.2h). Defined by a
      * "where X is …" tail; only a pump's X binds it.
      */
-    | { readonly kind: "greatest-graveyard-mana-value" }
-    /**
-     * CR 122.1 + CR 608.2h — "the number of <kind> counters on this
-     * <permanent>": the tally of one counter kind on the ability's own
-     * source, read as the effect resolves — its last known information when
-     * a cost already sacrificed it.
-     */
-    | { readonly kind: "source-counters"; readonly counter: string };
+    | { readonly kind: "greatest-graveyard-mana-value" };
 
 /**
  * CR 202.3 — the head noun of "<phrase> mana value": the pronoun, a card, or a
@@ -1028,28 +1022,11 @@ export type EffectSentenceIR =
           readonly toughness: number;
           readonly duration: DurationIR;
           /**
-           * CR 207.2c — "… for each basic land type among lands you control":
-           * the printed ±1 is a per-tally step, so each stat is that step
-           * times the controller's Domain. Pinned to +1/+1 and -1/-1, the two
-           * forms the corpus prints; any other step (a different magnitude, a
-           * mixed sign) stays refused rather than read as a multiplier nobody
-           * evidenced.
-           */
-          readonly perDomain?: true;
-          /**
-           * CR 508.1 + CR 613.4c — "… for each other attacking Goblin": each
-           * stat's printed step is a per-tally step, the tally being the
-           * attacking creatures of one subtype OTHER than the source. The
-           * subject is the source itself (lowering refuses another object,
-           * since "other" excludes the source, not the pumped creature).
-           */
-          readonly perOtherAttacking?: string;
-          /**
            * CR 107.3 + CR 608.2h — "+X/+0 …, where X is <amount>": the
            * printed step (+1 on power, 0 on toughness) times the amount the
-           * tail defines, read once as the pump is applied. Set only by
-           * `readWhereXPump`; the lowering reads the source's power and a
-           * counted set, the two amounts a fixture pins, and refuses the rest.
+           * tail defines, or "+N/+M … for each <set>", the step per member
+           * (CR 608.2h). Read as the pump is applied; `lowerPumpX` decides
+           * which amounts lower.
            */
           readonly perX?: AmountIR;
           /**
@@ -8298,10 +8275,6 @@ function grantedKeywordList(span: string): readonly KeywordIR[] | undefined {
         ? read
         : undefined;
 }
-/** CR 207.2c — the Domain tally a per-step pump scales by. */
-const PUMP_PER_DOMAIN = / for each basic land type among lands you control$/;
-/** CR 508.1 — the attacking-creature tally a pump scales by. */
-const PUMP_PER_OTHER_ATTACKING = / for each other attacking (\S+)$/;
 /** CR 205.1b — "All lands you control become 1/1 creatures until end of turn". */
 const ANIMATE = /^(.+) become (\d+)\/(\d+) creatures (.+)$/;
 /** CR 205.1b — the rider that keeps the animated set's types. */
@@ -8437,7 +8410,7 @@ const BASIC_LAND_TYPE_LEGS: ReadonlyMap<string, string> = new Map(
  * twin of "that much": the magnitude the trigger's own event carried, bound
  * by the lowering site (a head with no amount refuses the line).
  */
-const DRAW_SELF = /^Draw (\S+|that many) cards?$/;
+const DRAW_SELF = /^Draw (\S+|that many) (cards?)$/;
 /** CR 504.1 + CR 121.1 — "Draw an additional card" / "Draw N additional
  *  cards", whole. */
 const DRAW_ADDITIONAL_SELF =
@@ -8447,16 +8420,9 @@ const DRAW_UNLESS_PAYS = /^Draw a card unless (that player) pays \{X\}$/;
 const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
 /** CR 608.2d — "Target opponent may draw a card": the announced player's option. */
 const TARGET_PLAYER_MAY_DRAW = /^(.+) may draw (\S+) (cards?)$/;
-/** CR 121.1 + CR 107.1 — "Draw cards equal to the number of <set>". */
-const DRAW_EQUAL_COUNT = /^Draw cards equal to (the number of .+)$/;
-/** CR 121.1 + CR 122.1 — "Draw cards equal to the number of <kind> counters on this <permanent>". */
-const DRAW_EQUAL_SOURCE_COUNTERS =
-    /^Draw cards equal to the number of (\S+) counters on (this \S+)$/;
 /** CR 121.1 + CR 208.1 — "Draw cards equal to the greatest power among <set>". */
 const DRAW_EQUAL_GREATEST_POWER =
     /^Draw cards equal to the greatest power among (.+)$/;
-/** CR 121.1 + CR 107.1 — "Draw N card(s) for each <set>", whole. */
-const DRAW_FOR_EACH = /^Draw (\S+) (cards?) for each (.+)$/;
 const LIFE = /^(.+) (gain|gains|lose|loses) (\S+|that much) life$/;
 /**
  * CR 601.2c + CR 107.3 — "Return up to X target <cards> from your graveyard to
@@ -8475,7 +8441,7 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard)$/;
+    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard)$/;
 /** CR 202.3 + CR 404.1 — the largest mana value in the controller's graveyard. */
 const GREATEST_GRAVEYARD_MANA_VALUE =
     "the greatest mana value among cards in your graveyard";
@@ -8485,6 +8451,10 @@ const MANA_SPENT_ON_SOURCE = "the amount of mana spent to cast her";
 const EXILED_CARD_MANA_VALUE = /^the exiled card(?:'|’)s mana value$/;
 /** CR 207.2c + CR 305.6 — the controller's Domain, the one owner printed. */
 const YOUR_DOMAIN = "the number of basic land types among lands you control";
+/** The same tally printed per member ("for each …"). */
+const YOUR_DOMAIN_MEMBER = "basic land type among lands you control";
+/** CR 608.2h — "twice the number of <set>": the count, doubled. */
+const TWICE = "twice ";
 const CARDS_IN_HAND_MINUS =
     /^the number of cards in (your|their) hand minus (\S+)$/;
 /** CR 107.1b — only "their" is printed (The Rack, Storm World). */
@@ -8668,12 +8638,6 @@ function readManaPips(pips: string): EffectManaPool {
     }
     return tally as EffectManaPool;
 }
-const LIFE_FOR_EACH = /^(.+) (gain|gains|lose|loses) (\S+) life (for each .+)$/;
-/** CR 107.1 + CR 119.3 — "You gain life equal to the number of creature cards
- *  in your graveyard" (Blossoming Wreath): the set is a plural noun phrase read
- *  by `numberOfSetRule`, the same read as damage "equal to the number of". */
-const LIFE_EQUAL_COUNT =
-    /^(.+) (gain|gains|lose|loses) life equal to (the number of .+)$/;
 /** CR 119.3 + CR 702.179f — "You gain life equal to your speed" (Momentum
  *  Breaker). */
 const LIFE_EQUAL_SPEED = new RegExp(
@@ -8715,24 +8679,10 @@ const DAMAGE_EQUAL_MANA_VALUE = new RegExp(
  */
 const ACTED_ON_DEALS_DAMAGE_EQUAL_MANA_VALUE =
     /^That (\S+) deals damage equal to its mana value to (.+)$/;
-/**
- * CR 107.1 + CR 120.1 — "{self} deals damage to target creature equal to the
- * number of Mountains you control" (Rockslide Ambush). Recipient and count are
- * both open spans; "equal to the number of" is the only anchor between them,
- * so the recipient is read lazily up to it.
- */
+/** CR 608.2h + CR 120.1 — each player dealt THEIR own count: one amount per
+ *  recipient, so no single counted amount (`countedAmount.ts`) says it. */
 const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
-const DAMAGE_EQUAL_COUNT =
-    /^(.+) deals damage to (.+?) equal to (the number of .+)$/;
-/**
- * CR 107.1 + CR 120.1 — the same count with the recipient AFTER it: "{self}
- * deals damage equal to the number of Treasures you control to any target"
- * (Smaug the Magnificent). The set rule must read the count span whole, so a
- * recipient-first sentence ("damage to <x> equal to …") never matches here.
- */
-const DAMAGE_COUNT_THEN_RECIPIENT =
-    /^(.+?) deals damage equal to (the number of .+?) to (.+)$/;
 /** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
  *  creature's power to <recipient>". */
 const DAMAGE_EQUAL_VICTIM_POWER =
@@ -8821,8 +8771,6 @@ const DAMAGE_THEN_GAIN_OR_DRAW =
  */
 const DAMAGE_TARGET_AND_EACH =
     /^(.+ deals )(\d+ damage to any target) and (\d+ damage to each creature)$/;
-/** CR 122.1 + CR 107.1 — "Put N <kind> counters on <object> for each <set>". */
-const COUNTERS_FOR_EACH = /^Put (\S+) (\S+) counters? on (.+?) (for each .+)$/;
 /** CR 122.1 — "Put N <kind> counters on <object>". CR 122.1b — the one
  *  two-word keyword counter a fixture shows ("a first strike counter",
  *  Sanctuary Smasher); every other kind is one word. */
@@ -11183,11 +11131,11 @@ function readUpgrade(
         case "pump": {
             const m = body.match(UPGRADE_PUMP);
             if (m === null) return `"${body}" does not upgrade a pump`;
-            // CR 207.2c — a per-basic-land-type base is a STEP, and the flat
-            // "+5/+5 instead" is a magnitude: copying the base's flag onto it
+            // A scaled base ("for each …") is a STEP, and the flat
+            // "+5/+5 instead" is a magnitude: copying the base's tally onto it
             // would read the printed 5 as a step of one.
-            if (base.perDomain === true)
-                return "a per-basic-land-type pump has no flat upgrade";
+            if (base.perX !== undefined)
+                return "a scaled pump has no flat upgrade";
             if (
                 base.subject.kind !== "target" ||
                 typeof base.subject.requirement.type !== "string" ||
@@ -12023,9 +11971,17 @@ export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
             },
         });
     }
-    const set = numberOfSetRule.run(tail, ctx);
+    const twice = tail.startsWith(TWICE);
+    const set = numberOfSetRule.run(
+        twice ? tail.slice(TWICE.length) : tail,
+        ctx
+    );
     if (!set.ok) return set;
-    return ok({ kind: "counted" as const, times: 1, set: set.value });
+    return ok({
+        kind: "counted" as const,
+        times: twice ? 2 : 1,
+        set: set.value,
+    });
 }
 
 /** "a or b", "a, b, or c" — the members of a printed or-list, else `null`. */
@@ -12050,43 +12006,22 @@ function bindWhereX(
     sentence: EffectSentenceIR,
     amount: AmountIR
 ): EffectSentenceIR | null {
-    switch (sentence.kind) {
-        case "draw":
-            // CR 118.12 — the payment's X is the one a power tail binds; a draw
-            // count reading it is refused at lowering.
-            if (sentence.unlessPays?.amount.kind === "x")
-                return {
-                    ...sentence,
-                    unlessPays: { ...sentence.unlessPays, amount },
-                };
-            return sentence.count.kind === "x"
-                ? { ...sentence, count: amount }
-                : null;
-        case "life":
-            return sentence.amount.kind === "x"
-                ? { ...sentence, amount }
-                : null;
-        case "deal-damage":
-            return sentence.amount.kind === "x"
-                ? { ...sentence, amount }
-                : null;
-        case "counters":
-            return sentence.count.kind === "x"
-                ? { ...sentence, count: amount }
-                : null;
-        case "add-mana":
-            return sentence.anyOneColor?.kind === "x"
-                ? { ...sentence, anyOneColor: amount }
-                : null;
-        case "conjunction": {
-            const effects = sentence.effects.map((e) => bindWhereX(e, amount));
-            return effects.every((e) => e !== null)
-                ? { ...sentence, effects: effects as EffectSentenceIR[] }
-                : null;
-        }
-        default:
-            return null;
+    // CR 118.12a — the "unless" payment's X is the one a power tail binds; a draw count
+    // reading it is refused at lowering.
+    if (sentence.kind === "draw" && sentence.unlessPays?.amount.kind === "x")
+        return {
+            ...sentence,
+            unlessPays: { ...sentence.unlessPays, amount },
+        };
+    if (sentence.kind === "conjunction") {
+        const effects = sentence.effects.map((e) => bindWhereX(e, amount));
+        return effects.every((e) => e !== null)
+            ? { ...sentence, effects: effects as EffectSentenceIR[] }
+            : null;
     }
+    return mapMagnitude(sentence, (printed) =>
+        printed.kind === "x" ? amount : null
+    );
 }
 
 /** "Exile the top X cards of <library>, where X is <count>". */
@@ -12147,19 +12082,114 @@ function readWhereXPump(
     const toughness = m[3] === "X" ? "1" : "0";
     const pump = effectSentence(`${m[1]}1${m[2]}${toughness}${m[4]}`, ctx);
     if (!pump.ok) return pump;
-    if (
-        pump.value.kind !== "pump" ||
-        pump.value.perDomain !== undefined ||
-        pump.value.perOtherAttacking !== undefined ||
-        pump.value.perX !== undefined
-    )
+    if (pump.value.kind !== "pump" || pump.value.perX !== undefined)
         return fail('"+X/+X, where X is …" scales a plain pump', head);
     const amount = whereXAmount(tail, ctx);
     if (!amount.ok) return amount;
     return ok({ ...pump.value, perX: amount.value });
 }
 
+/**
+ * The amount a multiplied sentence's "for each …" names (CR 608.2h): the two
+ * tallies that are a player's number rather than a set of objects, then the
+ * counted set.
+ */
+function perMemberAmount(phrase: string, ctx: unknown): RuleResult<AmountIR> {
+    const noun = phrase.slice("for each ".length);
+    // CR 207.2c + CR 305.6 — Domain, one step per basic land type.
+    if (noun === YOUR_DOMAIN_MEMBER) return ok({ kind: "domain" as const });
+    // CR 700.4 — the controller's own death tally.
+    if (noun === CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN)
+        return ok({
+            kind: "creatures-died-under-your-control-this-turn" as const,
+        });
+    const set = countedSetRule.run(phrase, ctx);
+    if (!set.ok) return set;
+    return ok({ kind: "counted" as const, times: 1, set: set.value });
+}
+
+/** N of the printed unit per member (CR 608.2h); a tally that is no set has no
+ *  multiplier of its own, so it is read at one only. */
+function perMember(printed: AmountIR, per: AmountIR): AmountIR | null {
+    if (printed.kind !== "fixed" || printed.value < 1) return null;
+    if (per.kind === "counted") return { ...per, times: printed.value };
+    return printed.value === 1 ? per : null;
+}
+
+/** "<head> for each <set>" (CR 608.2h), or `null` when the head is no sentence
+ *  a count multiplies. */
+function readForEachSentence(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    const split = splitForEach(span);
+    if (split === null) return null;
+    const head = effectSentence(split.head, ctx);
+    if (!head.ok) return null;
+    const sentence = head.value;
+    // CR 613.4c — a pump's printed modifiers are its steps.
+    const pump =
+        sentence.kind === "pump" && sentence.perX === undefined
+            ? sentence
+            : null;
+    // "One mana of any color for each …" picks each mana's colour
+    // apart, which one chosen colour times a count is not.
+    if (sentence.kind === "add-mana") return null;
+    if (pump === null && mapMagnitude(sentence, (n) => n) === null) return null;
+    const per = perMemberAmount(split.set, ctx);
+    if (!per.ok) return per;
+    if (pump !== null) return ok({ ...pump, perX: per.value });
+    const scaled = mapMagnitude(sentence, (n) => perMember(n, per.value));
+    return scaled === null
+        ? fail("the multiplied effect prints no fixed amount", span)
+        : ok(scaled);
+}
+
+/**
+ * "<head printing X>, where X is <amount>" (CR 107.3) and its "equal to the
+ * number of …" spelling, or `null` when the sentence is neither, or its head
+ * prints no X a tail may define.
+ */
+function readDefinedXSentence(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    const whereX = span.match(WHERE_X_IS);
+    const equal = whereX === null ? equalToAsX(span) : null;
+    if (whereX === null && equal === null) return null;
+    const printed = whereX?.[1] ?? equal!.head;
+    const tail = whereX?.[2] ?? equal!.count;
+    const pump = readWhereXPump(printed, tail, ctx);
+    if (pump !== null) return pump;
+    const head = effectSentence(printed, ctx);
+    if (!head.ok) return whereX === null ? null : head;
+    const amount = whereXAmount(tail, ctx);
+    if (!amount.ok) return amount;
+    const bound = bindWhereX(head.value, amount.value);
+    if (bound !== null) return ok(bound);
+    return whereX === null
+        ? null
+        : fail('"where X is" defines an X the head does not print', span);
+}
+
+/**
+ * One effect sentence. A counted amount (`countedAmount.ts`) is read first, off
+ * the sentence it scales; every other sentence, and a counted one some verb
+ * reads in a shape of its own, is the verb's (`verbSentence`).
+ */
 function effectSentence(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> {
+    const counted =
+        readForEachSentence(span, ctx) ?? readDefinedXSentence(span, ctx);
+    if (counted === null) return verbSentence(span, ctx);
+    if (counted.ok) return counted;
+    const verb = verbSentence(span, ctx);
+    return verb.ok ? verb : counted;
+}
+
+function verbSentence(
     span: string,
     ctx: unknown
 ): RuleResult<EffectSentenceIR> {
@@ -12214,24 +12244,6 @@ function effectSentence(
             cards: cards.value,
             counted: counted.value,
         } satisfies EffectSentenceIR);
-    }
-
-    // ── "…, where X is the number of …" (CR 107.3) ─────────────────────────
-    const whereX = span.match(WHERE_X_IS);
-    if (whereX !== null) {
-        const xPump = readWhereXPump(whereX[1]!, whereX[2]!, ctx);
-        if (xPump !== null) return xPump;
-        const head = effectSentence(whereX[1]!, ctx);
-        if (!head.ok) return head;
-        const amount = whereXAmount(whereX[2]!, ctx);
-        if (!amount.ok) return amount;
-        const bound = bindWhereX(head.value, amount.value);
-        if (bound === null)
-            return fail(
-                '"where X is" defines an X a draw or life change prints',
-                span
-            );
-        return ok(bound);
     }
 
     // ── delayed removal at the next end step (CR 603.7a) ───────────────────
@@ -12513,22 +12525,6 @@ function effectSentence(
         const power = signedModifier(pump[4]!);
         const toughness = signedModifier(pump[5]!);
         let tail = pump[6]!;
-        const perDomain = PUMP_PER_DOMAIN.test(tail);
-        if (perDomain) {
-            tail = tail.replace(PUMP_PER_DOMAIN, "");
-            if (power !== toughness || Math.abs(power) !== 1)
-                return fail(
-                    "a per-basic-land-type pump is read for +1/+1 or -1/-1, the two the corpus prints",
-                    span
-                );
-        }
-        const perOther = tail.match(PUMP_PER_OTHER_ATTACKING);
-        if (perOther !== null) {
-            tail = tail.replace(PUMP_PER_OTHER_ATTACKING, "");
-            if (!CREATURE_SUBTYPES.has(perOther[1]!))
-                return fail(`"${perOther[1]}" is not a creature type`, span);
-            if (perDomain) return fail("a pump scales by one tally", span);
-        }
         // CR 613.1f + CR 611.2a — "… and gains <keywords> until end of turn":
         // the same subject, the same duration, a layer-6 grant per keyword
         // beside the layer-7c pump. One keyword, a pair or a serial list, each
@@ -12548,11 +12544,6 @@ function effectSentence(
                     "a sweep's pump-and-grant is read behind the group verb only",
                     span
                 );
-            if (perDomain || perOther !== null)
-                return fail(
-                    "a scaled pump is read without a keyword grant",
-                    span
-                );
             grants = grantedKeywordList(grantTail[2]!);
             if (grants === undefined)
                 return fail(
@@ -12569,8 +12560,6 @@ function effectSentence(
             power,
             toughness,
             duration: duration.value,
-            ...(perDomain ? { perDomain: true as const } : {}),
-            ...(perOther !== null ? { perOtherAttacking: perOther[1]! } : {}),
             ...(grants !== undefined ? { grants } : {}),
         } satisfies EffectSentenceIR);
     }
@@ -12683,7 +12672,6 @@ function effectSentence(
     if (
         gainsAt !== -1 &&
         !LIFE.test(span) &&
-        !LIFE_FOR_EACH.test(span) &&
         !LIFE_EQUAL_ACTED_ON.test(span) &&
         !DRAIN.test(span)
     ) {
@@ -13060,53 +13048,6 @@ function effectSentence(
             kind: "deal-damage-each-player-count" as const,
             times: damageEachPlayer[2] === undefined ? 1 : 2,
             set: set.value,
-            ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
-        } satisfies EffectSentenceIR);
-    }
-
-    // ── damage equal to a counted set (CR 107.1) ───────────────────────────
-    const damageCount = span.match(DAMAGE_EQUAL_COUNT);
-    if (damageCount !== null) {
-        const dealer = uncapitalise(damageCount[1]!);
-        const dealerIsPronoun = dealer === PRONOUN_MARKER;
-        if (!dealerIsPronoun && !isSelfPhrase(dealer))
-            return fail(
-                `"${damageCount[1]}" is not a damage source this grammar knows`,
-                span
-            );
-        const set = numberOfSetRule.run(damageCount[3]!, ctx);
-        if (!set.ok) return set;
-        if (set.value.kind !== "permanents")
-            return fail("damage counts a permanent set only", span);
-        const to = subjectRule.run(damageCount[2]!, ctx);
-        if (!to.ok) return to;
-        return ok({
-            kind: "deal-damage" as const,
-            amount: { kind: "counted" as const, times: 1, set: set.value },
-            to: to.value,
-            ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
-        } satisfies EffectSentenceIR);
-    }
-
-    const damageCountFirst = span.match(DAMAGE_COUNT_THEN_RECIPIENT);
-    if (damageCountFirst !== null) {
-        const dealer = uncapitalise(damageCountFirst[1]!);
-        const dealerIsPronoun = dealer === PRONOUN_MARKER;
-        if (!dealerIsPronoun && !isSelfPhrase(dealer))
-            return fail(
-                `"${damageCountFirst[1]}" is not a damage source this grammar knows`,
-                span
-            );
-        const set = numberOfSetRule.run(damageCountFirst[2]!, ctx);
-        if (!set.ok) return set;
-        if (set.value.kind !== "permanents")
-            return fail("damage counts a permanent set only", span);
-        const to = subjectRule.run(damageCountFirst[3]!, ctx);
-        if (!to.ok) return to;
-        return ok({
-            kind: "deal-damage" as const,
-            amount: { kind: "counted" as const, times: 1, set: set.value },
-            to: to.value,
             ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
@@ -13489,41 +13430,6 @@ function effectSentence(
             unlessPays: { payer, amount: { kind: "x" as const } },
         } satisfies EffectSentenceIR);
     }
-    // CR 121.1 + CR 107.1 — "Draw a card for each artifact you control":
-    // N cards per member of the set a descriptor names, counted once as the
-    // effect is applied (CR 608.2h). `lowerCountedSet` decides which sets
-    // lower (your permanents, your graveyard); a hand is refused here.
-    const drawForEach = span.match(DRAW_FOR_EACH);
-    if (drawForEach !== null) {
-        const times = readNumberWord(drawForEach[1]!);
-        if (times === null || times < 1)
-            return fail(`"${drawForEach[1]}" is not a count`, span);
-        if ((times === 1) !== (drawForEach[2] === "card"))
-            return fail(
-                `"${drawForEach[1]}" does not agree with "${drawForEach[2]}"`,
-                span
-            );
-        // CR 700.4 — the controller's own death tally, one card per death.
-        if (drawForEach[3] === CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN)
-            return times === 1
-                ? ok({
-                      kind: "draw" as const,
-                      player: { kind: "you" as const },
-                      count: {
-                          kind: "creatures-died-under-your-control-this-turn" as const,
-                      },
-                  } satisfies EffectSentenceIR)
-                : fail("a multiplied draw over the death tally", span);
-        const set = countedSetRule.run(`for each ${drawForEach[3]!}`, ctx);
-        if (!set.ok) return set;
-        if (set.value.kind !== "permanents")
-            return fail("a draw does not count the cards in a hand", span);
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: { kind: "counted" as const, times, set: set.value },
-        } satisfies EffectSentenceIR);
-    }
     const drawSelf = span.match(DRAW_SELF);
     if (drawSelf !== null) {
         const count =
@@ -13532,6 +13438,14 @@ function effectSentence(
                 : readAmount(drawSelf[1]!);
         if (count === null)
             return fail(`"${drawSelf[1]}" is not a count`, span);
+        if (
+            (count.kind === "fixed" && count.value === 1) !==
+            (drawSelf[2] === "card")
+        )
+            return fail(
+                `"${drawSelf[1]}" does not agree with "${drawSelf[2]}"`,
+                span
+            );
         return ok({
             kind: "draw" as const,
             player: { kind: "you" as const },
@@ -13577,41 +13491,6 @@ function effectSentence(
             kind: "draw" as const,
             player: { kind: "you" as const },
             count: { kind: "greatest-power" as const, set: set.value },
-        } satisfies EffectSentenceIR);
-    }
-    // CR 122.1 — the counted object must be the ability's own source, the
-    // only "this <noun>" there is.
-    const drawCounters = span.match(DRAW_EQUAL_SOURCE_COUNTERS);
-    if (drawCounters !== null) {
-        if (!isSelfPhrase(drawCounters[2]!))
-            return fail(
-                `"${drawCounters[2]}" is not the source of the ability`,
-                span
-            );
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: {
-                kind: "source-counters" as const,
-                counter: drawCounters[1]!,
-            },
-        } satisfies EffectSentenceIR);
-    }
-    const drawCount = span.match(DRAW_EQUAL_COUNT);
-    if (drawCount !== null) {
-        const set = numberOfSetRule.run(drawCount[1]!, ctx);
-        if (!set.ok) return set;
-        // Only the name count is fixtured; a permanent count would draw
-        // through a set no golden reads back.
-        if (set.value.kind !== "named-self-in-all-graveyards")
-            return fail(
-                "a draw reads a name count over the graveyards only",
-                span
-            );
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: { kind: "counted" as const, times: 1, set: set.value },
         } satisfies EffectSentenceIR);
     }
     // CR 608.2d — "Target opponent may draw a card": the option is the
@@ -14220,41 +14099,6 @@ function effectSentence(
         } satisfies EffectSentenceIR);
     }
 
-    // ── life per counted set (CR 107.1, CR 119.3) ──────────────────────────
-    const lifeEach = span.match(LIFE_FOR_EACH);
-    if (lifeEach !== null) {
-        const player = playerSubject(lifeEach[1]!, ctx);
-        if (player === null)
-            return fail(`"${lifeEach[1]}" is not a player`, span);
-        const times = readNumberWord(lifeEach[3]!);
-        if (times === null || times < 1)
-            return fail(`"${lifeEach[3]}" is not a multiplier`, span);
-        const set = countedSetRule.run(lifeEach[4]!, ctx);
-        if (!set.ok) return set;
-        return ok({
-            kind: "life" as const,
-            action: lifeEach[2]!.startsWith("gain") ? "gain" : "lose",
-            player,
-            amount: { kind: "counted" as const, times, set: set.value },
-        } satisfies EffectSentenceIR);
-    }
-
-    // ── life equal to a counted set (CR 107.1, CR 119.3) ───────────────────
-    const lifeCount = span.match(LIFE_EQUAL_COUNT);
-    if (lifeCount !== null) {
-        const player = playerSubject(lifeCount[1]!, ctx);
-        if (player === null)
-            return fail(`"${lifeCount[1]}" is not a player`, span);
-        const set = numberOfSetRule.run(lifeCount[3]!, ctx);
-        if (!set.ok) return set;
-        return ok({
-            kind: "life" as const,
-            action: lifeCount[2]!.startsWith("gain") ? "gain" : "lose",
-            player,
-            amount: { kind: "counted" as const, times: 1, set: set.value },
-        } satisfies EffectSentenceIR);
-    }
-
     // ── life equal to the controller's speed (CR 119.3, CR 702.179f) ───────
     const lifeSpeed = span.match(LIFE_EQUAL_SPEED);
     if (lifeSpeed !== null) {
@@ -14337,29 +14181,6 @@ function effectSentence(
             action: life[2]!.startsWith("gain") ? "gain" : "lose",
             player,
             amount,
-        } satisfies EffectSentenceIR);
-    }
-
-    // ── counters per counted set (CR 122.1, CR 107.1) ──────────────────────
-    //
-    // A clause `countedSetRule` does not read ("for each flip you won") is
-    // some other rule's, so it falls through.
-    const countersEach = span.match(COUNTERS_FOR_EACH);
-    const counterSet =
-        countersEach === null
-            ? null
-            : countedSetRule.run(countersEach[4]!, ctx);
-    if (countersEach !== null && counterSet?.ok === true) {
-        const times = readNumberWord(countersEach[1]!);
-        if (times === null)
-            return fail(`"${countersEach[1]}" is not a printed number`, span);
-        const subject = subjectRule.run(countersEach[3]!, ctx);
-        if (!subject.ok) return subject;
-        return ok({
-            kind: "counters" as const,
-            subject: subject.value,
-            counter: countersEach[2]!,
-            count: { kind: "counted" as const, times, set: counterSet.value },
         } satisfies EffectSentenceIR);
     }
 

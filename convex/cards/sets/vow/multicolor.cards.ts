@@ -75,7 +75,7 @@ export const bloodtitheHarvester = defineCard(() => ({
                             count: {
                                 zone: "battlefield",
                                 controller: "controller",
-                                filter: { subtype: "Blood" },
+                                filter: { subtype: "Blood", isToken: true },
                                 times: 2,
                             },
                         },
@@ -85,7 +85,7 @@ export const bloodtitheHarvester = defineCard(() => ({
                             count: {
                                 zone: "battlefield",
                                 controller: "controller",
-                                filter: { subtype: "Blood" },
+                                filter: { subtype: "Blood", isToken: true },
                                 times: 2,
                             },
                         },

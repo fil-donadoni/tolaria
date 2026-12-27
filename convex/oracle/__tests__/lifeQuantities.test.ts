@@ -339,14 +339,7 @@ describe("life quantities — refusals stay fail-closed (issue #4136)", () => {
             "a different second half",
             /no slot consumed/,
         ],
-        // Another controller's permanents (Riot Control prints "your opponents
-        // control"; "an opponent controls" is the descriptor the rule reads),
-        // a combat role, the whole battlefield.
-        [
-            "You gain 1 life for each creature an opponent controls.",
-            "the opponent's permanents",
-            /permanents "you control"/,
-        ],
+        // Another player's permanents, a combat role the count cannot tell.
         [
             "You gain 2 life for each creature target player controls.",
             "another player's permanents",
@@ -357,18 +350,9 @@ describe("life quantities — refusals stay fail-closed (issue #4136)", () => {
             },
         ],
         [
-            "You gain 1 life for each attacking creature you control.",
+            "You gain 1 life for each blocking creature you control.",
             "a combat role",
             /"combatRole" clause has no resolution-time count/,
-        ],
-        [
-            "You gain 1 life for each creature on the battlefield.",
-            "no controller",
-            /no slot consumed/,
-            {
-                path: ["effect clause", "counted set", "object descriptor"],
-                span: "creature on the battlefield",
-            },
         ],
         // A multiplier that is not a printed number.
         [

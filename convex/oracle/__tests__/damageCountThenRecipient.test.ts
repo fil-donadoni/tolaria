@@ -58,7 +58,7 @@ describe("damage equal to the number of <permanents> you control, recipient last
         ],
         [
             "a set the controller does not own",
-            "Whenever Smaug attacks, he deals damage equal to the number of Treasures your opponents control to any target.",
+            "Whenever Smaug attacks, he deals damage equal to the number of Treasures target player controls to any target.",
         ],
         [
             "a dealer that is not the source",

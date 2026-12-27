@@ -1903,6 +1903,8 @@ const READ_BY_BOARD_MANA_FILTER: ReadonlySet<string> = new Set([
     "excludeSupertypes",
     "controller",
     "chosenType",
+    "requireAbility",
+    "colors",
 ]);
 
 /**
@@ -1920,7 +1922,7 @@ const READ_BY_BOARD_MANA_FILTER: ReadonlySet<string> = new Set([
  * controller clause; `you` MUST say "you control" and `opponents` "an
  * opponent controls" (CR 109.5) — the two controllers the corpus prints at
  * these sites. Every other
- * clause (a colour, a keyword, a power bound, a tapped state) is refused by
+ * clause (an excluded keyword, a power bound, a tapped state) is refused by
  * name rather than dropped, because a dropped clause counts — or reads the
  * mana of — permanents the card does not mean.
  */
@@ -1991,6 +1993,11 @@ export function boardManaFilterFromDescriptor(
         filter.excludeSubtypes = [...descriptor.excludeSubtypes];
     if (descriptor.excludeSupertypes)
         filter.excludeSupertypes = [...descriptor.excludeSupertypes];
+    // CR 613.1e / 613.1f — "with defender", "green creature": the live keyword
+    // and the live colours, as `boardPermanentsMatching` reads both.
+    if (descriptor.requireAbility !== undefined)
+        filter.requireAbility = descriptor.requireAbility;
+    if (descriptor.colors) filter.colors = [...descriptor.colors];
     // CR 607.2d — "of the chosen type": the source's own as-enters choice.
     if (descriptor.chosenType === true) filter.subtypeChosenBySource = true;
     if (Object.keys(filter).length === 0)

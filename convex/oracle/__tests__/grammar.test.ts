@@ -184,10 +184,10 @@ describe("mana ability slot (CR 605.1a)", () => {
         // for each Forest you control." left it at issue #5195: a count over
         // a battlefield type lowers to `manaAmountSource`
         // (`manaBoardDerived.test.ts`). What stays is a count the descriptor
-        // cannot carry — a number word, a keyword clause, a graveyard.
+        // cannot carry — a number word, a power bound, a graveyard.
         for (const line of [
             "{T}: Add two mana of any one color.",
-            "{T}: Add {G} for each creature you control with defender.",
+            "{T}: Add {G} for each creature you control with power 4 or greater.",
             "{T}: Add {B} for each black creature card in your graveyard.",
         ]) {
             expect(manaAbilitySlot.run(line, land).ok).toBe(false);

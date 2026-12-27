@@ -342,16 +342,6 @@ describe("refusals: the neighbours each rule must not read", () => {
         );
     });
 
-    it("a draw counted over a permanent set is not the name count", () => {
-        refused(
-            instant(
-                "Test",
-                "{1}{U}",
-                "Draw a card, then draw cards equal to the number of Islands you control."
-            )
-        );
-    });
-
     it("a sweep that phases out is not an announced target", () => {
         refused(instant("Test", "{1}{U}", "Creatures you control phase out."));
         refused(instant("Test", "{1}{U}", "Each creature phases out."));

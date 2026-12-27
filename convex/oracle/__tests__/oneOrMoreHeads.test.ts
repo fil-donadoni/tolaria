@@ -450,7 +450,7 @@ describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", (
         // An irregular plural no fixture has measured (`subtypes.ts`).
         [
             "an unmeasured irregular plural the player attacks with",
-            "Whenever you attack with one or more Elves",
+            "Whenever you attack with one or more Harpies",
         ],
         // The declaration carries the attackers' type line, nothing else.
         [
