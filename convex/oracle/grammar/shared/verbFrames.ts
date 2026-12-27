@@ -137,7 +137,6 @@ import { readManaCost } from "../../manaCost";
 import type { ImpulsePlayIR } from "./impulsePlay";
 import type { ExiledCardOfferIR } from "./exiledCardOffer";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
-import { MECHANICS_REGISTRY } from "../../../cards/mechanicsRegistry";
 import { PERMANENT_TYPES } from "../../../cards/types";
 import type {
     CardType,
@@ -5300,14 +5299,32 @@ type ObjectConditionIR = Extract<
     { kind: "that-creature-is" | "that-object-was" }
 >;
 
-/** The keyword a permanent simply has (CR 702): one whose printed name is the
- *  whole ability. A parameterised one ("ward {2}") is stored with its operand,
- *  which a bare name does not match, so it is refused. */
+/** The keywords a permanent carries as one bare ability string, which is what
+ *  `hasAbility` matches. Closed on purpose: a parameterised keyword is stored
+ *  with its operand ("ward {2}"), and a cost keyword (cycling, kicker) as a
+ *  field of the definition, so a question about either would always be false. */
+const BARE_KEYWORDS: ReadonlySet<string> = new Set([
+    "deathtouch",
+    "defender",
+    "double strike",
+    "first strike",
+    "flying",
+    "haste",
+    "indestructible",
+    "infect",
+    "lifelink",
+    "menace",
+    "reach",
+    "trample",
+    "vigilance",
+]);
+
+/** The keyword a permanent simply has: one of `BARE_KEYWORDS`. */
 function readBareKeyword(span: string): string | null {
     const keyword = keywordVocabulary().get(span);
-    if (keyword === undefined || keyword.status !== "implemented") return null;
-    const row = MECHANICS_REGISTRY.find((r) => r.id === keyword.registryId);
-    return row?.bindingPattern === undefined ? keyword.ability : null;
+    return keyword?.status === "implemented" && BARE_KEYWORDS.has(span)
+        ? keyword.ability
+        : null;
 }
 
 /** The condition "<object word> <verb> <rest>" asks, or null when it is no

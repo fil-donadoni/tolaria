@@ -471,6 +471,70 @@ describe("object condition — refusals", () => {
                 "Exile target creature. You gain 2 life. If it's a Human, you gain 4 life instead."
             ),
         ],
+        [
+            // Replacing the life gain alone would give a white creature -8/-5.
+            "an instead behind a sentence that is not the effect it upgrades",
+            spell(
+                "Probe",
+                "{W}",
+                "Target creature gets -4/-1 until end of turn. You gain 2 life. If that creature is white, it gets -4/-4 until end of turn instead."
+            ),
+        ],
+        [
+            "an instead behind a second sentence about the same target",
+            spell(
+                "Probe",
+                "{W}",
+                "Target creature gets +2/+2 until end of turn. Untap it. If it's a Human, it gets +3/+3 until end of turn instead."
+            ),
+        ],
+        [
+            "an instead behind a sentence with two effects",
+            spell(
+                "Probe",
+                "{W}",
+                "Target creature gets +2/+2 and gains flying until end of turn. If it's a Human, it gets +3/+3 until end of turn instead."
+            ),
+        ],
+        [
+            "a past-tense question with the head's own creature in play",
+            creature(
+                "Whenever another creature you control dies, exile target artifact. If it was a Human, draw a card."
+            ),
+        ],
+        [
+            "a past-tense question behind an object handled since",
+            spell(
+                "Probe",
+                "{W}",
+                "Destroy target creature. Sacrifice a land. If it was a Mountain, draw a card."
+            ),
+        ],
+        [
+            "a returned card behind an object handled since",
+            spell(
+                "Probe",
+                "{W}",
+                "Return target creature card from your graveyard to the battlefield. Sacrifice a creature. If it's an Angel, draw a card."
+            ),
+        ],
+        [
+            "a cost keyword, which no permanent carries as an ability string",
+            spell(
+                "Probe",
+                "{W}",
+                "Tap target creature. If that creature has cycling, draw a card."
+            ),
+        ],
+        [
+            // A Griffin may be no creature: the target was read too narrowly.
+            "a card type the announcement already settles (Griffin Canyon)",
+            spell(
+                "Probe",
+                "{W}",
+                "Untap target Griffin. If it's a creature, it gets +1/+1 until end of turn."
+            ),
+        ],
     ])("%s", (_why, card) => {
         expect(compileCard(card).state).toBe("unparsed");
     });

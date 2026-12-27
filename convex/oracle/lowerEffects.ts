@@ -11320,6 +11320,20 @@ function gatePredicate(
                 return unlowerable(
                     `"${condition.printed}" names no single object the sentences before put onto the battlefield or announced (CR 608.2h)`
                 );
+            // A question the announcement already answers means the target was
+            // read too narrowly ("target Griffin" as a Griffin creature).
+            const { quality } = condition;
+            if (
+                quality.is === "card-type" &&
+                "target" in object &&
+                typeof object.target === "number" &&
+                announcedTypes(
+                    walk.targets.requirements()[object.target]!
+                ).every((type) => quality.types.some((t) => t === type))
+            )
+                return unlowerable(
+                    `"${condition.printed}" is asked about a card type its announcement already settles`
+                );
             // CR 122.1 — counters are a tally, not a characteristic.
             if (condition.quality.is === "counter")
                 return lowered({
@@ -11345,6 +11359,9 @@ function gatePredicate(
                 actedOn === null ||
                 walk.introduced !== null ||
                 walk.gatedRemoval ||
+                walk.handledAnother ||
+                headNamesAnotherObject(site) ||
+                site.antecedents?.headSubjectIsObject === true ||
                 walk.targets.requirements().length !== 1 ||
                 !namesAtMostOneObject(actedOn.requirement.count) ||
                 slotReachRefusal(actedOn.requirement, "battlefield") !== null ||
@@ -11415,6 +11432,7 @@ function gatedObject(
     const moved = soleMovedObject(walk);
     if (moved !== null) {
         if (
+            walk.handledAnother ||
             headNamesAnotherObject(site) ||
             site.antecedents?.headSubjectIsObject === true ||
             printed === "that land" ||
@@ -11567,6 +11585,13 @@ function lowerObjectReplacement(
     const base = gatedSentence(frame.otherwise, walk, site);
     if (!base.ok) return base;
     const announced = walk.targets.requirements().length;
+    // CR 608.2c — "instead" upgrades the effect on the target, printed as the
+    // one effect of the sentence that announced it. Behind any other sentence
+    // it would replace the wrong half.
+    if (announced === from || base.value.length !== 1)
+        return unlowerable(
+            '"instead" follows a sentence other than the single effect it replaces (CR 608.2c)'
+        );
     const later: SiteOptions =
         site.antecedents === undefined
             ? site
