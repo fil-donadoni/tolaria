@@ -857,10 +857,11 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 701.10e — "double the number of <kind> counters on it": the
-           * object gets as many counters of that kind as it already has. One
-           * named kind on the anaphor "it" only; "each kind of counter", a
-           * target and a sweep are other forms.
+           * CR 701.10e — "double the number of <kind> counters on <object>":
+           * the object gets as many counters of that kind as it already has.
+           * The object is one subject or a sweep ("each creature you
+           * control"), each member by its own count; "each kind of counter"
+           * is another form.
            */
           readonly frame: "doubleCounters";
           readonly counter: string;
@@ -2001,6 +2002,19 @@ const LEARN = "learn";
 const MONSTROSITY = /^monstrosity (\S+)$/;
 /** CR 701.46a — the keyword action and its count, nothing trailing. */
 const ADAPT = /^adapt (\S+)$/;
+/** CR 701.10b + CR 701.10e — the object a doubling names: one subject, or a
+ *  sweep, whose members each double by their own amount. */
+function singleOrMassSubject(
+    text: string,
+    ctx: Parameters<typeof subjectRule.run>[1]
+): RuleResult<SubjectIR> {
+    if (!/^(?:all|each) /.test(text)) return subjectRule.run(text, ctx);
+    const mass = massSubjectRule.run(text, ctx);
+    return mass.ok
+        ? ok({ kind: "mass" as const, ...mass.value } as SubjectIR)
+        : mass;
+}
+
 /** CR 701.10e — one named counter kind, then the object it is doubled on. */
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
 /** CR 701.10a — "double <object>'s <stats> <duration>". */
@@ -4051,13 +4065,11 @@ function readMember(
     }
     if (opensFrame("doubleCounters", lower)) {
         const read = lower.match(DOUBLE_COUNTERS);
-        // The anaphor alone: the object an earlier clause or the trigger head
-        // names (CR 608.2h is the subject rule's).
-        if (read === null || read[2] !== "it")
+        if (read === null)
             return {
-                refused: `"${member}" — only one named counter kind on "it" is read`,
+                refused: `"${member}" — only one named counter kind is read`,
             };
-        const subject = subjectRule.run(read[2], ctx);
+        const subject = singleOrMassSubject(read[2]!, ctx);
         if (!subject.ok) return { refused: subject.reason, failure: subject };
         return {
             frames: [
@@ -4090,16 +4102,7 @@ function readMember(
             return {
                 refused: `"${member}" — only "double <object>'s power[ and toughness] until end of turn" is read`,
             };
-        // CR 701.10b — a sweep doubles each member by its own stat.
-        const mass = /^(?:all|each) /.test(read.object)
-            ? massSubjectRule.run(read.object, ctx)
-            : null;
-        const subject: RuleResult<SubjectIR> =
-            mass === null
-                ? subjectRule.run(read.object, ctx)
-                : mass.ok
-                  ? ok({ kind: "mass" as const, ...mass.value } as SubjectIR)
-                  : mass;
+        const subject = singleOrMassSubject(read.object, ctx);
         if (!subject.ok) return { refused: subject.reason, failure: subject };
         const duration = durationRule.run(read.until, ctx);
         if (!duration.ok)

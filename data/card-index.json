@@ -50572,6 +50572,16 @@
         "source": "compiled"
     },
     {
+        "name": "Growth Curve",
+        "scryfallId": "1675a445-86ae-413b-b95a-a1c254a7f252",
+        "oracleId": "1efd6082-15a8-4322-892d-02d01e381e2a",
+        "firstSet": "sos",
+        "firstPrintId": "1675a445-86ae-413b-b95a-a1c254a7f252",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Growth Spiral",
         "scryfallId": "7c77a6b1-ef06-4da5-8e86-a5204216cb77",
         "oracleId": "34bcc217-dd91-45a0-90d7-a94d02f1f317",
@@ -55352,6 +55362,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hulk, Strongest There Is",
+        "scryfallId": "336a976b-c9db-4fcd-ac57-14eeb97962e8",
+        "oracleId": "35daea08-655d-4588-8430-b078769d22b6",
+        "firstSet": "msc",
+        "firstPrintId": "336a976b-c9db-4fcd-ac57-14eeb97962e8",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hulking Bugbear",
         "scryfallId": "f55d43d4-5f63-45c3-b8f8-0aebd23750a5",
         "oracleId": "c336eb5b-e185-4d4b-b106-3a641ba9aad1",
@@ -58434,6 +58454,16 @@
         "source": "compiled"
     },
     {
+        "name": "Invigorating Surge",
+        "scryfallId": "531e1fc0-a3aa-4b57-87b2-79a31af5c922",
+        "oracleId": "5daac63a-1534-4194-8cb7-506508e364f4",
+        "firstSet": "m21",
+        "firstPrintId": "531e1fc0-a3aa-4b57-87b2-79a31af5c922",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Invisibility",
         "scryfallId": "1858ac51-e6a7-48d7-8759-166070ca13d8",
         "oracleId": "de26b0c6-dfb7-45a8-9d7f-f8d45522d675",
@@ -60661,6 +60691,16 @@
         "firstPrintId": "77064471-d0c1-4988-8c47-f767bf9635f3",
         "firstPrintSet": "m10",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Kalonian Hydra",
+        "scryfallId": "438bd3c1-98f2-4fcc-8521-995c6c5c1a79",
+        "oracleId": "7bd36106-04fe-481f-b16e-e076dcbb183b",
+        "firstSet": "m14",
+        "firstPrintId": "438bd3c1-98f2-4fcc-8521-995c6c5c1a79",
+        "firstPrintSet": "m14",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -74381,6 +74421,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mossborn Hydra",
+        "scryfallId": "7054a0d7-396f-40b4-ab24-db591c3b08f0",
+        "oracleId": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+        "firstSet": "fdn",
+        "firstPrintId": "7054a0d7-396f-40b4-ab24-db591c3b08f0",
+        "firstPrintSet": "fdn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mosscoat Goriak",
         "scryfallId": "c23139d4-0db5-4683-8d49-f4600fbe29e2",
         "oracleId": "28cc015f-1f3e-417a-9762-de25109fee5c",
@@ -80132,6 +80182,16 @@
         "firstPrintId": "8ba1d3a1-8c1b-4b77-b149-13d5ad9f125a",
         "firstPrintSet": "akh",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ornery Tumblewagg",
+        "scryfallId": "0020c31b-002a-4121-bc61-2c2c16e9afc8",
+        "oracleId": "f8d7bcbd-9a1d-4fc6-abdd-88a7e01b9411",
+        "firstSet": "otj",
+        "firstPrintId": "0020c31b-002a-4121-bc61-2c2c16e9afc8",
+        "firstPrintSet": "otj",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -95005,6 +95065,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sage of the Fang",
+        "scryfallId": "1ebf4a9d-d90c-4017-9f00-fca89899f301",
+        "oracleId": "d6eb2bfc-1e86-4e36-9d48-12de16955b98",
+        "firstSet": "tdm",
+        "firstPrintId": "1ebf4a9d-d90c-4017-9f00-fca89899f301",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sage of the Inward Eye",
         "scryfallId": "297c336b-3f70-4518-b1f1-7b773774895d",
         "oracleId": "02c741d0-99d3-48e5-9846-0fea5a0a29fe",
@@ -105616,6 +105686,16 @@
         "firstPrintId": "b36fc40c-6a68-4192-91d9-2031c7d32e05",
         "firstPrintSet": "ons",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Solarion",
+        "scryfallId": "9070dd3e-7600-493e-84b9-931ac92f44bc",
+        "oracleId": "4022e540-8fa0-4eee-bcf1-df5046289f2b",
+        "firstSet": "5dn",
+        "firstPrintId": "9070dd3e-7600-493e-84b9-931ac92f44bc",
+        "firstPrintSet": "5dn",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -128492,6 +128572,16 @@
         "firstPrintId": "b66b1a84-ab15-48d8-909c-08116dc71c76",
         "firstPrintSet": "eve",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Voracious Hydra",
+        "scryfallId": "74bbe44f-864a-446c-bfc9-5f5188e663b8",
+        "oracleId": "ff8f5a4b-112a-425e-b489-7ee26d1d9fb3",
+        "firstSet": "m20",
+        "firstPrintId": "74bbe44f-864a-446c-bfc9-5f5188e663b8",
+        "firstPrintSet": "m20",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
