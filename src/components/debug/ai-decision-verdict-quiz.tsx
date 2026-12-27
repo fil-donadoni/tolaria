@@ -40,6 +40,8 @@ import AiDecisionDroppedNotes from "./ai-decision-dropped-notes";
 import AiDecisionQuizHandReveal from "./ai-decision-quiz-hand-reveal";
 import AiDecisionQuizWrongMove from "./ai-decision-quiz-wrong-move";
 import ScenarioSpecBoard from "./scenario-spec-board";
+import AiDecisionQuizLayout from "./ai-decision-quiz-layout";
+import VerdictRealBoard from "@/components/admin/verdict-real-board";
 import {
     OWN_HAND_REMINDER,
     PROPOSAL_HAND_NOTE,
@@ -213,127 +215,144 @@ export default function AiDecisionVerdictQuiz({
     const { quiz } = state;
     const botPickIndex = quiz.botPickIndex;
     const playerPickIndex = quiz.playerPickIndex;
+    // The post-game review draws the real, read-only board (issue #14913);
+    // the debug panel keeps the text board.
+    const realBoard =
+        perspective === "player" ? (
+            <VerdictRealBoard
+                judgement={{ spec: quiz.spec, seat: QUIZ_SEAT }}
+                fill
+            />
+        ) : undefined;
 
     if (ruling && selected !== null) {
         return (
-            <div className="flex flex-col gap-1.5 rounded-sm border border-border-accent/30 p-1.5">
-                <AiDecisionQuizWrongMove
-                    quiz={quiz}
-                    wrongIndex={selected}
-                    seq={subject.seq}
-                    perspective={perspective}
-                    {...(subject.reading ? { reading: subject.reading } : {})}
-                    {...(subject.gameId === undefined
-                        ? {}
-                        : { gameId: subject.gameId })}
-                    onDone={finish}
-                    onBack={() => setRuling(false)}
-                />
-            </div>
+            <AiDecisionQuizLayout board={realBoard}>
+                <div className="flex flex-col gap-1.5 rounded-sm border border-border-accent/30 p-1.5">
+                    <AiDecisionQuizWrongMove
+                        quiz={quiz}
+                        wrongIndex={selected}
+                        seq={subject.seq}
+                        perspective={perspective}
+                        {...(subject.reading
+                            ? { reading: subject.reading }
+                            : {})}
+                        {...(subject.gameId === undefined
+                            ? {}
+                            : { gameId: subject.gameId })}
+                        onDone={finish}
+                        onBack={() => setRuling(false)}
+                    />
+                </div>
+            </AiDecisionQuizLayout>
         );
     }
 
     return (
-        <div className="flex flex-col gap-1.5 rounded-sm border border-border-accent/30 p-1.5">
-            <span className="text-label">Which move was right here?</span>
+        <AiDecisionQuizLayout board={realBoard}>
+            <div className="flex flex-col gap-1.5 rounded-sm border border-border-accent/30 p-1.5">
+                <span className="text-label">Which move was right here?</span>
 
-            {/* The position being judged, from the spec that is submitted —
+                {/* The position being judged, from the spec that is submitted —
                 the same reading every scenario surface uses (issue #3577).
                 Only the deciding seat's hand can be revealed; the opponent's
                 is a count, which is what the spec carries and what the Bot
                 knew. */}
-            <ScenarioSpecBoard
-                spec={quiz.spec}
-                revealedHands={
-                    handRevealed || perspective === "player" ? [QUIZ_SEAT] : []
-                }
-                seatLabels={quizSeatLabelsFor(QUIZ_SEAT, perspective)}
-            />
-            {perspective === "bot" && (
-                <AiDecisionQuizHandReveal
-                    revealed={handRevealed}
-                    disabled={submitting}
-                    onChange={setHandRevealed}
-                />
-            )}
-            <p className="break-words text-[10px] text-text-muted">
-                {perspective === "player"
-                    ? PROPOSAL_HAND_NOTE
-                    : OWN_HAND_REMINDER}
-            </p>
+                {!realBoard && (
+                    <ScenarioSpecBoard
+                        spec={quiz.spec}
+                        revealedHands={handRevealed ? [QUIZ_SEAT] : []}
+                        seatLabels={quizSeatLabelsFor(QUIZ_SEAT, perspective)}
+                    />
+                )}
+                {perspective === "bot" && (
+                    <AiDecisionQuizHandReveal
+                        revealed={handRevealed}
+                        disabled={submitting}
+                        onChange={setHandRevealed}
+                    />
+                )}
+                <p className="break-words text-[10px] text-text-muted">
+                    {perspective === "player"
+                        ? PROPOSAL_HAND_NOTE
+                        : OWN_HAND_REMINDER}
+                </p>
 
-            <DebugButton
-                onClick={() => void submit(botPickIndex)}
-                disabled={submitting}
-            >
-                The Bot was right
-            </DebugButton>
-            {playerPickIndex !== undefined &&
-                playerPickIndex !== botPickIndex && (
+                <DebugButton
+                    onClick={() => void submit(botPickIndex)}
+                    disabled={submitting}
+                >
+                    The Bot was right
+                </DebugButton>
+                {playerPickIndex !== undefined &&
+                    playerPickIndex !== botPickIndex && (
+                        <DebugButton
+                            onClick={() => void submit(playerPickIndex)}
+                            disabled={submitting}
+                        >
+                            My move was right
+                        </DebugButton>
+                    )}
+
+                <ul className="flex flex-col gap-0.5">
+                    {quiz.candidates.map((candidate, index) => (
+                        <AiDecisionQuizCandidate
+                            key={candidate.key}
+                            description={candidateSentence(
+                                candidate.description,
+                                perspective
+                            )}
+                            isBotPick={index === botPickIndex}
+                            isPlayerPick={index === playerPickIndex}
+                            {...(perspective === "player"
+                                ? { botPickLabel: "Bot's pick" }
+                                : {})}
+                            selected={index === selected}
+                            disabled={submitting}
+                            onSelect={() => setSelected(index)}
+                        />
+                    ))}
+                </ul>
+
+                {selected !== null && (
+                    // The label stays a VERB, with the move it refers to on its own
+                    // line above: `DebugButton` is `whitespace-nowrap` by design,
+                    // and a sentence-long move description inside it renders a
+                    // button wider than the 293px sheet it sits in (#3403).
                     <DebugButton
-                        onClick={() => void submit(playerPickIndex)}
+                        onClick={() => void submit(selected)}
                         disabled={submitting}
                     >
-                        My move was right
+                        {submitting
+                            ? "Submitting…"
+                            : "Submit as the right move"}
+                    </DebugButton>
+                )}
+                {selected !== null && (
+                    <DebugButton
+                        onClick={() => setRuling(true)}
+                        disabled={submitting}
+                    >
+                        Rule this move wrong
                     </DebugButton>
                 )}
 
-            <ul className="flex flex-col gap-0.5">
-                {quiz.candidates.map((candidate, index) => (
-                    <AiDecisionQuizCandidate
-                        key={candidate.key}
-                        description={candidateSentence(
-                            candidate.description,
-                            perspective
-                        )}
-                        isBotPick={index === botPickIndex}
-                        isPlayerPick={index === playerPickIndex}
-                        {...(perspective === "player"
-                            ? { botPickLabel: "Bot's pick" }
-                            : {})}
-                        selected={index === selected}
-                        disabled={submitting}
-                        onSelect={() => setSelected(index)}
-                    />
-                ))}
-            </ul>
-
-            {selected !== null && (
-                // The label stays a VERB, with the move it refers to on its own
-                // line above: `DebugButton` is `whitespace-nowrap` by design,
-                // and a sentence-long move description inside it renders a
-                // button wider than the 293px sheet it sits in (#3403).
-                <DebugButton
-                    onClick={() => void submit(selected)}
-                    disabled={submitting}
-                >
-                    {submitting ? "Submitting…" : "Submit as the right move"}
-                </DebugButton>
-            )}
-            {selected !== null && (
-                <DebugButton
-                    onClick={() => setRuling(true)}
-                    disabled={submitting}
-                >
-                    Rule this move wrong
-                </DebugButton>
-            )}
-
-            {/* What the capture could not carry. A verdict given on a position
+                {/* What the capture could not carry. A verdict given on a position
                 missing the stack, or a mid-flight payment, is a judgement about a
                 different board — the tester decides, not the panel. Same
                 disclosure the refusal renders, one component (issue #3457). */}
-            <AiDecisionDroppedNotes notes={quiz.dropped} />
+                <AiDecisionDroppedNotes notes={quiz.dropped} />
 
-            {error && (
-                <p className="break-words text-[10px] text-danger-strong">
-                    {error}
-                </p>
-            )}
+                {error && (
+                    <p className="break-words text-[10px] text-danger-strong">
+                        {error}
+                    </p>
+                )}
 
-            <DebugButton onClick={onClose} disabled={submitting}>
-                {cancelLabel}
-            </DebugButton>
-        </div>
+                <DebugButton onClick={onClose} disabled={submitting}>
+                    {cancelLabel}
+                </DebugButton>
+            </div>
+        </AiDecisionQuizLayout>
     );
 }

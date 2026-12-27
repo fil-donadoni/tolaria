@@ -190,6 +190,7 @@ export default function GameOverDialog({
                 open
                 title={matchOver ? "Match Over" : "Game Over"}
                 dismissable={false}
+                size="sheet"
             >
                 <Suspense
                     fallback={

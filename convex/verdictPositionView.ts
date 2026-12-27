@@ -13,11 +13,12 @@
 // A query on the arguments alone — the Verdict lives in the Verdict Store,
 // which only a `"use node"` action reaches, and the review already holds its
 // judgement. Nothing is read or written: it is a pure function behind the
-// admin gate.
+// tester gate (admins pass it; the post-game review is open to testers,
+// issue #14913).
 
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { assertIsAdmin } from "./auth";
+import { assertIsTester } from "./auth";
 import { scenarioSpecValidator, type ScenarioSpec } from "./debugScenarioSpec";
 import { projectPublicState, type PublicGameState } from "./gameProjections";
 import { buildVerdictPosition } from "./gre/ai/verdicts/candidates";
@@ -130,7 +131,7 @@ export const positionView = query({
         candidateKeys: v.optional(v.array(v.string())),
     },
     handler: async (ctx, args): Promise<VerdictPositionView> => {
-        await assertIsAdmin(ctx);
+        await assertIsTester(ctx);
         return verdictPositionView(
             args.spec as ScenarioSpec,
             args.setup as BladeSetupStep[] | undefined,
