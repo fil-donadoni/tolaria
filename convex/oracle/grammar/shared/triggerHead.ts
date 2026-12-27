@@ -247,6 +247,8 @@ export type TriggerHeadIR =
           readonly permanentType?: "Land" | "Artifact";
           /** CR 205.3g — "a Food" / "one or more Foods". */
           readonly subtype?: string;
+          /** CR 111.1 — "a token": the sacrificed permanent was a token. */
+          readonly token?: true;
           /** CR 603.2c — "one or more": one firing per event batch. */
           readonly oncePerEventBatch?: true;
       }
@@ -1336,6 +1338,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever you sacrifice an artifact",
         { kind: "sacrificed", scope: "yours", permanentType: "Artifact" },
+    ],
+    // CR 701.21a + CR 111.1 — the same head over tokens: a token sacrificed
+    // still leaves the battlefield (CR 111.7 ceases it only afterwards).
+    [
+        "whenever you sacrifice a token",
+        { kind: "sacrificed", scope: "yours", token: true },
     ],
     // CR 701.21a + CR 603.10a — the same head over every permanent type: any
     // sacrifice the controller makes, the source's own included (it looks

@@ -393,6 +393,8 @@ function censusGrantedKeywords(
         // permanents you control gain …" (CR 611.2c) grants every keyword.
         if (sentence.kind === undefined) {
             for (const frame of sentence.frames) {
+                if (frame.frame === "inOrder")
+                    censusGrantedKeywords(frame.effects, acc);
                 if (frame.frame === "gate")
                     censusGrantedKeywords(
                         frame.otherwise === undefined

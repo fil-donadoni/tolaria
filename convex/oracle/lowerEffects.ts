@@ -8305,6 +8305,15 @@ function lowerFrameChain(
                     player: "controller",
                 });
                 break;
+            // CR 608.2c — each effect lowers through the same walk, in order.
+            case "inOrder": {
+                for (const effect of frame.effects) {
+                    const inner = lowerSentence(effect, walk, site);
+                    if (!inner.ok) return inner;
+                    ops.push(...inner.value);
+                }
+                break;
+            }
             // CR 608.2c — the condition is read as the spell resolves; the
             // gated sentence lowers through the same walk, so a target it
             // announces is still announced (CR 601.2c).

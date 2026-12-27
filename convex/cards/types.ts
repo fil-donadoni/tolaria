@@ -14157,6 +14157,9 @@ export interface PermanentLeftEvent {
      *  deserialize as "no subtypes" (a `filter.subtypes` match then simply
      *  fails, fail-closed). */
     subtypes?: ReadonlyArray<string>;
+    /** CR 111.1 + CR 603.10a — the leaving permanent was a token (last known
+     *  information), read by `leftTrigger`'s `filter.isToken`. Omitted for a card. */
+    isToken?: true;
     /** Keyword abilities snapshotted at the moment of departure (CR 603.10a —
      *  a leaves-the-battlefield ability looks back in time; CR 613.1f — layer
      *  6 applied). Read by `leftTrigger`'s `requireAbility` / `excludeAbility`
