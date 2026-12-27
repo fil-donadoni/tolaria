@@ -12,10 +12,10 @@
  *
  * ── Accepted forms ─────────────────────────────────────────────────────────
  *
- *  - `Create <count> P/T <colour> <Subtype…> creature token[s][ with <keyword>]`
+ *  - `Create <count> P/T <colour> <Subtype…> creature token[s][ with <keywords>]`
  *    — a printed cardinal ("a", "two"), one colour or two joined by "and"
  *    (CR 105.1), one or more creature subtypes (CR 205.3m), an optional
- *    keyword list ("with flying and vigilance", CR 702.1).
+ *    keyword list (CR 702.1).
  *  - `Create <count> P/T colorless <Subtype…> artifact creature token[s][ with
  *    <keyword>]` — CR 105.2c: "colorless" is the ABSENCE of colour, an empty
  *    colour list (`colors: []`), not a missing one and not a sixth colour.
