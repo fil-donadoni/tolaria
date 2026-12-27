@@ -20009,7 +20009,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     id: "bargain",
                     keyword: "bargain",
                     description:
-                        "Bargain — sacrifice an artifact, enchantment, or token",
+                        "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)",
                     permanent: {
                         action: "sacrifice",
                         filter: {
