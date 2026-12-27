@@ -17945,6 +17945,613 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.6a + CR 608.2c — "If it's a Spider" behind an enters head: the gate
+    // and its "it" both name the creature that entered (`$event.instanceId`).
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "bdb769b5-c861-4ec1-ad6b-e2a56ca05fd1",
+            name: "Aunt May",
+            manaCost: "{W}",
+            typeLine: "Legendary Creature — Human Citizen",
+            oracleText:
+                "Whenever another creature you control enters, you gain 1 life. If it's a Spider, put a +1/+1 counter on it.",
+            power: "0",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Aunt May",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Citizen"],
+            manaCost: { W: 1 },
+            power: 0,
+            toughness: 2,
+            oracleText:
+                "Whenever another creature you control enters, you gain 1 life. If it's a Spider, put a +1/+1 counter on it.",
+            triggerDescriptors: [
+                {
+                    id: "aunt-may-trigger",
+                    oracleText:
+                        "Whenever another creature you control enters, you gain 1 life. If it's a Spider, put a +1/+1 counter on it.",
+                    head: {
+                        kind: "entered",
+                        scope: "another-yours",
+                        filter: { types: ["Creature"] },
+                    },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: {
+                                    ref: "$event.instanceId",
+                                },
+                                filter: { subtype: "Spider" },
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$event.instanceId" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 400.7j — "If it's an Angel" after a return: the permanent
+    // the announced card became, off the move's own binding.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "dbf9c3e8-35dd-4b80-bd23-f43e21cfd991",
+            name: "Defy Death",
+            manaCost: "{3}{W}{W}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's an Angel, put two +1/+1 counters on it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Defy Death",
+            types: ["Sorcery"],
+            manaCost: { X: 3, W: 2 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's an Angel, put two +1/+1 counters on it.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$that1" },
+                        filter: { subtype: "Angel" },
+                    },
+                    then: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$that1" },
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+        },
+    },
+    // CR 608.2h — "If it was a Soldier": the returned creature as it last existed
+    // on the battlefield, off the snapshot the move takes first.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "dcddd143-a7d9-4a38-a2da-dd6bd2e48205",
+            name: "Zephyr Sentinel",
+            manaCost: "{1}{U}",
+            typeLine: "Creature — Human Soldier",
+            oracleText:
+                "Flash\nFlying\nWhen this creature enters, return up to one other target creature you control to its owner's hand. If it was a Soldier, put a +1/+1 counter on this creature.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Zephyr Sentinel",
+            types: ["Creature"],
+            subtypes: ["Human", "Soldier"],
+            manaCost: { X: 1, U: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Flash\nFlying\nWhen this creature enters, return up to one other target creature you control to its owner's hand. If it was a Soldier, put a +1/+1 counter on this creature.",
+            staticAbilities: ["flash", "flying"],
+            triggerDescriptors: [
+                {
+                    id: "zephyr-sentinel-trigger",
+                    oracleText:
+                        "When this creature enters, return up to one other target creature you control to its owner's hand. If it was a Soldier, put a +1/+1 counter on this creature.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 1 },
+                        excludeSource: true,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "hand",
+                            bind: "$that1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                boundMatchesFilter: { ref: "$that1" },
+                                filter: { subtype: "Soldier" },
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 122.1 — "If that creature has a +1/+1 counter on it, …
+    // instead": a counter tally of the target picks one of the two effects.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "cfe4d707-41b3-4897-b13a-dcae8f1f3350",
+            name: "Bring Low",
+            manaCost: "{3}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "Bring Low deals 3 damage to target creature. If that creature has a +1/+1 counter on it, Bring Low deals 5 damage to it instead.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Bring Low",
+            types: ["Instant"],
+            manaCost: { X: 3, R: 1 },
+            oracleText:
+                "Bring Low deals 3 damage to target creature. If that creature has a +1/+1 counter on it, Bring Low deals 5 damage to it instead.",
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            counters: { of: { target: 0 }, type: "+1/+1" },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "dealDamage", amount: 5, to: { target: 0 } }],
+                    else: [{ op: "dealDamage", amount: 3, to: { target: 0 } }],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 400.7j — the same gate on a returned card, any creature type.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "b6e87f78-d4dd-44b2-bf70-92436ce583c9",
+            name: "Fearsome Awakening",
+            manaCost: "{4}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's a Dragon, put two +1/+1 counters on it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fearsome Awakening",
+            types: ["Sorcery"],
+            manaCost: { X: 4, B: 1 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's a Dragon, put two +1/+1 counters on it.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$that1" },
+                        filter: { subtype: "Dragon" },
+                    },
+                    then: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$that1" },
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+        },
+    },
+    // CR 400.7j — a returned card's creature type gates an effect on another
+    // object: two tokens.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "b0bd6135-4257-4f71-bdfe-71fb3f7a36a5",
+            name: "Return Upon the Tide",
+            manaCost: "{4}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's an Elf, create two 1/1 green Elf Warrior creature tokens.\nForetell {3}{B} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Return Upon the Tide",
+            types: ["Sorcery"],
+            manaCost: { X: 4, B: 1 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield. If it's an Elf, create two 1/1 green Elf Warrior creature tokens.\nForetell {3}{B} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$that1" },
+                        filter: { subtype: "Elf" },
+                    },
+                    then: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Elf Warrior",
+                                types: ["Creature"],
+                                subtypes: ["Elf", "Warrior"],
+                                power: 1,
+                                toughness: 1,
+                                colors: ["G"],
+                            },
+                            controller: "controller",
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+            foretell: { X: 3, B: 1 },
+        },
+    },
+    // CR 400.7j — the permanent a flicker returned, off the return's binding.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "64824ae5-efab-4b55-9d3c-b9c690bad857",
+            name: "Essence Flux",
+            manaCost: "{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Exile target creature you control, then return that card to the battlefield under its owner's control. If it's a Spirit, put a +1/+1 counter on it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Essence Flux",
+            types: ["Instant"],
+            manaCost: { U: 1 },
+            oracleText:
+                "Exile target creature you control, then return that card to the battlefield under its owner's control. If it's a Spirit, put a +1/+1 counter on it.",
+            effects: [
+                { op: "exile", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "moveZone",
+                    target: { ref: "$that1" },
+                    from: "exile",
+                    to: "battlefield",
+                    bind: "$that2",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$that2" },
+                        filter: { subtype: "Spirit" },
+                    },
+                    then: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$that2" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+        },
+    },
+    // CR 122.1 — "If it has a +1/+1 counter on it" gates a card draw.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "89ec0f03-47d0-4657-8987-95e680404f24",
+            name: "Dual-Sun Technique",
+            manaCost: "{1}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Target creature you control gains double strike until end of turn. If it has a +1/+1 counter on it, draw a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dual-Sun Technique",
+            types: ["Instant"],
+            manaCost: { X: 1, W: 1 },
+            oracleText:
+                "Target creature you control gains double strike until end of turn. If it has a +1/+1 counter on it, draw a card.",
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    ability: "double strike",
+                    duration: { phase: "end-of-turn" },
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            counters: { of: { target: 0 }, type: "+1/+1" },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+        },
+    },
+    // CR 608.2h + CR 202.3 — "If it had mana value 3 or less" after an exile.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "9ef676f0-53c5-4efe-9341-e960d00dbc69",
+            name: "Consuming Ashes",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Instant",
+            oracleText:
+                "Exile target creature. If it had mana value 3 or less, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Consuming Ashes",
+            types: ["Instant"],
+            manaCost: { X: 2, B: 2 },
+            oracleText:
+                "Exile target creature. If it had mana value 3 or less, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+            effects: [
+                { op: "exile", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "if",
+                    predicate: {
+                        boundMatchesFilter: { ref: "$that1" },
+                        filter: { manaValueAtMost: 3 },
+                    },
+                    then: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 2,
+                            destination: "graveyard",
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 608.2h + CR 202.3 — "If that permanent had mana value 3 or less" after a
+    // return to hand.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "fbc7350c-d392-44bf-92f7-8dd4743a73b4",
+            name: "Serum Snare",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Return target nonland permanent to its owner's hand. If that permanent had mana value 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Serum Snare",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Return target nonland permanent to its owner's hand. If that permanent had mana value 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "hand",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        boundMatchesFilter: { ref: "$that1" },
+                        filter: { manaValueAtMost: 3 },
+                    },
+                    then: [{ op: "proliferate", player: "controller" }],
+                },
+            ],
+            targetRequirement: {
+                type: [
+                    "Artifact",
+                    "Battle",
+                    "Creature",
+                    "Enchantment",
+                    "Land",
+                    "Planeswalker",
+                ],
+                count: 1,
+                excludeTypes: ["Land"],
+            },
+        },
+    },
+    // CR 608.2h + CR 205.2 — "If it was an artifact": a card type as last known.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "54917578-9493-499e-b200-51d5cf7978ff",
+            name: "Rescue, Pepper Potts",
+            manaCost: "{1}{U}",
+            typeLine: "Legendary Artifact Creature — Human Hero",
+            oracleText:
+                "Flash\nFlying\nWhen Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Rescue, Pepper Potts",
+            types: ["Artifact", "Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Hero"],
+            manaCost: { X: 1, U: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Flash\nFlying\nWhen Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue.",
+            staticAbilities: ["flash", "flying"],
+            triggerDescriptors: [
+                {
+                    id: "rescue-pepper-potts-trigger",
+                    oracleText:
+                        "When Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: ["Artifact", "Creature"],
+                        count: { min: 0, max: 1 },
+                        excludeSource: true,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "hand",
+                            bind: "$that1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                boundMatchesFilter: { ref: "$that1" },
+                                filter: { type: ["Artifact"] },
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2h — "If that creature was a Human", and its toughness, both off
+    // the snapshot the destruction takes.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "aac711d1-2fa0-42f9-9eda-a1642f3ff016",
+            name: "Death's Caress",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Destroy target creature. If that creature was a Human, you gain life equal to its toughness.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Death's Caress",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 2 },
+            oracleText:
+                "Destroy target creature. If that creature was a Human, you gain life equal to its toughness.",
+            effects: [
+                { op: "destroy", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "if",
+                    predicate: {
+                        boundMatchesFilter: { ref: "$that1" },
+                        filter: { subtype: "Human" },
+                    },
+                    then: [
+                        {
+                            op: "gainLife",
+                            player: "controller",
+                            amount: { ref: "$that1.toughness" },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
     // CR 608.2c + CR 608.2h + CR 208.1 — "If that creature had power 2 or less":
     // the gate reads the snapshot the exile-until-leaves Op binds before the
     // move (`$that1.power`), an amount the canned smoke scenario cannot plan.

@@ -11642,15 +11642,9 @@ function creatureQualityFilter(
             // `type` is an or-list, so the second type is its own clause.
             return { type: "Artifact", any: [{ type: "Creature" }] };
         case "card-type":
-            return quality.not === true
-                ? { excludeType: [...quality.types] }
-                : { type: [...quality.types] };
+            return { type: [...quality.types] };
         case "color":
             return { color: [...quality.colors] };
-        case "attacking":
-            return { isAttacking: true };
-        case "tapped":
-            return { tapped: true };
         case "keyword":
             return { hasAbility: quality.keyword };
         case "warped":

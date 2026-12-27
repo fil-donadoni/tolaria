@@ -5198,16 +5198,10 @@ export type CreatureQualityIR =
     /** CR 205.3 — "a Goblin or Orc": it has at least one of the subtypes. */
     | { readonly is: "subtype"; readonly subtypes: readonly string[] }
     /** CR 205.2 — "a creature or planeswalker": it has at least one of the
-     *  card types; `not`: "isn't a creature". */
-    | {
-          readonly is: "card-type";
-          readonly types: readonly CardType[];
-          readonly not?: true;
-      }
+     *  card types. */
+    | { readonly is: "card-type"; readonly types: readonly CardType[] }
     /** CR 105.2 — "white or blue": it is at least one of the colours. */
     | { readonly is: "color"; readonly colors: readonly Color[] }
-    /** CR 508.1 / CR 110.5 — "attacking", "tapped". */
-    | { readonly is: "attacking" | "tapped" }
     /** CR 702 — "has infect". */
     | { readonly is: "keyword"; readonly keyword: string }
     /** CR 122.1 — "has a +1/+1 counter on it": one or more of that kind. */
@@ -5230,8 +5224,6 @@ const CREATURE_QUALITIES: ReadonlyMap<string, CreatureQualityIR> = new Map<
     ["a token", { is: "token" }],
     ["legendary", { is: "legendary" }],
     ["an artifact creature", { is: "artifact-creature" }],
-    ["attacking", { is: "attacking" }],
-    ["tapped", { is: "tapped" }],
 ]);
 
 /** CR 110.4 — the permanent types a condition names, as printed. */
@@ -5257,9 +5249,9 @@ function readWordPair<T>(
         : null;
 }
 
-/** "a token", "legendary", "an artifact creature", "attacking", "tapped", one
- *  or two colours, or — behind its article — one or two card types, one CR
- *  205.3 subtype or an or-list of them. */
+/** "a token", "legendary", "an artifact creature", one or two colours, or —
+ *  behind its article — one or two card types, one CR 205.3 subtype or an
+ *  or-list of them. */
 function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
     const listed = CREATURE_QUALITIES.get(span);
     if (listed !== undefined) return ok(listed);
@@ -5296,7 +5288,7 @@ function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
  *  its body. A serial or-list carries commas of its own, the last one before
  *  "or". */
 const IF_OBJECT =
-    /^If (it|that (?:creature|permanent|land))((?:'|’)s| (?:is|isn(?:'|’)t|has|had|was)) ((?:[^,]+, )+or [^\s,]+|[^,]+), (.+)$/;
+    /^If (it|that (?:creature|permanent|land))((?:'|’)s| (?:is|has|had|was)) ((?:[^,]+, )+or [^\s,]+|[^,]+), (.+)$/;
 
 /** CR 122.1 — "a +1/+1 counter on it". */
 const ONE_COUNTER_ON_IT = /^an? (\S+) counter on it$/;
@@ -5343,14 +5335,6 @@ function readObjectCondition(
             if ((word === "it") !== (verb.trim() !== "is")) return null;
             const quality = readCreatureQuality(rest);
             return quality.ok ? live(quality.value) : null;
-        }
-        case "isn't": {
-            const quality = readCreatureQuality(rest);
-            return quality.ok &&
-                quality.value.is === "card-type" &&
-                quality.value.types.length === 1
-                ? live({ ...quality.value, not: true })
-                : null;
         }
         case "has": {
             const counter = rest.match(ONE_COUNTER_ON_IT)?.[1];
