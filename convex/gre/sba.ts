@@ -700,7 +700,11 @@ export function checkLethalDamageSBA(state: GameState): boolean {
             });
             if (victim) {
                 attempted.add(victim.id);
-                if (destroyWithReplacements(state, victim.id)) {
+                if (
+                    destroyWithReplacements(state, victim.id, {
+                        stateBased: true,
+                    })
+                ) {
                     markLethalDamageDeparture(state, victim.id);
                     destroyedAny = true;
                 }
@@ -744,7 +748,11 @@ export function checkDeathtouchDestroySBA(state: GameState): boolean {
                 attempted.add(victim.id);
                 // Indestructible / regeneration survives (CR 702.12, 701.19a);
                 // the mark stays until CLEANUP.
-                if (destroyWithReplacements(state, victim.id)) {
+                if (
+                    destroyWithReplacements(state, victim.id, {
+                        stateBased: true,
+                    })
+                ) {
                     markLethalDamageDeparture(state, victim.id);
                     destroyedAny = true;
                 }

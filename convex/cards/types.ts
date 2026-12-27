@@ -16713,6 +16713,11 @@ export interface DestroyReplacementEvent {
      *  regenerated" (Wrath of God, Terror): no regeneration applies to this
      *  event. Umbra armor and other replacements still do. */
     cantBeRegenerated?: boolean;
+    /** CR 704.5g / 704.5h — a state-based action destroys the permanent
+     *  (lethal or deathtouch damage), not an effect: a shield counter's replacement,
+     *  which covers only a destruction "as the result of an effect" (CR
+     *  122.1c), does not apply to it. */
+    stateBased?: boolean;
 }
 
 /** Graveyard-bound event: a card about to be put into a graveyard FROM

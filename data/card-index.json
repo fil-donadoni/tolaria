@@ -33344,6 +33344,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dwalin, Weaponmaster",
+        "scryfallId": "196d9287-a37d-4b27-a83b-a5489a54f081",
+        "oracleId": "cee583b7-7cc3-40ea-a227-b760839ec291",
+        "firstSet": "hob",
+        "firstPrintId": "196d9287-a37d-4b27-a83b-a5489a54f081",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dwarven Armorer",
         "scryfallId": "1d50bf06-97ab-4874-a484-9289f41dc98e",
         "oracleId": "5bbd27b1-0afd-4d98-a73c-c348c8f08625",
@@ -88178,6 +88188,16 @@
         "firstPrintId": "9b8acd7d-f3e2-4358-91ab-40901b68d64c",
         "firstPrintSet": "dgm",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Protection Magic",
+        "scryfallId": "917e9267-010d-450c-ab98-6f861250c437",
+        "oracleId": "1380f0cc-e875-46ec-a802-c6684bf3965c",
+        "firstSet": "fic",
+        "firstPrintId": "917e9267-010d-450c-ab98-6f861250c437",
+        "firstPrintSet": "fic",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
