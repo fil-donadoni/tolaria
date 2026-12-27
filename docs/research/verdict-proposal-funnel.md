@@ -1,5 +1,7 @@
 # How many proposals does a real game produce? (issue #3595, ADR 0129 §8)
 
+> **Dated:** 2026-12-27, instrument shipped at `d2045adb7`; no numbers yet.
+>
 > **Status: instrument shipped, games owed.** Nothing has been measured yet.
 > No agent can play a real game, so the result tables below stay empty until
 > someone plays at least three games with the measurement on. Then this file
