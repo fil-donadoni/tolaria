@@ -10743,9 +10743,9 @@ export function laterAntecedents(
 
 /**
  * The Ops of a `becomeCardType` frame, every one on `$source`. CR 205.1a — the
- * subtypes of the lost types go with them, so the subtype line is emptied
- * FIRST: on a permanent that is already a Land the same Op would replace its
- * land types only (CR 305.7).
+ * subtypes of the lost types go with them only while those types are gone,
+ * which layer 4 derives from the card-type set itself (`correlatedSubtypes`,
+ * `gre/layers2to5.ts`): no subtype Op is owed, and one would outlast that.
  */
 function lowerBecomeCardType(
     frame: Extract<FrameIR, { frame: "becomeCardType" }>,
@@ -10756,7 +10756,6 @@ function lowerBecomeCardType(
     const lasting =
         timed !== undefined ? { duration: durationSpec(timed.duration) } : {};
     const ops: EffectOp[] = [
-        { op: "setSubtype", target, subtypes: [], ...lasting },
         { op: "setCardTypes", target, types: [frame.type], ...lasting },
     ];
     if (timed === undefined) return lowered(ops);

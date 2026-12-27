@@ -8172,8 +8172,8 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 205.1a + CR 611.2a — "Until your next turn, he becomes a land and gains
     // "{T}: Add {U}."": the source's card types are replaced for a stated
     // duration, its creature types go with them, and the quoted mana ability
-    // lasts as long. Exhibits `setSubtype` / `setCardTypes` on `$source`, which
-    // the canned smoke scenario cannot drive.
+    // lasts as long. Exhibits `setCardTypes` on `$source`, which the
+    // canned smoke scenario cannot drive.
     {
         rule: "effect clause",
         card: {
@@ -8247,17 +8247,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             },
                         },
                         {
-                            op: "setSubtype",
-                            target: {
-                                ref: "$source",
-                            },
-                            subtypes: [],
-                            duration: {
-                                phase: "untap",
-                                player: "controller",
-                            },
-                        },
-                        {
                             op: "setCardTypes",
                             target: {
                                 ref: "$source",
@@ -8328,13 +8317,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     },
                     useStack: true,
                     effects: [
-                        {
-                            op: "setSubtype",
-                            target: {
-                                ref: "$source",
-                            },
-                            subtypes: [],
-                        },
                         {
                             op: "setCardTypes",
                             target: {

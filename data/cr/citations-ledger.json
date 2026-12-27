@@ -39656,7 +39656,6 @@
         {"id":"111.1","line":"describe(\"create token — golden fixtures (CR 111.1, CR 111.3)\", () => {","sites":1,"status":"confirmed","ruleHash":"e6535d9013ecffa3"},
         {"id":"707.9","line":"\"an except clause (CR 707.9)\",","sites":1,"status":"confirmed","ruleHash":"aecbd91380c49fb6"},
         {"id":"601.2f","line":"// CR 605.1a / 601.2f / 605.3c (issue #1179) — the mana ability that","sites":1,"status":"baseline"},
-        {"id":"305.7","line":"* land types only (CR 305.7).","sites":1,"status":"confirmed","ruleHash":"3732d69b3e76433c"},
         {"id":"702.27a","line":"// CR 702.27a — Buyback choice made at announcement, folded into the mana","sites":1,"status":"baseline"},
         {"id":"601.2c","line":"/** CR 601.2c (issue #1104) — cross-slot same-controller constraint","sites":1,"status":"baseline"},
         {"id":"603.6c","line":"* that left the battlefield (CR 603.6c) with their cause — through a real","sites":1,"status":"confirmed","ruleHash":"30c133611949b7b4"},

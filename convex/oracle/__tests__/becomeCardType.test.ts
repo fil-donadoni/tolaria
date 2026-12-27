@@ -10,7 +10,7 @@ import {
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import type { ActivatedAbility, CardDefinition } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { getManaTapOptionsDetailed } from "../../gre/constants";
 import { advancePhase } from "../../gre/phases";
@@ -60,12 +60,6 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
             head: { kind: "phase", phase: "END_STEP", scope: "your" },
             effects: [
                 { op: "tapUntap", action: "untap", target: SOURCE },
-                {
-                    op: "setSubtype",
-                    target: SOURCE,
-                    subtypes: [],
-                    duration: UNTIL_YOUR_NEXT_TURN,
-                },
                 {
                     op: "setCardTypes",
                     target: SOURCE,
@@ -119,7 +113,6 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
             )
         );
         expect(definition.activatedAbilities![0]!.effects).toEqual([
-            { op: "setSubtype", target: SOURCE, subtypes: [] },
             { op: "setCardTypes", target: SOURCE, types: ["Enchantment"] },
         ]);
     });
@@ -175,12 +168,21 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
 describe("the replaced type line on the board (CR 205.1a, CR 611.2a)", () => {
     const withCard = (
         oracle: Parameters<typeof oracleCard>[0],
-        run: (id: string) => void
+        run: (id: string) => void,
+        extra: ActivatedAbility[] = []
     ) => {
         const id = "probe-become-card-type";
         const definition = definitionOf(compileCard(oracleCard(oracle)));
-        withTemporaryDefinition({ ...definition, id } as CardDefinition, () =>
-            run(id)
+        withTemporaryDefinition(
+            {
+                ...definition,
+                id,
+                activatedAbilities: [
+                    ...(definition.activatedAbilities ?? []),
+                    ...extra,
+                ],
+            } as CardDefinition,
+            () => run(id)
         );
     };
     const boardOf = (id: string, over: Partial<GameState> = {}) =>
@@ -277,6 +279,48 @@ describe("the replaced type line on the board (CR 205.1a, CR 611.2a)", () => {
                 ]);
                 expect(manaOf(state)).toEqual([]);
             }
+        );
+    });
+
+    it("Hydro-Man made a creature again while a land has his creature types back", () => {
+        const ANIMATE = "probe-animate";
+        withCard(
+            {
+                name: "Hydro-Man, Fluid Felon",
+                manaCost: "{U}{U}",
+                typeLine: "Legendary Creature — Elemental Villain",
+                oracleText: LAND,
+                power: "2",
+                toughness: "2",
+            },
+            (id) => {
+                const state = boardOf(id, { phase: "POSTCOMBAT_MAIN" });
+                advancePhase(state);
+                resolveTopOfStack(state);
+                expect(source(state).subtypes).toEqual([]);
+                resolveActivated(state, source(state), ANIMATE);
+                expect(source(state).types).toEqual(["Land", "Creature"]);
+                expect(source(state).subtypes).toEqual([
+                    "Elemental",
+                    "Villain",
+                ]);
+            },
+            [
+                {
+                    id: ANIMATE,
+                    oracleText: "probe",
+                    cost: {},
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "addCardType",
+                            target: { ref: "$source" },
+                            cardType: "Creature",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ]
         );
     });
 
