@@ -5625,6 +5625,9 @@ export interface SpellContext {
      *  no-op. */
     payEnergy: (playerId: string, n: number) => boolean;
     getLife: (playerId: string) => number;
+    /** CR 106.4 / 106.1b — how much unspent mana of one type is in the
+     *  player's pool, restricted and persistent units included. */
+    getUnspentMana: (playerId: string, type: string) => number;
     getPower: (target: TargetSelection) => number;
     getToughness: (target: TargetSelection) => number;
     /** Adds a temporary P/T modification to `target` that expires at the
@@ -18587,7 +18590,8 @@ export interface EffectDifferenceValue {
  *  where the operand is a count a preceding Op bound (`coinFlipSeries`,
  *  `chooseNumber`). Still a terminal — a binding holds one integer, never an
  *  expression — so the depth-1 discipline below is unchanged. Only a bare
- *  ref is meaningful here, plus ONE reserved dotted ref: `$target<N>.power`
+ *  ref is meaningful here, plus the reserved stat refs: `$target<N>.power`
+ *  and `.toughness`
  *  (issue #10361, CR 208.1 — "twice its power", the announced target's live
  *  power, a terminal read of one object); the validator rejects every other
  *  dotted property ref.
@@ -18771,6 +18775,7 @@ export type EffectValue =
     | EffectGreatestManaValueValue
     | EffectTotalPowerValue
     | EffectLifeTotalValue
+    | EffectUnspentManaValue
     | EffectPlayerCountersValue
     | EffectDifferenceValue
     | EffectPlusValue
@@ -19050,6 +19055,21 @@ export type EffectLifeTotalValue = {
     lifeTotal: { of: EffectPlayerRef };
 };
 
+/** unspentMana — how much mana of one TYPE (CR 106.1b: a colour or colorless)
+ *  is in a PLAYER's mana pool (CR 106.4), a thin JSON-pure skin over
+ *  `SpellContext.getUnspentMana`; like `lifeTotal` NOT an Op and NOT a
+ *  structural construct (ADR 0045 stays closed). Restricted and persistent
+ *  mana counts: it is in the pool like any other. An unresolvable player
+ *  yields undefined.
+ *
+ *  Its reason to exist is CR 701.10f: "to double the amount of a type of mana
+ *  in a player's mana pool, that player adds an amount of mana of that type
+ *  equal to the amount they already have" — an `addMana` whose per-type amount
+ *  is this read (Doubling Cube). */
+export type EffectUnspentManaValue = {
+    unspentMana: { of: EffectPlayerRef; type: keyof EffectManaPool };
+};
+
 /** playerCounters — how many counters of one {@link PlayerCounterKind} a
  *  PLAYER has (CR 122.1 — "A counter is a marker placed on an object or
  *  player"), a thin JSON-pure skin over `SpellContext.getPlayerCounters`. A
@@ -19194,10 +19214,10 @@ export type EffectAbilityResolutionCountValue = {
  *  is for wrapping the non-literal members.
  *
  *  Deliberately scoped to the SIGNED value grammar (`EffectSignedValue`,
- *  today only `pump`'s `power`/`toughness`, issue #840) rather than the
- *  general `EffectValue` grammar `dealDamage`/`loseLife`/`draw`/`gainLife`
- *  etc. use: a negative damage/life-loss/draw amount has no CR meaning at
- *  those sites. Widen `isEffectValue` (`convex/gre/effects/validate.ts`) to
+ *  `pump`'s `power`/`toughness`, issue #840, and `loseLife`'s `amount`, the
+ *  opposite of a negative life total, CR 701.10d) rather than the general
+ *  `EffectValue` grammar `dealDamage`/`draw`/`gainLife` etc. use: a negative
+ *  damage/draw amount has no CR meaning at those sites. Widen `isEffectValue` (`convex/gre/effects/validate.ts`) to
  *  admit `negate` at a specific Op slot only when a real card needs it there
  *  — do not assume it is already legal. */
 export interface EffectNegatedValue {
@@ -19206,8 +19226,8 @@ export interface EffectNegatedValue {
 
 /** A SIGNED runtime numeric parameter (issue #926): a plain `EffectValue`, or
  *  its `negate`-wrapped opposite. The pump Op's `power`/`toughness` (CR 613.4c,
- *  issue #840) are the only site today — a shrink (Weakness) or a chosen-cost
- *  driven "-X/-X" (Toxic Deluge). */
+ *  issue #840) — a shrink (Weakness) or a chosen-cost driven "-X/-X" (Toxic
+ *  Deluge) — and the loseLife Op's `amount` (CR 701.10d). */
 export type EffectSignedValue = EffectValue | EffectNegatedValue;
 
 /** JSON-pure mana specification for the `addMana` Op (CR 106.1) — a
@@ -19838,7 +19858,10 @@ export type EffectOp =
     | {
           op: "loseLife";
           player: EffectPlayerRef;
-          amount: EffectValue;
+          /** Signed only for CR 701.10d: doubling a NEGATIVE life total loses
+           *  its opposite (`{ negate: { lifeTotal } }`). An amount of 0 or
+           *  less loses nothing (CR 107.1b). */
+          amount: EffectSignedValue;
           bindLost?: string;
       }
     /** CR 500.7 (issue #686) — schedule `player` to take an extra turn after

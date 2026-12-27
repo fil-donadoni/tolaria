@@ -2,7 +2,7 @@ import type { ActivatedAbility } from "@convex/cards/types";
 import type { CardInstanceState } from "@convex/gre/state";
 import {
     getManaTapOptionsDetailed,
-    isTapOtherTapManaAbilityCost,
+    tapsSourceOffTheToggle,
 } from "@convex/gre/constants";
 import type { CardInstance } from "~/types/game";
 import type {
@@ -56,10 +56,12 @@ function costTextOf(ability: ActivatedAbility): string | undefined {
 }
 
 /** CR 605.1a — a mana ability the tap mutations refuse: no {T} and no
- *  self-sacrifice to toggle, or a {T} beside another permanent's. It is paid by
+ *  self-sacrifice to toggle, or a {T} the toggle has no option for
+ *  (`tapsSourceOffTheToggle`). It is paid by
  *  `activateManaAbility`. */
-function isActivatedOffTheTap(cost: AbilityCost): boolean {
-    return (!cost.tap || isTapOtherTapManaAbilityCost(cost)) && !cost.sacrifice;
+function isActivatedOffTheTap(ability: ActivatedAbility): boolean {
+    const { cost } = ability;
+    return (!cost.tap || tapsSourceOffTheToggle(ability)) && !cost.sacrifice;
 }
 
 /** The tap-for-mana rows of a source, one per ability that makes mana (a land's
@@ -181,7 +183,7 @@ export function planCardClick({
             continue;
         }
         if (items.some((item) => item.id === entry.id)) continue;
-        if (!isActivatedOffTheTap(ability.cost)) {
+        if (!isActivatedOffTheTap(ability)) {
             // Its options are rows already, unless the tap has none to choose.
             if (!tapNeedsChoice) items.push({ ...entry });
             continue;

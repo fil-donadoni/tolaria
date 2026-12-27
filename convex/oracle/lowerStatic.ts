@@ -1672,6 +1672,23 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 701.10g — "double": twice that much damage.
+        case "damage-double-replacement":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "damage-multiply",
+                            id: nextId("damage-double"),
+                            oracleText,
+                            factor: 2,
+                            source: clause.source,
+                            recipient: clause.recipient,
+                        },
+                    ],
+                },
+            };
         case "token-count-replacement":
             return {
                 ok: true,

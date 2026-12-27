@@ -287,7 +287,10 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "Double",
         kind: "keyword-action",
         cr: "701.10",
-        status: "planned",
+        status: "implemented",
+        binding:
+            "EffectOp pump / gainLife / loseLife / counters / addMana + compiled replacement `damage-multiply`",
+        note: "No Op of its own: doubling is adding what is already there, read as the effect applies. Power and toughness (CR 701.10a-c) are a `pump` by the object's own stat (`$target<N>.power` / `.toughness`, `$source.*`, `$each.*`); a life total (CR 701.10d) is a `gainLife` of `{ lifeTotal }`, or a `loseLife` of its opposite below zero; counters (CR 701.10e) are a `counters` put sized by the `counters` value; a type of mana (CR 701.10f) is an `addMana` of `{ unspentMana }`; damage (CR 701.10g) is a replacement effect whose amount is multiplied.",
     },
     // 701.11 Triple
     {

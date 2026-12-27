@@ -68,7 +68,9 @@ export function activationPreconditionViolation(
         | "manaChoices"
         | "manaColorSource"
         | "getManaChoices"
-    >
+        | "effects"
+    > &
+        Partial<Pick<ActivatedAbility, "cost">>
 ): string | null {
     const isManaAbility = isManaAbilityForRules(ability);
     if (!isManaAbility && splitSecondSpellOnStack(state)) {

@@ -17443,6 +17443,9 @@ export function buildSpellContext(
         getLife(playerId: string): number {
             return getPlayer(state, playerId).life;
         },
+        getUnspentMana(playerId: string, type: string): number {
+            return floatingManaByColor(getPlayer(state, playerId))[type] ?? 0;
+        },
         getPower(target: TargetSelection): number {
             if (target.type === "player") return 0;
             const found = findOnBattlefield(state, target.id);
@@ -29510,6 +29513,32 @@ export function commitLandsForCost(
             }
             if (generic <= 0) break;
         }
+    }
+}
+
+/** CR 106.4 / 701.10f — once a player's unspent mana has been doubled, no
+ *  source that made it may be untapped to take its mana back: the doubled half
+ *  would remain. Commits every tapped source, as spending the mana does, and
+ *  drops the ones a payment in progress recorded, so undoing or cancelling it
+ *  (CR 734.1) leaves them tapped and their mana in the pool. */
+export function commitTappedSources(
+    state: GameState,
+    player: PlayerState
+): void {
+    const { pendingCast, pendingActivation } = state;
+    const attackTax = state.combat?.pendingAttackManaTax;
+    if (pendingCast?.playerId === player.id) pendingCast.tappedLandIds = [];
+    if (pendingCast?.assistChoice?.assistantId === player.id)
+        pendingCast.assistChoice.assistantTappedIds = [];
+    if (pendingActivation?.playerId === player.id)
+        pendingActivation.tappedLandIds = [];
+    if (attackTax?.playerId === player.id) attackTax.tappedLandIds = [];
+    const battlefield = player.battlefield;
+    for (let i = 0; i < battlefield.length; i++) {
+        const card = battlefield[i];
+        if (!card.isTapped || card.manaCommitted) continue;
+        card.manaCommitted = true;
+        card.tapTriggerCommitted = undefined;
     }
 }
 

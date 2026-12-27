@@ -2467,6 +2467,16 @@ function analyseValue(
         );
         return;
     }
+    // unspentMana (CR 701.10f): the amount reads the player's mana pool, which
+    // the canned generator leaves empty: nothing to size — skip-with-reason.
+    if ("unspentMana" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads a player's unspent mana — the canned generator floats none to size it`
+        );
+        return;
+    }
     // playerCounters (CR 122.1, issue #1969): the amount reads how many
     // counters of one kind a PLAYER has. The canned generator builds a fresh
     // board and never seeds poison / energy / experience on either player, so
@@ -7536,7 +7546,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         case "loseLife":
         case "addPlayerCounter":
             analysePlayer(op.player, req, false);
-            analyseValue(op.amount, req);
+            analyseSignedValue(op.amount, req);
             return;
         case "restrictCasting":
             // CR 601.3a (issue #1057) — a turn-scoped cast lock on a player; the
@@ -9641,7 +9651,8 @@ function isBattlefieldCount(value: EffectValue): boolean {
 
 /** A players sweep's life amount: a literal, the announced X, or a count of
  *  the iterated player's own zone or of one fixed battlefield scope. */
-function isPlayerSweepAmount(value: EffectValue): boolean {
+function isPlayerSweepAmount(value: EffectSignedValue): value is EffectValue {
+    if (isNegatedValue(value)) return false;
     return (
         isLiteralOrX(value) ||
         isEachPlayerCount(value) ||
@@ -11976,6 +11987,7 @@ function predictAmount(
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;
     if ("lifeTotal" in value) return null; // skipped earlier
+    if ("unspentMana" in value) return null; // skipped earlier
     if ("playerCounters" in value) return null; // skipped earlier — defensive
     if ("difference" in value) return null; // skipped earlier — defensive
     if ("sacrificed" in value) {
@@ -12308,8 +12320,10 @@ const OP_ASSERTORS: AssertorTable = {
     },
     loseLife(rawOp, scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "loseLife" }>;
-        const amount = predictAmount(op.amount, scenario);
-        if (amount === null) return null;
+        const signed = predictSignedAmount(op.amount, scenario);
+        if (signed === null) return null;
+        // CR 107.1b — an amount below zero loses nothing.
+        const amount = Math.max(0, signed);
         const pid = assertionPlayerId(op.player);
         const before = findPlayer(pre, pid).life;
         const expected = before - amount;

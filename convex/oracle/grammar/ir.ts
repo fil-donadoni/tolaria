@@ -246,6 +246,15 @@ export type ManaProductionIR =
     | {
           readonly kind: "chosen-color";
           readonly riders?: readonly ManaRiderIR[];
+      }
+    /**
+     * CR 701.10f — "Double the amount of each type of unspent mana you have":
+     * for each type of mana, as much again as the activator's pool holds once
+     * the cost is paid (Doubling Cube).
+     */
+    | {
+          readonly kind: "double-unspent";
+          readonly riders?: readonly ManaRiderIR[];
       };
 
 export type SlotIR =

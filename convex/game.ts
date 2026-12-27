@@ -105,6 +105,7 @@ import {
     canPayExileTopOfLibrary,
     payExileTopOfLibraryCost,
     commitLandsForCost,
+    commitTappedSources,
     resolveTopOfStack,
     normalizeManaCost,
     isManaCostCovered,
@@ -580,7 +581,9 @@ import {
     isAppendedSacrificeManaTapOption,
     primaryManaTapOptions,
     hasFilteredGiveUpCost,
+    isScriptedTapManaAbility,
     isTapOtherTapManaAbilityCost,
+    tapsSourceOffTheToggle,
     getFixedManaAmount,
     getFixedSacrificeManaAbility,
     getFixedMultiColorTapManaAbility,
@@ -15572,13 +15575,11 @@ export const activateManaAbility = mutation({
         // CR 605.1a — the one {T} shape this route DOES pay: {T} beside a
         // tap-other leg (Springleaf Drum), which the tap route refuses
         // (`isTapOtherTapManaAbilityCost`).
-        const tapsSourceBesideOthers = isTapOtherTapManaAbilityCost(
-            ability.cost
-        );
-        if (
-            ability.cost.sacrifice ||
-            (ability.cost.tap && !tapsSourceBesideOthers)
-        ) {
+        // CR 701.10f — and a {T} ability whose mana only its script knows
+        // (Doubling Cube), for which the tap route has no option.
+        const isScriptedTap = isScriptedTapManaAbility(ability);
+        const tapsSource = tapsSourceOffTheToggle(ability);
+        if (ability.cost.sacrifice || (ability.cost.tap && !tapsSource)) {
             throw new Error("Use tapUntap for tap mana abilities");
         }
         // CR 602.5 — phase-restricted templates are illegal outside their phase.
@@ -15643,7 +15644,7 @@ export const activateManaAbility = mutation({
         // tapped, so a refusal leaves the board untouched; the tapped others
         // need neither (being tapped for another permanent's cost is not a
         // {T} activation).
-        if (tapsSourceBesideOthers) {
+        if (tapsSource) {
             if (card.isTapped) throw new Error("Card already tapped");
             if (isTapLockedBySummoningSickness(card)) {
                 throw new Error("Creature has summoning sickness");
@@ -15658,10 +15659,19 @@ export const activateManaAbility = mutation({
                 args.tapOtherIds ?? []
             );
         }
-        if (tapsSourceBesideOthers) tapPermanent(state, card);
+        // CR 106.12a — a scripted ability is "tapped for mana" with the mana it
+        // turns out to add: its event is emitted once it has resolved.
+        if (isScriptedTap) card.isTapped = true;
+        else if (tapsSource) tapPermanent(state, card);
 
         assertNoUnsplitPhyrexianPip(ability.cost.mana);
         const manaCost = normalizeManaCost(ability.cost.mana ?? {});
+        // CR 601.2f — the total cost, as `applyManaAbilityManaCost` computes it
+        // on the tap route.
+        applyCostModifiers(
+            manaCost,
+            getCostModifiers(state, card, "ability", ability, player.id)
+        );
         // CR 602.1 / 605.1a / 609.4b (issue #2944) — a mana ability's own cost
         // is an ACTIVATION cost like any other, so it reads the ability seam.
         const manaAbilitySubs = getAbilityManaSubstitutions(
@@ -15812,8 +15822,24 @@ export const activateManaAbility = mutation({
         // Increment BEFORE resolving so getActivationCount inside resolve()
         // counts this activation (CR 602.5). A mana cost (no {T}) emits
         // ABILITY_ACTIVATED.
-        recordActivation(state, card, args.abilityId, false);
+        recordActivation(state, card, args.abilityId, isScriptedTap);
+        const poolBefore = floatingManaByColor(player);
         resolveTopOfStack(state);
+        if (isScriptedTap) {
+            const activator = getPlayer(state, args.playerId);
+            // The delta read backwards: what the resolution ADDED per type.
+            const produced = manaSpentDelta(
+                floatingManaByColor(activator),
+                poolBefore
+            );
+            emitPermanentTapped(
+                state,
+                card,
+                Object.keys(produced).length > 0,
+                produced
+            );
+            commitTappedSources(state, activator);
+        }
         // Flush any ABILITY_ACTIVATED / mana-add triggers queued during the
         // immediate resolve (CR 603.2/603.3).
         processPendingActionTriggers(state);

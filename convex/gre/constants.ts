@@ -2156,6 +2156,44 @@ export function isTapOtherTapManaAbilityCost(
     return cost.tap === true && cost.tapOtherFilter !== undefined;
 }
 
+/** CR 605.1a / 701.10f — a mana ability with a {T} cost whose mana only its
+ *  Effect Script knows ("{3}, {T}: Double the amount of each type of unspent
+ *  mana you have", Doubling Cube): it declares no production, so no tap option
+ *  exists for it and `activateManaAbility` pays and resolves it. */
+export function isScriptedTapManaAbility(
+    ability: Pick<
+        ActivatedAbility,
+        | "useStack"
+        | "effects"
+        | "manaProduced"
+        | "manaChoices"
+        | "manaColorSource"
+        | "getManaChoices"
+    > &
+        Partial<Pick<ActivatedAbility, "cost">>
+): boolean {
+    return (
+        !ability.useStack &&
+        ability.cost?.tap === true &&
+        ability.cost.sacrifice !== true &&
+        ability.effects !== undefined &&
+        ability.getManaChoices === undefined &&
+        !isManaAbilityDefinition(ability)
+    );
+}
+
+/** CR 605.1a — a {T} mana ability the tap toggle does not pay:
+ *  `activateManaAbility` taps the source itself. */
+export function tapsSourceOffTheToggle(
+    ability: Parameters<typeof isScriptedTapManaAbility>[0] &
+        Pick<ActivatedAbility, "cost">
+): boolean {
+    return (
+        isTapOtherTapManaAbilityCost(ability.cost) ||
+        isScriptedTapManaAbility(ability)
+    );
+}
+
 /** CR 701.9a / 118.3 — "Discard your hand" rides the `discardAtRandom` cost with
  *  a count above any reachable hand size: the payer clamps to the hand, so every
  *  card is discarded and the random order is moot. */
@@ -4014,10 +4052,13 @@ export function isManaAbilityForRules(
         | "manaChoices"
         | "manaColorSource"
         | "getManaChoices"
-    >
+        | "effects"
+    > &
+        Partial<Pick<ActivatedAbility, "cost">>
 ): boolean {
     return (
         isManaAbilityDefinition(ability) ||
+        isScriptedTapManaAbility(ability) ||
         (!ability.useStack && ability.getManaChoices !== undefined)
     );
 }

@@ -3902,6 +3902,16 @@
         "source": "compiled"
     },
     {
+        "name": "Angrath's Marauders",
+        "scryfallId": "f0bfc9e0-14e8-43ce-8fca-773b7f2387dc",
+        "oracleId": "2d4976d4-649c-4d42-ac5a-ada4b46a480c",
+        "firstSet": "xln",
+        "firstPrintId": "f0bfc9e0-14e8-43ce-8fca-773b7f2387dc",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Angrath's Rampage",
         "scryfallId": "f5a39379-7313-463a-9a02-e5157b9557f4",
         "oracleId": "850a8369-94ab-43b6-8cfe-286e3623b19d",
@@ -9395,6 +9405,16 @@
         "oracleId": "15feb59b-bbbe-462a-8d38-d20735bbc2f3",
         "firstSet": "5dn",
         "firstPrintId": "c0fae532-7189-450e-aa7f-e639163278fc",
+        "firstPrintSet": "5dn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Beacon of Immortality",
+        "scryfallId": "601bb6d1-77f4-4ffe-94d0-bed74c33013b",
+        "oracleId": "bfcdf563-c6e5-4a54-bb63-4aba219b94e2",
+        "firstSet": "5dn",
+        "firstPrintId": "601bb6d1-77f4-4ffe-94d0-bed74c33013b",
         "firstPrintSet": "5dn",
         "rarity": "rare",
         "source": "compiled"
@@ -16055,6 +16075,16 @@
         "firstPrintId": "178bc8b2-ffa0-4549-aead-aacb3db3cf19",
         "firstPrintSet": "blb",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Calamity Bearer",
+        "scryfallId": "a15edad1-ff68-4f20-95f6-99fe549bea98",
+        "oracleId": "b3f7c4ac-b788-4307-9bc3-d99ce310e07c",
+        "firstSet": "khm",
+        "firstPrintId": "a15edad1-ff68-4f20-95f6-99fe549bea98",
+        "firstPrintSet": "khm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -28838,6 +28868,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dictate of the Twin Gods",
+        "scryfallId": "69cc93f2-8198-45b1-9193-7cfd1cf7ced4",
+        "oracleId": "3d960d33-623a-4415-ae00-f8cffbc15f5a",
+        "firstSet": "jou",
+        "firstPrintId": "69cc93f2-8198-45b1-9193-7cfd1cf7ced4",
+        "firstPrintSet": "jou",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Didgeridoo",
         "scryfallId": "828f8f68-abe2-4e39-b3e4-991dceacd5d9",
         "oracleId": "e9a2cb10-6526-4a5c-bda7-e2f328b377dc",
@@ -30220,6 +30260,16 @@
         "source": "compiled"
     },
     {
+        "name": "Doubling Cube",
+        "scryfallId": "220d3a38-10f8-4d4a-84b8-f17b10a2cd6c",
+        "oracleId": "9afd8f12-0796-4500-aaa3-10b4a46ef6ec",
+        "firstSet": "5dn",
+        "firstPrintId": "220d3a38-10f8-4d4a-84b8-f17b10a2cd6c",
+        "firstPrintSet": "5dn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dour Port-Mage",
         "scryfallId": "6402133e-eed1-4a46-9667-8b7a310362c1",
         "oracleId": "cf58e309-00e8-438e-813e-2e1c1002db23",
@@ -30727,6 +30777,16 @@
         "firstPrintId": "570e8aaa-5273-42f4-b151-51976ab7730c",
         "firstPrintSet": "clb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Dragonclaw Strike",
+        "scryfallId": "bc7692ef-7091-4365-85a8-1edbd374f279",
+        "oracleId": "69e0d9f1-f9dd-4614-ad9f-13e7153710ce",
+        "firstSet": "tdm",
+        "firstPrintId": "bc7692ef-7091-4365-85a8-1edbd374f279",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -39616,6 +39676,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fiendish Duo",
+        "scryfallId": "acb3ce9b-ee4f-410a-8db3-e87aeb0a4444",
+        "oracleId": "ab0dfae5-b9d4-417b-8a0d-2525ae3a73b9",
+        "firstSet": "gn2",
+        "firstPrintId": "acb3ce9b-ee4f-410a-8db3-e87aeb0a4444",
+        "firstPrintSet": "gn2",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Fierce Witchstalker",
         "scryfallId": "d63a6be2-ae9a-4758-9d5c-0297ef9af57c",
         "oracleId": "ad69f48e-c387-4376-a04f-37d3992c7946",
@@ -43511,6 +43581,16 @@
         "firstPrintId": "0a79c6d9-96f1-434a-89b8-d773aa77ac5e",
         "firstPrintSet": "exo",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Furnace of Rath",
+        "scryfallId": "606abea6-109a-4dd5-99cf-0d5ce492d7f0",
+        "oracleId": "68715465-6cf9-4006-87e9-31f227fe9ed3",
+        "firstSet": "tmp",
+        "firstPrintId": "606abea6-109a-4dd5-99cf-0d5ce492d7f0",
+        "firstPrintSet": "tmp",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -49251,6 +49331,16 @@
         "firstPrintId": "65f5efac-ef98-4be2-abcc-1aa38bf66b06",
         "firstPrintSet": "mir",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Gratuitous Violence",
+        "scryfallId": "4b0c5d14-4fab-4034-a2d3-0d851ef67cbd",
+        "oracleId": "7c340a39-4ee0-4ba1-bb66-6674f8020fda",
+        "firstSet": "ons",
+        "firstPrintId": "4b0c5d14-4fab-4034-a2d3-0d851ef67cbd",
+        "firstPrintSet": "ons",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -78184,6 +78274,16 @@
         "firstPrintId": "a26064bb-c568-4ed6-86db-3aab69b050db",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nylea's Colossus",
+        "scryfallId": "5cf50d41-02ce-4a39-b3a0-82ddd7277fca",
+        "oracleId": "3d73dfd6-fd74-453f-b323-6505825caf4c",
+        "firstSet": "c18",
+        "firstPrintId": "5cf50d41-02ce-4a39-b3a0-82ddd7277fca",
+        "firstPrintSet": "c18",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -122680,6 +122780,16 @@
         "firstPrintId": "0092d7a0-bd00-45e5-a052-c0a9d970bc2e",
         "firstPrintSet": "eve",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Twinflame Tyrant",
+        "scryfallId": "1eb34f51-0bd2-43c3-af95-2ce8dabcc7bb",
+        "oracleId": "321b5cc6-8df6-4292-97a0-a6a3a22f3b55",
+        "firstSet": "fdn",
+        "firstPrintId": "1eb34f51-0bd2-43c3-af95-2ce8dabcc7bb",
+        "firstPrintSet": "fdn",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
