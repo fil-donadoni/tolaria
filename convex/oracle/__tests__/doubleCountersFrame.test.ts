@@ -291,7 +291,7 @@ describe("double-counters frame — argument classes (CR 701.10e)", () => {
     });
 
     it("Ornery Tumblewagg: the announced target creature doubles", () => {
-        const trigger = tumblewagg().triggerDescriptors!.at(-1)!;
+        const trigger = tumblewagg().triggerDescriptors!.slice(-1)[0]!;
         expect(trigger.targetRequirement).toEqual({
             type: "Creature",
             count: 1,
@@ -315,7 +315,10 @@ const BEAR = {
 /** The compiled script carried by a spell, so the real stack resolution runs
  *  it; the +1/+1 counter counts the opponent's client then sees. */
 function countersAfter(
-    script: Pick<CardDefinition, "effects" | "targetRequirement">,
+    script: {
+        effects: readonly EffectOp[];
+        targetRequirement?: CardDefinition["targetRequirement"];
+    },
     targets: { type: "permanent"; id: string }[] = []
 ) {
     const spell = {
@@ -326,7 +329,7 @@ function countersAfter(
         power: undefined,
         toughness: undefined,
         ...script,
-    } as CardDefinition;
+    } as unknown as CardDefinition;
     return withTemporaryDefinition(BEAR, () =>
         withTemporaryDefinition(spell, () => {
             const bear = (id: string, count: number) =>
@@ -371,7 +374,7 @@ describe("double-counters frame — engine (CR 701.10e)", () => {
 
     it("an announced target doubles alone", () => {
         const { effects, targetRequirement } =
-            tumblewagg().triggerDescriptors!.at(-1)!;
+            tumblewagg().triggerDescriptors!.slice(-1)[0]!;
         expect(
             countersAfter({ effects, targetRequirement }, [
                 { type: "permanent", id: "three" },
