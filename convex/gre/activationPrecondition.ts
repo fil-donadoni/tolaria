@@ -253,7 +253,7 @@ function playerTally(
 
 /** A validated operand's type-line `filter` as a predicate over a per-turn
  *  permanent record (CR 205.2a / 205.3a): each field any-of, both required. */
-function typeLineMatcher(
+export function typeLineMatcher(
     spec: unknown
 ): (record: {
     types: ReadonlyArray<string>;

@@ -2,7 +2,7 @@
  * Shared sub-grammar: SENTENCES WHOSE EFFECT IS AVOIDED, COUNTED OR REPEATED
  * (CR 118.12a, CR 608.2c, issues #14046 and #14047).
  *
- * Five Composition Rules around the ordinary effect sentence. Each reads its
+ * Six Composition Rules around the ordinary effect sentence. Each reads its
  * own words and hands the rest to `inner`, so every effect the sentence table
  * reads is one they compose with:
  *
@@ -15,9 +15,11 @@
  *   - "[Then ]for each <kind> counter on it, <effect>" — the effect repeated
  *     (`forEachSourceCounter` frame);
  *   - "Then if creatures you control have total power N or greater,
- *     <effect>" — the gate on a sum of powers (`gate` frame).
+ *     <effect>" — the gate on a sum of powers (`gate` frame);
+ *   - "If X is N or more, <effect>" — the gate on the X an earlier sentence
+ *     defined (`gate` frame).
  *
- * Fail-closed: a span carrying none of the five goes to `inner` whole, and one
+ * Fail-closed: a span carrying none of the six goes to `inner` whole, and one
  * whose own words or whose effect is not read fails the span.
  */
 
@@ -290,15 +292,49 @@ export function totalPowerSentenceRule(
     });
 }
 
-/** The five rules, outermost first: the repetition holds the whole sentence
+// ── "If X is N or more, …" ─────────────────────────────────────────────────
+
+export const X_AT_LEAST = "x threshold gate";
+
+const IF_X_AT_LEAST = /^If X is (\S+) or more, (.+)$/;
+
+/**
+ * CR 107.3 + CR 608.2h — "If X is three or more, that creature gains lifelink
+ * until end of turn": the X the sentence before defined, determined once.
+ * Which definitions a gate may read is the lowering's refusal to make.
+ */
+export function xAtLeastSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(X_AT_LEAST, (span, ctx): RuleResult<SentenceIR> => {
+        const match = span.match(IF_X_AT_LEAST);
+        if (match === null) return inner.run(span, ctx);
+        const atLeast = readNumberWord(match[1]!);
+        if (atLeast === null)
+            return fail(`"${match[1]}" is not a number`, match[1]!);
+        return gatedBody(
+            { kind: "x-at-least", atLeast },
+            match[2]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+/** The six rules, outermost first: the repetition holds the whole sentence
  *  behind it, whose own "unless" is about each repetition. */
 export function conditionalSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
-    return totalPowerSentenceRule(
-        eachSourceCounterSentenceRule(
-            playerAvoidsSentenceRule(
-                unlessConditionSentenceRule(eachOpponentWhoSentenceRule(inner))
+    return xAtLeastSentenceRule(
+        totalPowerSentenceRule(
+            eachSourceCounterSentenceRule(
+                playerAvoidsSentenceRule(
+                    unlessConditionSentenceRule(
+                        eachOpponentWhoSentenceRule(inner)
+                    )
+                )
             )
         )
     );

@@ -2065,6 +2065,38 @@ function isNontokenCreaturesToGraveyardThisTurnValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ sacrificedThisTurn: { of, filter? } }` — SHAPE of the per-turn
+ *  "permanents a player sacrificed" count (CR 701.21a). `of` is a PLAYER
+ *  selector, family-checked as a PLAYER position by the ordered ref pass;
+ *  `filter` names literal card types / subtypes only, each any-of. */
+function isSacrificedThisTurnValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "sacrificedThisTurn") return false;
+    const spec = (value as { sacrificedThisTurn: unknown }).sacrificedThisTurn;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of" || k === "filter"))
+        return false;
+    if (s.filter !== undefined) {
+        if (typeof s.filter !== "object" || s.filter === null) return false;
+        const entries = Object.entries(s.filter);
+        const literal = (x: unknown) =>
+            typeof x === "string" ||
+            (Array.isArray(x) &&
+                x.length > 0 &&
+                x.every((m) => typeof m === "string"));
+        if (
+            entries.length === 0 ||
+            !entries.every(
+                ([k, x]) => (k === "type" || k === "subtype") && literal(x)
+            )
+        )
+            return false;
+    }
+    return isPlayerRef(s.of);
+}
+
 /** `{ creaturesDiedUnderControlThisTurn: { of } }` — SHAPE of the per-turn
  *  "creatures that died under a player's control" count (CR 700.4, 603.10a).
  *  `of` is a PLAYER selector naming the controller, family-checked as a PLAYER
@@ -2526,6 +2558,7 @@ function isEffectValue(value: unknown): boolean {
         isNontokenCreaturesToGraveyardThisTurnValue(value) ||
         isCreaturesDiedUnderControlThisTurnValue(value) ||
         isCreaturesExiledUnderControlThisTurnValue(value) ||
+        isSacrificedThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
         isCreaturePowerValue(value) ||
@@ -9190,6 +9223,14 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
         keyHint === "creaturesDiedUnderControlThisTurn" &&
         keys.length === 1 &&
         keys[0] === "of"
+    ) {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // sacrificedThisTurn (CR 701.21a): `of` is a PLAYER position.
+    if (
+        keyHint === "sacrificedThisTurn" &&
+        keys.every((k) => k === "of" || k === "filter")
     ) {
         collectRefUses(obj.of, "player", out);
         return;

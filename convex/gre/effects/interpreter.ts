@@ -133,6 +133,7 @@ import { getEventFieldRow } from "../../cards/mechanicsRegistry";
 import type { EventFieldFamily } from "../../cards/mechanicsRegistry";
 import { resolveTokenTriggeredAbilities } from "../../cards/tokenTriggeredAbilities";
 import { parseProtectionFromColor } from "../protection";
+import { typeLineMatcher } from "../activationPrecondition";
 import {
     parseSnapshotNameRef,
     parseTargetNameRef,
@@ -1461,6 +1462,16 @@ function resolveValue(
         );
         if (playerId === undefined) return undefined;
         return ctx.getCreaturesDiedUnderControlThisTurn(playerId);
+    }
+    // sacrificedThisTurn (CR 701.21a) — the permanents a PLAYER sacrificed
+    // this turn, filtered by their last known type line (CR 608.2h). `of`
+    // resolves through resolvePlayerRef (CR 608.2b).
+    if ("sacrificedThisTurn" in value) {
+        const playerId = resolvePlayerRef(ctx, value.sacrificedThisTurn.of);
+        if (playerId === undefined) return undefined;
+        return ctx
+            .getSacrificedThisTurn(playerId)
+            .filter(typeLineMatcher(value.sacrificedThisTurn)).length;
     }
     // creaturesExiledUnderControlThisTurn (CR 406.2 + 603.10a) — the exile
     // twin of the death tally above.
