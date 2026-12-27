@@ -129531,6 +129531,16 @@
         "firstPrintSet": "dsk"
     },
     {
+        "name": "Walker of Secret Ways",
+        "scryfallId": "34469923-9a48-4fa5-aff8-4e09926f039f",
+        "oracleId": "451a3f52-9810-4137-93b1-9594e7727c29",
+        "firstSet": "bok",
+        "firstPrintId": "34469923-9a48-4fa5-aff8-4e09926f039f",
+        "firstPrintSet": "bok",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Walking Atlas",
         "scryfallId": "53515042-e729-4a7c-ac3b-36ef70dbbe8d",
         "oracleId": "855a4837-7fc8-4b97-afbd-daa88e322c89",
