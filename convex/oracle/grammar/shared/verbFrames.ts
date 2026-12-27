@@ -1162,6 +1162,16 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 601.3 + CR 611.2c — "<type> cards in your graveyard gain "You
+           * may cast this card from your graveyard" until end of turn": the
+           * same permission on every matching card there as the effect
+           * resolves, none of them announced.
+           */
+          readonly frame: "grantCastEachFromGraveyard";
+          readonly cardType: CardType;
+      }
+    | {
+          /**
            * CR 608.2g + CR 118.9 — "you may cast target <card> from your
            * graveyard without paying its mana cost": no window is printed, so
            * the cast happens during this resolution or never, its mana cost
@@ -1896,6 +1906,10 @@ export const VERB_FRAMES: readonly {
         opens: /^you may cast target /i,
     },
     {
+        name: "grantCastEachFromGraveyard",
+        opens: /^\w+ cards in your graveyard gain "you may cast this card from your graveyard"/i,
+    },
+    {
         name: "sacrificeAndReturn",
         opens: /^choose target \S+ a player controls and target \S+ card in that player's graveyard$/i,
     },
@@ -2057,6 +2071,10 @@ const CAST_FROM_GRAVEYARD_THIS_TURN =
 /** CR 608.2g + CR 118.9 — the windowless grant, its mana cost waived. */
 const CAST_FROM_GRAVEYARD_FREE =
     /^you may cast target (.+?) from your graveyard without paying its mana cost$/;
+/** CR 601.3 — the mass grant, whole: "cast", never "play" (CR 305.1), and only
+ *  the end-of-turn window. */
+const CAST_EACH_FROM_GRAVEYARD_THIS_TURN =
+    /^(\w+) cards in your graveyard gain "you may cast this card from your graveyard" until end of turn$/i;
 /** CR 701.66a — "earthbend N", a printed count, or "earthbend X, where X is
  *  <quantity>" (CR 107.3). */
 const EARTHBEND = /^earthbend (\S+?)(?:, where X is (.+))?$/i;
@@ -4629,6 +4647,21 @@ function readMember(
                     card: card.value,
                 },
             ],
+            referent,
+        };
+    }
+    if (opensFrame("grantCastEachFromGraveyard", lower)) {
+        const word = lower.match(CAST_EACH_FROM_GRAVEYARD_THIS_TURN)?.[1];
+        const cardType = PERMANENT_TYPES.find(
+            (type) => type.toLowerCase() === word?.toLowerCase()
+        );
+        // CR 305.9 — a land card can't be cast as a spell.
+        if (cardType === undefined || cardType === "Land")
+            return {
+                refused: `"${member}" — only "<castable permanent type> cards in your graveyard gain "You may cast this card from your graveyard" until end of turn" is read`,
+            };
+        return {
+            frames: [{ frame: "grantCastEachFromGraveyard", cardType }],
             referent,
         };
     }

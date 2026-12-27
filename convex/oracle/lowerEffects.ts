@@ -4046,26 +4046,6 @@ function lowerSentenceBody(
         }
         case "grant-flashback":
             return lowerGrantFlashback(sentence.subject, slots, site);
-        case "grant-graveyard-cast":
-            // CR 611.2c — the set is the cards there as this resolves.
-            return lowered([
-                {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: "controller",
-                        filter: { type: sentence.cardType },
-                    },
-                    effects: [
-                        {
-                            op: "grantCastFromGraveyard",
-                            card: { ref: "$each" },
-                            player: "controller",
-                            window: "this-turn",
-                        },
-                    ],
-                },
-            ]);
         // CR 613.1e / CR 105.1 — the pick is the pre-existing `optionChoice`
         // Op, one mode per colour, each mode a single `setColor` (ADR 0045
         // "generalize, don't add" — no choice-kind construct). The builder is
@@ -9500,6 +9480,26 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 601.3 + CR 611.2c — the cards of the type in the controller's
+            // graveyard as this resolves, each permitted this turn.
+            case "grantCastEachFromGraveyard":
+                ops.push({
+                    op: "forEach",
+                    select: {
+                        set: "graveyard",
+                        controller: "controller",
+                        filter: { type: frame.cardType },
+                    },
+                    effects: [
+                        {
+                            op: "grantCastFromGraveyard",
+                            card: { ref: "$each" },
+                            player: "controller",
+                            window: "this-turn",
+                        },
+                    ],
+                });
+                break;
             // CR 608.2g + CR 118.9 — the announced graveyard card is offered
             // during this resolution, its mana cost waived; the folded rider
             // exiles it as it leaves the stack (CR 614.1a).

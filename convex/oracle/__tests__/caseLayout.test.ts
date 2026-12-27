@@ -22,6 +22,7 @@ import { projectPublicState } from "../../gameProjections";
 import { refreshExpectedInput } from "../../gre/expectedInput";
 import { advancePhase, finalizeCleanup } from "../../gre/phases";
 import {
+    addCounterToCard,
     becomeSolvedOnCard,
     resolveTopOfStack,
     type GameState,
@@ -168,9 +169,13 @@ describe("Case layout — refusals", () => {
     });
 
     it("a Solved line with no solved gate (a keyword, a draw replacement)", () => {
-        expect(refusals([ENTERS_LINE, TO_SOLVE, "Solved — Flash"])[0]).toMatch(
-            /no solved gate/
-        );
+        for (const ability of [
+            "Flash",
+            "If you would draw a card, draw two cards instead.",
+        ])
+            expect(
+                refusals([ENTERS_LINE, TO_SOLVE, `Solved — ${ability}`])[0]
+            ).toMatch(/no solved gate/);
     });
 
     it("the neighbours of the mass graveyard cast grant", () => {
@@ -311,5 +316,54 @@ describe("the compiled Case in the engine", () => {
             state.phase = "PRECOMBAT_MAIN";
             expect(actions(state, "mine")).not.toContain("cast");
         });
+    });
+
+    function withSolved(ability: string, run: (state: GameState) => void) {
+        const def = {
+            ...ready(caseCard([ENTERS_LINE, TO_SOLVE, `Solved — ${ability}`]))
+                .definition,
+            id: "test-solved-section",
+            rarity: "uncommon",
+        } as CardDefinition;
+        withTemporaryDefinition(def, () => run(board(def)));
+    }
+    const solve = (state: GameState) =>
+        becomeSolvedOnCard(state, state.players[0].battlefield[0]!);
+
+    it("CR 614.1a — a Solved replacement applies only while the Case is solved", () => {
+        withSolved(
+            "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.",
+            (state) => {
+                const creature = makeInstance(bears.id, {
+                    id: "bears",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                });
+                state.players[0].battlefield.push(creature);
+                addCounterToCard(state, creature, "+1/+1", 1, "p1");
+                expect(creature.counters?.["+1/+1"]).toBe(1);
+                solve(state);
+                addCounterToCard(state, creature, "+1/+1", 1, "p1");
+                expect(creature.counters?.["+1/+1"]).toBe(3);
+            }
+        );
+    });
+
+    it("CR 401.5 — a Solved look reaches only its controller, only while solved (wire)", () => {
+        withSolved(
+            "You may look at the top card of your library any time.",
+            (state) => {
+                state.players[0].library = [
+                    makeInstance(forest.id, { id: "top" }),
+                ];
+                const known = (viewer: string) =>
+                    projectPublicState(state, 1, viewer).players[0].library
+                        .known.length;
+                expect(known("p1")).toBe(0);
+                solve(state);
+                expect(known("p1")).toBe(1);
+                expect(known("p2")).toBe(0);
+            }
+        );
     });
 });

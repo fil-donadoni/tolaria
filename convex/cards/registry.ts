@@ -787,10 +787,10 @@ export const expandDefinition = (
                                                     expandFadingVanishing(
                                                         // CR 717.2 (issue #3234) — the Class level bars (and
                                                         // CR 722.2 station striations, issue #10528, and
-                                                        // CR 720 Case sections, issue #14349) sit
-                                                        // beside `expandChapterAbilities`: both desugar a
+                                                        // CR 720.3 Case sections) sit
+                                                        // beside `expandChapterAbilities`: each desugars a
                                                         // printed TEXT BOX SECTION declared as data, and
-                                                        // both must run before any expander that reads the
+                                                        // each must run before any expander that reads the
                                                         // ability arrays they inject into.
                                                         expandCaseSections(
                                                             expandStationThresholds(
