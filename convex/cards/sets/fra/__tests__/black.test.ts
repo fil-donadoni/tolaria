@@ -2,9 +2,9 @@
 //
 // Terminal Criticism (issue #14337): "Destroy target creature or planeswalker
 // that's blue or red. You gain 1 life." The announcement filter is the
-// single authority (CR 601.2c, 202.2): a blue or red creature/planeswalker
+// single authority: a blue or red creature/planeswalker
 // is offered, a green creature or a blue non-creature permanent is not.
-// Resolution destroys (CR 701.8a) then gains 1 life (CR 119.3).
+// Resolution destroys then gains 1 life.
 
 import { describe, it, expect } from "vitest";
 import {
