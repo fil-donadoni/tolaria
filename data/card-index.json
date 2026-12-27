@@ -1544,6 +1544,16 @@
         "source": "compiled"
     },
     {
+        "name": "Agatha's Champion",
+        "scryfallId": "92652c41-1239-4299-a486-11fe1a96e912",
+        "oracleId": "debdfab7-454f-4fec-9ee8-aa5b570ea7fb",
+        "firstSet": "woe",
+        "firstPrintId": "92652c41-1239-4299-a486-11fe1a96e912",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Agatha's Soul Cauldron",
         "scryfallId": "019b51b0-e5c6-4208-922b-7736686dddcd",
         "oracleId": "c259e16f-2a44-4552-8678-815f757a02e8",
@@ -116856,6 +116866,16 @@
         "firstPrintId": "b44255cf-5264-4ead-9de0-20cc0f7cac6f",
         "firstPrintSet": "dft",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Territorial Allosaurus",
+        "scryfallId": "3d8ac2b0-47ea-4aa3-bf24-c78227a0c913",
+        "oracleId": "7fe39c74-cb7c-4eee-a657-8a99a4ab383a",
+        "firstSet": "dom",
+        "firstPrintId": "3d8ac2b0-47ea-4aa3-bf24-c78227a0c913",
+        "firstPrintSet": "dom",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

@@ -15142,6 +15142,11 @@ export interface SmokeBranchPlans {
     /** Attributed reasons a branch outcome has no run plan — empty for a
      *  script whose every branch ran. */
     skipped: SmokeSkip[];
+    /** Per `if` the planner branched on, the outcomes some RUN plan took —
+     *  absent when no plan runs on a branch (no `if`, or a fallback to the
+     *  single-scenario plan). A body is asserted only under an outcome
+     *  listed here. */
+    realised?: ReadonlyMap<EffectOp, ReadonlySet<boolean>>;
 }
 
 const BRANCH_KICKER_ID = "kicker";
@@ -16518,5 +16523,5 @@ export function planSmokeBranches(
     // keeps the skip its runtime ref raised before the pick was modelled.
     if (run.size === 0 && asksMilledPick) return legacy();
     if (run.size === 0) return { plans: [skipPlan(skipped)], skipped: [] };
-    return { plans: [...run.values()], skipped };
+    return { plans: [...run.values()], skipped, realised };
 }
