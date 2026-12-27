@@ -4174,6 +4174,14 @@ export type SuspendedChoiceAnswer =
     | { kind: "land-entry"; accept: boolean; beholdIds?: string[] }
     | { kind: "draw-replacement-pay"; accept: boolean };
 
+/** Where one individual draw of a resized draw stands (CR 121.2): read by
+ *  the draw step to draw the rest once that draw's pay choice is answered. */
+export type IndividualDrawPosition = {
+    index: number;
+    count: number;
+    applied: readonly string[];
+};
+
 /** Mid-resolution player choice requested by a spell/ability's resolve step
  *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
  *  the `selectResolutionChoice` mutation. While one or more entries are
@@ -4250,6 +4258,11 @@ export type PendingChoice = {
      *  cost-less yes/no choices ("may draw a card"). The submit path
      *  (`applyMayPaySubmit`) normalizes either shape. */
     cost?: MayPayCost;
+    /** CR 121.2 — on a `draw-replacement` choice raised by one individual
+     *  draw of a resized draw-step draw: its index among the `count`
+     *  individual draws and the count replacements excluded from them
+     *  (CR 614.5). The answer commits this draw, then draws the rest. */
+    individualDraw?: IndividualDrawPosition;
     /** For a `kind: "may-pay"` whose PERMANENT leg opened the battlefield
      *  picker (`zone: "battlefield"`), the leg's terminal action — `"sacrifice"`
      *  (CR 701.21) or `"return"` to the owner's hand (CR 400.7 / 118.9, ADR

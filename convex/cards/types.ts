@@ -6397,8 +6397,19 @@ export interface SpellContext {
      *  CARD_DRAWN per card). The Op loops `planDraw` → `requestMayPay` (only
      *  for `may-pay-bin`) → `commitDraw`, one card at a time, so an interactive
      *  draw replacement suspends and resumes at the exact card. `paid` is the
-     *  `may-pay-bin` answer (ignored for other plan kinds). */
-    planDraw: (playerId: string, requestedCount: number) => DrawStepPlan;
+     *  `may-pay-bin` answer (ignored for other plan kinds). `applied` plans
+     *  one individual draw of a resized draw (CR 121.2): the count
+     *  replacements that already modified it are excluded (CR 614.5). */
+    planDraw: (
+        playerId: string,
+        requestedCount: number,
+        applied?: readonly string[]
+    ) => DrawStepPlan;
+    /** CR 616.1f — the replacement-order picks a probe of this resolution
+     *  has opened so far (0 off a probe). The `draw` Op reads it between a
+     *  resized draw's individual draws: once one opens a pick, the draws
+     *  after it depend on its answer and are not walked on a guess. */
+    probedReplacementPickCount: () => number;
     commitDraw: (
         playerId: string,
         plan: DrawStepPlan,

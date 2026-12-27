@@ -16,6 +16,7 @@ import type {
     CardInstanceState,
     DelayedTriggerInstance,
     DurationTickView,
+    IndividualDrawPosition,
     GameState,
     PlayerState,
 } from "./state";
@@ -55,6 +56,7 @@ import {
     drawCard,
     planDrawStep,
     commitDrawPlan,
+    commitIndividualDraws,
     becomeMonarch,
     payMayPayCost,
     emitCardDrawn,
@@ -1019,9 +1021,13 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
             return;
         }
         // Deterministic / no replacement — commit and emit CARD_DRAWN inline.
-        // CR 504.1 — this IS the draw step's turn-based draw.
+        // CR 504.1 — this IS the draw step's turn-based draw. CR 121.2 — an
+        // individual draw of a resized one that raises a pay choice suspends
+        // the step there.
         commitDrawPlan(state, playerId, plan, {
             isTurnBasedDrawStepDraw: true,
+            onIndividualPay: (sub, at) =>
+                enqueueDrawReplacementPay(state, playerId, sub, at),
         });
         // CR 702.94a — the miracle reveal window, as the card is drawn.
         offerStacklessMiracleReveal(state, playerId, drawnBefore);
@@ -1100,7 +1106,8 @@ export function resumeDrawStepDraw(state: GameState): void {
 function enqueueDrawReplacementPay(
     state: GameState,
     drawingPlayerId: string,
-    plan: Extract<DrawStepPlan, { kind: "may-pay-bin" }>
+    plan: Extract<DrawStepPlan, { kind: "may-pay-bin" }>,
+    individualDraw?: IndividualDrawPosition
 ): void {
     state.pendingChoices = state.pendingChoices ?? [];
     state.pendingChoices.push({
@@ -1112,6 +1119,7 @@ function enqueueDrawReplacementPay(
         kind: "draw-replacement",
         cardInstanceId: plan.revealedCardId,
         cost: { life: plan.life },
+        ...(individualDraw !== undefined ? { individualDraw } : {}),
         count: 1,
         prompt: `You may pay ${plan.life} life to put the revealed card into its owner's graveyard. Otherwise they draw it.`,
     });
@@ -1160,6 +1168,7 @@ function commitDrawReplacementPay(state: GameState, paid: boolean): void {
     // The seam's `may-pay-bin` commit reads only `paid` (bins the current top
     // or draws it); the life/revealed-card fields are inert at commit time.
     const drawnBefore = drawnThisTurnCount(state, drawingPlayerId);
+    const at = head.individualDraw;
     commitDrawPlan(
         state,
         drawingPlayerId,
@@ -1171,12 +1180,33 @@ function commitDrawReplacementPay(state: GameState, paid: boolean): void {
         },
         // CR 504.1 — the resumed half of `performDrawStepDraw`'s turn-based
         // draw: this queue entry is only ever enqueued from the draw step
-        // (`enqueueDrawReplacementPay`).
-        { isTurnBasedDrawStepDraw: true, paid }
+        // (`enqueueDrawReplacementPay`). Of a resized draw's individual
+        // draws, only the first is the turn-based one.
+        { isTurnBasedDrawStepDraw: at === undefined || at.index === 0, paid }
     );
 
     queue.shift();
     state.pendingChoices = queue.length > 0 ? queue : undefined;
+    // CR 121.2 — the answered draw was one individual draw of a resized
+    // draw: the draws after it run now, and the next pay choice one of them
+    // raises suspends the step again.
+    if (at !== undefined)
+        commitIndividualDraws(
+            state,
+            drawingPlayerId,
+            { kind: "normal", count: at.count, applied: at.applied },
+            {
+                isTurnBasedDrawStepDraw: true,
+                from: at.index + 1,
+                onIndividualPay: (sub, next) =>
+                    enqueueDrawReplacementPay(
+                        state,
+                        drawingPlayerId,
+                        sub,
+                        next
+                    ),
+            }
+        );
     // CR 702.94a — the declined pay let the card be drawn: its miracle window.
     offerStacklessMiracleReveal(state, drawingPlayerId, drawnBefore);
     processPendingActionTriggers(state);
