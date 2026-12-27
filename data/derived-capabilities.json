@@ -1,12 +1,12 @@
 {
-  "cardsRead": 14285,
+  "cardsRead": 14286,
   "rules": [
-    {"rule":"in-graveyard.any.enabler","fires":2365,"unread":67},
+    {"rule":"in-graveyard.any.enabler","fires":2366,"unread":67},
     {"rule":"in-graveyard.land.enabler","fires":1201,"unread":67},
     {"rule":"in-graveyard.creature.enabler","fires":1590,"unread":67},
     {"rule":"in-graveyard.any.payoff","fires":371,"unread":89},
     {"rule":"in-graveyard.land.payoff","fires":48,"unread":89},
-    {"rule":"in-graveyard.creature.payoff","fires":255,"unread":89},
+    {"rule":"in-graveyard.creature.payoff","fires":256,"unread":89},
     {"rule":"cheat.creature-from-hand.payoff","fires":5233,"unread":0},
     {"rule":"cheat.creature-from-library.payoff","fires":5233,"unread":0},
     {"rule":"cheat.creature-from-graveyard.payoff","fires":5220,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":279,"unread":10},
     {"rule":"go-wide.hate","fires":268,"unread":21},
     {"rule":"mass-removal.hate","fires":40,"unread":7},
-    {"rule":"aggro.hate","fires":1298,"unread":35}
+    {"rule":"aggro.hate","fires":1299,"unread":35}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -1736,6 +1736,7 @@
     {"id":"90eaf94e-85a7-4958-aa58-8e2fe44db58d","name":"Cartouche of Solidarity","enabler":["go-wide","sacrifice-fodder"],"payoff":["trigger.enters"]},
     {"id":"8d09b2d9-b944-480b-93f9-76fc9bc319ce","name":"Cartouche of Zeal","enabler":["aggro"],"payoff":["trigger.enters"]},
     {"id":"f65260d1-9802-4e46-95d3-9d6c2e211338","name":"Carven Caryatid","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters"]},
+    {"id":"ac63941b-3f78-4bd3-8b05-ca12aaaa006c","name":"Case of the Uneaten Feast","enabler":["in-graveyard.any"],"payoff":["in-graveyard.creature"],"hate":["aggro"]},
     {"id":"808a5bc0-0999-47cf-854c-30db6277efe5","name":"Casey Jones, Jury-Rig Justiciar","enabler":["aggro"],"payoff":["trigger.enters"]},
     {"id":"aba79021-39af-4e74-beb5-f2f508c865b2","name":"Cast Down","enabler":["cheap-spell","removal.creature"],"payoff":[]},
     {"id":"76ff0dd0-489e-4773-93f6-b77fc3b8ef2e","name":"Cast Out","enabler":["in-graveyard.any","discard","removal.permanent"],"payoff":["cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","trigger.leaves","trigger.dies","ramp"]},
