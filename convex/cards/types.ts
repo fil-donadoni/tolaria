@@ -24505,7 +24505,7 @@ export type EffectOp =
            *  your graveyard to the battlefield". The description is on the
            *  SET: a card whose own mana value exceeds the cap is never
            *  pickable, and `count` clamps to how many of the cheapest
-           *  candidates fit (CR 608.2b). One legality authority, the leaf
+           *  candidates fit (CR 609.3). One legality authority, the leaf
            *  `gre/totalManaValuePick.ts`: the submit validator, this Op's
            *  ceiling, the client's click gate and the Bot's greedy pick call
            *  it. `zone: "graveyard"` only (validator-enforced) — a public

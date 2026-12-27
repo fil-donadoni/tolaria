@@ -40,7 +40,7 @@ describe("totalManaValuePick (CR 202.3)", () => {
         );
     });
 
-    it("CR 608.2b — the ceiling is how many of the cheapest cards fit", () => {
+    it("CR 609.3 — the ceiling is how many of the cheapest cards fit", () => {
         expect(
             maxPicksUnderTotalManaValue(
                 ["five", "three", "two", "one"],

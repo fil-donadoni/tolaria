@@ -39,7 +39,7 @@ export function canAddUnderTotalManaValue(
 
 /** The MOST cards a legal pick can hold: the cheapest cards, taken in
  *  ascending mana value while the sum stays under `cap`. Drives the choice's
- *  `count` ceiling (CR 608.2b: never offer a pick that cannot be made). */
+ *  `count` ceiling (CR 609.3: never offer a pick that cannot be made). */
 export function maxPicksUnderTotalManaValue(
     candidateIds: readonly string[],
     manaValueOf: ManaValueOf,

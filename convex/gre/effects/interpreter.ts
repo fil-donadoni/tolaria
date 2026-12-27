@@ -8933,7 +8933,7 @@ export const OP_EXECUTORS: {
         // CR 202.3 — a cap on the picks' TOTAL mana value ("up to two
         // creature cards with total mana value 4 or less"): a card over the
         // cap alone is never pickable, and the ceiling is how many of the
-        // cheapest candidates fit (CR 608.2b).
+        // cheapest candidates fit (CR 609.3).
         const manaValueCap =
             op.maxTotalManaValue !== undefined && op.zone === "graveyard"
                 ? resolveManaValueCap(

@@ -1,7 +1,7 @@
 // A pick capped by TOTAL mana value (CR 202.3): "Return up to two creature
 // cards with total mana value 4 or less from your graveyard to the
 // battlefield." The `choice` Op's `maxTotalManaValue` narrows the pool to the
-// cards that fit, sizes the pick by the cheapest ones (CR 608.2b), rides the
+// cards that fit, sizes the pick by the cheapest ones (CR 609.3), rides the
 // PendingChoice through the projection, and the submit validator refuses a
 // pick summing past the cap.
 import { describe, expect, it } from "vitest";
@@ -143,7 +143,7 @@ describe("a pick capped by total mana value (CR 202.3)", () => {
         expect(projected.pendingChoices?.[0]?.maxTotalManaValue).toBe(4);
     });
 
-    it("CR 608.2b — the ceiling is how many of the cheapest cards fit together", () => {
+    it("CR 609.3 — the ceiling is how many of the cheapest cards fit together", () => {
         const { head } = raise([
             ["test-tmv-three", "a"],
             ["test-tmv-three", "b"],
