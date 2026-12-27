@@ -4464,6 +4464,19 @@ describe("matchesPermanentFilter / toMatchablePermanent — MIRROR_CENSUS parity
                 expected: false,
             },
         ],
+        // CR 702.185a — "was cast for its warp cost", both polarities.
+        warped: [
+            {
+                card: makeCardInstance({ types: ["Creature"], warped: true }),
+                filter: { warped: true },
+                expected: true,
+            },
+            {
+                card: makeCardInstance({ types: ["Creature"] }),
+                filter: { warped: true },
+                expected: false,
+            },
+        ],
         any: [
             {
                 card: makeCardInstance({

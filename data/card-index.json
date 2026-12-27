@@ -6908,6 +6908,16 @@
         "source": "compiled"
     },
     {
+        "name": "Aunt May",
+        "scryfallId": "ad96343b-baac-428c-8270-fcffbbbe9fb8",
+        "oracleId": "bdb769b5-c861-4ec1-ad6b-e2a56ca05fd1",
+        "firstSet": "spm",
+        "firstPrintId": "ad96343b-baac-428c-8270-fcffbbbe9fb8",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Aura Blast",
         "scryfallId": "090f5ad6-e10e-49b3-8643-51a4e792517c",
         "oracleId": "4e3c3bdc-667d-42ec-b960-159a39c53cb3",
@@ -15252,6 +15262,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bring Low",
+        "scryfallId": "9ba5e7bf-2ad8-4061-937a-ef1e9b63da3d",
+        "oracleId": "cfe4d707-41b3-4897-b13a-dcae8f1f3350",
+        "firstSet": "ktk",
+        "firstPrintId": "9ba5e7bf-2ad8-4061-937a-ef1e9b63da3d",
+        "firstPrintSet": "ktk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bring to Trial",
         "scryfallId": "63d566fc-0936-4035-96fd-f8b0c4eadbf5",
         "oracleId": "968b6277-584c-4947-98ac-4d6e5f8d6754",
@@ -15912,6 +15932,16 @@
         "source": "compiled"
     },
     {
+        "name": "Burn the Impure",
+        "scryfallId": "b5641730-428d-4484-866e-ec1ac669537f",
+        "oracleId": "9503c801-eb6f-4f34-9062-c56105509b7b",
+        "firstSet": "mbs",
+        "firstPrintId": "b5641730-428d-4484-866e-ec1ac669537f",
+        "firstPrintSet": "mbs",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Burn Trail",
         "scryfallId": "7f01f9a0-f1d0-4241-a270-df4ed673d1fd",
         "oracleId": "566b4dcc-b7d7-4443-b2d0-954f1fc33a11",
@@ -15959,6 +15989,16 @@
         "firstPrintId": "e2b8f443-dba5-45a5-bb2e-f57b4fdd1d01",
         "firstPrintSet": "por",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Burning Hands",
+        "scryfallId": "66e2d723-3fa0-4411-8f98-e4e6b3a5e6df",
+        "oracleId": "51a0d1c2-ff29-4ac9-84a2-ad4f566fee8d",
+        "firstSet": "afr",
+        "firstPrintId": "66e2d723-3fa0-4411-8f98-e4e6b3a5e6df",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -22418,6 +22458,16 @@
         "source": "compiled"
     },
     {
+        "name": "Consign to Dream",
+        "scryfallId": "5e866d86-5bfa-473d-be17-d8f4aea70ddb",
+        "oracleId": "624bdbfb-b611-43b6-a3c5-cc8b11dbfaae",
+        "firstSet": "shm",
+        "firstPrintId": "5e866d86-5bfa-473d-be17-d8f4aea70ddb",
+        "firstPrintSet": "shm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Consign to Memory",
         "scryfallId": "bc95af55-d1dd-4fe6-adb0-3ad6db20d986",
         "oracleId": "16c39265-72d9-4c86-a961-8dd38ff9adcd",
@@ -22558,6 +22608,16 @@
         "firstSet": "mom",
         "firstPrintId": "7311ade8-eb75-40f8-b018-668762aa3b77",
         "firstPrintSet": "mom"
+    },
+    {
+        "name": "Consuming Ashes",
+        "scryfallId": "54f96be9-60fc-4e2f-9172-4cc53c9a095a",
+        "oracleId": "9ef676f0-53c5-4efe-9341-e960d00dbc69",
+        "firstSet": "otj",
+        "firstPrintId": "54f96be9-60fc-4e2f-9172-4cc53c9a095a",
+        "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Consuming Bonfire",
@@ -27440,6 +27500,16 @@
         "source": "compiled"
     },
     {
+        "name": "Death's Caress",
+        "scryfallId": "0643fb9a-8284-4dfc-836a-c2c69ef09f32",
+        "oracleId": "aac711d1-2fa0-42f9-9eda-a1642f3ff016",
+        "firstSet": "dka",
+        "firstPrintId": "0643fb9a-8284-4dfc-836a-c2c69ef09f32",
+        "firstPrintSet": "dka",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Death's Duet",
         "scryfallId": "4756b6fd-2bb2-4be1-9b02-851a26ff4303",
         "oracleId": "28d24add-da3a-4697-8fd2-5106c9225c0e",
@@ -28341,6 +28411,16 @@
         "firstPrintId": "76ffbae4-7aad-493c-86a0-c6e6425da8fd",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Defy Death",
+        "scryfallId": "028028d7-80ff-4d63-8b84-795f257a3456",
+        "oracleId": "dbf9c3e8-35dd-4b80-bd23-f43e21cfd991",
+        "firstSet": "avr",
+        "firstPrintId": "028028d7-80ff-4d63-8b84-795f257a3456",
+        "firstPrintSet": "avr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -30670,6 +30750,16 @@
         "source": "compiled"
     },
     {
+        "name": "Divine Smite",
+        "scryfallId": "6b8d0852-4df3-4b29-830d-c6975265ef53",
+        "oracleId": "3b06b242-caed-4c8f-b5ab-30e86061286e",
+        "firstSet": "afr",
+        "firstPrintId": "6b8d0852-4df3-4b29-830d-c6975265ef53",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Divine Transformation",
         "scryfallId": "a89ad9fd-33a6-4d31-9f4c-8bf192882f21",
         "oracleId": "292e7135-8804-43f2-a486-51ef97b83f77",
@@ -32880,6 +32970,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dual-Sun Technique",
+        "scryfallId": "f8931132-391f-4f16-b480-0a245ab2ec21",
+        "oracleId": "89ec0f03-47d0-4657-8987-95e680404f24",
+        "firstSet": "eoe",
+        "firstPrintId": "f8931132-391f-4f16-b480-0a245ab2ec21",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dub",
         "scryfallId": "dca49646-970a-4b91-9cae-5dbdef9f7727",
         "oracleId": "e3ca6b70-01d2-44e9-937a-a2d50bbf9d10",
@@ -34522,6 +34622,16 @@
         "source": "compiled"
     },
     {
+        "name": "Elder Cathar",
+        "scryfallId": "c21b9e51-fecd-4f9a-9354-a6dc1613feb3",
+        "oracleId": "ba9ac0a9-735d-4bca-9d24-586aca963872",
+        "firstSet": "isd",
+        "firstPrintId": "c21b9e51-fecd-4f9a-9354-a6dc1613feb3",
+        "firstPrintSet": "isd",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Elder Druid",
         "scryfallId": "210f6fab-62f0-42ab-bd01-00d647bd25e7",
         "oracleId": "a440a4f7-843f-4186-8ca9-df99f6aa321e",
@@ -34679,6 +34789,16 @@
         "firstPrintId": "ef42b5b2-6504-486c-aaa0-9d5e4769ba1d",
         "firstPrintSet": "gpt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Electrostatic Bolt",
+        "scryfallId": "c455c8d4-6f20-4dcb-8e82-c2bb70d6bc3e",
+        "oracleId": "6fc26faa-94a8-433f-8863-126c2d2e73b0",
+        "firstSet": "mrd",
+        "firstPrintId": "c455c8d4-6f20-4dcb-8e82-c2bb70d6bc3e",
+        "firstPrintSet": "mrd",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -37328,6 +37448,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Essence Flux",
+        "scryfallId": "639bdbb5-8c2d-439d-bcea-dc54da9686ea",
+        "oracleId": "64824ae5-efab-4b55-9d3c-b9c690bad857",
+        "firstSet": "soi",
+        "firstPrintId": "639bdbb5-8c2d-439d-bcea-dc54da9686ea",
+        "firstPrintSet": "soi",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Essence Fracture",
         "scryfallId": "df0b6c7a-0891-492d-8e07-6a198bf2ccc4",
         "oracleId": "31a49fb9-1081-46c3-a352-0444869afdc9",
@@ -39812,6 +39942,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fearsome Awakening",
+        "scryfallId": "5a672979-024a-4f69-91ae-a2cf4055e0a8",
+        "oracleId": "b6e87f78-d4dd-44b2-bf70-92436ce583c9",
+        "firstSet": "frf",
+        "firstPrintId": "5a672979-024a-4f69-91ae-a2cf4055e0a8",
+        "firstPrintSet": "frf",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Feast of Succession",
         "scryfallId": "ac83f97d-c8c9-480c-a32c-918035673ab4",
         "oracleId": "c3601f22-7b22-4116-8633-ba67841524bd",
@@ -42044,6 +42184,16 @@
         "firstSet": "mh3",
         "firstPrintId": "71a98efb-9b0a-496b-ac21-8d70527ea544",
         "firstPrintSet": "mh3"
+    },
+    {
+        "name": "Flare of Faith",
+        "scryfallId": "1b4354c6-ea21-46c0-93c4-744dbacbfcf4",
+        "oracleId": "13ebe447-1f8f-4b12-9e35-9d334a863c19",
+        "firstSet": "mid",
+        "firstPrintId": "1b4354c6-ea21-46c0-93c4-744dbacbfcf4",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Flaring Pain",
@@ -44564,6 +44714,16 @@
         "firstSet": "exo",
         "firstPrintId": "1629cd63-95aa-40b6-aa57-7fb88f569e59",
         "firstPrintSet": "exo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Full Bore",
+        "scryfallId": "cfee64ef-d22d-4024-bc65-59cbd1731d1c",
+        "oracleId": "4b96d003-d3b4-4181-9f50-06a3e6eb1916",
+        "firstSet": "eoe",
+        "firstPrintId": "cfee64ef-d22d-4024-bc65-59cbd1731d1c",
+        "firstPrintSet": "eoe",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -51342,6 +51502,16 @@
         "source": "compiled"
     },
     {
+        "name": "Grey Knight Paragon",
+        "scryfallId": "27b29b3f-1f99-4880-8f66-442fa5326150",
+        "oracleId": "12cc97ec-5d03-4434-a31b-51e77d208466",
+        "firstSet": "40k",
+        "firstPrintId": "27b29b3f-1f99-4880-8f66-442fa5326150",
+        "firstPrintSet": "40k",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gridlock",
         "scryfallId": "b4f5c126-3df9-4771-9e74-4ca33161ac08",
         "oracleId": "049e9963-1b74-476f-9a81-dbfae543e1c5",
@@ -51377,6 +51547,16 @@
         "firstPrintId": "6ea1ee60-5644-4f78-913d-32c36065957f",
         "firstPrintSet": "m21",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Griffin Canyon",
+        "scryfallId": "705d8194-3ad0-41b7-ae32-9c0cd8cd46b9",
+        "oracleId": "ba642c8b-9ade-4501-8393-672fd53d4955",
+        "firstSet": "vis",
+        "firstPrintId": "705d8194-3ad0-41b7-ae32-9c0cd8cd46b9",
+        "firstPrintSet": "vis",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -55902,6 +56082,16 @@
         "firstSet": "leg",
         "firstPrintId": "f6c95a2b-bf44-4ff2-9c6a-916773346edd",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Holy Justiciar",
+        "scryfallId": "640cad49-1db3-4611-a80d-7ce95f000fad",
+        "oracleId": "9edcf49b-2767-48bd-8fbe-968527cbddf4",
+        "firstSet": "avr",
+        "firstPrintId": "640cad49-1db3-4611-a80d-7ce95f000fad",
+        "firstPrintSet": "avr",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Holy Light",
@@ -88663,6 +88853,16 @@
         "source": "compiled"
     },
     {
+        "name": "Purifying Dragon",
+        "scryfallId": "f9db384e-9555-4ccc-a305-ee448252e685",
+        "oracleId": "a45762af-4aac-40b3-a983-ea441b04c5ee",
+        "firstSet": "mid",
+        "firstPrintId": "f9db384e-9555-4ccc-a305-ee448252e685",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Purple-Crystal Crab",
         "scryfallId": "e26c576d-94c8-4f63-9f54-732fb1eade12",
         "oracleId": "df4569d7-ee75-4ba0-bbc3-7766ac686523",
@@ -91513,6 +91713,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ray of Enfeeblement",
+        "scryfallId": "ff5d948b-fd89-4b90-9b63-ad7da13b5f0e",
+        "oracleId": "647e5639-6339-48af-af96-e48729e1cad3",
+        "firstSet": "afr",
+        "firstPrintId": "ff5d948b-fd89-4b90-9b63-ad7da13b5f0e",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ray of Erasure",
         "scryfallId": "5a09fc0b-7b9c-4283-8336-f2607f5ffaf5",
         "oracleId": "29d828fa-a813-48f6-8dcb-43f6047b88a3",
@@ -93455,6 +93665,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rescue, Pepper Potts",
+        "scryfallId": "5292644f-b15b-4964-ba82-e37383f88eb8",
+        "oracleId": "54917578-9493-499e-b200-51d5cf7978ff",
+        "firstSet": "msc",
+        "firstPrintId": "5292644f-b15b-4964-ba82-e37383f88eb8",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rescuer Chwinga",
         "scryfallId": "73b17c29-c796-460b-a0c6-7638fb80e397",
         "oracleId": "be1f0d72-14b5-41be-a37a-7abeb52ec0e5",
@@ -93908,6 +94128,16 @@
         "firstPrintId": "9fccce64-abac-4b90-bbe5-dbba8434b3b4",
         "firstPrintSet": "m15",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Return Upon the Tide",
+        "scryfallId": "470601b0-9598-487f-bb14-4bfec7ca6d61",
+        "oracleId": "b0bd6135-4257-4f71-bdfe-71fb3f7a36a5",
+        "firstSet": "khm",
+        "firstPrintId": "470601b0-9598-487f-bb14-4bfec7ca6d61",
+        "firstPrintSet": "khm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -102353,6 +102583,16 @@
         "source": "compiled"
     },
     {
+        "name": "Serum Snare",
+        "scryfallId": "d326bff1-5370-4817-8370-6da87a061058",
+        "oracleId": "fbc7350c-d392-44bf-92f7-8dd4743a73b4",
+        "firstSet": "one",
+        "firstPrintId": "d326bff1-5370-4817-8370-6da87a061058",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Serum Sovereign",
         "scryfallId": "70d562aa-8b49-40a3-a5c1-3af8afa98edc",
         "oracleId": "d52ecb32-26ed-484b-b1a7-ee47b66f0f94",
@@ -103503,6 +103743,16 @@
         "firstSet": "zen",
         "firstPrintId": "f58a26f8-a2c9-48e5-8662-7cbd43c00411",
         "firstPrintSet": "zen",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Shields Up!",
+        "scryfallId": "0b60c9af-8ea9-491d-a4a4-226a2143e7f3",
+        "oracleId": "0e14940b-87e1-4139-8f30-3629b3ad3a59",
+        "firstSet": "trk",
+        "firstPrintId": "0b60c9af-8ea9-491d-a4a4-226a2143e7f3",
+        "firstPrintSet": "trk",
         "rarity": "common",
         "source": "compiled"
     },
@@ -112323,6 +112573,16 @@
         "firstSet": "eoe",
         "firstPrintId": "8a1a0476-7145-4493-97e5-4fc05c85e476",
         "firstPrintSet": "eoe",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Starfall",
+        "scryfallId": "13921f0d-f163-4275-b025-045c1ccd99e5",
+        "oracleId": "b2c840a7-24b4-4ae3-a13f-ed524e18d488",
+        "firstSet": "jou",
+        "firstPrintId": "13921f0d-f163-4275-b025-045c1ccd99e5",
+        "firstPrintSet": "jou",
         "rarity": "common",
         "source": "compiled"
     },
@@ -123456,6 +123716,16 @@
         "firstPrintId": "b15acc09-dd32-4e93-a788-7c0ae965a0c8",
         "firstPrintSet": "tle",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Topple the Statue",
+        "scryfallId": "2829fa40-92e4-4017-aacd-9d9feae04aa2",
+        "oracleId": "3883f5de-92bf-4692-80e5-f03365bf7112",
+        "firstSet": "war",
+        "firstPrintId": "2829fa40-92e4-4017-aacd-9d9feae04aa2",
+        "firstPrintSet": "war",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -138496,6 +138766,16 @@
         "firstPrintId": "d23ae0d2-0ca1-4095-8710-be5800e389cd",
         "firstPrintSet": "dtk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Zephyr Sentinel",
+        "scryfallId": "f935adbb-d2e3-48d0-b38c-41f3b583fecb",
+        "oracleId": "dcddd143-a7d9-4a38-a2da-dd6bd2e48205",
+        "firstSet": "bro",
+        "firstPrintId": "f935adbb-d2e3-48d0-b38c-41f3b583fecb",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

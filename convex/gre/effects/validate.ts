@@ -803,6 +803,12 @@ function isCardFilter(
             if (!allowLiveState) return false;
             return typeof v === "boolean";
         }
+        // CR 702.185a — "was cast for its warp cost": the marker lives on the
+        // permanent the spell became, on the SAME gate.
+        if (k === "warped") {
+            if (!allowLiveState) return false;
+            return typeof v === "boolean";
+        }
         // CR 613.4 (issue #9480) — "a creature with power N or greater":
         // EFFECTIVE power is live battlefield state (layer 7), absent from a
         // hidden-zone/snapshot card, so it rides the SAME `allowLiveState`
@@ -885,6 +891,8 @@ function filterUsesLiveState(value: unknown): boolean {
         typeof f.tapped === "boolean" ||
         // CR 702.171b — only permanents can be saddled.
         typeof f.saddled === "boolean" ||
+        // CR 702.185a — the warp marker sits on a permanent.
+        typeof f.warped === "boolean" ||
         // CR 613.4 (issue #9480) — effective power is battlefield state.
         typeof f.powerAtLeast === "number"
     ) {
@@ -8070,7 +8078,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 filterUsesLiveState(entry.filter)
             ) {
                 errors.push(
-                    '"filter.isAttacking" / "filter.tapped" / "filter.saddled" / "filter.powerAtLeast" are valid only with zone: "battlefield" — a hand/library/graveyard/exile card carries no combat role, tapped status, saddled designation or effective power to match against'
+                    '"filter.isAttacking" / "filter.tapped" / "filter.saddled" / "filter.warped" / "filter.powerAtLeast" are valid only with zone: "battlefield" — a hand/library/graveyard/exile card carries no combat role, tapped status, saddled designation, warp marker or effective power to match against'
                 );
             }
             // `controlledSinceTurnStart` — the `hasAbility`/`isAttacking` rule

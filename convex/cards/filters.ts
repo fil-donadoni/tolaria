@@ -305,6 +305,9 @@ export interface PermanentFilter {
      *  saddled permanents, `false` only unsaddled ones. Omitted = no
      *  constraint. */
     saddled?: boolean;
+    /** Filter by "was cast for its warp cost" (CR 702.185a). Same
+     *  boolean-equality shape as `saddled`. Omitted = no constraint. */
+    warped?: boolean;
     /** Token-provenance match (CR 111, 707.1). Keeps only tokens whose
      *  `createdBy` equals this instance id — "tokens created with this
      *  creature" (Tetravus). Omitted = no constraint. */
@@ -481,6 +484,9 @@ export interface MatchablePermanent {
     /** CR 702.171b — the saddled designation. Read by
      *  `PermanentFilter.saddled`. */
     saddled?: boolean;
+    /** CR 702.185a — the permanent's spell was cast for its warp cost. Read by
+     *  `PermanentFilter.warped`. */
+    warped?: boolean;
     /** Instance id of the permanent that created this token (CR 111). Read by
      *  `PermanentFilter.createdBy`. Undefined for non-tokens and tokens with no
      *  provenance link. */
@@ -683,6 +689,10 @@ export function matchesPermanentFilter(
     if (filter.saddled !== undefined) {
         const cardIsSaddled = card.saddled === true;
         if (filter.saddled !== cardIsSaddled) return false;
+    }
+    if (filter.warped !== undefined) {
+        const cardIsWarped = card.warped === true;
+        if (filter.warped !== cardIsWarped) return false;
     }
     if (filter.createdBy !== undefined && card.createdBy !== filter.createdBy) {
         return false;

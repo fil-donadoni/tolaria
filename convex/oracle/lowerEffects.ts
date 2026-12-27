@@ -96,6 +96,7 @@ import {
     ANY_NUMBER_CEILING,
     type FrameChainIR,
     type CreatureQualityIR,
+    type ObjectWordIR,
     type GateConditionIR,
     type OpponentStateIR,
     type FrameIR,
@@ -252,6 +253,13 @@ export interface SiteOptions {
      * announced target stays refused.
      */
     readonly pronounNamesAnnouncedTarget?: true;
+    /**
+     * CR 608.2c — the object the condition in front of this sentence asked
+     * about ("If it's an Angel, put two +1/+1 counters on IT"): the nearest
+     * antecedent its "it" can have. Set only on a gated sentence of one clause
+     * (`gatedSite`), which introduces no nearer object of its own.
+     */
+    readonly conditionObject?: EffectObjectSelector;
     /**
      * CR 608.2c — the sentence-leading "It" of a sentence right after "Put a
      * +1/+1 counter on a creature you control" names the permanent that pick
@@ -411,6 +419,15 @@ export interface SiteAntecedents {
      * antecedent (`creature`).
      */
     readonly enteringCreature?: EffectObjectSelector;
+    /**
+     * CR 603.6a + CR 608.2h — the one object an "enters" head fired on, as a
+     * sentence AFTER the first may name it in a condition ("If it's a Spider",
+     * "If that land is a Mountain"), with the noun the head calls it by.
+     */
+    readonly headObject?: {
+        readonly object: EffectObjectSelector;
+        readonly noun: "creature" | "land" | "permanent";
+    };
     /**
      * CR 608.2c — the head's SUBJECT is an object other than the source
      * ("Whenever a creature enters", "When enchanted creature dies"), whether
@@ -2221,6 +2238,15 @@ export class SentenceWalk {
         return new SentenceWalk(new TargetSlots(), this.binds);
     }
 
+    /**
+     * CR 608.2c — a walk for a clause that REPLACES the sentence just lowered:
+     * the same announced targets, none of them acted on yet, because only one
+     * of the two effects happens.
+     */
+    insteadOf(): SentenceWalk {
+        return new SentenceWalk(this.targets, this.binds);
+    }
+
     /** A walk over the same targets from `from`, sharing binding names. */
     replaying(from: number): SentenceWalk & {
         readonly targets: ReplayedTargetSlots;
@@ -2496,6 +2522,8 @@ function selectorsFor(
     if (subject.kind === "host") return lowered([{ ref: "$host" }]);
     // CR 608.2h — "it" names whatever the SITE printed before the sentence…
     if (subject.kind === "pronoun") {
+        if (site.conditionObject !== undefined)
+            return lowered([site.conditionObject]);
         // …unless the script has announced a target first, in which case THAT
         // is the nearer antecedent ("Destroy target creature. It …" names the
         // creature, not the head's subject) and the site's referent is the
@@ -3315,6 +3343,13 @@ function leavesAnnouncedObjectNearest(op: EffectOp): boolean {
             leavesAnnouncedObjectNearest
         );
     if (op.op === "gainLife" || op.op === "loseLife") return true;
+    // CR 120.1 — damage the spell or ability deals to that target or to a
+    // player; a creature dealing it (`source`) is a nearer object.
+    if (op.op === "dealDamage")
+        return (
+            op.source === undefined &&
+            ("player" in op.to || ("target" in op.to && op.to.target === 0))
+        );
     const { target } = op as { target?: unknown };
     return (
         typeof target === "object" &&
@@ -8547,10 +8582,36 @@ function lowerFrameChain(
             case "gate": {
                 // The condition first: it reads the creature the sentence
                 // before introduced, which the gated sentence forgets.
+                if (frame.replaces !== undefined) {
+                    const replaced = lowerObjectReplacement(
+                        frame,
+                        frame.replaces.elided,
+                        walk,
+                        site
+                    );
+                    if (!replaced.ok) return replaced;
+                    ops.push(...replaced.value);
+                    break;
+                }
                 const predicate = gatePredicate(frame.condition, walk, site);
                 if (!predicate.ok) return predicate;
-                const inner = gatedSentence(frame.effect, walk, site);
+                const head = gatedHeadObject(frame.condition, walk, site);
+                const inner = gatedSentence(
+                    frame.effect,
+                    walk,
+                    gatedSite(frame, predicate.value, site)
+                );
                 if (!inner.ok) return inner;
+                // CR 608.2h — an object gone by resolution still answers with
+                // its last known information, and the engine keeps none for an
+                // event's object: sound only where the effect needs it there.
+                if (
+                    head !== null &&
+                    !inner.value.every((op) => actsOnObject(op, head))
+                )
+                    return unlowerable(
+                        "an effect on something else than the object the head named, gated on what that object is, needs its last known information (CR 608.2h)"
+                    );
                 // CR 608.2c — "… or if you control another Lizard": the same
                 // effect when only the second condition holds.
                 if (
@@ -10397,6 +10458,17 @@ function lowerMoveFrame(
                 to.owner === "its-owner"
             )
                 return lowered([{ op: "returnSelfToHand" }]);
+            // CR 608.2c + CR 701.13a — "If that creature is a Zombie, exile
+            // it": the permanent the condition asked about, on the
+            // battlefield, so it is the `exile` Op's.
+            if (
+                to.zone === "exile" &&
+                (subject.kind === "that-creature" ||
+                    subject.kind === "pronoun") &&
+                site.conditionObject !== undefined &&
+                frame.withCounter === undefined
+            )
+                return lowered([{ op: "exile", target: site.conditionObject }]);
             // CR 701.13a — the target shape's `moveZone` re-derives a departed
             // object in a graveyard and SKIPS a battlefield one bound for
             // exile or a graveyard: the source, "that creature" or the
@@ -11248,9 +11320,64 @@ function gatePredicate(
                 return unlowerable(
                     `"${condition.printed}" names no single object the sentences before put onto the battlefield or announced (CR 608.2h)`
                 );
+            // A question the announcement already answers means the target was
+            // read too narrowly ("target Griffin" as a Griffin creature).
+            const { quality } = condition;
+            if (
+                quality.is === "card-type" &&
+                "target" in object &&
+                typeof object.target === "number" &&
+                announcedTypes(
+                    walk.targets.requirements()[object.target]!
+                ).every((type) => quality.types.some((t) => t === type))
+            )
+                return unlowerable(
+                    `"${condition.printed}" is asked about a card type its announcement already settles`
+                );
+            // CR 122.1 — counters are a tally, not a characteristic.
+            if (condition.quality.is === "counter")
+                return lowered({
+                    left: {
+                        counters: {
+                            of: object,
+                            type: condition.quality.counter,
+                        },
+                    },
+                    op: "ge",
+                    right: 1,
+                });
             return lowered({
                 objectMatchesFilter: object,
                 filter: creatureQualityFilter(condition.quality),
+            });
+        }
+        case "that-object-was": {
+            // CR 608.2h — the target the sentence before removed, off the
+            // snapshot that Op takes before the move.
+            const actedOn = walk.actedOn;
+            if (
+                actedOn === null ||
+                walk.introduced !== null ||
+                walk.gatedRemoval ||
+                walk.handledAnother ||
+                headNamesAnotherObject(site) ||
+                site.antecedents?.headSubjectIsObject === true ||
+                walk.targets.requirements().length !== 1 ||
+                !namesAtMostOneObject(actedOn.requirement.count) ||
+                slotReachRefusal(actedOn.requirement, "battlefield") !== null ||
+                !wordFitsRequirement(condition.printed, actedOn.requirement)
+            )
+                return unlowerable(
+                    `"${condition.printed} was" names no single target the sentence before removed (CR 608.2h)`
+                );
+            const bind = actedOn.op.bind ?? walk.nextBind("that");
+            actedOn.op.bind = bind;
+            return lowered({
+                boundMatchesFilter: { ref: bind },
+                filter:
+                    condition.quality.is === "mana-value-at-most"
+                        ? { manaValueAtMost: condition.quality.manaValue }
+                        : creatureQualityFilter(condition.quality),
             });
         }
         // CR 107.3 — the X an earlier sentence of this effect defined.
@@ -11277,31 +11404,227 @@ function gatePredicate(
 /**
  * CR 608.2c + CR 608.2h — the object "If that creature is …" / "If it's …"
  * names: the one the sentence before put onto the battlefield, else the ONE
- * target announced so far — a creature for "that creature", any permanent for
- * "it". The target is refused wherever something nearer, or its own departure,
- * leaves the word ambiguous (`mayNameAnotherObject`).
+ * target announced so far — a creature for "that creature", a land for "that
+ * land", any permanent for "it" and "that permanent" — else, with nothing
+ * announced, the object the trigger's head named (`gatedHeadObject`). The
+ * target is refused wherever something nearer, or its own departure, leaves
+ * the word ambiguous (`mayNameAnotherObject`).
  */
 function gatedObject(
-    printed: "that creature" | "it",
+    printed: ObjectWordIR,
     walk: SentenceWalk,
     site: SiteOptions
 ): EffectObjectSelector | null {
     const introduced = walk.introduced;
     if (introduced !== null) {
-        if (!introduced.creature) return null;
+        if (
+            !introduced.creature ||
+            printed === "that permanent" ||
+            printed === "that land"
+        )
+            return null;
         const bind = introduced.op.bind ?? walk.nextBind("that");
         introduced.op.bind = bind;
         return { ref: bind };
     }
+    // CR 400.7j — the announced card the sentence before put onto the
+    // battlefield: the permanent it became.
+    const moved = soleMovedObject(walk);
+    if (moved !== null) {
+        if (
+            walk.handledAnother ||
+            headNamesAnotherObject(site) ||
+            site.antecedents?.headSubjectIsObject === true ||
+            printed === "that land" ||
+            (printed === "that creature" && !moved.creature)
+        )
+            return null;
+        const bind = moved.op.bind ?? walk.nextBind("that");
+        moved.op.bind = bind;
+        return { ref: bind };
+    }
+    const head = headObjectNamed(printed, walk, site);
+    if (head !== null) return head;
     const announced =
-        printed === "it"
-            ? soleAnnouncedPermanent(walk)
-            : soleAnnouncedCreatureUpToOne(walk);
+        printed === "that creature"
+            ? soleAnnouncedCreatureUpToOne(walk)
+            : soleAnnouncedPermanent(walk);
     return announced === null ||
+        !wordFitsRequirement(printed, announced.requirement) ||
         walk.handledAnother ||
         mayNameAnotherObject(walk, site)
         ? null
         : { target: announced.slot };
+}
+
+/** CR 608.2c — whether `printed` may name an object announced as
+ *  `requirement`: a noun narrower than the announcement would be a guess. */
+function wordFitsRequirement(
+    printed: ObjectWordIR,
+    requirement: TargetRequirement
+): boolean {
+    if (printed !== "that creature" && printed !== "that land") return true;
+    const type = printed === "that land" ? "Land" : "Creature";
+    return announcedTypes(requirement).every((t) => t === type);
+}
+
+/** CR 608.2h — the object the trigger's head named, when `printed` can mean
+ *  nothing else: no target announced, nothing moved, created or acted on by an
+ *  earlier sentence. */
+function headObjectNamed(
+    printed: ObjectWordIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): EffectObjectSelector | null {
+    const head = site.antecedents?.headObject;
+    if (
+        head === undefined ||
+        walk.targets.requirements().length > 0 ||
+        walk.introduced !== null ||
+        walk.actedOn !== null ||
+        walk.groupMoved ||
+        walk.gatedRemoval ||
+        walk.handledAnother ||
+        (printed !== "it" && printed !== `that ${head.noun}`)
+    )
+        return null;
+    return head.object;
+}
+
+/** The head's object a gate asks about, or null when it asks about another. */
+function gatedHeadObject(
+    condition: GateConditionIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): EffectObjectSelector | null {
+    return condition.kind === "that-creature-is" && walk.introduced === null
+        ? headObjectNamed(condition.printed, walk, site)
+        : null;
+}
+
+/** CR 608.2c — the site a gated sentence is lowered at: the object the
+ *  condition asked about is what a one-clause body's "it" names. */
+function gatedSite(
+    frame: Extract<FrameIR, { frame: "gate" }>,
+    predicate: EffectPredicate,
+    site: SiteOptions
+): SiteOptions {
+    if (
+        frame.condition.kind !== "that-creature-is" ||
+        !isOneClause(frame.effect)
+    )
+        return site;
+    const object = predicateObject(predicate);
+    return object === null ? site : { ...site, conditionObject: object };
+}
+
+/** The object a `that-creature-is` predicate reads. */
+function predicateObject(
+    predicate: EffectPredicate
+): EffectObjectSelector | null {
+    if ("objectMatchesFilter" in predicate)
+        return predicate.objectMatchesFilter;
+    if (
+        "left" in predicate &&
+        typeof predicate.left === "object" &&
+        "counters" in predicate.left &&
+        !("departed" in predicate.left.counters.of)
+    )
+        return predicate.left.counters.of;
+    return null;
+}
+
+/** One clause, one verb: nothing in it can introduce an object nearer to its
+ *  "it" than the condition's. */
+function isOneClause(sentence: EffectSentenceIR): boolean {
+    return sentence.kind === undefined
+        ? sentence.frames.length === 1 &&
+              sentence.frames[0]!.frame !== "inOrder" &&
+              sentence.frames[0]!.frame !== "gate"
+        : sentence.kind === "counters" ||
+              sentence.kind === "destroy" ||
+              sentence.kind === "tap-untap";
+}
+
+/** Whether `op` does nothing but act on `object`. */
+function actsOnObject(op: EffectOp, object: EffectObjectSelector): boolean {
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].every((inner) =>
+            actsOnObject(inner, object)
+        );
+    const { target } = op as { target?: unknown };
+    return JSON.stringify(target) === JSON.stringify(object);
+}
+
+/**
+ * CR 608.2c — "<base>. If that creature is white, <effect> instead.": exactly
+ * one of the two happens, and which is decided before either does, so the
+ * condition and the replacement read the announced target as the base's own
+ * announcement left it. Refused when the base may have handled an object
+ * nearer than that target, or when an earlier sentence moved it.
+ */
+function lowerObjectReplacement(
+    frame: Extract<FrameIR, { frame: "gate" }>,
+    elided: boolean,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (frame.otherwise === undefined)
+        return unlowerable('"instead" replaces no effect (CR 608.2c)');
+    if (
+        walk.actedOn !== null ||
+        walk.introduced !== null ||
+        walk.gatedRemoval ||
+        walk.groupMoved ||
+        walk.handledAnother
+    )
+        return unlowerable(
+            '"instead" on a condition about an object an earlier sentence may have moved (CR 608.2h)'
+        );
+    const from = walk.targets.requirements().length;
+    const base = gatedSentence(frame.otherwise, walk, site);
+    if (!base.ok) return base;
+    const announced = walk.targets.requirements().length;
+    // CR 608.2c — "instead" upgrades the effect on the target, printed as the
+    // one effect of the sentence that announced it. Behind any other sentence
+    // it would replace the wrong half.
+    if (announced === from || base.value.length !== 1)
+        return unlowerable(
+            '"instead" follows a sentence other than the single effect it replaces (CR 608.2c)'
+        );
+    const later: SiteOptions =
+        site.antecedents === undefined
+            ? site
+            : { ...site, antecedents: laterAntecedents(site.antecedents) };
+    const replacing = walk.insteadOf();
+    replacing.handledAnother = !base.value.every(leavesAnnouncedObjectNearest);
+    const predicate = gatePredicate(frame.condition, replacing, later);
+    if (!predicate.ok) return predicate;
+    const replay = walk.replaying(from);
+    const effect = lowerSentence(
+        frame.effect,
+        elided ? replay : replacing,
+        elided ? site : gatedSite(frame, predicate.value, later)
+    );
+    if (!effect.ok) return effect;
+    if (
+        walk.targets.requirements().length !== announced ||
+        (elided && replay.targets.consumed() !== announced)
+    )
+        return unlowerable(
+            "the replacement does not name the target its base effect did (CR 601.2c)"
+        );
+    // Whichever half ran may have moved the target (CR 400.7).
+    if (effect.value.some(movesAnnouncedObject) || replacing.actedOn !== null)
+        walk.gatedRemoval = true;
+    return lowered([
+        {
+            op: "if",
+            predicate: predicate.value,
+            then: effect.value,
+            else: base.value,
+        },
+    ]);
 }
 
 /** CR 608.2h — "that creature" or "it" may be something other than the target
@@ -11319,7 +11642,9 @@ function mayNameAnotherObject(walk: SentenceWalk, site: SiteOptions): boolean {
     );
 }
 
-function creatureQualityFilter(quality: CreatureQualityIR): EffectCardFilter {
+function creatureQualityFilter(
+    quality: Exclude<CreatureQualityIR, { is: "counter" }>
+): EffectCardFilter {
     switch (quality.is) {
         case "token":
             return { isToken: true };
@@ -11328,6 +11653,14 @@ function creatureQualityFilter(quality: CreatureQualityIR): EffectCardFilter {
         case "artifact-creature":
             // `type` is an or-list, so the second type is its own clause.
             return { type: "Artifact", any: [{ type: "Creature" }] };
+        case "card-type":
+            return { type: [...quality.types] };
+        case "color":
+            return { color: [...quality.colors] };
+        case "keyword":
+            return { hasAbility: quality.keyword };
+        case "warped":
+            return { warped: true };
         case "subtype":
             return {
                 subtype:

@@ -61,6 +61,7 @@ const COVERAGE: Record<keyof EffectCardFilter, Coverage> = {
     isAttacking: "battlefield",
     tapped: "battlefield",
     saddled: "battlefield",
+    warped: "battlefield",
     excludeSource: "battlefield",
     any: "battlefield",
 };
