@@ -157,7 +157,7 @@ export default function LimitedEventsPage({
             }
         >
             <SurfaceReadyMarker />
-            {activeGame && (
+            {activeGame && user && (
                 <ActiveGameNotice activeGame={activeGame} userId={user._id} />
             )}
             {joinError && <Banner tone="danger">{joinError}</Banner>}
