@@ -12,6 +12,13 @@
 import { describe, it, expect } from "vitest";
 import { createInitialGameState, isLegalNamedCard } from "@convex/gre";
 import { getCardByName } from "@convex/cards/catalogue";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    pushSpell,
+} from "@convex/cards/__tests__/setup.helper";
+import { resolveTopOfStack } from "@convex/gre/state";
 import { presetToPlayerInput } from "./decks";
 import { listCandidates, resolvePending } from "./playGame";
 import type { PendingChoice } from "@convex/gre";
@@ -276,5 +283,40 @@ describe("resolvePending name-card window (CR 201.4a, issue #14754)", () => {
         known.state.players[0].library[0].knownTo = ["A"];
         resolvePending(known.state);
         expect(known.head.chosenName).toBe("Shivan Dragon");
+    });
+});
+
+describe("resolvePending choose-categorized cover window (CR 701.21a, issue #14890)", () => {
+    // Global Ruin: "Each player chooses from among the lands they control a
+    // land of each basic land type, then sacrifices the rest." A COVER pick —
+    // the answer must name one land for every basic type the chooser has.
+    it("answers one land per basic type, so the window resolves legally", () => {
+        const globalRuin = getCardByName("Global Ruin");
+        const plains = getCardByName("Plains");
+        const mountain = getCardByName("Mountain");
+        const land = (cardId: string, id: string) =>
+            makeInstance(cardId, { id, controllerId: "p1", ownerId: "p1" });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        land(plains.id, "p1-plains-a"),
+                        land(plains.id, "p1-plains-b"),
+                        land(plains.id, "p1-plains-c"),
+                        land(mountain.id, "p1-mountain"),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        pushSpell(state, globalRuin.id, "p2");
+        expect(resolveTopOfStack(state)).toBeNull();
+        const head = state.pendingChoices![0];
+        expect(head.kind).toBe("choose-categorized");
+        expect(head.categoryRule).toBe("cover");
+
+        expect(() => resolvePending(state)).not.toThrow();
+        const kept = state.players[0].battlefield.map((c) => c.card.id).sort();
+        expect(kept).toEqual([mountain.id, plains.id].sort());
     });
 });

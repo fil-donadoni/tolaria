@@ -1049,6 +1049,44 @@ function buildOwedChoice(
         // `zone: "graveyard"` and lists the matching cards in `candidateIds`;
         // surfaces the concrete `graveyardIds` the bot submits on accept.
         ...mayPayGraveyardPick(head, candidatesForChoice),
+        // The fields read off the head alone — legality constraints and the
+        // per-kind defaults — come from the ONE builder the headless self-play
+        // driver shares, so a field added here cannot be missing there.
+        ...owedChoiceHeadFields(state, head),
+    };
+}
+
+/** The {@link OwedChoice} fields read off the pending choice itself (plus the
+ *  chooser's own projected view): every legality constraint the server
+ *  re-checks the submission against (categorized, distinct, mana-value cap),
+ *  the polarity of a pick, and the per-kind defaults the policy submits.
+ *
+ *  Shared by the live Bot (`buildOwedChoice`) and the headless self-play
+ *  driver (`resolvePending`, `selfplay/playGame.ts`): that driver is a second
+ *  caller of the same policy, and a field copied into it by hand is one it
+ *  can miss — a categorized cover pick once reached `chooseResolution`
+ *  without its categories and the server refused the answer (issue #14890).
+ *  What stays outside is what each caller builds its own way: the candidate
+ *  pool and its values, the count bounds, the search-node flag and the
+ *  may-pay legs (the driver answers a may-pay before reaching the policy).
+ *  The chooser is `head.playerId`; `state` is projected for that player. */
+export function owedChoiceHeadFields(
+    state: PublicGameState,
+    head: PendingChoice
+): Pick<
+    OwedChoice,
+    | "categories"
+    | "distinctKeys"
+    | "manaValueCap"
+    | "categoryRule"
+    | "pickPolarity"
+    | "manaSituation"
+    | "forcedDiscardIds"
+    | "asEntersKind"
+    | "nameCardDefault"
+    | "numberFloor"
+> {
+    return {
         // issue #1364 (Atraxa) / #1945 (Noxious Vapors, Planar Overlay) — a
         // CATEGORIZED pick constrains the keep beyond the count bounds (at
         // most one member per category, each claimable by only one), so the
@@ -1101,7 +1139,7 @@ function buildOwedChoice(
         // protect scarce lands and rank spells by castability.
         manaSituation:
             head.kind === "discard-hand"
-                ? buildManaSituation(state, botId)
+                ? buildManaSituation(state, head.playerId)
                 : undefined,
         // Issue #9957 — a mandatory own-hand discard is answered by the
         // search's own shed order, not by the heuristic below it. A

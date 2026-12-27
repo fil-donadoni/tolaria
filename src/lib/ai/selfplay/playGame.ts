@@ -65,16 +65,11 @@ import {
     choiceSpansAllGraveyards,
     eligibleZonePickCards,
 } from "@convex/gre/zonePickEligibility";
-import { getCardColorIdentity, getColorsFromCost } from "@convex/cards/colors";
+import { getColorsFromCost } from "@convex/cards/colors";
 import { tryGetDefinition } from "@convex/cards";
-import { isLandDropOpen } from "@convex/gre/ai/asEntersDiscard";
 import { projectPublicState } from "@convex/gameProjections";
-import { nameCardDefaultFor } from "../bot-view";
-import {
-    chooseResolution,
-    type ManaSituation,
-    type OwedChoice,
-} from "../brain";
+import { nameCardDefaultFor, owedChoiceHeadFields } from "../bot-view";
+import { chooseResolution, type OwedChoice } from "../brain";
 
 /** Why a game ended. `bot-fault` / `stall` / `max-plies` / `resolution-error` /
  *  `search-error` are harness guards, not real MTG outcomes — they surface a
@@ -335,26 +330,6 @@ function instanceIsLand(inst: CardInstanceState): boolean {
     return inst.types.includes("Land");
 }
 
-/** The chooser's mana picture for a `discard-hand` choice (issue #242). Built
- *  from the fat self-play state so the harness orders discards EXACTLY as live
- *  play does (`buildBotView` builds the same shape from the wire projection). */
-function manaSituationFor(state: GameState, playerId: string): ManaSituation {
-    const player = getPlayer(state, playerId);
-    const colors = new Set<string>();
-    for (const perm of player.battlefield) {
-        if (!instanceIsLand(perm)) continue;
-        const def = tryGetDefinition(cardDefId(perm));
-        if (!def) continue;
-        for (const c of getCardColorIdentity(def)) colors.add(c);
-    }
-    return {
-        landsInPlay: player.battlefield.filter(instanceIsLand).length,
-        landsInHand: player.hand.filter(instanceIsLand).length,
-        producibleColors: [...colors] as ManaSituation["producibleColors"],
-        landDropOpen: isLandDropOpen(state, player),
-    };
-}
-
 /** Resolve the head pending choice with the production default policy, applied
  *  through the engine-side resolvers. Mutates `state`. Returns false if the
  *  choice can't be driven headless (caller aborts the game). */
@@ -445,15 +420,14 @@ export function resolvePending(state: GameState): boolean {
             min,
             max,
             candidates,
-            // issue #242 — the discard heuristic needs the chooser's mana picture.
-            manaSituation:
-                head.kind === "discard-hand"
-                    ? manaSituationFor(state, head.playerId)
-                    : undefined,
-            // ADR 0100 D3 (#2389) — the as-enters leg, so the self-play driver
-            // answers a CR 614.1a optional discard cost exactly as the live
-            // Brain does rather than always declining it.
-            asEntersKind: head.asEntersKind,
+            // Every field read off the head — the categorized / distinct /
+            // mana-value-cap constraints, a pick's polarity, the as-enters leg,
+            // the forced-discard and per-kind defaults — from the builder the
+            // live Bot spreads too, over the chooser's own projected view.
+            ...owedChoiceHeadFields(
+                projectPublicState(state, 0, head.playerId),
+                head
+            ),
         };
         ids = chooseResolution(owed);
     }
