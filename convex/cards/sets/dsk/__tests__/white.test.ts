@@ -362,8 +362,8 @@ describe("Enduring Innocence — it ENTERS as an enchantment (CR 603.6a, issue #
     });
 
     it("CR 400.7 is unaffected: the entry-stamped line still reverts to PRINTED when it later leaves", () => {
-        // The stamp writes the SAME `grantedTypes` / `suppressedTypes` /
-        // `indefiniteSubtypeSet` records the Ops wrote, so the departure-side
+        // The stamp writes the SAME `typeLineHolds` / `indefiniteSubtypeSet`
+        // records the Ops write, so the departure-side
         // `revertTypeLine` needs no knowledge of it. Guards the seam against a
         // second, stamp-shaped storage that nothing reverts.
         const { state } = boardWith();
