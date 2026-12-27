@@ -3992,8 +3992,8 @@ export interface ExpandedCardBackFace extends CardBackFace {
  *  melded permanent itself is issue #3341. */
 export type CardBackFaceKind = "nonmodal" | "modal" | "meld";
 
-/** CR 716 / 723 — the KIND of an {@link InsetSpell}, and the whole of what
- *  distinguishes the two rules that share the inset frame.
+/** CR 716 / 721 / 723 — the KIND of an {@link InsetSpell}, and the whole of
+ *  what distinguishes the three rules that share the inset frame.
  *
  *  CR 723 repeats CR 716 clause for clause (723.2 ≡ 716.2, 723.2a ≡ 716.2a,
  *  723.2c ≡ 716.2c, 723.5 ≡ 716.5) and differs on exactly one bit: CR 716.3
@@ -4002,8 +4002,22 @@ export type CardBackFaceKind = "nonmodal" | "modal" | "meld";
  *  the half becomes an exiled COPY instead (CR 723.3c). That single bit is
  *  what {@link INSET_SPELL_KINDS} keys, so the surface that decides whether
  *  the parent offers a cast option cannot be written without answering it for
- *  every kind (ADR 0120 §1). */
-export type InsetSpellKind = "adventure" | "prepare";
+ *  every kind (ADR 0120 §1).
+ *
+ *  CR 721 (Omen) repeats CR 716's casting clause for clause (721.3 ≡ 716.3,
+ *  721.3a ≡ 716.3a, 721.3b ≡ 716.3b) and differs on where the resolved spell
+ *  goes: CR 721.3d shuffles it into its owner's library, where CR 716.3d
+ *  exiles it with a permission to play it. That is the table's second
+ *  column, `resolvesTo`. */
+export type InsetSpellKind = "adventure" | "omen" | "prepare";
+
+/** Where a card cast as its inset spell goes as that spell RESOLVES, in place
+ *  of its owner's graveyard — the `resolvesTo` column of
+ *  `INSET_SPELL_KINDS` (`cards/insetSpell.ts`). */
+export type InsetSpellResolution =
+    | "exile-playable"
+    | "library-shuffled"
+    | "graveyard";
 
 /** CR 716.2 / 723.2 — "the text that appears in the inset frame on the left
  *  defines alternative characteristics that the object may have while it's a

@@ -160,7 +160,11 @@ import {
     transformsOnlyWithDayNight,
 } from "./dayNight";
 import { isFaceDownExile, turnFaceDown, turnFaceUp } from "./faceDown";
-import { revertAdventureIdentity, wasCastAsAdventure } from "./adventure";
+import {
+    insetSpellResolution,
+    revertAdventureIdentity,
+    wasCastAsAdventure,
+} from "./adventure";
 import { commitCast } from "./castCommit";
 import {
     castFaceMarkers,
@@ -5101,6 +5105,26 @@ function shuffleAfterGraveyardBoundLibraryRedirect(
     clearKnowledge(owner.library, null);
 }
 
+/** CR 608.2 / 701.24 — a RESOLVED spell goes to its owner's library, which
+ *  is then shuffled: the spell's own "shuffle this into its owner's library"
+ *  (`shuffleIntoLibraryOnResolve`, Green Sun's Zenith) and CR 721.3d's Omen.
+ *  ADR 0026 — a shuffle is an unwitnessed reordering; this reuses the exact
+ *  primitive `shuffleLibrary` calls, so all knowledge of the library is
+ *  cleared, not just the arriving card's. */
+function shuffleResolvedSpellIntoLibrary(
+    state: GameState,
+    owner: PlayerState,
+    item: StackItem
+): void {
+    item.zone = "library";
+    resetStackTransientState(item);
+    owner.library.push(item);
+    // The spell was put into a library (issue #3242).
+    emitCardsPutIntoLibrary(state, [libraryEntry(item, "stack")]);
+    seededShuffle(state, owner.library);
+    clearKnowledge(owner.library, null);
+}
+
 /** Moves a stack item (a spell that failed to resolve/finished resolving as
  *  a non-permanent/was countered) into its owner's graveyard — CR 614
  *  (issue #1145) consulted first so a graveyard-bound replacement
@@ -5781,16 +5805,7 @@ function finalizeSpellResolution(
         // before `exileOnResolve` — the two redirects are mutually exclusive
         // in practice.
         if (item.shuffleIntoLibraryOnResolve) {
-            item.zone = "library";
-            resetStackTransientState(item);
-            owner.library.push(item);
-            // issue #3242 — the spell shuffled itself into a library.
-            emitCardsPutIntoLibrary(state, [libraryEntry(item, "stack")]);
-            // ADR 0026 — a shuffle is an unwitnessed reordering; reuse the
-            // exact primitive `shuffleLibrary` calls so this redirect behaves
-            // identically to a normal post-search shuffle.
-            seededShuffle(state, owner.library);
-            clearKnowledge(owner.library, null);
+            shuffleResolvedSpellIntoLibrary(state, owner, item);
             return;
         }
         // CR 702.88a — Rebound: a spell cast from HAND (the from-hand gate,
@@ -5873,6 +5888,16 @@ function finalizeSpellResolution(
             // returns to hand for free.
             resetStackTransientState(item);
             owner.hand.push(item);
+            return;
+        }
+        // CR 721.3d — "as an Omen spell resolves, its controller shuffles it
+        // into its owner's library instead of putting it into its owner's
+        // graveyard as it resolves." The same frame-printed engine rule as an
+        // Adventure's, with a different destination and no permission. The
+        // kind is read BEFORE the CR 721.4 revert clears the front id.
+        if (insetSpellResolution(item) === "library-shuffled") {
+            revertAdventureIdentity(item);
+            shuffleResolvedSpellIntoLibrary(state, owner, item);
             return;
         }
         // CR 716.3d (ADR 0120 §4) — "instead of putting a spell that was cast
