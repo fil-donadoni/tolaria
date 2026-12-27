@@ -202,7 +202,7 @@ export interface MechanicRow {
 
 /** CR 701 — Keyword Actions (63 rows, 701.2 through 701.64; 701.1 is the
  *  section's intro paragraph and carries no keyword), plus the rows censused
- *  past 701.64 as a card needs them (701.71 Empower Jace, issue #7198). */
+ *  past 701.64 as a card needs them (701.69 Heal, 701.71 Empower Jace). */
 const KEYWORD_ACTIONS: MechanicRow[] = [
     // 701.2 Activate
     {
@@ -811,6 +811,17 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         kind: "keyword-action",
         cr: "701.64",
         status: "planned",
+    },
+    // 701.69 Heal
+    {
+        id: "heal",
+        name: "Heal",
+        kind: "keyword-action",
+        cr: "701.69",
+        status: "implemented",
+        binding:
+            "state.ts healPermanent, reached by a replacement body through ReplacementApplyContext.heal (gre/replacements.ts buildApplyCtx)",
+        note: 'CR 701.69a — "To heal damage already dealt to a permanent, remove that marked damage from that permanent. If an effect states that damage already dealt to a permanent \u201cis healed,\u201d that permanent\u2019s controller removes all marked damage from that permanent." The section\'s one subrule. `healPermanent` removes all marked damage and returns the amount; the permanent was still dealt that damage, so a deathtouch mark (CR 704.5h) stays. Regeneration (CR 701.19a) removes marked damage through the same primitive. Every printed heal is a replacement clause ("is healed", Wolverine, Fierce Fighter), so the mechanic reaches cards through the replacement-body mutator, and no Effect Script Op exists: no card heals as a spell or ability effect. Issue #14855.',
     },
     // 701.71 Empower Jace
     {

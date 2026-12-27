@@ -196,6 +196,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "701.62a",
         text: "To manifest dread, look at the top two cards of your library, put one onto the battlefield face down as a 2/2 creature, and put the other into your graveyard.",
     },
+    heal: {
+        source: "701.69a",
+        text: "To heal damage dealt to a permanent, remove all damage marked on it.",
+    },
     "empower-jace": {
         source: "701.71a",
         text: "To empower Jace N, put N loyalty counters on a Jace planeswalker token you control, first creating a blue Jace token with 0 loyalty if you control none.",

@@ -8588,6 +8588,18 @@ export function tapPermanent(
     return true;
 }
 
+/** CR 701.69a — heals `card`: "remove that marked damage from that
+ *  permanent". Returns how much marked damage it removed (0 when none). Only
+ *  marked damage goes: the permanent was still dealt that damage, so a
+ *  deathtouch mark (CR 704.5h) stays for the next state-based action check.
+ *  Shared by regeneration (CR 701.19a) and the replacement-body `heal`
+ *  mutator (`ReplacementApplyContext.heal`). */
+export function healPermanent(card: CardInstanceState): number {
+    const marked = card.damageMarked ?? 0;
+    delete card.damageMarked;
+    return marked;
+}
+
 /** CR 701.19a / 701.19b / 614.8 — applies regeneration to `card`: "instead remove all
  *  damage marked on it and its controller taps it. If it's an attacking or
  *  blocking creature, remove it from combat." `spendShield` spends one of its
@@ -8608,9 +8620,7 @@ export function regeneratePermanent(
         kind: "regenerated",
         permanentId: card.id,
     });
-    if (card.damageMarked !== undefined) {
-        delete card.damageMarked;
-    }
+    healPermanent(card);
     card.isTapped = true;
     const wasInCombat = card.isAttacking === true || card.isBlocking === true;
     if (card.isAttacking) card.isAttacking = undefined;
