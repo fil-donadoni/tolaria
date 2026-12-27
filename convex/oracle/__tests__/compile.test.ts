@@ -154,6 +154,59 @@ describe("compileCard — states", () => {
         }
     });
 
+    /** An `adventure`-layout card whose inset face prints `insetType`. */
+    const insetFramed = (insetType: string) =>
+        compileCard(
+            oracleCard({
+                name: "Test Dragon",
+                layout: "adventure",
+                typeLine: "Creature — Dragon",
+                oracleText: "",
+                faces: [
+                    {
+                        name: "Test Dragon",
+                        manaCost: "{4}{U}",
+                        typeLine: "Creature — Dragon",
+                        oracleText: "Flying",
+                        power: "4",
+                        toughness: "4",
+                    },
+                    {
+                        name: "Test Portent",
+                        manaCost: "{1}{U}",
+                        typeLine: `Instant — ${insetType}`,
+                        oracleText:
+                            "Return target creature to its owner's hand.",
+                    },
+                ],
+            })
+        );
+
+    it("an Omen inset face under the adventure layout lowers to an omen inset spell (CR 721.2)", () => {
+        // Scryfall reports Omen cards with the `adventure` layout; the inset
+        // face's spell subtype is what tells CR 721 from CR 716.
+        const outcome = insetFramed("Omen");
+        expect(outcome.state).not.toBe("unparsed");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.insetSpell).toMatchObject({
+            kind: "omen",
+            name: "Test Portent",
+            subtypes: ["Omen"],
+        });
+    });
+
+    it("an adventure-layout inset face that is neither Adventure nor Omen is unparsed", () => {
+        // The next variant that borrows this frame must stop, not be misread
+        // as an Adventure.
+        const outcome = insetFramed("Saga");
+        expect(outcome.state).toBe("unparsed");
+        if (outcome.state === "unparsed") {
+            expect(outcome.gaps[0]?.reason).toMatch(
+                /neither Adventure nor Omen/
+            );
+        }
+    });
+
     it("a land with two basic land types compiles with no mana ability (CR 305.6 intrinsic ability)", () => {
         const outcome = compileCard(
             oracleCard({

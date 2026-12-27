@@ -32,11 +32,16 @@
 
 import {
     castableInsetKind,
+    INSET_SPELL_KINDS,
     insetSpellDefinitionId,
     parentIdOfInsetSpell,
 } from "../cards/insetSpell";
 import { tryGetDefinition } from "../cards";
-import type { AlternativeCost, CardDefinition } from "../cards/types";
+import type {
+    AlternativeCost,
+    CardDefinition,
+    InsetSpellResolution,
+} from "../cards/types";
 import { exileCastRidesGrant } from "./castCost";
 import type { CardInstanceState, GameState } from "./state/declarations";
 
@@ -69,8 +74,11 @@ export function adventureTwin(
     // `castableInsetKind`, not `hasAdventure`: the question here is whether the
     // PARENT may cast this half, which CR 723.3 answers differently for a
     // prepare spell, and `INSET_SPELL_KINDS` is the one table that says so.
+    // An Omen's half is cast exactly as an Adventure's is (CR 721.3, 721.3a,
+    // 721.3b), so it rides this same cast mode; only its resolution differs
+    // (`insetSpellResolution`).
     const kind = castableInsetKind(def);
-    if (kind !== "adventure") return undefined;
+    if (kind === undefined) return undefined;
     return tryGetDefinition(insetSpellDefinitionId(def!.id, kind)) ?? undefined;
 }
 
@@ -148,7 +156,7 @@ export function isAdventureCastId(
     def: CardDefinition | undefined,
     altCostId: string | undefined
 ): boolean {
-    if (altCostId === undefined || castableInsetKind(def) !== "adventure") {
+    if (altCostId === undefined || castableInsetKind(def) === undefined) {
         return false;
     }
     return altCostId === adventureCastAltCostId(def!);
@@ -205,12 +213,30 @@ export function revertAdventureIdentity(item: CardInstanceState): void {
     if (def.toughness !== undefined) item.toughness = def.toughness;
 }
 
-/** CR 716.3d — `true` when this stack item was cast as an Adventure, i.e. when
- *  its resolution exiles it instead of putting it into its owner's graveyard.
- *  A COUNTERED Adventure never reaches that site and so is correct by
- *  construction: it goes to the graveyard by the ordinary path. */
+/** CR 716.3d / 721.3d — `true` when this stack item was cast as its inset
+ *  spell (an Adventure or an Omen), i.e. when its resolution sends it
+ *  somewhere other than its owner's graveyard ({@link insetSpellResolution}
+ *  says where). A COUNTERED inset spell never reaches that site and so is
+ *  correct by construction: it goes to the graveyard by the ordinary path. */
 export function wasCastAsAdventure(item: CardInstanceState): boolean {
     return item.adventureOf !== undefined;
+}
+
+/** CR 716.3d / 721.3d — where a stack item cast as its inset spell goes as it
+ *  RESOLVES, read off the parent card's kind in {@link INSET_SPELL_KINDS};
+ *  `undefined` for an item not cast that way. Read BEFORE
+ *  `revertAdventureIdentity`, which clears the front id this keys on. */
+export function insetSpellResolution(
+    item: CardInstanceState
+): InsetSpellResolution | undefined {
+    const frontId = item.adventureOf;
+    if (frontId === undefined) return undefined;
+    const kind = tryGetDefinition(frontId)?.insetSpell?.kind;
+    // A front id whose definition no longer declares an inset spell keeps the
+    // Adventure destination, the only one this path had before Omens.
+    return kind === undefined
+        ? "exile-playable"
+        : INSET_SPELL_KINDS[kind].resolvesTo;
 }
 
 /** The parent card id behind a twin id, for a reader holding only the id.

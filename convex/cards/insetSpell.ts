@@ -31,7 +31,11 @@
 // parent's own definition with no codec — which an `EffectOp[]` could not pass
 // through anyway.
 
-import type { CardDefinition, InsetSpellKind } from "./types";
+import type {
+    CardDefinition,
+    InsetSpellKind,
+    InsetSpellResolution,
+} from "./types";
 import {
     isTwinDefinitionId,
     parentIdOfTwin,
@@ -69,17 +73,33 @@ export const INSET_SPELL_KINDS: Record<
          *  surface prints when it names the OTHER half, i.e. when the object
          *  being described is the inset spell itself (CR 716.3b). */
         cardLabel: string;
+        /** Where the card goes as the inset spell RESOLVES, in place of its
+         *  owner's graveyard: CR 716.3d exiles an Adventure with a permission
+         *  to play it, CR 721.3d shuffles an Omen into its owner's library. A
+         *  kind that can never be cast from the parent (CR 723.3) never
+         *  resolves as its inset spell, so it answers `"graveyard"`. A
+         *  COUNTERED inset spell never reaches this choice: it goes to the
+         *  graveyard by the ordinary path, whatever the kind. */
+        resolvesTo: InsetSpellResolution;
     }
 > = {
     adventure: {
         castableFromParent: true,
         insetLabel: "Adventure",
         cardLabel: "Adventurer card",
+        resolvesTo: "exile-playable",
+    },
+    omen: {
+        castableFromParent: true,
+        insetLabel: "Omen",
+        cardLabel: "Omen card",
+        resolvesTo: "library-shuffled",
     },
     prepare: {
         castableFromParent: false,
         insetLabel: "Prepare spell",
         cardLabel: "Preparation card",
+        resolvesTo: "graveyard",
     },
 };
 
