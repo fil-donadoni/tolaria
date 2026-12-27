@@ -45360,6 +45360,26 @@
         "source": "compiled"
     },
     {
+        "name": "Ghalta the Unstoppable",
+        "scryfallId": "1d535b5f-c916-4f16-89a7-9477578826d2",
+        "oracleId": "8e5ea773-a60b-4502-9db5-ce93fa61cc89",
+        "firstSet": "fra",
+        "firstPrintId": "1d535b5f-c916-4f16-89a7-9477578826d2",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Ghalta, Primal Hunger",
+        "scryfallId": "0104b5b3-9376-4ad7-9a77-3e564e9c42e6",
+        "oracleId": "b0b6be0c-41cf-4757-9f0e-87227b6ba6b3",
+        "firstSet": "rix",
+        "firstPrintId": "0104b5b3-9376-4ad7-9a77-3e564e9c42e6",
+        "firstPrintSet": "rix",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ghalta, Stampede Tyrant",
         "scryfallId": "72e805e9-69be-45c1-aa04-f460641a0c1e",
         "oracleId": "b8f16311-be5a-4648-b024-849a61dff0bc",
@@ -73921,6 +73941,16 @@
         "source": "compiled"
     },
     {
+        "name": "Molten Monstrosity",
+        "scryfallId": "240957e5-ab0a-443f-92de-ae999b08c44f",
+        "oracleId": "ea55886c-48a1-4339-81fd-03dbaa116c28",
+        "firstSet": "dmu",
+        "firstPrintId": "240957e5-ab0a-443f-92de-ae999b08c44f",
+        "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Molten Ravager",
         "scryfallId": "9ebc7622-e7a7-419c-abb4-d9d339e6cdb0",
         "oracleId": "697c851d-8475-479e-8783-cebdbe9a892d",
@@ -78664,6 +78694,16 @@
         "firstPrintId": "98d13a98-e715-49a8-a59e-a2adfcdec70b",
         "firstPrintSet": "jou",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Nyxborn Behemoth",
+        "scryfallId": "b9f1dbdc-e590-48a4-bc52-e9e4e907fb82",
+        "oracleId": "58e20ca7-5fe3-49ff-bee0-0388722e3cab",
+        "firstSet": "cmm",
+        "firstPrintId": "b9f1dbdc-e590-48a4-bc52-e9e4e907fb82",
+        "firstPrintSet": "cmm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -113211,6 +113251,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sunderflock",
+        "scryfallId": "e5b6221e-cb22-45e4-bb98-2b960afc614c",
+        "oracleId": "c01b221f-3993-43ab-8cde-b42fb344e2a7",
+        "firstSet": "ecl",
+        "firstPrintId": "e5b6221e-cb22-45e4-bb98-2b960afc614c",
+        "firstPrintSet": "ecl",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sundering Titan",
         "scryfallId": "3e4bd552-e629-41a4-868f-d656187317b7",
         "oracleId": "d17d071d-dbee-4d65-8435-137f35cd89ca",
@@ -117861,6 +117911,16 @@
         "firstSet": "tla",
         "firstPrintId": "95f2f5af-d405-4534-8683-5a9001f997b4",
         "firstPrintSet": "tla"
+    },
+    {
+        "name": "The Lord of the Eagles",
+        "scryfallId": "fa0554fc-9448-4ae2-8712-4f4f7af3c7b4",
+        "oracleId": "3b38f314-d997-4c2a-b4c9-40dbe780993d",
+        "firstSet": "hob",
+        "firstPrintId": "fa0554fc-9448-4ae2-8712-4f4f7af3c7b4",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "The Mightstone and Weakstone",
