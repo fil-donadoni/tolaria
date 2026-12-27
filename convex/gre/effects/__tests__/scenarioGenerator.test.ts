@@ -4090,24 +4090,65 @@ describe("a skipped Op no longer hides its siblings (issue #11077)", () => {
 });
 
 describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
-    it("skips a count over tapped creatures instead of predicting the seeded bank", () => {
-        const plan = planSmokeTest([
-            {
-                op: "gainLife",
-                player: "controller",
-                amount: {
-                    count: {
-                        zone: "battlefield",
-                        controller: "controller",
-                        filter: { type: "Creature", tapped: true },
-                    },
+    const lifePer = (filter: EffectCardFilter): EffectOp[] => [
+        {
+            op: "gainLife",
+            player: "controller",
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    controller: "controller",
+                    filter: { type: "Creature", ...filter },
                 },
             },
-        ]);
+        },
+    ];
+
+    it("skips a count over a clause the filler does not model", () => {
+        const plan = planSmokeTest(lifePer({ supertype: "Legendary" }));
         expect(plan.kind).toBe("skip");
         if (plan.kind !== "skip") return;
-        expect(plan.reason).toMatch(/filters by tapped/);
+        expect(plan.reason).toMatch(/filters by supertype/);
     });
+
+    // CR 110.5 (tapped), CR 111.1 (token), CR 702.1 (keyword) — each clause is
+    // seeded on the bank beside one decoy that fails it alone (issue #14499).
+    it.each<[string, EffectCardFilter]>([
+        ["tapped", { tapped: true }],
+        ["untapped", { tapped: false }],
+        ["token", { isToken: true }],
+        ["keyword", { hasAbility: "defender" }],
+        ["two clauses at once", { tapped: true, hasAbility: "defender" }],
+    ])(
+        "sizes a %s count, and reds a run that ignores the clause",
+        (label, filter) => {
+            const outcomes = [filter, {}].map((read, i) => {
+                const plan = planSmokeTest(lifePer(filter));
+                if (plan.kind !== "run") throw new Error(plan.reason);
+                const id = `gen-state-clause-${label}-${i}`;
+                registerTokenDefinition({
+                    id,
+                    name: id,
+                    rarity: "common",
+                    manaCost: { W: 1 },
+                    types: ["Sorcery"],
+                    effects: lifePer(read),
+                });
+                plan.scenario.state.stack.push({
+                    ...makeInstance(id, {
+                        controllerId: CASTER_ID,
+                        ownerId: CASTER_ID,
+                        zone: "hand",
+                    }),
+                    castById: CASTER_ID,
+                    targets: [],
+                });
+                resolveTopOfStack(plan.scenario.state);
+                return failedAssertions(plan).length;
+            });
+            expect(outcomes).toEqual([0, 1]);
+        }
+    );
 
     it("still sizes a nontoken creature count — the filler is a nontoken card", () => {
         const plan = planSmokeTest([

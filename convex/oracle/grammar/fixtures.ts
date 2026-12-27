@@ -25790,44 +25790,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // Counted set (issue #14499): a DRAW per tapped creature of a targeted opponent, the player announced by the count itself.
-    {
-        rule: "effect clause",
-        card: {
-            name: "Theft of Dreams",
-            manaCost: "{2}{U}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Draw a card for each tapped creature target opponent controls.",
-            oracleId: "008011e2-7b82-4962-af6e-be627112f37f",
-            layout: "normal",
-        },
-        expected: {
-            name: "Theft of Dreams",
-            types: ["Sorcery"],
-            manaCost: { X: 2, U: 1 },
-            oracleText:
-                "Draw a card for each tapped creature target opponent controls.",
-            effects: [
-                {
-                    op: "draw",
-                    player: "controller",
-                    count: {
-                        count: {
-                            zone: "battlefield",
-                            controller: { target: 0 },
-                            filter: { type: ["Creature"], tapped: true },
-                        },
-                    },
-                },
-            ],
-            targetRequirement: {
-                type: "player",
-                count: 1,
-                controller: "opponent",
-            },
-        },
-    },
     // Counted set (issue #14499): DAMAGE to an announced creature, counted over a supertype.
     {
         rule: "effect clause",

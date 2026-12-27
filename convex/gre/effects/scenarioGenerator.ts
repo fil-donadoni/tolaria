@@ -1316,6 +1316,50 @@ function countDecoyId(filter: EffectCountSpec["filter"]): string | undefined {
     return zonePickCardId({ ...countFillerKind(filter), supertype: excluded });
 }
 
+/** A state clause of a count filter, as the instance state of a permanent that
+ *  meets it and of one that differs in that clause alone. */
+interface CountBankFlag {
+    readonly key: string;
+    readonly holds: Partial<CardInstanceState>;
+    readonly fails: Partial<CardInstanceState>;
+}
+
+/** The state clauses of a count filter a seeded permanent carries on itself,
+ *  not on its definition: its combat role (CR 508.1k), its tapped status
+ *  (CR 110.5), being a token (CR 111.1) and a keyword (CR 702.1). */
+function countBankFlags(
+    filter: EffectCountSpec["filter"]
+): readonly CountBankFlag[] {
+    const flags: CountBankFlag[] = [];
+    if (filter === undefined) return flags;
+    const { isAttacking, tapped, isToken, hasAbility } = filter;
+    if (isAttacking !== undefined)
+        flags.push({
+            key: "role",
+            holds: { isAttacking },
+            fails: { isAttacking: !isAttacking },
+        });
+    if (tapped !== undefined)
+        flags.push({
+            key: "tapped",
+            holds: { isTapped: tapped },
+            fails: { isTapped: !tapped },
+        });
+    if (isToken === true)
+        flags.push({
+            key: "token",
+            holds: { isToken: true },
+            fails: { isToken: undefined },
+        });
+    if (hasAbility !== undefined)
+        flags.push({
+            key: "ability",
+            holds: { staticAbilities: [hasAbility] },
+            fails: { staticAbilities: [] },
+        });
+    return flags;
+}
+
 /** Registers (idempotently) and returns the id of the card DEFINITION the
  *  seeded SOURCE permanent is hydrated from: the host card's own types,
  *  subtypes and P/T (issue #3879). Keyed on the kind itself, so two hosts of
@@ -2789,17 +2833,14 @@ function analyseValue(
             `count set reads ${unsized.join(", ")} — the filler banks a plain card count`
         );
     // The filler is hydrated from a type and a subtype only: a filter on
-    // anything else it does not carry (an attacking creature, a token, a
-    // supertype, a power) would count a seeded card the engine does not, and
+    // anything else it does not carry (a supertype, a mana value) would count a seeded card the engine does not, and
     // mispredict instead of skipping. An allowlist, so a new filter field is
     // unmodelled until the filler learns it. `name` raised its own reason
     // above.
     const filter = value.count.filter;
     if (filter !== undefined) {
         const unmodelled = Object.keys(filter).filter(
-            (key) =>
-                !COUNT_FILTER_SEEDED_KEYS.has(key) &&
-                !(key === "isToken" && filter.isToken === false)
+            (key) => !COUNT_FILTER_SEEDED_KEYS.has(key)
         );
         if (unmodelled.length > 0)
             skipBecause(
@@ -2816,8 +2857,9 @@ function analyseValue(
  *  with no supertype, so `isToken: false` and `excludeSupertype` match it too
  *  (the latter beside a `countDecoyId` it must not count); `excludeSource` drops only the source,
  *  which no banked filler is (a seeded source is `sourceContributesTo`'s).
- *  `isAttacking` (CR 508.1k — a battlefield-only flag) is seeded on the bank
- *  itself, beside one decoy in the other combat role (`seedCountBank`). A power
+ *  A state clause (`isAttacking`, `tapped`, `isToken`, `hasAbility`) is seeded
+ *  on the bank itself, beside one decoy in the other state
+ *  (`countBankFlags`). A power
  *  bound sizes the filler (`countFillerPower`) in a script that changes no
  *  power (`changesPower`). */
 const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
@@ -2825,6 +2867,9 @@ const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "subtype",
     "excludeSource",
     "isAttacking",
+    "tapped",
+    "isToken",
+    "hasAbility",
     "name",
     "excludeSupertype",
     "color",
@@ -8821,10 +8866,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         // only when no sibling count set could count it as well.
         const decoyId =
             specList.length === 1 ? countDecoyId(spec.filter) : undefined;
-        // CR 508.1k — a combat-role clause is the bank's own flag; one decoy
-        // in the other role sits beside it, so a count that ignored the
-        // clause reads one more.
-        const attacking = spec.filter?.isAttacking;
+        // A clause about a permanent's state is the bank's own flag; one decoy
+        // per clause, in the other state, sits beside it, so a count that
+        // ignored the clause reads one more.
+        const flags = countBankFlags(spec.filter);
         for (let k = 0; k < seats.length; k++) {
             const [owner, size] = seats[k]!;
             const bank = spawnMatching(
@@ -8834,17 +8879,24 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 size,
                 `gen-cnt-${spec.zone}`
             );
-            if (typeof attacking === "boolean") {
-                bank.forEach((card) => (card.isAttacking = attacking));
+            if (flags.length > 0) {
+                const holdsAll = flags.map((flag) => flag.holds);
+                bank.forEach((card) =>
+                    holdsAll.forEach((state) => Object.assign(card, state))
+                );
                 if (specList.length === 1)
-                    bank.push(
-                        ...spawnMatching(
-                            fillerId,
-                            owner,
-                            spec.zone,
-                            1,
-                            `gen-cnt-role-decoy-${spec.zone}`
-                        ).map((card) => ({ ...card, isAttacking: !attacking }))
+                    flags.forEach((flag) =>
+                        bank.push(
+                            ...spawnMatching(
+                                fillerId,
+                                owner,
+                                spec.zone,
+                                1,
+                                `gen-cnt-${flag.key}-decoy-${spec.zone}`
+                            ).map((card) =>
+                                Object.assign(card, ...holdsAll, flag.fails)
+                            )
+                        )
                     );
             }
             if (decoyId !== undefined)

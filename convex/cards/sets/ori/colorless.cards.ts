@@ -17,7 +17,6 @@ import { defineCard } from "../../types";
 //      by the `counters` EffectValue on `$source` and fed to `createToken`'s
 //      `count`.
 //   3. "{1}, {T}: Put a +1/+1 counter on this creature." — `counters` add.
-// hand-tail: When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying for each +1/+1 counter on this creature. (#10584)
 export const hangarbackWalker = defineCard(() => ({
     id: "791c21fb-fc78-4106-9a42-abc73f41ab8b",
     rarity: "rare",

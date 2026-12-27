@@ -15,7 +15,6 @@ import { defineCard } from "../../types";
 //     401.4 — the owner does not reveal the order). No new Op.
 //   • "Plot {1}{B}{G}" — the plot special action (CR 702.170, `gre/plot.ts`).
 //
-// compiler-gap: "Look at the top X cards of your library, where X is twice the number of lands you control. Put one of them into your hand and the rest on the bottom of your library in a random order." (#2693)
 export const pillageTheBog = defineCard(() => ({
     id: "fa3b415f-7901-4ab4-84fe-60b90d40ac90",
     rarity: "rare",
