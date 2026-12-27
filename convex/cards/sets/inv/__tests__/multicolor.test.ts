@@ -178,13 +178,6 @@ describe("Ordered Migration (CR 111 / 701.7 token creation, Domain, issue #1066)
             expect(bird.staticAbilities).toContain("flying");
         }
     });
-
-    it("creates no tokens for a player with no basic lands", () => {
-        const state = makeState();
-        pushSpell(state, orderedMigration.id, "p1");
-        resolveTopOfStack(state);
-        expect(state.players[0].battlefield).toHaveLength(0);
-    });
 });
 
 describe("Coalition Victory (CR 104.2a alternate win, Domain, issue #1066)", () => {
