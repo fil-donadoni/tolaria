@@ -8682,6 +8682,14 @@ const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
 const DAMAGE_EQUAL_COUNT =
     /^(.+) deals damage to (.+?) equal to (the number of .+)$/;
+/**
+ * CR 107.1 + CR 120.1 — the same count with the recipient AFTER it: "{self}
+ * deals damage equal to the number of Treasures you control to any target"
+ * (Smaug the Magnificent). The set rule must read the count span whole, so a
+ * recipient-first sentence ("damage to <x> equal to …") never matches here.
+ */
+const DAMAGE_COUNT_THEN_RECIPIENT =
+    /^(.+?) deals damage equal to (the number of .+?) to (.+)$/;
 /** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
  *  creature's power to <recipient>". */
 const DAMAGE_EQUAL_VICTIM_POWER =
@@ -13000,6 +13008,29 @@ function effectSentence(
         if (set.value.kind !== "permanents")
             return fail("damage counts a permanent set only", span);
         const to = subjectRule.run(damageCount[2]!, ctx);
+        if (!to.ok) return to;
+        return ok({
+            kind: "deal-damage" as const,
+            amount: { kind: "counted" as const, times: 1, set: set.value },
+            to: to.value,
+            ...(dealerIsPronoun ? { sourceIsPronoun: true as const } : {}),
+        } satisfies EffectSentenceIR);
+    }
+
+    const damageCountFirst = span.match(DAMAGE_COUNT_THEN_RECIPIENT);
+    if (damageCountFirst !== null) {
+        const dealer = uncapitalise(damageCountFirst[1]!);
+        const dealerIsPronoun = dealer === PRONOUN_MARKER;
+        if (!dealerIsPronoun && !isSelfPhrase(dealer))
+            return fail(
+                `"${damageCountFirst[1]}" is not a damage source this grammar knows`,
+                span
+            );
+        const set = numberOfSetRule.run(damageCountFirst[2]!, ctx);
+        if (!set.ok) return set;
+        if (set.value.kind !== "permanents")
+            return fail("damage counts a permanent set only", span);
+        const to = subjectRule.run(damageCountFirst[3]!, ctx);
         if (!to.ok) return to;
         return ok({
             kind: "deal-damage" as const,
