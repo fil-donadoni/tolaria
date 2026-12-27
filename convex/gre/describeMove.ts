@@ -86,7 +86,8 @@ export type InstanceNamer = (state: GameState, id: string) => string;
 /** The gerund for the permanents a cost gives up, by the action every leg
  *  that names them agrees on: "sacrificing" (CR 701.21a), "exiling"
  *  (CR 701.13a), "returning" for a return to hand.
- *  A permanent leg that only turns its picks sideways reads "tapping".
+ *  A permanent leg that only turns its picks sideways reads "tapping", one
+ *  that puts -1/-1 counters on its pick "blighting" (CR 701.68a).
  *  Legs that disagree — or picks beyond what the legs ask for, a static
  *  sacrifice tax riding the same selection — read "giving up". */
 function giveUpVerb(actions: readonly string[], extraPicks: boolean): string {
@@ -101,7 +102,9 @@ function giveUpVerb(actions: readonly string[], extraPicks: boolean): string {
           ? "exiling"
           : only === "tap"
             ? "tapping"
-            : "sacrificing";
+            : only === "blight"
+              ? "blighting"
+              : "sacrificing";
 }
 
 /** ` (sacrificing Dryad Arbor; discarding Lightning Bolt)` — the phrases of a

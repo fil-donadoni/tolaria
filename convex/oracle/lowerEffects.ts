@@ -12775,6 +12775,15 @@ export function kickedValue(
               )
             : lowered({ additionalCostPaid: entry.id });
     }
+    if (kicked.kind === "additional-cost") {
+        // CR 118.8b — the card's one plain optional additional cost.
+        const entry = kickers.find((k) => k.keyword === "optional-cost");
+        return entry === undefined
+            ? unlowerable(
+                  '"if this spell\'s additional cost was paid" on a card with no optional additional cost (CR 118.8b)'
+              )
+            : lowered({ additionalCostPaid: entry.id });
+    }
     // CR 702.33d — "kicked" is about kicker costs alone.
     const kickerCosts = kickers.filter(
         (k) => k.keyword === undefined || k.keyword === "kicker"

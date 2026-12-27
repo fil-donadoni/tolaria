@@ -465,7 +465,12 @@ export interface EscapeCost {
  *
  *  Tiered (CR 702.183a) means "Choose one. As an additional cost to cast this
  *  spell, pay the cost associated with that mode": Spree's per-mode entries
- *  under a mode list of exactly one. Never kicked, no twin trigger. */
+ *  under a mode list of exactly one. Never kicked, no twin trigger.
+ *
+ *  `"optional-cost"` is no keyword at all: "As an additional cost to cast this
+ *  spell, you may [cost]" printed plainly (CR 118.8b: "Some additional costs
+ *  are optional"), read back by "if this spell's additional cost was paid".
+ *  Never kicked (CR 702.33d), not repeatable, no twin trigger. */
 export type AdditionalCostKeyword =
     | "kicker"
     | "offspring"
@@ -478,7 +483,8 @@ export type AdditionalCostKeyword =
     | "gift"
     | "bargain"
     | "spree"
-    | "tiered";
+    | "tiered"
+    | "optional-cost";
 
 /** CR 702.175a / 702.157a — the LINK between the two halves of an additional-cost
  *  keyword that "represents two abilities": the `kickers[]` cost entry and the
@@ -525,10 +531,25 @@ export interface TapCostLeg {
     sharesColorWithCastSpell?: true;
 }
 
+/** CR 701.68a — "blight N": put N -1/-1 counters on ONE creature you control.
+ *  A permanent leg whose pick stays on the battlefield and takes the counters,
+ *  which only a cast's cost entry declares today. It pays through the cast's
+ *  permanent-cost selection like {@link TapCostLeg}, so `filter` is the
+ *  creature the payer picks and `count` is always 1. CR 701.68b — a payer with
+ *  no such creature cannot choose to blight, which is the selection's own
+ *  affordability answer. */
+export interface BlightCostLeg {
+    action: "blight";
+    filter: PermanentFilter;
+    count: 1;
+    /** The N of "blight N": how many -1/-1 counters the pick takes. */
+    counters: number;
+}
+
 /** {@link CostLegs} as a `kickers[]` entry declares them: every leg, plus a
- *  permanent leg that may be a {@link TapCostLeg}. */
+ *  permanent leg that may be a {@link TapCostLeg} or a {@link BlightCostLeg}. */
 export type CastCostLegs = Omit<CostLegs, "permanent"> & {
-    permanent?: CostLegs["permanent"] | TapCostLeg;
+    permanent?: CostLegs["permanent"] | TapCostLeg | BlightCostLeg;
 };
 
 /** CR 702.33 — ONE Kicker: an OPTIONAL additional cost the caster may choose to

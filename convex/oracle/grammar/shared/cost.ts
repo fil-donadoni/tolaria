@@ -159,6 +159,10 @@ export type CostAtomIR =
      *  generic only: "Waterbend {X}" has no announced X on an activated
      *  ability, so it reads as no atom. Lowers to `waterbendCost`. */
     | { readonly kind: "waterbend"; readonly generic: number }
+    /** CR 701.68a — "Blight 2": put two -1/-1 counters on a creature you
+     *  control. A fixed N only: "Blight X" announces an X no cost site reads,
+     *  so it reads as no atom. */
+    | { readonly kind: "blight"; readonly amount: number }
     /** CR 602.1a — "Return this enchantment to its owner's hand" as a cost
      *  (Attunement). Self only: a return cost naming any OTHER object is a
      *  different leg this grammar deliberately does not read. */
@@ -213,6 +217,8 @@ const COLLECT_EVIDENCE_COST = /^Collect evidence (\d+)$/;
 // CR 701.67a — the cost is a fixed generic amount; a coloured or variable
 // waterbend cost is a separate refused form.
 const WATERBEND_COST = /^Waterbend \{(\d+)\}$/;
+/** CR 701.68a — "Blight N", a fixed N. */
+const BLIGHT_COST = /^Blight (\d+)$/;
 
 const TAP_OTHER = /^Tap (\S+) (untapped .+)$/;
 
@@ -621,6 +627,13 @@ const costAtom: Rule<CostAtomIR> = rule<CostAtomIR>(
         }
 
         if (span.startsWith("Tap ")) return readTapOtherAtom(span, ctx);
+
+        if (span.startsWith("Blight ")) {
+            const match = span.match(BLIGHT_COST);
+            return match === null
+                ? fail("not a blight cost this grammar knows", span)
+                : ok({ kind: "blight" as const, amount: Number(match[1]) });
+        }
 
         if (span.startsWith("Waterbend ")) {
             const match = span.match(WATERBEND_COST);
