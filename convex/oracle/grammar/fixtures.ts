@@ -26910,4 +26910,84 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 601.3 + CR 611.2c (issue #14349) — the mass graveyard cast grant, on the
+    // whole `case` layout (CR 720.3): a cast PERMISSION on graveyard cards is no
+    // board delta the canned smoke scenario asserts.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Case of the Uneaten Feast",
+            manaCost: "{W}",
+            typeLine: "Enchantment — Case",
+            oracleText:
+                'Whenever a creature you control enters, you gain 1 life.\nTo solve — You\'ve gained 5 or more life this turn. (If unsolved, solve at the beginning of your end step.)\nSolved — Sacrifice this Case: Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.',
+            oracleId: "0d8730b5-f7ba-48b0-928d-d8b7685347d3",
+            layout: "case",
+        },
+        expected: {
+            name: "Case of the Uneaten Feast",
+            types: ["Enchantment"],
+            subtypes: ["Case"],
+            manaCost: { W: 1 },
+            oracleText:
+                'Whenever a creature you control enters, you gain 1 life.\nTo solve — You\'ve gained 5 or more life this turn. (If unsolved, solve at the beginning of your end step.)\nSolved — Sacrifice this Case: Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.',
+            triggerDescriptors: [
+                {
+                    id: "case-of-the-uneaten-feast-trigger",
+                    oracleText:
+                        "Whenever a creature you control enters, you gain 1 life.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Creature"] },
+                    },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                    ],
+                },
+            ],
+            caseSections: {
+                toSolve: {
+                    oracleText:
+                        "To solve — You've gained 5 or more life this turn.",
+                    condition: {
+                        kind: "life-changed-this-turn",
+                        player: "you",
+                        directions: ["gained"],
+                        combine: "any",
+                        atLeast: 5,
+                    },
+                },
+                solved: {
+                    activatedAbilities: [
+                        {
+                            id: "case-of-the-uneaten-feast-ability-solved",
+                            oracleText:
+                                'Sacrifice this Case: Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.',
+                            cost: { sacrifice: true },
+                            useStack: true,
+                            effects: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "graveyard",
+                                        controller: "controller",
+                                        filter: { type: "Creature" },
+                                    },
+                                    effects: [
+                                        {
+                                            op: "grantCastFromGraveyard",
+                                            card: { ref: "$each" },
+                                            player: "controller",
+                                            window: "this-turn",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            },
+        },
+    },
 ]);

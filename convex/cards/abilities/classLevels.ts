@@ -51,6 +51,7 @@ import type {
     TargetRequirement,
     TriggeredAbility,
 } from "../types";
+import { isSolved } from "./caseSections";
 import {
     gateSectionReplacement,
     gateSectionStatic,
@@ -370,13 +371,19 @@ export function extraLandDropsOf(
     return extra;
 }
 
-/** CR 401.5 / 717.2a — whose library top `permanent` lets its controller look
- *  at: the definition's own scope, or that of a section in force. */
+/** CR 401.5 / 717.2a / 702.169b — whose library top `permanent` lets its
+ *  controller look at: the definition's own scope, or that of a section in
+ *  force. */
 export function looksAtLibraryTopOf(
-    def: Pick<ExpandedCardDefinition, "looksAtLibraryTop" | "classLevelBars">,
-    permanent: Pick<PermanentView, "classLevel">
+    def: Pick<
+        ExpandedCardDefinition,
+        "looksAtLibraryTop" | "classLevelBars" | "caseSections"
+    >,
+    permanent: Pick<PermanentView, "classLevel" | "solved">
 ): ExpandedCardDefinition["looksAtLibraryTop"] {
     if (def.looksAtLibraryTop) return def.looksAtLibraryTop;
+    const solvedScope = def.caseSections?.solved.looksAtLibraryTop;
+    if (solvedScope && isSolved(permanent)) return solvedScope;
     return sectionsInForce(def, permanent).find((bar) => bar.looksAtLibraryTop)
         ?.looksAtLibraryTop;
 }

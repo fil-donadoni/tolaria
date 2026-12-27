@@ -232,6 +232,7 @@ describe("continuous-effect overlays on an object lower (issue #12471)", () => {
     ][] = [
         ["monstrous", true],
         ["saddled", true],
+        ["solved", true],
         ["classLevel", 2],
     ];
 

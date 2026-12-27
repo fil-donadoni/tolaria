@@ -7968,6 +7968,8 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             }
             recordSubject(req, op.target);
             return;
+        // `becomeSolved` (CR 720.3a) — the same shape, the solved designation.
+        case "becomeSolved":
         case "becomeSaddled":
             // `becomeSaddled` (CR 702.171a) stamps the saddled designation.
             // Modelled like `monstrosity`: an announced permanent slot or an
@@ -7977,7 +7979,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 skipBecause(
                     req,
                     "source-or-each-subject",
-                    `Op "becomeSaddled" targets $each — covered by the Op's interpreter test`
+                    `Op "${op.op}" targets $each — covered by the Op's interpreter test`
                 );
                 return;
             }
@@ -13280,6 +13282,28 @@ const OP_ASSERTORS: AssertorTable = {
                 return {
                     ok: perm.saddled === true,
                     detail: `saddled ${perm.saddled === true}`,
+                };
+            },
+        };
+    },
+    // `becomeSolved` (CR 720.3a) — the seeded filler permanent ends the
+    // resolution solved. `$each` targets are skipped upstream in `analyseOp`.
+    becomeSolved(rawOp, scenario) {
+        const op = rawOp as Extract<EffectOp, { op: "becomeSolved" }>;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
+        return {
+            label: `solve permanent ${permId}`,
+            check: (post) => {
+                const perm = post.players
+                    .flatMap((p) => p.battlefield)
+                    .find((c) => c.id === permId);
+                if (!perm) {
+                    return { ok: false, detail: "target permanent gone" };
+                }
+                return {
+                    ok: perm.solved === true,
+                    detail: `solved ${perm.solved === true}`,
                 };
             },
         };

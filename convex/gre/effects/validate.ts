@@ -3494,6 +3494,11 @@ function isSourceChosenSubtypeRef(value: unknown): boolean {
  *  `sacrifice.permanents`). */
 const isBarePicksRef = isBareRef;
 
+/** The current member of the enclosing `forEach`, by its bare ref. */
+function isEachRef(value: unknown): boolean {
+    return isBareRef(value) && (value as { ref?: unknown }).ref === "$each";
+}
+
 /** CR 611.2b (issue #7295) — `{ kind: "control", filter }` with a plain-object
  *  `PermanentFilter`, the only condition shape `grantCastFromExile` admits. */
 function isControlCondition(value: unknown): boolean {
@@ -5499,7 +5504,8 @@ const OP_SCHEMAS: OpSchemaTable = {
     },
     // CR 601.3 / 118.9 (issue #1344) — grant cast permission (+
     // optional cost waiver) for a graveyard card. `card` is EITHER a bare
-    // picks ref (the card a preceding Op bound — Malcolm) OR an announced
+    // picks ref (the card a preceding Op bound — Malcolm), the `$each` member of
+    // a `forEach` over a graveyard (Case of the Uneaten Feast) OR an announced
     // target slot (`{ target: n }`, CR 601.2c — Emry, Lurker of the Loch,
     // issue #1650); an `$event` ref is deliberately NOT accepted (there is no
     // graveyard-card event family). `player` names the grantee;
@@ -6494,6 +6500,12 @@ const OP_SCHEMAS: OpSchemaTable = {
     // `target` is an object selector (`$source` — the printed shape — an
     // announced slot or a forEach `$each`); nothing else to parametrise.
     becomeSaddled: {
+        required: {
+            target: isObjectSelector,
+        },
+    },
+    // CR 720.3a — "this Case becomes solved". Same shape as `becomeSaddled`.
+    becomeSolved: {
         required: {
             target: isObjectSelector,
         },
@@ -10660,6 +10672,16 @@ function checkOpListRefs(
             // mass form), an object-position ref — not the picks ref the bare
             // key `card` means on `grantCastFromExile`.
             if (entry.op === "grantFlashback" && k === "card") {
+                collectRefUses(v, "target", uses);
+                continue;
+            }
+            // `grantCastFromGraveyard.card` takes that member too; any other
+            // ref there is the picks ref the bare key `card` means.
+            if (
+                entry.op === "grantCastFromGraveyard" &&
+                k === "card" &&
+                isEachRef(v)
+            ) {
                 collectRefUses(v, "target", uses);
                 continue;
             }

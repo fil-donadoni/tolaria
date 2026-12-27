@@ -561,6 +561,33 @@ function expandBarReplacements(base: CardDefinition): CardDefinition {
     };
 }
 
+/** CR 702.169b — a Case's "Solved" replacements, rebuilt in place so
+ *  `expandCaseSections` gates them. A draw replacement has no section slot
+ *  here either. */
+function expandCaseReplacements(base: CardDefinition): CardDefinition {
+    const sections = base.caseSections;
+    if (sections?.solved.compiledReplacements === undefined) return base;
+    const { compiledReplacements: descriptors, ...rest } = sections.solved;
+    return {
+        ...base,
+        caseSections: {
+            ...sections,
+            solved: {
+                ...rest,
+                replacementEffects: (rest.replacementEffects ?? []).concat(
+                    descriptors.map((descriptor) => {
+                        if (descriptor.kind === "draw-count")
+                            throw new Error(
+                                `${base.name}: a draw replacement in a "Solved" section (${descriptor.id})`
+                            );
+                        return compiledReplacementEffect(descriptor);
+                    })
+                ),
+            },
+        },
+    };
+}
+
 /**
  * ADR 0054 seam — rebuild `compiledReplacements` into `replacementEffects[]`
  * and `drawReplacement`, and REMOVE the field. A card holds one
@@ -570,7 +597,7 @@ function expandBarReplacements(base: CardDefinition): CardDefinition {
 export function expandCompiledReplacements(
     printed: CardDefinition
 ): CardDefinition {
-    const base = expandBarReplacements(printed);
+    const base = expandCaseReplacements(expandBarReplacements(printed));
     const descriptors = base.compiledReplacements;
     if (descriptors === undefined) return base;
     const replacementEffects = (base.replacementEffects ?? []).slice();

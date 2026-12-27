@@ -119,6 +119,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         classLevel: 2,
         monstrous: true,
         saddled: true,
+        solved: true,
         countersAtLeave: { "+1/+1": 1 },
         keywordsAtLeave: ["undying"],
         abilitiesAtLeave: { suppressedBy: [{ sourceId: "src-8", seq: 15 }] },

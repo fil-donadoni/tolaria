@@ -726,6 +726,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "become-creature",
     "grant-ability",
     "grant-flashback",
+    "grant-graveyard-cast",
     "choose-color-grant-protection",
     "set-color-choice",
     "set-land-type",
@@ -1146,6 +1147,16 @@ export type EffectSentenceIR =
            */
           readonly kind: "grant-flashback";
           readonly subject: SubjectIR;
+      }
+    | {
+          /**
+           * CR 601.3 + CR 611.2c — "<type> cards in your graveyard gain "You
+           * may cast this card from your graveyard" until end of turn.": a cast
+           * permission on every matching card there as the effect resolves.
+           * Not `graveyard-cast` frames, which announce one card.
+           */
+          readonly kind: "grant-graveyard-cast";
+          readonly cardType: CardType;
       }
     | {
           /**
@@ -9663,6 +9674,14 @@ const KEYWORDS = keywordVocabulary();
  */
 const GRANT_FLASHBACK = /^(.+) gains flashback until end of turn$/;
 /**
+ * CR 601.3 — the mass graveyard cast grant, whole. "Cast", never "play" (CR
+ * 305.1), and only the end-of-turn window: the neighbours ("each legendary card
+ * … "You may play this card …"", a leading "Until end of turn,") stay their own
+ * Grammar Gaps.
+ */
+const GRANT_GRAVEYARD_CAST =
+    /^(\w+) cards in your graveyard gain "You may cast this card from your graveyard" until end of turn$/;
+/**
  * CR 615.12 + CR 614.9 — the damage-lock rider, whole. The subject must be the
  * spell itself; both halves ("can't be prevented" AND "or dealt instead to
  * another permanent or player") and the creature condition are required.
@@ -14276,6 +14295,20 @@ function verbSentence(
             kind: "graveyard-sweep" as const,
             cardType,
             ...(sweep[2] !== undefined ? { tapped: true as const } : {}),
+        } satisfies EffectSentenceIR);
+    }
+    const graveyardCast = span.match(GRANT_GRAVEYARD_CAST);
+    if (graveyardCast !== null) {
+        const cardType = permanentCardType(graveyardCast[1]!);
+        // CR 305.9 — a land card can't be cast as a spell.
+        if (cardType === null || cardType === "Land")
+            return fail(
+                `"${graveyardCast[1]}" is not a castable permanent card type`,
+                span
+            );
+        return ok({
+            kind: "grant-graveyard-cast" as const,
+            cardType,
         } satisfies EffectSentenceIR);
     }
     if (RETURN_SELF_FROM_GRAVEYARD.test(span))

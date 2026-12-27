@@ -28685,6 +28685,105 @@ describe("Effect Script choice kind: choose-hand-card + Op: grantCastFromGraveya
     });
 });
 
+// --- the mass graveyard cast grant and becomeSolved (issue #14349) ---------
+
+describe("Effect Script Op: grantCastFromGraveyard over a forEach (CR 601.3 / 611.2c, issue #14349)", () => {
+    it("permits every creature card of the controller's graveyard, no other card and no one else's", () => {
+        const id = registerScript("test-op-grant-graveyard-cast-each", [
+            {
+                op: "forEach",
+                select: {
+                    set: "graveyard",
+                    controller: "controller",
+                    filter: { type: "Creature" },
+                },
+                effects: [
+                    {
+                        op: "grantCastFromGraveyard",
+                        card: { ref: "$each" },
+                        player: "controller",
+                        window: "this-turn",
+                    },
+                ],
+            },
+        ]);
+        const inGraveyard = (
+            cardId: string,
+            cardInstanceId: string,
+            p: string
+        ) =>
+            makeInstance(cardId, {
+                id: cardInstanceId,
+                controllerId: p,
+                ownerId: p,
+                zone: "graveyard",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    graveyard: [
+                        inGraveyard(BEAR_ID, "gy-a", "p1"),
+                        inGraveyard(BLACK_CARD_ID, "gy-other", "p1"),
+                        inGraveyard(BEAR_ID, "gy-b", "p1"),
+                    ],
+                }),
+                makePlayer("p2", {
+                    graveyard: [inGraveyard(BEAR_ID, "gy-theirs", "p2")],
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1");
+        expect(resolveTopOfStack(state)).not.toBeNull();
+        const permitted = state.players
+            .flatMap((p) => p.graveyard)
+            .filter((c) => c.castableFromGraveyardBy !== undefined)
+            .map((c) => [c.id, c.castableFromGraveyardBy]);
+        expect(permitted).toEqual([
+            ["gy-a", "p1"],
+            ["gy-b", "p1"],
+        ]);
+    });
+});
+
+describe("Effect Script Op: becomeSolved (CR 720.3a/b, issue #14349)", () => {
+    it("solves the target permanent, stays solved when repeated, and skips one that is gone", () => {
+        const id = registerScript(
+            "test-op-become-solved",
+            [{ op: "becomeSolved", target: { target: 0 } }],
+            { targetRequirement: { type: "Creature", count: 1 } }
+        );
+        const board = () =>
+            makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(BEAR_ID, {
+                                id: "bear",
+                                controllerId: "p1",
+                                ownerId: "p1",
+                            }),
+                        ],
+                    }),
+                    makePlayer("p2"),
+                ],
+            });
+        const state = board();
+        for (let i = 0; i < 2; i++) {
+            pushSpell(state, id, "p1", [{ type: "permanent", id: "bear" }]);
+            resolveTopOfStack(state);
+            expect(state.players[0].battlefield[0]!.solved).toBe(true);
+        }
+        // CR 720.3b — both seats see the designation.
+        expect(
+            projectPublicState(state, 1, "p2").players[0].battlefield[0]!.solved
+        ).toBe(true);
+        const gone = board();
+        pushSpell(gone, id, "p1", [{ type: "permanent", id: "bear" }]);
+        gone.players[0].battlefield = [];
+        expect(() => resolveTopOfStack(gone)).not.toThrow();
+    });
+});
+
 // --- grantFlashback Op (CR 702.34a / 514.2, issue #4756) -------------------
 // "Target instant or sorcery card in your graveyard gains flashback until end
 // of turn. The flashback cost is equal to its mana cost." (Snapcaster Mage).

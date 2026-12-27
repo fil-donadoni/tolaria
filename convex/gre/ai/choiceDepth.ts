@@ -142,6 +142,8 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     monstrosity: false,
     // CR 702.171a — stamps a designation; it asks the controller nothing.
     becomeSaddled: false,
+    // CR 720.3a — likewise.
+    becomeSolved: false,
     becomePrepared: false,
     createToken: false,
     createTokenCopy: false,

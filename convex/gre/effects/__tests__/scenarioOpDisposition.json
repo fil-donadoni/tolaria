@@ -18,6 +18,7 @@
     },
     "becomePrepared": "runs",
     "becomeSaddled": "runs",
+    "becomeSolved": "runs",
     "bringFromOutsideGame": {
         "code": "suspends-for-input",
         "reason": "Op \"bringFromOutsideGame\" suspends for a pick from outside the game — covered by hand-written tests"

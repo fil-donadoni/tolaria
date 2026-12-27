@@ -4046,6 +4046,26 @@ function lowerSentenceBody(
         }
         case "grant-flashback":
             return lowerGrantFlashback(sentence.subject, slots, site);
+        case "grant-graveyard-cast":
+            // CR 611.2c — the set is the cards there as this resolves.
+            return lowered([
+                {
+                    op: "forEach",
+                    select: {
+                        set: "graveyard",
+                        controller: "controller",
+                        filter: { type: sentence.cardType },
+                    },
+                    effects: [
+                        {
+                            op: "grantCastFromGraveyard",
+                            card: { ref: "$each" },
+                            player: "controller",
+                            window: "this-turn",
+                        },
+                    ],
+                },
+            ]);
         // CR 613.1e / CR 105.1 — the pick is the pre-existing `optionChoice`
         // Op, one mode per colour, each mode a single `setColor` (ADR 0045
         // "generalize, don't add" — no choice-kind construct). The builder is

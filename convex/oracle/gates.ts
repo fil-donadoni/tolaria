@@ -59,6 +59,7 @@ import { expandCascade } from "../cards/abilities/cascade";
 import { expandHideaway } from "../cards/abilities/hideaway";
 import { buildLevelBarAbility } from "../cards/abilities/classLevels";
 import { buildStationAbility } from "../cards/abilities/station";
+import { toSolveTriggerDescriptor } from "../cards/abilities/caseSections";
 import { registerTokenDefinition } from "../cards/registry";
 import { resolveCompiledTrigger } from "../cards/compiledTriggers";
 import type { TriggerHead } from "../cards/compiledTriggers";
@@ -577,6 +578,9 @@ export function fixtureForms(
                 ...(fixture.expected.classLevelBars ?? []).flatMap(
                     (bar) => bar.triggerDescriptors ?? []
                 ),
+                // CR 702.169 — and a Case's "Solved" section.
+                ...(fixture.expected.caseSections?.solved.triggerDescriptors ??
+                    []),
             ].map((descriptor) => ({
                 ability: resolveCompiledTrigger(descriptor),
                 head: descriptor.head,
@@ -589,7 +593,7 @@ export function fixtureForms(
         }
         // CR 712.6d / 715.2 — a back face's chapters likewise, read as if they
         // were the definition's own: `collectScripts` is face-blind.
-        const expected = fixture.expected.backFace?.chapterAbilities
+        const withChapters = fixture.expected.backFace?.chapterAbilities
             ? {
                   ...fixture.expected,
                   chapterAbilities: [
@@ -598,6 +602,19 @@ export function fixtureForms(
                   ],
               }
             : fixture.expected;
+        // CR 702.169d — a "Solved" activated ability too: the section was gated
+        // alone, as a card of its own.
+        const solvedActivated =
+            withChapters.caseSections?.solved.activatedAbilities;
+        const expected = solvedActivated
+            ? {
+                  ...withChapters,
+                  activatedAbilities: [
+                      ...(withChapters.activatedAbilities ?? []),
+                      ...solvedActivated,
+                  ],
+              }
+            : withChapters;
         for (const { form } of cardDependentSkips(expected, rebuilt))
             forms.add(form);
         // CR 716.2 — an inset spell (an Adventure, an Omen) is its own face,
@@ -662,6 +679,14 @@ export function expanderOps(definition: CompiledDefinition): string[] {
             ...collectOps({
                 activatedAbilities: [buildStationAbility()],
             } as unknown as CompiledDefinition)
+        );
+    // CR 720.3a — a Case's "To solve" trigger, whose `becomeSolved` no
+    // authored script carries.
+    if (bare.caseSections)
+        barOps.push(
+            ...collectOps([
+                toSolveTriggerDescriptor(bare.caseSections.toSolve),
+            ] as unknown as CompiledDefinition)
         );
     // CR 702.75a — `hideaway N` runs the `hideaway` Op via `expandHideaway`.
     const expanded = expandHideaway(expandCascade(bare));

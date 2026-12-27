@@ -61,6 +61,7 @@ import { expandExtort } from "./abilities/extort";
 import { expandChapterAbilities } from "./abilities/sagas";
 import { expandClassLevelBars } from "./abilities/classLevels";
 import { expandStationThresholds } from "./abilities/station";
+import { expandCaseSections } from "./abilities/caseSections";
 import { expandCompiledStatics } from "./compiledStatics";
 import { expandShuffleFromAnywhere } from "./abilities/shuffleFromAnywhereReplacement";
 import { expandControllerDamagePrevention } from "./abilities/controllerDamagePrevention";
@@ -285,6 +286,15 @@ const stationSectionDeclaresKind = (
                 STATION_INJECTED_KINDS.some((kind) => kinds.has(kind)))
     );
 
+/** CR 702.169b — a Case's "Solved" statics, which reach `staticEffects` only at
+ *  the `expandCaseSections` seam, after this index reads the raw entry. */
+const caseSectionStatics = (
+    def: CardDefinition
+): readonly { readonly kind: string }[] => [
+    ...(def.caseSections?.solved.staticEffects ?? []),
+    ...(def.caseSections?.solved.compiledStaticEffects ?? []),
+];
+
 const declaresStaticKind = (
     def: CardDefinition,
     kinds: ReadonlySet<string>
@@ -295,6 +305,7 @@ const declaresStaticKind = (
     // `expandClassLevelBars` seam, after this index reads the raw entry.
     classSectionStatics(def).some((e) => kinds.has(e.kind)) ||
     stationSectionDeclaresKind(def, kinds) ||
+    caseSectionStatics(def).some((e) => kinds.has(e.kind)) ||
     (def.modes ?? []).some((m) =>
         (m.staticEffects ?? []).some((e) => kinds.has(e.kind))
     ) ||
@@ -775,28 +786,31 @@ export const expandDefinition = (
                                                 expandKeywordTriggers(
                                                     expandFadingVanishing(
                                                         // CR 717.2 (issue #3234) — the Class level bars (and
-                                                        // CR 722.2 station striations, issue #10528) sit
+                                                        // CR 722.2 station striations, issue #10528, and
+                                                        // CR 720 Case sections, issue #14349) sit
                                                         // beside `expandChapterAbilities`: both desugar a
                                                         // printed TEXT BOX SECTION declared as data, and
                                                         // both must run before any expander that reads the
                                                         // ability arrays they inject into.
-                                                        expandStationThresholds(
-                                                            expandClassLevelBars(
-                                                                expandChapterAbilities(
-                                                                    expandCompiledTriggers(
-                                                                        expandCompiledStatics(
-                                                                            // CR 614.1a — the compiled
-                                                                            // "shuffle it into its owner's
-                                                                            // library instead" flag, rebuilt
-                                                                            // innermost beside the other
-                                                                            // compiled descriptors.
-                                                                            expandShuffleFromAnywhere(
-                                                                                expandDamagePreventionCounterRemoval(
-                                                                                    expandControllerDamagePrevention(
-                                                                                        expandDamageLifeFloor(
-                                                                                            expandDamageAsCounters(
-                                                                                                expandCompiledReplacements(
-                                                                                                    base
+                                                        expandCaseSections(
+                                                            expandStationThresholds(
+                                                                expandClassLevelBars(
+                                                                    expandChapterAbilities(
+                                                                        expandCompiledTriggers(
+                                                                            expandCompiledStatics(
+                                                                                // CR 614.1a — the compiled
+                                                                                // "shuffle it into its owner's
+                                                                                // library instead" flag, rebuilt
+                                                                                // innermost beside the other
+                                                                                // compiled descriptors.
+                                                                                expandShuffleFromAnywhere(
+                                                                                    expandDamagePreventionCounterRemoval(
+                                                                                        expandControllerDamagePrevention(
+                                                                                            expandDamageLifeFloor(
+                                                                                                expandDamageAsCounters(
+                                                                                                    expandCompiledReplacements(
+                                                                                                        base
+                                                                                                    )
                                                                                                 )
                                                                                             )
                                                                                         )

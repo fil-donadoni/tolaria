@@ -3000,10 +3000,16 @@ export interface ActivatedAbility {
      *  [it] has N or more charge counters on it". The station twin of
      *  `functionsAtClassLevel`, declarative for the same reason (a
      *  `canActivate` closure is opaque to the Bot enumerator and the client
-     *  affordance). Read by the ONE gate, `stationChargeGateOpen`
-     *  (`cards/abilities/station.ts`), at every site `exhaustGateOpen` is read.
+     *  affordance). Read by the ONE gate, `sectionAbilityGateOpen`
+     *  (`cards/abilities/activatedSectionGate.ts`), at every site `exhaustGateOpen` is read.
      *  Built by `expandStationThresholds`; a card never writes it by hand. */
     functionsAtStationCharge?: number;
+    /** CR 702.169d — this ability is printed after a Case's "Solved —":
+     *  "Activate only if this Case is solved." Declarative for the reason
+     *  `functionsAtStationCharge` is, and read beside it by the ONE gate
+     *  `sectionAbilityGateOpen` (`cards/abilities/activatedSectionGate.ts`).
+     *  Built by `expandCaseSections`; a card never writes it by hand. */
+    functionsWhileSolved?: true;
     /** CR 702.142 — marks this ability as a BOAST ability. Boast is a keyword
      *  that adds rules to the activated ability that follows it: "Boast —
      *  [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this
@@ -5756,6 +5762,11 @@ export interface SpellContext {
      *  legal no-op on an already-saddled permanent; skipped when the target
      *  has left the battlefield (CR 609.3). */
     becomeSaddled: (target: TargetSelection) => void;
+    /** CR 720.3a — "this Case becomes solved": stamps
+     *  `CardInstanceState.solved` through `becomeSolvedOnCard`. A legal no-op
+     *  on a solved permanent; skipped when the target has left the battlefield
+     *  (CR 609.3). */
+    becomeSolved: (target: TargetSelection) => void;
     /** CR 723.3a — `target` "becomes prepared": it gains the prepared
      *  designation and its controller creates the CR 723.3c exiled copy of its
      *  prepare spell, through `becomePrepared` (`gre/prepare.ts`), the seam
@@ -10301,6 +10312,10 @@ export interface PermanentView {
      *  or until it leaves the battlefield); absent otherwise. Mirrors
      *  `CardInstanceState.saddled`; drives the board's saddled badge. */
     saddled?: boolean;
+    /** CR 720.3b — true once this permanent has become solved; absent
+     *  otherwise. Mirrors `CardInstanceState.solved`; read through `isSolved`
+     *  (`cards/abilities/caseSections.ts`) and by the board's solved badge. */
+    solved?: boolean;
     /** Per-turn activation tally keyed by ability id (CR 602.5). Mirrors
      *  `CardInstanceState.activationsThisTurn`; the activation validator passes
      *  the raw `CardInstanceState` as `source` to `canActivate`, so this is
@@ -15931,6 +15946,48 @@ export interface ExpandedStationThreshold extends StationThresholdDefinition {
     triggeredAbilities?: TriggeredAbility[];
 }
 
+/** CR 720.3a — a Case's "To solve — [Condition]" line, declared as data.
+ *  Desugared by `expandCaseSections` (`convex/cards/abilities/caseSections.ts`)
+ *  into "At the beginning of your end step, if [condition] and this Case is not
+ *  solved, this Case becomes solved." */
+export interface CaseToSolveDefinition {
+    /** The printed line, without its reminder text: what the stack shows. */
+    oracleText: string;
+    condition: TriggerCondition;
+}
+
+/** CR 702.169 — the abilities of a Case's "Solved — [ability]" line, each live
+ *  only while the Case is solved. */
+export interface CaseSolvedDefinition {
+    staticEffects?: GateableStaticEffect[];
+    activatedAbilities?: ActivatedAbility[];
+    replacementEffects?: ReplacementEffect[];
+    /** CR 401.5 — "You may look at the top card of your library any time". */
+    looksAtLibraryTop?: CardDefinition["looksAtLibraryTop"];
+    /** The compiler's JSON forms, rebuilt by `expandCompiledStatics` and
+     *  `expandCompiledReplacements` before the section is gated. */
+    compiledStaticEffects?: CompiledStaticEffect[];
+    compiledReplacements?: CompiledReplacementEffect[];
+    /** Rebuilt into {@link ExpandedCaseSections} by `expandCompiledTriggers`. */
+    triggerDescriptors?: TriggerDescriptor[];
+}
+
+/** CR 720.3 — the two sections a Case card has below its ordinary abilities. */
+export interface CaseSectionsDefinition {
+    toSolve: CaseToSolveDefinition;
+    solved: CaseSolvedDefinition;
+}
+
+/** A Case's sections once `expandCompiledTriggers` has rebuilt their triggers:
+ *  what `expandCaseSections` gates. */
+export interface ExpandedCaseSections {
+    toSolve: CaseToSolveDefinition & { ability?: TriggeredAbility };
+    solved: CaseSolvedDefinition & {
+        triggerDescriptors?: never;
+        triggeredAbilities?: TriggeredAbility[];
+    };
+}
+
 /** A triggered ability's CR 603.4 check-time gate, RESTATED in a form a reader
  *  that is not the engine can reason about (issue #1936).
  *
@@ -20462,7 +20519,11 @@ export type EffectOp =
      *     "{T}: Choose target artifact card in your graveyard. You may cast
      *     that card this turn."). The slot must hold a `graveyard-card`
      *     selection; anything else (or a vanished slot) skips the Op
-     *     (CR 608.2b).
+     *     (CR 608.2b);
+     *   - the `$each` member of a `forEach { set: "graveyard" }` — the mass
+     *     form, "Creature cards in your graveyard gain 'You may cast this card
+     *     from your graveyard' until end of turn" (Case of the Uneaten Feast).
+     *     The set is fixed as the effect resolves (CR 611.2c).
      *  A thin declarative skin over
      *  `SpellContext.grantCastFromGraveyard`, one execution path (ADR 0045)
      *  — the graveyard-sourced twin of `grantCastFromExile`,
@@ -21747,6 +21808,22 @@ export type EffectOp =
      *  a counter. Already saddled: a legal no-op. Gone: nothing (CR 609.3). */
     | {
           op: "becomeSaddled";
+          target: EffectObjectSelector;
+      }
+    /** CR 720.3a — "this Case becomes solved", the effect of a Case's "To
+     *  solve" ability. A thin declarative skin over the SpellContext primitive
+     *  `becomeSolved`, one execution path (ADR 0045), which stamps the CR
+     *  720.3b designation `CardInstanceState.solved`: it lasts until the
+     *  permanent leaves the battlefield (CR 400.7). `target` is the resolving
+     *  source (`$source`, the printed form), an announced slot or a `forEach`
+     *  `$each`. Already solved: a legal no-op. Gone: nothing (CR 609.3).
+     *
+     *  NOT `becomeSaddled`: that designation ends with the turn, is read by
+     *  other abilities as a filter, and turns no printed ability on, while the
+     *  continuous effects of a "Solved" section start the instant this one is
+     *  stamped (CR 702.169b). */
+    | {
+          op: "becomeSolved";
           target: EffectObjectSelector;
       }
     /** CR 723.3a (issue #3689) — "<this permanent> becomes prepared". A thin
@@ -26749,6 +26826,13 @@ export interface CardDefinition {
      *  the striation that holds the P/T box (CR 722.2b). A station card
      *  declares no top-level `power`/`toughness` (CR 722.2c). */
     stationThresholds?: StationThresholdDefinition[];
+    /** CR 720 / 702.169 — a Case card's "To solve" and "Solved" sections,
+     *  declared as data. The `getDefinition` seam (`expandCaseSections`,
+     *  `convex/cards/abilities/caseSections.ts`) turns the first into its end
+     *  step trigger and gates every ability of the second on the solved
+     *  designation. The abilities printed above them are declared on the
+     *  definition normally. */
+    caseSections?: CaseSectionsDefinition;
     staticAbilities?: string[];
     /** Continuous static effects (CR 611). Applied at stat-read time by the layer system. */
     staticEffects?: StaticEffect[];
@@ -27941,6 +28025,7 @@ interface NoTriggerLists {
 export interface AuthoredCardDefinition extends CardDefinition, NoTriggerLists {
     classLevelBars?: (ClassLevelBarDefinition & NoTriggerLists)[];
     stationThresholds?: (StationThresholdDefinition & NoTriggerLists)[];
+    caseSections?: CaseSectionsDefinition & { solved: NoTriggerLists };
     backFace?: CardBackFace & NoTriggerLists;
 }
 
@@ -27970,5 +28055,6 @@ export interface ExpandedCardDefinition extends CardDefinition {
     triggeredGrantTemplates?: TriggeredAbility[];
     classLevelBars?: ExpandedClassLevelBar[];
     stationThresholds?: ExpandedStationThreshold[];
+    caseSections?: ExpandedCaseSections;
     backFace?: ExpandedCardBackFace;
 }
