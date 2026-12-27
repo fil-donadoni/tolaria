@@ -56364,6 +56364,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hydro-Man, Fluid Felon",
+        "scryfallId": "e53115a4-8959-40fa-b763-931504a1c5a2",
+        "oracleId": "a93a8edf-2879-4cae-b3b9-b46298270823",
+        "firstSet": "spm",
+        "firstPrintId": "e53115a4-8959-40fa-b763-931504a1c5a2",
+        "firstPrintSet": "spm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hydroblast",
         "scryfallId": "f62716f0-fde2-49ef-b8a4-c1b03f451194",
         "oracleId": "b94c0336-2ca8-4bb1-bb1f-e9babd1826ad",
@@ -80205,6 +80215,16 @@
         "source": "compiled"
     },
     {
+        "name": "Opal Acrolith",
+        "scryfallId": "839b4c10-f68f-4321-82ee-5ec257f63866",
+        "oracleId": "d08b8dd6-3a44-4e86-8ce8-2d0a014a9aa8",
+        "firstSet": "usg",
+        "firstPrintId": "839b4c10-f68f-4321-82ee-5ec257f63866",
+        "firstPrintSet": "usg",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Opal Caryatid",
         "scryfallId": "3a8a2e24-c959-40a2-883d-c0114589cfe7",
         "oracleId": "eabcb1bd-5317-4e01-8f18-94f01c12c852",
@@ -93715,6 +93735,16 @@
         "firstSet": "dis",
         "firstPrintId": "c0f56ce7-1974-417e-a4cb-c9d9a9509039",
         "firstPrintSet": "dis",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Roadside Assistance",
+        "scryfallId": "8f2a9154-7b43-4b8d-9d81-d11cfda5d597",
+        "oracleId": "814f30a1-c0d6-4243-839d-0645d7bcbe4c",
+        "firstSet": "dft",
+        "firstPrintId": "8f2a9154-7b43-4b8d-9d81-d11cfda5d597",
+        "firstPrintSet": "dft",
         "rarity": "uncommon",
         "source": "compiled"
     },

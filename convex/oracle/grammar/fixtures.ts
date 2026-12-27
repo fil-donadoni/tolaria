@@ -8169,6 +8169,226 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 205.1a + CR 611.2a — "Until your next turn, he becomes a land and gains
+    // "{T}: Add {U}."": the source's card types are replaced for a stated
+    // duration, its creature types go with them, and the quoted mana ability
+    // lasts as long. Exhibits `setSubtype` / `setCardTypes` on `$source`, which
+    // the canned smoke scenario cannot drive.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Hydro-Man, Fluid Felon",
+            manaCost: "{U}{U}",
+            typeLine: "Legendary Creature — Elemental Villain",
+            oracleText:
+                'Whenever you cast a blue spell, if Hydro-Man is a creature, he gets +1/+1 until end of turn.\nAt the beginning of your end step, untap Hydro-Man. Until your next turn, he becomes a land and gains "{T}: Add {U}." (He\'s not a creature during that time.)',
+            power: "2",
+            toughness: "2",
+            oracleId: "a93a8edf-2879-4cae-b3b9-b46298270823",
+            layout: "normal",
+        },
+        expected: {
+            name: "Hydro-Man, Fluid Felon",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Elemental", "Villain"],
+            manaCost: {
+                U: 2,
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                'Whenever you cast a blue spell, if Hydro-Man is a creature, he gets +1/+1 until end of turn.\nAt the beginning of your end step, untap Hydro-Man. Until your next turn, he becomes a land and gains "{T}: Add {U}." (He\'s not a creature during that time.)',
+            triggerDescriptors: [
+                {
+                    id: "hydro-man-fluid-felon-trigger",
+                    oracleText:
+                        "Whenever you cast a blue spell, if Hydro-Man is a creature, he gets +1/+1 until end of turn.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: {
+                            colors: ["U"],
+                        },
+                    },
+                    condition: {
+                        kind: "self-has-type",
+                        type: "Creature",
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: {
+                                ref: "$source",
+                            },
+                            power: 1,
+                            toughness: 1,
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                        },
+                    ],
+                },
+                {
+                    id: "hydro-man-fluid-felon-trigger-2",
+                    oracleText:
+                        'At the beginning of your end step, untap Hydro-Man. Until your next turn, he becomes a land and gains "{T}: Add {U}."',
+                    head: {
+                        kind: "phase",
+                        phase: "END_STEP",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: {
+                                ref: "$source",
+                            },
+                        },
+                        {
+                            op: "setSubtype",
+                            target: {
+                                ref: "$source",
+                            },
+                            subtypes: [],
+                            duration: {
+                                phase: "untap",
+                                player: "controller",
+                            },
+                        },
+                        {
+                            op: "setCardTypes",
+                            target: {
+                                ref: "$source",
+                            },
+                            types: ["Land"],
+                            duration: {
+                                phase: "untap",
+                                player: "controller",
+                            },
+                        },
+                        {
+                            op: "grantAbility",
+                            target: {
+                                ref: "$source",
+                            },
+                            grantedActivatedId: "hydro-man-fluid-felon-grant",
+                            duration: {
+                                phase: "untap",
+                                player: "controller",
+                            },
+                        },
+                    ],
+                },
+            ],
+            grantTemplates: [
+                {
+                    id: "hydro-man-fluid-felon-grant",
+                    oracleText: "{T}: Add {U}.",
+                    cost: {
+                        tap: true,
+                    },
+                    useStack: false,
+                    manaProduced: {
+                        U: 1,
+                    },
+                },
+            ],
+        },
+    },
+    // CR 205.1a — "This permanent becomes an enchantment.": the same
+    // replacement with no duration, from an activated ability.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Opal Acrolith",
+            manaCost: "{2}{W}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/4 Soldier creature.\n{0}: This permanent becomes an enchantment.",
+            oracleId: "d08b8dd6-3a44-4e86-8ce8-2d0a014a9aa8",
+            layout: "normal",
+        },
+        expected: {
+            name: "Opal Acrolith",
+            types: ["Enchantment"],
+            manaCost: {
+                X: 2,
+                W: 1,
+            },
+            oracleText:
+                "Whenever an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/4 Soldier creature.\n{0}: This permanent becomes an enchantment.",
+            activatedAbilities: [
+                {
+                    id: "opal-acrolith-ability",
+                    oracleText: "{0}: This permanent becomes an enchantment.",
+                    cost: {
+                        mana: {},
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "setSubtype",
+                            target: {
+                                ref: "$source",
+                            },
+                            subtypes: [],
+                        },
+                        {
+                            op: "setCardTypes",
+                            target: {
+                                ref: "$source",
+                            },
+                            types: ["Enchantment"],
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "opal-acrolith-trigger",
+                    oracleText:
+                        "Whenever an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/4 Soldier creature.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "opponent",
+                        filter: {
+                            types: ["Creature"],
+                        },
+                    },
+                    condition: {
+                        kind: "self-has-type",
+                        type: "Enchantment",
+                    },
+                    effects: [
+                        {
+                            op: "setCardTypes",
+                            target: {
+                                ref: "$source",
+                            },
+                            types: ["Creature"],
+                        },
+                        {
+                            op: "setSubtype",
+                            target: {
+                                ref: "$source",
+                            },
+                            subtypes: ["Soldier"],
+                        },
+                        {
+                            op: "setBasePT",
+                            target: {
+                                ref: "$source",
+                            },
+                            power: 2,
+                            toughness: 4,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 601.2c + CR 701.24a — "Target player shuffles up to two target cards
     // from their graveyard into their library": the player and up to N cards
     // from THAT player's graveyard are announced targets (a second group

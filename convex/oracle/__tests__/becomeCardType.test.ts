@@ -3,6 +3,18 @@
 // type (CR 205.1a, CR 613.1d), so it stops being a creature and loses its
 // creature types with it.
 import { describe, expect, it } from "vitest";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    resolveActivated,
+} from "../../cards/__tests__/setup.helper";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition } from "../../cards/types";
+import { projectPublicState } from "../../gameProjections";
+import { getManaTapOptionsDetailed } from "../../gre/constants";
+import { advancePhase } from "../../gre/phases";
+import { resolveTopOfStack, type GameState } from "../../gre/state";
 import { compileCard } from "../compile";
 import { oracleCard } from "./oracle.fixture";
 
@@ -112,6 +124,32 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
         ]);
     });
 
+    it("Roadside Assistance: a trigger may end on a quoted ability's full stop", () => {
+        const definition = definitionOf(
+            compileCard(
+                oracleCard({
+                    name: "Roadside Assistance",
+                    manaCost: "{2}{W}",
+                    typeLine: "Enchantment — Aura",
+                    oracleText:
+                        'Enchant creature or Vehicle\nWhen this Aura enters, create a 1/1 colorless Pilot creature token with "This token saddles Mounts and crews Vehicles as though its power were 2 greater."\nEnchanted permanent gets +1/+1 and has lifelink.',
+                    power: undefined,
+                    toughness: undefined,
+                })
+            )
+        );
+        expect(definition.triggerDescriptors![0]!.effects).toMatchObject([
+            {
+                op: "createToken",
+                token: {
+                    name: "Pilot",
+                    crewPowerBonus: 2,
+                    saddlePowerBonus: 2,
+                },
+            },
+        ]);
+    });
+
     it("refuses the neighbours", () => {
         for (const text of [
             // The pronoun with no sentence on the source before it.
@@ -130,5 +168,133 @@ describe("become a noncreature card type (CR 205.1a, CR 613.1d)", () => {
             "Whenever you cast a blue spell, if Hydro-Man is a creature, he deals 1 damage to target player.",
         ])
             expect(hydroMan(text).state, text).toBe("unparsed");
+    });
+});
+
+describe("the replaced type line on the board (CR 205.1a, CR 611.2a)", () => {
+    const withCard = (
+        oracle: Parameters<typeof oracleCard>[0],
+        run: (id: string) => void
+    ) => {
+        const id = "probe-become-card-type";
+        const definition = definitionOf(compileCard(oracleCard(oracle)));
+        withTemporaryDefinition({ ...definition, id } as CardDefinition, () =>
+            run(id)
+        );
+    };
+    const boardOf = (id: string, over: Partial<GameState> = {}) =>
+        makeState({
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(id, {
+                            id: "src",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                            isTapped: true,
+                            isSummoningSick: false,
+                        }),
+                    ],
+                    library: [makeInstance(id, { id: "l1", ownerId: "p1" })],
+                }),
+                makePlayer("p2", {
+                    library: [
+                        makeInstance(id, {
+                            id: "l2",
+                            ownerId: "p2",
+                            controllerId: "p2",
+                        }),
+                    ],
+                }),
+            ],
+            ...over,
+        });
+    const source = (state: GameState) =>
+        state.players[0]!.battlefield.find((c) => c.id === "src")!;
+    const manaOf = (state: GameState) =>
+        getManaTapOptionsDetailed(
+            source(state),
+            "p1",
+            state.players.map((p) => ({
+                playerId: p.id,
+                battlefield: p.battlefield,
+            }))
+        );
+
+    it("Hydro-Man is an untapped blue-mana land until its controller's next turn", () => {
+        withCard(
+            {
+                name: "Hydro-Man, Fluid Felon",
+                manaCost: "{U}{U}",
+                typeLine: "Legendary Creature — Elemental Villain",
+                oracleText: LAND,
+                power: "2",
+                toughness: "2",
+            },
+            (id) => {
+                const state = boardOf(id, { phase: "POSTCOMBAT_MAIN" });
+                expect(manaOf(state)).toEqual([]);
+                advancePhase(state);
+                expect(state.phase).toBe("END_STEP");
+                expect(state.stack).toHaveLength(1);
+                resolveTopOfStack(state);
+
+                expect(source(state).types).toEqual(["Land"]);
+                expect(source(state).subtypes).toEqual([]);
+                expect(source(state).isTapped).toBe(false);
+                expect(manaOf(state)).toHaveLength(1);
+                expect(manaOf(state)[0]).toMatchObject({ mana: { U: 1 } });
+                // CR 205.1a — the client sees the same line.
+                const seen = projectPublicState(
+                    state,
+                    1,
+                    "p2"
+                ).players[0]!.battlefield.find((c) => c.id === "src")!;
+                expect(seen.types).toEqual(["Land"]);
+
+                const until = (player: string) => {
+                    for (
+                        let i = 0;
+                        i < 40 && state.activePlayerId !== player;
+                        i++
+                    ) {
+                        state.stack = [];
+                        advancePhase(state);
+                    }
+                    expect(state.activePlayerId).toBe(player);
+                };
+                until("p2");
+                expect(source(state).types).toEqual(["Land"]);
+                expect(manaOf(state)).toHaveLength(1);
+                until("p1");
+                expect(source(state).types).toEqual(["Creature"]);
+                expect(source(state).subtypes).toEqual([
+                    "Elemental",
+                    "Villain",
+                ]);
+                expect(manaOf(state)).toEqual([]);
+            }
+        );
+    });
+
+    it("Opal Acrolith becomes an enchantment and loses its creature type for good", () => {
+        withCard(
+            {
+                name: "Opal Acrolith",
+                manaCost: "{2}{W}",
+                typeLine: "Creature — Soldier",
+                oracleText: "{0}: This permanent becomes an enchantment.",
+                power: "2",
+                toughness: "4",
+            },
+            (id) => {
+                const state = boardOf(id, { phase: "PRECOMBAT_MAIN" });
+                resolveActivated(state, source(state), "opal-acrolith-ability");
+                expect(source(state).types).toEqual(["Enchantment"]);
+                expect(source(state).subtypes).toEqual([]);
+            }
+        );
     });
 });
