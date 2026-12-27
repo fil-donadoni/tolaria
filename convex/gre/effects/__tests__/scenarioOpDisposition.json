@@ -379,5 +379,9 @@
     "controlNextTurn": {
         "code": "later-outcome",
         "reason": "Op \"controlNextTurn\" records a control that starts at a later turn boundary, not a same-step outcome — covered by hand-written tests"
+    },
+    "removeAnyCounter": {
+        "code": "op-own-tests",
+        "reason": "Op \"removeAnyCounter\" reads the counter kinds on its permanent, which the canned generator never seeds — covered by the Op's interpreter test"
     }
 }

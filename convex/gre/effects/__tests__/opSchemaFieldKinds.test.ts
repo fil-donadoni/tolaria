@@ -65,6 +65,7 @@ const DECLARATIONS = [
     "reveal.bind:picks",
     "revealAndCategorize.bind:picks",
     "revealUntilMatch.bind:picks",
+    "removeAnyCounter.bindCount:number",
     "sacrifice.bind:snapshot",
     "selectAtRandom.bind:picks",
     "tapUntap.bind:snapshot",

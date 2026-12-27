@@ -2718,6 +2718,22 @@ const counters: Valuer<"counters"> = (op, ctx) => {
     };
 };
 
+/** CR 122.1 (issue #14340) — one counter of a kind picked on resolution. The
+ *  kinds are board state this valuer is never handed, so the static read is
+ *  WHOSE choice the permanent is: off the ability's own source a counter is a
+ *  resource paid (the `counters` Op's price for one non-P/T counter removed);
+ *  off an announced target it leaves where the caster wants one gone — their
+ *  own -1/-1, an opponent's +1/+1 — the `proliferate` reading. The SEARCH
+ *  applies the pick through the real GRE and scores what left. */
+const removeAnyCounter: Valuer<"removeAnyCounter"> = (op, ctx) => ({
+    points: priced(
+        ctx,
+        "pump",
+        "ref" in op.target && op.target.ref === "$source" ? -1 : 1
+    ),
+    tags: ["pump"],
+});
+
 /** CR 717.2a (issue #3234) — levelling a Class up. The Op itself writes one
  *  number; everything it is WORTH is the abilities the new level turns on
  *  (CR 717.2a's "as long as this Class is level N or greater, it has
@@ -4298,6 +4314,7 @@ export const OP_VALUERS: {
     createToken,
     pump,
     counters,
+    removeAnyCounter,
     moveCounters,
     setLevel,
     monstrosity,
@@ -4868,6 +4885,11 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // some of its kinds bind a COERCED pick, which is a sign — see
     // `opBeneficence` below.
     mayPay: "neutral",
+    // CR 122.1 (issue #14340) — the sign is the picked KIND's: a -1/-1 counter
+    // gone is a gift to the permanent's controller, a +1/+1 or loyalty counter
+    // gone a loss. The Op names no kind, so it has no sign of its own to give a
+    // redirect reader (`counters` reads its `counter` field for exactly this).
+    removeAnyCounter: "neutral",
     // CR 701.61a — `forage` is the forager's own cost, out of their own
     // graveyard or Food, and binds the boolean its sibling `if` reads: the
     // stake is that arm's, and the Op itself has no recipient a redirect could

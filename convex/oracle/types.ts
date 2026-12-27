@@ -256,6 +256,13 @@ export interface ParseContext {
      */
     readonly headNamesOpponent?: true;
     /**
+     * CR 506.2 — set by the triggered slot, and ONLY behind "deals combat
+     * damage to a player" (`headNamesCombatDamagedPlayer`): "that player
+     * controls" in its body narrows to the damaged player's permanents. "That
+     * opponent controls" stays unread: the head's words name no opponent.
+     */
+    readonly headNamesCombatDamagedPlayer?: true;
+    /**
      * CR 603.2 — set by the triggered slot, and ONLY behind a head watching a
      * permanent become a target (`headNamesTargeted`): "other than that
      * creature" in its body excludes that permanent.

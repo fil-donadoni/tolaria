@@ -6439,6 +6439,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             bindCount: bindingDeclaration("number"),
         },
     },
+    // CR 122.1 (issue #14340) — one counter of a kind the controller picks on
+    // resolution. No `counter` field: a named kind is the `counters` Op's.
+    removeAnyCounter: {
+        required: {
+            target: isObjectSelector,
+        },
+        optional: {
+            // NUMBER binding: how many counters were removed (0 or 1).
+            bindCount: bindingDeclaration("number"),
+        },
+    },
     // CR 122.5 / 122.8 (issue #11428) — every counter of every kind from
     // `source` onto `onto`. `source` is a live object (a MOVE) or `{ departed:
     // true }` (a PUT from the departed object's last-known information),

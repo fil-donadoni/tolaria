@@ -8614,6 +8614,19 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 122.1 — one counter, its kind picked on resolution, leaves
+            // the source or one announced target. A swept set is no printed
+            // form.
+            case "removeAnyCounter": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({ op: "removeAnyCounter", target: target.value });
+                break;
+            }
             // CR 701.25a — look at the top N, any number into the graveyard,
             // the rest back on top in any order: `scryReorder` to the
             // graveyard.
@@ -10513,17 +10526,24 @@ function searchesAZone(ops: readonly EffectOp[]): boolean {
 
 /**
  * CR 118.12 + CR 122.1 — the evidence a counter removal leaves: the number it
- * ACTUALLY removed (the `counters` Op's `bindCount`, clamped to the counters
- * present), so a source with none of the kind pays nothing (CR 118.3). The
- * ops with that bind stamped on the LAST Op, and the predicate reading it, or
- * `null` when the ops do not end in a removal.
+ * ACTUALLY removed (`bindCount` of the `counters` or `removeAnyCounter` Op,
+ * clamped to the counters present), so an object with none pays nothing (CR
+ * 118.3). The ops with that bind stamped on the LAST Op, and the predicate
+ * reading it, or `null` when the ops do not end in a removal.
  */
 function removedCountersEvidence(
     ops: readonly EffectOp[],
     walk: SentenceWalk
 ): { readonly ops: EffectOp[]; readonly predicate: EffectPredicate } | null {
     const last = ops[ops.length - 1];
-    if (last?.op !== "counters" || last.action !== "remove") return null;
+    if (
+        last === undefined ||
+        !(
+            last.op === "removeAnyCounter" ||
+            (last.op === "counters" && last.action === "remove")
+        )
+    )
+        return null;
     const removed = walk.nextBind("removed");
     return {
         ops: [...ops.slice(0, -1), { ...last, bindCount: removed }],

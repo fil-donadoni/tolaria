@@ -277,6 +277,8 @@ const NEUTRAL_ROWS = [
     "recallCapturedBinding",
     "redirectDamage",
     "reflexiveTrigger",
+    // CR 122.1 — a NEW Op (issue #14340), not a re-signed one, like `forage`.
+    "removeAnyCounter",
     "reveal",
     "revealTopAndRoute",
     "sacrifice",
