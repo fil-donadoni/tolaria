@@ -28,9 +28,9 @@ import { FOOD_TOKEN } from "../../sharedTokens";
 //                artifact)"). SUPERTYPES survive (a legendary target stays
 //                legendary) because they live on their own field.
 //       layer 4  `setSubtype ["Elk"]`         — CR 205.1a's subtype-set arm;
-//                the non-land primitive replaces the subtype line wholesale,
-//                which is also what removes an artifact type left correlated
-//                to the card type just dropped ("It's just a green Elk").
+//                the non-land primitive replaces the subtype line wholesale
+//                ("It's just a green Elk"). An artifact type would go even
+//                without it: layer 4 drops the subtypes of a removed card type.
 //       layer 5  `setColor ["G"]`             — CR 613.1e, replaces every
 //                colour the permanent had.
 //       layer 6  `loseAllAbilities`           — CR 613.1f. Written FIRST in

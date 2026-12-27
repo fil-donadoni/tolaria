@@ -5123,9 +5123,8 @@ describe("validateEffectScript — { opponentOf } wraps a { ref } at the SAME ke
 
 // issue #2993 — the moveZone ENTRY TYPE LINE: "return it to the battlefield.
 // It's an enchantment." The field is consumed by the `target`-shape's
-// reanimation branch and by nothing else, and BOTH halves are required — the
-// engine has no subtype → card-type classifier (ADR 0087 § Amendment), so an
-// omitted `subtypes` would fail open and leave the creature subtypes behind.
+// reanimation branch and by nothing else, and BOTH halves are required: the
+// author states the whole line, `[]` for no subtypes.
 describe("validateEffectScript — moveZone attachTo (CR 303.4f)", () => {
     it("accepts an object-selector host on a reanimating target shape", () => {
         const errors = validateEffectScript(

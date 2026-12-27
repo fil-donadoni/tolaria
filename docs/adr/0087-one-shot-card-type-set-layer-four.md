@@ -263,3 +263,18 @@ fold into this Op; that remains the ADR 0082 migration's call. The vocabulary
 asymmetry predicted in the decision now holds as predicted: `setSubtype`,
 `animate` and `setCardTypes` each accept both a stated and an indefinite
 duration.
+
+## Amendment 4: layer 4 derives the correlated subtypes (issue #8314)
+
+Amendment 1 left CR 205.1a's correlated-subtype clause to the call site, and
+Amendment 2 repeated that no subtype → card-type classifier exists. Both are
+superseded: issue #8314 built the classifier this ADR first proposed
+(`isSubtypeOfCardType`, `gre/constants.ts`), and the layer-4 walk drops the
+subtypes of a removed card type for as long as that type is gone
+(`correlatedSubtypes`, `gre/layers2to5.ts`).
+
+So `setCardTypes` is complete on its own. A `setSubtype []` beside it is wrong,
+not merely redundant: it is an unconditional set, so the subtypes stay lost when
+the card type returns. Pair the two Ops only when the Oracle line names a
+subtype. `entersAs` still requires both halves, and its stated `[]` has that
+same limit.

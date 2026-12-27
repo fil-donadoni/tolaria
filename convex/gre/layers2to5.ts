@@ -1428,9 +1428,8 @@ export function deriveLayers2to5(
                     // replaces only the creature types: a land creature keeps
                     // its land types, an artifact creature its artifact
                     // types. Declared, never inferred from the set's
-                    // contents — Oko's Elk (a creature-type list with no
-                    // family) needs the wholesale replace to drop a Food's
-                    // correlated artifact type.
+                    // contents: Oko's Elk is a creature-type list with no
+                    // family, and takes the wholesale replace.
                     // CR 305.7 (issue #1883) — a set on a LAND replaces only
                     // the land types; a subtype belonging to another card type
                     // (Saga on `Enchantment Land — Urza's Saga`) survives. Any
