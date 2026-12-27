@@ -8237,6 +8237,13 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         case "exile":
             if ("target" in op.target) {
                 recordSlot(req, op.target.target, "permanent");
+            } else if (
+                op.op === "destroy" &&
+                eventSubjectFor(req, op.target) !== undefined
+            ) {
+                // CR 701.8a — "destroy that creature": the object the firing
+                // event names is the seeded filler subject.
+                recordSubject(req, op.target);
             } else {
                 // `{ ref: "$each" }` — forEach-body only; see the forEach
                 // `SCENARIO_SKIPS` row.
@@ -13365,14 +13372,16 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
-    // Zone change: destroy moves the target to its owner's graveyard
-    // (CR 701.8 destroy — the filler is not indestructible).
+    // Zone change: destroy moves the target slot's permanent or the `$event`
+    // subject to its owner's graveyard (CR 701.8a — the filler is not
+    // indestructible). `$source`, `$host` and `$each` are skipped upstream.
     destroy(rawOp, scenario) {
         const op = rawOp as Extract<EffectOp, { op: "destroy" }>;
-        if (!("target" in op.target)) return null; // $each — skipped upstream
-        const permId = scenario.targetPermanentIds[op.target.target];
+        if (isSourceRef(op.target) || isHostRef(op.target)) return null;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
         return {
-            label: `destroy moves target permanent ${permId} to graveyard`,
+            label: `destroy moves permanent ${permId} to graveyard`,
             check: (post) => {
                 const onBf = post.players
                     .flatMap((p) => p.battlefield)
