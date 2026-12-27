@@ -1,9 +1,14 @@
 # Frontend & browser-verification rules
 
-Loaded **on demand**, at the first read of a file under `src/`. The
-invariants are resident (root `CLAUDE.md` § Code Organization, § Key boundary;
-`.claude/rules/frontend-components.md`, `chrome-debug.md`); this file holds
-what they point at.
+Loaded on demand, not in every session.
+
+## Components
+
+- **ONE component per file**; visual state computation goes in named functions
+  or dedicated files.
+- `useGameContext()` for shared game state — never prop-drill GameState.
+- **Catalogue first**: `docs/guides/design-system-catalogue.md`.
+- **All UI text MUST be in English.**
 
 ## Browser verification
 

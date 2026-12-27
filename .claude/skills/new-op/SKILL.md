@@ -45,7 +45,7 @@ Sites 2/3/4 are the ones a guard catches within seconds
 (`convex/gre/effects/__tests__/validate.test.ts` asserts the three are
 set-equal); 5, 6 and 7c red `check:ts`. **The ones that bite are 2b/2c, 7/7b
 and 8** — 2b and 2c because nothing checks them at all, 7 and 7b because they
-live in the bot suite, which an `engine`-lane `land` never runs (§ Gate), 8
+live in the bot suite, which the Batch Gate runs only on a Bot diff (§ Gate), 8
 because no test suite holds its guard: an Op without its rule reds
 `check:gaps` at `land:ready` at the latest.
 
@@ -184,6 +184,6 @@ convex/oracle/__tests__/goldenFixtures.test.ts`, then
 `bunx vitest run --project bot-node
 convex/cards/__tests__/opValuerCoverage.bot.test.ts
 convex/cards/__tests__/opBeneficenceCensus.bot.test.ts` (sites 7/7b: neither
-`land:ready` nor an `engine`-lane `land` runs a bot test, ADR 0154 §3) and
+`land:ready` nor the Batch Gate on a non-Bot diff runs a bot test) and
 **`bun run check:gaps`** (site 8, seconds). Never `check:pr` / `check:guards`
-pre-PR (ADR 0136 §1): `land` pays the lane.
+pre-PR: the Batch Gate runs what the diff owes (ADR 0191).

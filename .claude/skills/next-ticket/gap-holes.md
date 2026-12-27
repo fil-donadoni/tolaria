@@ -4,8 +4,7 @@ Read when: the ticket refused a member, left a key live, or filed a Grammar,
 Op/mechanic or Bot Gap (any `/next-ticket` on a gap issue).
 
 A ticket is not reported done until each such hole is **checked, never
-assumed from `gaps:sync`'s log**. `land` no longer files gaps: the hourly
-`housekeeping` cron does (issue #5457), after the merge queue merges — and the
+assumed from `gaps:sync`'s log**. The hourly `housekeeping` cron files gaps (issue #5457), after the merge queue merges — and the
 pass ends BEFORE the merge (issue #5469). So the holes are checked here, at
 hand-off: a hole this PR leaves that has no open issue yet is filed by hand
 now (`filing.md`), never left for the cron to discover. Never run

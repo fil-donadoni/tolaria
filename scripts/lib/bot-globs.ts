@@ -4,7 +4,7 @@
 //
 // Two OTHER places need this exact list and must never drift from it or each
 // other (issue #2688):
-//   - `.claude/rules/bot-development.md`'s frontmatter `globs:` — what
+//   - `.claude/rules/bot-development.md`'s frontmatter `paths:` — what
 //     auto-loads the rule for a human/agent editing the tree.
 //   - the receipt validator (`receipt.ts`) — what makes the `blade` field
 //     mandatory on a WorkReceipt whose `targetFiles` land here.

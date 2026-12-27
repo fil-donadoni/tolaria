@@ -454,6 +454,34 @@ are exact, their multipliers are inherited from an already-measured cache-read
 share, and nothing in the telemetry could make 165,649 characters of whitespace
 worth keeping.
 
+### Applied 2026-12-27 (issue #14911) — the root file is the whole resident tier
+
+Measured on Claude Code 2.1.358 with an `InstructionsLoaded` hook, which logs
+every instruction file the harness loads, on a Read of
+`convex/gre/constants.ts` in the worktree:
+
+| Session                                           | `convex/CLAUDE.md` | rule with `paths:` |
+| ------------------------------------------------- | ------------------ | ------------------ |
+| started in the worktree                           | loaded             | loaded             |
+| started in the primary checkout, sibling worktree | **not loaded**     | **not loaded**     |
+
+Two consequences:
+
+1. **`paths:` scopes a rule; `globs:` does not** (the lever 4 finding stands for
+   `globs:`, a field the harness ignores). All four rules now declare `paths:`.
+2. **An attended `/next-ticket` never got the on-demand tier**: it starts in the
+   primary checkout and works in a sibling worktree. `EnterWorktree` asks a
+   person to confirm, so the root file now says to Read the area's rules before
+   the first edit, and `resident-context-budget.test.ts` pins that.
+
+The cuts follow Anthropic's guidance of 2026-07 to 2026-12 (claude.dev: "The new
+rules of context engineering for Claude 5 generation models", "Rethinking Claude
+Code best practices"; code.claude.com `memory` and `skills` pages): drop what
+the code or `docs/PROJECT.md` already says, state a rule once, keep the reason
+beside it. Removed from the root file: the skill table (descriptions are already
+in the skill listing), the architecture and turn-structure prose
+(`docs/PROJECT.md`), the pipeline detail (`docs/guides/github-pipeline.md`).
+
 ## Caveats
 
 - **Char counts are exact; token counts are estimates** at 3.5 chars/token,

@@ -9,7 +9,7 @@ import { BOT_GLOBS, matchesBotGlob, touchesBotGlobs } from "../lib/bot-globs";
  * `.claude/rules/bot-development.md`'s frontmatter and another baked into
  * the receipt validator was explicitly called out as the drift risk. This
  * file is what keeps the markdown copy honest: it parses the frontmatter's
- * `globs:` list and asserts it is byte-identical to the exported array,
+ * `paths:` list and asserts it is byte-identical to the exported array,
  * rather than trusting two authors to keep them in sync by hand.
  */
 
@@ -25,8 +25,8 @@ function parseFrontmatterGlobs(markdown: string): string[] {
     const match = /^---\n([\s\S]*?)\n---/.exec(markdown);
     if (!match) throw new Error("no frontmatter block found");
     const frontmatter = match[1];
-    const globsBlock = /globs:\n((?:\s+- .+\n?)+)/.exec(frontmatter);
-    if (!globsBlock) throw new Error("no `globs:` list found in frontmatter");
+    const globsBlock = /paths:\n((?:\s+- .+\n?)+)/.exec(frontmatter);
+    if (!globsBlock) throw new Error("no `paths:` list found in frontmatter");
     return globsBlock[1]
         .split("\n")
         .map((line) => line.trim())
@@ -40,7 +40,7 @@ function parseFrontmatterGlobs(markdown: string): string[] {
 }
 
 describe("BOT_GLOBS is the single source the rule file's frontmatter mirrors", () => {
-    it("bot-development.md's globs match BOT_GLOBS exactly", () => {
+    it("bot-development.md's paths match BOT_GLOBS exactly", () => {
         const markdown = fs.readFileSync(RULE_FILE, "utf8");
         expect(parseFrontmatterGlobs(markdown)).toEqual(BOT_GLOBS);
     });

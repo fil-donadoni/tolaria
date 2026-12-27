@@ -482,8 +482,8 @@ rollout must not plan around them**: `bot` has no sweep (issue #3830), and
 `data/targets.json` (issue #4219) — a run prints the held count for every other
 Target, which is why T0 enforces. It skips a card whose gap any `grammar` claim
 holds: the cluster lands first, and a gap it leaves behind files next run. **Never run it from a worktree** —
-it commits the allowlist and pushes `HEAD:<base>` from its cwd. `land` runs it
-post-merge from the primary checkout; `--dry-run` prints the plan and writes
+it commits the allowlist and pushes `HEAD:<base>` from its cwd. The
+cron runs it post-merge from the primary checkout; `--dry-run` prints the plan and writes
 nothing.
 
 ## Testing requirements (every gap slice)
