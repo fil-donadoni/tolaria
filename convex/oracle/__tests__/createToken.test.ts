@@ -397,6 +397,39 @@ describe("create token — colorless artifact creature tokens (CR 105.2c, CR 205
     });
 });
 
+describe("create token — several keywords (CR 702.1, CR 111.3)", () => {
+    it.each([
+        [
+            "two keywords on a creature token",
+            "Create a 4/4 white Angel creature token with flying and vigilance",
+            ["flying", "vigilance"],
+        ],
+        [
+            "two keywords on a colorless artifact token",
+            "Create four 4/4 colorless Construct artifact creature tokens with flying and haste",
+            ["flying", "haste"],
+        ],
+    ])("reads %s", (_form, span, abilities) => {
+        const outcome = sentenceRule.run(span, parseContext());
+        expect(outcome.ok).toBe(true);
+        if (!outcome.ok) return;
+        const token = (
+            outcome.value as {
+                effect: {
+                    token: {
+                        keyword: { ability: string };
+                        andKeywords?: { ability: string }[];
+                    };
+                };
+            }
+        ).effect.token;
+        expect([
+            token.keyword.ability,
+            ...(token.andKeywords ?? []).map((k) => k.ability),
+        ]).toEqual(abilities);
+    });
+});
+
 describe("create token — refused neighbours (fail-closed)", () => {
     // Each span is a real corpus clause, without its full stop; `word` is
     // what the refusal must name, so a reason that blames another word (or a
@@ -428,23 +461,17 @@ describe("create token — refused neighbours (fail-closed)", () => {
             "Create a 4/4 Windmill artifact creature token with defender",
             '"Windmill"',
         ],
-        // The Fantasticar — two keywords on a colorless artifact token.
-        [
-            "two keywords on an artifact token",
-            "Create four 4/4 colorless Construct artifact creature tokens with flying and haste",
-            '"flying and haste"',
-        ],
         // Tooth and Claw — CR 111.4: a token NAMED by its creator.
         [
             "a named token",
             "Create a 3/1 red Beast creature token named Carnivore",
             "not a token creation",
         ],
-        // Serra the Benevolent — two keywords.
+        // A keyword the registry does not name, in a list.
         [
-            "two keywords",
-            "Create a 4/4 white Angel creature token with flying and vigilance",
-            '"flying and vigilance"',
+            "an unknown second keyword",
+            "Create a 4/4 white Angel creature token with flying and glorp",
+            '"glorp"',
         ],
     ])("refuses %s", (_form, span, word) => {
         const outcome = sentenceRule.run(span, parseContext());

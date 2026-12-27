@@ -25432,6 +25432,16 @@
         "source": "compiled"
     },
     {
+        "name": "Daring Piracy",
+        "scryfallId": "ec6ce176-a4f3-44dd-b66a-a23b6cf512e4",
+        "oracleId": "ae74efc6-4649-4783-a3a5-7a34d4667f64",
+        "firstSet": "j22",
+        "firstPrintId": "ec6ce176-a4f3-44dd-b66a-a23b6cf512e4",
+        "firstPrintSet": "j22",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Daring Thunder-Thief",
         "scryfallId": "b41a2bf7-248c-4f8b-92ec-3010d276cb59",
         "oracleId": "0f5401c2-0189-4a07-8e7b-a765ccd7c954",
@@ -31554,6 +31564,16 @@
         "source": "compiled"
     },
     {
+        "name": "Drider",
+        "scryfallId": "bbc06a88-1eb6-4edb-8f03-d8274560cc41",
+        "oracleId": "1db76752-31ed-4a16-986a-d0852ba7d812",
+        "firstSet": "afr",
+        "firstPrintId": "bbc06a88-1eb6-4edb-8f03-d8274560cc41",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Drift of Phantasms",
         "scryfallId": "c1096ce5-f776-4028-b231-e6eaee35014b",
         "oracleId": "6ee51134-c4ad-4101-8ce2-23dde9359cd4",
@@ -33987,6 +34007,16 @@
         "firstPrintId": "554a8769-c840-4c9d-9959-b075c174457b",
         "firstPrintSet": "ori",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Elemental Eruption",
+        "scryfallId": "32126592-a988-4171-b52e-cca80b881aff",
+        "oracleId": "8629fdef-dbbe-4a97-a7e1-6b1646f4ca0b",
+        "firstSet": "otc",
+        "firstPrintId": "32126592-a988-4171-b52e-cca80b881aff",
+        "firstPrintSet": "otc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -53840,6 +53870,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hermes, Overseer of Elpis",
+        "scryfallId": "e04a05e5-7bff-46a4-aae1-6713977e6e30",
+        "oracleId": "63e2cba7-ec1a-44bf-b915-d2ae75851430",
+        "firstSet": "fic",
+        "firstPrintId": "e04a05e5-7bff-46a4-aae1-6713977e6e30",
+        "firstPrintSet": "fic",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hermetic Study",
         "scryfallId": "8321888a-a450-4c15-9461-255cfaa05367",
         "oracleId": "792d7818-ee5c-4254-b969-7b50f475c629",
@@ -55238,6 +55278,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hornet Queen",
+        "scryfallId": "714cd47b-88f6-448d-9242-481935565250",
+        "oracleId": "3b1f8108-6911-49e9-8f78-f950bb58cb6c",
+        "firstSet": "cmd",
+        "firstPrintId": "714cd47b-88f6-448d-9242-481935565250",
+        "firstPrintSet": "cmd",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hornet Sting",
         "scryfallId": "af6b3bf7-bd09-4f0d-a670-2efc1c6d416f",
         "oracleId": "25edeff3-7727-4b80-9459-2bb6b8587fb9",
@@ -55873,6 +55923,16 @@
         "firstPrintId": "f525c356-88ca-4e2e-8f06-663be101e34f",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Hungry for More",
+        "scryfallId": "ce09c0df-d022-4ebf-8f7f-8a913249e75f",
+        "oracleId": "3eaf1e6b-bf4c-4ea8-83ea-6827470fd802",
+        "firstSet": "mid",
+        "firstPrintId": "ce09c0df-d022-4ebf-8f7f-8a913249e75f",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -68313,6 +68373,16 @@
         "firstPrintSet": "khm"
     },
     {
+        "name": "Magda, the Hoardmaster",
+        "scryfallId": "4443d112-209b-49ec-bc40-3a11dcdb092e",
+        "oracleId": "7fd2beb8-f823-4723-beec-e59b62127490",
+        "firstSet": "otj",
+        "firstPrintId": "4443d112-209b-49ec-bc40-3a11dcdb092e",
+        "firstPrintSet": "otj",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mage il-Vec",
         "scryfallId": "04e3e38b-2191-4b92-ae5d-bb9397d24a27",
         "oracleId": "adea7db6-634c-4c5d-be40-264b4acffc53",
@@ -78755,6 +78825,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oath of Eorl",
+        "scryfallId": "1ffc7f95-daed-452e-a114-859b8798055b",
+        "oracleId": "3f8f72d8-5c3a-4f31-8741-3c1a55d9b739",
+        "firstSet": "ltc",
+        "firstPrintId": "1ffc7f95-daed-452e-a114-859b8798055b",
+        "firstPrintSet": "ltc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Oath of Gideon",
         "scryfallId": "97976ade-c6ec-4068-be6b-953255b86a79",
         "oracleId": "ea168acc-22a1-4ba5-affd-fb813b93535a",
@@ -88797,6 +88877,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rampage of the Valkyries",
+        "scryfallId": "1e928b7c-ca30-4e2d-adf7-965f111c8bf1",
+        "oracleId": "49039519-62db-4605-b600-cef6f34c893f",
+        "firstSet": "khm",
+        "firstPrintId": "1e928b7c-ca30-4e2d-adf7-965f111c8bf1",
+        "firstPrintSet": "khm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rampaging Baloths",
         "scryfallId": "66ae703d-b133-4749-9d38-216abe6c6647",
         "oracleId": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
@@ -91720,6 +91810,16 @@
         "firstPrintId": "32f57d0b-ab6a-4074-885d-678659729b8a",
         "firstPrintSet": "aer",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Resplendent Angel",
+        "scryfallId": "586854d1-edfd-4c66-873d-df459324dbfd",
+        "oracleId": "2ac93092-1a57-4cf7-8f03-1dca86d5c476",
+        "firstSet": "m19",
+        "firstPrintId": "586854d1-edfd-4c66-873d-df459324dbfd",
+        "firstPrintSet": "m19",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -119457,6 +119557,16 @@
         "source": "compiled"
     },
     {
+        "name": "Thunderheads",
+        "scryfallId": "56de9727-021e-4b37-b80b-08dcd898aec0",
+        "oracleId": "9c5bc3a7-42fe-4f8f-b799-ece7dd98ea4d",
+        "firstSet": "gpt",
+        "firstPrintId": "56de9727-021e-4b37-b80b-08dcd898aec0",
+        "firstPrintSet": "gpt",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Thundering Broodwagon",
         "scryfallId": "2d1576d4-15a3-4e91-84ef-e71e258185e7",
         "oracleId": "817464d8-1e2d-4e12-96f8-5c7ec9b3e681",
@@ -125693,6 +125803,16 @@
         "source": "compiled"
     },
     {
+        "name": "Valkyrie Harbinger",
+        "scryfallId": "edab83a9-35b5-4312-b8ee-1c042c02aa31",
+        "oracleId": "18a5e71e-eb75-4ac7-bedd-2220aaa24f78",
+        "firstSet": "khm",
+        "firstPrintId": "edab83a9-35b5-4312-b8ee-1c042c02aa31",
+        "firstPrintSet": "khm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Valkyrior Skyrider",
         "scryfallId": "7b75958b-7b72-4c0f-a75e-5e62e3727a7d",
         "oracleId": "ea0b0c71-4a1b-49aa-b4cd-db6c5d26b95e",
@@ -130557,6 +130677,16 @@
         "firstSet": "ogw",
         "firstPrintId": "f2ef4db8-b51c-4f52-84f1-6fee31c4a14c",
         "firstPrintSet": "ogw"
+    },
+    {
+        "name": "Warrant // Warden",
+        "scryfallId": "0070651d-79aa-4ea6-b703-6ecd3528b548",
+        "oracleId": "19053c47-97ce-4a25-a92c-1f4061e85bf3",
+        "firstSet": "rna",
+        "firstPrintId": "0070651d-79aa-4ea6-b703-6ecd3528b548",
+        "firstPrintSet": "rna",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Warren Elder",

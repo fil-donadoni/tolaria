@@ -6,16 +6,16 @@
  * sentence defines (CR 111.3 — "A token doesn't have any characteristics not
  * defined by the spell or ability that created it"), so the rule reads each
  * one it will write and refuses every word it cannot place: a colour it does
- * not know, a subtype outside the creature-type list, a second keyword. None
+ * not know, a subtype outside the creature-type list, a word outside the keyword list. None
  * of those is skipped — each is a
  * characteristic the token would silently lack.
  *
  * ── Accepted forms ─────────────────────────────────────────────────────────
  *
- *  - `Create <count> P/T <colour> <Subtype…> creature token[s][ with <keyword>]`
+ *  - `Create <count> P/T <colour> <Subtype…> creature token[s][ with <keywords>]`
  *    — a printed cardinal ("a", "two"), one colour or two joined by "and"
- *    (CR 105.1), one or more creature subtypes (CR 205.3m), at most one
- *    keyword (CR 702.1).
+ *    (CR 105.1), one or more creature subtypes (CR 205.3m), an optional
+ *    keyword list (CR 702.1).
  *  - `Create <count> P/T colorless <Subtype…> artifact creature token[s][ with
  *    <keyword>]` — CR 105.2c: "colorless" is the ABSENCE of colour, an empty
  *    colour list (`colors: []`), not a missing one and not a sixth colour.
@@ -107,6 +107,11 @@ export interface TokenIR {
     /** CR 205.3m — creature subtypes, in printed order. Never empty. */
     readonly subtypes: readonly string[];
     readonly keyword: KeywordIR | null;
+    /**
+     * CR 702.1 — the keywords printed after the first, in printed order
+     * ("with flying and vigilance"). Absent when the token has at most one.
+     */
+    readonly andKeywords?: readonly KeywordIR[];
     /** CR 613.4c — the quoted "This token gets +P/+T for each other <Subtype>
      *  you control". */
     readonly perOther?: PerOtherIR;
@@ -388,11 +393,12 @@ function readToken(
     const described = readDescriptor(descriptor);
     if (typeof described === "string") return described;
     let keyword: KeywordIR | null = null;
+    let andKeywords: KeywordIR[] = [];
     if (keywordPhrase !== undefined) {
-        const found = KEYWORDS.get(keywordPhrase.toLowerCase());
-        if (found === undefined)
-            return `"${keywordPhrase}" is not a Mechanics Registry keyword`;
-        keyword = found;
+        const read = readKeywordList(keywordPhrase);
+        if (typeof read === "string") return read;
+        keyword = read[0]!;
+        andKeywords = read.slice(1);
     }
     return {
         power: Number(power),
@@ -401,6 +407,7 @@ function readToken(
         artifact: described.artifact,
         subtypes: described.subtypes,
         keyword,
+        ...(andKeywords.length > 0 ? { andKeywords } : {}),
     };
 }
 
