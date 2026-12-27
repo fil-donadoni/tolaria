@@ -53,6 +53,15 @@ bun run playbook:synthetic lower  --run $RUN
 bun run playbook:synthetic report --run $RUN               # counts, usage, the owner's sample
 ```
 
+**`judge` does not stop when its answers fail** (a usage limit, for one): it
+runs to the end, records each failure as an error, and `lower` and `report`
+then work on what is left. Count the errors before `lower`; run the identical
+`judge` command again until none is left, it keeps the good answers:
+
+```bash
+grep -c '"error":' $RUN/judged.jsonl   # 0 before `lower`
+```
+
 The owner reads the sample on the board: upload `$RUN/owner-sample.md` to
 the **Playbook review** tab of `/admin/verdicts`, the page's default. It draws
 each position with the disagreement review's board and rules it with one press
