@@ -200,7 +200,6 @@ const conditionalTailNoPronoun: Rule<TailIR> = rule(
 /** The effects the pronoun behind a self-type condition is read on. */
 const SELF_TYPE_TAIL_KINDS: ReadonlySet<EffectSentenceIR["kind"]> = new Set([
     "become-creature",
-    "become-card-type",
     "pump",
 ]);
 

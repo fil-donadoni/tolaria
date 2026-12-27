@@ -202,6 +202,11 @@ import {
     type BecomeGrantIR,
 } from "./becomeSubtypesFrame";
 import {
+    BECOMES_CARD_TYPE,
+    readBecomeCardTypeFrame,
+    type TimedCardTypeIR,
+} from "./becomeCardTypeFrame";
+import {
     abilityControlsRule,
     controlsRule,
     type ConditionIR,
@@ -1314,6 +1319,18 @@ export type FrameIR =
           readonly grants: readonly BecomeGrantIR[];
       }
     | {
+          /**
+           * CR 205.1a + CR 613.1d — the SOURCE's card types REPLACED by one
+           * noncreature type: "<source> becomes an enchantment" (indefinite,
+           * CR 611.2a), or "until your next turn, <source> becomes a land and
+           * gains "<mana ability>"", whose `timed` half holds the duration
+           * and the ability granted for as long.
+           */
+          readonly frame: "becomeCardType";
+          readonly type: "Enchantment" | "Land";
+          readonly timed?: TimedCardTypeIR;
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -1895,6 +1912,7 @@ export const VERB_FRAMES: readonly {
         name: "becomeSubtypes",
         opens: /^(?:\{self\}|[Tt]his creature) becomes an? [A-Z]/,
     },
+    { name: "becomeCardType", opens: BECOMES_CARD_TYPE },
     {
         name: "gainControlOfSpell",
         opens: /^gain control of target (?:noncreature )?spell$/i,
@@ -4612,6 +4630,10 @@ function readMember(
         const read = readBecomeSubtypesFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("becomeCardType", lower)) {
+        const read = readBecomeCardTypeFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("gainControlOfSpell", lower)) {
         const phrase = lower.slice("gain control of ".length);
         return {
@@ -4722,6 +4744,7 @@ function splitMembers(body: string): string[] {
     // CR 113.1a — a quoted ability is the granted ability's own text: its
     // commas and "and"s join nothing of this sentence.
     if (frameOf(body) === "becomeSubtypes") return [body];
+    if (frameOf(body) === "becomeCardType") return [body];
     // CR 608.2c — ", " joins members; a comma INSIDE a member (a type list,
     // "target artifact, creature, or enchantment") opens nothing and is
     // rejoined to the member it belongs to.

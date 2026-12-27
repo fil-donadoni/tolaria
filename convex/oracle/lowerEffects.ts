@@ -3843,48 +3843,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        // CR 205.1a + CR 613.1d — one noncreature card type replaces the
-        // source's. The subtypes of the lost types go with them, so the
-        // subtype line is emptied FIRST: on a permanent that is already a
-        // Land the same Op would replace its land types only (CR 305.7).
-        case "become-card-type": {
-            if (sentence.subject.kind !== "self")
-                return unlowerable(
-                    "a card-type replacement is lowered on the source only"
-                );
-            const target = { ref: "$source" as const };
-            const { timed } = sentence;
-            const lasting =
-                timed !== undefined
-                    ? { duration: durationSpec(timed.duration) }
-                    : {};
-            const ops: EffectOp[] = [
-                { op: "setSubtype", target, subtypes: [], ...lasting },
-                {
-                    op: "setCardTypes",
-                    target,
-                    types: [sentence.type],
-                    ...lasting,
-                },
-            ];
-            if (timed === undefined) return lowered(ops);
-            if (site.grantQuotedAbility === undefined)
-                return unlowerable(
-                    "a quoted ability granted where no card template can carry it"
-                );
-            // CR 113.1a + CR 613.1f — the quoted ability, for as long.
-            const template = site.grantQuotedAbility(timed.quoted);
-            if (!template.ok) return template;
-            ops.push({
-                op: "grantAbility",
-                target,
-                ...(template.value.kind === "activated"
-                    ? { grantedActivatedId: template.value.id }
-                    : { grantedTriggeredId: template.value.id }),
-                ...lasting,
-            });
-            return lowered(ops);
-        }
         case "grant-ability": {
             // CR 613.1f — one layer-6 grant per printed keyword, in printed
             // order ("gains flying and indestructible"); a group grant is the
@@ -9541,6 +9499,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "becomeCardType": {
+                const read = lowerBecomeCardType(frame, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             // CR 115.7d — "it" reads the one spell announced before it. No
             // "may" gate: declining the offer leaves the targets unchanged.
             case "chooseNewTargets": {
@@ -10775,6 +10739,43 @@ export function laterAntecedents(
     delete (later as { object?: unknown }).object;
     delete (later as { landController?: unknown }).landController;
     return later;
+}
+
+/**
+ * The Ops of a `becomeCardType` frame, every one on `$source`. CR 205.1a — the
+ * subtypes of the lost types go with them, so the subtype line is emptied
+ * FIRST: on a permanent that is already a Land the same Op would replace its
+ * land types only (CR 305.7).
+ */
+function lowerBecomeCardType(
+    frame: Extract<FrameIR, { frame: "becomeCardType" }>,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const target = { ref: "$source" } as const;
+    const { timed } = frame;
+    const lasting =
+        timed !== undefined ? { duration: durationSpec(timed.duration) } : {};
+    const ops: EffectOp[] = [
+        { op: "setSubtype", target, subtypes: [], ...lasting },
+        { op: "setCardTypes", target, types: [frame.type], ...lasting },
+    ];
+    if (timed === undefined) return lowered(ops);
+    if (site.grantQuotedAbility === undefined)
+        return unlowerable(
+            "a quoted ability granted where no card template can carry it"
+        );
+    // CR 113.1a + CR 613.1f — the quoted ability, for as long.
+    const template = site.grantQuotedAbility(timed.quoted);
+    if (!template.ok) return template;
+    ops.push({
+        op: "grantAbility",
+        target,
+        ...(template.value.kind === "activated"
+            ? { grantedActivatedId: template.value.id }
+            : { grantedTriggeredId: template.value.id }),
+        ...lasting,
+    });
+    return lowered(ops);
 }
 
 /** The Ops of a `becomeSubtypes` frame, every one on `$source`. */

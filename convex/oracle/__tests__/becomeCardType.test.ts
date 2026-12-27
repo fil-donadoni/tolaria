@@ -247,7 +247,7 @@ describe("the replaced type line on the board (CR 205.1a, CR 611.2a)", () => {
                 expect(source(state).isTapped).toBe(false);
                 expect(manaOf(state)).toHaveLength(1);
                 expect(manaOf(state)[0]).toMatchObject({ mana: { U: 1 } });
-                // CR 205.1a — the client sees the same line.
+                // The client sees the same type line.
                 const seen = projectPublicState(
                     state,
                     1,
