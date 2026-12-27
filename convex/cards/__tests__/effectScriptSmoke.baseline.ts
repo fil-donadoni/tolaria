@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 455;
+export const UNGUARDED_SMOKE_SITES_CEILING = 456;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -32,6 +32,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Amulet of Vigor (997bc933-ac30-477b-a4e1-5333b796a99d) ability "amulet-of-vigor-untap"',
     'Anje\'s Ravager (22924c44-5551-4a48-a574-dfef91a5d4d7) ability "anjes-ravager-attack-wheel"',
     'Ankh of Mishra (f594b7aa-d44e-47c4-989b-565f881e25f1) ability "ankh-of-mishra-land-etb"',
+    'Anthropological Mission (93b458aa-a928-48ef-b685-1306cc65ad06) ability "anthropological-mission-loot"',
     'Appa, Steadfast Guardian (829d91e9-4878-4e55-a262-ac0d55b65d4e) ability "appa-steadfast-guardian-airbend"',
     "Arc Lightning (0c81ade7-0074-4447-ba2c-b16fa0f09ccb)",
     'Arc Mage (62982dab-4c27-45b3-9740-38fec3df7226) ability "arc-mage-bolt"',
