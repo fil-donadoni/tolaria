@@ -23,6 +23,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
 import { resolveTopOfStack } from "../../gre/state";
+import { collectTriggers } from "../../gre/triggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
@@ -376,6 +377,61 @@ describe("double-counters frame — engine (CR 701.10e)", () => {
                 { type: "permanent", id: "three" },
             ])
         ).toEqual({ one: 1, three: 6, none: 0, theirs: 2 });
+    });
+
+    it("Mossborn Hydra: two landfalls take three counters to six, then twelve", () => {
+        const hydra = {
+            ...mossborn(),
+            id: "test-double-counters-hydra",
+            rarity: "rare",
+        } as CardDefinition;
+        const land = {
+            ...BEAR,
+            id: "test-double-counters-land",
+            types: ["Land"],
+            subtypes: [],
+            power: undefined,
+            toughness: undefined,
+        } as CardDefinition;
+        withTemporaryDefinition(hydra, () =>
+            withTemporaryDefinition(land, () => {
+                const state = makeState({
+                    players: [
+                        makePlayer("p1", {
+                            battlefield: [
+                                makeInstance(hydra.id, {
+                                    id: "hydra",
+                                    counters: { "+1/+1": 3 },
+                                }),
+                                makeInstance(land.id, { id: "land" }),
+                            ],
+                        }),
+                        makePlayer("p2"),
+                    ],
+                });
+                const landfall = () => {
+                    const triggers = collectTriggers(state, [
+                        {
+                            type: "PERMANENT_ENTERED",
+                            instanceId: "land",
+                            controllerId: "p1",
+                            cardId: land.id,
+                            types: ["Land"],
+                        },
+                    ]);
+                    expect(triggers).toHaveLength(1);
+                    state.stack.push(...triggers);
+                    resolveTopOfStack(state);
+                    return projectPublicState(
+                        state,
+                        1,
+                        "p2"
+                    ).players[0]!.battlefield.find((c) => c.id === "hydra")!
+                        .counters?.["+1/+1"];
+                };
+                expect([landfall(), landfall()]).toEqual([6, 12]);
+            })
+        );
     });
 });
 
