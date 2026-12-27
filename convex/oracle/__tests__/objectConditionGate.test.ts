@@ -357,11 +357,11 @@ describe("object condition — refusals", () => {
             ),
         ],
         [
-            // CR 608.2h — a land gone by resolution still was a Mountain, and
+            // CR 608.2h — a creature gone by resolution still was a Spider, and
             // no last known information answers for an event's object.
             "the head's object gating an effect on something else",
             creature(
-                "Whenever a land you control enters, you gain 1 life. If that land is a Mountain, draw a card."
+                "Whenever another creature you control enters, you gain 1 life. If it's a Spider, draw a card."
             ),
         ],
         [
