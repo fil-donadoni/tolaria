@@ -3872,22 +3872,49 @@ function lowerSentenceBody(
                 : lowered(pumpAndGrants(target.value));
         }
         case "animate": {
-            // CR 205.1b — only with the "They're still <types>" rider, which
-            // is what says the swept set KEEPS its types; the Op adds Creature
-            // in addition to them, so the bare sentence (whose reading would
-            // replace them) has no encoding.
-            if (sentence.retainsTypes !== true)
+            // CR 205.1b — the types are kept by a "still <types>" rider, or
+            // by a type line printed "artifact creature" ("these effects also
+            // allow the object to retain all of its prior card types and
+            // subtypes"); the Op adds Creature in addition to them, so an
+            // animation that keeps nothing (whose reading would replace the
+            // types) has no encoding. "[creature types] artifact creature"
+            // REPLACES the creature types the object had, which the Op cannot
+            // do: read only on the source, a printed noncreature.
+            const line = sentence.line;
+            const keepsByArtifact =
+                line !== undefined &&
+                line.additionalTypes.includes("Artifact") &&
+                (line.subtypes.length === 0 ||
+                    sentence.subject.kind === "self");
+            if (sentence.retainsTypes !== true && !keepsByArtifact)
                 return unlowerable(
                     "an animation that does not say the permanents are still what they were replaces their types (CR 205.1a)"
                 );
             const { power, toughness } = sentence;
-            // CR 205.1b + CR 613.1d — the source's own animation: one op on
-            // `$source`, carrying the type line the clause printed.
-            if (sentence.self !== undefined) {
-                const { subtype, additionalTypes, colors, keyword, quoted } =
-                    sentence.self;
+            // CR 611.2a — no duration stated: the Op's indefinite animation.
+            const duration =
+                sentence.duration === undefined
+                    ? {}
+                    : { duration: durationSpec(sentence.duration) };
+            // CR 205.1b + CR 613.1d — one object's animation: one op on the
+            // source or the announced target, carrying the type line the
+            // clause printed (`readAnimationLine`).
+            if (sentence.line !== undefined) {
+                const {
+                    subtypes,
+                    additionalTypes,
+                    colors,
+                    keywords,
+                    allCreatureTypes,
+                    quoted,
+                } = sentence.line;
+                const target =
+                    sentence.subject.kind === "self"
+                        ? lowered<EffectObjectSelector>({ ref: "$source" })
+                        : objectSelector(sentence.subject, slots, site);
+                if (!target.ok) return target;
                 // CR 113.1a + CR 613.1f — a quoted ability rides a second Op
-                // on the same source and duration, as `grantAbility`'s
+                // on the same object and duration, as `grantAbility`'s
                 // activated or triggered leg reads the template off the
                 // source. A quoted mana ability is another form.
                 let granted:
@@ -3910,29 +3937,40 @@ function lowerSentenceBody(
                             ? { grantedActivatedId: id.value.id }
                             : { grantedTriggeredId: id.value.id };
                 }
+                const [subtype, ...moreSubtypes] = subtypes;
                 return lowered([
                     {
                         op: "animate",
-                        target: { ref: "$source" },
+                        target: target.value,
                         power,
                         toughness,
-                        subtype,
+                        ...(subtype !== undefined ? { subtype } : {}),
+                        ...(moreSubtypes.length > 0
+                            ? { subtypes: moreSubtypes }
+                            : {}),
+                        ...(allCreatureTypes === true
+                            ? { allCreatureTypes: true as const }
+                            : {}),
                         ...(additionalTypes.length > 0
                             ? { additionalTypes: [...additionalTypes] }
                             : {}),
                         ...(colors.length > 0 ? { colors: [...colors] } : {}),
-                        ...(keyword !== undefined
-                            ? { grantedAbilities: [keyword.ability] }
+                        ...(keywords.length > 0
+                            ? {
+                                  grantedAbilities: keywords.map(
+                                      (k) => k.ability
+                                  ),
+                              }
                             : {}),
-                        duration: durationSpec(sentence.duration),
+                        ...duration,
                     },
                     ...(granted !== undefined
                         ? [
                               {
                                   op: "grantAbility" as const,
-                                  target: { ref: "$source" as const },
+                                  target: target.value,
                                   ...granted,
-                                  duration: durationSpec(sentence.duration),
+                                  ...duration,
                               },
                           ]
                         : []),
@@ -3947,7 +3985,7 @@ function lowerSentenceBody(
                         target: { ref: "$source" },
                         power,
                         toughness,
-                        duration: durationSpec(sentence.duration),
+                        ...duration,
                     },
                 ]);
             if (sentence.subject.kind !== "mass")
@@ -3959,7 +3997,7 @@ function lowerSentenceBody(
                 target,
                 power,
                 toughness,
-                duration: durationSpec(sentence.duration),
+                ...duration,
             }));
         }
         // CR 205.1a + CR 613.1d — the source's type line is replaced,

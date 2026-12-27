@@ -160,7 +160,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Backfire",
     "Backlash",
     "Badgermole Cub",
-    "Balduvian Conjurer",
     "Balduvian Hydra",
     "Balduvian Shaman",
     "Balm of Restoration",

@@ -434,12 +434,13 @@ function censusGrantedKeywords(
                 censusGrantedKeyword(keyword, acc);
             continue;
         }
+        if (sentence.kind === "animate") {
+            for (const keyword of sentence.line?.keywords ?? [])
+                censusGrantedKeyword(keyword, acc);
+            continue;
+        }
         const granted =
-            sentence.kind === "grant-ability"
-                ? sentence.keyword
-                : sentence.kind === "animate"
-                  ? sentence.self?.keyword
-                  : undefined;
+            sentence.kind === "grant-ability" ? sentence.keyword : undefined;
         if (granted === undefined) continue;
         censusGrantedKeyword(granted, acc);
         if (sentence.kind === "grant-ability")

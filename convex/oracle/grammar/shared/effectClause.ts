@@ -478,6 +478,31 @@ export function readAmount(word: string): AmountIR | null {
     return fixed === null ? null : { kind: "fixed", value: fixed };
 }
 
+/**
+ * CR 205.1b + CR 613.1d/e/f — the type line an animation prints between its
+ * P/T and the end of the sentence: "a 4/4 blue and black Shark creature with
+ * deathtouch", "a 3/3 creature with vigilance and all creature types". Read
+ * by `readAnimationLine`, whatever the subject.
+ */
+export interface AnimationLineIR {
+    /** CR 105.1 — one colour, or the pair "<colour> and <colour>". */
+    readonly colors: readonly Color[];
+    /** CR 205.3m — the creature types it prints, in printed order. */
+    readonly subtypes: readonly string[];
+    /** CR 205.1b — "artifact creature": Artifact beside Creature. */
+    readonly additionalTypes: readonly CardType[];
+    /** CR 702 — the keywords of the `with` tail, in printed order. */
+    readonly keywords: readonly KeywordIR[];
+    /** CR 205.3m — "with all creature types". */
+    readonly allCreatureTypes?: true;
+    /** CR 113.1a — an ability granted in quotation marks for the
+     *  animation's duration; exclusive with `keywords`. */
+    readonly quoted?: {
+        readonly text: string;
+        readonly ability: QuotedAbilityIR;
+    };
+}
+
 /** Who or what a sentence acts on (CR 109.2, CR 115.1). */
 export type SubjectIR =
     /** The object the ability is printed on (CR 109.2). */
@@ -1056,29 +1081,27 @@ export type EffectSentenceIR =
           readonly subject: SubjectIR;
           readonly power: number;
           readonly toughness: number;
-          readonly duration: DurationIR;
+          /**
+           * CR 611.2a — absent when the sentence states no duration: the
+           * animation lasts until the end of the game, i.e. for as long as
+           * the permanent stays the same object (CR 400.7).
+           */
+          readonly duration?: DurationIR;
           readonly retainsTypes?: true;
           /**
-           * CR 205.1b + CR 613.1d — the SOURCE's own animation ("This land
-           * becomes a 2/2 Assembly-Worker artifact creature until end of
-           * turn."): the characteristics the clause prints beyond the P/T.
-           * Set only with a `self` subject; a sweep prints a bare P/T. The
-           * keeping of the land type is the rider's here too ("It's still a
-           * land."); the subject and the rider both read the one noun
-           * `land`, so a rider naming another type is not read at all.
+           * CR 205.1b + CR 613.1d — one animated object's printed type line
+           * ("This land becomes a 2/2 Assembly-Worker artifact creature",
+           * "target land becomes a 3/3 Elemental creature with haste"): the
+           * characteristics the clause prints beyond the P/T, read once by
+           * `readAnimationLine` for every subject. A sweep prints a bare P/T.
            */
-          readonly self?: {
-              readonly subtype: string;
-              readonly additionalTypes: readonly CardType[];
-              readonly colors: readonly Color[];
-              readonly keyword?: KeywordIR;
-              /** CR 113.1a — an ability granted in quotation marks for the
-               *  animation's duration; exclusive with `keyword`. */
-              readonly quoted?: {
-                  readonly text: string;
-                  readonly ability: QuotedAbilityIR;
-              };
-          };
+          readonly line?: AnimationLineIR;
+          /**
+           * CR 205.1b — the card type the subject itself named ("This land",
+           * "target land"): the one type a following "It's still a land."
+           * may restate.
+           */
+          readonly restates?: "land";
       }
     | {
           /**
@@ -6153,13 +6176,12 @@ export function assembleSentences(
             const previous = effects[effects.length - 1];
             if (sentence.modifier.singular === true) {
                 // CR 205.1b — "It's still a land." restates the type the
-                // animated SOURCE named ("This land"): both are the one noun
-                // `land` (STILL_TYPE_SELF / ANIMATE_SELF), so no type is
-                // compared here.
+                // animated object's subject named ("This land", "target
+                // land"): `restates`, set by `readOneAnimation`.
                 if (
                     previous === undefined ||
                     previous.kind !== "animate" ||
-                    previous.self === undefined ||
+                    previous.restates !== "land" ||
                     previous.retainsTypes === true
                 )
                     return {
@@ -8322,21 +8344,23 @@ const STILL_TYPES = /^They(?:'|’)re still (.+)$/;
 /** CR 205.1b — the same rider after the SOURCE's own animation. */
 const STILL_TYPE_SELF = /^It(?:'|’)s still a (land)$/;
 /**
- * CR 205.1b + CR 613.1d/f — "This land becomes a N/N [color] <Subtype>
- * [artifact] creature[ with <keyword>] <duration>": the manland's own
- * animation. The article is the printed "a" (a digit follows it, never "an");
- * the middle is read word by word by `readSelfAnimation`, never by a lenient
- * capture.
+ * CR 205.1b + CR 613.1d/f + CR 611.2a — "<subject> becomes a N/N <type line>
+ * creature[ with <tail>][ that's still a land][ <duration>]", or the same with
+ * "Until end of turn, " printed first: ONE object's animation. The subject is
+ * the source ("This land", "This artifact") or an announced target; the type
+ * line and the tail are read word by word by `readAnimationLine`, never by a
+ * lenient capture. No duration at all: it lasts until the end of the game.
  */
-const ANIMATE_SELF =
-    /^This (land) becomes a (\d+)\/(\d+) (.+?) creature(?: with (.+?))? (until .+)$/;
-/**
- * CR 611.2a — the same animation with its duration printed FIRST: "Until end
- * of turn, this land becomes a N/N … creature[ with <keyword or quote>]". Only
- * "end of turn" leads; the middle and the tail are read exactly as above.
- */
-const ANIMATE_SELF_LED =
-    /^Until end of turn, this (land) becomes a (\d+)\/(\d+) (.+?) creature(?: with (.+))?$/;
+const ANIMATE_ONE =
+    /^()(.+?) becomes (an?) (\d+)\/(\d+) (?:(.+?) )?creature(?: with (.+?))?( that(?:'|’)s still a land)?(?: (until .+))?$/;
+/** CR 611.2a — `ANIMATE_ONE` with "Until end of turn, " printed first, and so
+ *  no duration after it (a quoted "until end of turn." is the ability's). */
+const ANIMATE_ONE_LED =
+    /^(Until end of turn), (.+?) becomes (an?) (\d+)\/(\d+) (?:(.+?) )?creature(?: with (.+?))?( that(?:'|’)s still a land)?()$/;
+/** CR 205.1b — the source subjects `ANIMATE_ONE` reads, and the noun each names. */
+const ANIMATED_SOURCE = /^[Tt]his (land|artifact)$/;
+/** CR 205.3m — "with all creature types", alone or after one keyword. */
+const ALL_CREATURE_TYPES_TAIL = /^(?:(.+) and )?all creature types$/;
 /**
  * CR 301.7b — "This Vehicle becomes an artifact creature <duration>": the
  * Vehicle's own animation outside crew, with its PRINTED power and toughness.
@@ -11253,48 +11277,56 @@ function readUpgrade(
 }
 
 /**
- * CR 205.1b + CR 613.1d/f — the middle of "This land becomes a N/N … creature".
- * Words are read in the order printers set them — colour, ONE creature
- * subtype, then "artifact" — each against its own table; an unknown word, a
- * second subtype or a colour list ("blue and black") refuses the line, so the
- * rule reads exactly the forms with a fixture rather than a near-English
- * superset (ADR 0105 § 2). A `with` tail must be ONE Mechanics Registry
- * keyword, or ONE quoted ability ("with \"{B}: Regenerate this creature\"",
- * CR 113.1a) read by the slots through `quotedAbilityReader`.
+ * CR 205.1b + CR 613.1d/e/f — the middle and tail of "becomes a N/N … creature
+ * with …", the one reading every animated subject shares. Words are read in
+ * the order printers set them — ONE colour or the pair "<colour> and
+ * <colour>" (CR 105.1), then the creature types (CR 205.3m), then "artifact"
+ * — each against its own table; an unknown word refuses the line, so the rule
+ * reads exactly the forms with a fixture rather than a near-English superset
+ * (ADR 0105 § 2). A `with` tail is a Mechanics Registry keyword or a list of
+ * them, "all creature types" alone or after ONE keyword, or ONE quoted
+ * ability ("with \"{B}: Regenerate this creature\"", CR 113.1a) read by the
+ * slots through `quotedAbilityReader`.
  */
-function readSelfAnimation(
-    m: readonly (string | undefined)[],
+function readAnimationLine(
+    middle: string | undefined,
+    tail: string | undefined,
     span: string,
     ctx: unknown
-): RuleResult<EffectSentenceIR> {
-    const words = m[4]!.split(" ");
+): RuleResult<AnimationLineIR> {
+    const words = middle === undefined ? [] : middle.split(" ");
     const colors: Color[] = [];
-    let subtype: string | undefined;
-    const additionalTypes: CardType[] = [];
-    for (const word of words) {
-        const color = COLOR_WORDS.get(word);
-        if (color !== undefined && subtype === undefined && colors.length === 0)
-            colors.push(color);
-        else if (subtype === undefined && CREATURE_SUBTYPES.has(word))
-            subtype = word;
-        else if (
-            word === "artifact" &&
-            subtype !== undefined &&
-            additionalTypes.length === 0
-        )
-            additionalTypes.push("Artifact");
-        else
-            return fail(
-                `"${word}" is not read inside an animated source's type line`,
-                span
-            );
+    let at = 0;
+    const first = COLOR_WORDS.get(words[0] ?? "");
+    if (first !== undefined) {
+        colors.push(first);
+        at = 1;
+        const second =
+            words[1] === "and" ? COLOR_WORDS.get(words[2] ?? "") : undefined;
+        if (second !== undefined && second !== first) {
+            colors.push(second);
+            at = 3;
+        }
     }
-    if (subtype === undefined)
-        return fail("an animated source names its creature subtype", span);
-    let keyword: KeywordIR | undefined;
+    const subtypes: string[] = [];
+    while (at < words.length && CREATURE_SUBTYPES.has(words[at]!))
+        subtypes.push(words[at++]!);
+    const additionalTypes: CardType[] = [];
+    if (words[at] === "artifact") {
+        additionalTypes.push("Artifact");
+        at += 1;
+    }
+    if (at < words.length)
+        return fail(
+            `"${words[at]}" is not read inside an animation's type line`,
+            span
+        );
+    let keywords: readonly KeywordIR[] = [];
+    let allCreatureTypes = false;
     let quoted: { text: string; ability: QuotedAbilityIR } | undefined;
-    if (m[5] !== undefined) {
-        const quote = m[5].match(QUOTED_GRANT_TAIL);
+    if (tail !== undefined) {
+        const quote = tail.match(QUOTED_GRANT_TAIL);
+        const all = tail.match(ALL_CREATURE_TYPES_TAIL);
         if (quote !== null) {
             // The granted ability's Oracle text ends with a full stop: inside
             // the marks when the quote closes the printed sentence ("… token
@@ -11303,31 +11335,131 @@ function readSelfAnimation(
             const ability = readQuotedAbilityOf(text, ctx as ParseContext);
             if (!ability.ok) return ability;
             quoted = { text, ability: ability.value };
+        } else if (all !== null) {
+            allCreatureTypes = true;
+            if (all[1] !== undefined) {
+                const keyword = KEYWORDS.get(all[1].toLowerCase());
+                if (keyword === undefined)
+                    return fail(
+                        `"${all[1]}" is not a Mechanics Registry keyword`,
+                        span
+                    );
+                keywords = [keyword];
+            }
         } else {
-            keyword = KEYWORDS.get(m[5].toLowerCase());
-            if (keyword === undefined)
+            const list = grantedKeywordList(tail);
+            if (list === undefined)
                 return fail(
-                    `"${m[5]}" is not a Mechanics Registry keyword`,
+                    `"${tail}" is not a Mechanics Registry keyword or a list of them`,
                     span
                 );
+            keywords = list;
         }
     }
-    const duration = durationRule.run(m[6]!, ctx);
-    if (!duration.ok) return duration;
+    return ok({
+        colors,
+        subtypes,
+        additionalTypes,
+        keywords,
+        ...(allCreatureTypes ? { allCreatureTypes: true as const } : {}),
+        ...(quoted !== undefined ? { quoted } : {}),
+    });
+}
+
+/**
+ * CR 205.1b + CR 611.2a — one object's animation (`ANIMATE_ONE`). The subject
+ * is the source (`ANIMATED_SOURCE`) or ONE announced target naming a land or
+ * a noncreature artifact (`animatedTargetNoun`); a subject that is neither
+ * source nor target is not this rule's and falls through (`null`). The duration is printed first
+ * ("Until end of turn, "), last, or not at all — never twice. "that's still a
+ * land" keeps the types only on a subject that names a land.
+ */
+function readOneAnimation(
+    m: RegExpMatchArray,
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    const [
+        ,
+        ledText,
+        subjectText,
+        article,
+        p,
+        t,
+        middle,
+        tail,
+        still,
+        untilText,
+    ] = m;
+    const led = ledText === "" ? undefined : ledText;
+    const until = untilText === "" ? undefined : untilText;
+    const source = subjectText!.match(ANIMATED_SOURCE);
+    // A led duration lower-cases the subject; an unled one capitalises it.
+    if (source !== null && (led !== undefined) !== subjectText!.startsWith("t"))
+        return null;
+    let subject: SubjectIR;
+    let noun: "land" | "artifact" | null;
+    if (source !== null) {
+        subject = { kind: "self" };
+        noun = source[1] as "land" | "artifact";
+    } else {
+        const target = subjectRule.run(subjectText!, ctx);
+        if (!target.ok || target.value.kind !== "target") return null;
+        subject = target.value;
+        noun = animatedTargetNoun(target.value.requirement);
+        if (noun === null)
+            return fail(
+                "an animated target is a land or a noncreature artifact",
+                span
+            );
+    }
+    // CR 205.1b — the article agrees with the spoken P/T ("an 8/8").
+    if ((article === "an") !== /^(?:8\d*|11|18)$/.test(p!))
+        return fail(`"${article} ${p}/${t}" is not a printed article`, span);
+    if (still !== undefined && noun !== "land")
+        return fail(
+            '"that\'s still a land" restates a land the subject named',
+            span
+        );
+    const line = readAnimationLine(middle, tail, span, ctx);
+    if (!line.ok) return line;
+    let duration: DurationIR | undefined;
+    if (led !== undefined) duration = { kind: "end-of-turn" };
+    else if (until !== undefined) {
+        const read = durationRule.run(until, ctx);
+        if (!read.ok) return read;
+        duration = read.value;
+    }
     return ok({
         kind: "animate" as const,
-        subject: { kind: "self" as const },
-        power: signedModifier(m[2]!),
-        toughness: signedModifier(m[3]!),
-        duration: duration.value,
-        self: {
-            subtype,
-            additionalTypes,
-            colors,
-            ...(keyword !== undefined ? { keyword } : {}),
-            ...(quoted !== undefined ? { quoted } : {}),
-        },
+        subject,
+        power: signedModifier(p!),
+        toughness: signedModifier(t!),
+        ...(duration !== undefined ? { duration } : {}),
+        ...(still !== undefined ? { retainsTypes: true as const } : {}),
+        line: line.value,
+        ...(noun === "land" ? { restates: "land" as const } : {}),
     } satisfies EffectSentenceIR);
+}
+
+/**
+ * CR 205.1b — the card type an announced animation target names: "target
+ * land [you control]" is a land, "target noncreature artifact [you control]"
+ * an artifact; any other requirement names neither. The artifact must be a
+ * NONCREATURE one: "becomes a [creature types] artifact creature" replaces
+ * the creature types it had, and the `animate` Op only adds.
+ */
+function animatedTargetNoun(
+    requirement: TargetRequirement
+): "land" | "artifact" | null {
+    if (requirement.count !== 1) return null;
+    if (requirement.type === "Land") return "land";
+    if (
+        requirement.type === "Artifact" &&
+        [requirement.excludeTypes ?? []].flat().includes("Creature")
+    )
+        return "artifact";
+    return null;
 }
 
 /**
@@ -12625,16 +12757,12 @@ function verbSentence(
         } satisfies EffectSentenceIR);
     }
 
-    // ── animate the source itself (CR 205.1b, layers 4, 5, 6 and 7b) ───────
-    const animateSelf = span.match(ANIMATE_SELF);
-    if (animateSelf !== null) return readSelfAnimation(animateSelf, span, ctx);
-    const animateSelfLed = span.match(ANIMATE_SELF_LED);
-    if (animateSelfLed !== null)
-        return readSelfAnimation(
-            [...animateSelfLed, "until end of turn"],
-            span,
-            ctx
-        );
+    // ── animate ONE object: the source or a target (CR 205.1b, 611.2a) ────
+    const animateOne = span.match(ANIMATE_ONE_LED) ?? span.match(ANIMATE_ONE);
+    if (animateOne !== null) {
+        const read = readOneAnimation(animateOne, span, ctx);
+        if (read !== null) return read;
+    }
 
     // ── a Vehicle's own animation (CR 301.7b) ──────────────────────────────
     const animateVehicle = span.match(ANIMATE_VEHICLE_SELF);
