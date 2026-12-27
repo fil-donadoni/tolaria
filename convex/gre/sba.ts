@@ -656,7 +656,13 @@ export function checkZeroLoyaltySBA(state: GameState): boolean {
                     !isGuardedAgainst(state, c, "survivesZeroLoyalty")
             );
             if (victim) {
-                removePermanentTo(state, victim.id, "graveyard");
+                // CR 614.1a — a "would die this turn, exile it instead" stamp
+                // (Torch the Tower) applies to this CR 704.5i death too.
+                removePermanentTo(
+                    state,
+                    victim.id,
+                    victim.exileOnDeath === true ? "exile" : "graveyard"
+                );
                 removed = true;
                 removedAny = true;
                 break; // battlefield arrays mutated — restart the scan

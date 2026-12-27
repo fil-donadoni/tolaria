@@ -120801,6 +120801,14 @@
         "source": "compiled"
     },
     {
+        "name": "Torch the Tower",
+        "scryfallId": "b3d6027c-813f-46df-95b4-e2e305a67620",
+        "oracleId": "10d33e95-3e5d-447e-ba4a-acd3c33b4045",
+        "firstSet": "woe",
+        "firstPrintId": "b3d6027c-813f-46df-95b4-e2e305a67620",
+        "firstPrintSet": "woe"
+    },
+    {
         "name": "Torens, Fist of the Angels",
         "scryfallId": "bd111dc9-b8de-4e92-a63d-75a961b2db3b",
         "oracleId": "2cb96408-9195-4e41-ad9a-f8c74fbad083",
