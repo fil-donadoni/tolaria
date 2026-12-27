@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 451;
+export const UNGUARDED_SMOKE_SITES_CEILING = 450;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -104,7 +104,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Dauthi Voidwalker (dce5db87-4a78-4b8d-b5c2-918ccd1ba4e3) ability "dauthi-voidwalker-cast"',
     "Death or Glory (81f967c9-b38d-489d-96cc-44a6b1804e10)",
     'Deceit (bd82c9e4-9871-4e6d-b691-ee00b4b9a3c6) ability "deceit-etb-discard"',
-    'Decree of Justice (5e8a7e5c-f252-4de8-94d7-e7327210bf26) ability "decree-of-justice-cycled"',
     'Deep Space 9 (76b039c5-e0a1-410a-954b-52f304e31f7f) ability "deep-space-9-exile-four"',
     'Deep Space 9 (76b039c5-e0a1-410a-954b-52f304e31f7f) ability "station"',
     'Deep-Cavern Bat (69c68c95-b788-43b1-9f22-1b22c5a00b25) ability "deep-cavern-bat-exile"',

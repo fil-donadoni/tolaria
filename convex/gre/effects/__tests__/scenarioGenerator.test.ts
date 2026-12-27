@@ -1203,6 +1203,91 @@ function resolveAsSpell(
     resolveTopOfStack(plan.scenario.state);
 }
 
+describe("a paid variable amount (CR 107.3f, issue #11617)", () => {
+    // Decree of Justice's cycled trigger: "you may pay {X}. If you do, create
+    // X 1/1 white Soldier creature tokens."
+    const paidSoldiers = (player: "controller" | "opponent"): EffectOp[] =>
+        [
+            {
+                op: "payVariableMana",
+                player,
+                prompt: "Pay {X}",
+                bind: "$paid1",
+            },
+            {
+                op: "createToken",
+                token: {
+                    name: "Soldier",
+                    types: ["Creature"],
+                    subtypes: ["Soldier"],
+                    power: 1,
+                    toughness: 1,
+                    colors: ["W"],
+                },
+                controller: "controller",
+                count: { ref: "$paid1" },
+            },
+        ] as EffectOp[];
+
+    function pushPaidSpell(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { W: 1 },
+            types: ["Sorcery"],
+            effects,
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+        });
+    }
+
+    it("the controller pays the canned amount and the count reads it", () => {
+        const effects = paidSoldiers("controller");
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringContaining("payVariableMana"),
+            expect.stringContaining("createToken"),
+        ]);
+        pushPaidSpell(plan, effects, "gen-paid-variable");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+        const soldiers = plan.scenario.state.players
+            .find((p) => p.id === CASTER_ID)!
+            .battlefield.filter((c) => c.subtypes?.includes("Soldier"));
+        expect(soldiers.length).toBeGreaterThan(0);
+    });
+
+    it("an unanswered nomination fails the run's assertions", () => {
+        const effects = paidSoldiers("controller");
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushPaidSpell(plan, effects, "gen-paid-variable-unanswered");
+        resolveTopOfStack(plan.scenario.state);
+        expect(failedAssertions(plan)).toHaveLength(2);
+    });
+
+    it("another player's payment stays the suspension skip", () => {
+        const plan = planSmokeTest(paidSoldiers("opponent"));
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toEqual(
+            expect.arrayContaining(["suspends-for-input", "runtime-amount"])
+        );
+    });
+});
+
 describe("chosen-cost X amounts (CR 107.3a, issue #4022)", () => {
     // Death Grasp's shape: "deals X damage to any target. You gain X life."
     const effects: EffectOp[] = [
