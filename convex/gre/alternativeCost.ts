@@ -1029,9 +1029,10 @@ export function buildCostLegsPermanentChoice(
         // leg" rather than a throw on a path the client also walks.
         const count = altCostPermanentCardinal(entry.legs);
         if (count === undefined) continue;
-        // CR 702.78a — a tap leg's action rides on its REQUIREMENT, so it never
+        // CR 702.78a / 701.68a — a tap or blight leg's action rides on its
+        // REQUIREMENT: its pick stays on the battlefield, so it never
         // disagrees with a leg that gives its permanents up.
-        if (leg.action !== "tap") {
+        if (leg.action !== "tap" && leg.action !== "blight") {
             if (action !== undefined && action !== leg.action) {
                 throw new Error("These costs cannot be paid together");
             }
@@ -1042,6 +1043,9 @@ export function buildCostLegsPermanentChoice(
             count,
             ...(entry.explicit ? { explicit: true } : {}),
             ...(leg.action === "tap" ? { action: "tap" as const } : {}),
+            ...(leg.action === "blight"
+                ? { action: "blight" as const, counters: leg.counters }
+                : {}),
         });
     }
     if (requirements.length === 0) return undefined;

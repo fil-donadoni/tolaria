@@ -812,6 +812,17 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         cr: "701.64",
         status: "planned",
     },
+    // 701.68 Blight
+    {
+        id: "blight",
+        name: "Blight",
+        kind: "keyword-action",
+        cr: "701.68",
+        status: "implemented",
+        binding:
+            'kickers[] entry keyword "blight" with a BlightCostLeg (cards/types.ts), paid by the cast\'s permanent-cost selection (gre/sacrificeChoice.ts action "blight" → addCounterToCard); ADDITIONAL_COST_KEYWORDS row "blight" (gre/kicker.ts)',
+        note: 'Cost leg (engine/cost infra, NOT an Effect Script Op). CR 701.68a — "put N -1/-1 counters on a creature you control": the payer picks the creature through the cast\'s explicit permanent-cost selection, which keeps it on the battlefield and puts the counters on through the one counter mutator (replacements, COUNTER_ADDED). CR 701.68b — no creature, no choice: the selection\'s own affordability. Shipped: the CR 118.8b optional additional cost ("As an additional cost to cast this spell, you may blight N", issue #14307), read back by "if this spell\'s additional cost was paid" ({ additionalCostPaid: "blight" }); never kicked (CR 702.33d). Not expressible yet, each refused by the grammar, never compiled free: blight as an activation cost ("{T}, Blight 1:"), the effect instruction ("you may blight N. If you do", "each opponent blights 1"), a mandatory or "or pay" additional cost, Blight X, Ward—Blight, CR 701.68c\'s "the blighted creature" and CR 701.68d\'s "whenever a player blights" triggers.',
+    },
     // 701.69 Heal
     {
         id: "heal",

@@ -94045,6 +94045,16 @@
         "source": "compiled"
     },
     {
+        "name": "Requiting Hex",
+        "scryfallId": "f21b0fb7-91b6-403f-a81a-562665961276",
+        "oracleId": "eda16b31-33db-4ad2-901a-80fbe6273733",
+        "firstSet": "ecl",
+        "firstPrintId": "f21b0fb7-91b6-403f-a81a-562665961276",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Reroute Systems",
         "scryfallId": "3bbdba38-2b99-4226-98e3-6d2580345d6d",
         "oracleId": "26d2762b-4346-40d0-b93d-b0dbfeb6e2bc",
