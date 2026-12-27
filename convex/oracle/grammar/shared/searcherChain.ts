@@ -54,7 +54,7 @@ const IMPERATIVE: Readonly<Record<string, string>> = {
     shuffles: "shuffle",
 };
 
-/** The frames a named player performs (`searcherOps`, `lowerEffects.ts`). */
+/** The frames a named player performs (`searchChainFor`, `lowerEffects.ts`). */
 const SEARCHER_FRAMES: ReadonlySet<string> = new Set([
     "search",
     "moveZone",
