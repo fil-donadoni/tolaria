@@ -7874,7 +7874,7 @@ export const OP_EXECUTORS: {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "permanent") return;
-        ctx.setExileOnDeath(target);
+        ctx.setExileOnDeath(target, op.planeswalkers === true);
     },
     // CR 614.1a (issue #8165) — arm the persistent "if it would leave the
     // battlefield, exile it instead" replacement. Thin skin over the single

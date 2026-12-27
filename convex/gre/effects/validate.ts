@@ -6547,6 +6547,9 @@ const OP_SCHEMAS: OpSchemaTable = {
         required: {
             target: isObjectSelector,
         },
+        // CR 614.1a — "permanent dealt damage by this spell": a planeswalker
+        // that dies (CR 704.5i) is exiled too.
+        optional: { planeswalkers: isBoolean },
     },
     // CR 614.1a (issue #8165) — the persistent "if it would leave the
     // battlefield, exile it instead" replacement. No duration: the lifetime is

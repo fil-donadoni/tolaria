@@ -8019,9 +8019,14 @@ export interface SpellContext {
     addDamageCapShield: (playerId: string, maxDamage: number) => void;
     /** Marks a creature so that if it would die this turn, it is exiled
      *  instead (CR 614.1a — Disintegrate). Also suppresses regeneration.
-     *  Cleared at CLEANUP. No-op if target is not a creature on the
-     *  battlefield. */
-    setExileOnDeath: (target: TargetSelection) => void;
+     *  Cleared at CLEANUP. No-op if target is not a creature (or, with
+     *  `includePlaneswalkers`, a planeswalker) on the battlefield. */
+    setExileOnDeath: (
+        target: TargetSelection,
+        /** CR 614.1a — a planeswalker target is armed too ("permanent
+         *  dealt damage by this spell"); its death is CR 704.5i. */
+        includePlaneswalkers?: boolean
+    ) => void;
     /** Returns the number of times the given ability has been activated this
      *  turn on the source permanent (CR 602.5). Used by Dragon Whelp to
      *  check if the pump has been activated 4+ times. */
@@ -23453,7 +23458,13 @@ export type EffectOp =
      *  target" spell whose target is a player or a planeswalker simply does
      *  nothing here, which is exactly what "that creature" in the Oracle text
      *  means. */
-    | { op: "exileOnDeath"; target: EffectObjectSelector }
+    | {
+          op: "exileOnDeath";
+          target: EffectObjectSelector;
+          /** CR 614.1a — also arm a PLANESWALKER target ("a permanent dealt
+           *  damage by this spell"); omitted = creatures only. */
+          planeswalkers?: boolean;
+      }
     /** CR 614.1a (issue #8165) — arm the persistent replacement "if it would
      *  leave the battlefield, exile it instead of putting it anywhere else"
      *  on a permanent (Unearth, CR 702.84a). A thin declarative skin over the
