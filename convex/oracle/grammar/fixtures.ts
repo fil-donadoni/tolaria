@@ -11827,6 +11827,212 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Enchantment"],
         },
     },
+    // CR 701.10e — "double the number of +1/+1 counters on this creature": a
+    // `counters` put on the source sized by its own count, which the Op itself
+    // changes, so the generator predicts no count.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Mossborn Hydra",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Elemental Hydra",
+            oracleText:
+                "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nThis creature enters with a +1/+1 counter on it.\nLandfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+            power: "0",
+            toughness: "0",
+            oracleId: "84122d81-9634-4d3f-85a5-f6cf4303691a",
+            layout: "normal",
+        },
+        expected: {
+            entersWith: { counters: [{ count: 1, type: "+1/+1" }] },
+            manaCost: { G: 1, X: 2 },
+            name: "Mossborn Hydra",
+            oracleText:
+                "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nThis creature enters with a +1/+1 counter on it.\nLandfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+            power: 0,
+            staticAbilities: ["trample"],
+            subtypes: ["Elemental", "Hydra"],
+            toughness: 0,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            action: "add",
+                            count: {
+                                counters: {
+                                    of: { ref: "$source" },
+                                    type: "+1/+1",
+                                },
+                            },
+                            counter: "+1/+1",
+                            op: "counters",
+                            target: { ref: "$source" },
+                        },
+                    ],
+                    head: {
+                        filter: { types: ["Land"] },
+                        kind: "entered",
+                        scope: "yours",
+                    },
+                    id: "mossborn-hydra-trigger",
+                    oracleText:
+                        "Landfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    // CR 701.10e — "double the number of +1/+1 counters on each creature you
+    // control": a sweep whose members each double by their own count (`$each`).
+    {
+        rule: "verb frame",
+        card: {
+            name: "Kalonian Hydra",
+            manaCost: "{3}{G}{G}",
+            typeLine: "Creature — Hydra",
+            oracleText:
+                "Trample\nThis creature enters with four +1/+1 counters on it.\nWhenever this creature attacks, double the number of +1/+1 counters on each creature you control.",
+            power: "0",
+            toughness: "0",
+            oracleId: "7bd36106-04fe-481f-b16e-e076dcbb183b",
+            layout: "normal",
+        },
+        expected: {
+            entersWith: { counters: [{ count: 4, type: "+1/+1" }] },
+            manaCost: { G: 2, X: 3 },
+            name: "Kalonian Hydra",
+            oracleText:
+                "Trample\nThis creature enters with four +1/+1 counters on it.\nWhenever this creature attacks, double the number of +1/+1 counters on each creature you control.",
+            power: 0,
+            staticAbilities: ["trample"],
+            subtypes: ["Hydra"],
+            toughness: 0,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            effects: [
+                                {
+                                    action: "add",
+                                    count: {
+                                        counters: {
+                                            of: { ref: "$each" },
+                                            type: "+1/+1",
+                                        },
+                                    },
+                                    counter: "+1/+1",
+                                    op: "counters",
+                                    target: { ref: "$each" },
+                                },
+                            ],
+                            op: "forEach",
+                            select: {
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                                set: "permanents",
+                                zone: "battlefield",
+                            },
+                        },
+                    ],
+                    head: { kind: "attacks" },
+                    id: "kalonian-hydra-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, double the number of +1/+1 counters on each creature you control.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    // CR 701.10e — "double the number of +1/+1 counters on target creature": a
+    // put sized by the announced target's own count, which the generator does
+    // not seed.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Ornery Tumblewagg",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Brushwagg Mount",
+            oracleText:
+                "At the beginning of combat on your turn, put a +1/+1 counter on target creature.\nWhenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.\nSaddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)",
+            power: "2",
+            toughness: "2",
+            oracleId: "f8d7bcbd-9a1d-4fc6-abdd-88a7e01b9411",
+            layout: "normal",
+        },
+        expected: {
+            activatedAbilities: [
+                {
+                    cost: {
+                        tapOtherFilter: {
+                            filter: {
+                                controllerRelation: "you",
+                                types: "Creature",
+                            },
+                            saddles: true,
+                            totalPower: 2,
+                        },
+                    },
+                    effects: [
+                        { op: "becomeSaddled", target: { ref: "$source" } },
+                    ],
+                    id: "ornery-tumblewagg-saddle",
+                    oracleText:
+                        "Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)",
+                    sorcerySpeedOnly: true,
+                    useStack: true,
+                },
+            ],
+            manaCost: { G: 1, X: 2 },
+            name: "Ornery Tumblewagg",
+            oracleText:
+                "At the beginning of combat on your turn, put a +1/+1 counter on target creature.\nWhenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.\nSaddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)",
+            power: 2,
+            staticAbilities: ["saddle 2"],
+            subtypes: ["Brushwagg", "Mount"],
+            toughness: 2,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            action: "add",
+                            count: 1,
+                            counter: "+1/+1",
+                            op: "counters",
+                            target: { target: 0 },
+                        },
+                    ],
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    id: "ornery-tumblewagg-trigger",
+                    oracleText:
+                        "At the beginning of combat on your turn, put a +1/+1 counter on target creature.",
+                    targetRequirement: { count: 1, type: "Creature" },
+                },
+                {
+                    effects: [
+                        {
+                            action: "add",
+                            count: {
+                                counters: { of: { target: 0 }, type: "+1/+1" },
+                            },
+                            counter: "+1/+1",
+                            op: "counters",
+                            target: { target: 0 },
+                        },
+                    ],
+                    head: { kind: "attacks", whileSaddled: true },
+                    id: "ornery-tumblewagg-trigger-2",
+                    oracleText:
+                        "Whenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.",
+                    targetRequirement: { count: 1, type: "Creature" },
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
     // CR 701.10e — "double the number of +1/+1 counters on it": a `counters`
     // put sized by the attacker's own +1/+1 counter count, which the canned
     // smoke generator does not seed.
