@@ -3476,6 +3476,19 @@ export type SentenceIR =
           readonly body: string;
       }
     /**
+     * CR 608.2c — "If that creature is white, <effect> instead": the
+     * replacement of the effect in front of it, on a condition about that
+     * effect's own object. `elided`: a damage clause naming no recipient,
+     * which is the one the sentence before announced.
+     */
+    | {
+          readonly role: "object-instead";
+          readonly condition: GateConditionIR;
+          readonly replacement:
+              | { readonly effect: EffectSentenceIR }
+              | { readonly elided: string };
+      }
+    /**
      * CR 702.33e — "If it was kicked, <effect> instead": the replacement half of
      * a `replace-if-kicked`, folded onto the effect in front of it by
      * `assembleSentences`. `replacement` is already a parsed sentence — the
@@ -5986,6 +5999,33 @@ export function assembleSentences(
                 conditions: sentence.conditions,
                 base: previous,
                 upgraded,
+            };
+            continue;
+        }
+        if (sentence.role === "object-instead") {
+            const previous = effects[effects.length - 1];
+            if (previous === undefined)
+                return {
+                    ok: false,
+                    reason: '"… instead" follows no effect it could replace',
+                };
+            const { replacement } = sentence;
+            const effect =
+                "effect" in replacement
+                    ? replacement.effect
+                    : readUpgrade(previous, replacement.elided);
+            if (typeof effect === "string")
+                return { ok: false, reason: effect };
+            effects[effects.length - 1] = {
+                frames: [
+                    {
+                        frame: "gate",
+                        condition: sentence.condition,
+                        effect,
+                        otherwise: previous,
+                        replaces: { elided: "elided" in replacement },
+                    },
+                ],
             };
             continue;
         }
@@ -11104,6 +11144,11 @@ export function kickedInsteadSentenceRule(
 
 const UPGRADE_PUMP = /^that (\w+) gets ([+-]\d+)\/([+-]\d+) (.+)$/;
 const UPGRADE_DAMAGE = /^(.+) deals (\S+) damage$/;
+/** CR 120.1 — "<the source> deals N damage", naming no recipient. */
+export function elidesDamageRecipient(body: string): boolean {
+    const m = body.match(UPGRADE_DAMAGE);
+    return m !== null && isSelfPhrase(m[1]!);
+}
 const UPGRADE_LIFE = /^(you|that player) (gain|gains|lose|loses) (\S+) life$/;
 const UPGRADE_LOOT = /^draw (\S+) cards?, then discard (\S+) cards?$/;
 /** CR 118.12a — "counter that spell unless its controller pays {4}": the

@@ -40,6 +40,8 @@ export function triggerViewPermanent(
         // CR 702.171b — the saddled designation, for a cost filter narrowed by
         // it (none shipped; populated so it never fails open).
         saddled: c.saddled === true,
+        // CR 702.185a — the warp marker, likewise.
+        warped: c.warped === true,
         // CR 202.2 / 613.1e — effective colours for a tapOtherFilter colour
         // clause (Hand of Justice), via the single colour authority: layer-5
         // override SETS, `grantedColors` UNION.

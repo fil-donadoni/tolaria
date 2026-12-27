@@ -349,6 +349,10 @@ export interface CardInstance {
      *  or it leaves the battlefield). Rides `slimCard` intact; drives the
      *  saddled badge. */
     saddled?: boolean;
+    /** CR 702.185a — true while this permanent is the one a spell cast for its
+     *  warp cost became. Rides `slimCard` intact; read by
+     *  `PermanentFilter.warped`. */
+    warped?: boolean;
     /** One-shot P/T modifications scoped to a phase boundary (CR 611.1).
      *  Each entry adds to effective P/T at read time. */
     temporaryPTMods?: ReadonlyArray<{ power: number; toughness: number }>;

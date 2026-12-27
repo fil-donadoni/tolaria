@@ -1360,6 +1360,8 @@ export interface ClientPermanentFilter {
     tapped?: boolean;
     /** CR 702.171b — mirrors `PermanentFilter.saddled`. */
     saddled?: boolean;
+    /** CR 702.185a — mirrors `PermanentFilter.warped`. */
+    warped?: boolean;
     /** OR ACROSS filter dimensions (issue #897) — mirrors
      *  `PermanentFilter.any` (`convex/cards/filters.ts`). A non-empty array
      *  of full clauses of this same shape; the permanent matches if it
@@ -1504,6 +1506,13 @@ export function matchesPermanentFilter(
     if (
         filter.saddled !== undefined &&
         (card.saddled === true) !== filter.saddled
+    ) {
+        return false;
+    }
+    // CR 702.185a — "was cast for its warp cost", likewise.
+    if (
+        filter.warped !== undefined &&
+        (card.warped === true) !== filter.warped
     ) {
         return false;
     }
@@ -4929,6 +4938,8 @@ export function toMatchablePermanent(
         isTapped: card.isTapped,
         // CR 702.171b — the saddled designation crosses the wire verbatim.
         saddled: card.saddled,
+        // CR 702.185a — so does the warp marker.
+        warped: card.warped,
         // CR 111.5 / 701.21 — token-ness, for a permanent leg's `isToken`
         // clause ("sacrifice a nontoken permanent"). `card.isToken` crosses
         // the wire (`slimCard` forwards it unchanged) — populated so a filter
@@ -4999,6 +5010,7 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     colors: "mirrored",
     tapped: "mirrored",
     saddled: "mirrored",
+    warped: "mirrored",
     any: "mirrored",
     // Mirrored on BOTH paths (issue #2373 fixup). `id` is always populated on
     // `MatchablePermanent`, so the engine-matcher path has always worked; the
@@ -5175,6 +5187,7 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     colorCountAtLeast: "populated",
     tapped: "populated",
     saddled: "populated",
+    warped: "populated",
     isToken: "populated",
     isAttacking: "populated",
     isBlocking: "populated",

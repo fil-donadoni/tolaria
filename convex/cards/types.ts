@@ -18246,6 +18246,13 @@ export interface EffectCardFilter {
      *  card in a hidden zone carries no designation, and accepting the field
      *  there would validate and then match every card. */
     saddled?: boolean;
+    /** CR 702.185a — "was cast for its warp cost": `true` keeps only a permanent
+     *  whose spell's warp cost was paid (Full Bore). Propagated 1:1 by
+     *  `toPermanentFilter` onto `PermanentFilter.warped`, read off
+     *  `CardInstanceState.warped`, the marker the spell carries onto the
+     *  permanent it becomes and loses with it (CR 400.7). Battlefield-only,
+     *  behind the same validator gate as `tapped`. */
+    warped?: boolean;
     /** Reflexive self-EXCLUDE (issue #2373, Gut, True Soul Zealot —
      *  "sacrifice ANOTHER creature or an artifact"): a battlefield permanent
      *  matches only if it is NOT the resolving ability's own source
