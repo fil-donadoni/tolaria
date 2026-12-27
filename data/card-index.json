@@ -42090,6 +42090,16 @@
         "source": "compiled"
     },
     {
+        "name": "Flailing Drake",
+        "scryfallId": "43d246ac-1ca5-4c55-856c-4a83a4d638ab",
+        "oracleId": "93b6a170-a816-4556-aa27-a729231715e7",
+        "firstSet": "tmp",
+        "firstPrintId": "43d246ac-1ca5-4c55-856c-4a83a4d638ab",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Flailing Manticore",
         "scryfallId": "6eee8c2e-bda7-4bf9-80fe-87d96024ca8b",
         "oracleId": "044a169e-32ae-464a-a642-8d3409e82d9f",
@@ -89817,6 +89827,16 @@
         "source": "compiled"
     },
     {
+        "name": "Quagmire Lamprey",
+        "scryfallId": "3c91c44e-6bfc-4595-9cdb-17d73f912c09",
+        "oracleId": "f5b374d8-bf22-44f7-a18a-18c096a84640",
+        "firstSet": "mmq",
+        "firstPrintId": "3c91c44e-6bfc-4595-9cdb-17d73f912c09",
+        "firstPrintSet": "mmq",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Quake, Agent of S.H.I.E.L.D.",
         "scryfallId": "92dad216-ef8e-4af2-a3c6-1d215721c478",
         "oracleId": "3966c94b-e597-4b3f-a4f5-001d52fff9fe",
@@ -118826,6 +118846,16 @@
         "firstPrintId": "c2cd809c-557a-42a5-950b-56b5b47b325b",
         "firstPrintSet": "m13",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Talruum Champion",
+        "scryfallId": "33730a07-754c-4606-bfac-d73454af9567",
+        "oracleId": "9352e742-9a22-4463-b41f-3117ff1540ed",
+        "firstSet": "vis",
+        "firstPrintId": "33730a07-754c-4606-bfac-d73454af9567",
+        "firstPrintSet": "vis",
+        "rarity": "common",
         "source": "compiled"
     },
     {

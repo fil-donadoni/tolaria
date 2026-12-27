@@ -3816,6 +3816,84 @@ describe("$event object subjects — the object a trigger's firing event names (
         expect(subject?.damageMarked).toBe(4);
     });
 
+    // CR 509.3d + CR 613.1f — "whenever this creature blocks or becomes
+    // blocked by a creature, that creature loses first strike until end of
+    // turn": the firing pair names the seeded source and the event subject,
+    // and "that creature" is whichever of the two is not the source.
+    it("a block-pair trigger's keyword loss on the other combatant executes and holds", () => {
+        const champion: EffectOp[] = [
+            {
+                op: "loseAbility",
+                target: { ref: "$event.otherCombatant" },
+                ability: "first strike",
+                duration: { phase: "end-of-turn" },
+            },
+        ];
+        const plan = planSmokeTest(
+            champion,
+            abilityHost(
+                {
+                    types: ["Creature"],
+                    power: 3,
+                    toughness: 3,
+                    staticAbilities: ["first strike"],
+                },
+                true,
+                false,
+                "BLOCKERS_CONFIRMED"
+            )
+        );
+        expect(plan.kind === "skip" ? plan.skips : []).toEqual([]);
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.eventSubject?.permanentId).toBe(
+            EVENT_SUBJECT_PERMANENT_ID
+        );
+        const sourceId = plan.scenario.sourcePermanentId!;
+        expect(plan.scenario.triggerEvent).toMatchObject({
+            type: "BLOCKERS_CONFIRMED",
+            attackerId: sourceId,
+            blockerId: EVENT_SUBJECT_PERMANENT_ID,
+        });
+        // The subject carries the keyword, so its loss is observable.
+        expect(failedAssertions(plan)).not.toEqual([]);
+        const hostId = "gen-test-event-block-pair-lose";
+        registerTokenDefinition({
+            id: hostId,
+            name: hostId,
+            rarity: "common",
+            manaCost: { R: 1 },
+            types: ["Creature"],
+            power: 3,
+            toughness: 3,
+            triggeredAbilities: [
+                {
+                    id: `${hostId}-tr`,
+                    oracleText: "smoke",
+                    event: "BLOCKERS_CONFIRMED",
+                    matches: () => true,
+                    effects: champion,
+                },
+            ],
+        });
+        // The trigger goes on the stack under the seeded source's id, the
+        // id the pair complement is read against.
+        plan.scenario.state.stack.push({
+            ...makeInstance(hostId, {
+                id: sourceId,
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "stack",
+            }),
+            castById: CASTER_ID,
+            triggeredAbilityId: `${hostId}-tr`,
+            triggerSourceId: sourceId,
+            triggerEvent: plan.scenario.triggerEvent!,
+            targets: plan.scenario.targets,
+        });
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
     it.each<[string, ReturnType<typeof abilityHost>]>([
         // An activated ability's item carries no firing event to read.
         [

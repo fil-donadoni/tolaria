@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 448;
+export const UNGUARDED_SMOKE_SITES_CEILING = 447;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -246,7 +246,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Liberate (96794470-31ea-478f-b11c-dc8342a508e2)",
     'Liliana of the Veil (ac506c17-adc8-49c6-9d8d-43db7cb1ec9d) ability "liliana-veil-minus6"',
     'Liliana of the Veil (ac506c17-adc8-49c6-9d8d-43db7cb1ec9d) ability "liliana-veil-plus1"',
-    'Lim-Dûl\'s Cohort (3d0006f6-2f96-453d-9145-eaefa588efbc) ability "lim-duls-cohort-no-regen"',
     'Lim-Dûl\'s Hex (af976f42-3d56-4e32-8294-970a276a4bf3) ability "lim-duls-hex-upkeep"',
     'Lion Sash (3e1766e9-2fa7-4446-a255-7beea1467ece) ability "lion-sash-graveyard-hate"',
     'Lion Sash (3e1766e9-2fa7-4446-a255-7beea1467ece) ability "lion-sash-reconfigure-attach"',
