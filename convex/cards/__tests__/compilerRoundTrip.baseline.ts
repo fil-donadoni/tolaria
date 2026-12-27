@@ -189,7 +189,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Brand of Ill Omen",
     "Brassclaw Orcs",
     "Breath of Dreams",
-    "Bristly Bill, Spine Sower",
     "Brothers of Fire",
     "Brown Ouphe",
     "Burnt Offering",
