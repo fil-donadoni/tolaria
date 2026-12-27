@@ -11800,10 +11800,15 @@ function lowerCreateToken(
     const { token, count } = sentence;
     // CR 702.1 — a keyword the engine does not implement is a token that
     // silently lacks it (Guard A, #962).
-    if (token.keyword !== null && token.keyword.status !== "implemented")
-        return unlowerable(
-            `the token's keyword "${token.keyword.ability}" is not implemented`
-        );
+    const keywords =
+        token.keyword === null
+            ? []
+            : [token.keyword, ...(token.andKeywords ?? [])];
+    for (const keyword of keywords)
+        if (keyword.status !== "implemented")
+            return unlowerable(
+                `the token's keyword "${keyword.ability}" is not implemented`
+            );
     const spec: EffectTokenSpec = {
         name: token.subtypes.join(" "),
         // CR 205.2a — "artifact creature token": both card types, in the
@@ -11814,7 +11819,8 @@ function lowerCreateToken(
         toughness: token.toughness,
         colors: [...token.colors],
     };
-    if (token.keyword !== null) spec.staticAbilities = [token.keyword.ability];
+    if (keywords.length > 0)
+        spec.staticAbilities = keywords.map((keyword) => keyword.ability);
     if (token.perOther !== undefined) {
         const { power, toughness, subtype } = token.perOther;
         spec.staticEffectKeys = [
