@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { DOMAIN_GOLDENS } from "./domainGoldens.fixture";
 import { oracleCard } from "./oracle.fixture";
 
 const DOMAIN = { domain: { of: "controller" } };
@@ -36,13 +36,13 @@ function gapLines(card: Parameters<typeof compileCard>[0]): string[] {
 }
 
 function goldenOf(name: string) {
-    const fixture = GOLDEN_FIXTURES.find((f) => f.card.name === name);
+    const fixture = DOMAIN_GOLDENS.find((f) => f.card.name === name);
     if (fixture === undefined) throw new Error(`no golden fixture: ${name}`);
     return fixture;
 }
 
 describe('"where X is the number of basic land types among lands you control" (CR 107.3, CR 207.2c)', () => {
-    it.each(["Tribal Flames", "Exotic Disease"])(
+    it.each(["Tribal Flames", "Exotic Disease", "Spore Burst"])(
         "compiles %s to its golden fixture, ready",
         (name) => {
             const fixture = goldenOf(name);

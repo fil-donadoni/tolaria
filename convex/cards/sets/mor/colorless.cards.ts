@@ -12,7 +12,6 @@ import { defineCard } from "../../types";
 // Not changeling (CR 702.73a): the land is a Merfolk only while animated, so a
 // Merfolk lord pumps it then and never while it is only a land.
 // "It's still a land" (CR 205.1b): `animate` adds Creature to the printed line.
-// hand-tail: {1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land. (#10511)
 export const mutavault = defineCard(() => ({
     id: "8ca3c48b-f104-4292-9a4e-2ce87a65893c",
     rarity: "rare",

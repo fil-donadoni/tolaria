@@ -75,18 +75,9 @@ export const creepingTarPit = defineCard(() => ({
 // Celestial Colonnade — see Creeping Tar Pit's comment for the layer-5 colour
 // clause (`animate`'s `colors`, CR 613.1e / 105.3).
 //
-// Migrated resolve()→effects[] (ADR 0045, PRD #795): the `animate` Op (CR
-// 208.2/611.1, issue #1317) is a thin declarative skin over the exact
-// `animateAsCreature` call this closure made (4/4 base P/T, Elemental
-// subtype, until end of turn). Flying/vigilance stay as two separate
-// `grantAbility` Ops (CR 611.2a/613.1f, issue #843), each carrying its own
-// `duration: { phase: "end-of-turn" }`, reproducing the original two
-// `ctx.grantStaticAbility(source, ability, { phase: "end-of-turn" })` calls
-// exactly. That split WAS forced — `animate`'s `grantedAbilities` param used
-// to grant permanently — and is now merely one of two equivalent spellings:
-// the param carries the animation's own duration (CR 611.2a), so folding the
-// two keywords into the `animate` spec would produce the identical board.
-// hand-tail: {3}{W}{U}: Until end of turn, this land becomes a 4/4 white and blue Elemental creature with flying and vigilance. It's still a land. (#8505)
+// The `animate` Op sets the 4/4 Elemental line until end of turn; flying and
+// vigilance ride its `grantedAbilities`, which carry the animation's own
+// duration (CR 611.2a).
 export const celestialColonnade = defineCard(() => ({
     id: "f6929259-2903-4f6f-9b06-42048fd55c6a",
     rarity: "rare",
@@ -122,18 +113,7 @@ export const celestialColonnade = defineCard(() => ({
                     // CR 613.1e / 105.3 — "becomes a 4/4 WHITE AND BLUE
                     // Elemental creature"; reverts with the animation.
                     colors: ["W", "U"],
-                    duration: { phase: "end-of-turn" },
-                },
-                {
-                    op: "grantAbility",
-                    target: { ref: "$source" },
-                    ability: "flying",
-                    duration: { phase: "end-of-turn" },
-                },
-                {
-                    op: "grantAbility",
-                    target: { ref: "$source" },
-                    ability: "vigilance",
+                    grantedAbilities: ["flying", "vigilance"],
                     duration: { phase: "end-of-turn" },
                 },
             ],

@@ -50,7 +50,6 @@ export const echoingDeeps = defineCard(() => ({
 // duration (CR 611.2a). "Whenever this land attacks, create a Map token" is the
 // Sentinel of the Nameless City shape: a self `attacks` head (CR 508.1m) over
 // the shared Map token (CR 111.10).
-// hand-tail: {1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land. (#11589)
 export const restlessAnchorage = defineCard(() => ({
     id: "e3cab352-734e-454b-8b58-733165f4b3b3",
     name: "Restless Anchorage",
@@ -84,12 +83,7 @@ export const restlessAnchorage = defineCard(() => ({
                     subtype: "Bird",
                     // CR 613.1e / 105.3 — "a 2/3 WHITE AND BLUE Bird creature".
                     colors: ["W", "U"],
-                    duration: { phase: "end-of-turn" },
-                },
-                {
-                    op: "grantAbility",
-                    target: { ref: "$source" },
-                    ability: "flying",
+                    grantedAbilities: ["flying"],
                     duration: { phase: "end-of-turn" },
                 },
             ],
