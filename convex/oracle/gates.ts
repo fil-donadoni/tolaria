@@ -333,10 +333,13 @@ export function smokeSkipForm(
  *  you control a <kind>" (CR 608.2c: the count is read when its sentence is
  *  performed, in the world the planner built).
  *  Any other result leaves the single-scenario skips in force. */
-function branchPlannerProves(site: ScriptSite): boolean {
+function branchPlannerProves(
+    site: ScriptSite,
+    bodies: readonly BranchPath[][][]
+): boolean {
     const req = site.targetRequirement;
     const more = site.additionalTargetRequirements;
-    const { plans, skipped } = planSmokeBranches(
+    const { plans, skipped, realised } = planSmokeBranches(
         site.effects,
         site.host,
         announcedSlotZone(req, more),
@@ -351,6 +354,14 @@ function branchPlannerProves(site: ScriptSite): boolean {
     ];
     if (!ran && !skips.some((skip) => skip.op && skip.op.op !== "if"))
         return false;
+    // A gated body is asserted only in a world that RAN with every `if`
+    // around it taking the branch that holds it.
+    if (
+        !bodies.every((paths) =>
+            paths.every((path) => realisedPath(path, realised))
+        )
+    )
+        return false;
     return skips.every(
         (skip) =>
             SMOKE_SKIP_CLASS[skip.code] !== "card-dependent" &&
@@ -361,7 +372,7 @@ function branchPlannerProves(site: ScriptSite): boolean {
 /** The card-dependent skips of every script in a definition, with forms.
  *  `covered` (the gate's fixture forms) lets the branch planner clear a
  *  script whose only skips no fixture covers are raised on an `if` or on its
- *  gated body (`raisedOnBranch`) — the operands it sizes by building a world
+ *  gated body (`branchPaths`) — the operands it sizes by building a world
  *  per outcome — and that it proves.
  *  A golden fixture's forms are read without it, so a fixture keeps
  *  exhibiting every form its script holds. */
@@ -397,8 +408,15 @@ function cardDependentSkips(
         if (
             covered !== undefined &&
             open.length > 0 &&
-            open.every(({ skip }) => raisedOnBranch(skip, site.effects)) &&
-            branchPlannerProvesSafely(site)
+            open.every(
+                ({ skip }) => branchPaths(skip, site.effects) !== null
+            ) &&
+            branchPlannerProvesSafely(
+                site,
+                open
+                    .map(({ skip }) => branchPaths(skip, site.effects)!)
+                    .filter((paths) => paths.length > 0)
+            )
         )
             continue;
         found.push(...siteFound);
@@ -406,44 +424,85 @@ function cardDependentSkips(
     return found;
 }
 
-/** Whether `skip` was raised on an `if` of `effects`, or on an Op its
- *  `then` / `else` holds at any depth. The single-scenario plan reads a gated
- *  body against no source (a skipped script's nested walk is a spell-site
- *  walk), so a body acting on the ability's own source is skipped there even
- *  when the branch planner, seeding that source in the world where the body
- *  runs, asserts it (CR 608.2c). */
-function raisedOnBranch(
+/** One `if` around a gated body, and the branch of it that holds the body. */
+interface BranchPath {
+    readonly ifOp: EffectOp;
+    readonly outcome: boolean;
+}
+
+/** Where `skip` sits among the branches of `effects`: `[]` when it was raised
+ *  on an `if` itself, one path of enclosing `if`s per place its Op appears in
+ *  some `then` / `else` (at any depth), or null when it is neither. The
+ *  single-scenario plan reads a gated body against no source (a skipped
+ *  script's nested walk is a spell-site walk), so a body acting on the
+ *  ability's own source is skipped there even when the branch planner,
+ *  seeding that source in the world where the body runs, asserts it
+ *  (CR 608.2c). */
+function branchPaths(
     skip: SmokeSkip,
     effects: readonly EffectOp[]
-): boolean {
-    if (skip.op === undefined) return false;
-    if (skip.op.op === "if") return true;
+): BranchPath[][] | null {
+    if (skip.op === undefined) return null;
+    if (skip.op.op === "if") return [];
     const raised = JSON.stringify(skip.op);
-    const inBody = (node: unknown, gated: boolean): boolean => {
-        if (Array.isArray(node))
-            return node.some((child) => inBody(child, gated));
-        if (node === null || typeof node !== "object") return false;
-        if (gated && JSON.stringify(node) === raised) return true;
+    const found: BranchPath[][] = [];
+    const walk = (node: unknown, path: readonly BranchPath[]): void => {
+        if (Array.isArray(node)) {
+            for (const child of node) walk(child, path);
+            return;
+        }
+        if (node === null || typeof node !== "object") return;
+        if (path.length > 0 && JSON.stringify(node) === raised)
+            found.push([...path]);
         const record = node as Record<string, unknown>;
-        return Object.entries(record).some(
-            ([key, value]) =>
-                !(record.op === "if" && key === "predicate") &&
-                inBody(
-                    value,
-                    gated ||
-                        (record.op === "if" &&
-                            (key === "then" || key === "else"))
-                )
-        );
+        for (const [key, value] of Object.entries(record)) {
+            if (record.op === "if" && key === "predicate") continue;
+            const branch =
+                record.op === "if" && (key === "then" || key === "else");
+            walk(
+                value,
+                branch
+                    ? [
+                          ...path,
+                          {
+                              ifOp: record as unknown as EffectOp,
+                              outcome: key === "then",
+                          },
+                      ]
+                    : path
+            );
+        }
     };
-    return inBody(effects, false);
+    walk(effects, []);
+    return found.length > 0 ? found : null;
+}
+
+/** Whether a run plan took every branch of `path` (`realised`, keyed by the
+ *  planner's own `if` objects, matched by content). */
+function realisedPath(
+    path: readonly BranchPath[],
+    realised: ReadonlyMap<EffectOp, ReadonlySet<boolean>> | undefined
+): boolean {
+    if (realised === undefined) return false;
+    const taken = [...realised].map(
+        ([op, outcomes]) => [JSON.stringify(op), outcomes] as const
+    );
+    return path.every(({ ifOp, outcome }) => {
+        const key = JSON.stringify(ifOp);
+        return taken.some(
+            ([op, outcomes]) => op === key && outcomes.has(outcome)
+        );
+    });
 }
 
 /** `branchPlannerProves`, a throw read as no proof: the single-scenario skips
  *  stand. */
-function branchPlannerProvesSafely(site: ScriptSite): boolean {
+function branchPlannerProvesSafely(
+    site: ScriptSite,
+    bodies: readonly BranchPath[][][]
+): boolean {
     try {
-        return branchPlannerProves(site);
+        return branchPlannerProves(site, bodies);
     } catch {
         return false;
     }

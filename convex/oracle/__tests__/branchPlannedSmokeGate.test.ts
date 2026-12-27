@@ -144,6 +144,43 @@ describe("a kicker-gated body acting on the trigger's source (CR 702.33d)", () =
         expect(smokeReasons(compiled(AGATHAS_CHAMPION))).toEqual([]);
     });
 
+    // CR 702.33c — no canned world kicks twice, so the gated body never runs
+    // in any world the branch planner builds: only the unkicked outcome is
+    // realised, and the body's skip stands.
+    it("a gated fight no world reaches keeps its reason", () => {
+        const kicked = compiled(TERRITORIAL_ALLOSAURUS);
+        const descriptor = kicked.triggerDescriptors![0]!;
+        const definition: CompiledDefinition = {
+            ...kicked,
+            triggerDescriptors: [
+                {
+                    ...descriptor,
+                    condition: undefined,
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { kickerCount: true },
+                                op: "ge",
+                                right: 2,
+                            },
+                            then: [
+                                {
+                                    op: "fight",
+                                    creature: { ref: "$source" },
+                                    other: { target: 0 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+        expect(smokeReasons(definition)).toContain(
+            `Op "fight" names a $each/bound combatant — covered by the card's own per-card test`
+        );
+    });
+
     // CR 608.2h — behind a "leaves the battlefield" head the source is gone
     // when the ability resolves, so the kicked world seeds no permanent for
     // `$source`, raises the card-dependent skip and proves nothing.
