@@ -10,9 +10,7 @@
 // 202.3, 111.1, 120.3, 508.3a, 510.2, 613.4, 701.21a).
 //
 //  1. GOLDENS — a real corpus card compiled whole and compared with `sortKeys`
-//     equality, one per form whose corpus body already compiles. Serra
-//     Redeemer is also the `GOLDEN_FIXTURES` row that clears the smoke skip
-//     its `$event.instanceId` counter raises.
+//     equality, one per form whose corpus body already compiles.
 //  2. HEADS — "your second main phase" has no corpus card whose body compiles
 //     yet (each body is its own Grammar Gap), so the head is pinned at the
 //     table and, end to end, behind a body that does.
@@ -39,7 +37,6 @@ import type { GameState } from "../../gre/state";
 import { collectTriggers } from "../../gre/triggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { OTHER_HEADS } from "../grammar/shared/triggerHead";
 import type { OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
@@ -95,6 +92,17 @@ const SEASONED_WARRENGUARD = oracleCard({
         "Whenever this creature attacks while you control a token, this creature gets +2/+0 until end of turn.",
     power: "1",
     toughness: "2",
+});
+
+const SERRA_REDEEMER = oracleCard({
+    oracleId: "39bb051f-1ca7-4d9b-b33b-7f559f816e3e",
+    name: "Serra Redeemer",
+    manaCost: "{3}{W}{W}",
+    typeLine: "Creature — Angel Soldier",
+    oracleText:
+        "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+    power: "2",
+    toughness: "4",
 });
 
 const LARCENY = oracleCard({
@@ -185,25 +193,41 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
         );
     });
 
-    it("Serra Redeemer: 'that creature' is the creature that entered — the GOLDEN_FIXTURES row (CR 603.6a, 608.2h)", () => {
-        const [fixture] = GOLDEN_FIXTURES.filter(
-            (f) => f.card.name === "Serra Redeemer"
+    it("Serra Redeemer: 'that creature' is the creature that entered (CR 603.6a, 608.2h)", () => {
+        expect(sortKeys(compiled(SERRA_REDEEMER))).toEqual(
+            sortKeys({
+                name: "Serra Redeemer",
+                types: ["Creature"],
+                subtypes: ["Angel", "Soldier"],
+                manaCost: { X: 3, W: 2 },
+                power: 2,
+                toughness: 4,
+                oracleText:
+                    "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+                staticAbilities: ["flying"],
+                triggerDescriptors: [
+                    {
+                        id: "serra-redeemer-trigger",
+                        oracleText:
+                            "Whenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+                        head: {
+                            kind: "entered",
+                            scope: "another-yours",
+                            filter: { types: ["Creature"], powerAtMost: 2 },
+                        },
+                        effects: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "+1/+1",
+                                target: { ref: "$event.instanceId" },
+                                count: 2,
+                            },
+                        ],
+                    },
+                ],
+            })
         );
-        expect(fixture?.rule).toBe("trigger head");
-        const outcome = compileCard(fixture!.card);
-        expect(outcome.state).toBe("ready");
-        expect(
-            sortKeys((outcome as { definition: unknown }).definition)
-        ).toEqual(sortKeys(fixture!.expected));
-        expect(fixture!.expected.triggerDescriptors?.[0]?.effects).toEqual([
-            {
-                op: "counters",
-                action: "add",
-                counter: "+1/+1",
-                target: { ref: "$event.instanceId" },
-                count: 2,
-            },
-        ]);
     });
 
     it("Seasoned Warrenguard: 'attacks while you control a token' — a trigger condition on the attack (CR 508.3a, 603.2, 111.1)", () => {
@@ -588,10 +612,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
     });
 
     it("Serra Redeemer resolves: the two counters land on the creature that entered, not on the source (CR 608.2h, 122.1)", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (f) => f.card.name === "Serra Redeemer"
-        )!;
-        const state = board(fixture.card, "redeemer", [bear("bear")]);
+        const state = board(SERRA_REDEEMER, "redeemer", [bear("bear")]);
         const fired = fireAndResolve(state, [
             entered({ instanceId: "bear", power: 2 }),
         ]);

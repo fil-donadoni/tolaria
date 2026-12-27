@@ -3733,6 +3733,89 @@ describe("$event object subjects — the object a trigger's firing event names (
         expect(failedAssertions(plan)).toEqual([]);
     });
 
+    // CR 603.2 + CR 120.3 — "when another creature enters, sacrifice this
+    // creature. If you do, this creature deals 4 damage to that creature":
+    // the entering permanent the firing event names is the damage's recipient.
+    it("an enters trigger's damage to the entering creature executes and holds", () => {
+        const scout: EffectOp[] = [
+            {
+                op: "sacrifice",
+                target: { ref: "$source" },
+                bind: "$sacrificed1",
+            },
+            {
+                op: "if",
+                predicate: {
+                    boundMatchesFilter: { ref: "$sacrificed1" },
+                    filter: {},
+                },
+                then: [
+                    {
+                        op: "dealDamage",
+                        amount: 4,
+                        to: { ref: "$event.instanceId" },
+                    },
+                ],
+            },
+        ] as EffectOp[];
+        const plan = planSmokeTest(
+            scout,
+            abilityHost(
+                { types: ["Creature"], power: 2, toughness: 4 },
+                true,
+                false,
+                "PERMANENT_ENTERED"
+            )
+        );
+        expect(plan.kind === "skip" ? plan.skips : []).toEqual([]);
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.eventSubject?.permanentId).toBe(
+            EVENT_SUBJECT_PERMANENT_ID
+        );
+        expect(failedAssertions(plan)).not.toEqual([]);
+        // The trigger goes on the stack under the seeded source's id, which
+        // is what `$source` binds to and the sacrifice moves (CR 113.7).
+        const hostId = "gen-test-event-enters-damage";
+        registerTokenDefinition({
+            id: hostId,
+            name: hostId,
+            rarity: "common",
+            manaCost: { R: 1 },
+            types: ["Creature"],
+            power: 2,
+            toughness: 4,
+            triggeredAbilities: [
+                {
+                    id: `${hostId}-tr`,
+                    oracleText: "smoke",
+                    event: "PERMANENT_ENTERED",
+                    matches: () => true,
+                    effects: scout,
+                },
+            ],
+        });
+        const sourceId = plan.scenario.sourcePermanentId!;
+        plan.scenario.state.stack.push({
+            ...makeInstance(hostId, {
+                id: sourceId,
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "stack",
+            }),
+            castById: CASTER_ID,
+            triggeredAbilityId: `${hostId}-tr`,
+            triggerSourceId: sourceId,
+            triggerEvent: plan.scenario.triggerEvent!,
+            targets: plan.scenario.targets,
+        });
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toEqual([]);
+        const subject = plan.scenario.state.players
+            .find((p) => p.id === CASTER_ID)!
+            .battlefield.find((c) => c.id === EVENT_SUBJECT_PERMANENT_ID);
+        expect(subject?.damageMarked).toBe(4);
+    });
+
     it.each<[string, ReturnType<typeof abilityHost>]>([
         // An activated ability's item carries no firing event to read.
         [
