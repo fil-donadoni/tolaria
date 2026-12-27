@@ -87,6 +87,7 @@ import {
 import type { Color, ManaCost } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
 import type { KeywordIR } from "../ir";
+import type { AmountIR } from "./effectClause";
 import { fail, ok, rule, type Rule, type RuleResult } from "../../rule";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { readNumberWord } from "./quantity";
@@ -149,7 +150,15 @@ export type TokenCountIR =
     | { readonly kind: "nontoken-creatures-to-your-graveyard-this-turn" }
     /** CR 406.2 — "where X is the number of creatures that were exiled under
      *  your opponents' control this turn". */
-    | { readonly kind: "creatures-exiled-under-opponents-control-this-turn" };
+    | { readonly kind: "creatures-exiled-under-opponents-control-this-turn" }
+    | CountedTokensIR;
+
+/** CR 107.1 + CR 608.2h — one token per member of a set, or X tokens where X
+ *  is a count: bound by `countedAmount.ts`, never read here. */
+export interface CountedTokensIR {
+    readonly kind: "counted";
+    readonly amount: AmountIR;
+}
 
 /** A creature token the sentence defines characteristic by characteristic. */
 export interface CreateDefinedTokenIR {
@@ -177,9 +186,7 @@ export interface CreatePredefinedTokenIR {
      */
     readonly count:
         | Extract<TokenCountIR, { kind: "fixed" } | { kind: "announced-x" }>
-        /** CR 122.1 + CR 608.2h — "a … token for each <kind> counter on it",
-         *  "it" the object whose departure fired the trigger. */
-        | { readonly kind: "counters-on-it"; readonly counter: string };
+        | CountedTokensIR;
     /** CR 111.10 — "tapped": the creating effect's own modification. */
     readonly tapped: boolean;
 }
@@ -238,10 +245,6 @@ const CREATE_FOR_EACH_NONTOKEN_DEATH =
  * creature token's "1/1" or a colour word never reaches it.
  */
 const CREATE_PREDEFINED = /^Create (\S+) (tapped )?([A-Z][a-z]+) (tokens?)$/;
-
-/** The per-counter form: singular by construction. */
-const CREATE_PREDEFINED_PER_COUNTER =
-    /^Create a (tapped )?([A-Z][a-z]+) token for each (\S+) counter on it$/;
 
 /** CR 111.3 — the legendary form: the name leads ("Create Cragflame, a …"). */
 const CREATE_EQUIPMENT_LEGENDARY =
@@ -483,23 +486,6 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
         if (colorless !== null) return readRiderToken(span, colorless);
         const predefined = span.match(CREATE_PREDEFINED);
         if (predefined !== null) return readPredefined(span, predefined);
-        const perCounter = span.match(CREATE_PREDEFINED_PER_COUNTER);
-        if (perCounter !== null) {
-            const name = predefinedTokenName(perCounter[2]!);
-            if (name === null)
-                return fail(
-                    `"${perCounter[2]}" is not a predefined token the engine defines`,
-                    span
-                );
-            return ok({
-                predefined: name,
-                count: {
-                    kind: "counters-on-it" as const,
-                    counter: perCounter[3]!,
-                },
-                tapped: perCounter[1] !== undefined,
-            });
-        }
         const x = span.match(CREATE_X_THAT);
         if (x !== null) {
             const token = readToken(x[1]!, x[2]!, x[3]!, undefined);
@@ -520,10 +506,6 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
                 announced[4]
             );
             if (typeof token === "string") return fail(token, span);
-            // No corpus card prints an announced-X artifact token, so no
-            // fixture pins it: refused, not read by leakage.
-            if (token.artifact)
-                return fail('"artifact" is not read on an X-count token', span);
             return ok({ count: { kind: "announced-x" as const }, token });
         }
         const perDeath = span.match(CREATE_FOR_EACH_NONTOKEN_DEATH);

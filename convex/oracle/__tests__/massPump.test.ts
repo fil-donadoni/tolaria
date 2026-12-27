@@ -308,16 +308,8 @@ describe("mass P/T — refusals (fail-closed, ADR 0105)", () => {
             "Creatures you control get +2/+2 until end of turn for each basic land type among lands you control.",
         ],
         [
-            "a Domain step with mixed signs",
-            "Target creature gets +1/-1 until end of turn for each basic land type among lands you control.",
-        ],
-        [
             "'each' behind the group verb",
             "Each creature get +1/+1 until end of turn.",
-        ],
-        [
-            "a Domain step on one stat only",
-            "Target creature gets +1/+0 until end of turn for each basic land type among lands you control.",
         ],
         [
             "a Domain tally other than the controller's",

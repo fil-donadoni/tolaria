@@ -84,10 +84,6 @@ describe("counted graveyard life (CR 107.1 + CR 404.1, issue #4574)", () => {
             "You gain life equal to the number of creature cards in target player's graveyard.",
         ],
         [
-            "every graveyard",
-            "You gain life equal to the number of creature cards in all graveyards.",
-        ],
-        [
             "a clause the count cannot express",
             "You gain life equal to the number of tapped creature cards in your graveyard.",
         ],
@@ -196,15 +192,6 @@ describe("announced-X token count (CR 107.3 + CR 111.1, issue #4574)", () => {
         [
             "an X count on a spell that announces no X",
             card("No X Spell", "{3}{W}", "Sorcery", TEXT),
-        ],
-        [
-            "an artifact token",
-            card(
-                "Artifact X",
-                "{X}{W}",
-                "Sorcery",
-                "Create X 1/1 colorless Servo artifact creature tokens."
-            ),
         ],
         [
             "a singular token with an X count",

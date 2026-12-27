@@ -473,7 +473,7 @@ describe("refused", () => {
         ],
         [
             "an unread plural",
-            "Creatures you control are Elves in addition to their other types.",
+            "Creatures you control are Harpies in addition to their other types.",
         ],
     ])("over a set: %s", (_label, line) => {
         expect(compileCard(setStatic(line)).state).toBe("unparsed");

@@ -25790,4 +25790,460 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // Counted set (issue #14499): a DRAW per tapped creature of a targeted opponent, the player announced by the count itself.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Theft of Dreams",
+            manaCost: "{2}{U}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Draw a card for each tapped creature target opponent controls.",
+            oracleId: "008011e2-7b82-4962-af6e-be627112f37f",
+            layout: "normal",
+        },
+        expected: {
+            name: "Theft of Dreams",
+            types: ["Sorcery"],
+            manaCost: { X: 2, U: 1 },
+            oracleText:
+                "Draw a card for each tapped creature target opponent controls.",
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: {
+                        count: {
+                            zone: "battlefield",
+                            controller: { target: 0 },
+                            filter: { type: ["Creature"], tapped: true },
+                        },
+                    },
+                },
+            ],
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+        },
+    },
+    // Counted set (issue #14499): DAMAGE to an announced creature, counted over a supertype.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Skred",
+            manaCost: "{R}",
+            typeLine: "Instant",
+            oracleText:
+                "Skred deals damage to target creature equal to the number of snow permanents you control.",
+            oracleId: "026318be-e3dd-4d5c-bd77-53ce23a2e7cc",
+            layout: "normal",
+        },
+        expected: {
+            name: "Skred",
+            types: ["Instant"],
+            manaCost: { R: 1 },
+            oracleText:
+                "Skred deals damage to target creature equal to the number of snow permanents you control.",
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: {
+                                type: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                                supertype: "Snow",
+                            },
+                        },
+                    },
+                    to: { target: 0 },
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // Counted set (issue #14499): a fan-out over players, each one's draw counted over their own graveyard.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Nature's Resurgence",
+            manaCost: "{2}{G}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Each player draws a card for each creature card in their graveyard.",
+            oracleId: "276f49ee-7cf3-4a4d-9b14-74aedcbef69f",
+            layout: "normal",
+        },
+        expected: {
+            name: "Nature's Resurgence",
+            types: ["Sorcery"],
+            manaCost: { X: 2, G: 2 },
+            oracleText:
+                "Each player draws a card for each creature card in their graveyard.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "draw",
+                            player: { ref: "$each" },
+                            count: {
+                                count: {
+                                    zone: "graveyard",
+                                    controller: { ref: "$each" },
+                                    filter: { type: ["Creature"] },
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): TOKENS, one per basic land type (Domain).
+    {
+        rule: "effect clause",
+        card: {
+            name: "Spore Burst",
+            manaCost: "{3}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control.",
+            oracleId: "27a9e0af-76f0-4910-9f93-2a3617b4e79a",
+            layout: "normal",
+        },
+        expected: {
+            name: "Spore Burst",
+            types: ["Sorcery"],
+            manaCost: { X: 3, G: 1 },
+            oracleText:
+                "Domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control.",
+            effects: [
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Saproling",
+                        types: ["Creature"],
+                        subtypes: ["Saproling"],
+                        power: 1,
+                        toughness: 1,
+                        colors: ["G"],
+                    },
+                    controller: "controller",
+                    count: { domain: { of: "controller" } },
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): a MILL of X, X the creatures with a keyword — a filter and a mill count the smoke planner cannot size.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Coral Colony",
+            manaCost: "{1}{U}",
+            typeLine: "Creature — Wall",
+            oracleText:
+                "Defender\n{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender. (To mill a card, a player puts the top card of their library into their graveyard.)",
+            power: "1",
+            toughness: "4",
+            oracleId: "5e186931-992b-491c-bffc-6877a613d5c3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Coral Colony",
+            types: ["Creature"],
+            subtypes: ["Wall"],
+            manaCost: { X: 1, U: 1 },
+            power: 1,
+            toughness: 4,
+            oracleText:
+                "Defender\n{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender. (To mill a card, a player puts the top card of their library into their graveyard.)",
+            staticAbilities: ["defender"],
+            activatedAbilities: [
+                {
+                    id: "coral-colony-ability",
+                    oracleText:
+                        "{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender.",
+                    cost: { mana: { X: 1, U: 1 }, tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "mill",
+                            player: { target: 0 },
+                            count: {
+                                count: {
+                                    zone: "battlefield",
+                                    controller: "controller",
+                                    filter: {
+                                        type: ["Creature"],
+                                        hasAbility: "defender",
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                    targetRequirement: { type: "player", count: 1 },
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): a PUMP over a sweep, one step per member of the controller's set.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Mutilate",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "All creatures get -1/-1 until end of turn for each Swamp you control.",
+            oracleId: "698e79ec-c2bc-4973-a095-f3c57b50e39c",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mutilate",
+            types: ["Sorcery"],
+            manaCost: { X: 2, B: 2 },
+            oracleText:
+                "All creatures get -1/-1 until end of turn for each Swamp you control.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$each" },
+                            power: {
+                                negate: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { subtype: "Swamp" },
+                                    },
+                                },
+                            },
+                            toughness: {
+                                negate: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { subtype: "Swamp" },
+                                    },
+                                },
+                            },
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): MANA per card of this name in every graveyard.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Rite of Flame",
+            manaCost: "{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Add {R}{R}, then add {R} for each card named Rite of Flame in each graveyard.",
+            oracleId: "8a2e53f9-8100-488f-8504-b59e9bd1cc29",
+            layout: "normal",
+        },
+        expected: {
+            name: "Rite of Flame",
+            types: ["Sorcery"],
+            manaCost: { R: 1 },
+            oracleText:
+                "Add {R}{R}, then add {R} for each card named Rite of Flame in each graveyard.",
+            effects: [
+                { op: "addMana", mana: { R: 2 } },
+                {
+                    op: "addMana",
+                    mana: {
+                        R: {
+                            count: {
+                                zone: "graveyard",
+                                acrossAllPlayers: true,
+                                filter: { name: "Rite of Flame" },
+                            },
+                        },
+                    },
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): COUNTERS on a target, one per counter the departed source had.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Grief Tyrant",
+            manaCost: "{5}{B/R}",
+            typeLine: "Creature — Horror",
+            oracleText:
+                "This creature enters with four -1/-1 counters on it.\nWhen this creature dies, put a -1/-1 counter on target creature for each -1/-1 counter on this creature.",
+            power: "8",
+            toughness: "8",
+            oracleId: "ce855b35-4a31-4e42-9dbc-fea8d244fbe0",
+            layout: "normal",
+        },
+        expected: {
+            name: "Grief Tyrant",
+            types: ["Creature"],
+            subtypes: ["Horror"],
+            manaCost: { X: 5, hybrid: [["B", "R"]] },
+            power: 8,
+            toughness: 8,
+            oracleText:
+                "This creature enters with four -1/-1 counters on it.\nWhen this creature dies, put a -1/-1 counter on target creature for each -1/-1 counter on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "grief-tyrant-trigger",
+                    oracleText:
+                        "When this creature dies, put a -1/-1 counter on target creature for each -1/-1 counter on this creature.",
+                    head: { kind: "died", scope: "self" },
+                    targetRequirement: { type: "Creature", count: 1 },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "-1/-1",
+                            target: { target: 0 },
+                            count: {
+                                counters: {
+                                    of: { ref: "$source" },
+                                    type: "-1/-1",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+            entersWith: { counters: [{ type: "-1/-1", count: 4 }] },
+        },
+    },
+    // Counted set (issue #14499): a SCRY of X.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Oath of Jace",
+            manaCost: "{2}{U}",
+            typeLine: "Legendary Enchantment",
+            oracleText:
+                "When Oath of Jace enters, draw three cards, then discard two cards.\nAt the beginning of your upkeep, scry X, where X is the number of planeswalkers you control.",
+            oracleId: "dc92b420-8ac7-4478-a287-3d897357be08",
+            layout: "normal",
+        },
+        expected: {
+            name: "Oath of Jace",
+            types: ["Enchantment"],
+            supertypes: ["Legendary"],
+            manaCost: { X: 2, U: 1 },
+            oracleText:
+                "When Oath of Jace enters, draw three cards, then discard two cards.\nAt the beginning of your upkeep, scry X, where X is the number of planeswalkers you control.",
+            triggerDescriptors: [
+                {
+                    id: "oath-of-jace-trigger",
+                    oracleText:
+                        "When Oath of Jace enters, draw three cards, then discard two cards.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        { op: "draw", player: "controller", count: 3 },
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zone: "hand",
+                            count: 2,
+                            prompt: "Discard two cards.",
+                            bind: "$discard1",
+                        },
+                        {
+                            op: "discard",
+                            player: "controller",
+                            cards: { ref: "$discard1" },
+                        },
+                    ],
+                },
+                {
+                    id: "oath-of-jace-trigger-2",
+                    oracleText:
+                        "At the beginning of your upkeep, scry X, where X is the number of planeswalkers you control.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: {
+                                count: {
+                                    zone: "battlefield",
+                                    controller: "controller",
+                                    filter: { type: ["Planeswalker"] },
+                                },
+                            },
+                            destination: "library-bottom",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // Counted set (issue #14499): DAMAGE to the head's player, counted over THEIR permanents, "they" being that player.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Karma",
+            manaCost: "{2}{W}{W}",
+            typeLine: "Enchantment",
+            oracleText:
+                "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
+            oracleId: "fac4da47-f0b2-4b57-9703-e0ed100d3499",
+            layout: "normal",
+        },
+        expected: {
+            name: "Karma",
+            types: ["Enchantment"],
+            manaCost: { X: 2, W: 2 },
+            oracleText:
+                "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
+            triggerDescriptors: [
+                {
+                    id: "karma-trigger",
+                    oracleText:
+                        "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: {
+                                count: {
+                                    zone: "battlefield",
+                                    controller: {
+                                        ref: "$event.activePlayerId",
+                                    },
+                                    filter: { subtype: "Swamp" },
+                                },
+                            },
+                            to: { player: { ref: "$event.activePlayerId" } },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

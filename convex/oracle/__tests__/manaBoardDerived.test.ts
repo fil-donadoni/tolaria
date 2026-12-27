@@ -263,10 +263,6 @@ describe("golden — the any-COLOR read of an opponent's lands lowers to a produ
 describe("refusals — every neighbour the board-derived descriptor cannot carry", () => {
     it.each([
         [
-            "a keyword clause on the counted permanents (Overgrown Battlement)",
-            "{T}: Add {G} for each creature you control with defender.",
-        ],
-        [
             "a count of cards in a graveyard (Crypt of Agadeem — not the battlefield)",
             "{2}, {T}: Add {B} for each black creature card in your graveyard.",
         ],

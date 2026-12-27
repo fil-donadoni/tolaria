@@ -480,16 +480,6 @@ describe("create token — refused neighbours (fail-closed)", () => {
         expect(outcome.reason).toContain(word);
     });
 
-    it("refuses an announced-X colorless artifact token (no fixture pins it)", () => {
-        const outcome = sentenceRule.run(
-            "Create X 1/1 colorless Golem artifact creature tokens",
-            parseContext()
-        );
-        expect(outcome.ok).toBe(false);
-        if (outcome.ok) return;
-        expect(outcome.reason).toContain('"artifact"');
-    });
-
     it("refuses an unknown subtype on a colorless artifact token", () => {
         const outcome = sentenceRule.run(
             "Create a 1/1 colorless Widget artifact creature token",

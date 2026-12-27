@@ -356,13 +356,6 @@ describe("library-zone verbs — golden fixtures", () => {
 });
 
 describe("library-zone verbs — refused neighbours", () => {
-    it("refuses a mill whose count is a derived quantity (Dreamborn Muse)", () => {
-        expectUnparsed(
-            "At the beginning of each player's upkeep, that player mills X cards, where X is the number of cards in their hand.",
-            "Creature — Spirit"
-        );
-    });
-
     it("refuses a mill whose result a later sentence reads (Saprazzan Breaker)", () => {
         expectUnparsed(
             "{U}: Mill a card. If a land card was milled this way, this creature can't be blocked this turn.",

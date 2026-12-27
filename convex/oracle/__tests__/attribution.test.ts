@@ -71,7 +71,7 @@ describe("attribution — one real card per slot names the sub-grammar that fail
         });
     });
 
-    it("mana-ability: a production the mana grammar cannot read (Overgrown Battlement)", () => {
+    it("mana-ability: a production the mana grammar cannot read (a power bound)", () => {
         // The activated slot reads the same line one sub-grammar over — its
         // effect clause refuses the "Add" sentence — and loses on the shorter
         // span the mana production could not consume.
@@ -79,23 +79,23 @@ describe("attribution — one real card per slot names the sub-grammar that fail
         // The fixture was Orochi Leafcaller ("{G}: Add one mana of any
         // color.") until issue #4134 taught the production that span, then
         // Gaea's Cradle until issue #5195 taught it a "for each" count over a
-        // type. A keyword clause on the counted permanents ("with defender")
-        // is not one the board-derived filter carries, so it is what carries
-        // this diagnostic now.
+        // type, then Overgrown Battlement until issue #14499 taught it a
+        // keyword clause. A power bound on the counted permanents is not one
+        // the board-derived filter carries, so it carries this diagnostic now.
         expect(
             attributionOf({
-                name: "Overgrown Battlement",
+                name: "Bounded Battlement",
                 manaCost: "{1}{G}",
                 typeLine: "Creature — Wall",
                 oracleText:
-                    "Defender\n{T}: Add {G} for each creature you control with defender.",
+                    "Defender\n{T}: Add {G} for each creature you control with power 4 or greater.",
                 power: "0",
                 toughness: "4",
             })
         ).toEqual({
             slot: "mana-ability",
             path: [MANA_PRODUCTION],
-            span: "{G} for each creature you control with defender",
+            span: "{G} for each creature you control with power 4 or greater",
         });
     });
 

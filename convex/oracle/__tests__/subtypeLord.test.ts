@@ -80,9 +80,9 @@ describe("refused neighbours stay unparsed", () => {
         // a conditional tail is another form (CR 611.3a)
         "Other Merfolk you control get +1/+1 as long as you control an Island.",
         // an irregular plural the subtype table cannot read
-        "Other Elves you control get +1/+1.",
+        "Other Harpies you control get +1/+1.",
         // an invariant plural never licenses a bare card type
-        "Other Merfolk and Elves you control get +1/+1.",
+        "Other Merfolk and Harpies you control get +1/+1.",
     ])("%s", (line) => {
         expect(read(line).ok).toBe(false);
     });

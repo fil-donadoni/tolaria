@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sentenceRule } from "../grammar/shared/effectClause";
 import type { OracleCard } from "../types";
-import { oracleCard, parseContext } from "./oracle.fixture";
 
 /** Compile a card and return its definition, failing the test if refused. */
 function compiled(card: OracleCard) {
@@ -101,55 +100,12 @@ describe("draw a card for each — refused neighbours (fail-closed)", () => {
         [
             "a count disagreeing with its noun",
             "Draw two card for each Island you control",
-            "does not agree",
-        ],
-        // Theft of Dreams — another player's board is not the set read.
-        [
-            "an opponent's permanents",
-            "Draw a card for each tapped creature target opponent controls",
-            "as a descriptor",
-        ],
-        // Marketback Walker — counters on an object are not a counted set.
-        [
-            "counters on an object",
-            "Draw a card for each +1/+1 counter on it",
-            "as a descriptor",
-        ],
-        // No corpus draw prints it, but `countedSetRule` reads a hand: the
-        // draw's own guard keeps the set to permanents.
-        [
-            "a hand count",
-            "Draw a card for each card in your hand",
-            "cards in a hand",
+            "not an effect sentence",
         ],
     ])("refuses %s", (_form, span, word) => {
         const outcome = sentenceRule.run(span, parseContext());
         expect(outcome.ok).toBe(false);
         if (outcome.ok) return;
         expect(outcome.reason).toContain(word);
-    });
-
-    // Lowering refusals: the sentence reads, the set does not lower.
-    it.each([
-        // Collective Override — CR 109.2: no controller clause.
-        [
-            "a whole-board attacking count",
-            "Draw a card for each attacking creature.",
-            'permanents "you control"',
-        ],
-    ])("refuses %s at lowering", (_form, text, word) => {
-        const outcome = compileCard(
-            oracleCard({
-                name: "Probe",
-                manaCost: "{2}{U}",
-                typeLine: "Sorcery",
-                power: undefined,
-                toughness: undefined,
-                oracleText: text,
-            })
-        );
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps[0]?.reason).toContain(word);
     });
 });
