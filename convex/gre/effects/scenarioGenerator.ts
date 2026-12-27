@@ -14119,7 +14119,7 @@ const OP_ASSERTORS: AssertorTable = {
     // (returns null defensively here).
     loseAbility(rawOp, scenario) {
         const op = rawOp as Extract<EffectOp, { op: "loseAbility" }>;
-        if ("target" in op.target) return null;
+        if ("target" in op.target || isHostRef(op.target)) return null;
         const permId = subjectPermanentId(scenario, op.target);
         if (permId === undefined) return null;
         const ability = op.ability;
