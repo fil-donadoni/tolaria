@@ -311,6 +311,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "expend", scope: head.scope, amount: head.amount };
         case "foraged":
             return { kind: "foraged", scope: head.scope };
+        case "crime-committed":
+            return { kind: "crime-committed", scope: head.scope };
         case "loyalty-ability-activated":
             return { kind: "loyalty-ability-activated", scope: head.scope };
         case "counters-put":

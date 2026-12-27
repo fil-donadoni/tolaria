@@ -10745,6 +10745,17 @@ export function emitBecameTargetEvents(
     sourceKind: BecameTargetSourceKind
 ): void {
     if (!targets || targets.length === 0) return;
+    // CR 700.13 — the same announcement is where a crime is committed: once,
+    // however many of its targets qualify. A spell taking new targets is not
+    // cast, activated or put on the stack, so it commits none.
+    if (
+        sourceKind !== "spell-new-target" &&
+        targetsCommitCrime(state, targets, sourceControllerId)
+    ) {
+        state.pendingEvents = (state.pendingEvents ?? []).concat([
+            { type: "CRIME_COMMITTED", playerId: sourceControllerId },
+        ]);
+    }
     const events: BecameTargetEvent[] = [];
     for (let i = 0; i < targets.length; i++) {
         const target = targets[i];
@@ -10786,6 +10797,46 @@ export function emitBecameTargetEvents(
     if (events.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat(events);
     }
+}
+
+/** CR 700.13 — true when `targets` name at least one opponent of `criminalId`,
+ *  a permanent, spell or ability an opponent controls, or a card in an
+ *  opponent's graveyard. A permanent or stack object that has left its zone
+ *  has no controller to read and does not count. */
+function targetsCommitCrime(
+    state: GameState,
+    targets: readonly TargetSelection[],
+    criminalId: string
+): boolean {
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        let victimId: string | undefined;
+        if (target.type === "player") {
+            victimId = target.id;
+        } else if (target.type === "permanent") {
+            victimId = findPermanentController(state, target.id);
+        } else if (target.type === "spell") {
+            victimId = state.stack.find(
+                (s) => s.id === target.id
+            )?.controllerId;
+        } else if (target.type === "graveyard-card") {
+            victimId = target.playerId;
+        }
+        if (victimId !== undefined && victimId !== criminalId) return true;
+    }
+    return false;
+}
+
+function findPermanentController(
+    state: GameState,
+    instanceId: string
+): string | undefined {
+    const pList = state.players;
+    for (let j = 0; j < pList.length; j++) {
+        const perm = pList[j].battlefield.find((c) => c.id === instanceId);
+        if (perm) return perm.controllerId;
+    }
+    return undefined;
 }
 
 const STORM_KEYWORD = "storm";

@@ -318,6 +318,7 @@ export type TriggerHeadIR =
     /** CR 701.61a — "whenever you forage": the controller exiled three
      *  cards from their graveyard or sacrificed a Food. */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    | { readonly kind: "crime-committed"; readonly scope: "you" }
     /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability": an
      *  activated ability with a loyalty symbol in its cost, of a permanent the
      *  controller controls (only they may activate it). */
@@ -1391,6 +1392,10 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     ["whenever a player kicks a spell", { kind: "spell-kicked", scope: "any" }],
     // CR 701.61a — the controller performed either half of forage.
     ["whenever you forage", { kind: "foraged", scope: "you" }],
+    // CR 700.13 — the controller cast a spell, activated an ability or put a
+    // triggered ability on the stack that targets an opponent, something an
+    // opponent controls, or a card in an opponent's graveyard.
+    ["whenever you commit a crime", { kind: "crime-committed", scope: "you" }],
     // CR 606.2 + CR 606.3 — any loyalty ability the controller activates, of
     // any permanent of theirs; "of a Chandra planeswalker" / "of enchanted
     // planeswalker" narrow the source and are other heads.
@@ -1971,6 +1976,7 @@ export function headPronounReferent(
         case "cards-exiled":
         case "expend":
         case "foraged":
+        case "crime-committed":
         case "loyalty-ability-activated":
         case "counters-put":
         case "life-gained":

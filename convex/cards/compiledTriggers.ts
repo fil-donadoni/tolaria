@@ -124,6 +124,7 @@ import {
 } from "./abilities/triggers/giftGivenTrigger";
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
+import { crimeCommittedTrigger } from "./abilities/triggers/crimeCommittedTrigger";
 import {
     spellKickedTrigger,
     type SpellKickedScope,
@@ -995,6 +996,8 @@ export type TriggerHead =
       }
     /** CR 701.61a — "whenever you forage" (`foragedTrigger`). */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    /** CR 700.13 — "whenever you commit a crime" (`crimeCommittedTrigger`). */
+    | { readonly kind: "crime-committed"; readonly scope: "you" }
     /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability"
      *  (`abilityActivatedTrigger`): only a permanent's controller activates
      *  its loyalty abilities, so "you" is the controller of the permanent. */
@@ -2822,6 +2825,8 @@ function resolveTriggerHead(
             return expendTrigger({ ...common, amount: head.amount });
         case "foraged":
             return foragedTrigger(common);
+        case "crime-committed":
+            return crimeCommittedTrigger(common);
         case "loyalty-ability-activated":
             // CR 606.3 — the activator of a loyalty ability controls the
             // permanent, so "you activate" is a permanent of yours.

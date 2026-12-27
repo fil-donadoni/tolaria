@@ -36,6 +36,7 @@ import type { EntersOrUpkeepTriggerArgs } from "./abilities/triggers/entersOrUpk
 import type { ExertedTriggerArgs } from "./abilities/triggers/exertedTrigger";
 import type { ExpendTriggerArgs } from "./abilities/triggers/expendTrigger";
 import type { ForagedTriggerArgs } from "./abilities/triggers/foragedTrigger";
+import type { CrimeCommittedTriggerArgs } from "./abilities/triggers/crimeCommittedTrigger";
 import type { GiftGivenTriggerArgs } from "./abilities/triggers/giftGivenTrigger";
 import type { SpellKickedTriggerArgs } from "./abilities/triggers/spellKickedTrigger";
 import type { CardMilledTriggerArgs } from "./abilities/triggers/cardMilledTrigger";
@@ -523,6 +524,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     "triggers/foragedTrigger.ts": row<ForagedTriggerArgs>(
         "foragedTrigger",
         ["foraged"],
+        { id: ID, oracleText: ORACLE, effects: EFFECTS }
+    ),
+    "triggers/crimeCommittedTrigger.ts": row<CrimeCommittedTriggerArgs>(
+        "crimeCommittedTrigger",
+        ["crime-committed"],
         { id: ID, oracleText: ORACLE, effects: EFFECTS }
     ),
     "triggers/giftGivenTrigger.ts": row<GiftGivenTriggerArgs>(
