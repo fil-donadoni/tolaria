@@ -58573,7 +58573,7 @@
         {"id":"616.1","line":"describe(\"CR 616.1 — the draw step's turn-based draw, with Zur's Weirding's pay choice after the order\", () => {","sites":1,"status":"confirmed","ruleHash":"c6477859ea8240a2"},
         {"id":"109.5","line":"* CR 611.3a / 109.5 — \"as long as you control a <descriptor>\", read off the","sites":1,"status":"confirmed","ruleHash":"dd0562cfb8a971a4"},
         {"id":"702.8a","line":"* allows that player to cast it\"; CR 702.8a: flash \"means 'You may play","sites":1,"status":"baseline"},
-        {"id":"113.1a","line":"/** CR 113.1a — see `SiteOptions.grantQuotedAbility`. */","sites":1,"status":"confirmed","ruleHash":"5a725474e94f2ef0"},
+        {"id":"113.1a","line":"/** CR 113.1a — see `SiteOptions.grantQuotedAbility`. */","sites":2,"status":"confirmed","ruleHash":"5a725474e94f2ef0"},
         {"id":"709.2","line":"// CR 709.2 — one card is one card: `allCards` is built from set-module","sites":1,"status":"baseline"},
         {"id":"113.1","line":"/** CR 607.2a / 113.1 — grant every activated ability of every card the","sites":1,"status":"baseline"},
         {"id":"733.2b","line":"describe(\"shortcut response (CR 733.2b / 733.2c)\", () => {","sites":1,"status":"confirmed","ruleHash":"7e2df257bc381e3b"},
