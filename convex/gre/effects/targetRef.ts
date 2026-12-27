@@ -92,6 +92,16 @@ export const TARGET_NAME_PROPERTY = "name";
  *  whose object has left the battlefield, reads nothing and the Op skips. */
 export const TARGET_POWER_PROPERTY = "power";
 
+/** CR 208.1 + CR 608.2h — the announced target's LIVE toughness, read exactly
+ *  as {@link TARGET_POWER_PROPERTY} is ("Double target creature's power and
+ *  toughness": +0/+X where X is its toughness, CR 701.10b). */
+export const TARGET_TOUGHNESS_PROPERTY = "toughness";
+
+/** The numeric properties the reserved target ref supports (CR 208.1). */
+export type TargetStat =
+    | typeof TARGET_POWER_PROPERTY
+    | typeof TARGET_TOUGHNESS_PROPERTY;
+
 /** `$target<N>` → N, or null when `binding` is not the reserved shape.
  *  Fail-closed on everything else: `$targets`, `$target`, `$target1x` and
  *  `$targetX` are ordinary (undeclared) binding names, not slot refs. */
@@ -148,15 +158,20 @@ export function parseTargetNameRef(ref: string): number | null {
     return ref.slice(dot + 1) === TARGET_NAME_PROPERTY ? slot : null;
 }
 
-/** `$target<N>.power` → N, or null when `ref` is not that exact reserved ref
- *  (issue #10361). Disjoint from {@link parseTargetNameRef} by construction —
+/** `$target<N>.power` / `$target<N>.toughness` → the slot and the stat, or null
+ *  when `ref` is not exactly one of them (issue #10361). Disjoint from {@link parseTargetNameRef} by construction —
  *  each accepts one property — so a caller dispatches on exactly one: a
- *  `.power` ref in a `name` position stays a static error, and a `.name` ref
+ *  stat ref in a `name` position stays a static error, and a `.name` ref
  *  in a numeric position likewise. */
-export function parseTargetPowerRef(ref: string): number | null {
+export function parseTargetStatRef(
+    ref: string
+): { readonly slot: number; readonly stat: TargetStat } | null {
     const dot = ref.indexOf(".");
     if (dot < 0) return null;
     const slot = parseTargetBinding(ref.slice(0, dot));
     if (slot === null) return null;
-    return ref.slice(dot + 1) === TARGET_POWER_PROPERTY ? slot : null;
+    const stat = ref.slice(dot + 1);
+    return stat === TARGET_POWER_PROPERTY || stat === TARGET_TOUGHNESS_PROPERTY
+        ? { slot, stat }
+        : null;
 }

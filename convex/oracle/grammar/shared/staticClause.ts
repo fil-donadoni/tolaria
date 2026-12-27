@@ -163,7 +163,11 @@ import {
     type StaticFilterEvaluation,
 } from "./targetFilter";
 import { keywordVocabulary } from "./keywordVocabulary";
-import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
+import {
+    BASIC_LAND_SUBTYPE_ORDER,
+    CREATURE_SUBTYPES,
+    isPermanentSubtype,
+} from "./subtypes";
 import { registerQuotedAbilityReader } from "./quotedAbilityReader";
 import {
     quotedSentence,
@@ -194,7 +198,11 @@ import type {
     CompiledAttackCondition,
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
-import type { GraveyardExileScope } from "../../../cards/compiledReplacements";
+import type {
+    DamageMultiplySource,
+    DamageRecipientScope,
+    GraveyardExileScope,
+} from "../../../cards/compiledReplacements";
 import { parseWard } from "../../../cards/abilities/ward";
 import { readSubtypeList } from "./subtypeList";
 import type { EffectCardFilter, PermanentFilter } from "../../../cards/types";
@@ -825,6 +833,14 @@ export type StaticClauseIR =
           /** "to a permanent or player"; absent, an opponent or a permanent
            *  an opponent controls. */
           readonly recipient?: "any";
+      }
+    /** CR 701.10g — "If a source would deal damage to a permanent or player,
+     *  it deals double that damage instead". Lowered to a `damage-multiply`
+     *  compiled replacement. */
+    | {
+          readonly kind: "damage-double-replacement";
+          readonly source: DamageMultiplySource;
+          readonly recipient: DamageRecipientScope;
       }
     /** CR 614.1a / 111.1 — "If one or more tokens would be created [under
      *  your control], twice that many of those tokens are created instead".
@@ -4257,6 +4273,79 @@ const damageBonusReplacementRule: Rule<StaticClauseIR> = pattern(
     }
 );
 
+// ── Frame: the damage-doubling replacement (CR 701.10g) ────────────────────
+
+/** The printed recipients, each with the "to that …" tails that name it back;
+ *  the tail may be absent ("it deals double that damage instead"). */
+const DOUBLED_RECIPIENTS: ReadonlyMap<
+    string,
+    { readonly scope: DamageRecipientScope; readonly tails: readonly string[] }
+> = new Map([
+    [
+        "a permanent or player",
+        { scope: "any" as const, tails: ["permanent or player"] },
+    ],
+    ["an opponent", { scope: "opponent" as const, tails: ["player"] }],
+    [
+        "an opponent or a permanent an opponent controls",
+        { scope: "opponent-side" as const, tails: ["player or permanent"] },
+    ],
+]);
+
+/**
+ * CR 701.10g — "If <a source> would deal damage to <a recipient>, it deals
+ * double that damage[ to that <recipient>] instead." A replacement effect. Four
+ * sources ("a source", "a source you control", "a creature you control", "a
+ * Giant source you control") and the three recipients above. The anchored text
+ * refuses every neighbour: "combat damage" / "noncombat damage", a source with
+ * another quality ("a red source", "a source you control with an odd mana
+ * value"), a chosen or enchanted player, and a duration ("this turn").
+ */
+const DAMAGE_DOUBLE_REPLACEMENT =
+    /^If an? (source|source you control|creature you control|(\S+) source you control) would deal damage to (.+?), it deals double that damage(?: to that (.+))? instead$/;
+
+function doubledDamageSource(
+    phrase: string,
+    subtype: string | undefined
+): DamageMultiplySource | null {
+    if (phrase === "source") return { controller: "any" };
+    if (phrase === "source you control") return { controller: "you" };
+    if (phrase === "creature you control")
+        return { controller: "you", type: "Creature" };
+    return subtype !== undefined && isPermanentSubtype(subtype)
+        ? { controller: "you", subtype }
+        : null;
+}
+
+const damageDoubleReplacementRule: Rule<StaticClauseIR> = pattern(
+    "damage doubling replacement",
+    DAMAGE_DOUBLE_REPLACEMENT,
+    (match): RuleResult<StaticClauseIR> => {
+        const source = doubledDamageSource(match[1]!, match[2]);
+        if (source === null)
+            return fail(
+                `"a ${match[1]}" is not a source this frame reads`,
+                match[1]!
+            );
+        const recipient = DOUBLED_RECIPIENTS.get(match[3]!);
+        if (recipient === undefined)
+            return fail(
+                `"${match[3]}" is not a recipient this frame reads`,
+                match[3]!
+            );
+        if (match[4] !== undefined && !recipient.tails.includes(match[4]))
+            return fail(
+                `"that ${match[4]}" does not name "${match[3]}"`,
+                match[4]
+            );
+        return ok({
+            kind: "damage-double-replacement" as const,
+            source,
+            recipient: recipient.scope,
+        });
+    }
+);
+
 // ── Frame: the token-count replacement (CR 614.1a) ─────────────────────────
 
 /**
@@ -5904,6 +5993,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         damageLifeFloorRule,
         drawCountReplacementRule,
         damageBonusReplacementRule,
+        damageDoubleReplacementRule,
         tokenCountReplacementRule,
         counterCountReplacementRule,
         counterCountYouPutReplacementRule,

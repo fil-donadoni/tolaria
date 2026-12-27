@@ -19,7 +19,7 @@
 // (e.g. Black Lotus's mana ability, an `effect:` shorthand).
 
 import type { CardInstanceState, GameState, PlayerState } from "../state";
-import { getOpponentId, getPlayer } from "../state";
+import { floatingManaByColor, getOpponentId, getPlayer } from "../state";
 import { opponentsAttackedThisCombat } from "../combat";
 import { findPermanent } from "../lookup";
 import { getEffectivePT } from "../layers";
@@ -1156,6 +1156,17 @@ function resolveValueAgainstBoard(
             ? (state.players.find((p) => p.id === perspectivePlayerId)?.life ??
                   CF_ASSUMED_REF_FALLBACK)
             : CF_ASSUMED_REF_FALLBACK;
+    }
+    // unspentMana (CR 106.4) — the controller's pool is a live board fact; any
+    // other selector needs an announcement that doesn't exist yet.
+    if ("unspentMana" in v) {
+        const player =
+            v.unspentMana.of === "controller"
+                ? state.players.find((p) => p.id === perspectivePlayerId)
+                : undefined;
+        return player === undefined
+            ? CF_ASSUMED_REF_FALLBACK
+            : (floatingManaByColor(player)[v.unspentMana.type] ?? 0);
     }
     // nontokenCreaturesToGraveyardThisTurn (CR 700.4) — the controller's per-turn tally is a live board fact;
     // any other selector needs an announcement that doesn't exist yet.

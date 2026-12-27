@@ -72,6 +72,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "701.9a",
         text: "To discard a card is to move it from your hand to your graveyard.",
     },
+    double: {
+        source: "701.10a",
+        text: "To double a value is to add as much again: a creature’s power gets +X, where X is its power as the effect applies.",
+    },
     exchange: {
         source: "701.12a",
         text: "To exchange two things, such as control of two permanents, is to swap them, and if the whole exchange can’t happen, none of it does.",

@@ -155,7 +155,7 @@ describe("$target<N>.power — the announced target's live power (CR 208.1, CR 6
             spellDef([
                 {
                     op: "dealDamage",
-                    amount: { ref: "$target0.toughness" },
+                    amount: { ref: "$target0.manaValue" },
                     to: { target: 1 },
                     source: { target: 0 },
                 },

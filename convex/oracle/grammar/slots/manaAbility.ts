@@ -601,8 +601,17 @@ function readManaRider(
     return { ...head, riders: [rider] };
 }
 
+/** CR 701.10f — the one doubling the corpus prints (Doubling Cube): each type,
+ *  the activator's own pool. It adds mana (CR 605.1a), so it is a production
+ *  without the word "Add"; "Double the amount of red mana …" and another
+ *  player's pool are other sentences. */
+const DOUBLE_UNSPENT_SPAN =
+    "Double the amount of each type of unspent mana you have";
+
 /** CR 106.1 / 605.1a — the effect half: "Add <mana>". */
 const addEffect: Rule<ManaProductionIR> = rule("add effect", (span, ctx) => {
+    if (span === DOUBLE_UNSPENT_SPAN)
+        return ok<ManaProductionIR>({ kind: "double-unspent" });
     const counted = chosenColorByCount.run(span, ctx);
     if (counted.ok) return counted;
     if (!span.startsWith("Add "))

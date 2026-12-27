@@ -24619,4 +24619,219 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.10b — a target's power AND toughness, each its live stat.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Nylea's Colossus",
+            manaCost: "{6}{G}",
+            typeLine: "Enchantment Creature — Giant",
+            oracleText:
+                "Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.",
+            power: "6",
+            toughness: "6",
+            oracleId: "3d73dfd6-fd74-453f-b323-6505825caf4c",
+            layout: "normal",
+        },
+        expected: {
+            name: "Nylea's Colossus",
+            types: ["Enchantment", "Creature"],
+            subtypes: ["Giant"],
+            manaCost: { X: 6, G: 1 },
+            power: 6,
+            toughness: 6,
+            oracleText:
+                "Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "nylea-s-colossus-trigger",
+                    oracleText:
+                        "Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Enchantment"] },
+                    },
+                    targetRequirement: { type: "Creature", count: 1 },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: { ref: "$target0.power" },
+                            toughness: { ref: "$target0.toughness" },
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.10b — the "of" form, then a fight by the doubled creature.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Dragonclaw Strike",
+            manaCost: "{2/G}{2/U}{2/R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Double the power and toughness of target creature you control until end of turn. Then it fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)",
+            oracleId: "69e0d9f1-f9dd-4614-ad9f-13e7153710ce",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dragonclaw Strike",
+            types: ["Sorcery"],
+            manaCost: {
+                hybridGeneric: [
+                    { generic: 2, color: "G" },
+                    { generic: 2, color: "U" },
+                    { generic: 2, color: "R" },
+                ],
+            },
+            oracleText:
+                "Double the power and toughness of target creature you control until end of turn. Then it fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)",
+            effects: [
+                {
+                    op: "pump",
+                    target: { target: 0 },
+                    power: { ref: "$target0.power" },
+                    toughness: { ref: "$target0.toughness" },
+                    duration: { phase: "end-of-turn" },
+                },
+                { op: "fight", creature: { target: 0 }, other: { target: 1 } },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+            additionalTargetRequirements: [
+                {
+                    type: "Creature",
+                    count: { min: 0, max: 1 },
+                    controller: "opponent",
+                },
+            ],
+        },
+    },
+    // CR 701.10d — target player's life total; a total below zero is a loss.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Beacon of Immortality",
+            manaCost: "{5}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Double target player's life total. Shuffle Beacon of Immortality into its owner's library.",
+            oracleId: "bfcdf563-c6e5-4a54-bb63-4aba219b94e2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Beacon of Immortality",
+            types: ["Instant"],
+            manaCost: { X: 5, W: 1 },
+            oracleText:
+                "Double target player's life total. Shuffle Beacon of Immortality into its owner's library.",
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { lifeTotal: { of: { target: 0 } } },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "gainLife",
+                            player: { target: 0 },
+                            amount: { lifeTotal: { of: { target: 0 } } },
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "loseLife",
+                            player: { target: 0 },
+                            amount: {
+                                negate: { lifeTotal: { of: { target: 0 } } },
+                            },
+                        },
+                    ],
+                },
+                { op: "shuffleSelfIntoLibrary" },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
+    // CR 701.10f — each type of unspent mana, as much again (CR 605.1a).
+    {
+        rule: "mana ability",
+        card: {
+            name: "Doubling Cube",
+            manaCost: "{2}",
+            typeLine: "Artifact",
+            oracleText:
+                "{3}, {T}: Double the amount of each type of unspent mana you have.",
+            oracleId: "9afd8f12-0796-4500-aaa3-10b4a46ef6ec",
+            layout: "normal",
+        },
+        expected: {
+            name: "Doubling Cube",
+            types: ["Artifact"],
+            manaCost: { X: 2 },
+            oracleText:
+                "{3}, {T}: Double the amount of each type of unspent mana you have.",
+            activatedAbilities: [
+                {
+                    id: "doubling-cube-mana",
+                    oracleText:
+                        "{3}, {T}: Double the amount of each type of unspent mana you have.",
+                    cost: { mana: { X: 3 }, tap: true },
+                    useStack: false,
+                    effects: [
+                        {
+                            op: "addMana",
+                            mana: {
+                                W: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "W",
+                                    },
+                                },
+                                U: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "U",
+                                    },
+                                },
+                                B: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "B",
+                                    },
+                                },
+                                R: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "R",
+                                    },
+                                },
+                                G: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "G",
+                                    },
+                                },
+                                C: {
+                                    unspentMana: {
+                                        of: "controller",
+                                        type: "C",
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

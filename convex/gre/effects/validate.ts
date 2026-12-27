@@ -60,7 +60,7 @@ import {
     isReservedTargetBinding,
     parseSnapshotNameRef,
     parseTargetNameRef,
-    parseTargetPowerRef,
+    parseTargetStatRef,
     SOURCE_CHOSEN_SUBTYPE_REF,
     SOURCE_CAST_NUMBER_REFS,
     SOURCE_CHOSEN_X_ON_CAST_REF,
@@ -2193,6 +2193,24 @@ function isLifeTotalValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ unspentMana: { of, type } }` — SHAPE of a player's unspent mana of one
+ *  type (CR 106.4 + CR 701.10f). `of` is a PLAYER selector, routed like
+ *  `playerCounters`'; `type` is one of the six mana types (CR 106.1b). */
+function isUnspentManaValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "unspentMana") return false;
+    const spec = (value as { unspentMana: unknown }).unspentMana;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of" || k === "type")) return false;
+    return (
+        isPlayerRef(s.of) &&
+        typeof s.type === "string" &&
+        MANA_POOL_KEYS.has(s.type)
+    );
+}
+
 /** `{ playerCounters: { of, type } }` — SHAPE of the player-counter read
  *  (CR 122.1, issue #1969, fourteenth EffectValue member). `of` is a PLAYER
  *  selector (`EffectPlayerRef`) — like `domain`'s / `lifeGainedThisTurn`'s and
@@ -2380,20 +2398,20 @@ function isScaledOperand(value: unknown): boolean {
         isSetSizeValue(value) ||
         // issue #10361 — or the reserved `$target<N>.power` ("twice its
         // power", Polliwallop): a terminal read of one announced object.
-        isTargetPowerRef(value)
+        isTargetStatRef(value)
     );
 }
 
-/** `{ ref: "$target<N>.power" }` — SHAPE only (issue #10361), the
+/** `{ ref: "$target<N>.power" | "$target<N>.toughness" }` — SHAPE only, the
  *  numeric twin of {@link isTargetNameRef}. */
-function isTargetPowerRef(value: unknown): boolean {
+function isTargetStatRef(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
     return (
         keys.length === 1 &&
         keys[0] === "ref" &&
         typeof (value as { ref: unknown }).ref === "string" &&
-        parseTargetPowerRef((value as { ref: string }).ref) !== null
+        parseTargetStatRef((value as { ref: string }).ref) !== null
     );
 }
 
@@ -2513,6 +2531,7 @@ function isEffectValue(value: unknown): boolean {
         isCreaturePowerValue(value) ||
         isGreatestManaValueValue(value) ||
         isLifeTotalValue(value) ||
+        isUnspentManaValue(value) ||
         isPlayerCountersValue(value) ||
         isDifferenceValue(value) ||
         isPlusValue(value) ||
@@ -3346,6 +3365,13 @@ function isSignedEffectValue(value: unknown): boolean {
         isOpponentsAttackedThisCombatValue(value) ||
         isNegatedValue(value)
     );
+}
+
+/** The amount a `loseLife` Op loses: any `EffectValue`, or the opposite of one
+ *  (CR 701.10d — doubling a negative life total loses its magnitude). A
+ *  negative literal stays rejected: no printed loss is one (CR 107.1b). */
+function isLifeLossAmount(value: unknown): boolean {
+    return isEffectValue(value) || isNegatedValue(value);
 }
 
 /** A `DurationSpec` (issue #840, CR 611.2) — the phase boundary at which a
@@ -5051,6 +5077,8 @@ isChoiceCount.fieldKind = "amount" as const;
 isSignedEffectValue.fieldKind = "amount" as const;
 // The signed grammar's one wrapper around an amount (`EffectNegatedValue`).
 isSignedEffectValue.innerAmounts = ["negate"] as const;
+isLifeLossAmount.fieldKind = "amount" as const;
+isLifeLossAmount.innerAmounts = ["negate"] as const;
 isMayPayCostOrDynamic.fieldKind = "amountHost" as const;
 // The three dynamic cost shapes' amounts (`DynamicMayPay*Cost`).
 isMayPayCostOrDynamic.innerAmounts = [
@@ -5165,7 +5193,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         optional: { prompt: isNonEmptyString },
     },
     loseLife: {
-        required: { player: isPlayerRef, amount: isEffectValue },
+        required: { player: isPlayerRef, amount: isLifeLossAmount },
         optional: {
             // CR 119.3 — NUMBER binding: the life actually lost ("the total
             // life lost this way", CR 702.101a).
@@ -9210,6 +9238,12 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
         collectRefUses(obj.of, "player", out);
         return;
     }
+    // unspentMana — { unspentMana: { of, type } } (CR 701.10f): `of` is a
+    // PLAYER position; `type` is a plain literal with no ref grammar.
+    if (keyHint === "unspentMana" && "of" in obj) {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
     // playerCounters — { playerCounters: { of, type } } (CR 122.1, issue
     // #1969): `of` is a PLAYER position, same reasoning as `domain`'s. `type`
     // is a plain closed-vocabulary literal with no ref grammar (the generic
@@ -9675,12 +9709,12 @@ function checkRefUse(
         return;
     }
     // CR 208.1 + CR 608.2h (issue #10361) — a NUMERIC position accepts the
-    // reserved `$target<N>.power`: the announced target's live power (Rabid
-    // Bite's "equal to its power"). Undeclared like `$target<N>.name` below and
+    // reserved `$target<N>.power` / `.toughness`: the announced target's live
+    // stat (Rabid Bite's "equal to its power"). Undeclared like `$target<N>.name` below and
     // for the same reason — no Op binds it, the interpreter reads it from
     // `ctx.targets`, and an unfilled or illegal slot skips the Op (CR 608.2b).
     // Any other position falls through and is refused by the binding rules.
-    if (use.kind === "number" && parseTargetPowerRef(use.ref) !== null) {
+    if (use.kind === "number" && parseTargetStatRef(use.ref) !== null) {
         return;
     }
     // `EffectCardFilter.name` (issue #2065) — the ONE position that accepts
