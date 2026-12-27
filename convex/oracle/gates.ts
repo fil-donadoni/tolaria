@@ -264,16 +264,56 @@ const FORM_FREE_TEXT_KEYS: ReadonlySet<string> = new Set([
     "oracleText",
 ]);
 
+/** Counter kinds that stay in the form: each needs an engine rule of its own
+ *  to do anything, so a fixture for a +1/+1 counter is no evidence for it.
+ *  Most have a CR 122.1 subrule. A keyword counter (CR 122.1b) is here only
+ *  while its keyword is unimplemented — the others share one grant path
+ *  (`getKeywordCounterGrant`). A P/T counter (CR 122.1a) is never here: the
+ *  engine reads the kinds `COUNTER_PT_CONTRIBUTION` lists, so a card printing
+ *  a new one owes that table its row. */
+const RULED_COUNTER_KINDS: ReadonlySet<string> = new Set([
+    "decayed", // CR 122.1b
+    "shield", // CR 122.1c
+    "stun", // CR 122.1d
+    "loyalty", // CR 122.1e
+    "defense", // CR 122.1g
+    "finality", // CR 122.1h
+    "hone", // CR 122.1j
+]);
+
+/** Whether the string `value` at `node[key]` is a literal of the form,
+ *  abstracted like a number — the cases `opSkeleton` lists. */
+function isFormLiteral(
+    node: object,
+    key: string,
+    value: string,
+    parentKey: string | null
+): boolean {
+    if (key === "bindCount") return true;
+    if (key === "name") return parentKey === "filter";
+    if (key !== "counter" || !("op" in node) || node.op !== "counters")
+        return false;
+    return !RULED_COUNTER_KINDS.has(value);
+}
+
 /**
- * The Op's STRUCTURE with its literals abstracted: every number becomes `#`,
- * so does a card NAME inside a `filter` (CR 201.2 — "named Avarax" and
- * "named Squadron Hawk" are one form the way "+1/+1" and "+2/+2" are: a
- * literal the scenario's shape does not depend on; a `name` anywhere else —
- * a token's, a `nameCard`'s — stays structure), display/wiring text is
- * dropped, and a nested Effect Script becomes `[script]` (a nested Op raises
- * its own skip, with its own form). "gets +1/+1" and "gets +2/+2" share a
- * skeleton; `$source` and `$each`, "to hand" and "to exile", a `forEach` over
- * creatures and one over lands do not.
+ * The Op's STRUCTURE with its literals abstracted. Every number becomes `#`,
+ * and so does (`isFormLiteral`):
+ *
+ *  - a card NAME inside a `filter` (CR 201.2 — "named Avarax" and "named
+ *    Squadron Hawk" are one form the way "+1/+1" and "+2/+2" are: a literal
+ *    the scenario's shape does not depend on). A `name` anywhere else — a
+ *    token's, a `nameCard`'s — stays structure;
+ *  - the counter KIND a `counters` Op puts or removes (CR 122.1 — a deathtouch
+ *    counter comes off the way a +1/+1 counter does), unless the kind has a
+ *    rule of its own (`RULED_COUNTER_KINDS`). A kind read anywhere else — by
+ *    an amount, by a filter — stays structure;
+ *  - the name a `bindCount` binds, which is wiring; its PRESENCE stays.
+ *
+ * Display/wiring text is dropped, and a nested Effect Script becomes
+ * `[script]` (a nested Op raises its own skip, with its own form). "gets
+ * +1/+1" and "gets +2/+2" share a skeleton; `$source` and `$each`, "to hand"
+ * and "to exile", a `forEach` over creatures and one over lands do not.
  */
 function opSkeleton(node: unknown, parentKey: string | null = null): unknown {
     if (typeof node === "number") return "#";
@@ -290,9 +330,8 @@ function opSkeleton(node: unknown, parentKey: string | null = null): unknown {
         if (FORM_FREE_TEXT_KEYS.has(key)) continue;
         const value = (node as Record<string, unknown>)[key];
         out[key] =
-            parentKey === "filter" &&
-            key === "name" &&
-            typeof value === "string"
+            typeof value === "string" &&
+            isFormLiteral(node, key, value, parentKey)
                 ? "#"
                 : opSkeleton(value, key);
     }
