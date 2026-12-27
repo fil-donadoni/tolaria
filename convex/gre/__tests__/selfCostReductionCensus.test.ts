@@ -1,7 +1,7 @@
 // Self cost reductions gated on the caster's board, and counted over the cards
 // the caster owns in a zone (CR 601.2f, CR 404.1, CR 406.3a).
 //
-// Two shapes on `CardDefinition.selfCostReduction`, both read by the ONE
+// Three shapes on `CardDefinition.selfCostReduction`, all read by the ONE
 // CR 601.2f collector (`getCostModifiers`) every cast path, castability probe
 // and Bot enumeration routes through:
 //
@@ -10,7 +10,9 @@
 //    a matching permanent;
 //  - the `"owned-cards"` census: "for each instant and sorcery card in your
 //    graveyard" (Tolarian Terror) and "for each creature card you own in exile
-//    and in your graveyard" (Huskburster Swarm).
+//    and in your graveyard" (Huskburster Swarm);
+//  - the `measure` of a permanent count: "where X is the greatest mana value
+//    among Elementals you control" (Sunderflock).
 
 import { describe, expect, it } from "vitest";
 import {
@@ -19,7 +21,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition } from "../../cards/types";
+import type {
+    CardDefinition,
+    CostReductionMeasure,
+    CountDrivenCostReduction,
+} from "../../cards/types";
 import {
     applyCostModifiers,
     getCostModifiers,
@@ -248,5 +254,122 @@ describe("owned-cards census (CR 601.2f, CR 404.1, CR 406.3a)", () => {
             players: [makePlayer("p1", { exile }), makePlayer("p2")],
         });
         expect(castCost(SWARM, state)).toEqual({ X: 7, B: 1 });
+    });
+});
+
+describe("self cost reduction measured over the caster's permanents (CR 601.2f)", () => {
+    const probe = (
+        countFilter: CountDrivenCostReduction["countFilter"],
+        measure: CostReductionMeasure
+    ): CardDefinition => ({
+        id: SPELL_ID,
+        name: "Aggregate Probe",
+        rarity: "common",
+        types: ["Creature"],
+        manaCost: { X: 9, U: 2 },
+        power: 5,
+        toughness: 5,
+        selfCostReduction: {
+            costReduction: { perCount: { X: 1 }, countFilter, measure },
+        },
+    });
+
+    /** A creature with the given base P/T. */
+    const creature = (
+        id: string,
+        power: number,
+        toughness: number,
+        overrides: Partial<CardInstanceState> = {}
+    ): CardInstanceState =>
+        card(id, ["Creature"], { power, toughness, ...overrides });
+
+    const board = (
+        mine: CardInstanceState[],
+        theirs: CardInstanceState[] = []
+    ): GameState =>
+        makeState({
+            players: [
+                makePlayer("p1", { battlefield: mine }),
+                makePlayer("p2", { battlefield: theirs }),
+            ],
+        });
+
+    const CREATURES = { types: ["Creature" as const] };
+
+    it("greatest mana value: the largest one, among matching permanents only", () => {
+        // The backing card, Craw Wurm, has mana value 6 (CR 202.3); a token
+        // that is not a copy has none (CR 202.3a).
+        const def = probe(
+            { subtypes: ["Elemental"] },
+            { aggregate: "greatest", characteristic: "manaValue" }
+        );
+        const elemental = { subtypes: ["Elemental"] };
+        const two = [
+            creature("a", 1, 1, elemental),
+            creature("b", 1, 1, elemental),
+        ];
+        expect(castCost(def, board(two))).toMatchObject({ X: 3, U: 2 });
+        expect(castCost(def, board([creature("c", 1, 1)])).X).toBe(9);
+        expect(
+            castCost(
+                def,
+                board([creature("t", 9, 9, { ...elemental, isToken: true })])
+            ).X
+        ).toBe(9);
+    });
+
+    it("total mana value: summed over the matching permanents", () => {
+        const def = {
+            ...probe(CREATURES, {
+                aggregate: "total" as const,
+                characteristic: "manaValue" as const,
+            }),
+            manaCost: { X: 14, U: 1 },
+        };
+        const two = [creature("a", 1, 1), creature("b", 1, 1)];
+        expect(castCost(def, board(two))).toMatchObject({ X: 2, U: 1 });
+    });
+
+    it("power and toughness are the effective ones (CR 613.4)", () => {
+        const grown = [
+            creature("a", 2, 3, { counters: { "+1/+1": 2 } }),
+            creature("b", 1, 1),
+        ];
+        const cost = (measure: CostReductionMeasure) =>
+            castCost(probe(CREATURES, measure), board(grown)).X;
+        expect(cost({ aggregate: "greatest", characteristic: "power" })).toBe(
+            5
+        );
+        expect(cost({ aggregate: "total", characteristic: "power" })).toBe(4);
+        expect(
+            cost({ aggregate: "greatest", characteristic: "toughness" })
+        ).toBe(4);
+        expect(cost({ aggregate: "total", characteristic: "toughness" })).toBe(
+            3
+        );
+    });
+
+    it("a negative power counts in a total, and never raises the cost (CR 107.1b)", () => {
+        const def = probe(CREATURES, {
+            aggregate: "total",
+            characteristic: "power",
+        });
+        const weak = creature("w", -2, 4);
+        expect(castCost(def, board([creature("a", 5, 5), weak])).X).toBe(6);
+        expect(castCost(def, board([weak])).X).toBe(9);
+    });
+
+    it("reads permanents by controller, and floors the generic part at zero", () => {
+        const def = probe(CREATURES, {
+            aggregate: "greatest",
+            characteristic: "power",
+        });
+        const big = creature("big", 20, 20);
+        // CR 110.2 — "you control": theirs does not count, a stolen one does.
+        expect(
+            castCost(def, board([], [{ ...big, controllerId: "p2" }])).X
+        ).toBe(9);
+        expect(castCost(def, board([], [big]))).toMatchObject({ U: 2 });
+        expect(castCost(def, board([], [big])).X ?? 0).toBe(0);
     });
 });

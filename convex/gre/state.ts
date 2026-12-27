@@ -18,6 +18,7 @@ import {
     type CounterDestination,
     type CounterOutcome,
     type CostReductionAmount,
+    type CostReductionMeasure,
     type CountDrivenCostReduction,
     type CensusDrivenCostReduction,
     type DelayedTriggerInlineBody,
@@ -30132,7 +30133,8 @@ function casterControlsMatching(
  *   - a count-driven amount (Emry / affinity, ADR 0063) multiplies
  *     `perCount` by the number of `countFilter`-matching PERMANENTS the
  *     reduction's own controller controls — "for each artifact
- *     you control", never an opponent's;
+ *     you control", never an opponent's — or by its `measure` of them, a
+ *     greatest or total characteristic (`measureOf`);
  *   - a Domain-driven amount (Draco / Stratadon, issue #1958) multiplies it by
  *     `player`'s Domain — the number of distinct basic land TYPES among the
  *     lands they control (0–5, CR 305.6), so three Forests give 1 and one dual
@@ -30166,7 +30168,7 @@ function resolveCostReduction(
     if (isCountDrivenCostReduction(reduction)) {
         // CR 110.2 — "you control" is the source's controller, wherever the
         // permanent sits: every battlefield is walked, by controller.
-        const n = state.players
+        const counted = state.players
             .flatMap((p) => p.battlefield)
             .filter(
                 (c) =>
@@ -30184,8 +30186,13 @@ function resolveCostReduction(
                         // resolving to zero matches.
                         supertypesOf: liveSupertypesOf,
                     })
-            ).length;
-        return timesMana(normalizeManaCost(reduction.perCount), n);
+            );
+        return timesMana(
+            normalizeManaCost(reduction.perCount),
+            reduction.measure === undefined
+                ? counted.length
+                : measureOf(state, counted, reduction.measure)
+        );
     }
     if (isManaCostReduction(reduction)) {
         return normalizeManaCost(reduction);
@@ -30198,6 +30205,28 @@ function resolveCostReduction(
     // time instead of it silently falling through.
     const _exhaustive: never = reduction;
     return normalizeManaCost(_exhaustive);
+}
+
+/** The greatest, or the total, of one characteristic over `permanents`: the
+ *  effective power or toughness (CR 613.4), or the mana value (CR 202.3). 0
+ *  over none. CR 107.1b — a negative value takes part in the calculation, and
+ *  a negative result is 0. */
+function measureOf(
+    state: GameState,
+    permanents: readonly CardInstanceState[],
+    measure: CostReductionMeasure
+): number {
+    const values = permanents.map((c) =>
+        measure.characteristic === "manaValue"
+            ? permanentManaValue(c)
+            : getEffectivePT(state, c)[measure.characteristic]
+    );
+    return Math.max(
+        0,
+        measure.aggregate === "total"
+            ? values.reduce((sum, v) => sum + v, 0)
+            : Math.max(0, ...values)
+    );
 }
 
 /** `mana` taken `times` times. */

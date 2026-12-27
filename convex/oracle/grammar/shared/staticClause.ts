@@ -16,6 +16,9 @@
  *                                                   → the same, zone-gated
  *   "Domain — This spell costs {N} less to cast for each basic land type among
  *    lands you control"                             → CR 601.2f `domain-self-cost-reduction`
+ *   "This spell costs {X} less to cast, where X is the greatest | total
+ *    <characteristic> among | of <permanents> you control"
+ *                                                   → CR 601.2f `aggregate-self-cost-reduction`
  *   "You may cast this spell as though it had flash if you pay {N} more to
  *    cast it"                                       → CR 601.3c `flash-surcharge`
  *   "Activated abilities of <permanents> cost {N} more to activate"
@@ -186,6 +189,7 @@ import type { ParseContext } from "../../types";
 import type {
     CardType,
     CombatCounterpartFilter,
+    CostReductionMeasure,
     GraveyardPlayPermission,
     Color,
     ManaCost,
@@ -802,6 +806,16 @@ export type StaticClauseIR =
           readonly generic: number;
           readonly cardTypes: readonly CardType[];
           readonly zones: readonly ("graveyard" | "exile")[];
+      }
+    /** CR 601.2f — "This spell costs {X} less to cast, where X is the
+     *  greatest | total power | toughness | mana value among | of <permanents>
+     *  you control." Lowered to a `selfCostReduction` whose permanent count
+     *  carries a `measure`. */
+    | {
+          readonly kind: "aggregate-self-cost-reduction";
+          readonly filter: PermanentFilter;
+          readonly aggregate: CostReductionMeasure["aggregate"];
+          readonly characteristic: CostReductionMeasure["characteristic"];
       }
     /** CR 614.1a — "If <self> would be put into a graveyard from anywhere,
      *  reveal <self> and shuffle it into its owner's library instead".
@@ -2386,6 +2400,81 @@ const OWNED_CARD_CENSUSES: ReadonlyMap<
         { cardTypes: ["Creature"], zones: ["exile", "graveyard"] },
     ],
 ]);
+
+/**
+ * CR 601.2f — the spell's own reduction by the greatest or total power,
+ * toughness or mana value of the permanents its caster controls ("where X is
+ * the greatest mana value among Elementals you control"). "Among" belongs to
+ * the greatest and "of" to the total. Power and toughness are read of
+ * creatures only: a noncreature permanent has neither (CR 208.3). Another
+ * player's board, a count, "historic" and a turn history are other forms and
+ * stay refused.
+ */
+export const aggregateSelfCostReductionRule: Rule<StaticClauseIR> = rule(
+    "aggregate self cost reduction",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(AGGREGATE_SELF_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "This spell costs {X} less to cast, where X is the greatest | total <characteristic> …"',
+                span
+            );
+        const characteristic = MEASURED_CHARACTERISTICS.get(
+            (match[1] ?? match[3])!
+        )!;
+        const measured = match[2] ?? match[4]!;
+        const filter = measuredPermanentsFilter(measured, ctx);
+        if (!filter.ok) return filter;
+        if (
+            characteristic !== "manaValue" &&
+            [filter.value.types ?? []].flat().join() !== "Creature"
+        )
+            return fail(
+                "only a creature has power and toughness (CR 208.3)",
+                measured
+            );
+        return ok({
+            kind: "aggregate-self-cost-reduction" as const,
+            filter: filter.value,
+            aggregate: match[1] !== undefined ? "greatest" : "total",
+            characteristic,
+        });
+    }
+);
+
+const AGGREGATE_SELF_COST_REDUCTION =
+    /^This spell costs \{X\} less to cast, where X is the (?:greatest (power|toughness|mana value) among (.+)|total (power|toughness|mana value) of (.+))$/;
+
+const MEASURED_CHARACTERISTICS: ReadonlyMap<
+    string,
+    CostReductionMeasure["characteristic"]
+> = new Map([
+    ["power", "power"],
+    ["toughness", "toughness"],
+    ["mana value", "manaValue"],
+]);
+
+/** "<permanents> you control[ with <keyword>]" — a plural set on the caster's
+ *  own side (CR 109.5). A type beside a subtype is refused: the filter would
+ *  AND the two, and an or-list means either. */
+function measuredPermanentsFilter(
+    span: string,
+    ctx: RuleContext
+): RuleResult<PermanentFilter> {
+    const descriptor = descriptorRule.run(span, ctx);
+    if (!descriptor.ok) return descriptor;
+    const { controller, requireAbility, ...rest } = descriptor.value;
+    if (rest.plural !== true || controller !== "you")
+        return fail("a measured set is plural and you control it", span);
+    if (rest.types !== undefined && rest.subtypes !== undefined)
+        return fail("a card type beside a subtype", span);
+    const filter = permanentFilterFromDescriptor(rest);
+    if (!filter.ok) return filter;
+    return ok({
+        ...filter.value,
+        ...(requireAbility !== undefined ? { requireAbility } : {}),
+    });
+}
 
 /**
  * CR 601.3c — "You may cast this spell as though it had flash if you pay {N}
@@ -5909,6 +5998,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         targetsSelfCostReductionRule,
         nthSpellCostReductionRule,
         ownedCardsSelfCostReductionRule,
+        aggregateSelfCostReductionRule,
         optionalCostReductionRule,
         flashSurchargeRule,
         loyaltyActivationAllowanceRule,
