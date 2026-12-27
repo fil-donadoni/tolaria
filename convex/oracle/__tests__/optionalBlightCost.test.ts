@@ -118,6 +118,14 @@ describe("Optional blight N (CR 701.68a / 118.8b)", () => {
         expect(compile(`Kicker {1}\n${HEX_BODY}`).state).toBe("unparsed");
     });
 
+    it("refuses the paid gate beside a keyword action that names its own payment (collect evidence)", () => {
+        expect(
+            compile(
+                `As an additional cost to cast this spell, you may collect evidence 6.\n${HEX_BODY}`
+            ).state
+        ).toBe("unparsed");
+    });
+
     it("refuses a possessive naming another object", () => {
         expect(
             compile(
