@@ -311,6 +311,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "expend", scope: head.scope, amount: head.amount };
         case "foraged":
             return { kind: "foraged", scope: head.scope };
+        case "crime-committed":
+            return { kind: "crime-committed", scope: head.scope };
         case "loyalty-ability-activated":
             return { kind: "loyalty-ability-activated", scope: head.scope };
         case "counters-put":
@@ -1477,6 +1479,8 @@ export function lowerTriggeredAbility(input: {
                 input.head.kind !== "life-gained" &&
                 input.head.kind !== "life-gained-or-lost" &&
                 input.head.kind !== "cards-exiled" &&
+                // CR 700.13 — the cap counts crimes on the watching permanent.
+                input.head.kind !== "crime-committed" &&
                 // CR 603.2c — another permanent entering or dying, one at a
                 // time or "one or more" as a batch: the cap counts the
                 // firings on the watching permanent. The source's own entry

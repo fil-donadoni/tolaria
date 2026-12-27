@@ -1064,6 +1064,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "became-monstrous": "PERMANENT_BECAME_MONSTROUS",
     expend: "MANA_EXPENDED",
     foraged: "FORAGED",
+    "crime-committed": "CRIME_COMMITTED",
     "loyalty-ability-activated": "ABILITY_ACTIVATED",
     "counters-put": "COUNTER_ADDED",
     "life-gained": "LIFE_GAINED",

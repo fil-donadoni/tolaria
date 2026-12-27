@@ -13874,6 +13874,7 @@ export type GameEventType =
     | "GIFT_GIVEN"
     | "MANA_EXPENDED"
     | "FORAGED"
+    | "CRIME_COMMITTED"
     | "PERMANENT_ATTACHED";
 
 /** Damage event emitted whenever a source inflicts damage on a target
@@ -15395,6 +15396,18 @@ export interface ForagedEvent {
     playerId: string;
 }
 
+/** CR 700.13 — a player committed a crime: they cast a spell, activated an
+ *  ability, or put a triggered ability on the stack, and that spell or
+ *  ability targets an opponent, a permanent, spell or ability an opponent
+ *  controls, and/or a card in an opponent's graveyard. Queued once per such
+ *  announcement by `emitBecameTargetEvents`; read by `crimeCommittedTrigger`
+ *  ("Whenever you commit a crime"). */
+export interface CrimeCommittedEvent {
+    type: "CRIME_COMMITTED";
+    /** The player who committed the crime. */
+    playerId: string;
+}
+
 /** CR 701.3a — an Aura, Equipment, or Fortification became attached to an
  *  object or player: an attach on the battlefield to a DIFFERENT host (Equip,
  *  Reconfigure, an attach effect — CR 701.3c) or an entry already attached
@@ -15463,6 +15476,7 @@ export type GameEvent =
     | GiftGivenEvent
     | ManaExpendedEvent
     | ForagedEvent
+    | CrimeCommittedEvent
     | PermanentAttachedEvent;
 
 /** Read-only window over the live `GameState` exposed to `matches()` for

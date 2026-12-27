@@ -3094,6 +3094,16 @@ const ABILITY_WORDS: MechanicRow[] = [
         note: 'The number of mana symbols of a given colour among the mana costs of permanents a player controls (CR 700.5), issue #2070. NOT one of the official CR 207.2c italic ability words (`bun run cr grep "ability word"` — the list does not include "devotion"); filed here anyway, alongside Domain, because it graduated to the same shape of real engine primitive (`SpellContext.getDevotion`, a tenth `EffectValue` grammar member `{ devotion: { of, color } }`) and this registry has no narrower bucket for a CR 700.x term that earns a row. Counts coloured pips of `color` + `phyrexian[color]` pips (CR 105.2 — still a coloured symbol) + ONE per `hybrid` pair containing `color` (CR 700.5/105.2 — a `[U,R]` pair counts toward devotion to BOTH). Generic, `{X}`, and a mana-cost-less permanent (token, land) contribute 0 (CR 700.5a — computed live from the structured `ManaCost`, after copy/control/text-change effects but before any other continuous effect). Shared helper `countDevotion` (`cards/devotion.ts`, mirrors `countDomain`\'s shape) scans the live battlefield through `getInstanceManaCost`, the single mana-cost authority the layer-5 colour system and every mana-value reader already share. It takes one colour or a PAIR: CR 700.5\'s two-colour sentence ("devotion to [color 1] and [color 2]") counts each symbol that is either colour, or both, ONCE (a `[R,G]` hybrid pip adds one). Consumers: Thassa\'s Oracle (`thb/blue.ts`, single colour, via the `EffectValue`) and Xenagos, God of Revels (`bng/multicolor.cards.ts`, red and green, via `StaticEffectContext.getDevotion` in a `type-remove` `condition`). The `EffectValue` member stays single-colour; a static `countMode: "devotion"` twin (Nykthos, Gray Merchant) is deferred to whichever card needs it next (extract-on-second rule).',
     },
     {
+        id: "crime",
+        name: "Commit a crime",
+        kind: "ability-word",
+        cr: "700.13",
+        status: "implemented",
+        binding:
+            "convex/gre/state.ts emitBecameTargetEvents (CRIME_COMMITTED) + crimeCommittedTrigger",
+        note: 'CR 700.13 — a player commits a crime as they cast a spell, activate an ability, or put a triggered ability on the stack and that spell or ability targets at least one opponent, a permanent, spell or ability an opponent controls, and/or a card in an opponent\'s graveyard. Not a CR 207.2c ability word nor a CR 701 keyword action; filed here, as Devotion is, because the registry is the name authority. The check rides the ONE target-lock choke point every announcement passes (`emitBecameTargetEvents`, `sourceKind` spell / activated-ability / triggered-ability), queuing ONE `CRIME_COMMITTED { playerId }` per announcement however many targets qualify; a spell taking new targets (`spell-new-target`) is none of the three acts and commits none. Read by crimeCommittedTrigger ("Whenever you commit a crime", grammar head `crime-committed`). "During your turn" and the activated-cost reading are other gaps.',
+    },
+    {
         id: "metalcraft",
         name: "Metalcraft",
         kind: "ability-word",
