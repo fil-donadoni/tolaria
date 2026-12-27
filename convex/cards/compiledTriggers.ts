@@ -124,6 +124,7 @@ import {
 } from "./abilities/triggers/giftGivenTrigger";
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
+import { crimeCommittedTrigger } from "./abilities/triggers/crimeCommittedTrigger";
 import {
     spellKickedTrigger,
     type SpellKickedScope,
@@ -995,6 +996,8 @@ export type TriggerHead =
       }
     /** CR 701.61a — "whenever you forage" (`foragedTrigger`). */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    /** CR 700.13 — "whenever you commit a crime" (`crimeCommittedTrigger`). */
+    | { readonly kind: "crime-committed"; readonly scope: "you" }
     /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability"
      *  (`abilityActivatedTrigger`): only a permanent's controller activates
      *  its loyalty abilities, so "you" is the controller of the permanent. */
@@ -2613,10 +2616,11 @@ function resolveTriggerHead(
         head.kind !== "life-gained" &&
         head.kind !== "life-gained-or-lost" &&
         head.kind !== "cards-exiled" &&
-        head.kind !== "spell-cast"
+        head.kind !== "spell-cast" &&
+        head.kind !== "crime-committed"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, died, attacks, became-target, life-change, cards-exiled or spell-cast head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, died, attacks, became-target, life-change, cards-exiled, spell-cast or crime-committed head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -2822,6 +2826,13 @@ function resolveTriggerHead(
             return expendTrigger({ ...common, amount: head.amount });
         case "foraged":
             return foragedTrigger(common);
+        case "crime-committed":
+            return crimeCommittedTrigger({
+                ...common,
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
+            });
         case "loyalty-ability-activated":
             // CR 606.3 — the activator of a loyalty ability controls the
             // permanent, so "you activate" is a permanent of yours.

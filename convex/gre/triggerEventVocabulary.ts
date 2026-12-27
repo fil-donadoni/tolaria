@@ -446,6 +446,8 @@ export const EVENT_FIELD_KINDS: {
     },
     // CR 701.61a — the player who foraged.
     FORAGED: { playerId: "player" },
+    // CR 700.13 — the player who committed the crime.
+    CRIME_COMMITTED: { playerId: "player" },
     // CR 701.3a — the attachment, its controller, and the host it became
     // attached to (a permanent or a player) with that host's types then.
     PERMANENT_ATTACHED: {

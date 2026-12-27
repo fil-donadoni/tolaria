@@ -2548,7 +2548,11 @@ function resolveManaAbilityTriggerImmediately(
  *  extra mana is available within the very cost payment / cumulative-upkeep
  *  step that tapped the land — no intervening priority pass, and the player is
  *  never forced to commit "pay"/"skip" before the bonus mana arrives. */
-export function processPendingActionTriggers(state: GameState): void {
+export function processPendingActionTriggers(
+    state: GameState,
+    /** Internal: how many announcement re-drains led here (see the end). */
+    announcementDepth = 0
+): void {
     // CR 702.94a / 603.3 — an open STACKLESS miracle reveal window belongs to
     // the draw that raised it: its linked trigger, if the card is revealed,
     // triggered on that same draw, so it must join the SAME batch as the
@@ -2608,8 +2612,24 @@ export function processPendingActionTriggers(state: GameState): void {
     if (placeTriggersOnStack(state, stackTriggers)) {
         state.priorityPlayerId = state.activePlayerId;
         state.passCount = 0;
+        // CR 603.3 + CR 700.13 — announcing these triggers locked their
+        // targets, which can itself be a trigger event (a crime, a permanent
+        // becoming a target). Those triggers too go on the stack before any
+        // player receives priority. Bounded: a mandatory loop of triggers
+        // whose every announcement re-triggers stops here rather than
+        // spinning one mutation forever; its remaining events wait for the
+        // next drain.
+        if (
+            (state.pendingEvents?.length ?? 0) > 0 &&
+            announcementDepth < MAX_ANNOUNCEMENT_REDRAINS
+        )
+            processPendingActionTriggers(state, announcementDepth + 1);
     }
 }
+
+/** How many times one trigger pass re-drains the events its own trigger
+ *  announcements queued before leaving the rest for the next drain. */
+const MAX_ANNOUNCEMENT_REDRAINS = 8;
 
 /** CR 605.4 — resolve ONLY the triggered MANA abilities (Wild Growth, Mana
  *  Flare, Gauntlet of Might) waiting in `pendingEvents` for a for-mana tap,
@@ -10745,6 +10765,17 @@ export function emitBecameTargetEvents(
     sourceKind: BecameTargetSourceKind
 ): void {
     if (!targets || targets.length === 0) return;
+    // CR 700.13 — the same announcement is where a crime is committed: once,
+    // however many of its targets qualify. A spell taking new targets is not
+    // cast, activated or put on the stack, so it commits none.
+    if (
+        sourceKind !== "spell-new-target" &&
+        targetsCommitCrime(state, targets, sourceControllerId)
+    ) {
+        state.pendingEvents = (state.pendingEvents ?? []).concat([
+            { type: "CRIME_COMMITTED", playerId: sourceControllerId },
+        ]);
+    }
     const events: BecameTargetEvent[] = [];
     for (let i = 0; i < targets.length; i++) {
         const target = targets[i];
@@ -10786,6 +10817,46 @@ export function emitBecameTargetEvents(
     if (events.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat(events);
     }
+}
+
+/** CR 700.13 — true when `targets` name at least one opponent of `criminalId`,
+ *  a permanent, spell or ability an opponent controls, or a card in an
+ *  opponent's graveyard. A permanent or stack object that has left its zone
+ *  has no controller to read and does not count. */
+function targetsCommitCrime(
+    state: GameState,
+    targets: readonly TargetSelection[],
+    criminalId: string
+): boolean {
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        let victimId: string | undefined;
+        if (target.type === "player") {
+            victimId = target.id;
+        } else if (target.type === "permanent") {
+            victimId = findPermanentController(state, target.id);
+        } else if (target.type === "spell") {
+            victimId = state.stack.find(
+                (s) => s.id === target.id
+            )?.controllerId;
+        } else if (target.type === "graveyard-card") {
+            victimId = target.playerId;
+        }
+        if (victimId !== undefined && victimId !== criminalId) return true;
+    }
+    return false;
+}
+
+function findPermanentController(
+    state: GameState,
+    instanceId: string
+): string | undefined {
+    const pList = state.players;
+    for (let j = 0; j < pList.length; j++) {
+        const perm = pList[j].battlefield.find((c) => c.id === instanceId);
+        if (perm) return perm.controllerId;
+    }
+    return undefined;
 }
 
 const STORM_KEYWORD = "storm";
