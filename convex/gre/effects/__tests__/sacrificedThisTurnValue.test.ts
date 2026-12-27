@@ -96,7 +96,13 @@ function resolve(state: GameState) {
 
 describe("sacrificedThisTurn value (CR 701.21a)", () => {
     it("is a legal value and predicate operand", () => {
-        expect(validateEffectScript({ effects: SCRIPT })).toEqual([]);
+        expect(
+            validateEffectScript({
+                id: SCRIPT_ID,
+                name: SCRIPT_ID,
+                effects: SCRIPT,
+            })
+        ).toEqual([]);
     });
 
     it("counts the controller's sacrifices, Foods apart, and gates on three", () => {
