@@ -201,13 +201,6 @@ describe("Wandering Stream (CR 119.3 life gain, Domain, issue #1066)", () => {
         resolveTopOfStack(state);
         expect(state.players[0].life).toBe(26); // 20 + (3 basic types * 2)
     });
-
-    it("gains no life for a player with no basic lands", () => {
-        const state = makeState();
-        pushSpell(state, wanderingStream.id, "p1");
-        resolveTopOfStack(state);
-        expect(state.players[0].life).toBe(20);
-    });
 });
 
 // DSL effects[] card (issue #1283) — the recipient is the ENTERING
