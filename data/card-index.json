@@ -15056,6 +15056,16 @@
         "source": "compiled"
     },
     {
+        "name": "Briar Hydra",
+        "scryfallId": "390fd5d1-3ce9-456e-b130-30ad0557f4cf",
+        "oracleId": "caaedd67-e074-47c4-a956-da88a01f8996",
+        "firstSet": "dmu",
+        "firstPrintId": "390fd5d1-3ce9-456e-b130-30ad0557f4cf",
+        "firstPrintSet": "dmu",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Briarberry Cohort",
         "scryfallId": "caf9d87a-533c-4641-9738-e7b98d92b015",
         "oracleId": "598283f3-ae29-43b9-8743-6c065136dcad",
@@ -73041,6 +73051,16 @@
         "source": "compiled"
     },
     {
+        "name": "Meria's Outrider",
+        "scryfallId": "48aa964f-99b5-4b6b-b158-42f39514c910",
+        "oracleId": "6ae9aa10-38f5-4b10-8b44-1164b85acd7f",
+        "firstSet": "dmu",
+        "firstPrintId": "48aa964f-99b5-4b6b-b158-42f39514c910",
+        "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Merieke Ri Berit",
         "scryfallId": "3bf47c0a-5c17-47d0-b663-becff62fbdf8",
         "oracleId": "288fdfbb-1236-4732-afd7-e7eaba860007",
@@ -115733,6 +115753,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sunbathing Rootwalla",
+        "scryfallId": "7ae6f015-2ad6-4b8e-8590-c2c2d01b6d98",
+        "oracleId": "c47ae79c-4e07-47f2-8920-2ab62b471e4f",
+        "firstSet": "dmu",
+        "firstPrintId": "7ae6f015-2ad6-4b8e-8590-c2c2d01b6d98",
+        "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Sunbeam Spellbomb",
         "scryfallId": "d23ffdb7-9f8e-4376-9431-cf1c1814f2c4",
         "oracleId": "014c94d8-2c39-4d33-902b-fa2398406fd5",
@@ -133138,6 +133168,16 @@
         "firstPrintId": "59086792-c048-455f-ac0d-1a4a994bd621",
         "firstPrintSet": "frf",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wandering Goblins",
+        "scryfallId": "217281d9-a8f4-4e7a-987f-7ece0ae15eba",
+        "oracleId": "8046981c-d68c-4fbb-a133-8037996c9d10",
+        "firstSet": "con",
+        "firstPrintId": "217281d9-a8f4-4e7a-987f-7ece0ae15eba",
+        "firstPrintSet": "con",
+        "rarity": "common",
         "source": "compiled"
     },
     {
