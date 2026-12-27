@@ -26,6 +26,8 @@ import {
     isCategorizedPickLegal,
 } from "./categorizedPick";
 import { isDistinctPickLegal } from "./distinctPick";
+import { graveyardCardManaValue } from "./collectEvidence";
+import { fitsTotalManaValue } from "./totalManaValuePick";
 import { stampAnnouncedModes, validateOfferedModes } from "./modeSelection";
 import {
     computeHardSkipFilters,
@@ -389,6 +391,27 @@ function assertZonePickLegal(
             }
             if (head.candidateIds && !head.candidateIds.includes(id)) {
                 throw new Error("Card is not an eligible choice");
+            }
+        }
+        // CR 202.3 — "with total mana value 4 or less": the picks' summed
+        // mana value may not exceed the cap the choice carried.
+        if (head.maxTotalManaValue !== undefined) {
+            const manaValueOf = (id: string): number => {
+                const card = zoneOwner.graveyard.find(
+                    (c: CardInstanceState) => c.id === id
+                );
+                return card ? graveyardCardManaValue(card) : 0;
+            };
+            if (
+                !fitsTotalManaValue(
+                    idList5,
+                    manaValueOf,
+                    head.maxTotalManaValue
+                )
+            ) {
+                throw new Error(
+                    `Those cards' total mana value exceeds ${head.maxTotalManaValue}`
+                );
             }
         }
     } else if (head.zone === "exile") {

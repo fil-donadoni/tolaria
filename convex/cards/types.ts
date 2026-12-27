@@ -8412,6 +8412,9 @@ export interface SpellContext {
         /** `search-library` only (issue #6475, CR 701.23a): card id → the key
          *  no two picks may share. See {@link PendingChoice.distinctKeys}. */
         distinctKeys?: Record<string, string>;
+        /** A cap on the picks' TOTAL mana value (CR 202.3) — "with total
+         *  mana value 4 or less". See {@link PendingChoice.maxTotalManaValue}. */
+        maxTotalManaValue?: number;
         /** Bot POLICY hint for a categorized pick (issue #1945): whether
          *  being picked is the good half (`"picked-kept"` — the picks
          *  survive) or the bad half (`"picked-removed"` — the picks are what
@@ -24497,6 +24500,17 @@ export type EffectOp =
            *  `candidates`; never pairs with `categories` (no card needs a
            *  joint semantics). */
           distinctBy?: "name" | "power";
+          /** CR 202.3 — a cap on the TOTAL mana value of the picks: "return
+           *  up to two creature cards with total mana value 4 or less from
+           *  your graveyard to the battlefield". The description is on the
+           *  SET: a card whose own mana value exceeds the cap is never
+           *  pickable, and `count` clamps to how many of the cheapest
+           *  candidates fit (CR 608.2b). One legality authority, the leaf
+           *  `gre/totalManaValuePick.ts`: the submit validator, this Op's
+           *  ceiling, the client's click gate and the Bot's greedy pick call
+           *  it. `zone: "graveyard"` only (validator-enforced) — a public
+           *  zone, so every surface prices the cards itself (CR 400.2). */
+          maxTotalManaValue?: number;
           /** Pick count, clamped to availability (CR 608.2b). A plain number
            *  is an EXACT count (the chooser must pick that many, down to
            *  however many exist). `{ min, max }` (issue #677) is an OPTIONAL

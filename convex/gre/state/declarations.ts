@@ -4470,6 +4470,13 @@ export type PendingChoice = {
      *  pickable. The legality is the leaf `gre/distinctPick.ts`, which the
      *  server submit check, the client's click gate and the Bot all call. */
     distinctKeys?: Record<string, string>;
+    /** `zone: "graveyard"` only (CR 202.3) — a cap on the picks' TOTAL mana
+     *  value ("up to two creature cards with total mana value 4 or less").
+     *  A bare number: the graveyard is public (CR 400.2), so the server and
+     *  the client price the cards themselves. The legality is the leaf
+     *  `gre/totalManaValuePick.ts`, which the server submit check, the
+     *  client's click gate and the Bot all call. */
+    maxTotalManaValue?: number;
     /** Whether being PICKED is good or bad for the chooser (issue #1945) — a
      *  pure POLICY hint for the bot, never read by the rules engine.
      *  `"picked-kept"`: the picks survive and the unpicked rest is swept
