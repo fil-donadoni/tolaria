@@ -56,7 +56,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { REPORTED_FORMATS } from "./oracle-corpus";
+import { REPORTED_FORMATS, readCorpus } from "./oracle-corpus";
 import { poolOracleIds } from "./oracle-compile";
 import { parseLockfile, type Lockfile } from "./lib/oracle-lockfile";
 import { deriveCounts, deriveFormats } from "./lib/oracle-tally";
@@ -543,7 +543,7 @@ function reportDelta(
                         name: c.name,
                         text:
                             texts.get(c.oracleId) ??
-                            "(Oracle text not in data/json)",
+                            "(Oracle text not in the corpus)",
                         definition: c.definition,
                     }))
             )}`
@@ -551,30 +551,21 @@ function reportDelta(
     }
 }
 
-/** Oracle text by oracle id, from the committed MTGJSON sets. */
+/** Oracle text by oracle id, from the corpus the compiler reads (every face). */
 function oracleTexts(ids: ReadonlySet<string>): Map<string, string> {
     const out = new Map<string, string>();
-    const files = execFileSync("git", ["ls-files", "--", "data/json/*.json"], {
-        cwd: ROOT,
-        encoding: "utf8",
-    })
-        .split("\n")
-        .filter((f) => f.endsWith(".json"));
-    for (const file of files) {
-        if (out.size === ids.size) break;
-        const set = JSON.parse(readFileSync(join(ROOT, file), "utf8")) as {
-            data: {
-                cards: {
-                    text?: string;
-                    identifiers?: { scryfallOracleId?: string };
-                }[];
-            };
-        };
-        for (const c of set.data.cards) {
-            const id = c.identifiers?.scryfallOracleId;
-            if (id !== undefined && ids.has(id) && !out.has(id) && c.text)
-                out.set(id, c.text);
-        }
+    for (const c of readCorpus()) {
+        if (!ids.has(c.oracleId)) continue;
+        const faces = c.faces ?? [c];
+        out.set(
+            c.oracleId,
+            faces
+                .map(
+                    (f) =>
+                        (faces.length > 1 ? `${f.name}\n` : "") + f.oracleText
+                )
+                .join("\n//\n")
+        );
     }
     return out;
 }
