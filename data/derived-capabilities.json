@@ -1,5 +1,5 @@
 {
-  "cardsRead": 13984,
+  "cardsRead": 13985,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2336,"unread":63},
     {"rule":"in-graveyard.land.enabler","fires":1184,"unread":63},
@@ -43,13 +43,13 @@
     {"rule":"spells-cast.payoff","fires":160,"unread":0},
     {"rule":"artifact-count.enabler","fires":1582,"unread":0},
     {"rule":"artifact-count.payoff","fires":49,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":2968,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":2969,"unread":0},
     {"rule":"cheap-spell.payoff","fires":211,"unread":0},
     {"rule":"go-wide.enabler","fires":729,"unread":35},
     {"rule":"go-wide.payoff","fires":453,"unread":0},
     {"rule":"sacrifice-fodder.enabler","fires":1066,"unread":38},
     {"rule":"sacrifice-fodder.payoff","fires":426,"unread":0},
-    {"rule":"removal.creature.enabler","fires":1876,"unread":0},
+    {"rule":"removal.creature.enabler","fires":1877,"unread":0},
     {"rule":"removal.land.enabler","fires":109,"unread":0},
     {"rule":"removal.permanent.enabler","fires":725,"unread":0},
     {"rule":"removal.spell.enabler","fires":197,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":268,"unread":10},
     {"rule":"go-wide.hate","fires":263,"unread":21},
     {"rule":"mass-removal.hate","fires":40,"unread":7},
-    {"rule":"aggro.hate","fires":1270,"unread":35}
+    {"rule":"aggro.hate","fires":1271,"unread":35}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -11130,6 +11130,7 @@
     {"id":"96267012-24da-43ae-97af-69ca3d7704f8","name":"Teremko Griffin","enabler":[],"payoff":["ramp"]},
     {"id":"417f71d2-d7da-4279-8847-d27c67e9ea9d","name":"Tergrid's Shadow","enabler":["in-graveyard.any","in-graveyard.creature","cheap-spell","removal.creature"],"payoff":["ramp"]},
     {"id":"314e94ad-0e12-48bb-aae1-2c842943114a","name":"Terminal Agony","enabler":["cheap-spell","removal.creature"],"payoff":["discard","ramp"]},
+    {"id":"7ebd7e38-b27c-4c6e-aaea-e8ee5ba5e5df","name":"Terminal Criticism","enabler":["cheap-spell","removal.creature"],"payoff":[],"hate":["aggro"]},
     {"id":"353a8ea8-3f1f-4f77-95bc-b09b96996285","name":"Terminal Moraine","enabler":["in-graveyard.any","in-graveyard.land","land-enters"],"payoff":[]},
     {"id":"190ca502-672d-4cc0-b6e0-b9de517058d0","name":"Terminate","enabler":["cheap-spell","removal.creature"],"payoff":[]},
     {"id":"bff8cf45-c84f-49d7-ad3d-b5e046286cb3","name":"Teroh's Faithful","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","ramp"],"hate":["aggro"]},
