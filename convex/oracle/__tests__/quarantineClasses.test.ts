@@ -393,9 +393,26 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
             bindCount: "$removed1",
         };
 
-        it("is one form for every counter kind", () => {
-            for (const counter of ["deathtouch", "oil", "shield"])
+        it("is one form for every counter kind with no rule of its own", () => {
+            for (const counter of ["deathtouch", "oil", "spore"])
                 expect(form({ ...removal, counter })).toBe(form(removal));
+        });
+
+        it("keeps a kind the engine must implement a rule for (CR 122.1c-j)", () => {
+            // A shield counter that prevents nothing is still "put on" the
+            // creature: a +1/+1 fixture proves the placement, not the rule.
+            const ruled = [
+                "shield",
+                "stun",
+                "loyalty",
+                "defense",
+                "finality",
+                "hone",
+            ];
+            const forms = [removal.counter, ...ruled].map((counter) =>
+                form({ ...removal, counter })
+            );
+            expect(new Set(forms).size).toBe(forms.length);
         });
 
         it("reads the `bindCount` name as wiring, on every Op that has one", () => {
