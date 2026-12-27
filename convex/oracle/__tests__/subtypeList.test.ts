@@ -1031,7 +1031,7 @@ describe("subtype lists — refused neighbours", () => {
         "Affinity for outlaws",
         "Affinity for tokens",
         "Affinity for snow lands",
-        "Affinity for Elves",
+        "Affinity for Harpies",
         "Affinity for Equipment",
         "Affinity for Frog",
         "Affinity for Frogs you control",
@@ -1170,7 +1170,7 @@ describe("readSubtypeList (CR 205.3)", () => {
         "Squirrel or land",
         "Elf Warrior or Bat",
         "Bat, Bird, or Bat",
-        "Wolves and Elves",
+        "Wolves and Harpies",
     ])("refuses %s", (phrase) => {
         expect(readSubtypeList(phrase)).toBeNull();
     });

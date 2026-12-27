@@ -310,7 +310,10 @@ describe("refusals — neighbours the rules do not read (ADR 0105 § 2)", () => 
         ],
         [
             "an irregular plural no fixture lists",
-            creature("Other Elves you control get +1/+1.", "Creature — Elf"),
+            creature(
+                "Other Harpies you control get +1/+1.",
+                "Creature — Harpy"
+            ),
         ],
         // Persistent Marshstalker: a compiled `pt-buff` counts only the
         // controller's graveyard (`CompiledPtBuffCount`).

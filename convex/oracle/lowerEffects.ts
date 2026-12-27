@@ -322,6 +322,8 @@ export interface SiteOptions {
      * fan-out has no fixture never folds a symmetrical effect onto one player.
      */
     readonly playerFanOut?: true;
+    /** CR 608.2c — inside a fan-out, the member "they" / "their" names. */
+    readonly fanOutPlayer?: EffectPlayerRef;
 }
 
 /** The referents a site's anaphora may name (see `SiteOptions.antecedents`). */
@@ -551,13 +553,6 @@ function lowerAmount(
                     : { filter: { subtype: amount.subtype } }),
             },
         });
-    // CR 122.1 + CR 608.2h — the source's own tally of one counter kind; the
-    // `counters` value answers from last known information once the source
-    // has left the battlefield.
-    if (amount.kind === "source-counters")
-        return lowered({
-            counters: { of: { ref: "$source" }, type: amount.counter },
-        });
     // CR 207.2c + CR 305.6 — Domain is the effect controller's tally.
     if (amount.kind === "domain")
         return lowered({ domain: { of: "controller" } });
@@ -630,14 +625,6 @@ function lowerAmount(
           );
 }
 
-/**
- * CR 107.1 — the set a life-change amount counts, as the `count` construct.
- *
- * A permanent set is the CONTROLLER's permanents, narrowed by card type and/or
- * one subtype, and nothing else: every other descriptor clause (a colour, a
- * tapped state, "on the battlefield") is refused rather than dropped, because
- * a dropped clause counts permanents the card does not mean.
- */
 /** CR 205.3m (issue #3721) — the ONE binding name the compiler uses for a
  *  chosen creature type. The `Choose a creature type.` sentence writes it and
  *  every `chosenType` descriptor in the same line reads it; they are separate
@@ -681,120 +668,103 @@ function boundCountFilter(descriptor: DescriptorIR): Lowered<EffectCardFilter> {
     return lowered(filter);
 }
 
-function lowerCountedSet(
-    set: CountedSetIR,
-    slots: TargetSlots,
-    site: SiteOptions,
-    /** Only the sites with a fixture count a targeted opponent's board. */
-    readsTargetedOpponent = false
-): Lowered<EffectCountSpec> {
-    if (set.kind === "cards-in-hand") {
-        const controller = playerRef(set.player, slots, site);
-        return controller.ok
-            ? lowered({ zone: "hand", controller: controller.value })
-            : controller;
-    }
-    // CR 115.1 — the permanents of a targeted opponent: the same
-    // battlefield filter as the controller's own set, counted over the
-    // announced player's board. The opponent is allocated only once the
-    // filter is known to lower, so a refused clause announces no target.
-    if (set.kind === "target-opponent-permanents") {
-        if (!readsTargetedOpponent)
-            return unlowerable(
-                '"target opponent controls" in a count has no fixture at this site'
-            );
-        // CR 115.1 — a player target announced earlier in the line may be the
-        // same opponent ("Target opponent loses life equal to the number of
-        // Islands target opponent controls"); a second slot would split them.
-        if (slots.requirements().some((r) => r.type === "player"))
-            return unlowerable(
-                '"target opponent controls" beside another player target'
-            );
-        const own = lowerCountedSet(
-            {
-                kind: "permanents",
-                descriptor: { ...set.permanents, controller: "you" },
-            },
-            slots,
-            site
+/** CR 109.2 + CR 404.1 — where a counted set's members are. */
+type CountedZone = "battlefield" | "graveyard";
+
+/** Descriptor clauses that are the noun's grammar or a scope the caller has
+ *  already read into the count's `controller`: they narrow nothing. */
+const COUNT_SCOPE_KEYS: ReadonlySet<string> = new Set([
+    "plural",
+    "subtypeUnion",
+    "controller",
+    "zone",
+    "zoneOwner",
+]);
+
+/**
+ * CR 608.2h — a counted descriptor's clauses as the `count` construct's filter.
+ *
+ * Each clause is mapped to the filter field that says the same thing, or the
+ * count is refused: a dropped clause counts objects the card does not mean.
+ * The clauses about a permanent's state exist on the battlefield only, where
+ * the filter reads it live (CR 613).
+ */
+function countFilter(
+    descriptor: DescriptorIR,
+    zone: CountedZone
+): Lowered<EffectCardFilter> {
+    const onBattlefield = zone === "battlefield";
+    // CR 404.1 — a graveyard holds cards; "card" names no permanent.
+    if ((descriptor.card === true) === onBattlefield)
+        return unlowerable(
+            `the counted noun names no object in the ${zone} (CR 109.2)`
         );
-        if (!own.ok) return own;
-        const opponent = slots.allocate({
-            type: "player",
-            count: 1,
-            controller: "opponent",
-        });
-        if (!opponent.ok) return opponent;
-        return lowered({
-            ...own.value,
-            controller: { target: opponent.value },
-        });
-    }
-    // CR 201.2 + CR 404.1 — the cards bearing this card's own name, in every
-    // graveyard.
-    if (set.kind === "named-self-in-all-graveyards")
-        return lowered({
-            zone: "graveyard",
-            acrossAllPlayers: true,
-            filter: { name: site.selfName },
-        });
-    const { descriptor } = set;
-    // CR 404.1 — "the number of creature cards in your graveyard": the
-    // controller's graveyard, narrowed by card type. Any other owner ("a
-    // graveyard", "target player's") or clause is refused, not dropped.
-    const inGraveyard = descriptor.zone === "graveyard";
-    if (inGraveyard && descriptor.zoneOwner !== "you")
-        return unlowerable('a counted graveyard must be "your graveyard"');
-    // CR 109.2 — the whole-board scope carries no controller clause.
-    const wholeBoard = set.wholeBoard === true;
-    if (!inGraveyard && !wholeBoard && descriptor.controller !== "you")
-        return unlowerable('a counted set must be permanents "you control"');
     const filter: EffectCardFilter = {};
+    const one = <T>(values: readonly T[]): T | T[] =>
+        values.length === 1 ? values[0]! : [...values];
     for (const [key, value] of Object.entries(descriptor)) {
-        // `plural` is the noun's number ("the number of Mountains"), not a
-        // clause: it narrows nothing about what is counted. `zone`,
-        // `zoneOwner` and `card` are the graveyard phrase, checked above.
-        if (
-            value === undefined ||
-            key === "controller" ||
-            key === "plural" ||
-            (inGraveyard &&
-                (key === "zone" || key === "zoneOwner" || key === "card"))
-        )
+        if (value === undefined || COUNT_SCOPE_KEYS.has(key) || key === "card")
             continue;
         if (key === "types") filter.type = [...(value as CardType[])];
-        // CR 205.4a — "nonbasic": `EffectCardFilter.excludeSupertype`.
+        // CR 205.4a — a supertype, or its negation ("nonbasic").
+        else if (
+            key === "supertypes" &&
+            (value as CardSupertype[]).length === 1
+        )
+            filter.supertype = (value as CardSupertype[])[0]!;
         else if (key === "excludeSupertypes")
-            filter.excludeSupertype =
-                (value as CardSupertype[]).length === 1
-                    ? (value as CardSupertype[])[0]!
-                    : [...(value as CardSupertype[])];
-        else if (key === "subtypes" && (value as string[]).length === 1)
-            filter.subtype = (value as string[])[0]!;
+            filter.excludeSupertype = one(value as CardSupertype[]);
+        else if (key === "excludeTypes")
+            filter.excludeType = one(value as CardType[]);
+        else if (key === "excludeSubtypes")
+            filter.excludeSubtype = one(value as string[]);
         // CR 205.3 — an "and" / "and/or" list ("Squirrels, Bats, Lizards, and
         // Rats"): any of them, the OR `EffectCardFilter.subtype` reads an
         // array as. Without the list mark several subtypes are a stack of
         // adjectives, an intersection, and stay refused.
-        else if (key === "subtypes" && descriptor.subtypeUnion === true)
-            filter.subtype = [...(value as string[])];
-        else if (key === "subtypeUnion") continue;
-        // "other": every member but the source itself. A source
-        // stands on the battlefield its controller's permanents do; a
-        // graveyard or whole-board count has no fixture for the word.
-        else if (key === "excludeSource" && !inGraveyard && !wholeBoard)
-            filter.excludeSource = true;
+        else if (
+            key === "subtypes" &&
+            ((value as string[]).length === 1 ||
+                descriptor.subtypeUnion === true)
+        )
+            filter.subtype = one(value as string[]);
+        // CR 105.2 — any of the printed colours.
+        else if (key === "colors") filter.color = one(value as Color[]);
+        else if (key === "excludeColors")
+            filter.excludeColor = one(value as Color[]);
+        // CR 105.2b — two or more colours.
+        else if (key === "multicolored") filter.colorCountAtLeast = 2;
         // CR 205.3m (issue #3721) — "for each permanent you control of that
         // type" (Luminescent Rain): the subtype is the answer a
         // `chooseCreatureType` Op bound earlier in this same script, read back
         // through `EffectCardFilter.subtype`'s ref form.
         else if (key === "chosenType")
             filter.subtype = { ref: CHOSEN_TYPE_BINDING };
-        // CR 111.1 — "for each token you control": the permanents that are
-        // tokens. Tokens exist on the battlefield only (CR 111.8).
-        else if (key === "token" && !inGraveyard) filter.isToken = true;
+        else if (!onBattlefield)
+            return unlowerable(`a "${key}" clause has no graveyard count here`);
+        // "other": every member but the source itself.
+        else if (key === "excludeSource") filter.excludeSource = true;
+        // CR 111.1 — tokens exist on the battlefield only (CR 111.8).
+        else if (key === "token") filter.isToken = true;
+        else if (key === "nontoken") filter.isToken = false;
+        // CR 110.5 — the tapped status.
+        else if (key === "tapped") filter.tapped = value === "tapped";
+        // CR 508.1k — attacking alone; a blocking creature has no filter field.
+        else if (
+            key === "combatRole" &&
+            (value as readonly string[]).join() === "attacking"
+        ) {
+            filter.isAttacking = true;
+            // Only a creature attacks (CR 508.1a): said, as the
+            // hand-written counts say it.
+            if (descriptor.types === undefined) filter.type = "Creature";
+        } else if (key === "requireAbility")
+            filter.hasAbility = value as string;
+        else if (key === "excludeAbility")
+            filter.excludeAbility = value as string;
         // CR 208.1 — "creatures you control with power 4 or greater": the
-        // effective power (CR 613.4), so only permanents are bounded by it.
-        else if (key === "powerFilter" && !inGraveyard) {
+        // effective power (CR 613.4).
+        else if (key === "powerFilter") {
             const bound = value as NonNullable<DescriptorIR["powerFilter"]>;
             if (bound.min !== undefined) filter.powerAtLeast = bound.min;
             if (bound.max !== undefined) filter.powerAtMost = bound.max;
@@ -803,16 +773,190 @@ function lowerCountedSet(
                 `a "${key}" clause has no resolution-time count here`
             );
     }
-    if (wholeBoard)
+    return lowered(filter);
+}
+
+/**
+ * CR 608.2c — "their hand", "creatures they control": the player the sentence
+ * is about. Inside "each player …" that is each of them in turn; else the
+ * player the line announced, or the one the head named.
+ */
+function countedTheyRef(
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectPlayerRef> {
+    if (site.fanOutPlayer !== undefined) return lowered(site.fanOutPlayer);
+    if (slots.requirements().some((r) => r.type === "player"))
+        return playerRef({ kind: "chosen-player" }, slots, site);
+    return playerRef({ kind: "that-player" }, slots, site);
+}
+
+/**
+ * CR 608.2h — the set an amount counts, as the `count` construct. Every
+ * descriptor clause is mapped or the count refused (`countFilter`).
+ */
+function lowerCountedSet(
+    set: CountedSetIR,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectCountSpec> {
+    if (set.kind === "cards-in-hand") {
+        const controller =
+            set.player.kind === "they"
+                ? countedTheyRef(slots, site)
+                : playerRef(set.player, slots, site);
+        return controller.ok
+            ? lowered({ zone: "hand", controller: controller.value })
+            : controller;
+    }
+    if (set.kind === "source-counters")
+        return unlowerable("counters on an object are no set of cards");
+    // CR 115.1 — the permanents of a targeted opponent: the same
+    // battlefield filter as the controller's own set, counted over the
+    // announced player's board. The opponent is allocated only once the
+    // filter is known to lower, so a refused clause announces no target.
+    if (set.kind === "target-opponent-permanents") {
+        // CR 115.1 — a player target announced earlier in the line may be the
+        // same opponent ("Target opponent loses life equal to the number of
+        // Islands target opponent controls"); a second slot would split them.
+        if (slots.requirements().some((r) => r.type === "player"))
+            return unlowerable(
+                '"target opponent controls" beside another player target'
+            );
+        const filter = countFilter(set.permanents, "battlefield");
+        if (!filter.ok) return filter;
+        const opponent = slots.allocate({
+            type: "player",
+            count: 1,
+            controller: "opponent",
+        });
+        if (!opponent.ok) return opponent;
         return lowered({
             zone: "battlefield",
-            acrossAllPlayers: true,
-            filter,
+            controller: { target: opponent.value },
+            filter: filter.value,
         });
+    }
+    if (set.kind === "their-permanents") {
+        const filter = countFilter(set.permanents, "battlefield");
+        if (!filter.ok) return filter;
+        const they = countedTheyRef(slots, site);
+        if (!they.ok) return they;
+        return lowered({
+            zone: "battlefield",
+            controller: they.value,
+            filter: filter.value,
+        });
+    }
+    // CR 201.2 + CR 404.1 — the cards bearing this card's own name.
+    if (set.kind === "named-self-in-all-graveyards")
+        return lowered({
+            zone: "graveyard",
+            acrossAllPlayers: true,
+            filter: { name: site.selfName },
+        });
+    if (set.kind === "named-self-in-your-graveyard")
+        return lowered({
+            zone: "graveyard",
+            controller: "controller",
+            filter: { name: site.selfName },
+        });
+    const { descriptor } = set;
+    const zone: CountedZone =
+        set.kind === "graveyard-cards" || descriptor.zone === "graveyard"
+            ? "graveyard"
+            : "battlefield";
+    const filter = countFilter(descriptor, zone);
+    if (!filter.ok) return filter;
+    // CR 109.2 — the whole-board scope carries no controller clause.
+    const everyPlayer =
+        set.kind === "graveyard-cards"
+            ? set.owner === "all"
+            : set.wholeBoard === true;
+    if (everyPlayer)
+        return lowered({ zone, acrossAllPlayers: true, filter: filter.value });
+    if (set.kind === "graveyard-cards") {
+        const they = countedTheyRef(slots, site);
+        return they.ok
+            ? lowered({ zone, controller: they.value, filter: filter.value })
+            : they;
+    }
+    // CR 404.1 — "creature cards in your graveyard"; any other owner ("a
+    // graveyard") is refused, not dropped.
+    if (zone === "graveyard")
+        return descriptor.zoneOwner === "you"
+            ? lowered({ zone, controller: "controller", filter: filter.value })
+            : unlowerable('a counted graveyard must be "your graveyard"');
+    if (descriptor.controller === "you")
+        return lowered({
+            zone,
+            controller: "controller",
+            filter: filter.value,
+        });
+    if (descriptor.controller !== "opponent")
+        return unlowerable('a counted set must be permanents "you control"');
+    // CR 102.2 — two players (ADR 0010): your opponents are one opponent, but
+    // an announced player may be you, and then "that player" is not them.
+    return slots
+        .requirements()
+        .some((r) => r.type === "player" && r.controller !== "opponent")
+        ? unlowerable(
+              "an opponent's permanents beside a target that may be any player"
+          )
+        : lowered({ zone, controller: "opponent", filter: filter.value });
+}
+
+/**
+ * CR 608.2h — a counted set as a value, `times` per member.
+ *
+ * Counters are read off the ability's own source: the `counters` value answers
+ * from last known information once the source has left the battlefield.
+ */
+function lowerCounted(
+    amount: Extract<AmountIR, { kind: "counted" }>,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectValue> {
+    if (amount.set.kind === "source-counters") {
+        // CR 608.2c — beside an announced object "it" may be that object, whose
+        // counters nothing here reads.
+        if (
+            amount.set.pronoun === true &&
+            slots
+                .requirements()
+                .some((r) => r.type !== "player" && r.type !== "any")
+        )
+            return unlowerable(
+                '"counters on it" beside a target may name either object (CR 608.2c)'
+            );
+        // CR 603.10a — "it" is the object whose departure fired the trigger,
+        // its counters read as it last existed on the battlefield.
+        if (
+            amount.set.pronoun === true &&
+            amount.times === 1 &&
+            site.antecedents?.departed === true
+        )
+            return lowered({
+                counters: { of: { departed: true }, type: amount.set.counter },
+            });
+        if (amount.set.pronoun === true && !pronounIsSource(site))
+            return unlowerable(
+                '"counters on it" names an object that is not the source (CR 608.2h)'
+            );
+        const counters: EffectValue = {
+            counters: { of: { ref: "$source" }, type: amount.set.counter },
+        };
+        return amount.times === 1
+            ? lowered(counters)
+            : unlowerable("a counter tally is read at one per counter");
+    }
+    const spec = lowerCountedSet(amount.set, slots, site);
+    if (!spec.ok) return spec;
     return lowered({
-        zone: inGraveyard ? "graveyard" : "battlefield",
-        controller: "controller",
-        filter,
+        count:
+            amount.times === 1
+                ? spec.value
+                : { ...spec.value, times: amount.times },
     });
 }
 
@@ -827,16 +971,8 @@ function lowerLifeAmount(
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectValue> {
-    if (amount.kind === "counted") {
-        const spec = lowerCountedSet(amount.set, walk.targets, site);
-        if (!spec.ok) return spec;
-        return lowered({
-            count:
-                amount.times === 1
-                    ? spec.value
-                    : { ...spec.value, times: amount.times },
-        });
-    }
+    if (amount.kind === "counted")
+        return lowerCounted(amount, walk.targets, site);
     // CR 208.1 — the greatest power over the controller's own creature set:
     // the counted set's battlefield filter, read as a maximum.
     if (amount.kind === "greatest-power") {
@@ -905,15 +1041,9 @@ function lowerCounterAmount(
     slots: TargetSlots,
     site: SiteOptions
 ): Lowered<EffectValue> {
-    if (amount.kind !== "counted") return lowerAmount(amount, site);
-    const spec = lowerCountedSet(amount.set, slots, site);
-    if (!spec.ok) return spec;
-    return lowered({
-        count:
-            amount.times === 1
-                ? spec.value
-                : { ...spec.value, times: amount.times },
-    });
+    return amount.kind === "counted"
+        ? lowerCounted(amount, slots, site)
+        : lowerAmount(amount, site);
 }
 
 /** CR 110.4a — the card types "that permanent" can name. */
@@ -1090,6 +1220,8 @@ function lowerPumpX(
         return lowered<EffectValue>({
             greatestManaValue: { zone: "graveyard", of: "controller" },
         });
+    // CR 207.2c + CR 305.6 — Domain, one step per basic land type.
+    if (amount.kind === "domain") return lowerAmount(amount, site);
     if (amount.kind !== "counted")
         return unlowerable(
             `a ${amount.kind} amount has no fixture as a pump's X (CR 107.3)`
@@ -1211,25 +1343,36 @@ function fromPositiveX(pump: EffectOp, x: EffectValue | null): EffectOp {
         : pump;
 }
 
+/**
+ * "for each OTHER …" excludes the object the instruction acts on,
+ * and a count can exclude the source alone: read only when that object IS the
+ * source.
+ */
+const OTHER_THAN_THE_SOURCE =
+    '"other" beside an instruction on an object that is not the source';
+
+function countsOthers(amount: AmountIR | undefined): boolean {
+    return (
+        amount?.kind === "counted" &&
+        amount.set.kind === "permanents" &&
+        amount.set.descriptor.excludeSource === true
+    );
+}
+
+function isSourceSelector(target: EffectObjectSelector): boolean {
+    return "ref" in target && target.ref === "$source";
+}
+
 /** One stat of a pump scaled by X: nothing for a printed 0, negated for a
  *  shrink. */
 function xStep(step: number, x: EffectValue): EffectSignedValue {
     if (step === 0) return 0;
-    return step > 0 ? x : { negate: x };
-}
-
-/**
- * CR 613.4c + CR 207.2c — one stat of a pump: the printed number, or that step
- * per basic land type among the controller's lands (`domain`), negated for a
- * shrink. A zero stat has no step to scale.
- */
-function pumpStep(
-    step: number,
-    perDomain: boolean
-): number | EffectSignedValue {
-    if (!perDomain) return step;
-    const domain: EffectValue = { domain: { of: "controller" } };
-    return step < 0 ? { negate: domain } : domain;
+    const size = Math.abs(step);
+    const value =
+        size > 1 && typeof x === "object" && "count" in x
+            ? { count: { ...x.count, times: (x.count.times ?? 1) * size } }
+            : x;
+    return step > 0 ? value : { negate: value };
 }
 
 /**
@@ -3596,6 +3739,8 @@ function lowerPlayerFanOut(
     const body = lowerSentenceBody(sentence, walk, {
         ...site,
         playerFanOut: true,
+        fanOutPlayer:
+            player.kind === "each-player" ? { ref: "$each" } : "opponent",
     });
     if (!body.ok || player.kind === "each-opponent") return body;
     return lowered([
@@ -3631,44 +3776,6 @@ function lowerSentenceBody(
     if (fanOut !== null) return fanOut;
     switch (sentence.kind) {
         case "pump": {
-            if (sentence.perOtherAttacking !== undefined) {
-                // CR 508.1 — "other" excludes the SOURCE, so the pumped
-                // object must be the source for the tally to mean the same
-                // thing as the pump.
-                const target = objectSelector(sentence.subject, slots, site);
-                if (!target.ok) return target;
-                if (JSON.stringify(target.value) !== '{"ref":"$source"}')
-                    return unlowerable(
-                        '"for each other attacking" counts the pumped source'
-                    );
-                const subtype = sentence.perOtherAttacking;
-                const step = (n: number): EffectSignedValue => {
-                    if (n === 0) return 0;
-                    const count: EffectValue = {
-                        count: {
-                            zone: "battlefield",
-                            acrossAllPlayers: true,
-                            filter: {
-                                type: "Creature",
-                                subtype,
-                                isAttacking: true,
-                                excludeSource: true,
-                            },
-                            ...(Math.abs(n) > 1 ? { times: Math.abs(n) } : {}),
-                        },
-                    };
-                    return n < 0 ? { negate: count } : count;
-                };
-                return lowered([
-                    {
-                        op: "pump",
-                        target: target.value,
-                        power: step(sentence.power),
-                        toughness: step(sentence.toughness),
-                        duration: durationSpec(sentence.duration),
-                    },
-                ]);
-            }
             // CR 115.1 — the subject announces its target before the amount
             // is lowered, so the pumped object is the first slot.
             const swept =
@@ -3683,10 +3790,25 @@ function lowerSentenceBody(
                     ? null
                     : lowerPumpX(sentence, sentence.perX, walk, site);
             if (x !== null && !x.ok) return x;
-            const step = (n: number) =>
-                x === null
-                    ? pumpStep(n, sentence.perDomain === true)
-                    : xStep(n, x.value);
+            // Only a count carries a per-member multiple; a tally
+            // of another kind steps by one.
+            if (
+                x !== null &&
+                !(typeof x.value === "object" && "count" in x.value) &&
+                Math.max(
+                    Math.abs(sentence.power),
+                    Math.abs(sentence.toughness)
+                ) > 1
+            )
+                return unlowerable(
+                    "a pump of more than one per member needs a counted set"
+                );
+            if (
+                countsOthers(sentence.perX) &&
+                !(target !== null && isSourceSelector(target.value))
+            )
+                return unlowerable(OTHER_THAN_THE_SOURCE);
+            const step = (n: number) => (x === null ? n : xStep(n, x.value));
             // CR 613.1f — each keyword rides the pump's one selector and its
             // one duration (CR 611.2a), after it in printed order; over a
             // sweep, the selector is each swept member.
@@ -5195,8 +5317,16 @@ function lowerSentenceBody(
                 sentence.subject.kind === "mass" ||
                 sentence.subject.kind === "target-group"
             ) {
-                const each = lowerAmount(sentence.count, site);
+                if (countsOthers(sentence.count))
+                    return unlowerable(OTHER_THAN_THE_SOURCE);
+                const each = lowerCounterAmount(sentence.count, slots, site);
                 if (!each.ok) return each;
+                // The members are put one after another, so an amount their
+                // counters move would differ from member to member.
+                if (readsPower(each.value))
+                    return unlowerable(
+                        "a group's counters scale by an amount they change (CR 608.2h)"
+                    );
                 return sweepOps(sentence.subject, site, slots, (target) => ({
                     op: "counters",
                     action: "add",
@@ -5211,6 +5341,8 @@ function lowerSentenceBody(
             // "bound" }`, as the own-permanent bounce routes it: a `choice`
             // Op's `bind` holds the raw picks, `counters.target` a selector.
             if (sentence.subject.kind === "own-permanent-choice") {
+                if (countsOthers(sentence.count))
+                    return unlowerable(OTHER_THAN_THE_SOURCE);
                 const count = lowerCounterAmount(sentence.count, slots, site);
                 if (!count.ok) return count;
                 const bind = walk.nextBind("chosen");
@@ -5251,18 +5383,8 @@ function lowerSentenceBody(
             // a tally the counters themselves cannot move is remembered.
             if (sentence.count.kind === "sacrificed-this-turn")
                 walk.definedX = count.value;
-            // "for each OTHER …" excludes the object the counters go on, and
-            // the count can exclude the source alone: read only when that
-            // object IS the source.
-            if (
-                sentence.count.kind === "counted" &&
-                sentence.count.set.kind === "permanents" &&
-                sentence.count.set.descriptor.excludeSource === true &&
-                !("ref" in target.value && target.value.ref === "$source")
-            )
-                return unlowerable(
-                    '"other" beside counters on an object that is not the source'
-                );
+            if (countsOthers(sentence.count) && !isSourceSelector(target.value))
+                return unlowerable(OTHER_THAN_THE_SOURCE);
             const put: EffectOp = {
                 op: "counters",
                 action: "add",
@@ -5376,7 +5498,7 @@ function lowerSentenceBody(
             if ("equipment" in sentence)
                 return lowerEquipmentToken(sentence.equipment);
             return "predefined" in sentence
-                ? lowerPredefinedToken(sentence, site)
+                ? lowerPredefinedToken(sentence, walk, site)
                 : lowerCreateToken(sentence, walk, site);
         case "optional": {
             // CR 603.2 — an optional triggered ability's controller chooses on
@@ -5850,7 +5972,7 @@ function lowerSentenceBody(
             // grammar refuses).
             const player = playerRef(sentence.player, slots, site);
             if (!player.ok) return player;
-            const count = lowerAmount(sentence.count, site);
+            const count = lowerLifeAmount(sentence.count, walk, site);
             if (!count.ok) return count;
             if (sentence.battlefieldPick !== undefined)
                 return lowerMillPutOntoBattlefield(
@@ -7019,7 +7141,7 @@ function lowerSentenceBody(
         case "scry": {
             // CR 701.22a — look at the top N, any number to the bottom, the
             // rest back on top in any order: `scryReorder` to the bottom.
-            const count = lowerAmount(sentence.count, site);
+            const count = lowerLifeAmount(sentence.count, walk, site);
             if (!count.ok) return count;
             return lowered([
                 {
@@ -7616,12 +7738,12 @@ function lowerSentenceBody(
                             ]),
                         },
                     ]);
-                if (amount.kind !== "counted" || amount.times !== 1)
+                if (amount.kind !== "counted")
                     return unlowerable(
                         '"X mana of any one color" reads only "where X is the number of …"'
                     );
-                const spec = lowerCountedSet(amount.set, slots, site, true);
-                if (!spec.ok) return spec;
+                const count = lowerCounted(amount, slots, site);
+                if (!count.ok) return count;
                 return lowered([
                     {
                         op: "optionChoice",
@@ -7629,7 +7751,7 @@ function lowerSentenceBody(
                         modes: colorChoiceModes((color) => [
                             {
                                 op: "addMana",
-                                mana: { [color]: { count: spec.value } },
+                                mana: { [color]: count.value },
                             },
                         ]),
                     },
@@ -7638,10 +7760,10 @@ function lowerSentenceBody(
             if (sentence.perSet !== undefined) {
                 // CR 106.1 + CR 107.1 — every pip is produced once per member
                 // of the counted set (a pip written n times: n per member).
-                const spec = lowerCountedSet(sentence.perSet, slots, site);
-                if (!spec.ok) return spec;
                 const picks = sentence.pickPerMember;
                 if (picks !== undefined) {
+                    const spec = lowerCountedSet(sentence.perSet, slots, site);
+                    if (!spec.ok) return spec;
                     // CR 608.2d — each member's mana is its own pick, so the
                     // set is walked, not counted. Only the controller's own
                     // permanents have a fixture.
@@ -7681,12 +7803,17 @@ function lowerSentenceBody(
                 }
                 const mana: EffectManaPool = {};
                 for (const [color, n] of Object.entries(sentence.mana)) {
-                    mana[color as keyof EffectManaPool] = {
-                        count:
-                            n === 1
-                                ? spec.value
-                                : { ...spec.value, times: n as number },
-                    };
+                    const pips = lowerCounted(
+                        {
+                            kind: "counted",
+                            times: n as number,
+                            set: sentence.perSet,
+                        },
+                        slots,
+                        site
+                    );
+                    if (!pips.ok) return pips;
+                    mana[color as keyof EffectManaPool] = pips.value;
                 }
                 return lowered([{ op: "addMana", mana }]);
             }
@@ -12039,6 +12166,12 @@ function lowerCreateToken(
         };
         return lowered([op]);
     }
+    if (count.kind === "counted") {
+        const amount = lowerLifeAmount(count.amount, walk, site);
+        if (!amount.ok) return amount;
+        op.count = amount.value;
+        return lowered([op]);
+    }
     const actedOn = walk.actedOn;
     if (actedOn === null)
         return unlowerable(
@@ -12133,6 +12266,7 @@ function lowerEquipmentToken(
  */
 function lowerPredefinedToken(
     sentence: CreatePredefinedTokenIR,
+    walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
     const shared = PREDEFINED_TOKEN_SPECS[sentence.predefined];
@@ -12150,16 +12284,10 @@ function lowerPredefinedToken(
         const x = lowerAmount({ kind: "x" }, site);
         if (!x.ok) return x;
         op.count = x.value;
-    } else if (count.kind === "counters-on-it") {
-        // CR 603.10a — "it" is the object whose departure fired the trigger;
-        // only a departure head supplies it.
-        if (site.antecedents?.departed !== true)
-            return unlowerable(
-                '"for each counter on it" needs a leaves-the-battlefield head'
-            );
-        op.count = {
-            counters: { of: { departed: true }, type: count.counter },
-        };
+    } else if (count.kind === "counted") {
+        const amount = lowerLifeAmount(count.amount, walk, site);
+        if (!amount.ok) return amount;
+        op.count = amount.value;
     } else if (count.value !== 1) op.count = count.value;
     return lowered([op]);
 }

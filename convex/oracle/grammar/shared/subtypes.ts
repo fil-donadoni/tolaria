@@ -166,13 +166,20 @@ export function isPermanentSubtype(token: string): boolean {
 
 /**
  * The plural nouns of CR 205.3 subtypes that are not the singular plus "s",
- * plural → singular. Only a spelling a cluster has a golden fixture for is
- * listed: an irregular noun changes how every card printing it reads, so
- * "Elves", "Dwarves" or "Allies" each wait for the cluster that measures
- * them.
+ * plural → singular. Only a spelling a cluster has measured is listed: an
+ * irregular noun changes how every card printing it reads. The "-ves" and
+ * "-ies" nouns came with the counted set ("the number of Elves on the
+ * battlefield", "for each of the Allies …").
  */
 const IRREGULAR_SUBTYPE_PLURALS: ReadonlyMap<string, string> = new Map([
     ["Mice", "Mouse"],
+    ["Elves", "Elf"],
+    ["Dwarves", "Dwarf"],
+    ["Wolves", "Wolf"],
+    ["Werewolves", "Werewolf"],
+    ["Allies", "Ally"],
+    ["Faeries", "Faerie"],
+    ["Mercenaries", "Mercenary"],
 ]);
 
 /**
