@@ -23,6 +23,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from "@testing-library/react";
 import {
     makeMutationCtx,
@@ -42,17 +43,31 @@ let currentUser: {
     isTester?: boolean;
 } | null = { nickname: "Tessa", isTester: true };
 
+// The position query answers with `positionView` (issue #14913); every other
+// query is the current user.
+let positionView: unknown;
 vi.mock("convex/react", () => ({
     useMutation: () => submitVerdict,
-    useQuery: () => currentUser,
+    useQuery: (ref: unknown) =>
+        (ref as { _name?: string })?._name ===
+        "verdictPositionView:positionView"
+            ? positionView
+            : currentUser,
 }));
-vi.mock("@convex/_generated/api", () => ({
-    api: {
-        users: { currentUser: "users:currentUser" },
-        verdicts: { submit: "verdicts:submit" },
-        gameReads: { getJoinInfo: "gameReads:getJoinInfo" },
-    },
-}));
+// A path-naming proxy: the real board's seams reach for many api leaves.
+vi.mock("@convex/_generated/api", () => {
+    const leaf = (path: string): unknown =>
+        new Proxy(
+            { _name: path },
+            {
+                get: (target, prop) =>
+                    prop === "_name" || typeof prop === "symbol"
+                        ? Reflect.get(target, prop)
+                        : leaf(path ? `${path}:${String(prop)}` : String(prop)),
+            }
+        );
+    return { api: leaf("") };
+});
 vi.mock("~/lib/session", () => ({
     getStoredSession: () => ({ gameId: GAME, playerId: "p1" }),
     clearSession: () => {},
@@ -66,6 +81,7 @@ import { getCardByName } from "@convex/cards";
 import { candidateMoves } from "@convex/gre/ai/verdicts/candidates";
 import { projectPublicState } from "@convex/gameProjections";
 import type { ScenarioSpec } from "@convex/debugScenarioSpec";
+import { verdictPositionView } from "@convex/verdictPositionView";
 import type { DecisionTrace, Move } from "@convex/gre";
 import type { GameState } from "@convex/gre/state";
 import { judgementOfRow, type OutboxRow } from "@convex/verdictsOutbox";
@@ -219,6 +235,7 @@ beforeEach(() => {
     clearVerdictProposals();
     clearAiTraces();
     submitVerdict.mockClear();
+    positionView = verdictPositionView(HUMAN_MAIN_PHASE, undefined, "me");
     currentUser = { nickname: "Tessa", isTester: true };
     stub = makeMutationCtx("u-tester", [
         {
@@ -250,20 +267,15 @@ describe("the post-game review queue (issue #3986)", () => {
         // The player's move and the Bot's are both marked, apart.
         expect(screen.getByText("You played this")).toBeTruthy();
         expect(screen.getByText("Bot's pick")).toBeTruthy();
-        // The deciding seat is the reader: named "You", its own hand shown
-        // with no debugging consent, the Bot's hand a count.
+        // The deciding seat is the reader: the real board, not the text one
+        // (issue #14913), its own hand face up, the Bot's hidden.
+        const board = await screen.findByTestId("static-board");
+        expect(screen.queryByTestId("scenario-board")).toBeNull();
         expect(
-            screen.getByTestId("scenario-board-seat-me").textContent
-        ).toMatch(/^You/);
-        expect(
-            screen.getByTestId("scenario-board-seat-opp").textContent
-        ).toMatch(/^Bot/);
-        expect(screen.getByTestId("scenario-board-hand-me").dataset.hand).toBe(
-            "cards"
-        );
-        expect(screen.getByTestId("scenario-board-hand-opp").dataset.hand).toBe(
-            "count"
-        );
+            within(within(board).getByTestId("zone-player-hand")).getAllByRole(
+                "img"
+            ).length
+        ).toBeGreaterThan(0);
         expect(screen.queryByText("Reveal the Bot's hand")).toBeNull();
 
         fireEvent.click(
@@ -417,5 +429,39 @@ describe("a proposal's sentences, voiced for the player (issue #3986)", () => {
         expect(candidateSentence("attack the opponent", "bot")).toBe(
             "attack the opponent"
         );
+    });
+});
+
+describe("the post-game board (issue #14913)", () => {
+    it("keeps the board while a move is ruled wrong", async () => {
+        const { decision } = landDrop(SEQ);
+        await endGame([decision]);
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        await screen.findByTestId("static-board");
+        fireEvent.click(
+            screen.getAllByRole("listitem")[0].querySelector("button")!
+        );
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Rule this move wrong" })
+        );
+        expect(screen.getByTestId("static-board")).toBeTruthy();
+        expect(screen.getByTestId("quiz-board-layout")).toBeTruthy();
+    });
+
+    it("falls back to the text board with the reason, and still judges", async () => {
+        positionView = { ok: false, reason: "no purchase" };
+        const { decision } = landDrop(SEQ);
+        await endGame([decision]);
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        expect(await screen.findByText(/no purchase/)).toBeTruthy();
+        expect(screen.getByTestId("scenario-board")).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole("button", { name: "My move was right" })
+        );
+        await waitFor(() => expect(storedVerdicts()).toHaveLength(1));
     });
 });

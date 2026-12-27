@@ -44,7 +44,7 @@ export default function VerdictProposalQueue({
     return (
         <div
             data-testid="verdict-proposal-queue"
-            className="flex w-full min-w-0 flex-col gap-1.5 text-left text-[11px]"
+            className="flex w-full min-w-0 flex-col gap-1.5 text-left text-[11px] lg:h-full lg:min-h-0"
         >
             <div className="flex items-baseline justify-between gap-2">
                 <span className="text-label">Review your decisions</span>
