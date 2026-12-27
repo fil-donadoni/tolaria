@@ -3755,6 +3755,43 @@ describe("$event number amounts — the magnitude a trigger's firing event carri
         );
     });
 
+    // CR 122.6 — "whenever you put one or more +1/+1 counters on a creature
+    // you control, ~ deals that much damage to target opponent": the number
+    // the counter event carries.
+    it("deal damage equal to the counters a seeded counter event added", () => {
+        const effects: EffectOp[] = [
+            {
+                op: "dealDamage",
+                amount: { ref: "$event.added" },
+                to: { player: { target: 0 } },
+            },
+        ];
+        const host = abilityHost(
+            {
+                types: ["Creature"],
+                subtypes: ["Human"],
+                power: 4,
+                toughness: 2,
+            },
+            true,
+            false,
+            "COUNTER_ADDED"
+        );
+        const plan = planSmokeTest(effects, host);
+        if (plan.kind !== "run")
+            throw new Error(`expected a run: ${plan.reason}`);
+        const event = plan.scenario.triggerEvent;
+        expect(event?.type).toBe("COUNTER_ADDED");
+        const added = event?.type === "COUNTER_ADDED" ? event.added : 0;
+        expect(plan.scenario.eventAmount).toEqual({
+            ref: "$event.added",
+            amount: added,
+        });
+        expect(failedAssertions(plan)).not.toEqual([]);
+        resolveAsTrigger(plan, effects, "gen-test-event-amount-counters-added");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
     // The magnitude is fixed when the damage is dealt: a creature the damage
     // killed still has its trigger read "that much" off the event.
     it("a host gone by resolution still reads the event's amount", () => {
