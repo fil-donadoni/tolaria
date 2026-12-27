@@ -3016,7 +3016,14 @@ export type ModifierIR =
      * set the group pump in front of it swept, untapped in turn; folded by
      * `assembleSentences` into an untap of that same sweep.
      */
-    | { readonly kind: "untap-them" };
+    | { readonly kind: "untap-them" }
+    /**
+     * CR 701.24a + CR 121.1 — "That player shuffles, then draws a card for
+     * each card exiled from their hand this way.": the tail of a three-zone
+     * search for cards with a name, folded by `assembleSentences` onto that
+     * search (only the HAND finds are counted).
+     */
+    | { readonly kind: "shuffle-draw-per-hand-exile" };
 
 export type SentenceIR =
     | {
@@ -3897,6 +3904,44 @@ function loneLibraryTopExile(
 function exilesOneCard(frame: LibraryTopExileFrame): boolean {
     const { count } = frame.object;
     return count.kind === "fixed" && count.value === 1;
+}
+
+/**
+ * CR 608.2c — the frame chain an earlier sentence left as `previous`, read
+ * through the one wrapper a gated sentence puts around it (an optional cost's
+ * "If evidence was collected, …", `kicked`): `update` rewrites that chain, or
+ * returns null to refuse. The wrapper is kept, so a later sentence folded into
+ * the chain stays behind the same gate as the sentence it continues.
+ */
+function foldIntoChain(
+    previous: EffectSentenceIR | undefined,
+    update: (chain: FrameChainIR) => FrameChainIR | null
+): EffectSentenceIR | null {
+    if (previous === undefined) return null;
+    if (previous.kind === undefined) return update(previous);
+    if (previous.kind === "kicked" && previous.effect.kind === undefined) {
+        const chain = update(previous.effect);
+        return chain === null ? null : { ...previous, effect: chain };
+    }
+    return null;
+}
+
+/** {@link foldIntoChain} onto a chain whose LAST frame is a three-zone name
+ *  search. */
+function foldIntoSearchZones(
+    previous: EffectSentenceIR | undefined,
+    update: (
+        search: Extract<FrameIR, { frame: "searchZonesForName" }>
+    ) => Extract<FrameIR, { frame: "searchZonesForName" }> | null
+): EffectSentenceIR | null {
+    return foldIntoChain(previous, (chain) => {
+        const last = chain.frames[chain.frames.length - 1];
+        if (last?.frame !== "searchZonesForName") return null;
+        const next = update(last);
+        return next === null
+            ? null
+            : { ...chain, frames: [...chain.frames.slice(0, -1), next] };
+    });
 }
 
 export function assembleSentences(
@@ -6335,6 +6380,25 @@ export function assembleSentences(
             });
             continue;
         }
+        if (
+            sentence.role === "modifier" &&
+            sentence.modifier.kind === "shuffle-draw-per-hand-exile"
+        ) {
+            const folded = foldIntoSearchZones(
+                effects[effects.length - 1],
+                (search) =>
+                    search.shuffle === true
+                        ? null
+                        : { ...search, shuffle: true, drawPerHandExile: true }
+            );
+            if (folded === null)
+                return {
+                    ok: false,
+                    reason: '"That player shuffles, then draws a card for each card exiled from their hand this way." follows no search of a graveyard, hand, and library',
+                };
+            effects[effects.length - 1] = folded;
+            continue;
+        }
         if (sentence.role === "modifier") {
             const previous = effects[effects.length - 1];
             if (previous === undefined || previous.kind !== "destroy")
@@ -6417,6 +6481,52 @@ export function assembleSentences(
             });
             continue;
         }
+        // CR 201.4 + CR 608.2c — a three-zone search's "that name" is the
+        // pick of a "Choose a card name." before it, or the card the chain
+        // of the sentence before exiled ("exile a card from an opponent's
+        // graveyard. Then search its owner's …"): that chain and this search
+        // are one chain, so the lowering reads the exiled pick's binding.
+        if (
+            sentence.effect.kind === undefined &&
+            sentence.effect.frames.some((f) => f.frame === "searchZonesForName")
+        ) {
+            const search = sentence.effect.frames[0];
+            if (
+                sentence.effect.frames.length !== 1 ||
+                search?.frame !== "searchZonesForName"
+            )
+                return {
+                    ok: false,
+                    reason: "a search of a graveyard, hand, and library shares its sentence with another instruction",
+                };
+            if (search.name === "chosen-name") {
+                if (!namePending || nameRead)
+                    return {
+                        ok: false,
+                        reason: '"with that name" follows no "Choose a card name."',
+                    };
+                nameRead = true;
+                effects.push(sentence.effect);
+                continue;
+            }
+            const folded = foldIntoChain(
+                effects[effects.length - 1],
+                (chain) => {
+                    const last = chain.frames[chain.frames.length - 1];
+                    return last?.frame === "moveZone" &&
+                        last.object.kind === "opponent-graveyard-card"
+                        ? { ...chain, frames: [...chain.frames, search] }
+                        : null;
+                }
+            );
+            if (folded === null)
+                return {
+                    ok: false,
+                    reason: '"its owner\'s graveyard, hand, and library … with that name" follows no exile of a card from a graveyard',
+                };
+            effects[effects.length - 1] = folded;
+            continue;
+        }
         // CR 608.2c — "For each card exiled this way, search …" reads the
         // graveyard exile of the sentence before it, and nothing else.
         if (sentence.effect.kind === "exile-same-name-library-copies") {
@@ -6485,6 +6595,18 @@ export function assembleSentences(
                 !previous.shuffle
             ) {
                 effects[effects.length - 1] = { ...previous, shuffle: true };
+                continue;
+            }
+            // CR 701.24a — or to the three-zone name search before it.
+            const searched = bareShuffle
+                ? foldIntoSearchZones(previous, (search) =>
+                      search.shuffle === true
+                          ? null
+                          : { ...search, shuffle: true }
+                  )
+                : null;
+            if (searched !== null) {
+                effects[effects.length - 1] = searched;
                 continue;
             }
             if (
@@ -8995,6 +9117,9 @@ const EXILE_GRAVEYARD = /^Exile (.+?)(?:'|’)s graveyard$/;
 /** CR 205.4a — "Exile all cards from <player>'s graveyard other than basic land cards". */
 const EXILE_GRAVEYARD_EXCEPT_BASIC_LANDS =
     /^Exile all cards from (.+?)(?:'|’)s graveyard other than basic land cards$/;
+/** CR 701.24a + CR 121.1 — the tail of a three-zone search for a name. */
+const SHUFFLE_DRAW_PER_HAND_EXILE =
+    "That player shuffles, then draws a card for each card exiled from their hand this way";
 /** CR 608.2c — the per-card library sweep behind the graveyard exile. */
 const EXILE_SAME_NAME_LIBRARY_COPIES =
     /^For each card exiled this way, search (.+?)(?:'|’)s library for all cards with the same name as that card and exile them$/;
@@ -10231,6 +10356,13 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             return ok({
                 role: "modifier" as const,
                 modifier: { kind: "untap-them" as const },
+            });
+        // CR 701.24a + CR 121.1 — the tail of a three-zone name search; the
+        // fold checks that a search sits before it.
+        if (span === SHUFFLE_DRAW_PER_HAND_EXILE)
+            return ok({
+                role: "modifier" as const,
+                modifier: { kind: "shuffle-draw-per-hand-exile" as const },
             });
         if (span === "They can't be regenerated")
             return ok({

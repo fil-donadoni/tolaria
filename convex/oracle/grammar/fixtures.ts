@@ -26696,4 +26696,307 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 115.1 + CR 701.23a + CR 701.23b — "If evidence was collected, exile a
+    // card from an opponent's graveyard. Then search its owner's graveyard,
+    // hand, and library for any number of cards with that name and exile them.
+    // That player shuffles, then draws a card for each card exiled from their
+    // hand this way.": exhibits the untargeted pick out of the opponent's
+    // graveyard, the three-zone search whose name filter reads that pick's
+    // runtime binding, and the draw counting the hand search's bound set —
+    // none of which the canned smoke scenario builds.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "04e2afbe-0c08-42bc-93e6-662066a958bf",
+            name: "Deadly Cover-Up",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Deadly Cover-Up",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 2 },
+            oracleText:
+                "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
+            kickers: [
+                {
+                    id: "collect-evidence",
+                    description: "Collect evidence 6",
+                    keyword: "collect-evidence",
+                    collectEvidence: 6,
+                },
+            ],
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "collect-evidence" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "choose-graveyard-card",
+                            player: "controller",
+                            zone: "graveyard",
+                            zoneOwnerId: "opponent",
+                            count: 1,
+                            prompt: "Exile a card from an opponent's graveyard.",
+                            bind: "$picked1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked1" },
+                            player: "opponent",
+                            from: "graveyard",
+                            to: "exile",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-graveyard-card",
+                            player: "controller",
+                            zone: "graveyard",
+                            zoneOwnerId: "opponent",
+                            filter: { name: { ref: "$picked1" } },
+                            count: { min: 0, max: 9007199254740991 },
+                            prompt: "Exile any number of cards with that name from the graveyard.",
+                            bind: "$fromGraveyard2",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zone: "hand",
+                            zoneOwnerId: "opponent",
+                            filter: { name: { ref: "$picked1" } },
+                            count: { min: 0, max: 9007199254740991 },
+                            prompt: "Exile any number of cards with that name from the hand.",
+                            bind: "$fromHand3",
+                        },
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: "opponent",
+                            filter: { name: { ref: "$picked1" } },
+                            count: { min: 0, max: 9007199254740991 },
+                            prompt: "Exile any number of cards with that name from the library.",
+                            bind: "$fromLibrary4",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$fromGraveyard2" },
+                            player: "opponent",
+                            from: "graveyard",
+                            to: "exile",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$fromHand3" },
+                            player: "opponent",
+                            from: "hand",
+                            to: "exile",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$fromLibrary4" },
+                            player: "opponent",
+                            from: "library",
+                            to: "exile",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "opponent",
+                        },
+                        {
+                            op: "draw",
+                            player: "opponent",
+                            count: { setSize: { of: { ref: "$fromHand3" } } },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 201.4 + CR 701.23a — "Choose a nonland card name. Search target
+    // player's graveyard, hand, and library for any number of cards with that
+    // name and exile them.": exhibits the three-zone search whose name filter
+    // reads the `$named` pick, a runtime binding the canned scenario cannot
+    // build, and the moves of each zone's picks.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "deeb942b-cf50-43f7-90a9-bdce4e42123a",
+            name: "Memoricide",
+            manaCost: "{3}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Memoricide",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 1 },
+            oracleText:
+                "Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles.",
+            effects: [
+                {
+                    op: "nameCard",
+                    player: "controller",
+                    prompt: "Choose a nonland card name.",
+                    bind: "$named",
+                    nameRestriction: "no-land",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-graveyard-card",
+                    player: "controller",
+                    zone: "graveyard",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$named" } },
+                    count: { min: 0, max: 9007199254740991 },
+                    prompt: "Exile any number of cards with that name from the graveyard.",
+                    bind: "$fromGraveyard1",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$named" } },
+                    count: { min: 0, max: 9007199254740991 },
+                    prompt: "Exile any number of cards with that name from the hand.",
+                    bind: "$fromHand2",
+                },
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$named" } },
+                    count: { min: 0, max: 9007199254740991 },
+                    prompt: "Exile any number of cards with that name from the library.",
+                    bind: "$fromLibrary3",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$fromGraveyard1" },
+                    player: { target: 0 },
+                    from: "graveyard",
+                    to: "exile",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$fromHand2" },
+                    player: { target: 0 },
+                    from: "hand",
+                    to: "exile",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$fromLibrary3" },
+                    player: { target: 0 },
+                    from: "library",
+                    to: "exile",
+                },
+                { op: "libraryLook", action: "shuffle", player: { target: 0 } },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
+    // CR 701.23b — "… for all cards with that name …": exhibits the
+    // graveyard sweep by the `$named` filter (a public zone, every copy
+    // goes) beside the hidden zones' optional picks.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "33528049-6ef7-4ace-89e1-b83993492193",
+            name: "Cranial Extraction",
+            manaCost: "{3}{B}",
+            typeLine: "Sorcery — Arcane",
+            oracleText:
+                "Choose a nonland card name. Search target player's graveyard, hand, and library for all cards with that name and exile them. Then that player shuffles.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Cranial Extraction",
+            types: ["Sorcery"],
+            subtypes: ["Arcane"],
+            manaCost: { X: 3, B: 1 },
+            oracleText:
+                "Choose a nonland card name. Search target player's graveyard, hand, and library for all cards with that name and exile them. Then that player shuffles.",
+            effects: [
+                {
+                    op: "nameCard",
+                    player: "controller",
+                    prompt: "Choose a nonland card name.",
+                    bind: "$named",
+                    nameRestriction: "no-land",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$named" } },
+                    count: { min: 0, max: 9007199254740991 },
+                    prompt: "Exile any number of cards with that name from the hand.",
+                    bind: "$fromHand1",
+                },
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$named" } },
+                    count: { min: 0, max: 9007199254740991 },
+                    prompt: "Exile any number of cards with that name from the library.",
+                    bind: "$fromLibrary2",
+                },
+                {
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: { name: { ref: "$named" } },
+                    to: "exile",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$fromHand1" },
+                    player: { target: 0 },
+                    from: "hand",
+                    to: "exile",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$fromLibrary2" },
+                    player: { target: 0 },
+                    from: "library",
+                    to: "exile",
+                },
+                { op: "libraryLook", action: "shuffle", player: { target: 0 } },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
 ]);

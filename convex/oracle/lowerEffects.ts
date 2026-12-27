@@ -94,6 +94,7 @@ import {
     type DescriptorIR,
 } from "./grammar/shared/targetFilter";
 import {
+    ANY_NUMBER,
     ANY_NUMBER_CEILING,
     type FrameChainIR,
     type CreatureQualityIR,
@@ -8312,6 +8313,10 @@ function lowerFrameChain(
     // CR 701.38 — a vote's outcome binding, waiting for the frame that acts
     // on it; the one right after the vote, or the chain is misread.
     let voted: string | null = null;
+    // CR 201.2 + CR 404.1 — the one card an earlier frame picked out of a
+    // graveyard and exiled: its name and its owner, the antecedents of a
+    // later three-zone search's "that name" and "its owner".
+    let exiledPick: { bind: string; owner: EffectPlayerRef } | null = null;
     for (const frame of sentence.frames) {
         if (
             voted !== null &&
@@ -8449,6 +8454,14 @@ function lowerFrameChain(
                 );
                 if (!moved.ok) return moved;
                 ops.push(...moved.value);
+                // CR 201.2 — the card a later "with that name" names.
+                if (frame.object.kind === "opponent-graveyard-card") {
+                    const pick = moved.value[0];
+                    exiledPick =
+                        pick?.op === "choice" && pick.bind !== undefined
+                            ? { bind: pick.bind, owner: "opponent" }
+                            : null;
+                }
                 // CR 608.2d — "Choose one of them.": the pick is among the
                 // cards THIS exile moved, never one already in exile.
                 let playable = exiledBind;
@@ -8478,6 +8491,17 @@ function lowerFrameChain(
                         // exiled cards is playable too.
                         includesLand: true,
                     });
+                break;
+            }
+            case "searchZonesForName": {
+                const searched = lowerSearchZonesForName(
+                    frame,
+                    exiledPick,
+                    walk,
+                    site
+                );
+                if (!searched.ok) return searched;
+                ops.push(...searched.value);
                 break;
             }
             case "shuffle":
@@ -9944,6 +9968,128 @@ function lowerFrameChain(
 }
 
 /**
+ * CR 701.23a + CR 701.23b + CR 201.2a — the three-zone search for the cards
+ * sharing one name, every find exiled: a `choice` per zone, all three made
+ * before anything moves (so the name stays readable), then the `moveZone` of
+ * each zone's finds. "any number of" never compels a find; "all" compels it in
+ * the graveyard, a public zone — there the sweep is a filtered `moveZone` with
+ * no pick — while the hand and the library stay optional picks, the name being
+ * a stated quality of a hidden zone's search (CR 701.23b, Splinter's example).
+ * The name is the "Choose a card name." pick (CR 201.4) or the card the chain
+ * exiled before; "its owner" is that card's owner. The folded tail: the
+ * searched player shuffles (CR 701.24a), then draws one card per card the
+ * HAND search exiled (CR 121.1).
+ */
+function lowerSearchZonesForName(
+    frame: Extract<FrameIR, { frame: "searchZonesForName" }>,
+    exiledPick: { bind: string; owner: EffectPlayerRef } | null,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    let player: EffectPlayerRef;
+    let nameRef: string;
+    if (frame.name === "exiled-card") {
+        if (exiledPick === null || frame.player.kind !== "its-owner")
+            return unlowerable(
+                '"its owner\'s graveyard, hand, and library" follows no card the chain exiled'
+            );
+        player = exiledPick.owner;
+        nameRef = exiledPick.bind;
+    } else {
+        if (frame.player.kind !== "player")
+            return unlowerable('"its owner" names no exiled card');
+        const ref = playerRef(frame.player.ref, walk.targets, site);
+        if (!ref.ok) return ref;
+        player = ref.value;
+        nameRef = NAMED_CARD_BINDING;
+    }
+    const filter: EffectCardFilter = { name: { ref: nameRef } };
+    const any = { min: 0, max: ANY_NUMBER };
+    const fromGraveyard = frame.all ? null : walk.nextBind("fromGraveyard");
+    const fromHand = walk.nextBind("fromHand");
+    const fromLibrary = walk.nextBind("fromLibrary");
+    const ops: EffectOp[] = [];
+    if (fromGraveyard !== null)
+        ops.push({
+            op: "choice",
+            kind: "choose-graveyard-card",
+            player: "controller",
+            zone: "graveyard",
+            zoneOwnerId: player,
+            filter,
+            count: any,
+            prompt: "Exile any number of cards with that name from the graveyard.",
+            bind: fromGraveyard,
+        });
+    ops.push(
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "controller",
+            zone: "hand",
+            zoneOwnerId: player,
+            filter,
+            count: any,
+            prompt: "Exile any number of cards with that name from the hand.",
+            bind: fromHand,
+        },
+        {
+            op: "choice",
+            kind: "search-library",
+            player: "controller",
+            zone: "library",
+            zoneOwnerId: player,
+            filter,
+            count: any,
+            prompt: "Exile any number of cards with that name from the library.",
+            bind: fromLibrary,
+        },
+        fromGraveyard === null
+            ? {
+                  op: "moveZone",
+                  player,
+                  fromZones: ["graveyard"],
+                  filter,
+                  to: "exile",
+              }
+            : {
+                  op: "moveZone",
+                  cards: { ref: fromGraveyard },
+                  player,
+                  from: "graveyard",
+                  to: "exile",
+              },
+        {
+            op: "moveZone",
+            cards: { ref: fromHand },
+            player,
+            from: "hand",
+            to: "exile",
+        },
+        {
+            op: "moveZone",
+            cards: { ref: fromLibrary },
+            player,
+            from: "library",
+            to: "exile",
+        }
+    );
+    if (frame.drawPerHandExile === true && frame.shuffle !== true)
+        return unlowerable(
+            "a draw per card exiled from a hand follows no shuffle"
+        );
+    if (frame.shuffle === true)
+        ops.push({ op: "libraryLook", action: "shuffle", player });
+    if (frame.drawPerHandExile === true)
+        ops.push({
+            op: "draw",
+            player,
+            count: { setSize: { of: { ref: fromHand } } },
+        });
+    return lowered(ops);
+}
+
+/**
  * CR 118.12 + CR 400.3 — the evidence "Return another creature you control to
  * its owner's hand. If you do, …" leaves: the chain ENDS in the pick of one of
  * the controller's own permanents and the move of that pick to its owner's
@@ -10695,6 +10841,34 @@ function lowerMoveFrame(
                     // CR 110.2a — "under your control": `player` puts it there,
                     // so it enters under theirs.
                     to: "battlefield",
+                },
+            ]);
+        }
+        case "opponent-graveyard-card": {
+            // CR 115.1 + CR 404.1 — no target is announced: the controller
+            // picks one card of the (one, ADR 0010) opponent's graveyard as
+            // the effect resolves, and that card is exiled.
+            const bind = walk.nextBind("picked");
+            return lowered([
+                {
+                    op: "choice",
+                    kind: "choose-graveyard-card",
+                    player: "controller",
+                    zone: "graveyard",
+                    zoneOwnerId: "opponent",
+                    ...(Object.keys(object.filter).length > 0
+                        ? { filter: object.filter }
+                        : {}),
+                    count: 1,
+                    prompt: `${capitalise(frame.phrase)}.`,
+                    bind,
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: bind },
+                    player: "opponent",
+                    from: "graveyard",
+                    to: "exile",
                 },
             ]);
         }

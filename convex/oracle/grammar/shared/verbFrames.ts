@@ -70,6 +70,12 @@
  *  - `chooseNewTargets` — "You may choose new targets for it" (CR 115.7d), the
  *                 `retarget` Op's `chooseNew` form. "It" is the one spell the
  *                 line announced, which the lowering confirms.
+ *  - `searchZonesForName` — "search <player>'s graveyard, hand, and library
+ *                 for <any number of|all> cards with that name and exile
+ *                 them": one `choice` per zone, then the moves. The member
+ *                 reads its own "and exile them"; the name is the pick of
+ *                 "Choose a card name." or the card the chain exiled before
+ *                 it, which sentence assembly settles.
  *
  * The `moveZone` frame's OBJECT argument classes (issue #6631), each a
  * fixture in `verbFrames.test.ts`:
@@ -91,6 +97,8 @@
  *    their own hand or graveyard as the effect resolves;
  *  - an OWN PERMANENT ("a Forest you control"): the controller picks one of
  *    their permanents (CR 400.3 — it returns to its OWNER's hand).
+ *  - a CARD FROM AN OPPONENT'S GRAVEYARD ("a card from an opponent's
+ *    graveyard"): untargeted, picked as the effect resolves; exiled only.
  *  - the TOP OF A LIBRARY ("the top card of your library", "the top three
  *    cards of target player's library"), exiled only: the `exileTopOfLibrary`
  *    Op (CR 701.13a). A ONE-card exile may carry the sentence behind it, "You
@@ -309,6 +317,17 @@ export type MoveObjectIR =
     | { readonly kind: "all-graveyards" }
     /** CR 400.3 — "a Forest you control": one of the controller's permanents. */
     | { readonly kind: "own-permanent"; readonly filter: EffectCardFilter }
+    /**
+     * CR 115.1 + CR 404.1 — "a card from an opponent's graveyard": the word
+     * "target" is not printed, so nothing is announced; the controller picks
+     * ONE card of that opponent's graveyard as the effect resolves (the
+     * engine is two-player, ADR 0010: "an opponent" is the one opponent).
+     * Exiled only.
+     */
+    | {
+          readonly kind: "opponent-graveyard-card";
+          readonly filter: EffectCardFilter;
+      }
     /**
      * CR 701.13a — "the top card of your library", "the top three
      * cards of target player's library": the first cards of an ordered
@@ -1401,6 +1420,47 @@ export type FrameIR =
           /** CR 707.10c — new targets for the copy the sentence before made;
            *  folded into that `copyTargetSpell` frame, never lowered alone. */
           readonly frame: "chooseNewTargetsForCopy";
+      }
+    | {
+          /**
+           * CR 701.23a + CR 701.23b + CR 201.2a — "search <player>'s
+           * graveyard, hand, and library for <any number of|all> cards with
+           * that name and exile them": one search of each of the three zones
+           * for the cards sharing ONE name, every find exiled. "any number
+           * of" never compels a find; "all" compels it in the graveyard only
+           * (a public zone) — in the hand and the library, hidden zones, the
+           * stated name is a quality, so no find is compelled (CR 701.23b).
+           * The member reads its own "and exile them": the pronoun names the
+           * finds of all three zones, which no single-zone frame binds.
+           */
+          readonly frame: "searchZonesForName";
+          /** Whose zones: an announced player, or "its owner" — the owner of
+           *  the card an earlier frame of the chain exiled (CR 404.1, a card
+           *  is in its owner's graveyard). */
+          readonly player:
+              | { readonly kind: "player"; readonly ref: PlayerRefIR }
+              | { readonly kind: "its-owner" };
+          /** "all" (true) or "any number of" (false). */
+          readonly all: boolean;
+          /**
+           * Where "that name" comes from — the sentence assembly settles it:
+           * `chosen-name`, the pick of a preceding "Choose a card name."
+           * (CR 201.4); `exiled-card`, the card an earlier frame of the same
+           * chain exiled (the chain's "a card from an opponent's graveyard").
+           * The reader writes `exiled-card` behind "its owner", else
+           * `chosen-name`; the assembly refuses the line when the antecedent
+           * it names is missing.
+           */
+          readonly name: "chosen-name" | "exiled-card";
+          /** CR 701.24a — "Then that player shuffles." / "That player
+           *  shuffles, …", folded by sentence assembly. */
+          readonly shuffle?: true;
+          /** CR 121.1 — "… then draws a card for each card exiled from their
+           *  hand this way": the searched player draws one card per card the
+           *  HAND search exiled, folded with the shuffle. */
+          readonly drawPerHandExile?: true;
+          /** The member as printed, the prompt the searcher reads. */
+          readonly phrase: string;
       };
 
 /**
@@ -1731,6 +1791,10 @@ export const VERB_FRAMES: readonly {
     readonly opens: RegExp;
 }[] = [
     { name: "search", opens: /^search your library for /i },
+    {
+        name: "searchZonesForName",
+        opens: /^search .+?(?:'|’)s graveyard, hand, and library for /i,
+    },
     // Before `moveZone`, whose opener also reads "exile": a member this opens
     // and the reader refuses never falls back to a plain exile or flicker.
     {
@@ -2241,6 +2305,8 @@ const LIBRARY_TOP_EXACT =
     /^the top (?:(card)|(\S+) cards) of (your|target player's|target opponent's) library$/;
 /** CR 400.7 — "<quantity> <descriptor> from <zone>". */
 const FROM_ZONE = /^(.+) from (your hand|your graveyard|a graveyard|.+)$/;
+/** CR 115.1 + CR 404.1 — "<a card> from an opponent's graveyard", untargeted. */
+const FROM_AN_OPPONENTS_GRAVEYARD = /^(.+) from an opponent(?:'|’)s graveyard$/;
 /** CR 400.7j — "a <descriptor> put into your graveyard this way". The "a
  *  graveyard" spelling picks over every player's pile, another pool. */
 const PUT_INTO_YOUR_GRAVEYARD_THIS_WAY =
@@ -2551,6 +2617,24 @@ function readMoveObject(
             ? ok({ kind: "swept-card", filter: filter.value })
             : filter;
     }
+    const fromOpponent = span.match(FROM_AN_OPPONENTS_GRAVEYARD);
+    if (fromOpponent !== null) {
+        const read = readChosenQuantity(fromOpponent[1]!);
+        if (typeof read === "string") return fail(read, span);
+        if (read.count !== 1)
+            return fail(
+                `"${fromOpponent[1]}" — only one card is picked from an opponent's graveyard`,
+                span
+            );
+        const descriptor = descriptorRule.run(read.noun, ctx);
+        if (!descriptor.ok) return descriptor;
+        if (descriptor.value.plural === true)
+            return fail(`"${span}" is not one card`, span);
+        const filter = zoneChoiceFilterFromDescriptor(descriptor.value);
+        return filter.ok
+            ? ok({ kind: "opponent-graveyard-card", filter: filter.value })
+            : filter;
+    }
     const from = span.match(FROM_ZONE);
     if (from !== null) {
         const zone = from[2]!;
@@ -2760,6 +2844,10 @@ function admits(
                 return null;
             if (to.zone === "hand" && to.owner === "you") return null;
             return `"${dest}" is not where the moveZone frame puts a graveyard's end card`;
+        case "opponent-graveyard-card":
+            return to.zone === "exile"
+                ? null
+                : "a card from an opponent's graveyard is only exiled";
         case "chosen":
             // CR 202.3 — the capped pick is printed onto the battlefield only.
             if (
@@ -3325,6 +3413,51 @@ function readPlayerExilesMember(
 }
 
 /**
+ * CR 701.23a — "search <player>'s graveyard, hand, and library for <any number
+ * of|all> cards with that name and exile them". The player is an announced
+ * one ("target player", "target opponent") or "its owner" — the owner of the
+ * card an earlier frame of the chain exiled, whose name "that name" then is.
+ * Fail-closed: "up to N" (one count shared by three zones, which no `choice`
+ * spells), "the same name as <object>" and every other player phrase are
+ * refused here.
+ */
+const SEARCH_ZONES_FOR_NAME =
+    /^search (.+?)(?:'|’)s graveyard, hand, and library for (any number of|all) cards with that name and exile them$/;
+
+function readSearchZonesForName(
+    member: string,
+    ctx: unknown
+): Extract<FrameIR, { frame: "searchZonesForName" }> | { refused: string } {
+    const match = member.match(SEARCH_ZONES_FOR_NAME);
+    if (match === null)
+        return {
+            refused: `"${member}" is not a three-zone search for cards with that name, all of them exiled`,
+        };
+    const all = match[2] === "all";
+    const phrase = member;
+    if (match[1] === "its owner")
+        return {
+            frame: "searchZonesForName",
+            player: { kind: "its-owner" },
+            all,
+            name: "exiled-card",
+            phrase,
+        };
+    const player = playerRefRule.run(match[1]!, ctx);
+    if (!player.ok || player.value.kind !== "target")
+        return {
+            refused: `"${match[1]}" is not an announced player whose zones the search reads`,
+        };
+    return {
+        frame: "searchZonesForName",
+        player: { kind: "player", ref: player.value },
+        all,
+        name: "chosen-name",
+        phrase,
+    };
+}
+
+/**
  * CR 701.23a — the quantity that opens the search's object: how many cards,
  * whether the count is a range, and the noun phrase left for the descriptor.
  * A count word that is not one ("exactly two", "that many", "X") is refused by
@@ -3790,6 +3923,11 @@ function readMember(
                 consumed: false,
             },
         };
+    }
+
+    if (opensFrame("searchZonesForName", lower)) {
+        const read = readSearchZonesForName(lower, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
     }
 
     if (opensFrame("exileReturnTransformed", lower)) {
@@ -4809,6 +4947,9 @@ function splitMembers(body: string): string[] {
     // commas and "and"s join nothing of this sentence.
     if (frameOf(body) === "becomeSubtypes") return [body];
     if (frameOf(body) === "becomeCardType") return [body];
+    // CR 701.23a — the three-zone search reads its own "and exile them"
+    // (the zone list's commas and "and" join nothing either).
+    if (frameOf(body) === "searchZonesForName") return [body];
     // CR 608.2c — ", " joins members; a comma INSIDE a member (a type list,
     // "target artifact, creature, or enchantment") opens nothing and is
     // rejoined to the member it belongs to.
