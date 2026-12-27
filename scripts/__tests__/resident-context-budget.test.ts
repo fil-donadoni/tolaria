@@ -7,17 +7,18 @@ import { modelFacingDescriptions } from "../lib/skill-frontmatter";
 /**
  * Agent-context budget, in two tiers (docs/agents/context-residency-audit.md).
  *
- * TIER 1 — RESIDENT. `CLAUDE.md` and `.claude/rules/**` are loaded before the
- * first user turn, in every session AND in every subagent it spawns. Measured
+ * TIER 1 — RESIDENT. `CLAUDE.md`, and any `.claude/rules/*.md` with no `paths:`
+ * frontmatter (none today, issue #14911), are loaded before the first user turn, in every session AND in every subagent it spawns. Measured
  * on this project's telemetry, `cache_read` is 98.9% of all input-side tokens —
  * so a byte here is not paid once, it is re-read on every request of every
  * agent. At the 1,587-subagent volume the 2026-07-21 scorecard recorded, the
  * multiplier is four figures.
  *
- * TIER 2 — ON DEMAND. A nested `CLAUDE.md` enters context only the first time
- * a session reads a file under its directory (proven empirically in the Lever 4
- * pass, not inferred from frontmatter: `globs:` does NOT gate loading). Its
- * bytes are paid by the sessions that touch that subtree and by nobody else.
+ * TIER 2 — ON DEMAND. A nested `CLAUDE.md`, or a rule with `paths:`, enters
+ * context the first time a session reads a matching file. `globs:` is ignored:
+ * a rule carrying only that is resident. Neither loads for a sibling worktree
+ * of the directory the session started in, so `CLAUDE.md` § Path-specific
+ * rules tells the session to read them (measured in issue #14911).
  *
  * Why BOTH are budgeted: the whole hazard of a two-tier split is that tier 2
  * looks free. It is not — it is merely narrower, and an engine session pays
@@ -43,56 +44,20 @@ import { modelFacingDescriptions } from "../lib/skill-frontmatter";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
-/** Everything the harness loads before the first user turn. */
-const RESIDENT = ["CLAUDE.md", ".claude/rules"];
+const RULES_DIR = ".claude/rules";
 
 /**
- * Measured 2026-08-29 after the Lever 4 split: 33,085 bytes, down from 46,895
- * (−29%). The three path-specific rule bodies moved to `convex/CLAUDE.md` and
- * `src/CLAUDE.md`; what stayed in `.claude/rules/` is the invariant a session
- * must not violate before it opens a file, plus the `§` anchors the codebase
- * cites. `bot-development.md` was left whole — at 878 bytes the split would
- * save nothing, and its frontmatter `globs:` is parsed by
- * `scripts/lib/bot-globs.ts`.
- *
- * Headroom is deliberately ~7%: enough that ordinary edits to a norm never
- * trip it, tight enough that a repeat of the measured regrowth goes red before
- * it lands.
- *
- * Ratcheted 2026-10-06 (issue #5102, PRD #5096 D6/D7): 28,710 → 28,158 bytes
- * once the sentences `deny-guard.sh` / `spawn-guard.sh` already enforce were
- * deleted (their denial messages, asserted in `hook-policy.test.ts`, now carry
- * the fix). The ceiling follows the size down and headroom drops from the ~7%
- * above to ~2%: the slack the old 35,500 left was room for regrowth, not for
- * norms.
+ * Measured size plus ~2%, so an ordinary edit fits and regrowth goes red. It
+ * only follows the size down; history: docs/agents/context-residency-audit.md.
  */
-const RESIDENT_CEILING_BYTES = 29_415; // +123: the owner-asked Convex I/O analysis line in CLAUDE.md § Data model (ADR 0188); +153: the owner-asked "Asking the owner" rule in CLAUDE.md § Collaboration Mode (issue #10864); +64: the `/profile-census` line in CLAUDE.md § Skills (issue #8901)
+const RESIDENT_CEILING_BYTES = 8_473;
 
 /**
- * Measured 2026-09-28: 24,718 bytes across `convex/CLAUDE.md` (20,370) and
- * `src/CLAUDE.md` (4,348). (Was 24,163 / 19,731 / 4,432 on 2026-09-02.)
- *
- * Larger than the resident ceiling on purpose — this tier is where the tables,
- * worked examples and derivations are SUPPOSED to live. It is budgeted so that
- * "move it to the nested file" stays a real editorial decision rather than an
- * unbounded escape hatch.
- *
- * Raised by 1,500 in issue #2701, which added Guard C — a new mandatory
- * authoring norm, which is the one thing this ceiling is meant to make room
- * for. The raise restored the ~300 bytes of headroom the ceiling had before,
- * and no more: Guard C's own text was cut from 2,451 bytes to 1,460 first, to
- * sit proportionate to Guard A and Guard B rather than paying for the raise
- * with prose.
- *
- * Raised by 350 in issue #1982, which added a `subjectCardId` producer guard
- * — a new mandatory authoring norm, same justification. The index entry
- * itself is a 3-line pointer at `docs/agents/gre-guards.md` (the derivation,
- * unbudgeted); the raise restores only ~130 bytes of headroom, since the
- * pointer alone already cost most of what little slack the ceiling had left.
- * Raised by 354 for the doc-comment convention (ticket 6170): a new norm
- * the guard `check:issue-log-comments` enforces.
+ * Nested `CLAUDE.md` files plus the path-scoped rules. Larger than the resident
+ * ceiling on purpose: the tables, worked examples and derivations live here.
+ * Budgeted so that "move it to the nested file" stays an editorial decision.
  */
-const ON_DEMAND_CEILING_BYTES = 25_879; // +336: the owner-asked Convex I/O analysis section in convex/CLAUDE.md (ADR 0188); +89: the ui-owed pointer in src/CLAUDE.md (issue #9122); +250: the undecided-scope pointer in src/CLAUDE.md (issue #6144)
+const ON_DEMAND_CEILING_BYTES = 28_768;
 
 /**
  * TIER 3 — SKILL MANIFEST (PRD #5096 D6, issue #5100). A skill's `SKILL.md`
@@ -116,27 +81,27 @@ const ON_DEMAND_CEILING_BYTES = 25_879; // +336: the owner-asked Convex I/O anal
  */
 const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     afk: 961, // owner slash command (issue #13707)
-    "audit-tracker": 20_944,
-    "bot-audit": 16_191, // measured size after the first audit's fixes (issue #4927)
-    "bot-change": 20_480, // +133 B: the hosted blade-robustness audit pointer (issue #9361)
+    "audit-tracker": 20_667,
+    "bot-audit": 16_189, // measured size after the first audit's fixes (issue #4927)
+    "bot-change": 20_477, // +133 B: the hosted blade-robustness audit pointer (issue #9361)
     "cluster-gaps": 11_429, // +113 B: the owner-ruled grammar-vs-Hand-Tail routing rule (issue #14056)
     "count-issues": 998, // owner slash command (issue #13707)
-    explain: 18_771,
-    "grammar-rule": 17_934,
-    "gre-test": 4_372,
-    grill: 4_330,
-    "rules-check": 4_280,
-    "new-card": 20_981, // +131 B: the grammar-vs-Hand-Tail routing rule (issue #14056); +6 B: the Lowering step (ADR 0189, issue #12485)
-    "new-op": 15_090, // +17 B: the Lowering step (ADR 0189, issue #12485)
-    "create-ticket": 16_618, // +100 B: the owner-asked `**Convex I/O:**` brief paragraph (ADR 0188)
+    explain: 17_876,
+    "grammar-rule": 16_895,
+    "gre-test": 2_717,
+    grill: 4_282,
+    "rules-check": 4_261,
+    "new-card": 20_936, // +131 B: the grammar-vs-Hand-Tail routing rule (issue #14056); +6 B: the Lowering step (ADR 0189, issue #12485)
+    "new-op": 15_069, // +17 B: the Lowering step (ADR 0189, issue #12485)
+    "create-ticket": 14_161, // +100 B: the owner-asked `**Convex I/O:**` brief paragraph (ADR 0188)
     "new-set": 33_488, // +353 B: the grammar-vs-Hand-Tail routing rule and the one-active-Target steps (issue #14056)
-    "next-ticket": 13_008, // -98 B net: the session-label step moved to `session-label.md` behind a pointer (issue #13965); history: +168 B: the Lowering step and PR line (ADR 0189, issue #12485); +197 B: the review-line cue (issue #12430); +84 B: the ui-owed cue (issue #9122); +107 B: the draft:audit receipt cue (issue #8895); +120 B: the §4 opus-reviewer row and `review-brief.md` pointer (issue #7659); +285 B: the `job.md` pointer and its one-line cue (issue #5641); +80 B: the undecided-scope cue (issue #6144); +541 B: the base-drift preflight cue (issue #6647); +506 B: the owner-slash-command session-label step (issue #13707)
-    "profile-census": 8_179,
+    "next-ticket": 12_921, // -98 B net: the session-label step moved to `session-label.md` behind a pointer (issue #13965); history: +168 B: the Lowering step and PR line (ADR 0189, issue #12485); +197 B: the review-line cue (issue #12430); +84 B: the ui-owed cue (issue #9122); +107 B: the draft:audit receipt cue (issue #8895); +120 B: the §4 opus-reviewer row and `review-brief.md` pointer (issue #7659); +285 B: the `job.md` pointer and its one-line cue (issue #5641); +80 B: the undecided-scope cue (issue #6144); +541 B: the base-drift preflight cue (issue #6647); +506 B: the owner-slash-command session-label step (issue #13707)
+    "profile-census": 8_155,
     prototype: 2_931,
-    retro: 4_760,
-    "to-prd": 6_076,
-    "to-tickets": 13_587,
-    triage: 6_808,
+    retro: 4_585,
+    "to-prd": 5_824,
+    "to-tickets": 13_432,
+    triage: 6_755,
 };
 
 /** Every tracked skill manifest, keyed by skill name. */
@@ -153,24 +118,28 @@ function skillManifests(): Map<string, string> {
     );
 }
 
+function ruleFiles(): string[] {
+    return fs
+        .readdirSync(path.join(REPO_ROOT, RULES_DIR))
+        .filter((f) => f.endsWith(".md"))
+        .sort()
+        .map((f) => path.join(RULES_DIR, f));
+}
+
+/** `paths:` is the only frontmatter field the harness reads from a rule. */
+function isPathScoped(rel: string): boolean {
+    const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? "";
+    return /^paths:\n\s+- \S/m.test(frontmatter);
+}
+
+/** Everything the harness loads before the first user turn. */
 function residentFiles(): string[] {
-    const out: string[] = [];
-    for (const rel of RESIDENT) {
-        const abs = path.join(REPO_ROOT, rel);
-        if (!fs.existsSync(abs)) continue;
-        if (fs.statSync(abs).isDirectory()) {
-            for (const entry of fs.readdirSync(abs).sort()) {
-                if (entry.endsWith(".md")) out.push(path.join(rel, entry));
-            }
-        } else {
-            out.push(rel);
-        }
-    }
-    return out;
+    return ["CLAUDE.md", ...ruleFiles().filter((f) => !isPathScoped(f))];
 }
 
 /**
- * Every tracked nested `CLAUDE.md`. Discovered from git rather than listed, so
+ * Every tracked nested `CLAUDE.md`, plus the path-scoped rules. Discovered from git rather than listed, so
  * a new one added anywhere in the tree is budgeted the day it lands instead of
  * whenever someone remembers to extend a constant here.
  */
@@ -179,7 +148,10 @@ function onDemandFiles(): string[] {
         cwd: REPO_ROOT,
         encoding: "utf8",
     });
-    return out.split("\n").filter(Boolean).sort();
+    return [
+        ...out.split("\n").filter(Boolean),
+        ...ruleFiles().filter(isPathScoped),
+    ].sort();
 }
 
 function totalBytes(files: string[]): number {
@@ -201,14 +173,24 @@ function report(files: string[]): string {
 }
 
 describe("resident context budget", () => {
-    it("finds the resident corpus", () => {
-        const files = residentFiles();
-        expect(files).toContain("CLAUDE.md");
-        // The rules directory is the half most likely to be silently emptied by
-        // a bad path constant; assert it actually contributed.
+    it("every rule file is path-scoped, so CLAUDE.md is the whole resident tier", () => {
+        expect(ruleFiles().length).toBeGreaterThan(0);
         expect(
-            files.filter((f) => f.startsWith(".claude/rules")).length
-        ).toBeGreaterThan(0);
+            residentFiles(),
+            "a rule without `paths:` frontmatter loads in every session; scope it, or put the norm in CLAUDE.md"
+        ).toEqual(["CLAUDE.md"]);
+    });
+
+    it("CLAUDE.md tells the session to read every on-demand file, which a sibling worktree never loads", () => {
+        const root = fs.readFileSync(path.join(REPO_ROOT, "CLAUDE.md"), "utf8");
+        const start = root.indexOf("### Path-specific rules");
+        expect(start).toBeGreaterThan(-1);
+        const section = root.slice(start, root.indexOf("\n#", start + 1));
+        expect(section).toMatch(/Read/);
+        for (const rel of ["convex/CLAUDE.md", "src/CLAUDE.md"]) {
+            expect(section).toContain(rel);
+        }
+        expect(section).toContain("bot-development.md");
     });
 
     it("stays under the ceiling", () => {
@@ -233,7 +215,7 @@ describe("resident context budget", () => {
     });
 });
 
-describe("on-demand context budget (nested CLAUDE.md)", () => {
+describe("on-demand context budget (nested CLAUDE.md + path-scoped rules)", () => {
     it("finds the on-demand corpus", () => {
         const files = onDemandFiles();
         // A silently-emptied corpus would pass the ceiling assertion vacuously

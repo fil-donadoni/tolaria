@@ -68,7 +68,7 @@ read in this session.
 
 When the topic spans many files, delegate the reading: spawn an `Agent` with
 `model: sonnet` and a description prefixed `investigate` (or
-`caveman:cavecrew-investigator`) asking for a `file:line` map. You keep the
+`Explore`) asking for a `file:line` map. You keep the
 conclusions and teach from them; then open the two or three files the
 walk-through needs yourself, so the code you quote is code you saw.
 

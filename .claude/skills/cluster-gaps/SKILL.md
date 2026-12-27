@@ -127,7 +127,7 @@ gh issue create --title "[Cluster] bot: never-chosen forEach" --label "ready-for
 ```
 
 Read back `subIssuesSummary` on the parent umbrella the way `/new-set` does,
-so a failed `--parent` write is caught before `land`, not after.
+so a failed `--parent` write is caught before the hand-off.
 
 ## §5 — Write the `clusters` rows
 
