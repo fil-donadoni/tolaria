@@ -29,6 +29,7 @@ import type {
     EffectPlayerRef,
     EffectPredicate,
     EffectRef,
+    EffectSignedValue,
     EffectCaptureSource,
     EffectForEachSelector,
     EffectValue,
@@ -996,12 +997,16 @@ function stepSideRandomDiscard(
  *  whose side it is. An amount the board cannot ground voids the side
  *  (`groundCount`) and reads 0 here. */
 function stepSideLife(
-    amount: EffectValue,
+    amount: EffectSignedValue,
     direction: 1 | -1,
     side: EachPlayerSide,
     ctx: GroundingContext
 ): OpValue {
-    const n = Math.max(0, side.groundCount(amount, isStepPlayerRef) ?? 0);
+    const grounded =
+        typeof amount === "object" && "negate" in amount
+            ? undefined
+            : side.groundCount(amount, isStepPlayerRef);
+    const n = Math.max(0, grounded ?? 0);
     const signed = side.own ? direction * n : -direction * n;
     return { points: priced(ctx, "lifeSwing", signed), tags: ["lifeSwing"] };
 }
@@ -1149,7 +1154,7 @@ function isStepMayArm(
  *  (`EachPlayerSide.groundCount`): a literal, a `count`, a `difference` or
  *  `plus`, a Domain. Whether THIS count is groundable is the board's answer — a
  *  filter or player it cannot read voids the side. */
-function isStepGroundableAmount(value: EffectValue): boolean {
+function isStepGroundableAmount(value: EffectSignedValue): boolean {
     return (
         typeof value === "number" ||
         "count" in value ||
@@ -2020,7 +2025,9 @@ const gainLife: Valuer<"gainLife"> = (op, ctx) => {
 };
 
 const loseLife: Valuer<"loseLife"> = (op, ctx) => {
-    const { amount, scaling } = ctx.value(op.amount);
+    const { amount: signed, scaling } = ctx.signedValue(op.amount);
+    // CR 107.1b — an amount below zero loses nothing.
+    const amount = Math.max(0, signed);
     // Life loss is aimed at the opponent by default (a drain); the caster
     // paying life themselves is a cost.
     const self = ctx.isSelf(op.player, "opponent");

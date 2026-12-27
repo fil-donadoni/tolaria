@@ -1093,13 +1093,30 @@ function lowerPumpX(
 }
 
 /**
+ * CR 701.10d — the player gains or loses the life that makes their total twice
+ * what it is: that total itself. A total below zero doubles into a LOSS of its
+ * magnitude, so the sign picks the Op, read once before either acts.
+ */
+function doubleLifeOps(player: EffectPlayerRef): EffectOp[] {
+    const total = { lifeTotal: { of: player } };
+    return [
+        {
+            op: "if",
+            predicate: { left: total, op: "ge", right: 1 },
+            then: [{ op: "gainLife", player, amount: total }],
+            else: [{ op: "loseLife", player, amount: { negate: total } }],
+        },
+    ];
+}
+
+/**
  * CR 701.10a-c — doubling a creature's power[ and toughness] is a `pump` by
  * the stat itself, read as the ability resolves: +X/+0 where X is its power.
  * A negative stat is added as it is (CR 701.10c — a -2 power gets -2/-0), so,
  * unlike a pump's X (`fromPositiveX`), nothing is clamped. The stat is read
- * from the object the pump names: an announced target's live power
- * (`$target<N>.power`), the source's (`$source.<stat>`) or a swept member's
- * (`$each.<stat>`). A target's toughness has no reserved read, refused.
+ * from the object the pump names: an announced target's live stat
+ * (`$target<N>.<stat>`), the source's (`$source.<stat>`) or a swept member's
+ * (`$each.<stat>`).
  */
 function lowerDoublePT(
     frame: Extract<FrameIR, { frame: "doublePT" }>,
@@ -1110,15 +1127,10 @@ function lowerDoublePT(
         target: EffectObjectSelector,
         name: "power" | "toughness"
     ): Lowered<EffectValue> => {
-        if ("target" in target && typeof target.target === "number") {
-            if (name === "toughness")
-                return unlowerable(
-                    "an announced target's toughness has no resolution-time read (CR 701.10b)"
-                );
+        if ("target" in target && typeof target.target === "number")
             return lowered<EffectValue>({
-                ref: `$target${target.target}.power`,
+                ref: `$target${target.target}.${name}`,
             });
-        }
         if ("ref" in target && target.ref === "$each")
             return lowered<EffectValue>({ ref: `$each.${name}` });
         if ("ref" in target && target.ref === "$source") {
@@ -8516,6 +8528,12 @@ function lowerFrameChain(
                 const doubled = lowerDoublePT(frame, walk, site);
                 if (!doubled.ok) return doubled;
                 ops.push(...doubled.value);
+                break;
+            }
+            case "doubleLifeTotal": {
+                const player = playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push(...doubleLifeOps(player.value));
                 break;
             }
             // CR 701.10e — as many counters of the kind as the object

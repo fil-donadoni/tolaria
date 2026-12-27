@@ -72,7 +72,7 @@ import {
     isTapOtherSelectionComplete,
     type TapOtherCandidate,
 } from "@convex/gre/tapOtherCost";
-import { isTapOtherTapManaAbilityCost } from "@convex/gre/constants";
+import { tapsSourceOffTheToggle } from "@convex/gre/constants";
 import type {
     ActivatableAbility,
     ClickPlan,
@@ -1479,16 +1479,16 @@ export function useBattlefieldInteraction(player: Player) {
             // CR 605.1a — "{T}, Tap an untapped creature you control"
             // (Springleaf Drum) rides the same tap-other flow: the server's tap
             // route refuses it, `activateManaAbility` pays both legs.
-            const tapOtherBesideTap = isTapOtherTapManaAbilityCost(
-                ability.cost
-            );
+            // CR 701.10f — so does a {T} ability whose mana only its script
+            // knows (Doubling Cube).
+            const tapsOffTheToggle = tapsSourceOffTheToggle(ability);
             if (
-                tapOtherBesideTap &&
+                tapsOffTheToggle &&
                 (card.isTapped || isTapLockedBySummoningSickness(card))
             )
                 return;
             if (
-                (!ability.cost.tap || tapOtherBesideTap) &&
+                (!ability.cost.tap || tapsOffTheToggle) &&
                 !ability.cost.sacrifice
             ) {
                 // CR 602.1 / 118.8 (issue #2371) — "Tap an untapped artifact

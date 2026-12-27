@@ -888,6 +888,17 @@ function lowerUngatedManaAbility(input: {
             };
         }
     }
+    // CR 701.10f — the doubling is an Effect Script `activateManaAbility` runs
+    // once it has paid {T} and the mana; it pays no other leg beside a {T}.
+    if (
+        input.produces.kind === "double-unspent" &&
+        (cost.value.tap !== true ||
+            Object.keys(cost.value).some((l) => l !== "tap" && l !== "mana"))
+    )
+        return {
+            ok: false,
+            reason: "doubling unspent mana is paid with {T} and mana only (CR 701.10f)",
+        };
     // CR 107.3i — one X per ability: an {X} the cost announces cannot also be
     // the source's power. No card prints both.
     if (
@@ -963,6 +974,21 @@ function lowerUngatedManaAbility(input: {
                 };
             ability.manaChoices = COLORED_MANA_COLORS.map((c) => ({ [c]: 1 }));
             ability.manaColorSource = { colors: "chosen-color" };
+            break;
+        // CR 701.10f — for each type, add as much as the pool already holds.
+        // The Op reads every amount before it adds any.
+        case "double-unspent":
+            ability.effects = [
+                {
+                    op: "addMana",
+                    mana: Object.fromEntries(
+                        MANA_COLORS.map((type) => [
+                            type,
+                            { unspentMana: { of: "controller", type } },
+                        ])
+                    ),
+                },
+            ];
             break;
         default: {
             const never: never = input.produces;

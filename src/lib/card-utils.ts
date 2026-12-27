@@ -98,6 +98,7 @@ import {
     hybridCostKey,
     getActivatedManaAbility,
     isSpellStackItem,
+    isScriptedTapManaAbility,
     isTapOtherTapManaAbilityCost,
     normalizedHybridPips,
     pendingTargetSelfStackItemId,
@@ -1120,6 +1121,9 @@ export function getManaCostMenuAbility(
                 // CR 302.6 — a {T} leg needs a creature source free of
                 // summoning sickness (the tap-other picks need not be).
                 !(a.cost.tap && isTapLockedBySummoningSickness(card)) &&
+                // CR 118.3 — a scripted {T} ability has no untap toggle to
+                // offer once its source is tapped.
+                !(card.isTapped && isScriptedTapManaAbility(a)) &&
                 (!a.cost.tapOtherFilter ||
                     !stateView ||
                     canPayTapOtherCost(

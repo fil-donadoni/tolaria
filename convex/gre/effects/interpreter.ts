@@ -136,7 +136,8 @@ import { parseProtectionFromColor } from "../protection";
 import {
     parseSnapshotNameRef,
     parseTargetNameRef,
-    parseTargetPowerRef,
+    parseTargetStatRef,
+    type TargetStat,
     SOURCE_CHOSEN_SUBTYPE_REF,
     SOURCE_CHOSEN_X_ON_CAST_REF,
     SOURCE_MANA_SPENT_ON_CAST_REF,
@@ -1091,7 +1092,7 @@ function resolveValue(
     // negate (issue #926) — flips the sign of the wrapped value at read time.
     // Scoped to the SIGNED value grammar; `EffectValue` proper never carries
     // this key (the static validator, `isEffectValue`, rejects it), so this
-    // branch only ever fires for a pump power/toughness site.
+    // branch only ever fires for a pump power/toughness or a `loseLife` amount.
     if ("negate" in value) {
         const inner = resolveValue(ctx, value.negate);
         return inner === undefined ? undefined : -inner;
@@ -1118,12 +1119,12 @@ function resolveValue(
             const event = resolveEventRef(ctx, value.ref);
             return event?.family === "number" ? Number(event.id) : undefined;
         }
-        // CR 208.1 + CR 608.2h (issue #10361) — `{ ref: "$target<N>.power" }`:
-        // the announced target's live power as the Op resolves (Rabid Bite's
+        // CR 208.1 + CR 608.2h (issue #10361) — `{ ref: "$target<N>.power" }`
+        // (or `.toughness`): the announced target's live stat as the Op resolves (Rabid Bite's
         // "deals damage equal to its power"). Reserved, so no binding can
         // shadow it; read before the binding store, which never holds it.
-        const powerSlot = parseTargetPowerRef(value.ref);
-        if (powerSlot !== null) return announcedTargetPower(ctx, powerSlot);
+        const statRead = parseTargetStatRef(value.ref);
+        if (statRead !== null) return announcedTargetStat(ctx, statRead);
         // CR 107.1b / 107.3f (issue #1701) — a BARE ref in a numeric position
         // reads a NUMERIC binding: the amount a `payVariableMana` nomination
         // paid (`count: { ref: "$paid" }`). Tried first because a bare ref has
@@ -1522,6 +1523,14 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getLife(playerId);
     }
+    // unspentMana (CR 701.10f) — how much mana of one type is in the player's
+    // pool, a thin skin over ctx.getUnspentMana. Undefined when the player
+    // cannot be resolved (CR 608.2b).
+    if ("unspentMana" in value) {
+        const playerId = resolvePlayerRef(ctx, value.unspentMana.of);
+        if (playerId === undefined) return undefined;
+        return ctx.getUnspentMana(playerId, value.unspentMana.type);
+    }
     // playerCounters (CR 122.1, issue #1969) — how many counters of one kind a
     // PLAYER has, a thin skin over ctx.getPlayerCounters. The PLAYER-scoped
     // sibling of `counters` above: `of` is a PLAYER selector resolved through
@@ -1623,19 +1632,19 @@ function resolveDifferenceOperand(
  *  doc comment in `cards/types.ts` for why `difference` stays X-free). `X` is
  *  read the same one way every other X site reads it (`ctx.getX()`); a count
  *  that cannot resolve its player is already 0 in `countSet` (CR 608.2b). */
-/** CR 208.1 + CR 608.2h (issue #10361) — the live power of the object in
- *  announced target slot `slot`, or `undefined` when there is none to read:
+/** CR 208.1 + CR 608.2h (issue #10361) — the live power or toughness of the
+ *  object in announced target slot `slot`, or `undefined` when there is none to read:
  *  a slot the CR 608.2b legality gate blanked, a player target, or an object
  *  no longer on the battlefield (`getOwnerId` is battlefield-scoped). The
- *  reading Op then skips, never deals 0 from a guessed power. */
-function announcedTargetPower(
+ *  reading Op then skips, never deals 0 from a guessed stat. */
+function announcedTargetStat(
     ctx: SpellContext,
-    slot: number
+    { slot, stat }: { readonly slot: number; readonly stat: TargetStat }
 ): number | undefined {
     const target = ctx.targets[slot];
     if (!target || target.type !== "permanent") return undefined;
     if (ctx.getOwnerId(target.id) === undefined) return undefined;
-    return ctx.getPower(target);
+    return stat === "power" ? ctx.getPower(target) : ctx.getToughness(target);
 }
 
 function resolveScaledOperand(
@@ -1650,8 +1659,8 @@ function resolveScaledOperand(
     // CR 208.1 (issue #10361) — or the reserved `$target<N>.power`: "twice
     // its power" (Polliwallop) scales the announced target's live power.
     if ("ref" in operand) {
-        const powerSlot = parseTargetPowerRef(operand.ref);
-        if (powerSlot !== null) return announcedTargetPower(ctx, powerSlot);
+        const statRead = parseTargetStatRef(operand.ref);
+        if (statRead !== null) return announcedTargetStat(ctx, statRead);
         return readNumberBinding(ctx, operand.ref);
     }
     // A bound set's size, 0 when uncaptured — `resolveValue`'s own branch.

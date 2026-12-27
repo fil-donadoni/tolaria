@@ -433,9 +433,11 @@ function doublingSpell(): CardDefinition {
     } as CardDefinition;
 }
 
-function resolveOn(targetId: string): GameState {
+function resolveOn(
+    targetId: string,
+    spell: CardDefinition = doublingSpell()
+): GameState {
     let state!: GameState;
-    const spell = doublingSpell();
     withTemporaryDefinition(BEAR, () =>
         withTemporaryDefinition(SHRUNK, () =>
             withTemporaryDefinition(spell, () => {
@@ -460,6 +462,27 @@ function resolveOn(targetId: string): GameState {
     return state;
 }
 
+/** Nylea's Colossus: both stats of an announced target. */
+const COLOSSUS_TEXT =
+    "Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.";
+
+function doublingBothSpell(): CardDefinition {
+    const trigger = compiled({
+        name: "Nylea's Colossus",
+        manaCost: "{6}{G}",
+        typeLine: "Enchantment Creature — Giant",
+        oracleText: COLOSSUS_TEXT,
+        power: "6",
+        toughness: "6",
+    }).triggerDescriptors![0]!;
+    return {
+        ...doublingSpell(),
+        id: "test-double-both-spell",
+        targetRequirement: trigger.targetRequirement,
+        effects: trigger.effects,
+    } as CardDefinition;
+}
+
 /** The P/T the opponent's client computes from the projected board. */
 function projectedPT(state: GameState, id: string) {
     const projected = projectPublicState(state, 1, "p2");
@@ -479,24 +502,15 @@ describe("double-P/T frame — engine (CR 701.10b-c)", () => {
     it("CR 701.10c: a -2/4 gets -2/-0 and is a -4/4", () => {
         expect(projectedPT(resolveOn("shrunk"), "shrunk")).toEqual([-4, 4]);
     });
+
+    it("CR 701.10b: power AND toughness, each by its own value: a -2/4 is a -4/8", () => {
+        expect(
+            projectedPT(resolveOn("shrunk", doublingBothSpell()), "shrunk")
+        ).toEqual([-4, 8]);
+    });
 });
 
 describe("double-P/T frame — refusals", () => {
-    it("Nylea's Colossus: a target's toughness has no resolution-time read", () => {
-        const outcome = compileCard(
-            oracleCard({
-                name: "Nylea's Colossus",
-                manaCost: "{6}{G}",
-                typeLine: "Enchantment Creature — Giant",
-                oracleText:
-                    "Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.",
-                power: "6",
-                toughness: "6",
-            })
-        );
-        expect(outcome.state).toBe("unparsed");
-    });
-
     it("Exponential Growth: a leading duration and a repeat count are another form", () => {
         const outcome = compileCard(
             oracleCard({

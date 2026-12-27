@@ -883,6 +883,16 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.10d — "double <player>'s life total": the player gains or
+           * loses the life that makes the new total twice the current one.
+           * Two printed players, "your" and "target player's"; "its
+           * controller's" is another form.
+           */
+          readonly frame: "doubleLifeTotal";
+          readonly player: PlayerRefIR;
+      }
+    | {
+          /**
            * CR 122.1 — "remove a <kind> counter from <this
            * permanent>": one counter of the named kind leaves the source. One
            * counter, one named kind, the source itself; a count, a target and
@@ -1734,6 +1744,7 @@ export const VERB_FRAMES: readonly {
         name: "doublePT",
         opens: /^double (?:the power |.+'s power\b|its power\b)/i,
     },
+    { name: "doubleLifeTotal", opens: /^double .+ life total$/i },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
@@ -2026,6 +2037,8 @@ const DOUBLE_PT_ITS =
 /** CR 701.10a — "double the <stats> of <object> <duration>". */
 const DOUBLE_PT_OF =
     /^double the (power and toughness|power) of (.+?) (until end of turn)$/;
+/** CR 701.10d — the player whose life total is doubled. */
+const DOUBLE_LIFE_TOTAL = /^double (your|target player's) life total$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
@@ -4116,6 +4129,22 @@ function readMember(
                     duration: duration.value,
                 },
             ],
+            referent,
+        };
+    }
+    if (opensFrame("doubleLifeTotal", lower)) {
+        const read = lower.match(DOUBLE_LIFE_TOTAL);
+        if (read === null)
+            return {
+                refused: `"${member}" — only your or target player's life total is read`,
+            };
+        const player = playerRefRule.run(
+            read[1] === "your" ? "you" : "target player",
+            ctx
+        );
+        if (!player.ok) return { refused: player.reason, failure: player };
+        return {
+            frames: [{ frame: "doubleLifeTotal", player: player.value }],
             referent,
         };
     }

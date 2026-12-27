@@ -70,6 +70,23 @@ export type CompiledReplacementEffect =
           readonly condition?: CompiledReplacementCondition;
       }
     /**
+     * CR 701.10g — "If <a source> would deal damage to <a recipient>, it deals
+     * double that damage instead": the source deals `factor` times that much.
+     * Rebuilds like `damage-bonus`; two of them compound (CR 614.5: one
+     * opportunity each, 3 → 6 → 12).
+     */
+    | {
+          readonly kind: "damage-multiply";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly factor: number;
+          readonly source: DamageMultiplySource;
+          /** "to a permanent or player" / "to an opponent" / "to an opponent
+           *  or a permanent an opponent controls". */
+          readonly recipient: DamageRecipientScope;
+          readonly condition?: CompiledReplacementCondition;
+      }
+    /**
      * CR 614.1a / 111.1 — "If one or more tokens would be created [under your
      * control], twice that many of those tokens are created instead." Rebuilds
      * into an `eventKind: "token-created"` replacement whose count rewrite is
@@ -154,6 +171,26 @@ export interface DamageBonusSource {
     readonly subtypes: readonly string[];
 }
 
+/** Which sources a `damage-multiply` applies to. */
+export interface DamageMultiplySource {
+    /** `"you"` is "you control"; `"any"` the unscoped "a source". */
+    readonly controller: "you" | "any";
+    /** "a creature you control" (CR 109.2). */
+    readonly type?: "Creature";
+    /** "a Giant source you control" — a source with the subtype in any zone,
+     *  a spell included (CR 109.2c). */
+    readonly subtype?: string;
+}
+
+/** Whom the damage would be dealt to, read against the effect's controller. */
+export type DamageRecipientScope =
+    /** A permanent or player, either side's. */
+    | "any"
+    /** An opponent, never a permanent. */
+    | "opponent"
+    /** An opponent or a permanent an opponent controls. */
+    | "opponent-side";
+
 /** Which graveyard-bound events a `graveyard-exile` replacement redirects.
  *  Closed. */
 export type GraveyardExileScope =
@@ -212,6 +249,27 @@ function isNamedDamageSource(
     );
 }
 
+/** Whether the damage would be dealt to a recipient `scope` names, read
+ *  against the effect's controller as the event happens (CR 109.5). */
+function isDamageRecipientInScope(
+    event: DamageReplacementEvent,
+    scope: DamageRecipientScope,
+    self: PermanentView,
+    state: ReplacementStateView
+): boolean {
+    const { target } = event;
+    if (target.type === "player")
+        return scope === "any" || target.id !== self.controllerId;
+    if (target.type !== "permanent" || scope === "opponent") return false;
+    if (scope === "any") return true;
+    const permanent = state.players
+        .flatMap((player) => player.battlefield)
+        .find((c) => c.id === target.id);
+    return (
+        permanent !== undefined && permanent.controllerId !== self.controllerId
+    );
+}
+
 /** CR 614.1a / 109.5 — the rebuilt damage replacement: a source the effect's
  *  controller controls, dealing damage to a player other than that
  *  controller or to a permanent such a player controls — or, with
@@ -233,25 +291,12 @@ export function compiledDamageBonusReplacement(
             if (!isNamedDamageSource(event, source)) return false;
             if (!replacementConditionHolds(condition, self, state))
                 return false;
-            if (recipient === "any")
-                return (
-                    event.target.type === "player" ||
-                    event.target.type === "permanent"
-                );
-            if (event.target.type === "player")
-                return event.target.id !== self.controllerId;
-            if (event.target.type !== "permanent") return false;
-            const targetId = event.target.id;
-            const playerList = state.players;
-            for (let i = 0; i < playerList.length; i++) {
-                const player = playerList[i];
-                const permanent = player.battlefield.find(
-                    (c) => c.id === targetId
-                );
-                if (permanent !== undefined)
-                    return permanent.controllerId !== self.controllerId;
-            }
-            return false;
+            return isDamageRecipientInScope(
+                event,
+                recipient ?? "opponent-side",
+                self,
+                state
+            );
         },
         replace: (event) => {
             if (event.kind !== "damage") return { kind: "consumed" };
@@ -260,6 +305,39 @@ export function compiledDamageBonusReplacement(
                 event: { ...event, amount: event.amount + amount },
             };
         },
+    };
+}
+
+/** CR 701.10g — the rebuilt damage doubling: the named source deals `factor`
+ *  times the damage it would have dealt (a replacement effect, CR 614.1a). */
+export function compiledDamageMultiplyReplacement(
+    descriptor: Extract<CompiledReplacementEffect, { kind: "damage-multiply" }>
+): ReplacementEffect {
+    const { factor, condition, source, recipient } = descriptor;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "damage",
+        damageEffectKind: "other",
+        appliesTo: (event, self, state) =>
+            event.kind === "damage" &&
+            // CR 120.8 — damage of 0 is not dealt, so there is none to double.
+            event.amount > 0 &&
+            (source.controller === "any" ||
+                event.sourceControllerId === self.controllerId) &&
+            (source.type === undefined ||
+                event.sourceTypes.includes(source.type)) &&
+            (source.subtype === undefined ||
+                (event.sourceSubtypes ?? []).includes(source.subtype)) &&
+            replacementConditionHolds(condition, self, state) &&
+            isDamageRecipientInScope(event, recipient, self, state),
+        replace: (event) =>
+            event.kind !== "damage"
+                ? { kind: "consumed" }
+                : {
+                      kind: "modified",
+                      event: { ...event, amount: event.amount * factor },
+                  },
     };
 }
 
@@ -437,6 +515,8 @@ function compiledReplacementEffect(
     switch (descriptor.kind) {
         case "damage-bonus":
             return compiledDamageBonusReplacement(descriptor);
+        case "damage-multiply":
+            return compiledDamageMultiplyReplacement(descriptor);
         case "token-count":
             return compiledTokenCountReplacement(descriptor);
         case "counter-count":

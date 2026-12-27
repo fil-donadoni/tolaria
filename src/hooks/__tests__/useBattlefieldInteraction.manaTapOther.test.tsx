@@ -510,3 +510,46 @@ describe("useBattlefieldInteraction — {T} + tap-a-creature mana ability (Sprin
         expect(activateManaAbility).not.toHaveBeenCalled();
     });
 });
+
+describe("useBattlefieldInteraction — a {T} mana ability only its script sizes (Doubling Cube, CR 701.10f)", () => {
+    const cube = (isTapped = false): CardInstance =>
+        ({
+            id: "cube1",
+            card: { id: getCardByName("Doubling Cube").id },
+            controllerId: "me",
+            ownerId: "me",
+            zone: "battlefield",
+            isTapped,
+            isSummoningSick: false,
+            types: ["Artifact"],
+            subtypes: [],
+            staticAbilities: [],
+        }) as CardInstance;
+
+    beforeEach(() => {
+        cleanup();
+        tapUntap.mockClear();
+        activateManaAbility.mockClear();
+    });
+
+    it("is offered in the menu and dispatches activateManaAbility, never the tap toggle", () => {
+        const { handle } = renderInteraction(player("me", [cube()]));
+        const [entry, ...others] = handle.current!.getActivatable(cube());
+        expect(others).toEqual([]);
+        act(() =>
+            handle.current!.handleActivateAbility("cube1", entry!.id, false)
+        );
+        expect(tapUntap).not.toHaveBeenCalled();
+        expect(activateManaAbility).toHaveBeenCalledWith(
+            expect.objectContaining({
+                cardInstanceId: "cube1",
+                abilityId: entry!.id,
+            })
+        );
+    });
+
+    it("is not offered once its source is tapped", () => {
+        const { handle } = renderInteraction(player("me", [cube(true)]));
+        expect(handle.current!.getActivatable(cube(true))).toEqual([]);
+    });
+});
