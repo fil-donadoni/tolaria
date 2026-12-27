@@ -3790,7 +3790,7 @@ describe("$event player fields — the player a trigger's firing event names (AD
         expect(SMOKE_SKIP_CLASS["runtime-amount"]).toBe("card-dependent");
     });
 
-    // CR 120.3 — "look at that player's hand": an op-covered Op's player
+    // "Look at that player's hand": an op-covered Op's player
     // argument the seeded firing event names is a seat of the canned
     // scenario, not a card-dependent runtime binding. With no builder for the
     // field, it stays one.
