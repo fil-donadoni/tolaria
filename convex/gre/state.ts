@@ -18187,6 +18187,12 @@ export function buildSpellContext(
                     ?.creaturesDiedUnderControlThisTurn ?? 0
             );
         },
+        getSacrificedThisTurn(playerId: string) {
+            return (
+                state.players.find((p) => p.id === playerId)
+                    ?.sacrificedThisTurn ?? []
+            );
+        },
         getCreaturesExiledUnderControlThisTurn(playerId: string): number {
             return (
                 state.players.find((p) => p.id === playerId)

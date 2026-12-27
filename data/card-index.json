@@ -7544,6 +7544,16 @@
         "source": "compiled"
     },
     {
+        "name": "Azula, On the Hunt",
+        "scryfallId": "1335a145-248a-4f1e-8760-9a5d531e14e3",
+        "oracleId": "89f96032-5cba-404d-82b0-38d2be963e4b",
+        "firstSet": "tla",
+        "firstPrintId": "1335a145-248a-4f1e-8760-9a5d531e14e3",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Azure Beastbinder",
         "scryfallId": "211af1bf-910b-41a5-b928-f378188d1871",
         "oracleId": "7bb51602-60e8-4730-b11c-2870d6b42e20",
@@ -10654,6 +10664,26 @@
         "firstSet": "lci",
         "firstPrintId": "05bdd22c-3e11-4c29-bdfa-d3dfc0e90a9f",
         "firstPrintSet": "lci"
+    },
+    {
+        "name": "Bitterbloom Bearer",
+        "scryfallId": "7127164d-f2a3-4d79-b6db-93507ff5ab47",
+        "oracleId": "5effb651-f9e0-4c14-8192-bd0e132b8d5d",
+        "firstSet": "ecl",
+        "firstPrintId": "7127164d-f2a3-4d79-b6db-93507ff5ab47",
+        "firstPrintSet": "ecl",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Bitterblossom",
+        "scryfallId": "8145fed6-6b51-420a-84cf-4ea5e0aa1883",
+        "oracleId": "fb868840-09fa-49b1-85cb-b08ad065e972",
+        "firstSet": "mor",
+        "firstPrintId": "8145fed6-6b51-420a-84cf-4ea5e0aa1883",
+        "firstPrintSet": "mor",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Bitterbow Sharpshooters",
@@ -67099,6 +67129,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lotho, Corrupt Shirriff",
+        "scryfallId": "ce01ff8f-a037-484f-9148-c847ffaabc5a",
+        "oracleId": "135cc078-1c45-465e-b0b9-7168c89f56f4",
+        "firstSet": "ltr",
+        "firstPrintId": "ce01ff8f-a037-484f-9148-c847ffaabc5a",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Lotleth Troll",
         "scryfallId": "3b628197-f26c-457a-b9a4-c1f1d3e02f3d",
         "oracleId": "61b1d7e5-6155-4204-b110-35a890551ec8",
@@ -75741,6 +75781,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Namazu Trader",
+        "scryfallId": "f9d25b34-990d-416c-aef7-1b5a73f19dd4",
+        "oracleId": "3d01c351-6dbd-4d63-9843-3aa1a3c039a6",
+        "firstSet": "fin",
+        "firstPrintId": "f9d25b34-990d-416c-aef7-1b5a73f19dd4",
+        "firstPrintSet": "fin",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Nameless Race",
         "scryfallId": "348a467a-4661-4fdb-af1d-9171a1a930d9",
         "oracleId": "35a717ea-bd32-4714-b402-de7f15398e52",
@@ -78676,6 +78726,16 @@
         "firstPrintId": "67774a11-158b-437c-ac16-2d42fbb5c223",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Obsessive Pursuit",
+        "scryfallId": "e837e29c-d241-43c8-8f45-05056e082b60",
+        "oracleId": "7e7abb44-47b0-4d80-b8a1-36f0c1032aa3",
+        "firstSet": "tla",
+        "firstPrintId": "e837e29c-d241-43c8-8f45-05056e082b60",
+        "firstPrintSet": "tla",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -86743,6 +86803,16 @@
         "firstSet": "inv",
         "firstPrintId": "6c030108-2995-4fb0-9b80-efdfdd0f11e0",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Pyre-Sledge Arsonist",
+        "scryfallId": "33c5fd3e-3799-4535-8c33-9c567f4f5709",
+        "oracleId": "7f42a05c-9e6d-4cbc-92f1-4433cd22f149",
+        "firstSet": "snc",
+        "firstPrintId": "33c5fd3e-3799-4535-8c33-9c567f4f5709",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Pyreheart Wolf",

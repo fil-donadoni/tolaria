@@ -358,6 +358,12 @@ export type AmountIR =
      */
     | { readonly kind: "creatures-died-under-your-control-this-turn" }
     /**
+     * CR 701.21a — "the number of permanents you've sacrificed this turn" /
+     * "… Foods you've sacrificed this turn", defined by a "where X is …" tail:
+     * the controller's per-turn sacrifices, optionally of one subtype.
+     */
+    | { readonly kind: "sacrificed-this-turn"; readonly subtype?: "Food" }
+    /**
      * CR 207.2c + CR 305.6 — Domain, "the number of basic land types among
      * lands you control": how many of the five basic land types the
      * controller's lands carry between them, read as the effect resolves.
@@ -8854,6 +8860,12 @@ const YOU_DRAW_AND_LOSE_LIFE =
 const YOU_DRAW_LIFE_AND =
     /^You (draw \S+ cards?), ((?:gain|lose) \S+ life), and ((?:put|create) .+)$/;
 /**
+ * CR 608.2c — "you lose 1 life and create a Treasure token" (Bitterblossom,
+ * Obsessive Pursuit): a life loss, then a creation under the same printed
+ * "you". Pinned to these two verbs, as the conjunctions above.
+ */
+const YOU_LOSE_LIFE_AND_CREATE = /^You (lose \S+ life) and (create .+)$/;
+/**
  * CR 608.2c — "You draw a card and that opponent discards a card": a draw by
  * the controller, then a discard by the player the head named. Pinned to
  * exactly this pair, like the conjunction above: a different second subject or
@@ -11881,6 +11893,10 @@ function libraryHalf(span: string, ctx: unknown) {
     return null;
 }
 
+/** CR 701.21a — the two nouns the corpus prints a sacrifice tally over. */
+const SACRIFICED_THIS_TURN =
+    /^the number of (permanents|Foods) you(?:'|’)ve sacrificed this turn$/;
+
 /**
  * CR 107.3 — the count a "where X is …" tail defines, as an amount.
  *
@@ -11893,6 +11909,13 @@ function libraryHalf(span: string, ctx: unknown) {
 export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
     // CR 702.179f — the controller's speed, read as the effect resolves.
     if (tail === YOUR_SPEED) return ok({ kind: "speed" as const });
+    // CR 701.21a — the controller's sacrifices this turn.
+    const sacrificed = tail.match(SACRIFICED_THIS_TURN);
+    if (sacrificed !== null)
+        return ok({
+            kind: "sacrificed-this-turn" as const,
+            ...(sacrificed[1] === "Foods" ? { subtype: "Food" as const } : {}),
+        });
     // CR 208.1 — the source's power, read as the effect resolves.
     if (SOURCE_POWER.test(tail)) return ok({ kind: "source-power" as const });
     // CR 400.7d — the mana spent on the source's own spell.
@@ -13356,6 +13379,19 @@ function effectSentence(
         return ok({
             kind: "conjunction" as const,
             effects: [draw.value, second.value],
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── lose life and create (CR 608.2c) ───────────────────────────────────
+    const loseAnd = span.match(YOU_LOSE_LIFE_AND_CREATE);
+    if (loseAnd !== null) {
+        const loss = effectSentence(`You ${loseAnd[1]!}`, ctx);
+        if (!loss.ok) return loss;
+        const creation = effectSentence(capitalise(loseAnd[2]!), ctx);
+        if (!creation.ok) return creation;
+        return ok({
+            kind: "conjunction" as const,
+            effects: [loss.value, creation.value],
         } satisfies EffectSentenceIR);
     }
 

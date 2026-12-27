@@ -4961,6 +4961,12 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  #2366) rather than a widening in place — `divide` keeps its own narrower type,
  *  and `X` stays excluded from both. The grammar is still depth-1: this member
  *  is a leaf read with no nested value slot.
+ *  `sacrificedThisTurn` (`{ sacrificedThisTurn: { of, filter? } }`) IS a new
+ *  value-grammar member, same non-Op, non-ADR-0045-reopening status: CR
+ *  701.21a, the permanents a PLAYER sacrificed this turn by last known type
+ *  line, a thin skin over SpellContext.getSacrificedThisTurn. Reason to exist:
+ *  "where X is the number of permanents you've sacrificed this turn"
+ *  (Obsessive Pursuit), which no `count` can read — the permanents are gone.
  *  `opponentsAttackedThisCombat` (`{ opponentsAttackedThisCombat: { of } }`) IS a new value-grammar member,
  *  with the same non-Op, non-ADR-0045-reopening status: CR 702.121a, how many
  *  opponents a PLAYER attacked with a creature this combat, a thin skin over

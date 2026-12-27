@@ -541,6 +541,16 @@ function lowerAmount(
         return lowered({
             creaturesDiedUnderControlThisTurn: { of: "controller" },
         });
+    // CR 701.21a — the effect controller's sacrifices this turn.
+    if (amount.kind === "sacrificed-this-turn")
+        return lowered({
+            sacrificedThisTurn: {
+                of: "controller",
+                ...(amount.subtype === undefined
+                    ? {}
+                    : { filter: { subtype: amount.subtype } }),
+            },
+        });
     // CR 122.1 + CR 608.2h — the source's own tally of one counter kind; the
     // `counters` value answers from last known information once the source
     // has left the battlefield.
@@ -2038,6 +2048,8 @@ class ReplayedTargetSlots extends TargetSlots {
 export class SentenceWalk {
     readonly targets: TargetSlots;
     private readonly binds: { count: number };
+    /** CR 107.3 — the X a "where X is …" sentence defined, as lowered. */
+    definedX?: EffectValue;
 
     constructor(
         targets: TargetSlots = new TargetSlots(),
@@ -5235,6 +5247,10 @@ function lowerSentenceBody(
             if (!target.ok) return target;
             const count = lowerCounterAmount(sentence.count, slots, site);
             if (!count.ok) return count;
+            // CR 608.2h — a later "If X is N or more" reads this same X. Only
+            // a tally the counters themselves cannot move is remembered.
+            if (sentence.count.kind === "sacrificed-this-turn")
+                walk.definedX = count.value;
             // "for each OTHER …" excludes the object the counters go on, and
             // the count can exclude the source alone: read only when that
             // object IS the source.
@@ -10939,6 +10955,17 @@ function gatePredicate(
                 filter: creatureQualityFilter(condition.quality),
             });
         }
+        // CR 107.3 — the X an earlier sentence of this effect defined.
+        case "x-at-least":
+            return walk.definedX === undefined
+                ? unlowerable(
+                      '"If X is …" reads no X this effect defined (CR 107.3)'
+                  )
+                : lowered({
+                      left: walk.definedX,
+                      op: "ge",
+                      right: condition.atLeast,
+                  });
         // CR 208.1 — the sum of the powers of the controller's creatures.
         case "total-power":
             return lowered({
