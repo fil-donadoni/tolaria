@@ -304,13 +304,29 @@ const SUPPORTED_INSET_LAYOUTS: Record<string, InsetSpellKind> = {
     prepare: "prepare",
 };
 
-/** The inverse of {@link SUPPORTED_INSET_LAYOUTS} — the Scryfall layout string
- *  a lowered `insetSpell.kind` came from. `goldOracleCard` needs it to rebuild
- *  the compiler's own input: emitting the KIND there happens to work only while
- *  the two vocabularies coincide, and the day a `"prepare"` card ships under
- *  whatever layout Scryfall names it, its gold round trip would refuse a card
- *  that compiles fine from the corpus (PR #3302 review finding 8). */
+/**
+ * CR 716.2 / 721.2 — the layouts Scryfall shares between several inset rules,
+ * keyed by the spell SUBTYPE the inset face prints. Scryfall reports an Omen
+ * card (CR 721) with the `adventure` layout, so the layout alone would read
+ * every Omen as an Adventure and exile it on resolution (CR 716.3d) instead of
+ * shuffling it into its library (CR 721.3d). An inset face under one of these
+ * layouts that prints none of the listed subtypes is REFUSED: the next rule
+ * that borrows the frame must stop here, not be misread.
+ */
+const INSET_KIND_BY_SUBTYPE: Record<string, Record<string, InsetSpellKind>> = {
+    adventure: { Adventure: "adventure", Omen: "omen" },
+};
+
+/** The inverse of {@link SUPPORTED_INSET_LAYOUTS} and
+ *  {@link INSET_KIND_BY_SUBTYPE} — the Scryfall layout string a lowered
+ *  `insetSpell.kind` came from. `goldOracleCard` needs it to rebuild the
+ *  compiler's own input: emitting the KIND there works only while the two
+ *  vocabularies coincide, and an Omen is the first kind whose layout
+ *  (`adventure`) is not its own name (PR #3302 review finding 8). */
 export function oracleLayoutForInsetKind(kind: InsetSpellKind): string {
+    for (const [layout, bySubtype] of Object.entries(INSET_KIND_BY_SUBTYPE)) {
+        if (Object.values(bySubtype).includes(kind)) return layout;
+    }
     for (const [layout, k] of Object.entries(SUPPORTED_INSET_LAYOUTS)) {
         if (k === kind) return layout;
     }
@@ -699,10 +715,27 @@ function compileInsetLayout(
         ]);
     }
     const insetDef = inset.definition;
+    const bySubtype = INSET_KIND_BY_SUBTYPE[card.layout ?? ""];
+    let insetKind = kind;
+    if (bySubtype !== undefined) {
+        const matched = (insetDef.subtypes ?? []).flatMap((st) =>
+            bySubtype[st] !== undefined ? [bySubtype[st]] : []
+        );
+        if (matched.length !== 1) {
+            return unparsed([
+                {
+                    line: faces[1].typeLine,
+                    fragment: faces[1].typeLine,
+                    reason: `inset face under layout "${card.layout}" is neither ${Object.keys(bySubtype).join(" nor ")} (CR 716.2 / 721.2)`,
+                },
+            ]);
+        }
+        insetKind = matched[0];
+    }
     const definition: CompiledDefinition = {
         ...front.definition,
         insetSpell: {
-            kind,
+            kind: insetKind,
             name: insetDef.name,
             ...(insetDef.manaCost ? { manaCost: insetDef.manaCost } : {}),
             types: [...insetDef.types],

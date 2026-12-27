@@ -227,7 +227,7 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
     // the CR 716.4 revert.
     adventure: {
         idOf: (def) =>
-            castableInsetKind(def) === "adventure"
+            castableInsetKind(def) !== undefined
                 ? adventureCastAltCostId(def!)
                 : undefined,
         subject: (def) => adventureTwin(def) ?? def,

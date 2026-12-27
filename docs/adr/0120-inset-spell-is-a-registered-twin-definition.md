@@ -84,7 +84,7 @@ unnecessary.
 
 ```ts
 insetSpell?: {
-    kind: "adventure" | "prepare";
+    kind: "adventure" | "omen" | "prepare";
     name; manaCost; types; subtypes; oracleText; effects; targetRequirement;
 };
 ```
@@ -232,5 +232,12 @@ we can build is chosen debt.
   A future mode that changes what may legally be announced now has one place to
   say so, and cannot compile without saying it.
 - `alternativeCostId` drifts further from its name. Recorded, not fixed.
+- Omen cards (CR 721, issue #14893) are a third kind. They are cast exactly like
+  an Adventure (CR 721.3–721.3b), so they share its cast mode and its
+  `adventure:` cast id. They differ on where the resolved spell goes: CR 721.3d
+  shuffles it into its owner's library. That is the `resolvesTo` column of
+  `INSET_SPELL_KINDS`. Scryfall reports Omens with the `adventure` layout, so
+  the compiler reads the kind from the inset face's spell subtype and refuses
+  an inset face under that layout that prints neither.
 
 [adr-0041]: 0041-worklist-driven-cross-set-card-implementation.md
