@@ -1,6 +1,5 @@
 ---
-description: Rules for developing the Bot (play AI / draft AI)
-globs:
+paths:
     - "convex/gre/{search,evaluate,moves,applyMove,determinize,difficulty,shouldThink,describeMove}.ts"
     - "convex/gre/ai/**"
     - "src/lib/ai/**"
@@ -8,8 +7,7 @@ globs:
 
 # Bot Development Rules
 
-Touching the Bot (the `globs:` above; this file loads in every session) →
-read `/bot-change` first (full seam map + doctrine).
+Read `/bot-change` first (full seam map + doctrine).
 
 - Every behaviour change ships a `must` blade entry in the same PR
   (`convex/gre/ai/blade/`) — a discriminating pair when the fix is a

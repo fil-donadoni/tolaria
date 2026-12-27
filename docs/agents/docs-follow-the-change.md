@@ -3,7 +3,7 @@
 **A substantive change lands with the documents that describe it, in the
 same PR.** Substantive: a behaviour, a default, a knob, a count, a metric, a
 workflow step, a command, a file that moved, a decision that flipped. The
-resident line is CLAUDE.md § Development cycle step 10; this file is its
+resident line is CLAUDE.md § Development cycle step 5; this file is its
 derivation, read on demand.
 
 ## Why a prose rule, and why now

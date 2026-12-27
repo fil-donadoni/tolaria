@@ -1,7 +1,9 @@
-# Frontend Component Rules — resident index
+---
+paths:
+    - "src/**"
+---
 
-**This file is the index; the full text is `src/CLAUDE.md`**, loaded on demand
-at the first read of a file under `src/`.
+# Frontend Component Rules
 
 - **ONE component per file**; visual state computation goes in named functions
   or dedicated files.
