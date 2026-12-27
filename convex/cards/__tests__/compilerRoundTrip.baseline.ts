@@ -503,7 +503,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Library of Leng",
     "Lich",
     "Lifelace",
-    "Lightning Dart",
     "Lim-Dûl's Cohort",
     "Lim-Dûl's Hex",
     "Living Armor",

@@ -1335,6 +1335,27 @@ function headHalves(head: TriggerHeadIR): readonly TriggerHeadIR[] {
     return head.kind === "union" ? head.heads : [head];
 }
 
+/** CR 603.6a — the one permanent an "enters" head fired on, other than the
+ *  source's own entry; null for a batch (CR 603.2c), which names no one. */
+function enteredObject(
+    head: TriggerHeadIR
+): SiteAntecedents["headObject"] | null {
+    if (
+        head.kind !== "enters" ||
+        head.scope === "self" ||
+        head.oneOrMore === true
+    )
+        return null;
+    return {
+        object: { ref: "$event.instanceId" },
+        noun: head.creaturesOnly
+            ? "creature"
+            : head.permanentType === "Land"
+              ? "land"
+              : "permanent",
+    };
+}
+
 /**
  * CR 608.2c — a head whose subject is ONE object other than the source, which a
  * later "that creature" may mean. A step ("at the beginning of combat on your
@@ -1622,7 +1643,11 @@ export function lowerTriggeredAbility(input: {
         : headAntecedentsRead;
     // CR 608.2h — the head's "it" reaches the FIRST sentence and no further
     // (`laterAntecedents`).
-    const laterSentenceAntecedents = laterAntecedents(antecedents);
+    const headObject = enteredObject(input.head);
+    const laterSentenceAntecedents: SiteAntecedents = {
+        ...laterAntecedents(antecedents),
+        ...(headObject === null ? {} : { headObject }),
+    };
     // CR 608.2b — "This ability still resolves if its target becomes
     // illegal" is the ability's, whichever sentence carries it. Only an
     // entered head's factory forwards it.

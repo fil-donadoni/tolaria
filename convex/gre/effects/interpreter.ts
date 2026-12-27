@@ -2083,6 +2083,9 @@ function toPermanentFilter(
         // every `getBattlefieldIds` candidate. Battlefield-only, exactly like
         // `tapped`.
         saddled: filter.saddled,
+        // CR 702.185a — "was cast for its warp cost": the marker is spread
+        // into every `getBattlefieldIds` candidate, exactly like `saddled`.
+        warped: filter.warped,
         // CR 201.2 — a FIXED literal name, or the resolved value of a dynamic
         // `{ ref }` name (see the resolution block at the top of this
         // function; an unresolvable one never reaches here).

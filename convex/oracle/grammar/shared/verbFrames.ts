@@ -163,6 +163,7 @@ import { durationRule, type DurationIR } from "./duration";
 import {
     announcedTargetPronounRule,
     capitalise,
+    elidesDamageRecipient,
     type CoinFlipBranchIR,
     groupSubject,
     hostSubject,
@@ -209,6 +210,7 @@ import {
 import {
     abilityControlsRule,
     controlsRule,
+    isCounterKind,
     type ConditionIR,
     type KickedRefIR,
 } from "./condition";
@@ -586,6 +588,14 @@ export type FrameIR =
            * behind a chosen player's branch; absent = nothing happens.
            */
           readonly otherwise?: EffectSentenceIR;
+          /**
+           * CR 608.2c — "<base>. If <condition on its object>, <effect>
+           * instead.": `otherwise` is the sentence before, which `effect`
+           * replaces, and the condition is read before either happens.
+           * `elided`: `effect` is the base with another amount, on the same
+           * announcement ("… deals 6 damage instead").
+           */
+          readonly replaces?: { readonly elided: boolean };
       }
     | {
           /**
@@ -1559,12 +1569,24 @@ export type GateConditionIR =
      * before put onto the battlefield (CR 400.7 — read as it exists after it
      * arrived) or announced as a target has the quality as the ability
      * resolves. Which of the two it is, the lowering says; "that creature" is
-     * one announced as a creature, "it" any permanent.
+     * one announced as a creature, "that land" as a land, "it" and "that
+     * permanent" any permanent.
      */
     | {
           readonly kind: "that-creature-is";
           readonly quality: CreatureQualityIR;
-          readonly printed: "that creature" | "it";
+          readonly printed: ObjectWordIR;
+      }
+    /**
+     * CR 608.2c + CR 608.2h — "If it was an artifact", "If that creature was a
+     * Human", "If that permanent had mana value 3 or less": the ONE target the
+     * sentence before destroyed, exiled or returned, as it last existed on the
+     * battlefield.
+     */
+    | {
+          readonly kind: "that-object-was";
+          readonly quality: PastQualityIR;
+          readonly printed: ObjectWordIR;
       }
     /**
      * CR 608.2c + CR 208.1 — "If that creature's power is 2 or less,
@@ -4901,12 +4923,6 @@ const IF_YOU_CONTROL_THAT_CREATURE = /^If you control that creature, (.+)$/;
 const IF_THAT_CREATURE_HAD_POWER =
     /^If that creature had power (\d+) or less, (.+)$/;
 
-/** CR 608.2c — "If that creature is <quality>, <effect>" / "If it's
- *  <quality>, <effect>". A serial or-list carries commas of its own, the last
- *  one before "or". */
-const IF_THAT_CREATURE_IS =
-    /^If (?:(that creature) is|it(?:'|’)s) ((?:[^,]+, )+or [^\s,]+|[^,]+), (.+)$/;
-
 /** CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>". */
 const IF_THAT_CREATURE_NOT_LEGENDARY =
     /^If that creature isn(?:'|’)t legendary, (.+)$/;
@@ -5163,7 +5179,14 @@ export function gatedBody(
     });
 }
 
-/** What a gate may ask of "that creature" (CR 109.3). */
+/** The words a condition names an earlier sentence's object by. */
+export type ObjectWordIR =
+    | "that creature"
+    | "that permanent"
+    | "that land"
+    | "it";
+
+/** What a gate may ask of the object it names (CR 109.3). */
 export type CreatureQualityIR =
     /** CR 111.1 — "a token". */
     | { readonly is: "token" }
@@ -5172,7 +5195,26 @@ export type CreatureQualityIR =
     /** CR 205.2 — "an artifact creature": both types. */
     | { readonly is: "artifact-creature" }
     /** CR 205.3 — "a Goblin or Orc": it has at least one of the subtypes. */
-    | { readonly is: "subtype"; readonly subtypes: readonly string[] };
+    | { readonly is: "subtype"; readonly subtypes: readonly string[] }
+    /** CR 205.2 — "a creature or planeswalker": it has at least one of the
+     *  card types. */
+    | { readonly is: "card-type"; readonly types: readonly CardType[] }
+    /** CR 105.2 — "white or blue": it is at least one of the colours. */
+    | { readonly is: "color"; readonly colors: readonly Color[] }
+    /** CR 702 — "has infect". */
+    | { readonly is: "keyword"; readonly keyword: string }
+    /** CR 122.1 — "has a +1/+1 counter on it": one or more of that kind. */
+    | { readonly is: "counter"; readonly counter: string }
+    /** CR 702.185a — "was cast for its warp cost". */
+    | { readonly is: "warped" };
+
+/** What a gate may ask of an object as it last existed: the characteristics
+ *  the engine keeps of a departed one. */
+export type PastQualityIR =
+    | Extract<CreatureQualityIR, { is: "subtype" }>
+    | Extract<CreatureQualityIR, { is: "card-type" }>
+    /** CR 202.3 — "had mana value N or less". */
+    | { readonly is: "mana-value-at-most"; readonly manaValue: number };
 
 const CREATURE_QUALITIES: ReadonlyMap<string, CreatureQualityIR> = new Map<
     string,
@@ -5183,14 +5225,45 @@ const CREATURE_QUALITIES: ReadonlyMap<string, CreatureQualityIR> = new Map<
     ["an artifact creature", { is: "artifact-creature" }],
 ]);
 
-/** "a token", "legendary", "an artifact creature", or one CR 205.3 subtype, or
- *  an or-list of them, behind its article. */
+/** CR 110.4 — the permanent types a condition names, as printed. */
+const PERMANENT_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map<
+    string,
+    CardType
+>([
+    ["artifact", "Artifact"],
+    ["creature", "Creature"],
+    ["enchantment", "Enchantment"],
+    ["land", "Land"],
+    ["planeswalker", "Planeswalker"],
+]);
+
+/** Every word of an "A or B" pair read through `words`, or null. */
+function readWordPair<T>(
+    span: string,
+    words: ReadonlyMap<string, T>
+): readonly T[] | null {
+    const read = span.split(" or ").map((word) => words.get(word));
+    return read.length <= 2 && read.every((v): v is T => v !== undefined)
+        ? read
+        : null;
+}
+
+/** "a token", "legendary", "an artifact creature", one or two colours, or —
+ *  behind its article — one or two card types, one CR 205.3 subtype or an
+ *  or-list of them. */
 function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
     const listed = CREATURE_QUALITIES.get(span);
     if (listed !== undefined) return ok(listed);
+    const colors = readWordPair(span, COLOR_WORDS);
+    if (colors !== null) return ok({ is: "color" as const, colors });
     const [, article, noun] = span.match(/^(an?) (.+)$/) ?? [];
     if (article === undefined || noun === undefined)
         return fail(`"${span}" is not a quality this gate reads`, span);
+    const types = readWordPair(noun, PERMANENT_TYPE_WORDS);
+    if (types !== null)
+        return (article === "an") === /^[aeiou]/.test(noun)
+            ? ok({ is: "card-type" as const, types })
+            : fail(`"${article}" does not agree`, span);
     const list = readSubtypeList(noun);
     const subtypes =
         list === null
@@ -5210,16 +5283,127 @@ function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
     return ok({ is: "subtype" as const, subtypes });
 }
 
+/** "If <object word> <verb phrase>, <effect>", the condition's words apart from
+ *  its body. A serial or-list carries commas of its own, the last one before
+ *  "or". */
+const IF_OBJECT =
+    /^If (it|that (?:creature|permanent|land))((?:'|’)s| (?:is|has|had|was)) ((?:[^,]+, )+or [^\s,]+|[^,]+), (.+)$/;
+
+/** CR 122.1 — "a +1/+1 counter on it". */
+const ONE_COUNTER_ON_IT = /^an? (\S+) counter on it$/;
+/** CR 202.3 — "mana value 3 or less". */
+const MANA_VALUE_OR_LESS = /^mana value (\d+) or less$/;
+
+type ObjectConditionIR = Extract<
+    GateConditionIR,
+    { kind: "that-creature-is" | "that-object-was" }
+>;
+
+/** The keywords a permanent carries as one bare ability string, which is what
+ *  `hasAbility` matches. Closed on purpose: a parameterised keyword is stored
+ *  with its operand ("ward {2}"), and a cost keyword (cycling, kicker) as a
+ *  field of the definition, so a question about either would always be false. */
+const BARE_KEYWORDS: ReadonlySet<string> = new Set([
+    "deathtouch",
+    "defender",
+    "double strike",
+    "first strike",
+    "flying",
+    "haste",
+    "indestructible",
+    "infect",
+    "lifelink",
+    "menace",
+    "reach",
+    "trample",
+    "vigilance",
+]);
+
+/** The keyword a permanent simply has: one of `BARE_KEYWORDS`. */
+function readBareKeyword(span: string): string | null {
+    const keyword = keywordVocabulary().get(span);
+    return keyword?.status === "implemented" && BARE_KEYWORDS.has(span)
+        ? keyword.ability
+        : null;
+}
+
+/** The condition "<object word> <verb> <rest>" asks, or null when it is no
+ *  closed-set question about the object. */
+function readObjectCondition(
+    word: string,
+    verb: string,
+    rest: string
+): ObjectConditionIR | null {
+    const printed = word as ObjectWordIR;
+    const live = (quality: CreatureQualityIR): ObjectConditionIR => ({
+        kind: "that-creature-is",
+        quality,
+        printed,
+    });
+    const past = (quality: PastQualityIR): ObjectConditionIR => ({
+        kind: "that-object-was",
+        quality,
+        printed,
+    });
+    switch (verb.trim().replace("’", "'")) {
+        case "'s":
+        case "is": {
+            // "it's <quality>" is the pronoun's own contraction.
+            if ((word === "it") !== (verb.trim() !== "is")) return null;
+            const quality = readCreatureQuality(rest);
+            return quality.ok ? live(quality.value) : null;
+        }
+        case "has": {
+            const counter = rest.match(ONE_COUNTER_ON_IT)?.[1];
+            if (counter !== undefined)
+                return isCounterKind(counter)
+                    ? live({ is: "counter", counter })
+                    : null;
+            const keyword = readBareKeyword(rest);
+            return keyword === null ? null : live({ is: "keyword", keyword });
+        }
+        case "had": {
+            const bound = rest.match(MANA_VALUE_OR_LESS)?.[1];
+            return bound === undefined
+                ? null
+                : past({ is: "mana-value-at-most", manaValue: Number(bound) });
+        }
+        case "was": {
+            if (rest === "cast for its warp cost")
+                return live({ is: "warped" });
+            const quality = readCreatureQuality(rest);
+            return quality.ok &&
+                (quality.value.is === "subtype" ||
+                    quality.value.is === "card-type")
+                ? past(quality.value)
+                : null;
+        }
+        default:
+            return null;
+    }
+}
+
+/** CR 608.2c — a replacement's clause without its "instead", printed leading
+ *  ("instead it gets …") or trailing ("… deals 5 damage to it instead"); null
+ *  when the clause replaces nothing. */
+function withoutInstead(body: string): string | null {
+    if (body.startsWith("instead ")) return body.slice("instead ".length);
+    return body.endsWith(" instead") ? body.slice(0, -" instead".length) : null;
+}
+
 /** The that-creature gate's label (a fixture's `rule`). */
 export const THAT_CREATURE_GATE = "that creature gate";
 
 /**
- * CR 608.2c — a later sentence gated on the creature an earlier one named,
- * read as the ability resolves. Four heads:
+ * CR 608.2c — a later sentence gated on the object an earlier one named,
+ * read as the ability resolves. Five heads:
  *
- * - "If that creature is a token, it also gains …" / "If it's legendary, …":
- *   it has the quality (`readCreatureQuality`), and the body's leading "it"
- *   names the same creature.
+ * - "If that creature is a token, it also gains …" / "If it's legendary, …" /
+ *   "If that creature has infect, …" / "If it was cast for its warp cost, …":
+ *   it has the quality (`readObjectCondition`), and the body's leading "it"
+ *   names the same object. A body with "instead" replaces the sentence before.
+ * - CR 608.2h — "If it was an artifact, …", "If that permanent had mana value 3
+ *   or less, …": what the target an earlier sentence removed last was.
  * - CR 110.2 — "If you control that creature, draw two cards.": the creature
  *   an earlier sentence announced as a target is under the controller's
  *   control.
@@ -5239,28 +5423,41 @@ export function thatCreatureGateRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
     return rule(THAT_CREATURE_GATE, (span, ctx) => {
-        if (span.endsWith(" instead")) return inner.run(span, ctx);
-        const is = span.match(IF_THAT_CREATURE_IS);
-        if (is !== null) {
-            // "If it's a land card, …" asks after a card, not a creature: any
-            // head outside the closed set is another reader's.
-            const quality = readCreatureQuality(is[2]!);
-            if (!quality.ok) return inner.run(span, ctx);
-            return gatedBody(
-                {
-                    kind: "that-creature-is",
-                    quality: quality.value,
-                    printed:
-                        is[1] === undefined
-                            ? ("it" as const)
-                            : ("that creature" as const),
-                },
-                is[3]!,
-                announcedTargetPronounRule(inner),
-                span,
-                ctx
-            );
+        const asked = span.match(IF_OBJECT);
+        const condition =
+            asked === null
+                ? null
+                : readObjectCondition(asked[1]!, asked[2]!, asked[3]!);
+        if (condition !== null) {
+            const body = asked![4]!;
+            const replacement = withoutInstead(body);
+            const reader = announcedTargetPronounRule(inner);
+            if (replacement === null)
+                return gatedBody(condition, body, reader, span, ctx);
+            // CR 608.2c — "… deals 6 damage instead" elides the recipient the
+            // sentence before announced: read against that sentence.
+            if (elidesDamageRecipient(replacement))
+                return ok({
+                    role: "object-instead" as const,
+                    condition,
+                    replacement: { elided: replacement },
+                });
+            const read = reader.run(capitalise(replacement), ctx);
+            if (!read.ok) return read;
+            if (read.value.role !== "effect")
+                return fail(
+                    `an "instead" replaces an effect, not a ${read.value.role}`,
+                    span
+                );
+            return ok({
+                role: "object-instead" as const,
+                condition,
+                replacement: { effect: read.value.effect },
+            });
         }
+        // "If it's a land card, …" asks after a card, not a permanent: any
+        // head outside the closed set is another reader's.
+        if (span.endsWith(" instead")) return inner.run(span, ctx);
         const livePower = span.match(IF_THAT_CREATURE_POWER);
         if (livePower !== null) {
             const [, bound, side, alternative, body] = livePower;
