@@ -1494,6 +1494,15 @@ export interface FrameChainIR {
         readonly noun: CardType;
         readonly verb: "exile";
     };
+    /**
+     * CR 701.23a — "<player> [may ]search[es] their library for …": the chain
+     * is performed by `player`, not the controller; `optional` is the printed
+     * "may" (CR 608.2d), which covers the whole chain, the shuffle included.
+     */
+    readonly searcher?: {
+        readonly player: PlayerRefIR;
+        readonly optional: boolean;
+    };
 }
 
 export type FrameName = FrameIR["frame"];

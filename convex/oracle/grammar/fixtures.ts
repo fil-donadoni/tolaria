@@ -25040,4 +25040,552 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 700.2d + CR 701.23a — "Choose one or both —" over a mode whose
+    // removed land's controller may search, the find entering tapped. Exhibits
+    // a chain acting for `$that1.controller`.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "34493cf5-7586-48ef-806d-57273b2ab034",
+            name: "Avengers Disassembled",
+            manaCost: "{1}{R}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose one or both —\n• Avengers Disassembled deals 3 damage to each creature.\n• Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Avengers Disassembled",
+            types: ["Sorcery"],
+            manaCost: { X: 1, R: 2 },
+            oracleText:
+                "Choose one or both —\n• Avengers Disassembled deals 3 damage to each creature.\n• Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+            modes: [
+                {
+                    id: "avengers-disassembled-mode-1",
+                    label: "Avengers Disassembled deals 3 damage to each creature",
+                    oracleText:
+                        "Avengers Disassembled deals 3 damage to each creature.",
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "dealDamage",
+                                    amount: 3,
+                                    to: { ref: "$each" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "avengers-disassembled-mode-2",
+                    label: "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle",
+                    oracleText:
+                        "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { target: 0 },
+                            bind: "$that1",
+                        },
+                        {
+                            op: "mayPay",
+                            player: { ref: "$that1.controller" },
+                            prompt: "Search your library for a basic land card?",
+                            bind: "$may3",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may3" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "search-library",
+                                    player: { ref: "$that1.controller" },
+                                    zone: "library",
+                                    filter: {
+                                        type: "Land",
+                                        supertype: "Basic",
+                                    },
+                                    count: { min: 0, max: 1 },
+                                    prompt: "Search your library for a basic land card.",
+                                    bind: "$found2",
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found2" },
+                                    player: { ref: "$that1.controller" },
+                                    from: "library",
+                                    to: "battlefield",
+                                    tapped: true,
+                                },
+                                {
+                                    op: "libraryLook",
+                                    action: "shuffle",
+                                    player: { ref: "$that1.controller" },
+                                },
+                            ],
+                        },
+                    ],
+                    targetRequirement: { type: "Land", count: 1 },
+                },
+            ],
+            modeSelection: { min: 1, max: 2 },
+        },
+    },
+    // CR 701.23a — the same search from an activated ability, with no state
+    // printed for the find's entry.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "2ec4288e-34c6-4831-a2c0-ba1ca1d9d1dc",
+            name: "Ghost Quarter",
+            manaCost: "",
+            typeLine: "Land",
+            oracleText:
+                "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ghost Quarter",
+            types: ["Land"],
+            oracleText:
+                "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+            activatedAbilities: [
+                {
+                    id: "ghost-quarter-mana",
+                    oracleText: "{T}: Add {C}.",
+                    cost: { tap: true },
+                    useStack: false,
+                    manaProduced: { C: 1 },
+                },
+                {
+                    id: "ghost-quarter-ability-2",
+                    oracleText:
+                        "{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+                    cost: { tap: true, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { target: 0 },
+                            bind: "$that1",
+                        },
+                        {
+                            op: "mayPay",
+                            player: { ref: "$that1.controller" },
+                            prompt: "Search your library for a basic land card?",
+                            bind: "$may3",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may3" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "search-library",
+                                    player: { ref: "$that1.controller" },
+                                    zone: "library",
+                                    filter: {
+                                        type: "Land",
+                                        supertype: "Basic",
+                                    },
+                                    count: { min: 0, max: 1 },
+                                    prompt: "Search your library for a basic land card.",
+                                    bind: "$found2",
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found2" },
+                                    player: { ref: "$that1.controller" },
+                                    from: "library",
+                                    to: "battlefield",
+                                },
+                                {
+                                    op: "libraryLook",
+                                    action: "shuffle",
+                                    player: { ref: "$that1.controller" },
+                                },
+                            ],
+                        },
+                    ],
+                    targetRequirement: { type: "Land", count: 1 },
+                },
+            ],
+        },
+    },
+    // CR 701.23a + CR 701.20a — the same searcher reveals the find and puts it
+    // into their hand.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "9356aee1-3d2b-4d17-8863-663e1ddf56f3",
+            name: "70,000 Light-Years from Home",
+            manaCost: "{1}{W}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "70,000 Light-Years from Home",
+            types: ["Sorcery"],
+            manaCost: { X: 1, W: 1 },
+            oracleText:
+                "Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+            effects: [
+                { op: "exile", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "mayPay",
+                    player: { ref: "$that1.controller" },
+                    prompt: "Search your library for a basic land card?",
+                    bind: "$may3",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$may3" },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: { ref: "$that1.controller" },
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$found2",
+                        },
+                        {
+                            op: "reveal",
+                            player: { ref: "$that1.controller" },
+                            cards: { ref: "$found2" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found2" },
+                            player: { ref: "$that1.controller" },
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { ref: "$that1.controller" },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: ["Creature", "Artifact"],
+                count: 1,
+                typeOrSubtypeFilter: {
+                    types: ["Creature"],
+                    subtypes: ["Spacecraft"],
+                },
+            },
+        },
+    },
+    // CR 701.23a + CR 115.1 — "Target player searches their library …": the
+    // chain acts for the announced player.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "21f1c6d7-8289-44b2-b88f-c09e202be200",
+            name: "Fertilid",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Elemental",
+            oracleText:
+                "This creature enters with two +1/+1 counters on it.\n{1}{G}, Remove a +1/+1 counter from this creature: Target player searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles.",
+            layout: "normal",
+            power: "0",
+            toughness: "0",
+        },
+        expected: {
+            name: "Fertilid",
+            types: ["Creature"],
+            subtypes: ["Elemental"],
+            manaCost: { X: 2, G: 1 },
+            power: 0,
+            toughness: 0,
+            oracleText:
+                "This creature enters with two +1/+1 counters on it.\n{1}{G}, Remove a +1/+1 counter from this creature: Target player searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles.",
+            activatedAbilities: [
+                {
+                    id: "fertilid-ability",
+                    oracleText:
+                        "{1}{G}, Remove a +1/+1 counter from this creature: Target player searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles.",
+                    cost: {
+                        mana: { X: 1, G: 1 },
+                        removeCounter: { type: "+1/+1", count: 1 },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: { target: 0 },
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: { target: 0 },
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { target: 0 },
+                        },
+                    ],
+                    targetRequirement: { type: "player", count: 1 },
+                },
+            ],
+            entersWith: { counters: [{ type: "+1/+1", count: 2 }] },
+        },
+    },
+    // CR 701.23a + CR 101.4 — "each player may search": one offer and one
+    // chain per player, the find revealed and put into hand.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "794ad296-4718-45b7-ab85-6ae45903ada7",
+            name: "Jungle Wayfinder",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Elf Warrior",
+            oracleText:
+                "When this creature enters, each player may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+            layout: "normal",
+            power: "3",
+            toughness: "3",
+        },
+        expected: {
+            name: "Jungle Wayfinder",
+            types: ["Creature"],
+            subtypes: ["Elf", "Warrior"],
+            manaCost: { X: 2, G: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "When this creature enters, each player may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+            triggerDescriptors: [
+                {
+                    id: "jungle-wayfinder-trigger",
+                    oracleText:
+                        "When this creature enters, each player may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "players" },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: { ref: "$each" },
+                                    prompt: "Search your library for a basic land card?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "search-library",
+                                            player: { ref: "$each" },
+                                            zone: "library",
+                                            filter: {
+                                                type: "Land",
+                                                supertype: "Basic",
+                                            },
+                                            count: { min: 0, max: 1 },
+                                            prompt: "Search your library for a basic land card.",
+                                            bind: "$found1",
+                                        },
+                                        {
+                                            op: "reveal",
+                                            player: { ref: "$each" },
+                                            cards: { ref: "$found1" },
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$found1" },
+                                            player: { ref: "$each" },
+                                            from: "library",
+                                            to: "hand",
+                                        },
+                                        {
+                                            op: "libraryLook",
+                                            action: "shuffle",
+                                            player: { ref: "$each" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.23a + CR 101.4 — the per-player chain putting its finds onto the
+    // battlefield.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "fa9677d2-1535-4c57-baa8-c0408e15da47",
+            name: "Veteran Explorer",
+            manaCost: "{G}",
+            typeLine: "Creature — Human Soldier Scout",
+            oracleText:
+                "When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+            layout: "normal",
+            power: "1",
+            toughness: "1",
+        },
+        expected: {
+            name: "Veteran Explorer",
+            types: ["Creature"],
+            subtypes: ["Human", "Soldier", "Scout"],
+            manaCost: { G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+            triggerDescriptors: [
+                {
+                    id: "veteran-explorer-trigger",
+                    oracleText:
+                        "When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+                    head: { kind: "died", scope: "self" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "players" },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: { ref: "$each" },
+                                    prompt: "Search your library for up to two basic land cards?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "search-library",
+                                            player: { ref: "$each" },
+                                            zone: "library",
+                                            filter: {
+                                                type: "Land",
+                                                supertype: "Basic",
+                                            },
+                                            count: { min: 0, max: 2 },
+                                            prompt: "Search your library for up to two basic land cards.",
+                                            bind: "$found1",
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$found1" },
+                                            player: { ref: "$each" },
+                                            from: "library",
+                                            to: "battlefield",
+                                        },
+                                        {
+                                            op: "libraryLook",
+                                            action: "shuffle",
+                                            player: { ref: "$each" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.23a + CR 107.3 — the per-player chain with a count of up to the
+    // announced X.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "76587fa5-29eb-480f-a865-480cd39b1da7",
+            name: "Weird Harvest",
+            manaCost: "{X}{G}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Each player may search their library for up to X creature cards, reveal those cards, put them into their hand, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Weird Harvest",
+            types: ["Sorcery"],
+            manaCost: { X: "X", G: 2 },
+            oracleText:
+                "Each player may search their library for up to X creature cards, reveal those cards, put them into their hand, then shuffle.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: { ref: "$each" },
+                            prompt: "Search your library for up to X creature cards?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "search-library",
+                                    player: { ref: "$each" },
+                                    zone: "library",
+                                    filter: { type: "Creature" },
+                                    count: { min: 0, max: { X: true } },
+                                    prompt: "Search your library for up to X creature cards.",
+                                    bind: "$found1",
+                                },
+                                {
+                                    op: "reveal",
+                                    player: { ref: "$each" },
+                                    cards: { ref: "$found1" },
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found1" },
+                                    player: { ref: "$each" },
+                                    from: "library",
+                                    to: "hand",
+                                },
+                                {
+                                    op: "libraryLook",
+                                    action: "shuffle",
+                                    player: { ref: "$each" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
