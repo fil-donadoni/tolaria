@@ -831,6 +831,10 @@ const SMOKE_HAND_SIZE = 7;
  *  amount off the wrong source would mispredict; below the filler's toughness
  *  and `LIBRARY_DEPTH`, so no outcome is clamped. */
 const SMOKE_EVENT_AMOUNT = 5;
+/** The amount the canned controller nominates and pays for a variable mana
+ *  payment (`payVariableMana`, CR 107.3f): the whole floating pool
+ *  `floatingMana` seeds, so the payment is affordable and empties it. */
+const SMOKE_VARIABLE_PAYMENT = 2;
 
 /** A scenario the generator built for one Effect Script: the pre-resolution
  *  state, the announced targets to push with the stack item, and the number of
@@ -953,6 +957,12 @@ export interface Scenario {
      *  resolution suspends on one, the caller submits the answer through the
      *  real may-pay submit path and resumes. */
     mayPayAnswers?: Readonly<Record<string, boolean>>;
+    /** The canned amounts nominated and paid for the script's controller
+     *  `payVariableMana`s, by binding (the number pick's `choiceId`); absent
+     *  when it has none. When the resolution suspends on one, the caller
+     *  submits the amount through the real number-pick submit path and
+     *  resumes; `predictAmount` answers a ref to the binding with it. */
+    variablePayments?: Readonly<Record<string, number>>;
     /** The fillers seeded in each graveyard a whole-zone `moveZone` exiles,
      *  by player; absent when the script exiles none. Read by the `moveZone`
      *  assertor. */
@@ -1542,6 +1552,12 @@ interface Requirements {
     prePickReveals: ReadonlySet<EffectOp>;
     /** How many top-level Ops the whole script has. */
     scriptLength: number;
+    /** The top-level Ops of the script: an Op nested in a container may not
+     *  run, or runs once per iteration under a scoped choice id. */
+    topLevelOps: ReadonlySet<EffectOp>;
+    /** The bindings of the controller `payVariableMana`s the canned run
+     *  answers (`admitVariablePayment`). */
+    variablePayments: Set<string>;
     /** The tap state an Op drives `$source` to. An untap seeds the source
      *  tapped, so the untap has an outcome to observe. */
     sourceTapAction?: "tap" | "untap";
@@ -2246,6 +2262,9 @@ function analyseValue(
         }
         // CR 208.1 — the power of the event's own object: seeding that object
         // (the filler) is what fixes the amount.
+        // CR 107.3f — the amount a controller nomination paid: the canned
+        // run answers it (`admitVariablePayment`), so it knows the number.
+        if (req.variablePayments.has(value.ref)) return;
         const powerOf = eventSubjectPowerOf(req, value.ref);
         if (powerOf !== undefined && eventSubjectFor(req, { ref: powerOf })) {
             recordSubject(req, { ref: powerOf });
@@ -3862,11 +3881,11 @@ const SCENARIO_SKIPS = {
         reason: `Op "lookHand" changes card visibility (knownTo) — not a state change the canned generator asserts`,
     },
     // CR 107.3f (issue #1701) — a `payVariableMana` Op suspends
-    // resolution for a live amount nomination, which a canned scenario
-    // cannot submit any more than it can answer a Pay/Skip prompt
-    // below. Explicit skip; execution coverage is the Op's own
-    // interpreter tests, which drive the nominate → pay → bound-value
-    // round trip and the amount-0 decline.
+    // resolution for a live amount nomination. The canned controller
+    // answers its own top-level payment (`admitVariablePayment`); any
+    // other payer or a nested one keeps this skip, and the Op's own
+    // interpreter tests drive the nominate → pay → bound-value round
+    // trip and the amount-0 decline.
     payVariableMana: {
         code: "suspends-for-input",
         reason: `Op "payVariableMana" suspends for a variable mana-payment nomination — covered by the Op's interpreter tests`,
@@ -4542,6 +4561,68 @@ function analyseMayPay(
         return;
     }
     skipBecause(req, "suspends-for-input", MAY_PAY_SKIP_REASON);
+}
+
+/**
+ * CR 107.3f — "you may pay {X}" where nothing defines X: the controller
+ * nominates the amount as the ability resolves and pays it (CR 608.2g), and a
+ * later Op reads the binding as the amount paid. Held WITHOUT the
+ * `payVariableMana` row's skip when the controller pays and the Op is on the
+ * top-level walk: the canned controller nominates `SMOKE_VARIABLE_PAYMENT`
+ * out of a seeded floating pool, the caller submits it through the real
+ * number-pick path, and `predictAmount` answers the binding with it. Another
+ * payer, a nested Op (it may not run, or asks once per iteration), or a
+ * script with another top-level mana Op (a second payment the seeded pool
+ * cannot cover, a mana add or drain that moves the pool the assertion reads)
+ * returns false and keeps the row's skip.
+ */
+function admitVariablePayment(
+    op: Extract<EffectOp, { op: "payVariableMana" }>,
+    req: Requirements
+): boolean {
+    // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
+    if (
+        !req.sweepsRun ||
+        !req.topLevelOps.has(op) ||
+        !("player" in op) ||
+        !("bind" in op) ||
+        !holdsOnlyKeys(op, ["player", "prompt", "bind"]) ||
+        op.player !== "controller" ||
+        [...req.topLevelOps].some(
+            (other) => other !== op && /mana/i.test(other.op)
+        )
+    )
+        return false;
+    req.variablePayments.add(op.bind);
+    req.floatingManaPlayers.add(assertionPlayerId(op.player));
+    return true;
+}
+
+/** CR 107.3f — the canned amount was paid out of the payer's floating
+ *  pool, which held exactly that much. Null for any Op but an admitted
+ *  `payVariableMana` (`admitVariablePayment`). */
+function variablePaymentAssertion(
+    op: EffectOp,
+    scenario: Scenario,
+    pre: GameState
+): Assertion | null {
+    if (op.op !== "payVariableMana") return null;
+    const amount = scenario.variablePayments?.[op.bind];
+    if (amount === undefined) return null;
+    const pid = assertionPlayerId(op.player);
+    const pool = (p: Pick<PlayerState, "manaPool">) =>
+        Object.values(p.manaPool).reduce((sum, n) => sum + (n ?? 0), 0);
+    const before = pool(findPlayer(pre, pid));
+    return {
+        label: `payVariableMana pays ${amount} out of ${pid}'s pool`,
+        check: (post) => {
+            const after = pool(findPlayer(post, pid));
+            return {
+                ok: before - after === amount,
+                detail: `pool ${before} → ${after}`,
+            };
+        },
+    };
 }
 
 /** The skip a `sacrifice` the generator does not model raises. Spelled once:
@@ -7784,6 +7865,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         return;
     }
     if (op.op === "createTokenCopy" && analyseSourceTokenCopy(op, req)) return;
+    if (op.op === "payVariableMana" && admitVariablePayment(op, req)) return;
     if (isScenarioSkipped(op)) {
         // `mill` is a table row; its `bindAll` is what a later land-inclusive
         // grant may name (`isMilledCardGrant`). Recorded without reading a
@@ -9632,6 +9714,16 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             : {
                   mayPayAnswers: Object.fromEntries(
                       [...req.mayPayAccepts].map((bind) => [bind, true])
+                  ),
+              }),
+        ...(req.variablePayments.size === 0
+            ? {}
+            : {
+                  variablePayments: Object.fromEntries(
+                      [...req.variablePayments].map((bind) => [
+                          bind,
+                          SMOKE_VARIABLE_PAYMENT,
+                      ])
                   ),
               }),
         ...(Object.keys(exiledGraveyards).length === 0
@@ -12348,12 +12440,16 @@ function predictAmount(
     eachPlayer?: string
 ): number | null {
     if (typeof value === "number") return value;
-    if ("ref" in value)
+    if ("ref" in value) {
+        // The amount the canned controller paid (CR 107.3f).
+        const paid = scenario.variablePayments?.[value.ref];
+        if (paid !== undefined) return paid;
         // The magnitude the seeded firing event carries; any other ref was
         // skipped earlier.
         return value.ref === scenario.eventAmount?.ref
             ? scenario.eventAmount.amount
             : null;
+    }
     if ("X" in value) return scenario.chosenX ?? null; // announced by the scenario
     if ("colorsSpentToCast" in value)
         return scenario.notedManaSpent === undefined
@@ -15224,6 +15320,7 @@ function planWith(
     req.sourceSacrificeAdmitted = sacrificed !== null;
     req.sourceRefCount = countSourceRefs(effects);
     req.scriptLength = effects.length;
+    req.topLevelOps = new Set(effects);
     req.prePickReveals = revealsBeforePick(effects);
     req.exiledTopBindings = exiledTopBindings(effects);
     if (askedPick !== undefined) req.askedPick = askedPick;
@@ -15321,6 +15418,11 @@ function planWith(
         const copied = tokenCopyAssertion(op, built, built.state);
         if (copied !== null) {
             assertions.push(copied);
+            continue;
+        }
+        const paid = variablePaymentAssertion(op, built, built.state);
+        if (paid !== null) {
+            assertions.push(paid);
             continue;
         }
         // A skipped Op never reaches here (`buildScenario` returned its skip);
@@ -15454,6 +15556,8 @@ function emptyRequirements(
         ...(slotZone === undefined ? {} : { slotZone }),
         drawingPlayers: new Set(),
         floatingManaPlayers: new Set(),
+        topLevelOps: new Set(),
+        variablePayments: new Set(),
         discardingPlayers: new Set(),
         millingPlayers: new Set(),
         redirectedPlayers: new Set(),
