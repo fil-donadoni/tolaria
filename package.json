@@ -172,6 +172,7 @@
         "verdicts:exam": "bun scripts/verdicts-exam.ts",
         "verdicts:seal": "bun scripts/verdicts-seal.ts",
         "verdicts:testers": "bun scripts/verdicts-testers.ts",
+        "verdicts:funnel": "bun scripts/verdicts-funnel.ts",
         "verdicts:gate1": "bun scripts/verdicts-gate1.ts",
         "verdicts:judge": "bun scripts/verdicts-judge.ts",
         "playbook:activate-census": "bun scripts/playbook-activate-census.ts",

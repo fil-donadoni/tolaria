@@ -78,6 +78,7 @@ import {
 import { isBrainBusy, onBrainBusyChange } from "~/lib/ai/brain-client";
 import { seatKnowledge } from "~/lib/ai/seat-knowledge";
 import { openDesignatedForwarder } from "~/lib/ai/designated-decision-forward";
+import { verdictFunnelEnabled } from "~/lib/ai/verdict-funnel-flag";
 
 /** The seat's decklist as definition ids (issue #5617) — the driver's read.
  *  The judge searches it as the seat's own deck knowledge. */
@@ -334,6 +335,15 @@ async function buildProposalsAtGameEnd(
     if (decisions.length === 0) {
         reportNoDecisionCaptured(gameId);
         return;
+    }
+    // The funnel measurement (ADR 0129 §8): off unless the tab opted in, and
+    // then a lazy chunk beside the sample, never in its way.
+    if (verdictFunnelEnabled()) {
+        void import("~/lib/ai/verdict-funnel")
+            .then((m) => m.reportVerdictFunnel(gameId, decisions))
+            .catch((cause: unknown) =>
+                console.warn("[verdict-funnel] chunk failed to load", cause)
+            );
     }
     // The answers found during play, read back after a reload.
     await session.ready;
