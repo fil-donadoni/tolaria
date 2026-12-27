@@ -231,7 +231,31 @@ export function oneHopTests(
 }
 
 /** Why a test file is in the plan. */
-export type TestReason = "changed" | "one-hop" | "sentinel" | "repair";
+export type TestReason =
+    | "changed"
+    | "one-hop"
+    | "sentinel"
+    | "repair"
+    | "grammar-guard";
+
+/**
+ * Tests a path pattern always owes, however far they sit from the diff
+ * (issue #14892): the gold comparison reads hand-written cards through the
+ * compiler, more than one import hop from any grammar file. One row per
+ * guard; a new one is a row, never a branch in `planGate`.
+ */
+export const ALWAYS_TESTS: readonly {
+    readonly paths: RegExp;
+    readonly tests: readonly string[];
+}[] = [
+    {
+        paths: /^convex\/oracle\//,
+        tests: [
+            "convex/oracle/__tests__/gold.test.ts",
+            "convex/oracle/__tests__/goldenFixtures.test.ts",
+        ],
+    },
+];
 
 export interface PlannedTest {
     file: string;
@@ -372,6 +396,9 @@ export function planGate(input: GatePlanInput): GatePlan {
     for (const id of input.repairs) always(testFileOf(id), "repair");
     for (const file of input.sentinels)
         if (!WHOLE_TREE_SCANNERS.includes(file)) always(file, "sentinel");
+    for (const row of ALWAYS_TESTS)
+        if (files.some((p) => row.paths.test(p)))
+            for (const file of row.tests) always(file, "grammar-guard");
 
     let bot: BotJob;
     if (!botOwed)

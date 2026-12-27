@@ -17,6 +17,12 @@ One mechanical question: which of those files can THIS diff break?
 Name each file and the changed symbol/path that reaches it, or say "none".
 Do not hunt beyond that list, do not propose a second round.
 
+A diff that moves `ready` cards (grammar rules): also read the sample of
+`bun run oracle:report --delta --sample 15` — each card's Oracle text against its
+compiled definition and the printed CR (`bun run cr <id>`). A misreading is
+`blocking`; the fix narrows the rule until it refuses that text, then the
+sample is drawn again.
+
 Reply: blocking findings (file:line, one sentence), then the files to run.
 ```
 

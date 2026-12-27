@@ -40,7 +40,7 @@ batch:gate --plan`). Four things in parallel, on GitHub-hosted runners:
 | Job             | What it runs                                                                         | Why it is in the gate                                                           |
 | --------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `types`         | `tsc` on product code, the guards the diff admits                                    | a tree that does not compile is a Blocking Break by definition                  |
-| `tests`         | the tests one import hop from the diff, plus the lane sentinels                      | the cheapest evidence that the diff did not break what it touches               |
+| `tests`         | the tests one import hop from the diff, the lane sentinels, and for a `convex/oracle/**` diff the two gold tests (`ALWAYS_TESTS`, ~+8 s) | the cheapest evidence that the diff did not break what it touches               |
 | `bot`           | only on a Bot diff: refit, re-recorded pins, the reached Bot tests under a budget    | a Bot diff with a stale fit reds tests it did not break; the refit removes that |
 | `engine-smoke`  | a scripted game: no throw, priority advances, the state reloads                      | "a game hangs", caught without a browser                                        |
 | `browser-smoke` | batch drafts only: log in, start a match, reach the board, one move, the Bot answers | "cannot log in", "cannot reach the board" — once per batch, not per PR          |

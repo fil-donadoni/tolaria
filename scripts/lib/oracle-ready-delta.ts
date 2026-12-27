@@ -154,3 +154,101 @@ export function formatVerdictDelta(delta: VerdictDelta): string {
         `bot verdicts: ${delta.carried} row(s) carry a stale verdict (drift) — the base replays them after the merge\n`
     );
 }
+
+/** A card `ready` on both sides whose compiled definition differs. */
+export interface DefinitionMove {
+    readonly name: string;
+    /** Top-level definition keys that changed, sorted. */
+    readonly keys: readonly string[];
+}
+
+/** Every card `ready` before AND after whose definition moved (issue
+ *  #14892): a rule that changes what a card means without changing its state
+ *  is invisible to the `gained`/`lost` columns. */
+export function definitionMoved(
+    before: readonly CardRow[],
+    after: readonly CardRow[]
+): DefinitionMove[] {
+    const old = new Map<string, CardRow>();
+    for (const r of before) if (r.state === "ready") old.set(r.oracleId, r);
+    const moved: DefinitionMove[] = [];
+    for (const r of after) {
+        const prior = old.get(r.oracleId);
+        if (r.state !== "ready" || prior === undefined) continue;
+        const a = (prior.definition ?? {}) as Record<string, unknown>;
+        const b = (r.definition ?? {}) as Record<string, unknown>;
+        const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])]
+            .filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+            .sort();
+        if (keys.length > 0) moved.push({ name: r.name, keys });
+    }
+    return moved.sort((x, y) =>
+        x.name < y.name ? -1 : x.name > y.name ? 1 : 0
+    );
+}
+
+/** The `definition moved` block; printed also when it is 0. */
+export function formatDefinitionMoved(
+    moved: readonly DefinitionMove[]
+): string {
+    const lines = [
+        `definition moved: ${moved.length} card(s) ready on both sides`,
+    ];
+    for (const m of moved) lines.push(`  ${m.name}: ${m.keys.join(", ")}`);
+    return `${lines.join("\n")}\n`;
+}
+
+function fnv(seed: string): number {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+        h ^= seed.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+
+/** A reproducible draw of `n` names, seeded by the merge base's sha: the
+ *  author does not pick the cards. Fewer than `n` returns all, sorted. */
+export function sampleNewlyReady(
+    names: readonly string[],
+    n: number,
+    seed: string
+): string[] {
+    const pool = [...names].sort();
+    if (pool.length <= n) return pool;
+    let state = fnv(seed) || 1;
+    const next = (): number => {
+        // mulberry32
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    return pool.slice(0, n).sort();
+}
+
+export interface SampledCard {
+    readonly name: string;
+    readonly text: string;
+    readonly definition: unknown;
+}
+
+/** Oracle text and compiled definition, side by side, for the reviewer. */
+export function formatReadySample(cards: readonly SampledCard[]): string {
+    const out = [`read sample: ${cards.length} newly ready card(s)`];
+    for (const c of cards)
+        out.push(
+            "",
+            `## ${c.name}`,
+            c.text,
+            "```json",
+            JSON.stringify(c.definition, null, 2) ?? "null",
+            "```"
+        );
+    return `${out.join("\n")}\n`;
+}
