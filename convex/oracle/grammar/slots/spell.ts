@@ -162,7 +162,7 @@ const spellSentence: Rule<SentenceIR> = giftSentenceRule(
  * (CR 113.3b), so the whole span goes to the body, as the activated slot does.
  * A span the body refuses keeps the terminator's own refusal.
  */
-function sentenceTerminated<T>(inner: Rule<T>): Rule<T> {
+export function sentenceTerminated<T>(inner: Rule<T>): Rule<T> {
     const stopped = terminated(".", inner);
     return rule(stopped.label, (span, ctx) => {
         if (span.endsWith('."')) {

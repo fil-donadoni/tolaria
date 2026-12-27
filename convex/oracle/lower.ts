@@ -66,7 +66,7 @@ import {
     type LoweredStatic,
 } from "./lowerStatic";
 import type { HostNoun } from "./grammar/shared/staticClause";
-import { destroysEveryLand } from "./lowerEffects";
+import { destroysEveryLand, type SiteOptions } from "./lowerEffects";
 import { lowerChapterAbility } from "./lowerChapter";
 import { lowerTriggeredAbility } from "./lowerTriggered";
 import {
@@ -619,6 +619,46 @@ function lowerQuotedAbility(
         : lowered;
 }
 
+/**
+ * CR 113.1a — the templates an ability's own text grants in quotation marks
+ * (`SiteOptions.grantQuotedAbility`), held back until `commit`: a line refused
+ * after its quote was read leaves nothing on the card.
+ */
+function quotedGrants(
+    card: OracleCard,
+    acc: Accumulator
+): {
+    readonly grantQuotedAbility: NonNullable<SiteOptions["grantQuotedAbility"]>;
+    readonly commit: () => void;
+} {
+    const activated: ActivatedAbility[] = [];
+    const triggered: TriggerDescriptor[] = [];
+    return {
+        grantQuotedAbility: (quoted) => {
+            const template = lowerQuotedAbility(
+                {
+                    id: mintId(acc, `${slugify(card.name)}-grant`),
+                    text: quoted.text,
+                    ability: quoted.ability,
+                },
+                card,
+                acc
+            );
+            if (!template.ok) return { ok: false, reason: template.reason };
+            if (template.kind === "triggered") triggered.push(template.ability);
+            else activated.push(template.ability);
+            return {
+                ok: true,
+                value: { id: template.ability.id, kind: template.kind },
+            };
+        },
+        commit: () => {
+            acc.grantTemplates.push(...activated);
+            acc.triggeredGrantTemplates.push(...triggered);
+        },
+    };
+}
+
 function lowerLine(
     parsed: LineParse,
     card: OracleCard,
@@ -730,8 +770,7 @@ function lowerLine(
             censusGrantedKeywords(ir.effects, acc);
             // CR 113.1a — templates the ability's own text grants; committed
             // to the card only once the whole ability has lowered.
-            const granted: ActivatedAbility[] = [];
-            const grantedTriggered: TriggerDescriptor[] = [];
+            const grants = quotedGrants(card, acc);
             const lowered = lowerActivatedAbility({
                 id,
                 oracleText: parsed.line,
@@ -744,41 +783,10 @@ function lowerLine(
                 ...(ir.selfReduction !== undefined
                     ? { selfReduction: ir.selfReduction }
                     : {}),
-                grantQuotedAbility: (quoted) => {
-                    const template = lowerQuotedAbility(
-                        {
-                            id: mintId(acc, `${slugify(card.name)}-grant`),
-                            text: quoted.text,
-                            ability: quoted.ability,
-                        },
-                        card,
-                        acc
-                    );
-                    if (!template.ok)
-                        return { ok: false, reason: template.reason };
-                    if (template.kind === "triggered") {
-                        grantedTriggered.push(template.ability);
-                        return {
-                            ok: true,
-                            value: {
-                                id: template.ability.id,
-                                kind: "triggered" as const,
-                            },
-                        };
-                    }
-                    granted.push(template.ability);
-                    return {
-                        ok: true,
-                        value: {
-                            id: template.ability.id,
-                            kind: "activated" as const,
-                        },
-                    };
-                },
+                grantQuotedAbility: grants.grantQuotedAbility,
             });
             if (!lowered.ok) return lowered.reason;
-            acc.grantTemplates.push(...granted);
-            acc.triggeredGrantTemplates.push(...grantedTriggered);
+            grants.commit();
             acc.activatedAbilities.push(lowered.ability);
             return null;
         }
@@ -800,6 +808,7 @@ function lowerLine(
                 )
                     return '"Until end of turn, whenever …" on a permanent: only a spell\'s resolution creates the delayed trigger (CR 603.7a)';
             }
+            const grants = quotedGrants(card, acc);
             const lowered = lowerTriggeredAbility({
                 id,
                 oracleText: parsed.line,
@@ -822,9 +831,11 @@ function lowerLine(
                     ? { untilEndOfTurn: true as const }
                     : {}),
                 effects: ir.effects,
+                grantQuotedAbility: grants.grantQuotedAbility,
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
+            grants.commit();
             const condition = lowered.ability.condition;
             if (readsChosenColor(condition))
                 acc.readsChosenColorLines.push(parsed.line);

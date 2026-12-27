@@ -169,9 +169,13 @@ export type TriggerConditionIR =
      * CR 205.1a + CR 603.4 — "if this permanent is an enchantment": the
      * source's CURRENT card types, re-read as the trigger would trigger and
      * as it resolves (a permanent that already became a creature has lost the
-     * type, so the second firing is gated out).
+     * type, so the second firing is gated out). "if {self} is a creature" is
+     * the same question about the other type the corpus prints there.
      */
-    | { readonly kind: "self-has-type"; readonly type: "Enchantment" }
+    | {
+          readonly kind: "self-has-type";
+          readonly type: "Enchantment" | "Creature";
+      }
     /**
      * CR 603.4 — "if it's on the battlefield": the source named by its zone,
      * re-read as the trigger resolves. A permanent that left the battlefield
@@ -554,7 +558,10 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return isSelfPhrase(selfType[1]!)
                 ? ok({
                       kind: "self-has-type" as const,
-                      type: "Enchantment" as const,
+                      type:
+                          selfType[2] === "a creature"
+                              ? ("Creature" as const)
+                              : ("Enchantment" as const),
                   })
                 : fail(`"${selfType[1]}" is not the source itself`, span);
         if (SELF_ON_BATTLEFIELD.test(clause))
@@ -725,11 +732,11 @@ const SELF_IN_GRAVEYARD =
     /^(.+) is in your graveyard( with a creature card directly above it)?$/;
 
 /**
- * CR 603.4 — the source named by its current type. "an enchantment" is the
- * one type the corpus prints behind an intervening-if (the Opal cycle); a
- * second type waits for a card that prints it.
+ * CR 603.4 — the source named by its current type: "an enchantment" (the Opal
+ * cycle) or "a creature" (a permanent that stops being one). A third type
+ * waits for a card that prints it.
  */
-const SELF_HAS_TYPE = /^(.+) is an enchantment$/;
+const SELF_HAS_TYPE = /^(.+) is (an enchantment|a creature)$/;
 
 /**
  * CR 603.4 — the source named by its zone. Only the pronoun the corpus prints

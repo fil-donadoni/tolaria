@@ -51,9 +51,17 @@ describe("self-has-type condition (CR 603.4)", () => {
         expect(outcome.state).not.toBe("unparsed");
     });
 
+    it("reads 'if this permanent is a creature' as the other type", () => {
+        const parsed = read("if this permanent is a creature");
+        expect(parsed.ok && parsed.value).toEqual({
+            kind: "self-has-type",
+            type: "Creature",
+        });
+    });
+
     it("refuses the neighbours: another type, another noun, a negation", () => {
         for (const span of [
-            "if this permanent is a creature",
+            "if this permanent is a land",
             "if this permanent is an artifact",
             "if that permanent is an enchantment",
             "if this permanent is not an enchantment",

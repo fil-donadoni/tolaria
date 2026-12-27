@@ -8113,17 +8113,21 @@ export function announcedTargetPronounRule(
  * - else nothing: the sentence keeps `part`'s reading alone.
  *
  * A sentence acting on the ability's subject AFTER a target was announced
- * leaves two candidates, so it binds neither.
+ * leaves two candidates, so it binds neither. After "untap {self}" the pronoun
+ * is read behind a leading duration only (`untappedSourceLedFollower`).
  */
 export function pronounFollowerPart(
     part: Rule<SentenceIR>
 ): (read: readonly SentenceIR[]) => Rule<SentenceIR> {
     const announcedFollower = announcedTargetPronounRule(part);
     const ownFollower = ownSubjectFollower(part);
+    const untappedSourceFollower = untappedSourceLedFollower(part);
     return (read) => {
         const announced = read.some(
             (s) => s.role === "when-you-do" || announcesTarget(s)
         );
+        if (!announced && untapsSource(read[read.length - 1]))
+            return untappedSourceFollower;
         if (!actsOnOwnSubject(read[read.length - 1]))
             return announced ? announcedFollower : part;
         return announced ? part : ownFollower;
@@ -8135,6 +8139,31 @@ function announcesTarget(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
     if ((node as { kind?: unknown }).kind === "target") return true;
     return Object.values(node).some(announcesTarget);
+}
+
+/** True when `sentence` untaps the source and nothing else. */
+function untapsSource(sentence: SentenceIR | undefined): boolean {
+    return (
+        sentence?.role === "effect" &&
+        sentence.effect.kind === "tap-untap" &&
+        sentence.effect.action === "untap" &&
+        sentence.effect.subject.kind === "self"
+    );
+}
+
+/** CR 608.2c — "untap {self}. Until your next turn, he becomes …": the pronoun
+ *  behind the leading duration names the source the sentence before untapped. */
+function untappedSourceLedFollower(part: Rule<SentenceIR>): Rule<SentenceIR> {
+    return rule(`untapped-source pronoun ${part.label}`, (span, ctx) => {
+        const led = span.match(LED_PRONOUN_BECOMES);
+        if (led === null) return part.run(span, ctx);
+        const bound = part.run(`${led[1]}${SELF_MARKER} ${led[2]}`, ctx);
+        return bound.ok &&
+            bound.value.role === "effect" &&
+            bound.value.text !== undefined
+            ? ok({ ...bound.value, text: span })
+            : bound;
+    });
 }
 
 /** True when `sentence` puts counters on, pumps or grants a keyword to the
@@ -8319,6 +8348,10 @@ const BECOME_CREATURE = /^(\S+) becomes a (\d+)\/(\d+) (.+) creature$/;
  */
 const LOSE_ABILITIES_BECOME_CREATURE =
     /^(.+) loses all abilities and becomes a (.+) creature with base power and toughness (\d+)\/(\d+)$/;
+/** CR 608.2c — the `becomeCardType` frame's timed form with the pronoun a
+ *  sentence on the source leaves. */
+const LED_PRONOUN_BECOMES =
+    /^(Until your next turn, )(?:it|he|she) (becomes .+)$/;
 /** CR 113.1a — the `with` tail of an animation that is ONE quoted ability. */
 const QUOTED_GRANT_TAIL = /^"([^"]+)"$/;
 const DAMAGE = /^(.+) deals (\S+|that much) damage to (.+)$/;

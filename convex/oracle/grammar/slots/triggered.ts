@@ -45,16 +45,7 @@
  * as it did before the marker existed (ADR 0105).
  */
 
-import {
-    fail,
-    listOf,
-    ok,
-    oneOf,
-    pair,
-    rule,
-    terminated,
-    type Rule,
-} from "../../rule";
+import { fail, listOf, ok, oneOf, pair, rule, type Rule } from "../../rule";
 import {
     conditionNamesSource,
     conditionRule,
@@ -73,6 +64,7 @@ import {
     sentenceRule,
     objectPronounListRule,
     sourcePronounListRule,
+    type EffectSentenceIR,
     type SentenceIR,
 } from "../shared/effectClause";
 import {
@@ -95,7 +87,7 @@ import {
 import type { SlotIR } from "../ir";
 import type { ParseContext } from "../../types";
 import { BULLET, GROUP_SEPARATOR } from "../lineGroups";
-import { readModeBullets } from "./spell";
+import { readModeBullets, sentenceTerminated } from "./spell";
 
 export const TRIGGERED_SLOT = "triggered";
 
@@ -205,6 +197,12 @@ const conditionalTailNoPronoun: Rule<TailIR> = rule(
     }
 );
 
+/** The effects the pronoun behind a self-type condition is read on. */
+const SELF_TYPE_TAIL_KINDS: ReadonlySet<EffectSentenceIR["kind"]> = new Set([
+    "become-creature",
+    "pump",
+]);
+
 /**
  * CR 608.2h + CR 603.4 — "…, if this permanent is an enchantment, it becomes
  * …": the condition's subject IS the source, so the effect's leading "it" is
@@ -230,10 +228,16 @@ const selfTypeConditionalTail: Rule<TailIR> = rule(
             return fail("the effect does not open on a pronoun", span);
         if (parsed.value.condition.kind !== "self-has-type")
             return fail("not a self-type condition", span);
-        // Only the one verb with a fixture reads the source here.
+        // Only the verbs with a fixture read the source here.
         const first = parsed.value.tail.value[0];
-        if (first?.role !== "effect" || first.effect.kind !== "become-creature")
-            return fail("only a type-line replacement is read here", span);
+        if (
+            first?.role !== "effect" ||
+            !SELF_TYPE_TAIL_KINDS.has(first.effect.kind)
+        )
+            return fail(
+                "only a type-line replacement or a pump is read here",
+                span
+            );
         return ok<TailIR>({
             condition: parsed.value.condition,
             sentences: parsed.value.tail.value,
@@ -578,7 +582,7 @@ const untilEndOfTurnTriggeredBody: Rule<SlotIR> = rule(
 export const triggeredSlot: Rule<SlotIR> = rule(TRIGGERED_SLOT, (span, ctx) =>
     span.includes(GROUP_SEPARATOR)
         ? modalTriggeredBody.run(span, withAttachmentHost(ctx))
-        : terminated(".", untilEndOfTurnTriggeredBody).run(
+        : sentenceTerminated(untilEndOfTurnTriggeredBody).run(
               span,
               withAttachmentHost(ctx)
           )
