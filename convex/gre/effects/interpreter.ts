@@ -5011,8 +5011,10 @@ export const OP_EXECUTORS: {
         }
     },
     // CR 601.3 / 118.9 (issue #1344) — grant cast permission
-    // (optionally a mana-cost waiver) for a graveyard card. Two selector
-    // shapes (issue #1650), both `EffectObjectSelector` members:
+    // (optionally a mana-cost waiver) for a graveyard card. Three selector
+    // shapes, all `EffectObjectSelector` members:
+    //   - the bare `$each` of a `forEach { set: "graveyard" }` (the mass form,
+    //     Case of the Uneaten Feast): that member's snapshot id;
     //   - a bare PICKS ref — the card a preceding Op bound (typically the
     //     just-discarded card from a `choice(kind: "choose-hand-card")` +
     //     `discard` pair, Malcolm);
@@ -5037,6 +5039,11 @@ export const OP_EXECUTORS: {
             // no-op (CR 608.2b): the object is gone or no longer legal.
             if (selection?.type !== "graveyard-card") return;
             cardInstanceId = selection.id;
+        } else if (op.card.ref === EACH_BINDING) {
+            const id = readBinding(ctx, op.card.ref)?.[SNAP_ID];
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
+            if (!id) return;
+            cardInstanceId = id;
         } else {
             const ids = resolvePicks(ctx, op.card);
             // no-op (CR 609.3): nothing left to act on; it does what it can.
@@ -6319,6 +6326,15 @@ export const OP_EXECUTORS: {
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.becomeSaddled(target);
+    },
+    // CR 720.3a — "this Case becomes solved." A thin declarative skin over
+    // `SpellContext.becomeSolved`, ONE execution path (ADR 0045). Skipped when
+    // the target is gone (CR 609.3).
+    becomeSolved(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
+        if (!target) return;
+        ctx.becomeSolved(target);
     },
     // CR 723.3a (issue #3689) — "<this permanent> becomes prepared". A thin
     // adapter over `SpellContext.becomePrepared`, the seam "enters prepared"
@@ -10276,6 +10292,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     attach: BATTLEFIELD_ONLY,
     becomePrepared: BATTLEFIELD_ONLY,
     becomeSaddled: BATTLEFIELD_ONLY,
+    becomeSolved: BATTLEFIELD_ONLY,
     counters: BATTLEFIELD_ONLY,
     // `attachTo`, the host an Aura token enters attached to (CR 303.4i).
     createToken: BATTLEFIELD_ONLY,

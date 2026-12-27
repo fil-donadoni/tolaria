@@ -1805,6 +1805,29 @@ function expandStationStatics(base: CardDefinition): CardDefinition {
     };
 }
 
+/** CR 702.169b — a Case's "Solved" descriptors, rebuilt in place so
+ *  `expandCaseSections`, which runs after this seam, gates them. Gateable kinds
+ *  only, as for a Class section. */
+function expandCaseStatics(base: CardDefinition): CardDefinition {
+    const sections = base.caseSections;
+    if (sections?.solved.compiledStaticEffects === undefined) return base;
+    const { compiledStaticEffects: descriptors, ...rest } = sections.solved;
+    return {
+        ...base,
+        caseSections: {
+            ...sections,
+            solved: {
+                ...rest,
+                staticEffects: (rest.staticEffects ?? []).concat(
+                    descriptors.map(
+                        resolveCompiledStatic
+                    ) as GateableStaticEffect[]
+                ),
+            },
+        },
+    };
+}
+
 /**
  * ADR 0054 seam — rebuild every compiled descriptor into a real static effect,
  * and REMOVE the descriptor field from the expanded definition.
@@ -1815,7 +1838,7 @@ function expandStationStatics(base: CardDefinition): CardDefinition {
  * descriptor would read as a compiler defect on every static card.
  */
 export function expandCompiledStatics(raw: CardDefinition): CardDefinition {
-    const base = expandStationStatics(expandBarStatics(raw));
+    const base = expandCaseStatics(expandStationStatics(expandBarStatics(raw)));
     const descriptors = base.compiledStaticEffects;
     if (descriptors === undefined || descriptors.length === 0) return base;
     const expanded: CardDefinition = {

@@ -2811,6 +2811,15 @@ const becomeSaddled: Valuer<"becomeSaddled"> = (_op, ctx) => ({
     tags: ["pump"],
 });
 
+/** CR 720.3a/b — "becomes solved" turns on the abilities of the Case's own
+ *  "Solved" section, which the SEARCH plays through the real GRE: the
+ *  `setLevel` reasoning, and the `becomeSaddled` price, so the static read is
+ *  never neutral. */
+const becomeSolved: Valuer<"becomeSolved"> = (_op, ctx) => ({
+    points: priced(ctx, "pump", 1),
+    tags: ["pump"],
+});
+
 // -------------------------------------------------------------------------
 // Backfill-Op valuers (issue #1430). Each maps its Op onto the SAME fixed
 // feature basis the charter Ops use — no per-card shapes, no new dimensions.
@@ -4320,6 +4329,7 @@ export const OP_VALUERS: {
     monstrosity,
     becomePrepared,
     becomeSaddled,
+    becomeSolved,
     // Backfilled Ops (issue #1430).
     addMana,
     addManaOfProducedType,
@@ -4632,6 +4642,9 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // CR 702.171a — a designation on the permanent itself, nothing taken
     // away: a gift to its controller, the `setLevel` reasoning exactly.
     becomeSaddled: "beneficial",
+    // CR 720.3a — the Case only ever gains the abilities of its own "Solved"
+    // section: a gift to its controller, the `setLevel` reasoning exactly.
+    becomeSolved: "beneficial",
     // CR 122.5 / 122.8 (issue #11428) — the recipient is `onto`, which only
     // GAINS counters. Every printed carrier names "target creature you
     // control" or the source itself, and the kinds that ride (+1/+1,

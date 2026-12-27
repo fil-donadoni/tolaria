@@ -17,7 +17,7 @@ import { activationCapViolation } from "./activationCap";
 import { activationRestrictionViolation } from "./activationRestrictions";
 import { COLORED_MANA_COLORS, isManaAbilityForRules } from "./constants";
 import { exhaustGateOpen } from "./exhaust";
-import { stationChargeGateOpen } from "../cards/abilities/station";
+import { sectionAbilityGateOpen } from "../cards/abilities/activatedSectionGate";
 import { maxSpeedGateOpen } from "./speed";
 
 /**
@@ -62,6 +62,7 @@ export function activationPreconditionViolation(
         | "id"
         | "exhaust"
         | "functionsAtStationCharge"
+        | "functionsWhileSolved"
         | "activateFromGraveyard"
         | "useStack"
         | "manaProduced"
@@ -106,8 +107,9 @@ export function activationPreconditionViolation(
         return "Activate only once";
     }
     // CR 722.2a (issue #10528) — an ability printed in a `{N+}` striation
-    // exists only at N or more charge counters.
-    if (!stationChargeGateOpen(ability, source)) {
+    // exists only at N or more charge counters; CR 702.169d — one printed after
+    // a Case's "Solved —" is activated only while the Case is solved.
+    if (!sectionAbilityGateOpen(ability, source)) {
         return "Ability cannot be activated right now";
     }
     if (

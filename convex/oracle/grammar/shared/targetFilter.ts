@@ -275,6 +275,7 @@ const SELF_NOUNS: ReadonlySet<string> = new Set([
     // "this Spacecraft" whether or not it is a creature yet (CR 702.184).
     "Spacecraft",
     "Class",
+    "Case",
     // CR 205.3h — a chapter line names its source by the subtype.
     "Saga",
 ]);

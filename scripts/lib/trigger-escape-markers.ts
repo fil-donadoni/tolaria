@@ -101,7 +101,7 @@ export interface RuntimeTriggerEscapes {
 /**
  * Counts the declared escapes on every expanded triggered ability under
  * `definition` — wherever a trigger sits (own triggers, grant templates,
- * Class bars, station thresholds, a back face).
+ * Class bars, station thresholds, a Case's "Solved" section, a back face).
  */
 export function countRuntimeEscapes(definition: unknown): {
     narrow: number;
@@ -195,7 +195,7 @@ export function auditTriggerEscapes(
 // ── The perimeter (ADR 0182 §7, issue #9776) ──────────────────────────────
 //
 // Every trigger a card carries — its own, its triggered grant templates, its
-// Class sections, its station striations, its back face, and the ones a
+// Class sections, its station striations, its Case section, its back face, and the ones a
 // keyword expander builds into any of them — exposes a head, or is a declared
 // escape (above). A trigger with neither is an offender: some code built a
 // firing closure by hand, which is what the descriptor path removes. So the
@@ -208,6 +208,7 @@ export type PerimeterSlot =
     | "grant"
     | "class"
     | "station"
+    | "case"
     | "back"
     | "back-grant";
 
@@ -235,6 +236,9 @@ interface TriggerHolder {
     readonly stationThresholds?: readonly {
         readonly triggeredAbilities?: readonly object[];
     }[];
+    readonly caseSections?: {
+        readonly solved: { readonly triggeredAbilities?: readonly object[] };
+    };
     readonly backFace?: TriggerHolder;
 }
 
@@ -256,6 +260,7 @@ export function perimeterTriggers(definition: unknown): PerimeterTrigger[] {
         add("class", bar.triggeredAbilities);
     for (const threshold of def.stationThresholds ?? [])
         add("station", threshold.triggeredAbilities);
+    add("case", def.caseSections?.solved.triggeredAbilities);
     add("back", def.backFace?.triggeredAbilities);
     add("back-grant", def.backFace?.triggeredGrantTemplates);
     return out;

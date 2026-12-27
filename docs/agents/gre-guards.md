@@ -94,8 +94,9 @@ the open-issue list is the record it reads: the change that closes a Grammar
 Gap issue removes its row along with the escapes it retires.
 
 The perimeter half (ADR 0182 §7, issue #9776) walks every trigger of the
-expanded catalogue — own, triggered grant templates, Class sections, station
-striations, back face, and the ones a keyword expander builds into them. Each
+expanded catalogue — own, triggered grant templates, Class sections, Case
+sections, station striations, back face, and the ones a keyword expander builds
+into them. Each
 exposes a head or is a declared escape; a trigger with neither reds, so the
 escape count is every function that decides when a card's trigger fires. A
 keyword builds through `expandKeywordTrigger` (`compiledTriggers.ts`), the

@@ -849,6 +849,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     classLevel: LOWERED,
     monstrous: LOWERED,
     saddled: LOWERED,
+    // CR 720.3b (issue #14349) — the solved designation, lowered the same way.
+    solved: LOWERED,
     // CR 608.2h / 603.10a — `ScenarioCard.countersAtLeave`, any zone.
     countersAtLeave: LOWERED,
     // CR 603.10a (issue #12466) — `ScenarioCard.zoneChange`, any zone.

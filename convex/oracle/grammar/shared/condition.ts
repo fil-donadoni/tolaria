@@ -368,12 +368,12 @@ const LIFE_CHANGED_THIS_TURN: ReadonlyMap<string, LifeChangedThisTurnIR> =
     ]);
 
 const LIFE_AMOUNT_THIS_TURN =
-    /^(you gained|an opponent lost) (\d+) or more life this turn$/;
+    /^(you gained|you've gained|an opponent lost) (\d+) or more life this turn$/;
 
 /**
  * CR 119.3 — the intervening-if over a life tally: one phrase of the table, or
  * "you gained 3 or more life this turn" / "an opponent lost 3 or more life
- * this turn", an amount the total gained or lost must reach. The corpus
+ * this turn" (a Case prints "you've gained", CR 720.3a), an amount the total gained or lost must reach. The corpus
  * prints the amount as a numeral from two up. `null` when the clause is
  * neither.
  */
@@ -385,7 +385,9 @@ function readLifeChangedThisTurn(clause: string): LifeChangedThisTurnIR | null {
     const atLeast = Number(match[2]);
     if (atLeast < 2) return null;
     return {
-        ...(match[1] === "you gained" ? YOU_GAINED_LIFE : OPPONENT_LOST_LIFE),
+        ...(match[1] === "an opponent lost"
+            ? OPPONENT_LOST_LIFE
+            : YOU_GAINED_LIFE),
         atLeast,
     };
 }

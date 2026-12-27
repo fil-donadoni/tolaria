@@ -194,6 +194,8 @@ const NOT_A_BODY_KEYWORD = new Set([
     "phasing",
     "chapter-ability",
     "class-level-bar",
+    // CR 702.169a — a Case's keyword: no creature's body ever carries it.
+    "solved",
     // CR 702.89a — umbra armor sits on the Aura, never on the creature's body:
     // the search weighs it on the real destroy path it replaces.
     "umbra-armor",

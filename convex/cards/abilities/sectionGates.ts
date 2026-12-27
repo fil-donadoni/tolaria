@@ -1,11 +1,13 @@
 // Text-box SECTION gates — "as long as <this permanent's state>, it has
 // [abilities]" applied to the abilities printed in one section of a card's
-// text box. Shared by the two section-shaped layouts the engine reads:
+// text box. Shared by the section-shaped layouts the engine reads:
 //
 //   - Class cards (CR 717.2a): "As long as this Class is level N or greater,
 //     it has [abilities]" (`classLevels.ts`);
 //   - station cards (CR 722.2a): "As long as this permanent has N or more
-//     charge counters on it, it has [abilities]" (`station.ts`).
+//     charge counters on it, it has [abilities]" (`station.ts`);
+//   - Case cards (CR 702.169b/c): "As long as this Case is solved, [ability]"
+//     and "triggers only if this Case is solved" (`caseSections.ts`).
 //
 // Each gate reads the SOURCE (the permanent carrying the section), never the
 // target, and wraps the ability's own predicate, so the section's abilities

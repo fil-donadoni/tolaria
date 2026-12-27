@@ -741,7 +741,7 @@ import {
     restoreExhaustOnUntap,
 } from "./gre/exhaust";
 import { maxSpeedGateOpen } from "./gre/speed";
-import { stationChargeGateOpen } from "./cards/abilities/station";
+import { sectionAbilityGateOpen } from "./cards/abilities/activatedSectionGate";
 import { activationRestrictionViolation } from "./gre/activationRestrictions";
 import { commitCast } from "./gre/castCommit";
 import {
@@ -2216,8 +2216,9 @@ export function tapSourceIntoPayment(
         producing &&
         (!maxSpeedGateOpen(producing, card, state.players) ||
             !exhaustGateOpen(producing, card) ||
-            // CR 722.2a — nor one printed in a station striation not reached.
-            !stationChargeGateOpen(producing, card))
+            // CR 722.2a / 702.169d — nor one printed in a station striation not
+            // reached, or in the "Solved" section of an unsolved Case.
+            !sectionAbilityGateOpen(producing, card))
     ) {
         throw new Error("Card does not produce mana");
     }

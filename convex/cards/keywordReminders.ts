@@ -734,6 +734,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.184a",
         text: "Tap another untapped creature you control, only as a sorcery, to put charge counters equal to its power on this permanent.",
     },
+    solved: {
+        source: "702.169a",
+        text: "This ability functions only while this Case is solved, which happens at the beginning of your end step if its “To solve” condition is met.",
+    },
     warp: {
         source: "702.185a",
         text: "You may cast this card from your hand for its warp cost, and if you do, it’s exiled at the beginning of the next end step, and you may cast it from exile on a later turn.",

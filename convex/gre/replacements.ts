@@ -1155,6 +1155,8 @@ export function buildPermanentView(card: CardInstanceState): PermanentView {
         // CR 717.2a — a replacement printed in a class level bar reads its own
         // level (`classLevelOf`); without it every Class reads as level 1.
         classLevel: card.classLevel,
+        // CR 702.169b — likewise one printed in a Case's "Solved" section.
+        solved: card.solved,
         card: card.card as Record<string, unknown>,
     };
 }

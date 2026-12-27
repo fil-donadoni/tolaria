@@ -856,6 +856,7 @@ function applyOverlayDesignations(
     if (!overlays) return;
     if (overlays.monstrous) card.monstrous = true;
     if (overlays.saddled) card.saddled = true;
+    if (overlays.solved) card.solved = true;
     if (overlays.classLevel !== undefined)
         card.classLevel = overlays.classLevel;
     // CR 701.19a / 701.19c / 615.12 (issue #12476) — the shields a resolved
@@ -1235,6 +1236,7 @@ function lowerOverlays(
     if (subtypeSets) out.subtypeSets = subtypeSets;
     if (card.monstrous) out.monstrous = true;
     if (card.saddled) out.saddled = true;
+    if (card.solved) out.solved = true;
     if (card.classLevel !== undefined) out.classLevel = card.classLevel;
     if (card.regenerationShields) {
         out.regenerationShields = card.regenerationShields;

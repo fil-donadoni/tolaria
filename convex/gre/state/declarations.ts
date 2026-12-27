@@ -873,6 +873,14 @@ export type CardInstanceState = {
      *  change (CR 400.7). Not a counter and not a copiable value (CR 702.171b),
      *  which needs no code: `applyCopy` rewrites only copiable values. */
     saddled?: boolean;
+    /** CR 720.3b — the SOLVED designation, stamped by the `becomeSolved` Op
+     *  through `becomeSolvedOnCard` (`gre/state.ts`), its single writer. One
+     *  way: it stays "until it leaves the battlefield", so only a zone change
+     *  clears it (CR 400.7). Not a copiable value, which needs no code:
+     *  `applyCopy` rewrites only copiable values. Read through `isSolved`
+     *  (`cards/abilities/caseSections.ts`), which gates a Case's "Solved"
+     *  section (CR 702.169). */
+    solved?: boolean;
     /** CR 608.2h last-known information: the `counters` map this permanent had
      *  at the instant it left the battlefield. The counters themselves cease
      *  to exist on a zone change (CR 122.2) — this is the read-only memory of

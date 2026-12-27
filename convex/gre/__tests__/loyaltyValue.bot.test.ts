@@ -55,6 +55,8 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Garruk Wildspeaker": 5,
     // start 5, spends 3/4 — the starting count is the larger bound
     "Garruk, Curse Breaker": 6,
+    // start 3, spends 3/6
+    "Garruk, Primal Hunter": 7,
     // start 3, spends 2/5
     "Grist, the Hunger Tide": 6,
     // start 4, spends 3/7
@@ -74,6 +76,8 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Karn, the Great Creator": 6,
     // start 7, spend 1 — starting count again
     "Kiora, Behemoth Beckoner": 8,
+    // start 4, spends 3/7
+    "Liliana, Death Mage": 8,
     // start 3, spends 2/6
     "Liliana of the Veil": 7,
     // start 3, spends 2 — the starting count is the larger bound

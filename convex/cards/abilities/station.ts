@@ -37,7 +37,7 @@
 //     a layer-6 `keyword-grant` per keyword, and the section gates shared with
 //     Class (`sectionGates.ts`) for printed statics and triggers; an activated
 //     ability carries the declarative `functionsAtStationCharge`, read by
-//     `stationChargeGateOpen` wherever `exhaustGateOpen` is read.
+//     `sectionAbilityGateOpen` wherever `exhaustGateOpen` is read.
 //
 // Mechanics Registry (`convex/cards/mechanicsRegistry.ts`) row `id: "station"`
 // is the name authority; its `binding` points back here.
@@ -73,9 +73,8 @@ export function stationChargeOf(
 /** CR 722.2a (issue #10528) — whether `ability` is one `source` HAS right now:
  *  an ability printed in the `{N+}` striation exists only while the permanent
  *  has N or more charge counters on it. True for every other ability. The ONE
- *  reader of `functionsAtStationCharge`, called wherever `exhaustGateOpen` is
- *  (`activationPreconditionViolation`, the mana-tap sites, the client listing),
- *  so the server, the Bot and the affordance cannot disagree. */
+ *  reader of `functionsAtStationCharge`, called through
+ *  `sectionAbilityGateOpen` (`activatedSectionGate.ts`). */
 export function stationChargeGateOpen(
     ability: Pick<ActivatedAbility, "functionsAtStationCharge">,
     source: Pick<PermanentView, "counters">

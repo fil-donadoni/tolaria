@@ -315,6 +315,7 @@ const PERMANENTS: ScenarioSpec = {
                 subtypeAdds: ["Zombie"],
                 monstrous: true,
                 saddled: true,
+                solved: true,
                 classLevel: 2,
                 regenerationShields: 1,
                 cantBeRegeneratedThisTurn: true,
