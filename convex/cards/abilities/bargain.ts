@@ -25,7 +25,8 @@ export function bargainCost(): KickerCost {
     return {
         id: BARGAIN_COST_ID,
         keyword: "bargain",
-        description: "Bargain — sacrifice an artifact, enchantment, or token",
+        description:
+            "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)",
         permanent: {
             action: "sacrifice",
             filter: {
