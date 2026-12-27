@@ -1614,6 +1614,22 @@ export function lowerStaticClause(
                     },
                 },
             };
+        case "aggregate-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: {
+                            perCount: { X: 1 },
+                            countFilter: clause.filter,
+                            measure: {
+                                aggregate: clause.aggregate,
+                                characteristic: clause.characteristic,
+                            },
+                        },
+                    },
+                },
+            };
         case "damage-prevention-counter-removal":
             return {
                 ok: true,

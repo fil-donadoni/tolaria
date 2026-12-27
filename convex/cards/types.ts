@@ -12266,6 +12266,19 @@ export interface CountDrivenCostReduction {
      *  player's OWN battlefield only (never the opponent's board — CR 601.2f
      *  "you control"). */
     countFilter: PermanentFilter;
+    /** What multiplies `perCount` when it is not HOW MANY permanents match. */
+    measure?: CostReductionMeasure;
+}
+
+/** The greatest, or the total, of one characteristic over the permanents a
+ *  {@link CountDrivenCostReduction} matches: "where X is the greatest mana
+ *  value among Elementals you control" (Sunderflock), "… the total power of
+ *  creatures you control" (Ghalta, Primal Hunger). Power and toughness are the
+ *  effective ones (CR 613.4), mana value is CR 202.3's; no match is 0, and so
+ *  is a negative result (CR 107.1b). */
+export interface CostReductionMeasure {
+    aggregate: "greatest" | "total";
+    characteristic: "power" | "toughness" | "manaValue";
 }
 
 /** Census-driven CR 601.2f cost-reduction amount: `perCount`
@@ -12353,7 +12366,7 @@ export interface CensusDrivenCostReduction {
  *   - a fixed literal `ManaCost` — Stone Calendar, Power Artifact, Mana
  *     Matrix, Planar Gate;
  *   - {@link CountDrivenCostReduction} — `perCount` × matching PERMANENTS
- *     (Emry, affinity, ADR 0063);
+ *     (Emry, affinity, ADR 0063), or × a `measure` of them (Sunderflock);
  *   - {@link CensusDrivenCostReduction} — `perCount` × a census of the
  *     reduction's own player: distinct basic land TYPES (Draco, Stratadon,
  *     issue #1958) or opponents (undaunted, CR 702.125a).
