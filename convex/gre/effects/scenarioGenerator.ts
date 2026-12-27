@@ -7421,6 +7421,43 @@ function returnedSlotCaptures(
     return op.effects.every(actsOnCapture) ? captures : null;
 }
 
+/** The `bind` of each top-level `moveZone` putting an announced slot's object
+ *  onto the battlefield, read off the script alone — whether or not the
+ *  planner models that move. */
+function movedSlotBindings(effects: readonly EffectOp[]): Map<string, number> {
+    const found = new Map<string, number>();
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i]!;
+        if (
+            op.op === "moveZone" &&
+            op.to === "battlefield" &&
+            typeof op.bind === "string" &&
+            "target" in op &&
+            typeof op.target === "object" &&
+            holdsOnlyKeys(op.target, ["target"]) &&
+            "target" in op.target &&
+            typeof op.target.target === "number"
+        )
+            found.set(op.bind, op.target.target);
+    }
+    return found;
+}
+
+/** Whether a top-level Op is a `returnedSlotCaptures` delayed trigger over a
+ *  move of the same script. Its body acts only on the returned object, at the
+ *  end step: the container's `later-outcome` skip is that body's whole
+ *  outcome, so the skipped script's nested walk does not read it as a clause
+ *  of its own. */
+function returnsMovedSlotLater(
+    op: EffectOp,
+    effects: readonly EffectOp[]
+): boolean {
+    return (
+        op.op === "delayedTrigger" &&
+        returnedSlotCaptures(op, movedSlotBindings(effects)) !== null
+    );
+}
+
 /** CR 603.7a — the instance `returnedSlotCaptures` predicts is queued, each
  *  payload value the id of the card its slot's move returned. */
 function returnedSlotAssertion(
@@ -15219,7 +15256,10 @@ function planWith(
         req.slotBindings.forEach((slot, name) =>
             nested.slotBindings.set(name, slot)
         );
-        const opList = nestedOps(effects, host);
+        const opList = nestedOps(
+            effects.filter((op) => !returnsMovedSlotLater(op, effects)),
+            host
+        );
         for (let i = 0; i < opList.length; i++) {
             const op = opList[i];
             analyseOpFully(op, nested);

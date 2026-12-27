@@ -4557,6 +4557,17 @@ describe("next-end-step delayedTrigger on a returned slot — the queued instanc
         expect(plan.kind).toBe("skip");
     });
 
+    // The compile gate plans with no announced zone: the move stays its own
+    // skip, and the delayed body is the container's later outcome, not a
+    // clause of its own.
+    it("raises no skip of the delayed body when the move is not modelled", () => {
+        const plan = planSmokeTest(returnThenLater(sacrificeIt));
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("later-outcome");
+        expect(plan.skips.filter((s) => s.op?.op === "sacrifice")).toEqual([]);
+    });
+
     it("keeps the later-outcome skip for a capture the move did not bind", () => {
         const plan = planSmokeTest(
             returnThenLater(sacrificeIt, { $captured: { ref: "$unbound" } }),
