@@ -868,6 +868,20 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.10a-c — "double <object>'s power[ and toughness] until end
+           * of turn" / "double the power[ and toughness] of <object> until
+           * end of turn": the object gets +X/+0 (or +X/+Y), X its power as
+           * the ability resolves. One printed duration, "until end of turn";
+           * toughness alone, a leading duration, "X times" and "perpetually"
+           * are other forms.
+           */
+          readonly frame: "doublePT";
+          readonly toughness: boolean;
+          readonly subject: SubjectIR;
+          readonly duration: DurationIR;
+      }
+    | {
+          /**
            * CR 122.1 — "remove a <kind> counter from <this
            * permanent>": one counter of the named kind leaves the source. One
            * counter, one named kind, the source itself; a count, a target and
@@ -1715,6 +1729,10 @@ export const VERB_FRAMES: readonly {
         name: "doubleCounters",
         opens: /^double the number of \S+ counters on /i,
     },
+    {
+        name: "doublePT",
+        opens: /^double (?:the power |.+'s power\b|its power\b)/i,
+    },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
@@ -1985,6 +2003,15 @@ const MONSTROSITY = /^monstrosity (\S+)$/;
 const ADAPT = /^adapt (\S+)$/;
 /** CR 701.10e — one named counter kind, then the object it is doubled on. */
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
+/** CR 701.10a — "double <object>'s <stats> <duration>". */
+const DOUBLE_PT_POSSESSIVE =
+    /^double (.+?)'s (power and toughness|power) (until end of turn)$/;
+/** CR 701.10a — "double its <stats> <duration>": the anaphor. */
+const DOUBLE_PT_ITS =
+    /^double its (power and toughness|power) (until end of turn)$/;
+/** CR 701.10a — "double the <stats> of <object> <duration>". */
+const DOUBLE_PT_OF =
+    /^double the (power and toughness|power) of (.+?) (until end of turn)$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
@@ -4038,6 +4065,52 @@ function readMember(
                     frame: "doubleCounters",
                     counter: read[1]!,
                     subject: subject.value,
+                },
+            ],
+            referent,
+        };
+    }
+    if (opensFrame("doublePT", lower)) {
+        const possessive = lower.match(DOUBLE_PT_POSSESSIVE);
+        const its = lower.match(DOUBLE_PT_ITS);
+        const of = lower.match(DOUBLE_PT_OF);
+        const read =
+            its !== null
+                ? { object: "it", stats: its[1]!, until: its[2]! }
+                : of !== null
+                  ? { object: of[2]!, stats: of[1]!, until: of[3]! }
+                  : possessive !== null
+                    ? {
+                          object: possessive[1]!,
+                          stats: possessive[2]!,
+                          until: possessive[3]!,
+                      }
+                    : null;
+        if (read === null)
+            return {
+                refused: `"${member}" — only "double <object>'s power[ and toughness] until end of turn" is read`,
+            };
+        // CR 701.10b — a sweep doubles each member by its own stat.
+        const mass = /^(?:all|each) /.test(read.object)
+            ? massSubjectRule.run(read.object, ctx)
+            : null;
+        const subject: RuleResult<SubjectIR> =
+            mass === null
+                ? subjectRule.run(read.object, ctx)
+                : mass.ok
+                  ? ok({ kind: "mass" as const, ...mass.value } as SubjectIR)
+                  : mass;
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        const duration = durationRule.run(read.until, ctx);
+        if (!duration.ok)
+            return { refused: duration.reason, failure: duration };
+        return {
+            frames: [
+                {
+                    frame: "doublePT",
+                    toughness: read.stats === "power and toughness",
+                    subject: subject.value,
+                    duration: duration.value,
                 },
             ],
             referent,
