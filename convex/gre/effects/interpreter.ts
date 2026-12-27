@@ -640,7 +640,8 @@ const CASCADE_HIT_KEY = "#cascadeHit:";
 /** The single-card resolve-time cast's offer (`option-pick`: "cast",
  *  "decline" or an announced face id). */
 const CAST_DURING_RESOLUTION_OFFER_ID = "cdr:decide";
-/** The `draw` Op's per-card progress marker, `#draw:<pos>:<i>`: `["done"]`, or
+/** The `draw` Op's per-card progress marker, `#draw:<pos>:<i>` (an individual
+ *  draw of a resized draw: `#draw:<pos>:<i>:<j>`, CR 121.2): `["done"]`, or
  *  `["done", <id>]` naming the card the draw made a miracle candidate. */
 const DRAW_DONE_KEY = "#draw:";
 
@@ -667,7 +668,7 @@ export const INTERNAL_ANSWER_KEYS: readonly {
     { pattern: exactKey(CASCADE_HIT_BINDING), slots: ["object"] },
     { pattern: exactKey(CAST_DURING_RESOLUTION_OFFER_ID), slots: ["scalar"] },
     {
-        pattern: new RegExp(`^${escapeKey(DRAW_DONE_KEY)}\\d+:\\d+$`),
+        pattern: new RegExp(`^${escapeKey(DRAW_DONE_KEY)}\\d+(?::\\d+)+$`),
         slots: ["scalar", "object"],
     },
 ];
@@ -682,6 +683,118 @@ function exactKey(key: string): RegExp {
 
 function positionalKey(prefix: string): RegExp {
     return new RegExp(`^${escapeKey(prefix)}\\d+$`);
+}
+
+/** One draw of the `draw` Op, keyed `<pos>:<i>` by its Op position and card
+ *  index; an individual draw of a resized draw appends its own index
+ *  (`<pos>:<i>:<j>`, CR 121.2). Replay-safe (CR 608.3): the `#draw` marker
+ *  records a committed draw, so a re-walk after a later draw suspended never
+ *  commits it again. Returns "suspend" when a choice it raised is open.
+ *
+ *  CR 616.1 — a plan that survives a suspension is kept under its key: the
+ *  replacement order that produced it was settled before the suspension
+ *  (ADR 0190), and its answers are gone once the resolution suspends, so
+ *  re-planning on the re-walk would ask the order again. That holds for a pay
+ *  plan (`#draw-plan`) and for a resized draw (`#draw-resize`, its count and
+ *  the count replacements it applied), whose individual draws each go back
+ *  through the seam and can raise their own pay choice.
+ *
+ *  CR 702.94a — Miracle's reveal window is raised right after the card it
+ *  concerns is drawn and before the next one is: the progress marker also
+ *  records the card that draw made eligible, and a separate marker keeps a
+ *  re-walk from revealing twice. */
+function drawOneCard(
+    ctx: SpellContext,
+    playerId: string,
+    key: string,
+    requestedCount: number,
+    applied?: readonly string[]
+): "suspend" | undefined {
+    const doneKey = `${DRAW_DONE_KEY}${key}`;
+    let done = ctx.recallChoice(doneKey);
+    if (done === undefined) {
+        const drawnBefore = ctx.drawnThisTurnCount(playerId);
+        const planKey = `#draw-plan:${key}`;
+        const resizeKey = `#draw-resize:${key}`;
+        const kept = ctx.recallChoice(planKey);
+        const resized = ctx.recallChoice(resizeKey);
+        const plan: DrawStepPlan =
+            kept !== undefined
+                ? {
+                      kind: "may-pay-bin",
+                      chooserId: kept[0],
+                      life: Number(kept[1]),
+                      revealedCardId: kept[2],
+                  }
+                : resized !== undefined
+                  ? {
+                        kind: "normal",
+                        count: Number(resized[0]),
+                        applied: resized.slice(1),
+                    }
+                  : ctx.planDraw(playerId, requestedCount, applied);
+        if (plan.kind === "normal" && plan.applied !== undefined) {
+            // CR 121.2 — the resized draw is `count` individual draws, each
+            // settled by the seam with the applied counts excluded.
+            if (resized === undefined)
+                ctx.noteChoice(resizeKey, [
+                    String(plan.count),
+                    ...plan.applied,
+                ]);
+            // CR 616.1f — on a probe, an open pick ends the walk: the draws
+            // after it depend on its answer.
+            const openBefore = ctx.probedReplacementPickCount();
+            for (let j = 0; j < plan.count; j++) {
+                if (ctx.probedReplacementPickCount() > openBefore) break;
+                if (
+                    drawOneCard(
+                        ctx,
+                        playerId,
+                        `${key}:${j}`,
+                        1,
+                        plan.applied
+                    ) === "suspend"
+                )
+                    return "suspend";
+            }
+            ctx.noteChoice(doneKey, ["done"]);
+            return undefined;
+        }
+        if (plan.kind === "may-pay-bin") {
+            if (kept === undefined)
+                ctx.noteChoice(planKey, [
+                    plan.chooserId,
+                    String(plan.life),
+                    plan.revealedCardId,
+                ]);
+            const paid = ctx.requestMayPay({
+                playerId: plan.chooserId,
+                choiceId: `#draw-pay:${key}`,
+                cost: { life: plan.life },
+                prompt: `You may pay ${plan.life} life to put the revealed card into its owner's graveyard. Otherwise they draw it.`,
+            });
+            if (paid === undefined) return "suspend"; // enqueued — wait
+            ctx.commitDraw(playerId, plan, paid);
+        } else {
+            ctx.commitDraw(playerId, plan);
+        }
+        const miracle = ctx.miracleRevealCandidate(playerId, drawnBefore);
+        done = miracle === undefined ? ["done"] : ["done", miracle];
+        ctx.noteChoice(doneKey, done);
+    }
+    const miracleCard = done[1];
+    if (miracleCard === undefined) return undefined;
+    const revealedKey = `#draw-miracle-done:${key}`;
+    if (ctx.recallChoice(revealedKey) !== undefined) return undefined;
+    const reveal = ctx.requestMiracleReveal({
+        playerId,
+        choiceId: `#draw-miracle:${key}`,
+        cardInstanceId: miracleCard,
+    });
+    if (reveal === undefined) return "suspend"; // enqueued — wait
+    if (reveal) ctx.revealForMiracle(playerId, miracleCard);
+    ctx.noteChoice(revealedKey, [reveal ? "yes" : "no"]);
+    return undefined;
 }
 
 /** Boolean payload stored by a `mayPay` Op (issue #806): the single-element
@@ -4355,15 +4468,10 @@ export const OP_EXECUTORS: {
     // PendingChoice and resumes at the EXACT card. Replay-safe: each iteration's
     // commit is guarded by a per-Op-position, per-index `#draw` progress marker
     // (mirroring `forEach`'s `#forEach:<pos>:` result guard) so a re-walk after
-    // a later card's suspend never re-commits an earlier card.
-    //
-    // CR 702.94a — Miracle's reveal window is raised HERE, right after the
-    // card it concerns is drawn and before the next one is: the draw's
-    // progress marker also records the card that draw made eligible ("the
-    // first card you've drawn this turn" with a miracle cost), and the Op
-    // suspends on the private reveal choice for it, so on "draw two cards"
-    // the player decides without having seen the second card. A separate
-    // per-index marker keeps a re-walk from revealing twice.
+    // a later card's suspend never re-commits an earlier card. A count
+    // replacement's resized draw suspends at its exact individual draw
+    // (CR 121.2); Miracle's reveal window opens per drawn card (CR 702.94a).
+    // Both live in `drawOneCard`.
     draw(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -4373,65 +4481,8 @@ export const OP_EXECUTORS: {
         if (count === undefined || count <= 0) return;
         const pos = ctx.getScriptCheckpoint() ?? 0;
         for (let i = 0; i < count; i++) {
-            const doneKey = `${DRAW_DONE_KEY}${pos}:${i}`;
-            // Already committed on an earlier run (a later card suspended, and
-            // the tree is being re-walked) — CR 608.3, never replay a step.
-            let done = ctx.recallChoice(doneKey);
-            if (done === undefined) {
-                const drawnBefore = ctx.drawnThisTurnCount(playerId);
-                // CR 616.1 — a pay plan is kept across its own suspension:
-                // the replacement order that produced it was settled before
-                // the pay choice was raised (ADR 0190), and its answers are
-                // gone once the resolution suspends, so re-planning on the
-                // re-walk would ask the order again.
-                const planKey = `#draw-plan:${pos}:${i}`;
-                const kept = ctx.recallChoice(planKey);
-                const plan: DrawStepPlan =
-                    kept !== undefined
-                        ? {
-                              kind: "may-pay-bin",
-                              chooserId: kept[0],
-                              life: Number(kept[1]),
-                              revealedCardId: kept[2],
-                          }
-                        : ctx.planDraw(playerId, count);
-                if (plan.kind === "may-pay-bin") {
-                    if (kept === undefined)
-                        ctx.noteChoice(planKey, [
-                            plan.chooserId,
-                            String(plan.life),
-                            plan.revealedCardId,
-                        ]);
-                    const paid = ctx.requestMayPay({
-                        playerId: plan.chooserId,
-                        choiceId: `#draw-pay:${pos}:${i}`,
-                        cost: { life: plan.life },
-                        prompt: `You may pay ${plan.life} life to put the revealed card into its owner's graveyard. Otherwise they draw it.`,
-                    });
-                    if (paid === undefined) return "suspend"; // enqueued — wait
-                    ctx.commitDraw(playerId, plan, paid);
-                } else {
-                    ctx.commitDraw(playerId, plan);
-                }
-                const miracle = ctx.miracleRevealCandidate(
-                    playerId,
-                    drawnBefore
-                );
-                done = miracle === undefined ? ["done"] : ["done", miracle];
-                ctx.noteChoice(doneKey, done);
-            }
-            const miracleCard = done[1];
-            if (miracleCard === undefined) continue;
-            const revealedKey = `#draw-miracle-done:${pos}:${i}`;
-            if (ctx.recallChoice(revealedKey) !== undefined) continue;
-            const reveal = ctx.requestMiracleReveal({
-                playerId,
-                choiceId: `#draw-miracle:${pos}:${i}`,
-                cardInstanceId: miracleCard,
-            });
-            if (reveal === undefined) return "suspend"; // enqueued — wait
-            if (reveal) ctx.revealForMiracle(playerId, miracleCard);
-            ctx.noteChoice(revealedKey, [reveal ? "yes" : "no"]);
+            if (drawOneCard(ctx, playerId, `${pos}:${i}`, count) === "suspend")
+                return "suspend";
         }
     },
     // CR 119.3 — life gain.

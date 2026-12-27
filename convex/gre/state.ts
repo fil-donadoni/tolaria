@@ -19012,8 +19012,18 @@ export function buildSpellContext(
                 offerStacklessMiracleReveal(state, playerId, drawnBefore);
             }
         },
-        planDraw(playerId, requestedCount): DrawStepPlan {
-            return planDrawStep(state, playerId, requestedCount, false);
+        planDraw(playerId, requestedCount, applied): DrawStepPlan {
+            return planDrawStep(
+                state,
+                playerId,
+                requestedCount,
+                false,
+                applied
+            );
+        },
+        probedReplacementPickCount(): number {
+            const session = replacementChoiceSession(state);
+            return session?.probe === true ? session.requests.length : 0;
         },
         commitDraw(playerId, plan, paid): number {
             // CR 504.1 — the DSL `draw` Op is an effect-driven draw; the
