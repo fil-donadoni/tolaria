@@ -109,3 +109,97 @@ describe("a battlefield-count if the branch planner runs (CR 608.2c)", () => {
         expect(smokeReasons(definition)).toContain(RUNTIME_LEFT);
     });
 });
+
+// CR 702.33d — "When this creature enters, if it was kicked, it fights
+// another target creature": the kicked world seeds the source and asserts the
+// fight (CR 701.14a: each deals damage equal to its power to the other), the
+// unkicked one asserts nothing changed. The
+// single-scenario plan reads the gated `fight` against no source, so its
+// `$source` skip sits on the body, not on the `if`; the branch planner's
+// proof clears it all the same.
+const TERRITORIAL_ALLOSAURUS = oracleCard({
+    name: "Territorial Allosaurus",
+    manaCost: "{2}{G}{G}",
+    typeLine: "Creature — Dinosaur",
+    oracleText:
+        "Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)\nWhen this creature enters, if it was kicked, it fights another target creature.",
+    power: "5",
+    toughness: "5",
+});
+const AGATHAS_CHAMPION = oracleCard({
+    name: "Agatha's Champion",
+    manaCost: "{4}{G}",
+    typeLine: "Creature — Human Knight",
+    oracleText:
+        "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nTrample\nWhen this creature enters, if it was bargained, it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)",
+    power: "4",
+    toughness: "4",
+});
+
+describe("a kicker-gated body acting on the trigger's source (CR 702.33d)", () => {
+    it("kicked, it fights another target creature: no smoke reason", () => {
+        expect(smokeReasons(compiled(TERRITORIAL_ALLOSAURUS))).toEqual([]);
+    });
+
+    it("bargained, it fights up to one target creature: no smoke reason", () => {
+        expect(smokeReasons(compiled(AGATHAS_CHAMPION))).toEqual([]);
+    });
+
+    // CR 702.33d — no canned world kicks twice, so the gated body never runs
+    // in any world the branch planner builds: only the unkicked outcome is
+    // realised, and the body's skip stands.
+    it("a gated fight no world reaches keeps its reason", () => {
+        const kicked = compiled(TERRITORIAL_ALLOSAURUS);
+        const descriptor = kicked.triggerDescriptors![0]!;
+        const definition: CompiledDefinition = {
+            ...kicked,
+            triggerDescriptors: [
+                {
+                    ...descriptor,
+                    condition: undefined,
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { kickerCount: true },
+                                op: "ge",
+                                right: 2,
+                            },
+                            then: [
+                                {
+                                    op: "fight",
+                                    creature: { ref: "$source" },
+                                    other: { target: 0 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+        expect(smokeReasons(definition)).toContain(
+            `Op "fight" names a $each/bound combatant — covered by the card's own per-card test`
+        );
+    });
+
+    // CR 608.2h — behind a "leaves the battlefield" head the source is gone
+    // when the ability resolves, so the kicked world seeds no permanent for
+    // `$source`, raises the card-dependent skip and proves nothing.
+    it("the same gated fight behind a self-leaves head keeps its reason", () => {
+        const kicked = compiled(TERRITORIAL_ALLOSAURUS);
+        const descriptor = kicked.triggerDescriptors![0]!;
+        const definition: CompiledDefinition = {
+            ...kicked,
+            triggerDescriptors: [
+                {
+                    ...descriptor,
+                    head: { kind: "left", scope: "self" },
+                    condition: undefined,
+                },
+            ],
+        };
+        expect(smokeReasons(definition)).toContain(
+            `Op "fight" names a $each/bound combatant — covered by the card's own per-card test`
+        );
+    });
+});

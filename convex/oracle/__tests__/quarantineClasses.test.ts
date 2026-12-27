@@ -227,14 +227,31 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
     });
 
     it("an op-covered container does not hide a $source body that never runs", () => {
-        // The seeded source is evidence only for a script that RUNS: this one
-        // skips at `mayPay`, so its `$source` counters clause is unproven.
+        // The seeded source is evidence only for a script that RUNS. Behind a
+        // "leaves the battlefield" head the source is gone at resolution
+        // (CR 608.2h), so even the branch planner's accepted `mayPay` world
+        // seeds nothing for `$source` and the counters clause stays unproven.
         // Gated with NO fixture: the registry's Aegis Sculptor row exhibits
         // this form, and would otherwise clear the card this test is about.
-        const reasons = gate(compiled(MAY_SELF_COUNTER), []);
+        const drake = compiled(MAY_SELF_COUNTER);
+        const descriptor = drake.triggerDescriptors![0]!;
+        const departed: CompiledDefinition = {
+            ...drake,
+            triggerDescriptors: [
+                { ...descriptor, head: { kind: "left", scope: "self" } },
+            ],
+        };
+        const reasons = gate(departed, []);
         expect(reasons.map((r) => r.detail)).toEqual([
             expect.stringContaining(`Op "counters" targets $source/$each`),
         ]);
+    });
+
+    it("a may-gated $source body the branch planner runs withholds nothing", () => {
+        // The source survives "another creature dies", so the accepted
+        // `mayPay` world seeds it and asserts the counter: the body the
+        // single-scenario plan skips is proven there.
+        expect(gate(compiled(MAY_SELF_COUNTER), [])).toEqual([]);
     });
 
     it("clears once a fixture of ANOTHER card exhibits the same form", () => {
@@ -248,15 +265,14 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
         expect(gate(definition, [fixture(MAY_BOUNCE)])).toHaveLength(1);
     });
 
-    it("an op-covered container does not hide a card-dependent body", () => {
-        // `mayPay` + `if` are op-covered; the `moveZone` in the `if` body is
-        // not, and `analyseOp` alone never reaches it. Gated with NO fixture:
-        // the registry's Aether Mutation row (issue #4125) exhibits this
-        // bounce form, and would otherwise clear the body this test is about.
-        const reasons = gate(compiled(MAY_BOUNCE), []);
-        expect(reasons.map((r) => r.detail)).toEqual([
-            expect.stringContaining(`Op "moveZone"`),
-        ]);
+    it("a may-gated bounce the branch planner runs withholds nothing", () => {
+        // `mayPay` + `if` are op-covered and the single-scenario plan skips
+        // the `moveZone` in the body; the branch planner's accepted world
+        // seeds the announced artifact and asserts its move to hand, so the
+        // body is proven. Gated with NO fixture: the registry's Aether
+        // Mutation row exhibits this bounce form, and would otherwise clear
+        // it before the branch planner is asked.
+        expect(gate(compiled(MAY_BOUNCE), [])).toEqual([]);
     });
 
     it("a mill of an announced X runs, so it withholds nothing (CR 701.17a)", () => {
