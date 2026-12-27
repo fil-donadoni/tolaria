@@ -3215,6 +3215,9 @@ function eventSubjectFor(
 const EVENT_DAMAGE_SOURCE_ID = "gen-damage-source";
 const EVENT_DAMAGE_RECIPIENT_ID = "gen-damage-recipient";
 
+/** The permanent a seeded COUNTER_ADDED event names (on no board). */
+const EVENT_COUNTERED_PERMANENT_ID = "gen-countered-permanent";
+
 /** The event types whose player builder is verified to seed the smoke amount
  *  in its number fields too, so ONE event answers a player read and an amount
  *  read. Opt-in: a damage event's player builder is deliberately not here. */
@@ -3294,6 +3297,22 @@ const EVENT_AMOUNT_BUILDERS: Partial<
             type: "LIFE_GAINED",
             playerId: CASTER_ID,
             amount,
+        }),
+    },
+    // CR 122.6 — "whenever you put one or more counters on a creature you
+    // control, … that much": the count the counter event added, put by the
+    // source's controller on a creature it controls (an id on no board).
+    COUNTER_ADDED: {
+        added: (amount) => ({
+            type: "COUNTER_ADDED",
+            instanceId: EVENT_COUNTERED_PERMANENT_ID,
+            controllerId: CASTER_ID,
+            placedBy: CASTER_ID,
+            counterType: "+1/+1",
+            added: amount,
+            total: amount,
+            types: ["Creature"],
+            subtypes: [],
         }),
     },
 };

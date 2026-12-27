@@ -17920,6 +17920,16 @@
         "source": "compiled"
     },
     {
+        "name": "Casey Jones, Back Alley Brute",
+        "scryfallId": "416d888d-2699-49bd-830b-bf5bda25c91f",
+        "oracleId": "ab9ff8e9-0ffa-4ccf-a4bf-8505079616f6",
+        "firstSet": "tmc",
+        "firstPrintId": "416d888d-2699-49bd-830b-bf5bda25c91f",
+        "firstPrintSet": "tmc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Casey Jones, Jury-Rig Justiciar",
         "scryfallId": "808a5bc0-0999-47cf-854c-30db6277efe5",
         "oracleId": "b4c4fdb9-e034-49c0-9f7f-07e8cae19eb2",
