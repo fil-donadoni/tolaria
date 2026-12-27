@@ -5890,6 +5890,16 @@ function finalizeSpellResolution(
             owner.hand.push(item);
             return;
         }
+        // CR 721.3d — "as an Omen spell resolves, its controller shuffles it
+        // into its owner's library instead of putting it into its owner's
+        // graveyard as it resolves." The same frame-printed engine rule as an
+        // Adventure's, with a different destination and no permission. The
+        // kind is read BEFORE the CR 721.4 revert clears the front id.
+        if (insetSpellResolution(item) === "library-shuffled") {
+            revertAdventureIdentity(item);
+            shuffleResolvedSpellIntoLibrary(state, owner, item);
+            return;
+        }
         // CR 716.3d (ADR 0120 §4) — "instead of putting a spell that was cast
         // as an Adventure into its owner's graveyard as it RESOLVES, its
         // controller exiles it. For as long as that card remains exiled, that
@@ -5910,16 +5920,6 @@ function finalizeSpellResolution(
         // "exile this" self-instruction (CR 608.2) and a paid buyback are both
         // choices made about THIS cast, while 716.3d is the default destination
         // for the mode. No shipped card combines them.
-        // CR 721.3d — "as an Omen spell resolves, its controller shuffles it
-        // into its owner's library instead of putting it into its owner's
-        // graveyard as it resolves." The same frame-printed engine rule as an
-        // Adventure's, with a different destination and no permission. The
-        // kind is read BEFORE the CR 721.4 revert clears the front id.
-        if (insetSpellResolution(item) === "library-shuffled") {
-            revertAdventureIdentity(item);
-            shuffleResolvedSpellIntoLibrary(state, owner, item);
-            return;
-        }
         if (wasCastAsAdventure(item)) {
             // CR 716.4 — the object stops being on the stack, so it has only
             // its NORMAL characteristics again. Reverted BEFORE the zone write
