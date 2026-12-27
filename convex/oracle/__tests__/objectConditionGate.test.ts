@@ -554,4 +554,40 @@ describe("object condition — behaviour", () => {
         const other = cast(card, bear({ zone: "graveyard" })).permanent!;
         expect(other.counters ?? {}).toEqual({});
     });
+
+    it("Aunt May grows a Spider that enters, and no other creature", () => {
+        const definition = {
+            ...ready(fixture("Aunt May")),
+            id: "aunt-may-probe",
+            rarity: "common",
+        } as CardDefinition;
+        withTemporaryDefinition(definition, () => {
+            for (const [name, grown] of [
+                ["Giant Spider", 1],
+                ["Grizzly Bears", 0],
+            ] as const) {
+                const state = makeState({
+                    players: [
+                        makePlayer("p1", {
+                            battlefield: [
+                                makeInstance(definition.id, { id: "may" }),
+                            ],
+                        }),
+                        makePlayer("p2"),
+                    ],
+                });
+                const entering = getCardByName(name)!;
+                pushSpell(state, entering.id, "p1");
+                resolveTopOfStack(state);
+                resolveTopOfStack(state);
+                const me = getPlayer(state, "p1")!;
+                expect(me.life).toBe(21);
+                const creature = me.battlefield.find((c) => c.id !== "may")!;
+                expect(creature.counters?.["+1/+1"] ?? 0).toBe(grown);
+                expect(
+                    me.battlefield.find((c) => c.id === "may")!.counters ?? {}
+                ).toEqual({});
+            }
+        });
+    });
 });
