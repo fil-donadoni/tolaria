@@ -50,7 +50,7 @@
  * mode does, so a head lowers to a `ModeSelection` (absent = exactly one) or it
  * is refused: a head read as "choose one" would ship a spell that does less
  * than it says. `readModalHead` admits only the heads that have a golden
- * fixture; "Choose two —", "Choose one or both —", "Choose one or more —" stay
+ * fixture; "Choose two —", "Choose one or more —" stay
  * refused until a rule claims them.
  */
 
@@ -196,6 +196,9 @@ const plainSpell: Rule<SlotIR> = sentenceTerminated(
 /** "Choose one —": the absent `ModeSelection`, exactly one mode. */
 const CHOOSE_ONE_HEAD = "Choose one —";
 
+/** CR 700.2d — one or two distinct modes of the two the list prints. */
+const CHOOSE_ONE_OR_BOTH_HEAD = "Choose one or both —";
+
 /** CR 700.2d — a fixed count of three, the same mode allowed more than once. */
 const CHOOSE_THREE_REPEATS_HEAD =
     "Choose three. You may choose the same mode more than once.";
@@ -266,6 +269,10 @@ function readModalHead(
     readonly marker?: ModeMarker;
 }> {
     if (head === CHOOSE_ONE_HEAD) return ok({});
+    if (head === CHOOSE_ONE_OR_BOTH_HEAD)
+        return modeCount === 2
+            ? ok({ selection: { min: 1, max: 2 } })
+            : fail(`"both" names two modes, not ${modeCount}`, span);
     if (head === SPREE_HEAD)
         return ok({
             selection: { min: 1, max: modeCount },

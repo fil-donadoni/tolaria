@@ -177,6 +177,38 @@ describe("modal cardinality heads (CR 700.2) — goldens", () => {
         );
     });
 
+    it("Vandalize: one or both is a range of one to two (CR 700.2d)", () => {
+        const text =
+            "Choose one or both —\n• Destroy target artifact.\n• Destroy target land.";
+        expect(
+            sortKeys(compiled(spell("Vandalize", "{4}{R}", "Sorcery", text)))
+        ).toEqual(
+            sortKeys({
+                name: "Vandalize",
+                types: ["Sorcery"],
+                manaCost: { X: 4, R: 1 },
+                oracleText: text,
+                modeSelection: { min: 1, max: 2 },
+                modes: [
+                    {
+                        id: "vandalize-mode-1",
+                        label: "Destroy target artifact",
+                        oracleText: "Destroy target artifact.",
+                        targetRequirement: { type: "Artifact", count: 1 },
+                        effects: [{ op: "destroy", target: { target: 0 } }],
+                    },
+                    {
+                        id: "vandalize-mode-2",
+                        label: "Destroy target land",
+                        oracleText: "Destroy target land.",
+                        targetRequirement: { type: "Land", count: 1 },
+                        effects: [{ op: "destroy", target: { target: 0 } }],
+                    },
+                ],
+            })
+        );
+    });
+
     it("Sizzle: damage to each opponent is the one other player (CR 102.2)", () => {
         expect(
             sortKeys(

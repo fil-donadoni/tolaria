@@ -69,6 +69,7 @@ import {
     type ActedOnControllersSearchIR,
     type ThosePlayersChainIR,
 } from "./actedOnControllers";
+import { readSearcherChain } from "./searcherChain";
 import {
     foldLibrarySearchPair,
     readLibrarySearchPairSentence,
@@ -10593,6 +10594,12 @@ const readSentence: Rule<SentenceIR> = subGrammar(
 
         const perController = readActedOnControllersSentence(span, ctx);
         if (perController !== null) return perController;
+
+        const searcher = readSearcherChain(span, ctx);
+        if (searcher !== null) {
+            if (!searcher.ok) return searcher;
+            return ok({ role: "effect" as const, effect: searcher.value });
+        }
 
         const exiledOffer = readExiledCardOffer(span);
         if (exiledOffer !== null) {

@@ -7740,6 +7740,120 @@ function lowerSentenceBody(
 }
 
 /**
+ * CR 701.23a — a search chain lowered for the controller, handed to `player`.
+ * Only the Ops such a chain emits — the search `choice`, the `reveal` and
+ * `moveZone` of its find, the shuffle — are rewritten; any other Op refuses
+ * the chain (one whose actor this rewrite has not been taught).
+ */
+function searchChainFor(
+    ops: readonly EffectOp[],
+    player: EffectPlayerRef
+): Lowered<EffectOp[]> {
+    const handed: EffectOp[] = [];
+    for (const op of ops) {
+        if (
+            (op.op === "choice" &&
+                op.kind === "search-library" &&
+                op.player === "controller") ||
+            (op.op === "reveal" &&
+                "cards" in op &&
+                op.player === "controller") ||
+            (op.op === "moveZone" &&
+                "cards" in op &&
+                op.player === "controller" &&
+                op.from === "library") ||
+            (op.op === "libraryLook" &&
+                op.action === "shuffle" &&
+                op.player === "controller")
+        ) {
+            handed.push({ ...op, player } as EffectOp);
+            continue;
+        }
+        return unlowerable(
+            `"${op.op}" is not an Op a search chain hands to another player`
+        );
+    }
+    return lowered(handed);
+}
+
+/**
+ * The player a search chain names. CR 109.4 + CR 608.2h: "its controller" and
+ * "that <noun>'s controller" are read off the snapshot the removal before took;
+ * so is "that player" after a removal of a permanent an OPPONENT controls, the
+ * one player such an announcement names — unless the site's head named a player
+ * too, when the words have two readings and the line is refused.
+ */
+function searcherRef(
+    ref: PlayerRefIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectPlayerRef> {
+    if (ref.kind === "acted-on-controller")
+        return lowerActedOnController(ref.noun, walk);
+    if (ref.kind === "each-player") return lowered({ ref: "$each" });
+    // CR 102.2 — the one other player of a two-player game.
+    if (ref.kind === "each-opponent") return lowered("opponent");
+    if (ref.kind === "that-player" && walk.actedOn !== null) {
+        if (
+            site.antecedents?.player !== undefined ||
+            walk.actedOn.requirement.controller !== "opponent"
+        )
+            return unlowerable(
+                '"that player" names no single player the removal before it announced'
+            );
+        return lowerActedOnController("it", walk);
+    }
+    return playerRef(ref, walk.targets, site);
+}
+
+/**
+ * CR 701.23a + CR 608.2d — "<player> [may ]search[es] their library for …, put
+ * it …, then shuffle." The "may" covers the whole chain: a player who declines
+ * neither searches nor shuffles, so it is a cost-free `mayPay` gating it. CR
+ * 101.4 — "each player" acts in APNAP order, the order `forEach` over the
+ * players runs in.
+ */
+function lowerSearcherChain(
+    sentence: FrameChainIR,
+    searcher: NonNullable<FrameChainIR["searcher"]>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { searcher: _, ...chain } = sentence;
+    if (Object.keys(chain).some((k) => k !== "frames" && k !== "continuation"))
+        return unlowerable(
+            "a sentence that reads back another player's search is not read"
+        );
+    const player = searcherRef(searcher.player, walk, site);
+    if (!player.ok) return player;
+    const inner = lowerFrameChain(chain, walk, site);
+    if (!inner.ok) return inner;
+    const handed = searchChainFor(inner.value, player.value);
+    if (!handed.ok) return handed;
+    let ops = handed.value;
+    if (searcher.optional) {
+        const search = ops[0]!;
+        if (search.op !== "choice")
+            return unlowerable("a named player's chain opens with its search");
+        const bind = walk.nextBind("may");
+        ops = [
+            {
+                op: "mayPay",
+                player: player.value,
+                prompt: `${search.prompt.replace(/\.$/, "")}?`,
+                bind,
+            },
+            { op: "if", predicate: { binding: bind }, then: ops },
+        ];
+    }
+    return lowered(
+        searcher.player.kind === "each-player"
+            ? [{ op: "forEach", select: { set: "players" }, effects: ops }]
+            : ops
+    );
+}
+
+/**
  * CR 608.2c + CR 608.2h + CR 701.23h — a frame chain performed by every
  * player who controlled one of the objects the sentence before acted on
  * ("For each creature exiled this way, its controller searches their library
@@ -7756,10 +7870,7 @@ function lowerSentenceBody(
  * player who lost nothing neither searches nor shuffles.
  *
  * The chain is lowered by the ordinary frame lowering for the controller,
- * then handed to `$each`: only the three Ops a search chain emits — the
- * search `choice`, the `moveZone` of its find, the shuffle — are rewritten,
- * and any other Op refuses the chain (a frame whose actor this rewrite has not
- * been taught). The `boundCount` reads a binding of an earlier `forEach` body
+ * then handed to `$each` (`searchChainFor`). The `boundCount` reads a binding of an earlier `forEach` body
  * only, so the removal must be a sweep — the overload body's — or
  * `validateEffectScript` refuses the script.
  */
@@ -7789,45 +7900,32 @@ function lowerPerActedOnController(
     const lost: EffectValue = {
         boundCount: { of: { ref: bind }, controller: { ref: "$each" } },
     };
+    const handed = searchChainFor(inner.value, each);
+    if (!handed.ok) return handed;
     const ops: EffectOp[] = [];
-    for (const op of inner.value) {
-        if (
-            op.op === "choice" &&
-            op.kind === "search-library" &&
-            op.player === "controller" &&
-            typeof op.count === "object" &&
-            "min" in op.count &&
-            op.count.min === 0 &&
-            op.count.max === 1
-        ) {
-            ops.push({
-                ...op,
-                player: each,
-                count: { min: 0, max: structuredClone(lost) },
-                prompt: `${op.prompt.replace(/\.$/, "")} for each of your ${noun.toLowerCase()}s ${verb}d this way.`,
-            });
+    for (const op of handed.value) {
+        if (op.op === "reveal")
+            return unlowerable(
+                "a per-controller search that reveals its find is not a printed form"
+            );
+        if (op.op !== "choice") {
+            ops.push(op);
             continue;
         }
         if (
-            op.op === "moveZone" &&
-            "cards" in op &&
-            op.player === "controller" &&
-            op.from === "library"
-        ) {
-            ops.push({ ...op, player: each });
-            continue;
-        }
-        if (
-            op.op === "libraryLook" &&
-            op.action === "shuffle" &&
-            op.player === "controller"
-        ) {
-            ops.push({ ...op, player: each });
-            continue;
-        }
-        return unlowerable(
-            `"${op.op}" is not an Op the per-controller chain hands to each player`
-        );
+            typeof op.count !== "object" ||
+            !("min" in op.count) ||
+            op.count.min !== 0 ||
+            op.count.max !== 1
+        )
+            return unlowerable(
+                "a per-controller search finds one card per object"
+            );
+        ops.push({
+            ...op,
+            count: { min: 0, max: structuredClone(lost) },
+            prompt: `${op.prompt.replace(/\.$/, "")} for each of your ${noun.toLowerCase()}s ${verb}d this way.`,
+        });
     }
     return lowered([
         {
@@ -7991,6 +8089,8 @@ function lowerFrameChain(
         return lowerDeclinedPayment(sentence, sentence.otherwise, walk, site);
     if (sentence.delayed !== undefined)
         return unlowerable("a delayed payment has no consequence");
+    if (sentence.searcher !== undefined)
+        return lowerSearcherChain(sentence, sentence.searcher, walk, site);
     if (sentence.perActedOnController !== undefined)
         return lowerPerActedOnController(
             sentence,
