@@ -12,7 +12,9 @@ import {
     formatFunnelReport,
     funnelOfDecision,
     median,
+    parseFunnelLines,
     tallyFunnel,
+    VERDICT_FUNNEL_LINE,
     type DecisionFunnel,
 } from "../verdicts/funnel";
 
@@ -177,5 +179,25 @@ describe("verdict funnel — the report", () => {
     it("the median of an even sample is the mean of its middle two", () => {
         expect(median([4, 1, 10, 2])).toBe(3);
         expect(median([5])).toBe(5);
+    });
+});
+
+describe("verdict funnel — reading the games back from a pasted log", () => {
+    it("keeps every game line, in order, and ignores the rest", () => {
+        const a = tallyFunnel([d("cast", 4)], 0, "a");
+        const b = tallyFunnel([d("land-drop", 1)], 2, "b");
+        const log = [
+            "some other console line",
+            `main.tsx:12 ${VERDICT_FUNNEL_LINE} ${JSON.stringify(a)}`,
+            `${VERDICT_FUNNEL_LINE} measurement failed`,
+            `${VERDICT_FUNNEL_LINE} ${JSON.stringify(b)}`,
+        ].join("\n");
+        expect(parseFunnelLines(log)).toEqual([a, b]);
+    });
+
+    it("refuses a game line it cannot read, naming the line", () => {
+        expect(() =>
+            parseFunnelLines(`ok\n${VERDICT_FUNNEL_LINE} {"byClass":{}}`)
+        ).toThrow(/line 2/);
     });
 });

@@ -52,6 +52,10 @@ export const FUNNEL_MARGIN = FIT_MARGIN;
  *  two probes of the same board, never a preference. */
 const SETTLED_EPSILON = 1e-6;
 
+/** The prefix of the one console line a measured game prints — what
+ *  {@link parseFunnelLines} reads back. */
+export const VERDICT_FUNNEL_LINE = "[verdict-funnel]";
+
 /** One decision, through the funnel. */
 export type DecisionFunnel = {
     decisionClass: DecisionClass;
@@ -150,6 +154,8 @@ export type GameFunnel = {
     label?: string;
     /** Decisions no legal move realised — owed, but never classed. */
     unidentified: number;
+    /** Identified decisions whose probe threw — classed by no stage. */
+    unprobed?: number;
     byClass: Partial<Record<DecisionClass, FunnelCounts>>;
 };
 
@@ -161,7 +167,8 @@ function zero(): FunnelCounts {
 export function tallyFunnel(
     decisions: readonly DecisionFunnel[],
     unidentified: number,
-    label?: string
+    label?: string,
+    unprobed = 0
 ): GameFunnel {
     const byClass: Partial<Record<DecisionClass, FunnelCounts>> = {};
     for (let i = 0; i < decisions.length; i++) {
@@ -175,6 +182,7 @@ export function tallyFunnel(
     return {
         ...(label === undefined ? {} : { label }),
         unidentified,
+        ...(unprobed === 0 ? {} : { unprobed }),
         byClass,
     };
 }
@@ -219,9 +227,11 @@ export function formatFunnelReport(games: readonly GameFunnel[]): string {
     });
     lines.push(`| **all** | ${STAGES.map((s) => sum[s]).join(" | ")} |`);
     const unidentified = games.reduce((n, g) => n + g.unidentified, 0);
+    const unprobed = games.reduce((n, g) => n + (g.unprobed ?? 0), 0);
     lines.push(
         "",
         `Unidentified decisions (owed, no legal move realises them): ${unidentified}.`,
+        `Unprobed decisions (identified, the settle threw): ${unprobed}.`,
         "",
         "| Game | decisions | distinct | disagree | above margin |",
         "| --- | ---: | ---: | ---: | ---: |"
@@ -237,4 +247,35 @@ export function formatFunnelReport(games: readonly GameFunnel[]): string {
         `| **median** | ${STAGES.map((s) => median(totals.map((t) => t[s]))).join(" | ")} |`
     );
     return `${lines.join("\n")}\n`;
+}
+
+/** Every game line in `text` (a pasted console log), in order. A line that
+ *  carries the prefix but no readable counts throws, naming it: a game
+ *  silently dropped would shift the median. */
+export function parseFunnelLines(text: string): GameFunnel[] {
+    const games: GameFunnel[] = [];
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+        const at = lines[i].indexOf(`${VERDICT_FUNNEL_LINE} {`);
+        if (at < 0) continue;
+        const json = lines[i].slice(at + VERDICT_FUNNEL_LINE.length + 1).trim();
+        let game: unknown;
+        try {
+            game = JSON.parse(json);
+        } catch {
+            throw new Error(`line ${i + 1}: not a funnel record`);
+        }
+        const g = game as GameFunnel;
+        if (
+            typeof g !== "object" ||
+            g === null ||
+            typeof g.unidentified !== "number" ||
+            typeof g.byClass !== "object" ||
+            g.byClass === null
+        ) {
+            throw new Error(`line ${i + 1}: not a funnel record`);
+        }
+        games.push(g);
+    }
+    return games;
 }
