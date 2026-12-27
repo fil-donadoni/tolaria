@@ -28746,28 +28746,26 @@ describe("Effect Script Op: grantCastFromGraveyard over a forEach (CR 601.3 / 61
 });
 
 describe("Effect Script Op: becomeSolved (CR 720.3a/b, issue #14349)", () => {
-    it("solves the target permanent, stays solved when repeated, and skips one that is gone", () => {
+    it("solves the target permanent, stays solved when repeated", () => {
         const id = registerScript(
             "test-op-become-solved",
             [{ op: "becomeSolved", target: { target: 0 } }],
             { targetRequirement: { type: "Creature", count: 1 } }
         );
-        const board = () =>
-            makeState({
-                players: [
-                    makePlayer("p1", {
-                        battlefield: [
-                            makeInstance(BEAR_ID, {
-                                id: "bear",
-                                controllerId: "p1",
-                                ownerId: "p1",
-                            }),
-                        ],
-                    }),
-                    makePlayer("p2"),
-                ],
-            });
-        const state = board();
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(BEAR_ID, {
+                            id: "bear",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
         for (let i = 0; i < 2; i++) {
             pushSpell(state, id, "p1", [{ type: "permanent", id: "bear" }]);
             resolveTopOfStack(state);
@@ -28777,10 +28775,38 @@ describe("Effect Script Op: becomeSolved (CR 720.3a/b, issue #14349)", () => {
         expect(
             projectPublicState(state, 1, "p2").players[0].battlefield[0]!.solved
         ).toBe(true);
-        const gone = board();
-        pushSpell(gone, id, "p1", [{ type: "permanent", id: "bear" }]);
-        gone.players[0].battlefield = [];
-        expect(() => resolveTopOfStack(gone)).not.toThrow();
+    });
+
+    it("skips a target that is gone and still solves the other", () => {
+        const id = registerScript(
+            "test-op-become-solved-gone",
+            [
+                { op: "becomeSolved", target: { target: 0 } },
+                { op: "becomeSolved", target: { target: 1 } },
+            ],
+            { targetRequirement: { type: "Creature", count: 2 } }
+        );
+        const bear = (instanceId: string) =>
+            makeInstance(BEAR_ID, {
+                id: instanceId,
+                controllerId: "p1",
+                ownerId: "p1",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [bear("gone"), bear("here")] }),
+                makePlayer("p2"),
+            ],
+        });
+        pushSpell(state, id, "p1", [
+            { type: "permanent", id: "gone" },
+            { type: "permanent", id: "here" },
+        ]);
+        state.players[0].battlefield = state.players[0].battlefield.filter(
+            (c) => c.id === "here"
+        );
+        resolveTopOfStack(state);
+        expect(state.players[0].battlefield[0]!.solved).toBe(true);
     });
 });
 

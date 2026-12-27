@@ -14,8 +14,8 @@
 //   long as this Case is solved", a triggered one that "triggers only if this
 //   Case is solved", or an activated one: "activate only if this Case is
 //   solved".
-// CR 720.3c and the abilities printed above "To solve" need no code: they are
-//   declared on the definition like any other card's.
+// The abilities printed above "To solve" need no code: they are declared on the
+//   definition like any other card's.
 //
 // The first two kinds go through the gates every section layout shares
 // (`sectionGates.ts`). An activated ability carries the declarative
