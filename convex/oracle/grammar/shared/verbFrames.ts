@@ -918,6 +918,17 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 122.1 — "remove a counter from <permanent>", no kind printed:
+           * one counter of a kind the controller picks on resolution leaves
+           * the source or one announced target. "From a <permanent> you
+           * control" (a permanent picked on resolution) and a count are other
+           * forms.
+           */
+          readonly frame: "removeAnyCounter";
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
            * CR 701.25a — "Surveil N": the controller looks at the top N cards
            * of their library, puts any number into their graveyard and the
            * rest back on top in any order. A printed count only.
@@ -1761,6 +1772,7 @@ export const VERB_FRAMES: readonly {
     },
     { name: "doubleLifeTotal", opens: /^double .+ life total$/i },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
+    { name: "removeAnyCounter", opens: /^remove a counter from /i },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
@@ -2056,6 +2068,8 @@ const DOUBLE_PT_OF =
 const DOUBLE_LIFE_TOTAL = /^double (your|target player's) life total$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
+/** CR 122.1 — one counter of no printed kind, then the object it leaves. */
+const REMOVE_ANY_COUNTER = /^remove a counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
 const SURVEIL = /^surveil (\S+)$/;
 /** The revealing player (CR 701.20a), then the type word the colours come from. */
@@ -4207,6 +4221,17 @@ function readMember(
                     subject: subject.value,
                 },
             ],
+            referent,
+        };
+    }
+    if (opensFrame("removeAnyCounter", lower)) {
+        const subject = subjectRule.run(
+            lower.match(REMOVE_ANY_COUNTER)![1]!,
+            ctx
+        );
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        return {
+            frames: [{ frame: "removeAnyCounter", subject: subject.value }],
             referent,
         };
     }

@@ -24936,4 +24936,108 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 122.1 + CR 603.12 — "you may remove a counter from her. When you do, …": no kind printed, so `removeAnyCounter` on the source, whose counter kinds the canned smoke generator does not seed.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Leatherhead, Swamp Stalker",
+            manaCost: "{2}{G}{G}",
+            typeLine: "Legendary Creature — Crocodile Mutant Rogue",
+            oracleText:
+                "Trample\nLeatherhead enters with a hexproof counter on her.\nWhenever Leatherhead deals combat damage to a player, you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls.",
+            power: "5",
+            toughness: "4",
+            oracleId: "ee9b606a-a1fe-43c8-84d0-9bf7b012cc75",
+            layout: "normal",
+        },
+        expected: {
+            name: "Leatherhead, Swamp Stalker",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Crocodile", "Mutant", "Rogue"],
+            manaCost: {
+                X: 2,
+                G: 2,
+            },
+            power: 5,
+            toughness: 4,
+            oracleText:
+                "Trample\nLeatherhead enters with a hexproof counter on her.\nWhenever Leatherhead deals combat damage to a player, you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls.",
+            staticAbilities: ["trample"],
+            triggerDescriptors: [
+                {
+                    id: "leatherhead-swamp-stalker-trigger",
+                    oracleText:
+                        "Whenever Leatherhead deals combat damage to a player, you may remove a counter from her. When you do, destroy target artifact or enchantment that player controls.",
+                    head: {
+                        kind: "combat-damage-to-player",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Remove a counter from her?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "removeAnyCounter",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    bindCount: "$removed3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: {
+                                            ref: "$removed3",
+                                        },
+                                        op: "ge",
+                                        right: 1,
+                                    },
+                                    then: [
+                                        {
+                                            op: "reflexiveTrigger",
+                                            oracleText:
+                                                "When you do, destroy target artifact or enchantment that player controls.",
+                                            targetRequirement: {
+                                                type: [
+                                                    "Artifact",
+                                                    "Enchantment",
+                                                ],
+                                                count: 1,
+                                                controller: "opponent",
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "destroy",
+                                                    target: {
+                                                        target: 0,
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            entersWith: {
+                counters: [
+                    {
+                        type: "hexproof",
+                        count: 1,
+                    },
+                ],
+            },
+        },
+    },
 ]);

@@ -3530,6 +3530,14 @@ const SCENARIO_SKIPS = {
         code: "target-slot-shape",
         reason: "distributeCountersAsChosen — announced multi-target division cannot be scenario-ized",
     },
+    // CR 122.1 (issue #14340) — the outcome is the kinds the permanent carries,
+    // which the canned generator never seeds, and several suspend for a pick.
+    // Covered by the Op's hand-written interpreter test
+    // (`removeAnyCounter.test.ts`).
+    removeAnyCounter: {
+        code: "op-own-tests",
+        reason: `Op "removeAnyCounter" reads the counter kinds on its permanent, which the canned generator never seeds — covered by the Op's interpreter test`,
+    },
     // CR 122.5 / 122.8 (issue #11428) — the outcome is the counters the
     // SOURCE carried (a move) or left the battlefield with (a put, read off
     // the departure event), and the canned generator seeds neither: its

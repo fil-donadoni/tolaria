@@ -77,6 +77,7 @@ import {
 } from "../shared/effectClause";
 import {
     headNamesMovedPermanent,
+    headNamesCombatDamagedPlayer,
     headNamesOpponent,
     headNamesTargeted,
     headPronounReferent,
@@ -259,10 +260,10 @@ const triggerTail: Rule<TailIR> = oneOf("trigger tail", [
 ]);
 
 /** The body's context: the head decides what "that player controls" may read
- *  ({@link headNamesOpponent}), whether "that creature" is a permanent that
+ *  ({@link headNamesOpponent}, {@link headNamesCombatDamagedPlayer}), whether "that creature" is a permanent that
  *  became a target ({@link headNamesTargeted}), and whether one permanent
  *  entered or died for "with lesser mana value" to compare with
- *  ({@link headNamesMovedPermanent}). No head of the first two kinds prints a
+ *  ({@link headNamesMovedPermanent}). No head of the first three kinds prints a
  *  comma; one of the third that does leaves the phrase unread. */
 function bodyContext(span: string, ctx: ParseContext): ParseContext {
     const head = triggerHeadRule.run(span.split(", ", 1)[0]!, ctx);
@@ -271,6 +272,9 @@ function bodyContext(span: string, ctx: ParseContext): ParseContext {
         ...ctx,
         ...(headNamesOpponent(head.value)
             ? { headNamesOpponent: true as const }
+            : {}),
+        ...(headNamesCombatDamagedPlayer(head.value)
+            ? { headNamesCombatDamagedPlayer: true as const }
             : {}),
         ...(headNamesTargeted(head.value)
             ? { headNamesTargeted: true as const }

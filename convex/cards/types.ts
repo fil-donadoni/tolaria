@@ -21597,6 +21597,27 @@ export type EffectOp =
           count: EffectValue;
           bindCount?: string;
       }
+    /** CR 122.1 (issue #14340) — "remove a counter from <permanent>", no kind
+     *  printed: ONE counter, of a kind the resolving controller picks among
+     *  those the permanent carries as the Op resolves (CR 608.2d — only a kind
+     *  present is a legal choice). One kind present is no choice and no prompt;
+     *  several raise one `option-pick`; none removes nothing (CR 609.3). A thin
+     *  declarative skin over `SpellContext.getCounterKinds` +
+     *  `requestOptionChoice` + `removeCounter`, one execution path (ADR 0045).
+     *
+     *  `bindCount` is `counters.bindCount`'s field and family: a NUMBER
+     *  binding holding how many counters were removed (0 or 1) — the evidence
+     *  "If you do" / "When you do" read (CR 118.12, 603.12). A skipped Op (the
+     *  permanent gone, CR 608.2b) leaves it uncaptured.
+     *
+     *  Deliberately NOT: a named kind (the `counters` Op), more than one
+     *  counter, or the choice of the PERMANENT ("from a creature you control"
+     *  is a `choice` Op ahead of this one). */
+    | {
+          op: "removeAnyCounter";
+          target: EffectObjectSelector;
+          bindCount?: string;
+      }
     /** CR 122.5 / 122.8 (issue #11428) — every counter, of EVERY kind, from
      *  one object onto another: the kinds are whatever the source carries,
      *  which no `counters` Op (one named kind) can spell. A thin declarative
