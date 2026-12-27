@@ -165,6 +165,7 @@ import {
     emitLifeLost,
     enqueuePublicRevealNotice,
     gainLifeEmitting,
+    healPermanent,
     getPlayer,
     moveCard,
     putHandCardOnTopOfLibrary,
@@ -1534,6 +1535,10 @@ export function buildApplyCtx(
                 count,
                 source.controllerId
             );
+        },
+        heal: (permanentId) => {
+            const card = findPermanent(state, permanentId);
+            return card ? healPermanent(card) : 0;
         },
         turnSelfFaceUp: () => {
             turnFaceUpOnBattlefield(state, source);
