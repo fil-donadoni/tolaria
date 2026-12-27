@@ -1958,6 +1958,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ajani Fells the Godsire",
+        "scryfallId": "1d918133-d4e2-4674-a3cb-58edef1c6758",
+        "oracleId": "0daefecb-7189-44bb-9ca0-96a9572cd240",
+        "firstSet": "mh3",
+        "firstPrintId": "1d918133-d4e2-4674-a3cb-58edef1c6758",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ajani, Nacatl Pariah",
         "scryfallId": "0d16e8e0-31b2-4389-afd6-783c501f6fa0",
         "oracleId": "2588f348-d7a3-46c8-9ace-dca53ed5ef99",
@@ -6539,6 +6549,16 @@
         "firstPrintId": "c34ae834-775e-447a-a330-0270c227c667",
         "firstPrintSet": "c16",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Atraxa's Skitterfang",
+        "scryfallId": "cdedebad-f71e-4434-871e-5bbbd3c07a12",
+        "oracleId": "8255b408-cc8c-453f-982c-f361b5559cec",
+        "firstSet": "one",
+        "firstPrintId": "cdedebad-f71e-4434-871e-5bbbd3c07a12",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -32713,6 +32733,16 @@
         "firstPrintId": "5150aa90-1284-4261-8625-2528139f0015",
         "firstPrintSet": "m13",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Dwalin, Weaponmaster",
+        "scryfallId": "196d9287-a37d-4b27-a83b-a5489a54f081",
+        "oracleId": "cee583b7-7cc3-40ea-a227-b760839ec291",
+        "firstSet": "hob",
+        "firstPrintId": "196d9287-a37d-4b27-a83b-a5489a54f081",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -61262,6 +61292,16 @@
         "firstPrintSet": "nec"
     },
     {
+        "name": "Kappa Tech-Wrecker",
+        "scryfallId": "d3a7bc69-4500-4e7e-94e4-67b85597bd82",
+        "oracleId": "2bc92c16-cd1e-4c32-9102-4593d77a9a9f",
+        "firstSet": "neo",
+        "firstPrintId": "d3a7bc69-4500-4e7e-94e4-67b85597bd82",
+        "firstPrintSet": "neo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Kapsho Kitefins",
         "scryfallId": "a964c5ed-b0ed-47cb-a0f0-79d28ef7f70b",
         "oracleId": "b9b205db-068e-44c7-9169-5d8f13d4b73a",
@@ -86681,6 +86721,16 @@
         "source": "compiled"
     },
     {
+        "name": "Protection Magic",
+        "scryfallId": "2d4f9623-fd04-4377-b7cf-fbd896ebe03f",
+        "oracleId": "1380f0cc-e875-46ec-a802-c6684bf3965c",
+        "firstSet": "fic",
+        "firstPrintId": "2d4f9623-fd04-4377-b7cf-fbd896ebe03f",
+        "firstPrintSet": "fic",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Protective Response",
         "scryfallId": "113975e1-7712-4760-96ad-405f8b4e41e3",
         "oracleId": "c840b89b-81be-4644-8bb5-35d14b1bc620",
@@ -109506,6 +109556,16 @@
         "firstPrintId": "2d256cd0-6fe9-4905-9886-fb1457292db5",
         "firstPrintSet": "m14",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sporesower Thallid",
+        "scryfallId": "fbf7c846-1c82-45cf-a17d-741fd58f8a5e",
+        "oracleId": "dd840d84-bc4a-4420-b8ac-99093a5aa253",
+        "firstSet": "psal",
+        "firstPrintId": "fbf7c846-1c82-45cf-a17d-741fd58f8a5e",
+        "firstPrintSet": "psal",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
