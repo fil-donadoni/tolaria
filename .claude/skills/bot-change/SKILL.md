@@ -175,7 +175,7 @@ stupid or stuck.
 | **Anything in `convex/limited/`**           | `cardProfiles.ts` / `cards/capabilityRegistry.ts` censuses — catalogue-wide, red on an unclassified card                                                                                                                                                                                                                                                                                   |
 
 Those guards live in the **bot suite**, which `test:app` never runs and
-the Batch Gate does not reach on a non-Bot diff (§ Gate).
+the Batch Gate skips on a non-Bot diff (§ Gate).
 
 ## Verification doctrine (this is the part that is easy to get wrong)
 
