@@ -210,6 +210,29 @@ describe("a shield counter prevents damage dealt to the permanent (CR 122.1c)", 
         expect(host(state)?.counters?.shield).toBe(1);
     });
 
+    it("the instance's second hit is prevented after it took the last counter (CR 510.2)", () => {
+        const state = board(
+            [shielded(1, { isAttacking: true })],
+            [bears("b1", "p2"), bears("b2", "p2")]
+        );
+        state.phase = "COMBAT_DAMAGE";
+        state.combat = {
+            attackerIds: ["host"],
+            confirmed: true,
+            blockerAssignments: { b1: ["host"], b2: ["host"] },
+            blockersConfirmed: true,
+            blockedAttackerIds: ["host"],
+        };
+        applyAllCombatDamage(
+            state,
+            buildAutoDamageAssignments(state, "regular"),
+            "regular"
+        );
+        checkStateBasedActions(state);
+        expect(host(state)?.damageMarked ?? 0).toBe(0);
+        expect(host(state)?.counters?.shield).toBeUndefined();
+    });
+
     it("unpreventable damage is dealt, and a counter is still removed (CR 615.12)", () => {
         const state = board([shielded(2)]);
         const id = script("test-shield-unpreventable", [
