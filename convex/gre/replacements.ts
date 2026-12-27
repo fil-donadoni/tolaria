@@ -239,21 +239,24 @@ const CANDIDATE_CLASS_RANK: Record<ReplacementCandidateClass, number> = {
     "target-prevention": 3,
 };
 
-/** CR 614.8 / 702.89a — the destruction replacements a permanent's own state
- *  or attachments generate, in their conservative order after Pyramids'
- *  one-shot shield (seat 0 of the same rank): a regeneration shield, then the
- *  continuous `auto-regenerate` (the shield is the conservative pick, the
- *  perpetual one is left for the next destruction), then each umbra armor
- *  Aura. */
+/** CR 614.8 / 702.89a / 122.1c — the destruction replacements a permanent's
+ *  own state or attachments generate, in their conservative order after
+ *  Pyramids' one-shot shield (seat 0 of the same rank): a regeneration shield,
+ *  then the continuous `auto-regenerate` (the shield is the conservative pick,
+ *  the perpetual one is left for the next destruction), then each umbra armor
+ *  Aura, then the shield counters' replacement (a counter is the last thing
+ *  spent: it also prevents damage). */
 export type DestroyShieldShape =
     | "regeneration-shield"
     | "auto-regenerate"
-    | "umbra-armor";
+    | "umbra-armor"
+    | "shield-counter";
 
 const DESTROY_SHIELD_SEAT: Record<DestroyShieldShape, number> = {
     "regeneration-shield": 1,
     "auto-regenerate": 2,
     "umbra-armor": 3,
+    "shield-counter": 4,
 };
 
 /** The event kinds of one player or one object whose replacements may do
@@ -283,17 +286,19 @@ export type OneShotReplacementStore =
     | "destroyReplacementShields"
     | "graveyardBoundRedirectThisTurn";
 
-/** The CR 615 shields keyed to an event's FINAL recipient and protection's
- *  damage leg (CR 702.16e), in the order the damage funnel (the first two)
- *  and then every sink (the last four) consult them. Each candidate's `seat`
- *  is its store's index here. `protection` is a characteristic, not a stored
- *  entry: its one candidate is collected for an event whose recipient it
- *  protects (`protectionPreventsDamage`). */
+/** The CR 615 shields keyed to an event's FINAL recipient, protection's
+ *  damage leg (CR 702.16e) and the shield counters' prevention (CR 122.1c), in
+ *  the order the damage funnel (the first two) and then every sink (the last
+ *  five) consult them. Each candidate's `seat` is its store's index here.
+ *  `protection` and `shield-counter` are no stored entry: each one's single
+ *  candidate is collected for an event whose recipient it protects
+ *  (`protectionPreventsDamage`, `shieldCounterPreventsDamage`). */
 export const TARGET_PREVENTION_STORES = [
     "recipientPreventionShields",
     "recipientKeyedSourceShields",
     "preventionEffects",
     "protection",
+    "shield-counter",
     "playerDamagePrevention",
     "targetPreventionShields",
 ] as const;
@@ -681,6 +686,7 @@ function collectStoredCandidates(
             ).filter((sh) => sh.recipientPlayerId !== undefined).length,
             preventionEffects: (state.preventionEffects ?? []).length,
             protection: 0,
+            "shield-counter": 0,
             playerDamagePrevention: (state.playerDamagePrevention ?? []).length,
             targetPreventionShields: (state.targetPreventionShields ?? [])
                 .length,
@@ -765,6 +771,16 @@ export function collectReplacementCandidates(
             seat: TARGET_PREVENTION_STORES.indexOf("protection"),
             slot: 0,
         });
+    // CR 122.1c — the shield counters' prevention, when the event's current
+    // recipient carries one.
+    if (event?.kind === "damage" && shieldCounterHolder(state, event))
+        out.push({
+            candidateClass: "target-prevention",
+            store: "shield-counter",
+            damageEffectKind: "prevention",
+            seat: TARGET_PREVENTION_STORES.indexOf("shield-counter"),
+            slot: 0,
+        });
     if (event?.kind === "destroy") collectDestroyShields(state, event, out);
     return out;
 }
@@ -793,6 +809,10 @@ function collectDestroyShields(
         push("auto-regenerate", card);
     const auras = umbraArmorAurasOf(state, card.id);
     for (let i = 0; i < auras.length; i++) push("umbra-armor", auras[i]);
+    // CR 122.1c — "if this permanent would be destroyed as the result of an
+    // effect": a state-based destruction is no candidate.
+    if (hasShieldCounter(card) && event.stateBased !== true)
+        push("shield-counter", card);
 }
 
 /** CR 701.19c — a regeneration does not apply to this destruction: the
@@ -836,6 +856,8 @@ function destroyShieldApplies(
                 c.holder.staticAbilities.includes(UMBRA_ARMOR_KEYWORD) &&
                 findPermanent(state, c.holder.id) !== undefined
             );
+        case "shield-counter":
+            return hasShieldCounter(card) && event.stateBased !== true;
     }
 }
 
@@ -849,6 +871,7 @@ function applyDestroyShield(
     const card = findPermanent(state, event.targetInstanceId);
     if (card === undefined) return;
     if (c.shape === "umbra-armor") applyUmbraArmor(state, card, c.holder);
+    else if (c.shape === "shield-counter") removeShieldCounter(state, card);
     else regeneratePermanent(state, card, c.shape === "regeneration-shield");
 }
 
@@ -1611,7 +1634,11 @@ export function damageReplacementChoicePossible(state: GameState): boolean {
             joinable++;
         if (joinable >= 2) return true;
     }
-    if (joinable === 1 && protectionMayPreventDamage(state)) return true;
+    if (
+        joinable === 1 &&
+        (protectionMayPreventDamage(state) || shieldCounterOnBoard(state))
+    )
+        return true;
     return false;
 }
 
@@ -1715,6 +1742,7 @@ export function subjectReplacementChoicePossible(state: GameState): boolean {
             let n = continuousDestroy + (umbraHosts.get(card.id) ?? 0);
             if ((card.regenerationShields ?? 0) > 0) n++;
             if (card.staticAbilities.includes("auto-regenerate")) n++;
+            if (hasShieldCounter(card)) n++;
             for (let k = 0; k < shields.length; k++) {
                 if (shields[k].targetInstanceId === card.id) n++;
             }
@@ -1976,7 +2004,13 @@ function applicableCandidates(
         } else if (c.candidateClass === "target-prevention") {
             applies =
                 event.kind === "damage" &&
-                targetCandidateApplies(state, c, event, damage.spent);
+                targetCandidateApplies(
+                    state,
+                    c,
+                    event,
+                    damage.spent,
+                    damage.batch
+                );
         } else if (c.candidateClass === "one-shot-replacement") {
             const sh =
                 c.store === "damageRedirections"
@@ -2527,6 +2561,8 @@ function subjectCandidateLabel(c: LoopCandidate): string {
                 return `Regeneration shield on ${name}: regenerate it`;
             if (c.shape === "auto-regenerate")
                 return `${name}: if it would be destroyed, regenerate it`;
+            if (c.shape === "shield-counter")
+                return `Shield counter on ${name}: remove a shield counter from it instead`;
             return `${name} (umbra armor): remove all damage marked on the enchanted permanent and destroy ${name} instead`;
         }
         case "one-shot-replacement":
@@ -2751,6 +2787,82 @@ function applyReplacementsLoop(
 /** Counter name of the CR 122.1d stun counter. */
 export const STUN_COUNTER = "stun";
 
+/** CR 122.1c — does any permanent carry a shield counter? The cheap
+ *  over-approximation `damageReplacementChoicePossible` counts beside
+ *  protection (one event has one recipient). */
+function shieldCounterOnBoard(state: GameState): boolean {
+    return state.players.some((p) => p.battlefield.some(hasShieldCounter));
+}
+
+/** Counter name of the CR 122.1c shield counter. */
+export const SHIELD_COUNTER = "shield";
+
+/** CR 122.1c — does `card` carry a shield counter? Counter-driven, so a
+ *  permanent that lost all its abilities is still protected. */
+export function hasShieldCounter(card: CardInstanceState): boolean {
+    return (card.counters?.[SHIELD_COUNTER] ?? 0) > 0;
+}
+
+/** CR 122.1c — "instead remove a shield counter from it": ONE counter per
+ *  event however many are present (the effect is single), with the same
+ *  COUNTER_REMOVED event `SpellContext.removeCounter` emits. */
+export function removeShieldCounter(
+    state: GameState,
+    card: CardInstanceState
+): void {
+    const before = card.counters?.[SHIELD_COUNTER] ?? 0;
+    if (before <= 0) return;
+    payRemoveCounterCost(state, card, { type: SHIELD_COUNTER, count: 1 });
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        {
+            type: "COUNTER_REMOVED",
+            instanceId: card.id,
+            controllerId: card.controllerId,
+            counterType: SHIELD_COUNTER,
+            removed: 1,
+            remaining: before - 1,
+        },
+    ]);
+}
+
+/** CR 122.1c — the permanent a damage event's current recipient names, when
+ *  its shield counters' prevention applies to the event: it carries a shield
+ *  counter, or this simultaneous instance (CR 510.2) already spent one on it. */
+export function shieldCounterHolder(
+    state: GameState,
+    event: { target: { type: string; id: string }; amount: number },
+    batch?: SimultaneousDamageBatch
+): CardInstanceState | undefined {
+    if (event.amount <= 0 || event.target.type !== "permanent")
+        return undefined;
+    const card = findPermanent(state, event.target.id);
+    if (card === undefined) return undefined;
+    if (batch?.shieldCountersSpent?.has(card.id) === true) return card;
+    return hasShieldCounter(card) ? card : undefined;
+}
+
+/** CR 122.1c — "If damage would be dealt to this permanent, prevent that
+ *  damage and remove a shield counter from it." Returns true when the damage
+ *  is prevented. One simultaneous instance (CR 510.2, `batch`) removes one
+ *  counter: the rest of its damage to the permanent is prevented for free.
+ *  CR 615.12 — damage that can't be prevented is dealt, and the counter is
+ *  still removed (the effect's other part takes place), once per instance. */
+export function applyShieldCounterPrevention(
+    state: GameState,
+    event: { target: { type: string; id: string }; amount: number },
+    unpreventable: boolean,
+    batch?: SimultaneousDamageBatch
+): boolean {
+    const card = shieldCounterHolder(state, event, batch);
+    if (card === undefined) return false;
+    if (batch?.shieldCountersSpent?.has(card.id) !== true) {
+        removeShieldCounter(state, card);
+        if (batch !== undefined)
+            (batch.shieldCountersSpent ??= new Set()).add(card.id);
+    }
+    return !unpreventable;
+}
+
 /** CR 122.1d — "One or more stun counters on a permanent create a single
  *  replacement effect that stops the permanent from untapping: if a permanent
  *  with a stun counter on it would become untapped, instead remove a stun
@@ -2909,6 +3021,10 @@ export interface SimultaneousDamageBatch {
      *  `state.damageRedirections`: skipped for the rest of the batch, so one
      *  simultaneous instance charges a multi-charge shield once. */
     charged: Set<DamageRedirection>;
+    /** CR 122.1c — permanents whose shield counters' prevention this batch
+     *  already applied: it removed one counter and prevents the rest of the
+     *  instance's damage to that permanent for free. */
+    shieldCountersSpent?: Set<string>;
 }
 
 export function beginSimultaneousDamageBatch(): SimultaneousDamageBatch {
