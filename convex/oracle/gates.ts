@@ -360,8 +360,9 @@ function branchPlannerProves(site: ScriptSite): boolean {
 
 /** The card-dependent skips of every script in a definition, with forms.
  *  `covered` (the gate's fixture forms) lets the branch planner clear a
- *  script whose only skips no fixture covers are raised on an `if` — the
- *  operands it sizes by building a world per outcome — and that it proves.
+ *  script whose only skips no fixture covers are raised on an `if` or on its
+ *  gated body (`raisedOnBranch`) — the operands it sizes by building a world
+ *  per outcome — and that it proves.
  *  A golden fixture's forms are read without it, so a fixture keeps
  *  exhibiting every form its script holds. */
 function cardDependentSkips(
@@ -396,13 +397,46 @@ function cardDependentSkips(
         if (
             covered !== undefined &&
             open.length > 0 &&
-            open.every(({ skip }) => skip.op?.op === "if") &&
+            open.every(({ skip }) => raisedOnBranch(skip, site.effects)) &&
             branchPlannerProvesSafely(site)
         )
             continue;
         found.push(...siteFound);
     }
     return found;
+}
+
+/** Whether `skip` was raised on an `if` of `effects`, or on an Op its
+ *  `then` / `else` holds at any depth. The single-scenario plan reads a gated
+ *  body against no source (a skipped script's nested walk is a spell-site
+ *  walk), so a body acting on the ability's own source is skipped there even
+ *  when the branch planner, seeding that source in the world where the body
+ *  runs, asserts it (CR 608.2c). */
+function raisedOnBranch(
+    skip: SmokeSkip,
+    effects: readonly EffectOp[]
+): boolean {
+    if (skip.op === undefined) return false;
+    if (skip.op.op === "if") return true;
+    const raised = JSON.stringify(skip.op);
+    const inBody = (node: unknown, gated: boolean): boolean => {
+        if (Array.isArray(node))
+            return node.some((child) => inBody(child, gated));
+        if (node === null || typeof node !== "object") return false;
+        if (gated && JSON.stringify(node) === raised) return true;
+        const record = node as Record<string, unknown>;
+        return Object.entries(record).some(
+            ([key, value]) =>
+                !(record.op === "if" && key === "predicate") &&
+                inBody(
+                    value,
+                    gated ||
+                        (record.op === "if" &&
+                            (key === "then" || key === "else"))
+                )
+        );
+    };
+    return inBody(effects, false);
 }
 
 /** `branchPlannerProves`, a throw read as no proof: the single-scenario skips
