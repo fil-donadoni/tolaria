@@ -687,7 +687,7 @@ function positionalKey(prefix: string): RegExp {
 
 /** One draw of the `draw` Op, keyed `<pos>:<i>` by its Op position and card
  *  index; an individual draw of a resized draw appends its own index
- *  (`<pos>:<i>:<j>`, CR 121.2). Replay-safe (CR 608.3): the `#draw` marker
+ *  (`<pos>:<i>:<j>`, CR 121.2). Replay-safe: the `#draw` marker
  *  records a committed draw, so a re-walk after a later draw suspended never
  *  commits it again. Returns "suspend" when a choice it raised is open.
  *
