@@ -23936,6 +23936,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cranial Extraction",
+        "scryfallId": "a8cad7a3-777e-4c84-b404-5f504844ab3b",
+        "oracleId": "33528049-6ef7-4ace-89e1-b83993492193",
+        "firstSet": "chk",
+        "firstPrintId": "a8cad7a3-777e-4c84-b404-5f504844ab3b",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Crash",
         "scryfallId": "7a26bde3-8392-4476-b347-f223d52554a6",
         "oracleId": "562af5da-1080-46d2-8a38-71f06b7e8457",
@@ -27415,6 +27425,16 @@
         "firstPrintId": "5ba70d58-69fd-4675-85d2-90bc2595c01c",
         "firstPrintSet": "xln",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Deadly Cover-Up",
+        "scryfallId": "3876aa0f-b199-43f5-8a91-c2d620b8ef84",
+        "oracleId": "04e2afbe-0c08-42bc-93e6-662066a958bf",
+        "firstSet": "mkm",
+        "firstPrintId": "3876aa0f-b199-43f5-8a91-c2d620b8ef84",
+        "firstPrintSet": "mkm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -72931,6 +72951,16 @@
         "source": "compiled"
     },
     {
+        "name": "Memoricide",
+        "scryfallId": "acc5b944-a9fe-4a64-bf11-51817a26f22b",
+        "oracleId": "deeb942b-cf50-43f7-90a9-bdce4e42123a",
+        "firstSet": "som",
+        "firstPrintId": "acc5b944-a9fe-4a64-bf11-51817a26f22b",
+        "firstPrintSet": "som",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Memory Drain",
         "scryfallId": "aadc1809-d6bb-455c-b6ce-dd11521808b6",
         "oracleId": "1a61929e-14bd-4f21-b173-00818d49743d",
@@ -107969,6 +107999,16 @@
         "source": "compiled"
     },
     {
+        "name": "Slaughter Games",
+        "scryfallId": "bf37391d-db35-40a7-908a-abb53895793c",
+        "oracleId": "c38c7899-b774-489b-9eb7-084522635a3f",
+        "firstSet": "rtr",
+        "firstPrintId": "bf37391d-db35-40a7-908a-abb53895793c",
+        "firstPrintSet": "rtr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Slaughter Pact",
         "scryfallId": "42696fdb-de1f-44ae-bef3-b6af068958d0",
         "oracleId": "67c4b1d5-757c-46cf-8bb1-9889d9ed1a1f",
@@ -112914,6 +112954,16 @@
         "firstPrintId": "75624ab3-ddbd-4fe8-8a07-7d1f78ec8a84",
         "firstPrintSet": "roe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stain the Mind",
+        "scryfallId": "c7d2b046-59bc-4e39-94ce-981179307bd3",
+        "oracleId": "1994d563-8726-49c9-a18a-6ba2604a8cb7",
+        "firstSet": "m15",
+        "firstPrintId": "c7d2b046-59bc-4e39-94ce-981179307bd3",
+        "firstPrintSet": "m15",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
