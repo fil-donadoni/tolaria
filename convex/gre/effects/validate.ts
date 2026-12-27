@@ -27,6 +27,7 @@ import type {
     CardDefinition,
     ExpandedCardDefinition,
     DelayedTriggerTiming,
+    EffectChoiceCount,
     EffectChoiceKind,
     EffectOp,
     EffectValue,
@@ -34,6 +35,7 @@ import type {
 } from "../../cards/types";
 import {
     CARD_TYPES,
+    isChoiceCountRange,
     PERMANENT_TYPES,
     PLAYER_COUNTER_KINDS,
 } from "../../cards/types";
@@ -7841,12 +7843,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             // count, picking an expensive card first could leave no second
             // card that fits. One zone owner's graveyard is the pool priced.
             if (entry.maxTotalManaValue !== undefined) {
-                if (
-                    typeof entry.count !== "object" ||
-                    entry.count === null ||
-                    Array.isArray(entry.count) ||
-                    !("max" in entry.count)
-                ) {
+                if (!isChoiceCountRange(entry.count as EffectChoiceCount)) {
                     errors.push(
                         '"maxTotalManaValue" needs a { min, max } count range'
                     );
