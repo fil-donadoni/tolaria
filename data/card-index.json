@@ -49770,6 +49770,14 @@
         "source": "compiled"
     },
     {
+        "name": "Greedy Freebooter",
+        "scryfallId": "692fe4e8-13b4-4bec-938e-a8073a7fbd71",
+        "oracleId": "d4a9d63a-5a8a-4f51-9e49-43d6dc3234b1",
+        "firstSet": "lci",
+        "firstPrintId": "692fe4e8-13b4-4bec-938e-a8073a7fbd71",
+        "firstPrintSet": "lci"
+    },
+    {
         "name": "Greel, Mind Raker",
         "scryfallId": "e9d1f317-efd1-4595-92e2-44815a2b8147",
         "oracleId": "2b84a10e-4c5c-407f-8b5b-a23d402f0529",
