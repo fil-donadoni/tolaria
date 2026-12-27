@@ -264,16 +264,35 @@ const FORM_FREE_TEXT_KEYS: ReadonlySet<string> = new Set([
     "oracleText",
 ]);
 
+/** Whether the string at `node[key]` is a literal of the form, abstracted like
+ *  a number — the cases `opSkeleton` lists. */
+function isFormLiteral(
+    node: object,
+    key: string,
+    parentKey: string | null
+): boolean {
+    if (key === "bindCount") return true;
+    if (key === "name") return parentKey === "filter";
+    return key === "counter" && "op" in node && node.op === "counters";
+}
+
 /**
- * The Op's STRUCTURE with its literals abstracted: every number becomes `#`,
- * so does a card NAME inside a `filter` (CR 201.2 — "named Avarax" and
- * "named Squadron Hawk" are one form the way "+1/+1" and "+2/+2" are: a
- * literal the scenario's shape does not depend on; a `name` anywhere else —
- * a token's, a `nameCard`'s — stays structure), display/wiring text is
- * dropped, and a nested Effect Script becomes `[script]` (a nested Op raises
- * its own skip, with its own form). "gets +1/+1" and "gets +2/+2" share a
- * skeleton; `$source` and `$each`, "to hand" and "to exile", a `forEach` over
- * creatures and one over lands do not.
+ * The Op's STRUCTURE with its literals abstracted. Every number becomes `#`,
+ * and so does (`isFormLiteral`):
+ *
+ *  - a card NAME inside a `filter` (CR 201.2 — "named Avarax" and "named
+ *    Squadron Hawk" are one form the way "+1/+1" and "+2/+2" are: a literal
+ *    the scenario's shape does not depend on). A `name` anywhere else — a
+ *    token's, a `nameCard`'s — stays structure;
+ *  - the counter KIND a `counters` Op puts or removes (CR 122.1 — a deathtouch
+ *    counter comes off the way a +1/+1 counter does). A kind read anywhere
+ *    else — by an amount, by a filter — stays structure;
+ *  - the name a `bindCount` binds, which is wiring; its PRESENCE stays.
+ *
+ * Display/wiring text is dropped, and a nested Effect Script becomes
+ * `[script]` (a nested Op raises its own skip, with its own form). "gets
+ * +1/+1" and "gets +2/+2" share a skeleton; `$source` and `$each`, "to hand"
+ * and "to exile", a `forEach` over creatures and one over lands do not.
  */
 function opSkeleton(node: unknown, parentKey: string | null = null): unknown {
     if (typeof node === "number") return "#";
@@ -290,9 +309,7 @@ function opSkeleton(node: unknown, parentKey: string | null = null): unknown {
         if (FORM_FREE_TEXT_KEYS.has(key)) continue;
         const value = (node as Record<string, unknown>)[key];
         out[key] =
-            parentKey === "filter" &&
-            key === "name" &&
-            typeof value === "string"
+            typeof value === "string" && isFormLiteral(node, key, parentKey)
                 ? "#"
                 : opSkeleton(value, key);
     }
