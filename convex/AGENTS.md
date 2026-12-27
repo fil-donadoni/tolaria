@@ -299,6 +299,7 @@ data fixed for the entity's life. Narrowed read set → read-set test.
 
 ## Code patterns
 
+- GRE functions are pure: no `async`, no `ctx`
 - Mana abilities use `useStack: false` (CR 605.3b)
 
 ## Doc comments: the mechanism, not an issue log (issue #6170)
