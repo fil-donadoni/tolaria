@@ -8019,8 +8019,8 @@ export interface SpellContext {
     addDamageCapShield: (playerId: string, maxDamage: number) => void;
     /** Marks a creature so that if it would die this turn, it is exiled
      *  instead (CR 614.1a — Disintegrate). Also suppresses regeneration.
-     *  Cleared at CLEANUP. No-op if target is not a creature on the
-     *  battlefield. */
+     *  Cleared at CLEANUP. No-op if target is not a creature (or, with
+     *  `includePlaneswalkers`, a planeswalker) on the battlefield. */
     setExileOnDeath: (
         target: TargetSelection,
         /** CR 614.1a — a planeswalker target is armed too ("permanent

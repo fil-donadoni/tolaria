@@ -17,7 +17,7 @@ import { defineCard } from "../../types";
 // target, armed BEFORE the damage so the lethal-damage SBA (CR 704.5g) and a
 // planeswalker's zero-loyalty SBA (CR 704.5i) both read it; `planeswalkers`
 // extends the stamp to the "permanent" the Oracle names. Armed even when the
-// damage is prevented — the same simplification Scorching Lava carries.
+// damage is prevented, as Scorching Lava does (out of scope: the stamp is not gated on damage actually dealt).
 // hand-tail: If a permanent dealt damage by {self} would die this turn, exile it instead. (#14328)
 export const torchTheTower = defineCard(() => ({
     id: "b3d6027c-813f-46df-95b4-e2e305a67620",
