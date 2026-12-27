@@ -369,3 +369,71 @@ export const cloakAndDaggerEntwined = defineCard(() => {
         ],
     };
 });
+
+// Wolverine, Fierce Fighter — {2}{R}{G} Legendary Creature — Mutant Berserker
+// Hero, 3/5 (Standard Jund Sacrifice). Haste is the keyword; the ETB fight is
+// the compiler's own output for that line (`fight`, "up to one other target
+// creature" = `count: { min: 0, max: 1 }` + `excludeSource`).
+//
+// "If damage would be dealt to Wolverine, instead that damage is dealt, but
+// all other damage already dealt to him is healed." is a self-damage
+// replacement (CR 614.1a) that neither prevents nor redirects
+// (`damageEffectKind: "other"`): its body heals Wolverine (CR 701.69a,
+// `ctx.heal`) and hands the event back unchanged, so the damage is then marked
+// on a healed Wolverine. Combat damage from several blockers is one event per
+// source, but the combat step marks it all after every replacement has run
+// (CR 510.2), so none of that simultaneous damage heals the rest.
+//
+// hand-tail: If damage would be dealt to {self}, instead that damage is dealt, but all other damage already dealt to him is healed. (#14331)
+export const wolverineFierceFighter = defineCard(() => ({
+    id: "c1c7aa22-51b0-45ee-9a8e-5493a1820d8c",
+    name: "Wolverine, Fierce Fighter",
+    rarity: "rare",
+    oracleText:
+        "Haste\nWhen Wolverine enters, he fights up to one other target creature.\nIf damage would be dealt to Wolverine, instead that damage is dealt, but all other damage already dealt to him is healed.",
+    manaCost: { X: 2, R: 1, G: 1 },
+    supertypes: ["Legendary"],
+    types: ["Creature"],
+    subtypes: ["Mutant", "Berserker", "Hero"],
+    power: 3,
+    toughness: 5,
+    staticAbilities: ["haste"],
+    triggerDescriptors: [
+        {
+            id: "wolverine-fierce-fighter-trigger",
+            oracleText:
+                "When Wolverine enters, he fights up to one other target creature.",
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: "Creature",
+                count: { min: 0, max: 1 },
+                excludeSource: true,
+            },
+            effects: [
+                {
+                    op: "fight",
+                    creature: { ref: "$source" },
+                    other: { target: 0 },
+                },
+            ],
+        },
+    ],
+    replacementEffects: [
+        {
+            id: "wolverine-fierce-fighter-heal-on-damage",
+            oracleText:
+                "If damage would be dealt to Wolverine, instead that damage is dealt, but all other damage already dealt to him is healed.",
+            eventKind: "damage",
+            damageEffectKind: "other",
+            appliesTo: (event, self) =>
+                event.kind === "damage" &&
+                event.amount > 0 &&
+                event.target.type === "permanent" &&
+                event.target.id === self.id,
+            replace: (event, ctx) => {
+                ctx.heal(ctx.self.id);
+                return { kind: "modified", event };
+            },
+        },
+    ],
+}));

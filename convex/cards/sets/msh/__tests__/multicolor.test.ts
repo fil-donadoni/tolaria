@@ -25,7 +25,12 @@ import type {
     StaticEffectStateView,
 } from "../../../types";
 import type { CardInstanceState } from "../../../../gre/state";
-import { jenniferWaltersTheSensationalSheHulk } from "../multicolor.cards";
+import {
+    jenniferWaltersTheSensationalSheHulk,
+    wolverineFierceFighter,
+} from "../multicolor.cards";
+import { resolveFight } from "../../../../gre/state";
+import { projectPublicState } from "../../../../gameProjections";
 import { getDefinition } from "../../../index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
@@ -156,5 +161,63 @@ describe("Jennifer Walters // The Sensational She-Hulk (issue #8171)", () => {
         expect(ability?.oncePerTurnAction).toBe("$deal");
         expect(ability?.targetRequirement).toEqual({ type: "any", count: 1 });
         expect(JSON.stringify(ability?.effects)).toContain("$event.amount");
+    });
+});
+
+// Wolverine, Fierce Fighter: "If damage would be dealt to Wolverine, instead
+// that damage is dealt, but all other damage already dealt to him is healed."
+// A self-damage replacement (CR 614.1a) whose body heals (CR 701.69a) before
+// the damage is dealt.
+describe("Wolverine, Fierce Fighter — heal on damage (CR 701.69a)", () => {
+    const BEAR_ID = "ce2d603a-3231-4a8c-bf39-1617586ea870";
+    const wolverine = wolverineFierceFighter();
+
+    function fightBoard(marked: number) {
+        const self = makeInstance(wolverine.id, {
+            controllerId: "p1",
+            ownerId: "p1",
+            ...(marked > 0 ? { damageMarked: marked } : {}),
+        });
+        // A 1-power fighter: the bear deals exactly 1 to Wolverine.
+        const bear = makeInstance(BEAR_ID, {
+            controllerId: "p2",
+            ownerId: "p2",
+            power: 1,
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [self] }),
+                makePlayer("p2", { battlefield: [bear] }),
+            ],
+        });
+        return { state, self, bear };
+    }
+
+    it("a Wolverine with 2 damage marked that is dealt 1 more ends with exactly 1", () => {
+        withTemporaryDefinition(wolverine, () => {
+            const { state, self, bear } = fightBoard(2);
+            resolveFight(state, self.id, bear.id);
+            const after = state.players[0].battlefield.find(
+                (c) => c.id === self.id
+            );
+            expect(after?.damageMarked).toBe(1);
+            // The client reads the same marked damage off the projection.
+            const projected = projectPublicState(state, 1, "p1");
+            const slim = projected.players[0].battlefield.find(
+                (c) => c.id === self.id
+            );
+            expect(slim?.damageMarked).toBe(1);
+        });
+    });
+
+    it("the damage itself is still dealt: an undamaged Wolverine is marked with it", () => {
+        withTemporaryDefinition(wolverine, () => {
+            const { state, self, bear } = fightBoard(0);
+            resolveFight(state, self.id, bear.id);
+            expect(
+                state.players[0].battlefield.find((c) => c.id === self.id)
+                    ?.damageMarked
+            ).toBe(1);
+        });
     });
 });

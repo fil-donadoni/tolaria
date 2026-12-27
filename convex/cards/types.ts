@@ -17174,6 +17174,13 @@ export interface ReplacementApplyContext {
      *  put on — 0 when the permanent is gone or a replacement rewrote the count
      *  away. Used by the damage → counters replacement (`damageAsCounters`). */
     addCounters: (permanentId: string, type: string, count: number) => number;
+    /** CR 701.69a — heals the battlefield permanent `permanentId` (any
+     *  controller): all its marked damage is removed. Returns how much was
+     *  removed — 0 when it had none or is gone. A self-damage replacement
+     *  heals here and returns the event unchanged, so the damage is still
+     *  dealt AFTER the heal ("instead that damage is dealt, but all other
+     *  damage already dealt to him is healed"). */
+    heal: (permanentId: string) => number;
     /** Turns the source permanent face up (CR 708.9, ADR 0013): clears the
      *  face-down marker, restores the real card's characteristics, and reveals
      *  it to both players. Returns the now-revealed creature's real power and
