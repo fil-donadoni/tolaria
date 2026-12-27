@@ -87,8 +87,7 @@ finding, options, recommendation — then a short question; no data in the dialo
 ### Subagent model routing (cost)
 
 `model: sonnet` for read-only or mechanical work (locate, map, survey,
-research) and for every `caveman:cavecrew-*` agent; the session tier only for
-genuinely hard work.
+research); the session tier only for genuinely hard work.
 
 ### Shell commands
 
