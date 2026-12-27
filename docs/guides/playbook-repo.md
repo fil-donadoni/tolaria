@@ -17,9 +17,11 @@ this guide was written by issue #11333.
 | Loading entries                             | `playbook-service load [--replace] [--policy <dir>] <file>` — stores a [`playbook:export`](playbook-export.md) file, its curve beside it, and the [Policy](#the-policy) the private export wrote in `<dir>`; a running service reads them at next start |
 | Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                                                |
 | Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                                           |
-| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                                                          |
+| [The gate](#g-gate) | `./scripts/check.sh` — the flow's tests, `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`; the Policy's Python tests and the rules tools' when the diff touches them |
 | CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                                                         |
-| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated                            |
+| The flow | `scripts/flow.py` — `start`, `finish`, `land`, `sweep`: every step of a private PR that is not writing code ([§ How a pass works](#how-a-pass-works-on-a-private-repository-ticket)) |
+| [Land workflow](#g-land-workflow) | workflow `land`, fired by the [`land` label](#g-land-label) and daily: gates each queued PR's [merge result](#g-merge-result), squash-merges the head it gated |
+| [Sweep](#g-sweep) | workflow `sweep`, daily: fails, so GitHub emails the owner, when the flow left something behind |
 | Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                                                        |
 
 Rust is pinned by `rust-toolchain.toml` (rustup installs the pinned version on
@@ -386,9 +388,9 @@ named once per side, and out and in add up to the same, non-zero count; one
 file per pair.
 
 **The approval step.** A plan is written from the matchup section of the
-deck's Primer and opened as a private PR with `approved: false`, handed off
-WITHOUT the [`land` label](#g-land-label) (§ 5). The owner reads it, sets
-`approved: true` in that PR, and adds the label. An unapproved plan is never
+deck's Primer and opened as a private PR with `approved: false`. The owner
+reads it; on their approval the session sets `approved: true` in that PR and
+runs `finish` (§ 5). Until then the PR wears `owner`. An unapproved plan is never
 served.
 
 **The question.** `POST /v1/sideboarding-plan`, with the same key as
@@ -443,6 +445,28 @@ a workaround:
   `postgres://localhost/playbook_dev`). The store's tests fail without it —
   they are never skipped — and each works in a schema of its own.
 
+### What is inherited, what is not
+
+The tracker is shared, so everything about the *issue* is Tolaria's own and is
+not repeated in the private repository. Everything about the *pull request* is
+the private repository's, because GitHub's free plan gives it no branch
+protection and no Mergify.
+
+| Step                           | Whose                                   | In the private repository                                                                    |
+| ------------------------------ | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Pick, model tier, claim, abort | `/next-ticket` §§ 0–2, unchanged        | nothing                                                                                      |
+| Worktree                       | `wt:new`                                | `flow.py start N`                                                                            |
+| Test first, mutation run       | `/next-ticket` § 3, unchanged           | nothing                                                                                      |
+| Review                         | `/next-ticket` § 4, unchanged           | nothing                                                                                      |
+| Gate                           | the Batch Gate                          | [`scripts/check.sh`](#g-gate), the same script in CI and before the merge                    |
+| Hand-off and wait              | `land:ready`, `gate:wait`               | `flow.py finish PR`, which waits for the **merge**                                           |
+| Merge queue                    | Mergify, batches                        | the [land workflow](#g-land-workflow), one PR at a time                                      |
+| Closing the issue              | GitHub, at the merge                    | `flow.py finish`, after the merge                                                            |
+| Claim release                  | `housekeeping`, hourly, on closed issues | nothing                                                                                     |
+| Branch and worktree cleanup    | `post-merge`                            | `land` deletes the branch, the next `start` the worktree                                     |
+| What fell through              | `queue:plan`, the dispatcher            | the [sweep](#g-sweep)                                                                        |
+| Not inherited                  | derived state, Scheduled Health, UI walk, AFK repair picks, release | no counterpart: nothing there is derived, the gate runs the whole suite, and nothing deploys |
+
 ### 1. Pick, claim, model check
 
 Exactly as `/next-ticket` §§ 0–2, in this tracker: the claim is the
@@ -458,16 +482,23 @@ The [primary checkout](#g-primary-checkout) is read-only, as Tolaria's is (the
 
 ```bash
 P="$(dirname "$TOLARIA_PRIMARY_CHECKOUT")/tolaria-playbook"   # or the path above
-git -C "$P" fetch origin
-git -C "$P" worktree add "$P-issue-N" -b feat/issue-N origin/main
+python3 "$P/scripts/flow.py" start N        # --fix for a bug
 cd "$P-issue-N"
 ```
 
+`start` fast-forwards the primary checkout, removes the worktrees whose exact
+head a PR merged (clean, nobody inside, no ignored file such as `.env` that no
+command rebuilds), and cuts a new one from `main`. When an earlier PR already
+used `feat/issue-N` it names a new branch: a merged PR's branch is never pushed
+to again. When unfinished work sits on the branch it stops and names it: resume
+that worktree instead.
+
 ### 3. Implement and test
 
-Iterate with `cargo test`; before the review, `./scripts/check.sh` exits 0.
-Proof-of-failure applies unchanged: every new guarding test is seen red (break
-the code, run, revert) and the PR says how.
+Iterate with `cargo test`, or the Policy's tests
+(`experiments/policy/README.md` there); before the review, `./scripts/check.sh`
+exits 0. Proof-of-failure applies unchanged: every new guarding test is seen
+red (break the code, run, revert) and the PR says how.
 
 ### 4. Review
 
@@ -478,49 +509,69 @@ leaves the machine.
 ### 5. PR and hand-off
 
 ```bash
-git push -u origin feat/issue-N
+git push -u origin HEAD
 gh pr create -R fil-donadoni/tolaria-playbook --base main \
-  --head feat/issue-N --title "…" --body-file /abs/path/body.md
+  --title "…" --body-file /abs/path/body.md
+python3 scripts/flow.py finish <PR#>
 ```
 
-- The body refers to the issue as `fil-donadoni/tolaria#N` and never with a
-  closing keyword (the merge is made by the
-  [land workflow](#g-land-workflow)'s token, which cannot touch this tracker).
+- **The body names its issue on one line of its own**, or the PR is refused:
+  `Completes: fil-donadoni/tolaria#N` when the issue is done once this merges,
+  `Part of: fil-donadoni/tolaria#N` when something else completes it,
+  `Part of: none (<why>)` otherwise. Never a GitHub closing keyword: the merge
+  is made by the [land workflow](#g-land-workflow)'s token, which cannot touch
+  this tracker.
 - Tolaria's `pr:body-check` is Tolaria's: run in the private worktree it finds
-  no Tolaria base and lets the body through. Nothing it asks for (preset
-  scenario, `Docs:`, `check:ui`) applies here.
-- **Hand-off** = the [`land` label](#g-land-label):
-  `gh pr edit <PR#> -R fil-donadoni/tolaria-playbook --add-label land`.
-- **A PR that owes the owner's approval** (a Guideline or a Primer text,
-  issues #11343 and #11344) is handed off WITHOUT the label: the owner reads
-  it, approves, and adds the [`land` label](#g-land-label).
+  no Tolaria base and lets the body through. Nothing it asks for applies here.
+- **`finish` is the hand-off and the wait**: it adds the
+  [`land` label](#g-land-label) and returns on the merge. Exit 0 = merged;
+  75 = still queued, run the identical command again; 1 = refused, and the PR's
+  last comment says why: fix, push, `finish` again. It also exits 1 while the
+  branch, on this machine or on GitHub, holds work the PR does not, before the
+  merge and after it. The pass ends on a merged PR, never on an opened one.
+- **An open PR wears exactly one [state label](#g-land-label)**, or is a draft.
+- **A PR that owes the owner's approval** (a Guideline, a Primer, a Rule of
+  Engagement, a Sideboarding Plan): **the approval is what queues it.** Given
+  in the session, the session runs `finish` at once. Not given yet, the PR
+  wears `owner`, the Tolaria issue stays OPEN and goes to `ready-for-human`
+  (`abort.md`), and whoever hears the approval runs `finish`.
+- **A PR touching `.github/workflows/`** (or the Policy's `.python-version`) is
+  the owner's to merge by hand: the workflow may not write the first and did not
+  install the second. Queued, it is gated and then moved to `owner`.
 
 ### 6. Closing the Tolaria issue
 
-The private merge cannot close an issue here, so:
+**The issue closes after the private merge, never before.**
 
+- **The ticket changes only the [private repository](#g-private-repository)**:
+  the body says `Completes:` and `finish` closes the issue itself, with a
+  comment naming the private PR's number.
 - **The ticket also has a Tolaria PR** (a research note, the contract
-  fixture): the private PR lands (or is handed to the owner) FIRST; then the
-  Tolaria PR goes through `land:ready` as usual and closes the issue.
-- **The ticket changes only the [private repository](#g-private-repository)**: the [pass](#g-pass) watches the
-  [land workflow](#g-land-workflow) run in the foreground — it is minutes,
-  and nothing else would close the issue —
-
-    ```bash
-    RID=$(gh run list -R fil-donadoni/tolaria-playbook --workflow land.yml \
-      --limit 1 --json databaseId --jq '.[0].databaseId')
-    gh run watch "$RID" -R fil-donadoni/tolaria-playbook --exit-status
-    ```
-
-    then closes the Tolaria issue with a comment naming the private PR number
-    and its merge sha (numbers only), and removes `in-progress`. A red run
-    removes the label and comments its link on the private PR: fix, push,
-    re-label.
+  fixture): the private body says `Part of:`, the Tolaria PR is handed off
+  only after `finish` exited 0, and it closes the issue at its own merge.
+  Handing it off earlier closes the issue early whatever its body says:
+  `land:ready` appends `Closes #N` to any PR whose branch names the issue. A
+  note that must land first goes through `wt:docs`, whose branch names none.
 
 ### 7. Clean up
 
-`git -C "$P" worktree remove "$P-issue-N"`, then
-`git -C "$P" pull --ff-only` on `main`.
+Nothing to do by hand: `land` deleted the branch, and the next `start` removes
+the worktree and its local branch.
+
+### When something falls through anyway
+
+The [sweep](#g-sweep) looks at the result, not at who forgot what. It names:
+
+| Finding                                       | What to do                                           |
+| --------------------------------------------- | ---------------------------------------------------- |
+| an open PR with no state label, over 24 h     | `finish` it, or label it `owner` or `parked`         |
+| `land` and not merged after 3 h               | run the `land` workflow by hand                      |
+| `land-failed` or `owner`, over 24 h           | repair it, or answer it                              |
+| an open PR whose issue is closed              | merge it, or reopen the issue, or close the PR       |
+| a draft nobody touched for a week | finish it, or close it |
+| a merged PR with no issue line, or an issue that cannot be read | check the issue by hand |
+| a merged PR whose completed issue is open     | close the issue                                      |
+| a branch with commits and no PR, or commits pushed after its PR merged | open a PR for them, or delete the branch |
 
 ## What never crosses back
 
@@ -607,26 +658,29 @@ reference any engine that later replaces it is tested against.
 ### <a id="g-gate"></a>Gate
 
 `./scripts/check.sh` in the [private repository](#g-private-repository): the
-one command that runs format check, lints, build and tests; CI and the
+one command that runs the flow's tests, format check, lints, build and tests,
+and the Policy's Python tests when a diff touches them; CI and the
 [land workflow](#g-land-workflow) run exactly it.
 
 ### <a id="g-land-label"></a>`land` label
 
-The hand-off of a private PR: adding it starts the
-[land workflow](#g-land-workflow). Removed by the workflow when the gate is
-red.
+One of the four state labels of a private PR, and the one that queues it:
+adding it starts the [land workflow](#g-land-workflow). The others:
+`land-failed` (refused, to repair), `owner` (waits for the owner: an approval,
+or a merge by hand), `parked` (open on purpose).
 
 ### <a id="g-land-workflow"></a>Land workflow
 
 `.github/workflows/land.yml` in the [private repository](#g-private-repository):
-the repository's merge queue of one. It runs the [gate](#g-gate) on the
-[merge result](#g-merge-result) and squash-merges the PR head it gated, one PR
-at a time. It exists because GitHub's free plan gives a private repository no
-branch protection.
+its merge queue. One run at a time drains every PR labelled
+[`land`](#g-land-label): the [gate](#g-gate) on the
+[merge result](#g-merge-result), then a squash merge of the head it gated. A
+refused PR changes label and gets a comment saying why. It exists because
+GitHub's free plan gives a private repository no branch protection.
 
 ### <a id="g-merge-result"></a>Merge result
 
-`refs/pull/N/merge`: the PR applied on today's `main`, which is what lands —
+The PR merged on today's `main`, which is what lands —
 so the tree gated is the tree merged.
 
 ### <a id="g-neon"></a>Neon
@@ -653,6 +707,12 @@ every change is made in a worktree created from it.
 
 `fil-donadoni/tolaria-playbook`: the Playbook's service, data, Play Guidelines
 and Archetype Primers. Its issues live in this tracker.
+
+### <a id="g-sweep"></a>Sweep
+
+`.github/workflows/sweep.yml` in the [private repository](#g-private-repository):
+a daily read-only run that fails on purpose when the flow left something
+behind, so GitHub's failed-run email reaches the owner.
 
 ### <a id="g-single-writer"></a>Single writer
 
