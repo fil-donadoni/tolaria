@@ -716,8 +716,12 @@ function drawOneCard(
         const drawnBefore = ctx.drawnThisTurnCount(playerId);
         const planKey = `#draw-plan:${key}`;
         const resizeKey = `#draw-resize:${key}`;
+        const lookKey = `#draw-look:${key}`;
         const kept = ctx.recallChoice(planKey);
         const resized = ctx.recallChoice(resizeKey);
+        const looked = ctx.recallChoice(lookKey);
+        if (looked !== undefined)
+            return drawLookKeep(ctx, playerId, key, looked, drawnBefore);
         const plan: DrawStepPlan =
             kept !== undefined
                 ? {
@@ -733,6 +737,13 @@ function drawOneCard(
                         applied: resized.slice(1),
                     }
                   : ctx.planDraw(playerId, requestedCount, applied);
+        if (plan.kind === "look-keep") {
+            // CR 614.1a / 614.5 — the armed look applies: spent now, its
+            // looked-at window kept for the re-walk after the keep prompt.
+            const ids = ctx.spendDrawLook(playerId, plan);
+            ctx.noteChoice(lookKey, ids);
+            return drawLookKeep(ctx, playerId, key, ids, drawnBefore);
+        }
         if (plan.kind === "normal" && plan.applied !== undefined) {
             // CR 121.2 — the resized draw is `count` individual draws, each
             // settled by the seam with the applied counts excluded.
@@ -797,6 +808,42 @@ function drawOneCard(
     if (reveal) ctx.revealForMiracle(playerId, miracleCard);
     ctx.noteChoice(revealedKey, [reveal ? "yes" : "no"]);
     return undefined;
+}
+
+/** CR 614.1a — the rest of the draw an armed look replaced (Aladdin's Lamp):
+ *  the drawing player keeps one of the `looked` cards (a `draw-look-keep`
+ *  pick, the resolution suspending on it), the others go to the bottom in a
+ *  random order, then they draw. Marks the draw done and re-enters
+ *  `drawOneCard` for its miracle window (CR 702.94a). */
+function drawLookKeep(
+    ctx: SpellContext,
+    playerId: string,
+    key: string,
+    looked: readonly string[],
+    drawnBefore: number
+): "suspend" | undefined {
+    let keptId: string | undefined;
+    if (looked.length > 0) {
+        const picked = ctx.requestChoice({
+            playerId,
+            choiceId: `#draw-look-keep:${key}`,
+            kind: "draw-look-keep",
+            zone: "library",
+            zoneOwnerId: playerId,
+            candidateIds: [...looked],
+            count: 1,
+            prompt: `Look at the top ${looked.length} card${looked.length === 1 ? "" : "s"} of your library. Keep one to draw; put the rest on the bottom in a random order.`,
+        });
+        if (picked === undefined) return "suspend"; // enqueued — wait
+        keptId = picked[0];
+    }
+    ctx.commitDrawLookKeep(playerId, looked, keptId);
+    const miracle = ctx.miracleRevealCandidate(playerId, drawnBefore);
+    ctx.noteChoice(
+        `${DRAW_DONE_KEY}${key}`,
+        miracle === undefined ? ["done"] : ["done", miracle]
+    );
+    return drawOneCard(ctx, playerId, key, 1);
 }
 
 /** Boolean payload stored by a `mayPay` Op (issue #806): the single-element

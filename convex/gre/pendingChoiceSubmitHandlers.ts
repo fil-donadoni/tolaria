@@ -757,12 +757,18 @@ export function submitUntapPick(
 
 // CR 614 (Aladdin's Lamp) — phase-level draw replacement. The reorder +
 // draw + priority resumption live in `finalizeDrawLookKeep`.
+/** `draw-look-keep` is the draw step's keep (phase-level) when stackless,
+ *  else the DSL `draw` Op's mid-resolution keep (CR 614.1a). */
 export function submitDrawLookKeep(
     state: GameState,
-    _head: PendingChoice,
-    _queue: PendingChoice[],
+    head: PendingChoice,
+    queue: PendingChoice[],
     args: SubmitChoiceArgs
 ): void {
+    if (head.stackItemId !== "") {
+        submitMidResolutionPick(state, head, queue, args);
+        return;
+    }
     finalizeDrawLookKeep(state, args.cardInstanceIds);
 }
 
