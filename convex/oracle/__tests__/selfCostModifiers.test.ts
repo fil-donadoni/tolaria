@@ -8,6 +8,8 @@
 //       - "for each instant and sorcery card in your graveyard" (Tolarian Terror)
 //       - "for each creature card you own in exile and in your graveyard"
 //         (Huskburster Swarm)
+//       - "where X is the number of cards in your graveyard that are instant
+//         cards, sorcery cards, and/or have an Adventure" (Hearth Elemental)
 //       - "Tap two untapped tokens you control" + "This Vehicle becomes an
 //         artifact creature until end of turn" (Tangle Tumbler)
 //  2. REFUSALS — the printed neighbours the rules must NOT read, so fail-closed
@@ -54,6 +56,36 @@ const HUSKBURSTER_SWARM: OracleCard = {
     power: "6",
     toughness: "6",
     layout: "normal",
+};
+
+/** Hearth Elemental's corpus row, verbatim (`data/oracle-corpus.json.gz`). */
+const HEARTH_ELEMENTAL: OracleCard = {
+    oracleId: "f01cf0c5-0ac6-4ad3-8642-dd21c8e8563e",
+    name: "Hearth Elemental // Stoke Genius",
+    manaCost: "{5}{R} // {1}{R}",
+    typeLine: "Creature — Elemental // Sorcery — Adventure",
+    oracleText: "",
+    power: "4",
+    toughness: "5",
+    layout: "adventure",
+    faces: [
+        {
+            name: "Hearth Elemental",
+            manaCost: "{5}{R}",
+            typeLine: "Creature — Elemental",
+            oracleText:
+                "This spell costs {X} less to cast, where X is the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure.",
+            power: "4",
+            toughness: "5",
+        },
+        {
+            name: "Stoke Genius",
+            manaCost: "{1}{R}",
+            typeLine: "Sorcery — Adventure",
+            oracleText:
+                "Discard your hand, then draw two cards. (Then exile this card. You may cast the creature later from exile.)",
+        },
+    ],
 };
 
 /** Tangle Tumbler's corpus row, verbatim (`data/oracle-corpus.json.gz`). */
@@ -156,6 +188,22 @@ describe("self cost reductions and token tap costs — golden fixtures (CR 601.2
                     zones: ["exile", "graveyard"],
                 },
             },
+        });
+    });
+
+    it("Hearth Elemental: one less per instant, sorcery or Adventure card in the graveyard", () => {
+        expect(compiled(HEARTH_ELEMENTAL)).toMatchObject({
+            name: "Hearth Elemental",
+            selfCostReduction: {
+                costReduction: {
+                    perCount: { X: 1 },
+                    countMode: "owned-cards",
+                    cardTypes: ["Instant", "Sorcery"],
+                    orHasAdventure: true,
+                    zones: ["graveyard"],
+                },
+            },
+            insetSpell: { name: "Stoke Genius", kind: "adventure" },
         });
     });
 
@@ -272,6 +320,19 @@ describe("self cost reductions and token tap costs — refused neighbours", () =
         expect(refusedSpans(hollowMarauder)).toEqual([
             "This spell costs {1} less to cast for each creature card in your graveyard",
         ]);
+    });
+
+    it("a numbered census the grammar has no fixture for stays refused", () => {
+        const span =
+            "This spell costs {X} less to cast, where X is the number of cards in your graveyard that are instant cards and/or have an Adventure";
+        const probe = oracleCard({
+            manaCost: "{5}{R}",
+            typeLine: "Creature — Elemental",
+            oracleText: `${span}.`,
+            power: "4",
+            toughness: "5",
+        });
+        expect(refusedSpans(probe)).toEqual([span]);
     });
 
     it("tapping untapped CREATURES on a Vehicle (Honeymoon Hearse) still refuses: the source could pay itself", () => {

@@ -799,13 +799,16 @@ export type StaticClauseIR =
           readonly perCard: number;
       }
     /** CR 601.2f + CR 404.1 — "This spell costs {N} less to cast for each
-     *  <type> card in your graveyard" and its exile-and-graveyard twin.
-     *  Lowered to a `selfCostReduction` on the owned-cards census. */
+     *  <type> card in your graveyard", its exile-and-graveyard twin, and
+     *  "{X} less …, where X is the number of cards in your graveyard that
+     *  are …". Lowered to a `selfCostReduction` on the owned-cards census. */
     | {
           readonly kind: "owned-cards-self-cost-reduction";
           readonly generic: number;
           readonly cardTypes: readonly CardType[];
           readonly zones: readonly ("graveyard" | "exile")[];
+          /** CR 716.2a — "and/or have an Adventure". */
+          readonly orHasAdventure?: true;
       }
     /** CR 601.2f — "This spell costs {X} less to cast, where X is the
      *  greatest | total power | toughness | mana value among | of <permanents>
@@ -2357,25 +2360,31 @@ function namesTheSacrificed(noun: string, filter: PermanentFilter): boolean {
  * CR 601.2f + CR 404.1 — the spell's own reduction, counted over the cards its
  * caster owns in a zone. Each census is one printed phrase: "instant and
  * sorcery card" is a card of either type, and "you own in exile and in your
- * graveyard" adds the face-up cards the caster owns in exile (CR 406.3a). A
- * census with no fixture ("creature card in your graveyard", "noncreature,
+ * graveyard" adds the face-up cards the caster owns in exile (CR 406.3a). The
+ * "where X is the number of cards …" wording is the same census at {1} per
+ * card, and "and/or have an Adventure" adds cards of any type that have one
+ * (CR 716.2a). A census with no fixture ("creature card in your graveyard", "noncreature,
  * nonland card", "card type among cards") stays refused under its own key.
  */
 export const ownedCardsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
     "owned cards self cost reduction",
     (span): RuleResult<StaticClauseIR> => {
-        const match = span.match(OWNED_CARDS_SELF_COST_REDUCTION);
-        if (match === null)
+        const each = span.match(OWNED_CARDS_SELF_COST_REDUCTION);
+        const numbered = span.match(OWNED_CARDS_NUMBER_SELF_COST_REDUCTION);
+        const phrase = each?.[2] ?? numbered?.[1];
+        if (phrase === undefined)
             return fail(
-                'not "This spell costs {N} less to cast for each … card …"',
+                'not "This spell costs … less to cast" counted over owned cards',
                 span
             );
-        const census = OWNED_CARD_CENSUSES.get(match[2]!);
+        const censuses =
+            each === null ? NUMBERED_CARD_CENSUSES : OWNED_CARD_CENSUSES;
+        const census = censuses.get(phrase);
         if (census === undefined)
-            return fail(`"${match[2]}" is not an owned-card census`, span);
+            return fail(`"${phrase}" is not an owned-card census`, span);
         return ok({
             kind: "owned-cards-self-cost-reduction" as const,
-            generic: Number(match[1]),
+            generic: each === null ? 1 : Number(each[1]),
             ...census,
         });
     }
@@ -2383,6 +2392,28 @@ export const ownedCardsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
 
 const OWNED_CARDS_SELF_COST_REDUCTION =
     /^This spell costs \{(\d+)\} less to cast for each (.+)$/;
+
+const OWNED_CARDS_NUMBER_SELF_COST_REDUCTION =
+    /^This spell costs \{X\} less to cast, where X is the number of (.+)$/;
+
+/** The censuses printed after "where X is the number of". */
+const NUMBERED_CARD_CENSUSES: ReadonlyMap<
+    string,
+    {
+        readonly cardTypes: readonly CardType[];
+        readonly zones: readonly ("graveyard" | "exile")[];
+        readonly orHasAdventure?: true;
+    }
+> = new Map([
+    [
+        "cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure",
+        {
+            cardTypes: ["Instant", "Sorcery"],
+            zones: ["graveyard"],
+            orHasAdventure: true,
+        },
+    ],
+]);
 
 const OWNED_CARD_CENSUSES: ReadonlyMap<
     string,

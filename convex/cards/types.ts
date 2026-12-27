@@ -12315,7 +12315,7 @@ export interface CostReductionMeasure {
  *  never counts).
  *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
- *  of `cardTypes` (CR 404.1 — a graveyard holds only its owner's cards):
+ *  of `cardTypes`, plus those `orHasAdventure` adds (CR 404.1 — a graveyard holds only its owner's cards):
  *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
  *  Huskburster Swarm's "for each creature card you own in exile and in your
  *  graveyard". A card exiled face down has no characteristics (CR 406.3a), so
@@ -12361,6 +12361,10 @@ export interface CensusDrivenCostReduction {
     /** `"owned-cards"` only: a card counts when it has ANY of these card types
      *  ("instant and sorcery card" is one card of either type). */
     cardTypes?: CardType[];
+    /** `"owned-cards"` only: a card that has an Adventure counts whatever its
+     *  types (CR 716.2a), once even when `cardTypes` matches it too — Hearth
+     *  Elemental's "instant cards, sorcery cards, and/or have an Adventure". */
+    orHasAdventure?: true;
     /** `"owned-cards"` only: the zones the cards are counted in. */
     zones?: ("graveyard" | "exile")[];
 }
