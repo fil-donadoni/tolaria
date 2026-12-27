@@ -8,7 +8,7 @@ import {
     makeState,
     pushSpell,
 } from "../../../__tests__/setup.helper";
-import { getCardByName } from "../../..";
+import { getDefinition } from "../../../index";
 import { preloadDefinitions } from "../../../registry";
 import { torchTheTower } from "../red.cards";
 import { resolveTopOfStack } from "../../../../gre/state";
@@ -17,8 +17,8 @@ import { checkLethalDamageSBA, checkZeroLoyaltySBA } from "../../../../gre/sba";
 
 preloadDefinitions([torchTheTower()]);
 const TORCH = torchTheTower().id;
-const BEARS = getCardByName("Grizzly Bears").id;
-const WALKER = getCardByName("Jace Beleren").id;
+const BEARS = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id;
+const WALKER = getDefinition("20bb8c55-4b0b-425f-8201-b54fa2fdde86").id;
 
 function cast(
     victimDef: string,
@@ -68,7 +68,7 @@ describe("Torch the Tower (CR 702.166b, CR 614.1a, CR 704.5i)", () => {
 
     it("bargained deals 3 instead of 2", () => {
         // A 2/2 dies either way; a 3-toughness creature only to the 3.
-        const tough = getCardByName("Hill Giant").id; // 3/3
+        const tough = getDefinition("6bbf1eab-bc32-4835-b566-8634b1fe81b0").id; // 2/3
         const plain = cast(tough);
         expect(
             plain.players[1].battlefield.find((c) => c.id === "victim")
