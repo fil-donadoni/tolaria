@@ -38,7 +38,7 @@ const ORNITHOPTER = getCardByName("Ornithopter").id;
 
 /** An Ornithopter body carrying "Whenever you commit a crime, you gain 1
  *  life." as a compiled head — the watcher every case reads. */
-function watcherDefinition(): CardDefinition {
+function watcherDefinition(maxTriggersPerTurn?: number): CardDefinition {
     return {
         ...getDefinition(ORNITHOPTER),
         id: WATCHER_ID,
@@ -48,6 +48,9 @@ function watcherDefinition(): CardDefinition {
                 id: "crime-watcher-gain",
                 oracleText: "Whenever you commit a crime, you gain 1 life.",
                 head: { kind: "crime-committed", scope: "you" },
+                ...(maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn }
+                    : {}),
                 effects: [{ op: "gainLife", player: "controller", amount: 1 }],
             },
         ],
@@ -105,10 +108,14 @@ function castBoard(): GameState {
     });
 }
 
-function castTwiddleAt(state: GameState, targetId: string): void {
+function castTwiddleAt(
+    state: GameState,
+    targetId: string,
+    twiddleId = "twiddle1"
+): void {
     const pt: PendingTarget = {
         playerId: "p1",
-        cardInstanceId: "twiddle1",
+        cardInstanceId: twiddleId,
         targetType: ["Artifact", "Creature", "Land"],
         count: 1,
         selected: [{ type: "permanent", id: targetId }],
@@ -203,6 +210,26 @@ describe("committing a crime (CR 700.13)", () => {
             castTwiddleAt(state, "mine");
             expect(state.stack.some((s) => s.id === "twiddle1")).toBe(true);
             expect(watcherTriggers(state)).toHaveLength(0);
+        });
+    });
+
+    it("a once-each-turn crime trigger fires for the first crime of the turn only (CR 603.2)", () => {
+        withTemporaryDefinition(watcherDefinition(1), () => {
+            const state = castBoard();
+            const p1 = state.players[0];
+            p1.hand.push(
+                makeInstance(TWIDDLE, {
+                    id: "twiddle2",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone: "hand",
+                })
+            );
+            p1.manaPool.U = 2;
+            castTwiddleAt(state, "theirs");
+            castTwiddleAt(state, "theirs", "twiddle2");
+            expect(state.stack.some((s) => s.id === "twiddle2")).toBe(true);
+            expect(watcherTriggers(state)).toHaveLength(1);
         });
     });
 

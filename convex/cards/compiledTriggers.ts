@@ -2616,10 +2616,11 @@ function resolveTriggerHead(
         head.kind !== "life-gained" &&
         head.kind !== "life-gained-or-lost" &&
         head.kind !== "cards-exiled" &&
-        head.kind !== "spell-cast"
+        head.kind !== "spell-cast" &&
+        head.kind !== "crime-committed"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, died, attacks, became-target, life-change, cards-exiled or spell-cast head`
+            `compiled trigger ${descriptor.id}: maxTriggersPerTurn needs a phase, entered, died, attacks, became-target, life-change, cards-exiled, spell-cast or crime-committed head`
         );
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
@@ -2826,7 +2827,12 @@ function resolveTriggerHead(
         case "foraged":
             return foragedTrigger(common);
         case "crime-committed":
-            return crimeCommittedTrigger(common);
+            return crimeCommittedTrigger({
+                ...common,
+                ...(descriptor.maxTriggersPerTurn !== undefined
+                    ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
+                    : {}),
+            });
         case "loyalty-ability-activated":
             // CR 606.3 — the activator of a loyalty ability controls the
             // permanent, so "you activate" is a permanent of yours.

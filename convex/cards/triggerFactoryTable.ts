@@ -529,7 +529,15 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
     "triggers/crimeCommittedTrigger.ts": row<CrimeCommittedTriggerArgs>(
         "crimeCommittedTrigger",
         ["crime-committed"],
-        { id: ID, oracleText: ORACLE, effects: EFFECTS }
+        {
+            id: ID,
+            oracleText: ORACLE,
+            effects: EFFECTS,
+            targetRequirement: TARGET,
+            condition: CONDITION,
+            interveningIf: CONDITION,
+            maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
+        }
     ),
     "triggers/giftGivenTrigger.ts": row<GiftGivenTriggerArgs>(
         "giftGivenTrigger",
