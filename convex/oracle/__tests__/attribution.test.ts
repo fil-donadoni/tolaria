@@ -76,11 +76,9 @@ describe("attribution — one real card per slot names the sub-grammar that fail
         // effect clause refuses the "Add" sentence — and loses on the shorter
         // span the mana production could not consume.
         //
-        // The fixture was Orochi Leafcaller ("{G}: Add one mana of any
-        // color.") until issue #4134 taught the production that span, then
-        // Gaea's Cradle until issue #5195 taught it a "for each" count over a
-        // type, then Overgrown Battlement until issue #14499 taught it a
-        // keyword clause. A power bound on the counted permanents is not one
+        // The fixture moved on as the production grew: Orochi Leafcaller,
+        // Gaea's Cradle, then Overgrown Battlement (issue #14499, a keyword
+        // clause). A power bound on the counted permanents is not one
         // the board-derived filter carries, so it carries this diagnostic now.
         expect(
             attributionOf({
