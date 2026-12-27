@@ -8521,21 +8521,31 @@ function lowerFrameChain(
             // CR 701.10e — as many counters of the kind as the object
             // already has: the count is read off the same object.
             case "doubleCounters": {
+                const double = (target: EffectObjectSelector): EffectOp => ({
+                    op: "counters",
+                    action: "add",
+                    counter: frame.counter,
+                    target,
+                    count: { counters: { of: target, type: frame.counter } },
+                });
+                if (isSwept(frame.subject)) {
+                    const swept = sweepOps(
+                        frame.subject,
+                        site,
+                        walk.targets,
+                        double
+                    );
+                    if (!swept.ok) return swept;
+                    ops.push(...swept.value);
+                    break;
+                }
                 const target = objectSelector(
                     frame.subject,
                     walk.targets,
                     site
                 );
                 if (!target.ok) return target;
-                ops.push({
-                    op: "counters",
-                    action: "add",
-                    counter: frame.counter,
-                    target: target.value,
-                    count: {
-                        counters: { of: target.value, type: frame.counter },
-                    },
-                });
+                ops.push(double(target.value));
                 break;
             }
             // CR 122.1 — one counter of the kind leaves the source. Only the
