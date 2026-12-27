@@ -644,6 +644,9 @@ const CAST_DURING_RESOLUTION_OFFER_ID = "cdr:decide";
  *  draw of a resized draw: `#draw:<pos>:<i>:<j>`, CR 121.2): `["done"]`, or
  *  `["done", <id>]` naming the card the draw made a miracle candidate. */
 const DRAW_DONE_KEY = "#draw:";
+/** An armed draw look's markers (CR 614.1a): `#draw-look:<key>` holds the
+ *  looked-at window, `#draw-look-keep:<key>` the kept card's pick. */
+const DRAW_LOOK_KEY = "#draw-look";
 
 /**
  * CR 608.2 — the answers the INTERPRETER writes into a resolving item's
@@ -670,6 +673,14 @@ export const INTERNAL_ANSWER_KEYS: readonly {
     {
         pattern: new RegExp(`^${escapeKey(DRAW_DONE_KEY)}\\d+(?::\\d+)+$`),
         slots: ["scalar", "object"],
+    },
+    // CR 614.1a — an armed draw look's looked-at window and its keep pick
+    // (`drawLookKeep`): library cards, all of them.
+    {
+        pattern: new RegExp(
+            `^${escapeKey(DRAW_LOOK_KEY)}(?:-keep)?:\\d+(?::\\d+)+$`
+        ),
+        slots: ["object"],
     },
 ];
 
@@ -716,7 +727,7 @@ function drawOneCard(
         const drawnBefore = ctx.drawnThisTurnCount(playerId);
         const planKey = `#draw-plan:${key}`;
         const resizeKey = `#draw-resize:${key}`;
-        const lookKey = `#draw-look:${key}`;
+        const lookKey = `${DRAW_LOOK_KEY}:${key}`;
         const kept = ctx.recallChoice(planKey);
         const resized = ctx.recallChoice(resizeKey);
         const looked = ctx.recallChoice(lookKey);
@@ -826,7 +837,7 @@ function drawLookKeep(
     if (looked.length > 0) {
         const picked = ctx.requestChoice({
             playerId,
-            choiceId: `#draw-look-keep:${key}`,
+            choiceId: `${DRAW_LOOK_KEY}-keep:${key}`,
             kind: "draw-look-keep",
             zone: "library",
             zoneOwnerId: playerId,
