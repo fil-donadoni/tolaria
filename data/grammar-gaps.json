@@ -932,7 +932,7 @@
         {
             "kind": "grammar",
             "key": "(card) › a modal trigger is read behind an enters-this-permanent head only",
-            "issue": 8334
+            "issue": 14447
         },
         {
             "kind": "grammar",
@@ -4137,7 +4137,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › That player adds one mana of any type that land produced, and this enchantment deals N damage to the player",
-            "issue": 14066
+            "issue": 14445
         },
         {
             "kind": "grammar",
