@@ -56,7 +56,11 @@ import type {
     TargetSelection,
     TriggeredAbility,
 } from "../../cards/types";
-import { isChoiceCountRange, PERMANENT_TYPES } from "../../cards/types";
+import {
+    BASIC_LAND_SUBTYPES,
+    isChoiceCountRange,
+    PERMANENT_TYPES,
+} from "../../cards/types";
 import type { TriggerHead } from "../../cards/compiledTriggers";
 import type {
     CardInstanceState,
@@ -792,6 +796,17 @@ const DEPARTED_OBJECT_ID = "smoke-departed";
  *  `SMOKE_SOURCE_COUNTERS`, so an assertion that read the amount off the wrong
  *  source would mispredict. */
 const SMOKE_CONTROLLER_SPEED = 2;
+/** The basic lands the canned scenario gives the caster when a script's amount
+ *  reads the controller's Domain (CR 305.6): one of each basic land type plus
+ *  a second Forest, so the read is 5 while the land count is 6 — an
+ *  assertion that counted lands rather than distinct basic land types would
+ *  mispredict. 5 is also distinct from `SMOKE_CHOSEN_X`, `COUNT_SET_SIZE` and
+ *  `SMOKE_CONTROLLER_SPEED`. */
+const SMOKE_DOMAIN_LANDS: readonly string[] = [
+    ...BASIC_LAND_SUBTYPES,
+    "Forest",
+];
+const SMOKE_CONTROLLER_DOMAIN = new Set(SMOKE_DOMAIN_LANDS).size;
 /** The last-known characteristics the canned scenario snapshots for the
  *  permanent sacrificed to pay a cost (CR 608.2h). Pairwise distinct, so a
  *  read off the wrong characteristic mispredicts. */
@@ -904,6 +919,9 @@ export interface Scenario {
     /** The speed seeded on the caster when an amount reads the controller's
      *  speed (CR 702.179f); absent otherwise. */
     controllerSpeed?: number;
+    /** The Domain the seeded basic lands give the caster when an amount reads
+     *  the controller's Domain (CR 305.6); absent otherwise. */
+    controllerDomain?: number;
     /** The seeded boards of the script's `forEach` sweeps, one row per Op;
      *  absent when it has none. Read by the `forEach` assertor. */
     sweeps?: readonly SeededSweep[];
@@ -1175,6 +1193,42 @@ function spawnFiller(
     prefix: string
 ): CardInstanceState[] {
     return spawnMatching(FILLER_CARD_ID, owner, zone, n, prefix);
+}
+
+/** CR 305.6 — the caster's basic lands that size a controller-Domain read,
+ *  one per `SMOKE_DOMAIN_LANDS` row. Beside a battlefield count set, a sweep or
+ *  a permanent pick, those lands would also be counted, swept or offered, and
+ *  the predicted outcome would be a guess: skip-with-reason. */
+function seedDomainLands(
+    req: Requirements
+): { cards: CardInstanceState[] } | { skip: SmokeSkip[] } {
+    if (
+        req.countSets.some((spec) => spec.zone === "battlefield") ||
+        req.sweeps.length > 0 ||
+        req.choicePermanents.size > 0
+    ) {
+        return {
+            skip: [
+                {
+                    code: "runtime-amount",
+                    reason: "amount reads the controller's Domain beside a battlefield count, sweep or pick that would also see the seeded basic lands — the predicted outcome would be a guess",
+                },
+            ],
+        };
+    }
+    return {
+        cards: SMOKE_DOMAIN_LANDS.map((subtype, i) =>
+            makeInstance(
+                zonePickCardId({ type: "Land", subtype, supertype: "Basic" }),
+                {
+                    id: `gen-domain-land-${i}`,
+                    controllerId: CASTER_ID,
+                    ownerId: CASTER_ID,
+                    zone: "battlefield",
+                }
+            )
+        ),
+    };
 }
 
 function spawnMatching(
@@ -1495,6 +1549,8 @@ interface Requirements {
     readsColorsSpent?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
     readsControllerSpeed?: boolean;
+    /** An amount reads the controller's Domain: seed `SMOKE_DOMAIN_LANDS`. */
+    readsControllerDomain?: boolean;
     /** An amount reads the cost-sacrificed permanent: seed
      *  `SMOKE_SACRIFICED_SNAPSHOT`. */
     readsCostSacrifice?: boolean;
@@ -2325,17 +2381,20 @@ function analyseValue(
         );
         return;
     }
-    // domain (CR 702 preamble, issue #1066): the amount reads a PLAYER's
-    // Domain (distinct basic land types among lands controlled). The canned
-    // generator's filler board has no basic lands the predictor can size a
-    // declared outcome against; skip-with-reason — the value member's own
-    // interpreter test (across the `of` player selectors) is the behavioural
-    // guarantor (per DSL-first authoring, new-construct regime).
+    // domain (CR 305.6): the amount reads a PLAYER's Domain, the basic land
+    // types among the lands they control. The caster's lands are seeded
+    // (`SMOKE_DOMAIN_LANDS`) and the read predicted; any other player's would
+    // need a seat this read cannot name before an announcement —
+    // skip-with-reason, the value member's own test is the guarantor.
     if ("domain" in value) {
+        if (value.domain.of === "controller") {
+            req.readsControllerDomain = true;
+            return;
+        }
         skipBecause(
             req,
             "runtime-amount",
-            `amount reads a player's Domain — the canned generator does not seed basic lands to size it`
+            `amount reads the Domain of a player other than the controller — the canned generator seeds the caster's lands only`
         );
         return;
     }
@@ -9270,6 +9329,12 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         exiledGraveyards[pid] = seeded.map((card) => card.id);
     }
 
+    if (req.readsControllerDomain === true) {
+        const lands = seedDomainLands(req);
+        if ("skip" in lands) return lands;
+        p1Bf.push(...lands.cards);
+    }
+
     const seatCounts = countedSweepSeats(req, sweeps, [...p1Bf, ...p2Bf]);
     const collision = crossPlayerCountCollision(
         req.countSets,
@@ -9380,6 +9445,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
               }),
         ...(req.readsControllerSpeed
             ? { controllerSpeed: SMOKE_CONTROLLER_SPEED }
+            : {}),
+        ...(req.readsControllerDomain === true
+            ? { controllerDomain: SMOKE_CONTROLLER_DOMAIN }
             : {}),
         ...(req.readsCostSacrifice
             ? { additionalSacrificeSnapshot: SMOKE_SACRIFICED_SNAPSHOT }
@@ -12133,7 +12201,11 @@ function predictAmount(
         if (seeded === undefined) return null;
         return seeded - (scenario.sourceCounterRemovals?.[type] ?? 0);
     }
-    if ("domain" in value) return null; // skipped earlier — defensive
+    // Seeded on the caster; any other player skipped earlier.
+    if ("domain" in value)
+        return scenario.controllerDomain === undefined
+            ? null
+            : scenario.controllerDomain * (value.domain.times ?? 1);
     if ("devotion" in value) return null; // skipped earlier — defensive
     if ("lifeGainedThisTurn" in value) return null; // skipped earlier
     if ("lifeLostThisTurn" in value) return null; // skipped earlier

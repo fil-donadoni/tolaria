@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 456;
+export const UNGUARDED_SMOKE_SITES_CEILING = 451;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -151,7 +151,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Ertai's Trickery (544e3575-9fb6-41f7-a4e6-f8460dfae344)",
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-etb"',
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-transform"',
-    "Exotic Disease (4e9624e5-79a2-41de-997b-12d871d4be66)",
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-2"',
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-3"',
     'Fabled Passage (b841bfa8-7c17-4df2-8466-780ab9a4a53a) ability "fabled-passage-fetch"',
@@ -290,7 +289,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Omnath, Locus of Creation (4e4fb50c-a81f-44d3-93c5-fa9a0b37f617) ability "omnath-locus-of-creation-landfall"',
     'Orcish Bowmasters (7c024bae-5631-4e20-ac69-df392ac9e109) ability "orcish-bowmasters-volley"',
     'Orcish Librarian (8ed908d6-6d06-4ccb-9577-37ef2d01c1a5) ability "orcish-librarian-dig"',
-    "Ordered Migration (04d83a07-6054-45f1-bdf9-07f2006238d2)",
     'Otharri, Suns\' Glory (80c72839-0fa6-4b5f-83b7-6553ebf09bef) ability "otharri-suns-glory-attack"',
     'Ouroboroid (209c591a-4ab2-4e89-9523-a7b766cf4e51) ability "ouroboroid-counters"',
     "Oust (07313dd3-d0dc-40ca-98a3-fa4d39e5bcae)",
@@ -315,7 +313,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Planeswalker\'s Mirth (0205d094-c846-4aa0-ade8-2a52c57b11da) ability "planeswalkers-mirth-reveal"',
     'Planeswalker\'s Scorn (8ed08376-836f-4313-83d0-481895ead9da) ability "planeswalkers-scorn-reveal"',
     "Portent of Calamity (8599e2dd-9164-4da3-814f-adccef3b9497)",
-    'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',
     "Prismatic Ending (825969b9-3c70-4fca-8cab-696e9ca7cdb2)",
     'Proft\'s Eidetic Memory (af5b29b3-974c-4200-8df8-b072c11e1600) ability "profts-eidetic-memory-combat"',
@@ -421,7 +418,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Touch of Vitae (48d2cd18-a24d-40e0-a654-777d9e623ae2) ability "touch-of-vitae-untap"',
     'Tourach\'s Chant (06883fd2-eccd-47c6-8c34-10d95e923685) ability "tourachs-chant-upkeep"',
     "Toxic Deluge (564caf57-4ba5-4993-a35e-945699c94eb7)",
-    "Tribal Flames (9b32531e-c759-4603-abd0-1724e8df70db)",
     "Tsabo's Decree (0c1a0ebd-1add-49e6-b5e6-5b26abb1de88)",
     "Twilight's Call (3c97c8a5-33b3-4f7f-a224-bb4df7b4bcc0)",
     'U.S.S. Voyager, Lone Wanderer (aaf8a0b2-c6cb-41cb-913d-7ae1d75e555d) ability "station"',
@@ -453,7 +449,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Voracious Cobra (9d8c5669-11a9-4d95-8431-7065037f1fb6) ability "voracious-cobra-damage-destroy"',
     'Wan Shi Tong, All-Knowing (777fcc21-2856-4181-8ecd-c272f9769e36) ability "wan-shi-tong-all-knowing-etb-tuck"',
     'Wan Shi Tong, Librarian (e20da6b5-1057-4a28-9e85-07de714e262f) ability "wan-shi-tong-librarian-etb"',
-    "Wandering Stream (6da5cb6c-253b-44f0-98f9-d75f42c6e14b)",
     'Warp Artifact (9e5e07a2-fbdf-4c4c-996a-fce40bab5de5) ability "warp-artifact-upkeep"',
     'Warped Devotion (3bce620f-799a-4ad8-9edb-6fb3d9ea1cc6) ability "warped-devotion-bounce"',
     "Wheel of Fortune (67b369c4-faa8-45c8-a1b9-98f228b69682)",
