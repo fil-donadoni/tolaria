@@ -263,6 +263,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.subtype !== undefined
                     ? { filter: { subtypes: head.subtype } }
                     : {}),
+                ...(head.token === true ? { filter: { isToken: true } } : {}),
                 ...(head.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
             };
         case "library-searched":

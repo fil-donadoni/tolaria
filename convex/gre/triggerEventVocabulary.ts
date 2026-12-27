@@ -161,6 +161,7 @@ export const EVENT_FIELD_KINDS: {
         cardId: "scalar",
         types: "scalar",
         subtypes: "scalar",
+        isToken: "scalar",
         keywords: "scalar",
         manaValue: "scalar",
         wasAura: "scalar",

@@ -554,6 +554,15 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 608.2c — "<effect> and <effect>": two effects followed in the
+           * order written, as one instruction. Unlike a full stop it is ONE
+           * sentence, so an "If you do" behind an optional action gates both.
+           */
+          readonly frame: "inOrder";
+          readonly effects: readonly EffectSentenceIR[];
+      }
+    | {
+          /**
            * CR 608.2c — "<effect> if <condition>": the effect happens only if
            * the condition holds as the spell resolves. A trailing condition
            * GATES the sentence it ends, which the sentence table reads as

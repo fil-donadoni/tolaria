@@ -134,6 +134,7 @@ import { readPumpThenColor } from "./pumpColorChain";
 import { readThenChain } from "./thenChain";
 import { readSpellFilter } from "./spellClass";
 import { readCounterAndChain } from "./counterAndChain";
+import { readDrawAndChain } from "./drawAndChain";
 import {
     foldCoinFlipSeries,
     readCoinFlipSentence,
@@ -10630,6 +10631,11 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             sentenceRule.run(sentence, ctx)
         );
         if (counterChain !== null) return counterChain;
+
+        const drawChain = readDrawAndChain(span, (sentence) =>
+            sentenceRule.run(sentence, ctx)
+        );
+        if (drawChain !== null) return drawChain;
 
         // The whole sentence, by exactly one of its two readers (a frame
         // chain, the sentence table);

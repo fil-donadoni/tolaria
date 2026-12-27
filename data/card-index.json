@@ -4772,6 +4772,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arcane Spyglass",
+        "scryfallId": "d10d85c9-859a-4ff5-9a41-bf20622a3ff5",
+        "oracleId": "c2fbdc80-ad5d-4fe0-a860-3e4f452e6302",
+        "firstSet": "dst",
+        "firstPrintId": "d10d85c9-859a-4ff5-9a41-bf20622a3ff5",
+        "firstPrintSet": "dst",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Arcane Subtraction",
         "scryfallId": "68cdb00c-ea86-4b72-8f62-570820edfa1b",
         "oracleId": "4b5806fa-430f-4b78-b874-63d01a8a9de5",
@@ -9680,6 +9690,16 @@
         "source": "compiled"
     },
     {
+        "name": "Beetle-Headed Merchants",
+        "scryfallId": "c2eed79f-38c1-4aac-9525-d54cb114f17f",
+        "oracleId": "0e6609b4-f359-4bf1-a06e-f4317a0e7b3c",
+        "firstSet": "tla",
+        "firstPrintId": "c2eed79f-38c1-4aac-9525-d54cb114f17f",
+        "firstPrintSet": "tla",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Beetle, Legacy Criminal",
         "scryfallId": "a194f930-c99f-4915-8a62-e20ab2b4ad1f",
         "oracleId": "87972de1-c1d7-408e-8d56-995590f639b8",
@@ -10324,6 +10344,16 @@
         "source": "compiled"
     },
     {
+        "name": "Big Score",
+        "scryfallId": "39d1578f-e2cf-4b93-8204-ed5434feb183",
+        "oracleId": "a5cbd257-c836-493e-bb1a-76242619dea2",
+        "firstSet": "snc",
+        "firstPrintId": "39d1578f-e2cf-4b93-8204-ed5434feb183",
+        "firstPrintSet": "snc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Big Wheel",
         "scryfallId": "e21f21d0-d2a4-4617-bda1-72b683fe3011",
         "oracleId": "b0941bc2-f482-4821-a96b-720b08c7334a",
@@ -10477,6 +10507,16 @@
         "firstPrintId": "b41a35ef-dae1-4534-a12a-d3951b285273",
         "firstPrintSet": "stx",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Biomechan Engineer",
+        "scryfallId": "7edcef2c-029c-46bd-bfeb-ff56a57dd63a",
+        "oracleId": "b395925b-2456-454e-9262-3b55c9f2799a",
+        "firstSet": "eoe",
+        "firstPrintId": "7edcef2c-029c-46bd-bfeb-ff56a57dd63a",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -15380,6 +15420,16 @@
         "firstSet": "dka",
         "firstPrintId": "d7440288-6c55-4502-bf20-3c5b50a2de5a",
         "firstPrintSet": "dka",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Burdened Aerialist",
+        "scryfallId": "8387bc7c-2e0a-4ff2-9882-e5e7c92c8463",
+        "oracleId": "dd39cccb-095c-4ef4-8423-f4d328849295",
+        "firstSet": "mh2",
+        "firstPrintId": "8387bc7c-2e0a-4ff2-9882-e5e7c92c8463",
+        "firstPrintSet": "mh2",
         "rarity": "common",
         "source": "compiled"
     },
@@ -26530,6 +26580,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deadly Dispute",
+        "scryfallId": "7373fe95-ad1c-44b9-8c7f-464ce8cbffc6",
+        "oracleId": "457af74a-02b3-4659-846d-63e482667f34",
+        "firstSet": "afr",
+        "firstPrintId": "7373fe95-ad1c-44b9-8c7f-464ce8cbffc6",
+        "firstPrintSet": "afr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Deadly Insect",
         "scryfallId": "add1b999-5c3f-4187-adac-ed1037406b3f",
         "oracleId": "98273b0d-2b41-486b-9498-30a692c03982",
@@ -34144,6 +34204,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Eloise, Nephalia Sleuth",
+        "scryfallId": "bf81da34-4c2b-4e54-a60b-46ab41f72431",
+        "oracleId": "65e65eab-bc3f-4eae-8361-7f0a65fc1673",
+        "firstSet": "mic",
+        "firstPrintId": "bf81da34-4c2b-4e54-a60b-46ab41f72431",
+        "firstPrintSet": "mic",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Elspeth, Storm Slayer",
         "scryfallId": "73a065e3-b530-4e62-ab3c-4f6f908184ec",
         "oracleId": "f78af825-023a-42e9-8374-5c52303a1417",
@@ -38314,6 +38384,16 @@
         "firstSet": "rix",
         "firstPrintId": "5e5565de-028c-4799-a9f6-4dcd685639eb",
         "firstPrintSet": "rix",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Fanatical Offering",
+        "scryfallId": "d896dd52-b134-4b55-ab91-ccb05ecc50f4",
+        "oracleId": "3e5402bf-ce7b-4c23-9333-0acdcf349caf",
+        "firstSet": "lci",
+        "firstPrintId": "d896dd52-b134-4b55-ab91-ccb05ecc50f4",
+        "firstPrintSet": "lci",
         "rarity": "common",
         "source": "compiled"
     },
@@ -45005,6 +45085,16 @@
         "firstPrintId": "7df26085-eedb-4bdd-a60a-aabfbe9c3157",
         "firstPrintSet": "tmt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Geology Enthusiast",
+        "scryfallId": "dbb1f21c-60fa-4fcc-844b-25bf5b47fd1f",
+        "oracleId": "c7c1352a-0332-4495-a384-8d6fed01f91b",
+        "firstSet": "bro",
+        "firstPrintId": "dbb1f21c-60fa-4fcc-844b-25bf5b47fd1f",
+        "firstPrintSet": "bro",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -83831,6 +83921,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pirate's Pillage",
+        "scryfallId": "c99c812f-89b1-4741-a50d-8634e003a7c0",
+        "oracleId": "7a2e866b-9642-495e-b47f-5b13a24373cc",
+        "firstSet": "rix",
+        "firstPrintId": "c99c812f-89b1-4741-a50d-8634e003a7c0",
+        "firstPrintSet": "rix",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Pirate's Prize",
         "scryfallId": "48d97373-9b55-4eb7-99b6-8912f09bd0bb",
         "oracleId": "6de8bdc0-9b2a-4105-bbac-d5a2f73f52dc",
@@ -87243,6 +87343,16 @@
         "source": "compiled"
     },
     {
+        "name": "Quarrel's End",
+        "scryfallId": "5a7e61a6-c602-4089-ae45-828d8e516a63",
+        "oracleId": "fc46649d-9d84-4082-9d2d-fbb7ce91c6a4",
+        "firstSet": "ltr",
+        "firstPrintId": "5a7e61a6-c602-4089-ae45-828d8e516a63",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Quarry Beetle",
         "scryfallId": "69e11478-bfc7-4bcc-b65c-dc2d4449e99f",
         "oracleId": "fff66029-24bb-4354-a650-99a205fd168f",
@@ -89993,6 +90103,16 @@
         "source": "compiled"
     },
     {
+        "name": "Reckless Lackey",
+        "scryfallId": "912fcd14-5e81-418c-997b-771f2f38f63d",
+        "oracleId": "73733fa5-d292-40ec-8f17-05ba5feb40ab",
+        "firstSet": "otj",
+        "firstPrintId": "912fcd14-5e81-418c-997b-771f2f38f63d",
+        "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Reckless Ogre",
         "scryfallId": "90d27b79-a22d-48d9-86b2-7ad02cab8697",
         "oracleId": "fe455177-d9e5-4893-ad87-ebbba5e2fa45",
@@ -90324,6 +90444,16 @@
         "firstPrintId": "cda6bdeb-a0d6-46ca-ba8c-317ee0096416",
         "firstPrintSet": "woe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Redrock Sentinel",
+        "scryfallId": "8eb98381-8418-4dfd-b7d1-4353570e611b",
+        "oracleId": "51a6819d-c8fb-4f52-ab0c-4ae845728ed2",
+        "firstSet": "otj",
+        "firstPrintId": "8eb98381-8418-4dfd-b7d1-4353570e611b",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -93439,6 +93569,16 @@
         "firstSet": "inv",
         "firstPrintId": "61e1a445-129d-4bb9-a8b0-3f55e3e0bc58",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Rogue Refiner",
+        "scryfallId": "618652b4-7ce9-4994-9d16-68d2cc8644ef",
+        "oracleId": "b2f09e41-0a91-4fb6-8804-874b3a5166b0",
+        "firstSet": "aer",
+        "firstPrintId": "618652b4-7ce9-4994-9d16-68d2cc8644ef",
+        "firstPrintSet": "aer",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Rogue's Gloves",
@@ -99167,6 +99307,16 @@
         "source": "compiled"
     },
     {
+        "name": "Seize the Spoils",
+        "scryfallId": "b3b7a69c-75d2-49a6-ab56-ef608d0b0208",
+        "oracleId": "58f83528-9110-4895-b5ea-51b90af30a8d",
+        "firstSet": "khm",
+        "firstPrintId": "b3b7a69c-75d2-49a6-ab56-ef608d0b0208",
+        "firstPrintSet": "khm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Seized from Slumber",
         "scryfallId": "24456083-0c76-46c5-9b18-8d468702df69",
         "oracleId": "7ac608bc-dc2a-43c9-9b3b-1b985c121d60",
@@ -100823,6 +100973,16 @@
         "firstSet": "mir",
         "firstPrintId": "6e9743dc-031b-4932-80a6-1c8ec1dea069",
         "firstPrintSet": "mir",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "She-Hulk, Jennifer Walters",
+        "scryfallId": "1b5f334a-ff12-493c-b710-0ee3c0ea43bd",
+        "oracleId": "d62b8609-78a5-43ef-8e6e-dbfe8c7453ca",
+        "firstSet": "msc",
+        "firstPrintId": "1b5f334a-ff12-493c-b710-0ee3c0ea43bd",
+        "firstPrintSet": "msc",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -117557,6 +117717,16 @@
         "firstPrintSet": "atq"
     },
     {
+        "name": "The Sackville-Bagginses",
+        "scryfallId": "ed87b471-79f9-45ec-9188-69e970f6121e",
+        "oracleId": "e3a665f9-6e51-4e0d-923b-e9552d5978a4",
+        "firstSet": "hob",
+        "firstPrintId": "ed87b471-79f9-45ec-9188-69e970f6121e",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "The Speed Demon",
         "scryfallId": "62242a80-0444-4a0e-a868-97eabcc77648",
         "oracleId": "c9fb22b4-dc22-4291-91f2-89c07cee7569",
@@ -124053,6 +124223,16 @@
         "firstSet": "ecl",
         "firstPrintId": "7b540a5f-7f1b-421a-864f-5af469556fc6",
         "firstPrintSet": "ecl",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Unexpected Windfall",
+        "scryfallId": "bae6a5fb-39f5-4cf8-85f7-661cb4570507",
+        "oracleId": "498c10c9-253d-4b15-b48c-1509381b17e8",
+        "firstSet": "afr",
+        "firstPrintId": "bae6a5fb-39f5-4cf8-85f7-661cb4570507",
+        "firstPrintSet": "afr",
         "rarity": "common",
         "source": "compiled"
     },
