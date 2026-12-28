@@ -714,6 +714,17 @@ describe("a set named back — refusals", () => {
         expect(stateOf(text)).toBe("unparsed");
     });
 
+    it("an announced group at a distance, behind a head that names a creature of its own", () => {
+        const body =
+            "tap two target creatures. Draw a card. Untap those creatures.";
+        const stateBehind = (head: string) =>
+            compileCard(oracleCard({ oracleText: `${head}, ${body}` })).state;
+        expect(stateBehind("When this creature enters")).toBe("ready");
+        expect(
+            stateBehind("Whenever another creature you control enters")
+        ).toBe("unparsed");
+    });
+
     it.each([
         ["no printed duration", "Target creature loses all abilities."],
         [
