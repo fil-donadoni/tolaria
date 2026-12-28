@@ -407,6 +407,11 @@
         },
         {
             "entity": "rawButton",
+            "file": "src/components/board/off-board-source-picker.tsx",
+            "reason": "a card-art picker tile over its location label: the button is the face of a card or an emblem, which the shared card tile does not draw, with a selection ring"
+        },
+        {
+            "entity": "rawButton",
             "file": "src/components/board/graveyard-flashback-button.tsx",
             "reason": "a zone call-to-action hosted in a tooltip trigger, in the board's zone chrome"
         },

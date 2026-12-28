@@ -2730,7 +2730,7 @@ function isEffectChoiceKind(value: unknown): boolean {
 /** CR 609.7a (issue #5601) — "a source of your choice". The kind and its pool
  *  are one thing: `pick-source` picks from `battlefield-or-stack`, and
  *  nothing else picks from it. The pool is fixed by the rule (every
- *  permanent, every spell on the stack), so the battlefield-pool narrowings
+ *  permanent, every spell on the stack, every other object it names), so the battlefield-pool narrowings
  *  have no reading there; the filter keeps only the two axes the stack side
  *  reads — a literal `color` and `type` — because `toDamageSourceFilter`
  *  (`interpreter.ts`) refuses anything else rather than dropping it; and "a
@@ -2757,7 +2757,7 @@ function sourcePickErrors(entry: Record<string, unknown>): string[] {
         const field = fieldList[i];
         if (entry[field] !== undefined) {
             errors.push(
-                `"${field}" is not valid with kind: "pick-source" — its pool is every permanent and every spell on the stack (CR 609.7a)`
+                `"${field}" is not valid with kind: "pick-source" — its pool is fixed by the rule: every permanent, every spell on the stack and every other object CR 609.7a names`
             );
         }
     }

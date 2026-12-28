@@ -233,8 +233,8 @@ export function listCandidates(
         }
         return allowListed;
     }
-    // CR 609.7a (issue #5601) — "a source of your choice": every permanent
-    // and every spell on the stack, narrowed by the raise's `candidateIds`.
+    // CR 609.7a (issue #5601) — "a source of your choice": the pool of
+    // `gre/damageSourceChoice.ts`, narrowed by the raise's `candidateIds`.
     // Read from the ONE enumeration mirror of the submit validator, never a
     // second copy of the pool.
     // CR 400.1 — a pick over the owner's hand AND graveyard: the same

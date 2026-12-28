@@ -189,6 +189,7 @@ export function targetCandidateApplies(
             return (
                 target.type === "player" &&
                 playerDamagePreventionCovers(
+                    state,
                     state.playerDamagePrevention![c.slot],
                     target.id,
                     event.sourceInstanceId,

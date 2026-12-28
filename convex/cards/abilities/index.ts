@@ -440,8 +440,9 @@ export function makeTriome(args: {
  *  `"next-from-source"` shield on the picked id.
  *
  *  CR 609.7a — the source is CHOSEN as the ability resolves, never targeted
- *  (CR 115.1): any permanent or any spell on the stack (a Lightning Bolt
- *  aimed at you), shroud, hexproof and protection notwithstanding, and the
+ *  (CR 115.1): any permanent, any spell on the stack (a Lightning Bolt
+ *  aimed at you) or any other object the rule names
+ *  (`gre/damageSourceChoice.ts`), shroud, hexproof and protection notwithstanding, and the
  *  ability has no target to lose. The `source` filter is the printed
  *  qualifier on that choice:
  *   - `{ kind: "color"; color; word }` — the LEA cycle: a source of `color`.

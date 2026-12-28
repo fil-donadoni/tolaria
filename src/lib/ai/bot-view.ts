@@ -11,6 +11,7 @@
 import { graveyardCardManaValue } from "@convex/gre/collectEvidence";
 import type {
     PublicGameState,
+    PublicPendingChoice,
     PublicPlayer,
     SlimCardInstance,
 } from "@convex/gameProjections";
@@ -21,6 +22,7 @@ import {
     rankNameLockName,
 } from "@convex/gre/ai/nameLockRanking";
 import type { Move, PendingChoice } from "@convex/gre";
+import type { OffBoardSourceCandidate } from "@convex/gre/damageSourceChoice";
 import {
     getPendingChoiceMin,
     getPendingChoiceMax,
@@ -449,6 +451,23 @@ function projectedPermanentView(
     };
 }
 
+/** CR 609.7a — the card a source candidate off the board stands for, as its
+ *  definition prints it: enough to name and rank the pick. */
+function offBoardSourceCard(source: OffBoardSourceCandidate): SlimCardInstance {
+    const def = tryGetDefinition(source.cardId);
+    return {
+        id: source.id,
+        card: { id: source.cardId },
+        controllerId: "",
+        ownerId: "",
+        zone: "graveyard",
+        types: def?.types.slice() ?? [],
+        subtypes: def?.subtypes?.slice() ?? [],
+        staticAbilities: def?.staticAbilities?.slice() ?? [],
+        isTapped: false,
+    };
+}
+
 /** Read the cards the bot may legally pick for `head` from its projected view.
  *  The wire projection already exposes the relevant zone to the chooser
  *  (`librarySearch` for search, `libraryPeek` for reorder, `revealedHand` for
@@ -460,7 +479,7 @@ function projectedPermanentView(
  *  the server would reject (which would freeze the game on submit). */
 function readChoiceZone(
     state: PublicGameState,
-    head: PendingChoice,
+    head: PublicPendingChoice,
     botId: string
 ): SlimCardInstance[] {
     const ownerId = head.zoneOwnerId ?? botId;
@@ -553,8 +572,9 @@ function readChoiceZone(
             ];
             break;
         case "battlefield-or-stack": {
-            // CR 609.7a (issue #5601) — "a source of your choice": a permanent
-            // of either seat or a spell on the stack, all public. The
+            // CR 609.7a — "a source of your choice": a permanent of either
+            // seat, a spell on the stack, or an object that is neither
+            // (`offBoardCandidates`), all public. The
             // `candidateIds` allow-list (the server's filtered pool) is the
             // authority AND the order — topmost spell first — so the
             // minimal-legal answer names the spell about to resolve.
@@ -562,6 +582,8 @@ function readChoiceZone(
             for (const c of state.players.flatMap((p) => p.battlefield))
                 byId.set(c.id, c);
             for (const s of state.stack) byId.set(s.id, s);
+            for (const c of head.offBoardCandidates ?? [])
+                byId.set(c.id, offBoardSourceCard(c));
             cards = (head.candidateIds ?? []).flatMap((id) => {
                 const c = byId.get(id);
                 return c ? [c] : [];

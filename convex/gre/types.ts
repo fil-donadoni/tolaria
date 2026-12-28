@@ -35,7 +35,8 @@ export type Phase =
  *  `PendingChoice.zone`, `SpellContext.requestChoice` and the `choice` Op.
  *  Five are zones (CR 400.1). `"battlefield-or-stack"` is not one zone but
  *  the pool CR 609.7a lets a player choose "a source of damage" from — every
- *  permanent and every spell on the stack (issue #5601, issue #3731); its
+ *  permanent, every spell on the stack, every other object something waiting
+ *  refers to and every emblem; its
  *  single authority is `damageSourceChoicePool` (`gre/damageSourceChoice.ts`)
  *  and it always travels with an explicit `candidateIds` allow-list.
  *  `"hand-or-graveyard"` is one pick over TWO of the zone owner's own zones

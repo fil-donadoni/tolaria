@@ -23159,6 +23159,61 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5601. The root decision is the live CR 609.7a source choice, reached by really casting the Bolt and really activating and resolving the Circle: its pool spans the stack (the Bolt) and the battlefield (the Ogre). Proof-of-failure: dropping the stack's spells from `damageSourceChoicePool` (`gre/damageSourceChoice.ts`) leaves the Ogre as the only answer and the entry reds.",
     },
     {
+        // CR 609.7a — "a source of your choice" may be an object an ability on
+        // the stack refers to that is no longer on the battlefield. The
+        // opponent sacrifices Mogg Fanatic aiming at the bot, which is at 1
+        // life; the bot answers with its Circle of Protection: Red. The idle
+        // red Gray Ogre is the other candidate, and naming it is a loss.
+        label: "source of your choice: shields itself from the sacrificed creature's ability, not an idle red creature",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Mogg Fanatic", owner: "me", zone: "battlefield" },
+                {
+                    name: "Gray Ogre",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: true,
+                },
+                {
+                    name: "Circle of Protection: Red",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            life: { opp: 1 },
+            // The Circle's {1}, floating: a setup `activate` cannot walk a
+            // tap-to-pay decision forward.
+            manaPool: { opp: { W: 1 } },
+        },
+        setup: [
+            {
+                kind: "activate",
+                card: "Mogg Fanatic",
+                controller: "me",
+                target: "opp",
+            },
+            {
+                kind: "activate",
+                card: "Circle of Protection: Red",
+                controller: "opp",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "opp",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Mogg Fanatic" }],
+        },
+        note: "Issue #3733. The Fanatic was sacrificed as its ability's cost, so the source about to deal the lethal point is in the graveyard; the pool of `gre/damageSourceChoice.ts` offers it as an object the ability on the stack refers to. Proof-of-failure: offering only permanents and spells leaves the Ogre as the one answer and the entry reds.",
+    },
+    {
         // CR 609.7a (issue #5601) — the preference twin of the entry above,
         // asked by issue #3731: the threatening source is NOT the first
         // candidate. The opponent attacks with a Gray Ogre; its summoning-sick

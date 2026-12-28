@@ -10,6 +10,7 @@
  * Pure: no engine mutation, no I/O.
  */
 
+import { sourceKeyInstanceId } from "../../damageSourceIdentity";
 import { getCardByName, tryGetDefinition } from "../../../cards";
 import { lockStateOfDefinitionId } from "../../../cards/splitCard";
 import type { GameState, CardInstanceState } from "../../state";
@@ -129,8 +130,10 @@ export function movingCardIds(move: Move): string[] {
         case "declare-blockers":
             return move.assignments.map((a) => a.blockerId);
         case "mulligan-bottom":
-        case "resolution-choice":
             return move.cardInstanceIds;
+        // CR 609.7a — a source that left the board is named by its card.
+        case "resolution-choice":
+            return move.cardInstanceIds.map(sourceKeyInstanceId);
         // CR 733.2a — a loop acts with the source of the activation it opens
         // on, so `card:` names the piece that repeats.
         case "repeat-loop": {

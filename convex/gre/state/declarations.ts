@@ -8,6 +8,7 @@
  * import cycle through the core. `gre/state.ts` re-exports every declaration,
  * so its importers compile unchanged.
  */
+import type { DamageSourceStateView } from "../damageSourceIdentity";
 import type { EnlistPair } from "../../cards/abilities/enlist";
 import type { SpellFilter } from "../../cards/filters";
 import type { TriggerHead } from "../../cards/compiledTriggers";
@@ -4244,7 +4245,8 @@ export type PendingChoice = {
      *  `candidateIds` rather than a hidden-zone snapshot. `exile` (issue
      *  #1156 — Dauthi Voidwalker) is the same public-zone shape.
      *  `battlefield-or-stack` (CR 609.7a, issue #5601) is the `pick-source`
-     *  pool — permanents AND spells on the stack — and, like `graveyard`,
+     *  pool — permanents, spells on the stack and the other objects the rule
+     *  names (`gre/damageSourceChoice.ts`) — and, like `graveyard`,
      *  always carries `candidateIds` (never a `filter`). */
     zone?: PendingChoiceZone;
     /** Optional battlefield filter (card types / subtypes / keywords). Ignored
@@ -7367,6 +7369,9 @@ export interface StagedEntry {
 export interface SourcePreventionStateView {
     sourcePreventionShields?: SourceDamagePreventionShield[];
     players: ReadonlyArray<{ battlefield: ReadonlyArray<PermanentView> }>;
+    /** Resolves an ability's damage to its source object
+     *  (`gre/damageSourceIdentity.ts`). */
+    stack?: DamageSourceStateView["stack"];
 }
 
 /** The minimal state shape {@link recipientPreventionShieldApplies} reads —

@@ -1,3 +1,7 @@
+import {
+    offBoardSourceCandidates,
+    type OffBoardSourceCandidate,
+} from "./gre/damageSourceChoice";
 import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
     CardInstanceState,
@@ -555,6 +559,12 @@ export type PublicPendingChoice = PendingChoice & {
      *  (`mayPayManaAutoTappable`, the planner that mutation taps by). Derived
      *  per projection, never stored. */
     manaAutoTappable?: true;
+    /** CR 609.7a — on a `pick-source` choice: the candidates that are neither
+     *  a permanent nor a spell on the stack (a sacrificed creature whose
+     *  ability is on the stack, an emblem), with the card each one shows and
+     *  where it is now. Every one is public. Derived per projection
+     *  (`offBoardSourceCandidates`), never stored; absent when there is none. */
+    offBoardCandidates?: OffBoardSourceCandidate[];
 };
 
 export type PublicGameState = Omit<
@@ -1909,6 +1919,21 @@ function withMayPayAutoTap(
         : choice;
 }
 
+/** Stamps `offBoardCandidates` on a source pick that has any. */
+function withOffBoardSources(
+    state: GameState,
+    choice: PublicPendingChoice
+): PublicPendingChoice {
+    if (choice.kind !== "pick-source" || !choice.candidateIds) return choice;
+    const offBoardCandidates = offBoardSourceCandidates(
+        state,
+        choice.candidateIds
+    );
+    return offBoardCandidates.length > 0
+        ? { ...choice, offBoardCandidates }
+        : choice;
+}
+
 export function projectPublicState(
     state: GameState,
     seq: number,
@@ -2425,6 +2450,7 @@ export function projectPublicState(
             state.pendingChoices
                 ?.filter((c) => choiceVisibleTo(c, viewerId))
                 .map((c) => withMayPayAutoTap(state, c, viewerId))
+                .map((c) => withOffBoardSources(state, c))
                 .map((c) =>
                     c.kind === "choose-outside-game-card" &&
                     c.playerId !== viewerId
@@ -2615,7 +2641,10 @@ export function projectFullState(
         ...(state.pendingChoices
             ? {
                   pendingChoices: state.pendingChoices.map((c) =>
-                      withMayPayAutoTap(state, c, c.playerId)
+                      withOffBoardSources(
+                          state,
+                          withMayPayAutoTap(state, c, c.playerId)
+                      )
                   ),
               }
             : {}),

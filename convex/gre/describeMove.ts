@@ -6,6 +6,8 @@
 // and target ids to player / permanent labels. PURE: a read-only projection of
 // `state`, no mutation. Used only off the authoritative path.
 
+import { damageSourceCard } from "./damageSourceChoice";
+import { isOffBoardSourceId } from "./damageSourceIdentity";
 import { findCardInAnyZone } from "./lookup";
 import { outsideGamePool } from "./outsideGame";
 import type { CardInstanceState, GameState } from "./state";
@@ -55,11 +57,18 @@ function findNamedCard(
     return undefined;
 }
 
-/** The name of the card instance `id` wherever it sits in `state`, else the
- *  id itself. */
+/** The name of the card instance `id` wherever it sits in `state` — or of the
+ *  source of damage it keys (CR 609.7a: a departed object, an emblem) — else
+ *  the id itself. */
 export function instanceName(state: GameState, id: string): string {
     const c = findNamedCard(state, id);
-    return c ? cardName(c) : id;
+    if (c) return cardName(c);
+    const emblem = state.emblems?.find((e) => e.id === id);
+    if (emblem) return emblem.name;
+    const source = isOffBoardSourceId(id)
+        ? damageSourceCard(state, id)
+        : undefined;
+    return source ? cardName(source) : id;
 }
 
 /** CR 712.9 — the name a `play-land` Move puts onto the battlefield: the
