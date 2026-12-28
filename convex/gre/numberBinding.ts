@@ -9,16 +9,18 @@
 // would be indistinguishable from a card whose name happens to be numeric, and
 // worse, a bare `ref` to an OBJECT snapshot would silently read as `NaN`.
 //
-// Hence the leading tag: a numeric binding is `[NUMBER_BINDING_TAG, "<n>"]` and
-// nothing else in the engine writes that first element. The two functions below
-// are the only writer and the only reader; they live in their own module
+// Hence the leading tag: a numeric binding is `[NUMBER_BINDING_TAG, "<n>"]`, or
+// the SECRET form at the end of this module, and nothing else in the engine
+// writes either first element. The writers and the one reader live in their own
+// module
 // because both `gre/state.ts` (the `SpellContext` replay read) and
 // `gre/effects/interpreter.ts` (the `EffectValue` read) need them, and the
 // interpreter deliberately does not import `gre/state.ts`.
 
 /** First element of a numeric binding's persisted payload.
  *
- *  The guarantee is the CONJUNCTION `length === 2 && stored[0] === "#n"`, not
+ *  The guarantee for an open number is the CONJUNCTION
+ *  `length === 2 && stored[0] === "#n"`, not
  *  `#` on its own: the engine already writes `#` payloads and keys of its own
  *  (`CASCADE_NO_HIT = "#none"`, the `#forEach:<pos>:` member-set key). What
  *  makes the tag unambiguous is that every other writer of `collectedChoices`
