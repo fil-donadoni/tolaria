@@ -13,6 +13,7 @@
  *     the IR nodes carry lists, and the lists are lowered whole.
  */
 
+import type { CastProvenanceTest } from "../cards/castProvenance";
 import type {
     ActivatedAbility,
     AlternativeCost,
@@ -223,7 +224,8 @@ interface Accumulator {
             | "X"
             | "kicker"
             | { additionalCostPaid: string }
-            | { ifOpponentLostLifeThisTurn: number };
+            | { ifOpponentLostLifeThisTurn: number }
+            | { ifCast: CastProvenanceTest; count: number };
     }[];
     /** CR 702.33e — how each kicker-counted entry rider reads the tally, and
      *  (CR 702.33f) which one kicker a "with its {A} kicker" rider names. */

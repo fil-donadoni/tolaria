@@ -370,6 +370,9 @@ export interface SiteAntecedents {
      * only behind its own leaves-the-battlefield head.
      */
     readonly exiledCard?: true;
+    /** CR 400.7d — "if you cast it": the head is ONE permanent entering, the
+     *  source or another, whose entry event records its cast. */
+    readonly enteredPermanent?: true;
     /** "that much" — the magnitude the head's event carried (CR 120.3). */
     readonly amount?: EffectValue;
     /**
@@ -11646,6 +11649,14 @@ function gatePredicate(
                     `"If this spell was cast from" a ${condition.zone} names no resolving spell (CR 601.2a)`
                 );
             return lowered({ castFromZone: condition.zone });
+        case "entered-cast":
+            // CR 400.7d — "it" is the permanent whose entry fired the
+            // ability; the entry event carries its cast.
+            if (site.antecedents?.enteredPermanent !== true)
+                return unlowerable(
+                    '"If you cast it" needs a head that fires when one permanent enters'
+                );
+            return lowered({ enteredCast: { ...condition.test } });
         case "that-creature-had-power": {
             // CR 608.2h — "that creature" is the ONE creature the sentence
             // before exiled until the source leaves (the one antecedent the

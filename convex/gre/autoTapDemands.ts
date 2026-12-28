@@ -20,6 +20,7 @@ import { isSorceryTimingFor } from "./phases";
 import type { Phase } from "./types";
 import type {
     CardInstanceState,
+    CastFromZone,
     GameState,
     PendingCast,
     PlayerState,
@@ -336,6 +337,14 @@ function isActivatableNow(
     return activationPreconditionViolation(state, perm, ability) === null;
 }
 
+/** CR 601.2a — the zone a card still unpaid for is being cast from. */
+function castZoneOf(card: CardInstanceState): CastFromZone {
+    const { zone } = card;
+    return zone === "exile" || zone === "graveyard" || zone === "library"
+        ? zone
+        : "hand";
+}
+
 /**
  * Build the Demands of **the permanent being cast**: the mana-costed activated
  * abilities it will have once it resolves, when they are activatable this turn
@@ -402,6 +411,12 @@ export function buildCastPermanentAbilityDemands(
             kickerPayments: pending.kickerPayments,
             impended: pending.impended,
             manaSpentToCast: {},
+            // CR 400.7d — the cast this payment completes.
+            cast: {
+                casterId: caster.id,
+                fromZone: castZoneOf(castCard),
+                ownerId: castCard.ownerId,
+            },
         },
         sim
     );

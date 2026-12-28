@@ -191,7 +191,7 @@ export const theOneRing = defineCard(() => ({
             // chokepoint (`PermanentEnteredEvent.wasCast`), so a One Ring
             // reanimated, flickered or otherwise put onto the battlefield
             // grants no protection.
-            condition: { kind: "was-cast" },
+            condition: { kind: "was-cast", by: "you" },
             effects: [
                 // CR 702.16b/e/i — "you" is the source's controller: an ETB
                 // ability always belongs to the permanent that has it, so

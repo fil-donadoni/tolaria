@@ -144,6 +144,9 @@ export const EVENT_FIELD_KINDS: {
         subtypes: "scalar",
         keywords: "scalar",
         wasCast: "scalar",
+        castFromZone: "scalar",
+        castByPlayerId: "player",
+        castCardOwnerId: "player",
         wasPlayed: "scalar",
         enteredFromGraveyard: "scalar",
         power: "scalar",
@@ -491,6 +494,8 @@ const EVENT_READING_SCRIPT_WORDS: ReadonlySet<string> = new Set([
     "departed",
     // CR 106.1b — the Op reads the tap event's `manaProduced`.
     "addManaOfProducedType",
+    // CR 400.7d — the predicate reads the entry event's record of the cast.
+    "enteredCast",
 ]);
 
 /** The reserved ref prefix the interpreter resolves from the firing event

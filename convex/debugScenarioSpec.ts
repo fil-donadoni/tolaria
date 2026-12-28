@@ -2404,6 +2404,10 @@ export const scenarioStackItemValidator = v.object({
             v.literal("outsideGame")
         )
     ),
+    /** `kind: "spell"` only — CR 601.2 / 112.2, the seat that CAST the spell
+     *  when it is no longer its `controller` (`StackItem.originalCasterId`).
+     *  Absent means its controller cast it. */
+    originalCaster: v.optional(seatValidator),
     /** `kind: "spell"` only — CR 601.2b, the FLAG-SHAPED cast-mode markers
      *  the cast commit stamps on the item (`SCENARIO_CAST_MODE_FLAGS`, issue
      *  #10405), each read at resolution: CR 702.74a evoke's sacrifice,
@@ -3761,6 +3765,7 @@ export type ScenarioStackItem = {
     sourceNth?: number;
     resolution?: ScenarioResolutionCheckpoint;
     hasteWhileControlledBy?: "me" | "opp";
+    originalCaster?: "me" | "opp";
     actingPlayer?: "me" | "opp";
     restrictedXManaOwed?: number;
     splicedCardIds?: string[];
@@ -7952,6 +7957,7 @@ function normalizeStackItem(
         (flag) => raw[flag] === true
     );
     const hasteWhileControlledBy = pickSeat(raw.hasteWhileControlledBy);
+    const originalCaster = pickSeat(raw.originalCaster);
     const actingPlayer = pickSeat(raw.actingPlayer);
     const restrictedXManaOwed = pickNumber(raw.restrictedXManaOwed);
     let splicedCardIds: string[] | undefined;
@@ -7979,6 +7985,7 @@ function normalizeStackItem(
         kind !== "spell" &&
         (riderFlags.length > 0 ||
             hasteWhileControlledBy !== undefined ||
+            originalCaster !== undefined ||
             actingPlayer !== undefined ||
             restrictedXManaOwed !== undefined ||
             splicedCardIds !== undefined ||
@@ -8036,6 +8043,7 @@ function normalizeStackItem(
     for (const flag of departureFlags) item[flag] = true;
     for (const flag of riderFlags) item[flag] = true;
     set(item, "hasteWhileControlledBy", hasteWhileControlledBy);
+    set(item, "originalCaster", originalCaster);
     set(item, "actingPlayer", actingPlayer);
     set(item, "restrictedXManaOwed", restrictedXManaOwed);
     set(item, "splicedCardIds", splicedCardIds);

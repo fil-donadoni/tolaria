@@ -75,6 +75,7 @@ export function buildEpicCopyTrigger(
         targets: undefined,
         overloaded: undefined,
         castFromZone: undefined,
+        originalCasterId: undefined,
         isCopy: undefined,
         castCopySnapshot: structuredClone(t.spellToCopy),
         castCopiesRemaining: 1,

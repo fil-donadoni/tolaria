@@ -20,6 +20,7 @@ import type {
     PermanentTypeRecord,
 } from "../gre/state/declarations";
 import type { FlipSequenceRequest } from "../gre/flipSequence";
+import type { CastProvenanceTest } from "./castProvenance";
 
 // A hand-written Card Definition as a memoised factory (issue #4857): Set
 // modules author `export const fooBar = defineCard(() => ({ … }))` beside the
@@ -6561,8 +6562,9 @@ export interface SpellContext {
         /** CR 406.3 (issue #7295) — exile the cards FACE DOWN, known to this
          *  player alone (the `exileFaceDown` stamp), inside the SAME batch so the
          *  instruction stays one occurrence. Only meaningful for `to: "exile"`
-         *  from a library / hand / graveyard; ignored otherwise. */
-        faceDownKnowerId?: string
+         *  from a library / hand / graveyard; ignored otherwise. `null` is a
+         *  face-down exile nobody may look at. */
+        faceDownKnowerId?: string | null
     ) => string[];
     /** CR 122.1 (issue #1570) — merge counters onto a card that already sits in
      *  exile (Karn, Scion of Urza's silver counter), so a later "a card with a
@@ -10219,6 +10221,10 @@ export interface DelayedTriggerDef {
 export interface PermanentView {
     id: string;
     controllerId: string;
+    /** CR 109.5 — the controller of the triggered ability being re-checked as
+     *  it resolves (CR 603.4), who may no longer control this source. Set on
+     *  that view alone; elsewhere the two are one player. */
+    abilityControllerId?: string;
     ownerId: string;
     /** The zone the object is in. Set on a card read as a CAST SUBJECT (a
      *  `CardInstanceState`), where a `cast-restriction` predicate keys on it
@@ -14177,6 +14183,18 @@ export interface PermanentEnteredEvent {
      *  casting stays untouched — only the true cast-resolution chokepoint
      *  passes `true`. */
     wasCast?: boolean;
+    /** CR 601.2a — the zone the spell that became this permanent was cast
+     *  from. Present exactly when `wasCast` is. Read, with the two fields
+     *  below, through `castRecordOfEntry` (`cards/castProvenance.ts`). */
+    castFromZone?: CastFromZone;
+    /** CR 601.2 + CR 112.2 — the player who cast that spell, only when it is
+     *  not `controllerId`: the spell changed controller on the stack, so it
+     *  was cast but not by the player it entered under ("if it was cast"
+     *  against "if you cast it"). */
+    castByPlayerId?: string;
+    /** CR 108.3 — the owner of the card cast, only when it is not the caster:
+     *  whose hand "from your hand" would have to be. */
+    castCardOwnerId?: string;
     /** CR 305.2 / 305.9 — true ONLY when this permanent entered as a LAND PLAYED
      *  as a special action (the play-land chokepoints: `settleEnteredLand` and the
      *  bot search `play-land` case). Every other zone change onto the battlefield
@@ -22669,8 +22687,11 @@ export type EffectOp =
           /** CR 406.3 — WHO may look at the cards exiled `faceDown`, when it is
            *  not the player whose library it is ("Target opponent exiles the top
            *  X cards of their library face down. You may look at …"). Defaults
-           *  to `player`. Only meaningful with `faceDown: true`. */
-          knownTo?: EffectPlayerRef;
+           *  to `player`. Only meaningful with `faceDown: true`.
+           *  `"nobody"` is a face-down exile with no look at all ("each player
+           *  exiles all but the bottom six cards of their library face
+           *  down"): no player may examine the cards, their owner included. */
+          knownTo?: EffectPlayerRef | "nobody";
       }
     /** CR 701.20a reveal + CR 400.7 zone change — reveal the top `count` card(s)
      *  of a library and send each one to a destination chosen by WHAT IT IS
@@ -25846,6 +25867,7 @@ export type EffectPredicate =
     | EffectCostVictimMatchesFilterPredicate
     | EffectCastFromZonePredicate
     | EffectCastNotFromZonePredicate
+    | EffectEnteredCastPredicate
     | EffectSpellRepresentedByCardPredicate;
 
 /** CR 702.99a — "If this spell is represented by a card": true for a spell that
@@ -25875,6 +25897,15 @@ export interface EffectCastFromZonePredicate {
  *  it does there — never "not from hand, therefore true". */
 export interface EffectCastNotFromZonePredicate {
     castNotFromZone: CastFromZone;
+}
+
+/** CR 400.7d + CR 608.2c — "Then if you cast it from your hand, …" in an
+ *  enters trigger's effect: the cast of the permanent whose entry fired the
+ *  resolving ability, read off its PERMANENT_ENTERED event. "You" is the
+ *  ability's controller (CR 109.5). Reads `false` for an object with no such
+ *  event, a negated test included: there is no "it" to ask about. */
+export interface EffectEnteredCastPredicate {
+    enteredCast: CastProvenanceTest;
 }
 
 /** Cost-victim-matches-filter predicate (Storm Elemental — "If the exiled card

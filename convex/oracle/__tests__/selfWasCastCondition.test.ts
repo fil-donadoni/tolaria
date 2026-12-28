@@ -3,37 +3,19 @@
 // cast (CR 603.4, CR 601.2i), and the reflexive ability a mill triggers
 // (CR 603.12, CR 701.17a).
 //
-//  1. GRAMMAR — `conditionRule` reads "if you cast it"; neighbours are refused.
-//  2. GOLDEN — Yathan Roadwatcher's whole line, compiled whole.
-//  3. REFUSALS — "it" needs the self-enters head; a pick behind the mill
-//     takes no "When you do".
+//  1. GOLDEN — Yathan Roadwatcher's whole line, compiled whole.
+//  2. REFUSALS — "it" needs an enters head; a pick behind the mill takes no
+//     "When you do".
+//
+// The condition itself, in all its forms: `castProvenanceClause.test.ts`.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
-import { conditionRule } from "../grammar/shared/condition";
-import { oracleCard, parseContext } from "./oracle.fixture";
-
-const read = (span: string) => conditionRule.run(span, parseContext());
+import { oracleCard } from "./oracle.fixture";
 
 const LINE =
     "When this creature enters, if you cast it, mill four cards. When you do, return target creature card with mana value 3 or less from your graveyard to the battlefield.";
-
-describe("self-was-cast condition (CR 603.4, CR 601.2i)", () => {
-    it("reads 'if you cast it'", () => {
-        const parsed = read("if you cast it");
-        expect(parsed.ok && parsed.value).toEqual({ kind: "self-was-cast" });
-    });
-
-    it("refuses the neighbours", () => {
-        for (const span of [
-            "if you cast it from your hand",
-            "if it was cast",
-            "if you cast this spell",
-        ])
-            expect(read(span).ok, span).toBe(false);
-    });
-});
 
 describe("golden — mill, then a reflexive return (CR 603.12)", () => {
     it("compiles the whole line", () => {
@@ -49,7 +31,7 @@ describe("golden — mill, then a reflexive return (CR 603.12)", () => {
                     id: "yathan-probe-trigger",
                     oracleText: LINE,
                     head: { kind: "entered", scope: "self" },
-                    condition: { kind: "was-cast" },
+                    condition: { kind: "was-cast", by: "you" },
                     effects: [
                         { op: "mill", player: "controller", count: 4 },
                         {
@@ -79,22 +61,11 @@ describe("golden — mill, then a reflexive return (CR 603.12)", () => {
 });
 
 describe("refusals", () => {
-    it("'it' behind a head that is not this permanent entering", () => {
-        const outcome = compileCard(
-            oracleCard({
-                name: "Probe",
-                oracleText:
-                    "Whenever another creature you control enters, if you cast it, draw a card.",
-            })
-        );
-        expect(outcome.state).toBe("unparsed");
-    });
-
     it.each([
         LINE.replace("When this creature enters", "Whenever you attack"),
         LINE.replace(
             "When this creature enters",
-            "Whenever another creature you control enters"
+            "Whenever one or more creatures you control enter"
         ),
         LINE.replace("mill four cards", "target player mills four cards"),
     ])("%s", (oracleText) => {

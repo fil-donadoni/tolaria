@@ -3216,6 +3216,12 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  (`exileOnResolve`, `escaped`) and Rebound's consume-once
      *  `reboundFromHand` stay separate fields. */
     castFromZone?: CastFromZone;
+    /** CR 601.2 + CR 112.2 — the player who cast this spell, present only once
+     *  a control change on the stack (`gainControlOfSpell`) has made
+     *  `castById` name somebody else. Read as the permanent it becomes enters
+     *  ("if you cast it" against "if it was cast"). Cleared wherever
+     *  `castFromZone` is. */
+    originalCasterId?: string;
     /** CR 702.88a — true iff this spell has Rebound AND was cast from HAND
      *  (stamped at cast-commit by `reboundCastStackFlags`, game.ts — the
      *  gate that makes CR 702.88a "free": an exile recast never carries this

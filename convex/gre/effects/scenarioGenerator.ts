@@ -97,6 +97,7 @@ import {
     playerHasRestriction,
     playerRestrictionIsGameLong,
 } from "../playerRestrictions";
+import { isFaceDownExile } from "../faceDown";
 import { registerTokenDefinition } from "../../cards";
 import { exileWithAttachments } from "../state";
 import {
@@ -1540,8 +1541,9 @@ interface Requirements {
      *  `SMOKE_HAND_SIZE` filler cards (`discardAtRandom`). */
     discardingPlayers: Set<string>;
     /** Players a script that only mills mills (`recordSeededMill`, a players
-     *  sweep's `mill` body): their library is stocked with `LIBRARY_DEPTH`
-     *  filler cards for the mill to take. */
+     *  sweep's `mill` body) or exile all but the bottom of
+     *  (`exileAllButBottom`): their library is stocked with `LIBRARY_DEPTH`
+     *  filler cards for the Op to take. */
     millingPlayers: Set<string>;
     /** Players whose graveyard-bound cards an Op redirects this turn
      *  (`armGraveyardRedirect`): a discard of theirs never reaches the
@@ -10019,6 +10021,13 @@ type SweepOutcome =
     | { readonly kind: "draw"; readonly amount: EffectValue }
     /** CR 701.17a — each player mills `amount` cards. */
     | { readonly kind: "mill"; readonly amount: EffectValue }
+    /** CR 701.13a — each player exiles all but the bottom `keep` cards of
+     *  their library, face down or not (CR 406.3). */
+    | {
+          readonly kind: "exileAllButBottom";
+          readonly keep: number;
+          readonly faceDown: boolean;
+      }
     /** CR 119.7 — each player can't gain life, for the rest of the game or,
      *  with a "this turn" duration (CR 514.2), until the cleanup step. */
     | { readonly kind: "lifeLock"; readonly gameLong: boolean }
@@ -10393,6 +10402,21 @@ function isCasterHandCount(value: EffectValue): boolean {
     );
 }
 
+/** The N of "all but the bottom N cards of their library": the iterated
+ *  player's library count minus a literal. Null for any other count. */
+function keptLibraryBottom(count: EffectValue | undefined): number | null {
+    if (typeof count !== "object" || !("difference" in count)) return null;
+    const { from, minus } = count.difference;
+    return typeof minus === "number" &&
+        typeof from === "object" &&
+        "count" in from &&
+        from.count.zone === "library" &&
+        isEachRef(from.count.controller) &&
+        holdsOnlyKeys(from.count, ["zone", "controller"])
+        ? minus
+        : null;
+}
+
 /** The body's effect on each player of a players sweep, or null for a body the
  *  seeded seats cannot predict: one Op on `$each` with a literal or announced
  *  amount (or none) — a life change may also count the player's own zone —
@@ -10401,7 +10425,7 @@ function playerBodyOutcome(
     body: EffectOp
 ): Extract<
     SweepOutcome,
-    { kind: "life" | "draw" | "mill" | "lifeLock" }
+    { kind: "life" | "draw" | "mill" | "exileAllButBottom" | "lifeLock" }
 > | null {
     switch (body.op) {
         case "dealDamage":
@@ -10444,6 +10468,22 @@ function playerBodyOutcome(
                 holdsOnlyKeys(body, ["player", "count"])
                 ? { kind: "mill", amount: body.count }
                 : null;
+        // "All but the bottom N": the member's own library size minus N. A
+        // literal the seeded library does not exceed would exile nothing.
+        case "exileTopOfLibrary": {
+            const keep = keptLibraryBottom(body.count);
+            return isEachRef(body.player) &&
+                keep !== null &&
+                keep >= 1 &&
+                keep < LIBRARY_DEPTH &&
+                holdsOnlyKeys(body, ["player", "count", "faceDown", "knownTo"])
+                ? {
+                      kind: "exileAllButBottom",
+                      keep,
+                      faceDown: body.faceDown === true,
+                  }
+                : null;
+        }
         // CR 119.7 — the lock is a `cantGainLife` restriction on each seat,
         // read back off `state.playerRestrictions`.
         case "restrictLifeGain":
@@ -10847,18 +10887,20 @@ function planSweep(
         if (destroyed !== null) return null;
         const outcome = playerBodyOutcome(body);
         if (outcome === null) return null;
-        // CR 701.17a — a mill only as the script's one Op, so nothing else
-        // moves a library or graveyard card the assertion reads.
-        if (outcome.kind === "mill" && req.scriptLength !== 1) return null;
-        if (outcome.kind !== "lifeLock")
+        // CR 701.17a — a mill, like an exile off the library, only as the
+        // script's one Op, so nothing else moves a card the assertion reads.
+        const emptiesLibrary =
+            outcome.kind === "mill" || outcome.kind === "exileAllButBottom";
+        if (emptiesLibrary && req.scriptLength !== 1) return null;
+        if (outcome.kind !== "lifeLock" && outcome.kind !== "exileAllButBottom")
             analyseValue(outcome.amount, req, true);
         // CR 121.1 — every seat draws, so every seat's library is stocked.
         if (outcome.kind === "draw") {
             req.drawingPlayers.add(CASTER_ID);
             req.drawingPlayers.add(OPPONENT_ID);
         }
-        // CR 701.17a — every seat mills its own stocked library.
-        if (outcome.kind === "mill") {
+        // Every seat's cards leave its own stocked library.
+        if (emptiesLibrary) {
             req.millingPlayers.add(CASTER_ID);
             req.millingPlayers.add(OPPONENT_ID);
         }
@@ -11869,6 +11911,7 @@ function sweepCheckFor(
         case "life":
         case "draw":
         case "mill":
+        case "exileAllButBottom":
         case "lifeLock":
         case "returnFromExile":
             return () => false;
@@ -12203,6 +12246,40 @@ function sweepAssertion(
             amount,
             pre
         );
+    }
+    // CR 701.13a — each seat keeps the bottom cards of its library, in order,
+    // and the rest is in its exile.
+    if (outcome.kind === "exileAllButBottom") {
+        const ids = [CASTER_ID, OPPONENT_ID];
+        const before = new Map(
+            ids.map((id) => [id, findPlayer(pre, id).library.map((c) => c.id)])
+        );
+        const { keep, faceDown } = outcome;
+        return {
+            label: `forEach player exiles all but the bottom ${keep} library card(s)${faceDown ? " face down" : ""}`,
+            check: (post) => {
+                const bad = ids.filter((id) => {
+                    const cards = before.get(id)!;
+                    const player = findPlayer(post, id);
+                    const gone = cards.slice(0, cards.length - keep);
+                    return (
+                        player.library.map((c) => c.id).join() !==
+                            cards.slice(-keep).join() ||
+                        !gone.every((card) =>
+                            player.exile.some(
+                                (c) =>
+                                    c.id === card &&
+                                    isFaceDownExile(c) === faceDown
+                            )
+                        )
+                    );
+                });
+                return {
+                    ok: bad.length === 0,
+                    detail: `library/exile wrong for [${bad.join(", ")}]`,
+                };
+            },
+        };
     }
     // CR 121.1 — each seat's hand grows by the count, drawn off its library.
     if (outcome.kind === "draw") {

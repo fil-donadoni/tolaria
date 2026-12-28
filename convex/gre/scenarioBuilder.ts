@@ -9042,6 +9042,7 @@ function hasCastRider(entry: ScenarioStackItem): boolean {
     return (
         SCENARIO_SPELL_RIDER_FLAGS.some((f) => entry[f] !== undefined) ||
         entry.hasteWhileControlledBy !== undefined ||
+        entry.originalCaster !== undefined ||
         entry.actingPlayer !== undefined ||
         entry.restrictedXManaOwed !== undefined ||
         entry.splicedCardIds !== undefined ||
@@ -9065,6 +9066,9 @@ function rebuildCastRiders(
         out.hasteWhileControlledBy = seatPlayer(
             entry.hasteWhileControlledBy
         ).id;
+    }
+    if (entry.originalCaster !== undefined) {
+        out.originalCasterId = seatPlayer(entry.originalCaster).id;
     }
     if (entry.actingPlayer !== undefined) {
         out.actingPlayerId = seatPlayer(entry.actingPlayer).id;
@@ -9105,6 +9109,9 @@ function lowerCastRiders(
     const out: Partial<ScenarioStackItem> = { ...riderFlagsOf(item) };
     if (item.hasteWhileControlledBy !== undefined) {
         out.hasteWhileControlledBy = seatOf(item.hasteWhileControlledBy);
+    }
+    if (item.originalCasterId !== undefined) {
+        out.originalCaster = seatOf(item.originalCasterId);
     }
     if (item.actingPlayerId !== undefined) {
         out.actingPlayer = seatOf(item.actingPlayerId);
