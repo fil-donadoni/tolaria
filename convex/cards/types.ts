@@ -17843,6 +17843,13 @@ export type EffectExiledWithSourceSelector = { exiledWithSource: true };
  *  with an explicit `source` zone (validator-enforced). */
 export type EffectThisCardSelector = { thisCard: true };
 
+/** CR 601.2c — the graveyard cards this ability announced as targets, however
+ *  many its groups took, read after an earlier Op moved them (an exile "up to
+ *  one target card of each type" leaves them in exile, where the effect goes on
+ *  to cast copies of them). Accepted by `castDuringResolution` with `anyNumber`
+ *  and `source: "exile"` only (validator-enforced). */
+export type EffectTargetedCardsSelector = { targetedCards: true };
+
 /** CR 607.2a + CR 205.2 — the ability SOURCE of an `activated-grant`'s
  *  `abilitiesOf` arm: the linked exile pile, NARROWED to the card types whose
  *  abilities are copied. Agatha's Soul Cauldron copies "all activated abilities
@@ -20804,7 +20811,8 @@ export type EffectOp =
               | EffectRef
               | EffectTargetRef
               | EffectExiledWithSourceSelector
-              | EffectThisCardSelector;
+              | EffectThisCardSelector
+              | EffectTargetedCardsSelector;
           player: EffectPlayerRef;
           /** The zone the bound `card` is cast from. `"hand"` is the Miracle
            *  source (CR 702.94a — the revealed card is cast from its owner's

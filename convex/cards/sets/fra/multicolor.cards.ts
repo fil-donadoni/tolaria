@@ -135,8 +135,8 @@ export const twinnedVision = defineCard(() => ({
 //     lands and the cards an earlier group chose: the one word "target" cannot
 //     choose a card twice (CR 115.3), so a card of two types fills one slot,
 //     and a type with no card in the graveyard locks no target;
-//   - the exile is `moveZone` over the announced graveyard cards, binding the
-//     set the copies are made from;
+//   - the exile is `moveZone` over the announced graveyard cards; the copies
+//     are made from `{ targetedCards: true }`, the same announced set;
 //   - "copy, then cast any number with total mana value 6 or less" is
 //     `castDuringResolution { anyNumber, asCopy, totalManaValueAtMost }`
 //     (CR 707.12, CR 202.3): each cast copy is made in exile when picked, one
@@ -187,23 +187,18 @@ export const uldarosTheorix = defineCard(() => ({
                 excludePriorTargets: true,
             })),
             effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets", zone: "graveyard" },
-                    effects: [
-                        {
-                            op: "moveZone",
-                            target: { ref: "$each" },
-                            from: "graveyard",
-                            to: "exile",
-                            bind: "$exiled",
-                        },
-                    ],
-                },
+                // One exile per group's slot: a group that took nothing leaves
+                // its slot unfilled, which is skipped (CR 608.2b), and the
+                // slots shift down so the eight cover every announced card.
+                ...Array.from({ length: 8 }, (_, slot) => ({
+                    op: "moveZone" as const,
+                    target: { target: slot },
+                    to: "exile" as const,
+                })),
                 {
                     op: "castDuringResolution",
                     player: "controller",
-                    card: { ref: "$exiled" },
+                    card: { targetedCards: true },
                     source: "exile",
                     free: true,
                     anyNumber: true,

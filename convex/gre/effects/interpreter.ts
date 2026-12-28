@@ -11949,7 +11949,11 @@ function runCastDuringResolution(
 
     // Issue #2608 — "you may cast any number of spells from among <set>": a
     // loop of next-card picks over the bound set instead of one offer.
-    if (op.anyNumber === true && op.card !== undefined && "ref" in op.card) {
+    if (
+        op.anyNumber === true &&
+        op.card !== undefined &&
+        ("ref" in op.card || "targetedCards" in op.card)
+    ) {
         const outcome = runCastAnyNumber(ctx, {
             playerId,
             card: op.card,
@@ -12357,7 +12361,7 @@ function runCastAnyNumber(
     ctx: SpellContext,
     args: {
         playerId: string;
-        card: { ref: string };
+        card: { ref: string } | { targetedCards: true };
         sourceZone: "graveyard" | "exile" | "hand";
         free: boolean | undefined;
         /** CR 707.12 — each pick casts a COPY made in exile at that moment. */
@@ -12374,7 +12378,17 @@ function runCastAnyNumber(
     const setKey = `#cdrAnySet:${pos}`;
     let set = ctx.recallChoice(setKey);
     if (set === undefined) {
-        set = resolvePicks(ctx, args.card) ?? [];
+        set =
+            "ref" in args.card
+                ? (resolvePicks(ctx, args.card) ?? [])
+                : // CR 601.2c — the graveyard cards the ability announced.
+                  Array.from(
+                      new Set(
+                          ctx.targets.flatMap((t) =>
+                              t.type === "graveyard-card" ? [t.id] : []
+                          )
+                      )
+                  );
         ctx.noteChoice(setKey, set);
     }
     const handled = new Set<string>();
