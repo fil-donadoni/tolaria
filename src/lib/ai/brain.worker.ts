@@ -51,6 +51,8 @@
 /// <reference lib="webworker" />
 import { handleBrainRequest } from "./brain-request";
 import { ABSENT_PLAYBOOK } from "@convex/gre/ai/playbook/consult";
+import { setSearchVariant } from "@convex/gre/ai/searchVariant";
+import { PLAYBOOK_TRIAL } from "./playbook-trial";
 import {
     handlePlaybookQuestion,
     isBrainPlaybookQuestion,
@@ -80,6 +82,12 @@ import {
 import "../catalogueArtifact";
 
 export type { BrainRequest, BrainResponse } from "./brain-request";
+
+// Issue #14996 — a local trial of the Playbook, development builds only.
+if (PLAYBOOK_TRIAL) {
+    setSearchVariant(PLAYBOOK_TRIAL);
+    console.log(`[AI] Playbook trial: ${PLAYBOOK_TRIAL.name}`);
+}
 
 const post = (
     response: BrainResponse | BrainCalibration | BrainPlaybookQuestionReply

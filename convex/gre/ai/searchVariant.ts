@@ -288,8 +288,10 @@ export function assertTrueHandModel(model: TrueHandModel): void {
 
 let activeVariant: SearchVariant | null = null;
 
-/** Install (or clear, with null) the active variant. Ladder-only; live play
- *  never calls this, so production always runs with every knob at default. */
+/** Install (or clear, with null) the active variant. For the ladder and the
+ *  development-only Playbook trial (`src/lib/ai/playbook-trial.ts`, issue
+ *  #14996); a production build never calls this, so it always runs with every
+ *  knob at default. */
 export function setSearchVariant(v: SearchVariant | null): void {
     activeVariant = v;
 }

@@ -268,6 +268,41 @@ start: a consult that asks never ends later than one that does not.
 A deployment that answers "no service" is not asked again by that page for
 ten minutes.
 
+## Playing against the Policy locally
+
+Written by issue #14996. The shipped weight is 0, so the Bot asks and does not
+listen. A development build can be told to listen; a production build cannot.
+
+1. **A Policy that names the store**: `python -m policy.export` in the private
+   repository (`experiments/policy` README) over the entries file the service
+   will load, the one with no `must` originals. An export made with
+   `--unserved` writes `unserved-policy-model.json` and
+   `unserved-policy-curve.json`: for a local trial only, copy them to
+   `policy-model.json` and `policy-curve.json`.
+2. **Load and serve**, against a database of its own:
+
+   ```bash
+   export DATABASE_URL=postgres://localhost/playbook_play
+   playbook-service load --replace --policy <export dir> <entries.jsonl>
+   PORT=18099 PLAYBOOK_SERVICE_KEY=<32+ characters> \
+     PLAYBOOK_PLANS_DIR=<private repository>/plans playbook-service
+   curl -s localhost:18099/health   # "policy":{"held":true,…}
+   ```
+
+3. **Point the local Convex deployment at it**:
+   `bunx convex env set PLAYBOOK_SERVICE_URL http://127.0.0.1:18099`,
+   `PLAYBOOK_SERVICE_KEY` the same way, and a higher
+   `PLAYBOOK_LIMIT_PER_MINUTE`: a fast game asks more than 30 a minute.
+4. **Name the arm** in `.env.local` and restart Vite:
+   `VITE_PLAYBOOK_TRIAL=playbook-policy-weight-1-scored`. The `scored` arm lets
+   the proposal's confidence into the final root score; the plain weights only
+   buy visits, which moved no reading
+   (`docs/research/playbook-policy-root-score.md`). A name that is no Playbook
+   arm is refused in the console.
+
+The console says `[AI] Playbook trial: <arm>`, and the Debug panel's
+DecisionTrace names the proposal and its pull. To go back, remove the variable.
+
 ## The census of holes
 
 Written by issue #12049 (ADR 0187 Amendment III point 4). A question at a
