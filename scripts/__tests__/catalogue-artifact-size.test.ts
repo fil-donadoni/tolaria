@@ -86,7 +86,7 @@ const SERVED: readonly ServedAsset[] = [
     {
         path: SEARCH_INDEX_PATH,
         who: "the deck builder",
-        // Crossed and re-measured by issue #15008 at 14,562 rows (sha
+        // Raw ceiling crossed, both re-measured by issue #15008 at 14,562 rows (sha
         // 2bb2bdc65): 4,454,174 B raw / 683,216 B Brotli against the
         // 1,624,112 B / 292,881 B the first ceilings were set from. Deck
         // builder only. Ceilings keep the ~2.7x disclosure factor over it.
