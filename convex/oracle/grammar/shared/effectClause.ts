@@ -595,15 +595,27 @@ export type SubjectIR =
     /**
      * CR 608.2c — "that artifact" / "that permanent" after an earlier sentence
      * announced it: the one permanent target, named by its card type
-     * (`noun: null` for "that permanent"). `plural`: "those creatures", every
-     * member of the one group announced (CR 601.2c). Which slots they are, and
-     * whether the group was announced as that type, is the lowering's to
-     * decide.
+     * (`noun: null` for "that permanent"). Whether the target was announced
+     * as that type is the lowering's to decide.
      */
     | {
           readonly kind: "announced-by-type";
           readonly noun: CardType | null;
-          readonly plural?: true;
+      }
+    /**
+     * CR 608.2c + CR 611.2c — "those creatures", "them", "they [each]", "each
+     * of those creatures": the SET an earlier instruction acted on — a swept
+     * set, fixed as that sweep was applied, or the one announced group
+     * (CR 601.2c). `noun` is the printed type, `null` for "those permanents"
+     * and for the pronoun; `pronoun`: "them"/"they", which names the set of
+     * the sentence right before and no older one. Every verb that acts on one
+     * object reads it: the lowering runs the sentence once per member
+     * (`lowerOverGroup`) and refuses a sentence with no such set before it.
+     */
+    | {
+          readonly kind: "that-group";
+          readonly noun: CardType | null;
+          readonly pronoun?: true;
       }
     /**
      * CR 115.1 + CR 608.2c — "the creature you control": an object a target
@@ -753,6 +765,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "pump",
     "animate",
     "become-creature",
+    "lose-all-abilities",
     "grant-ability",
     "grant-flashback",
     "choose-color-grant-protection",
@@ -1128,6 +1141,22 @@ export type EffectSentenceIR =
            * target (Oko's `+1`), not only the source.
            */
           readonly losesAllAbilities?: true;
+      }
+    | {
+          /**
+           * CR 613.1f + CR 611.2a — "<subject> loses all abilities until end
+           * of turn", with the base power and toughness (layer 7b) and the
+           * colour and creature type (layers 5 and 4) the same sentence may
+           * set for the same duration (Humble, Turn to Frog).
+           */
+          readonly kind: "lose-all-abilities";
+          readonly subject: SubjectIR;
+          readonly basePT?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
+          readonly subtype?: string;
+          readonly colors?: readonly Color[];
       }
     | {
           /**
@@ -1692,6 +1721,9 @@ export type EffectSentenceIR =
            */
           readonly kind: "skip-next-untap";
           readonly subject: SubjectIR;
+          /** CR 608.2c — "during THAT PLAYER's next untap step": the set the
+           *  subject names was swept off an announced player's battlefield. */
+          readonly ofSweptPlayer?: true;
       }
     | { readonly kind: "regenerate"; readonly subject: SubjectIR }
     | {
@@ -3015,12 +3047,6 @@ export type ModifierIR =
           /** "It's still a land." — the SOURCE's own animation, not a sweep. */
           readonly singular?: true;
       }
-    /**
-     * CR 608.2c + CR 701.26b — "Untap them.": the plural pronoun names the
-     * set the group pump in front of it swept, untapped in turn; folded by
-     * `assembleSentences` into an untap of that same sweep.
-     */
-    | { readonly kind: "untap-them" }
     /**
      * CR 701.24a + CR 121.1 — "That player shuffles, then draws a card for
      * each card exiled from their hand this way.": the tail of a three-zone
@@ -6397,36 +6423,6 @@ export function assembleSentences(
         }
         if (
             sentence.role === "modifier" &&
-            sentence.modifier.kind === "untap-them"
-        ) {
-            // CR 608.2c — "them" is the set the group pump in front of it
-            // swept. Re-reading that sweep names the same permanents (nothing
-            // between the two instructions moves one in or out — and a mass
-            // sweep never reads the power the pump moves: `massSubject.ts`
-            // refuses a power bound), but a sweep over an ANNOUNCED player's
-            // permanents would announce that player twice, so only an
-            // unannounced sweep is read.
-            const previous = effects[effects.length - 1];
-            if (
-                previous?.kind !== "pump" ||
-                previous.subject.kind !== "mass" ||
-                previous.subject.targetPlayerControls === true ||
-                previous.subject.targetOpponentControls === true ||
-                previous.subject.landControllerControls === true
-            )
-                return {
-                    ok: false,
-                    reason: '"Untap them." follows no pump of an unannounced sweep',
-                };
-            effects.push({
-                kind: "tap-untap",
-                action: "untap",
-                subject: previous.subject,
-            });
-            continue;
-        }
-        if (
-            sentence.role === "modifier" &&
             sentence.modifier.kind === "shuffle-draw-per-hand-exile"
         ) {
             const folded = foldIntoSearchZones(
@@ -7046,7 +7042,7 @@ const THAT_PERMANENT_NOUNS: ReadonlyMap<string, CardType | null> = new Map<
     ["that land", "Land"],
     ["that planeswalker", "Planeswalker"],
 ]);
-/** CR 608.2c + CR 601.2c — the plural nouns, naming the whole announced group. */
+/** CR 608.2c — the plural nouns naming back a whole set (`that-group`). */
 const THOSE_PERMANENT_NOUNS: ReadonlyMap<string, CardType | null> = new Map<
     string,
     CardType | null
@@ -7056,6 +7052,21 @@ const THOSE_PERMANENT_NOUNS: ReadonlyMap<string, CardType | null> = new Map<
     ["those artifacts", "Artifact"],
     ["those lands", "Land"],
 ]);
+
+/** CR 608.2c — "each of those creatures", "they each": the same set, each
+ *  member named on its own. */
+const EACH_OF_GROUP = /^(?:each of (.+)|(.+) each)$/;
+
+/** CR 608.2c — a phrase naming back the set an earlier sentence acted on, or
+ *  `null`. The ONE reader of it: `subjectRule` and `groupSubject` both ask. */
+function thatGroupSubject(probe: string): SubjectIR | null {
+    const each = probe.match(EACH_OF_GROUP);
+    const phrase = each === null ? probe : (each[1] ?? each[2])!;
+    if (phrase === "them" || phrase === "they")
+        return { kind: "that-group", noun: null, pronoun: true };
+    const noun = THOSE_PERMANENT_NOUNS.get(phrase);
+    return noun === undefined ? null : { kind: "that-group", noun };
+}
 
 /** The object pronoun, lowercase (see `subjectRule`): "it" and its gendered spellings. */
 const OBJECT_PRONOUNS: ReadonlySet<string> = new Set(["it", "him", "her"]);
@@ -7076,13 +7087,8 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
         const typed = THAT_PERMANENT_NOUNS.get(probe);
         if (typed !== undefined)
             return ok({ kind: "announced-by-type" as const, noun: typed });
-        const group = THOSE_PERMANENT_NOUNS.get(probe);
-        if (group !== undefined)
-            return ok({
-                kind: "announced-by-type" as const,
-                noun: group,
-                plural: true as const,
-            });
+        const group = thatGroupSubject(probe);
+        if (group !== null) return ok(group);
         // CR 120.3 — read as ONE exact phrase, not a general coordination of
         // two subjects: the grammar has no "X and Y" combinator, and widening
         // to one would read neighbours no fixture covers (e.g. "each
@@ -7468,9 +7474,10 @@ function counterSweep(
 }
 
 /**
- * The subject of a GROUP verb ("get", "become"): a sweep and nothing else —
- * "all <plural>", "each <singular>" or a plural qualified by whose permanents
- * it names ("Creatures you control", "Creatures target player controls").
+ * The subject of a GROUP verb ("get", "become"): a sweep — "all <plural>",
+ * "each <singular>" or a plural qualified by whose permanents it names
+ * ("Creatures you control", "Creatures target player controls") — or the set
+ * an earlier sentence acted on ("They", "Those creatures": `that-group`).
  * A single object is not a group, and the verb's number says so.
  */
 export function groupSubject(
@@ -7482,6 +7489,8 @@ export function groupSubject(
     // the singular verbs read one object, never a sweep.
     if (probe.startsWith("each "))
         return fail('"each" takes a singular verb, not a group one', span);
+    const group = thatGroupSubject(probe);
+    if (group !== null) return ok(group);
     const mass = probe.startsWith("all ")
         ? massSubjectRule.run(probe, ctx)
         : controlledPluralRule.run(span, ctx);
@@ -8446,10 +8455,12 @@ const GAINS_AND_GETS =
     /^(.+) (gains|gain) (.+) and (gets|get) ([+-]\d+\/[+-]\d+) (until .+)$/;
 /** CR 611.2a — the duration printed at the head of its instruction. */
 const LED_DURATION = /^(Until end of turn), (.+)$/;
-/** The effects a leading duration is read on: a pump and a keyword grant. */
+/** The effects a leading duration is read on: a pump, a keyword grant and an
+ *  ability strip. */
 const LED_DURATION_KINDS: ReadonlySet<string | undefined> = new Set([
     "pump",
     "grant-ability",
+    "lose-all-abilities",
 ]);
 /**
  * CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration.
@@ -8547,11 +8558,17 @@ const BECOME_CREATURE = /^(\S+) becomes a (\d+)\/(\d+) (.+) creature$/;
  * CR 613.1f + CR 205.1a + CR 613.4b — "<subject> loses all abilities and
  * becomes a [color] <Subtype> creature with base power and toughness N/N",
  * indefinite (CR 611.2c): the strip and the type-line replacement of Oko's
- * `+1`. The duration-led and "until …" printings are a different clause —
- * the `loseAllAbilities` Op has no duration — and stay unread.
+ * `+1`. The printing with a duration is `LOSE_ALL_ABILITIES`.
  */
 const LOSE_ABILITIES_BECOME_CREATURE =
     /^(.+) loses all abilities and becomes a (.+) creature with base power and toughness (\d+)\/(\d+)$/;
+/**
+ * CR 613.1f + CR 611.2a — "<subject> loses all abilities [and has base power
+ * and toughness N/N | and becomes a [color] <Subtype> with base power and
+ * toughness N/N] until end of turn". The verbs' number is the subject's.
+ */
+const LOSE_ALL_ABILITIES =
+    /^(.+) (loses|lose) all abilities(?: and (?:(has|have)|(becomes|become) an? ([A-Za-z ]+?) with) base power and toughness (\d+)\/(\d+))? until end of turn$/;
 /** CR 608.2c — the `becomeCardType` frame's timed form with the pronoun a
  *  sentence on the source leaves. */
 const LED_PRONOUN_BECOMES =
@@ -9155,8 +9172,8 @@ const UNTAP_UP_TO = /^Untap up to (\S+) (?!target )(.+)$/;
  */
 const TAP_LAND_CONTROLLER_SWEEP = /^Tap (all .+) its controller controls$/;
 /** CR 106.4 — the tail of a tap sweep over an announced player's permanents. */
-const TAP_TARGET_PLAYER_SWEEP_DRAIN =
-    /^Tap (all .+) target player controls and that player loses all unspent mana$/;
+const TAP_TARGET_PLAYER_SWEEP =
+    /^Tap (all .+) target (?:(opponent) controls|player controls( and that player loses all unspent mana)?)$/;
 /** CR 404.1 — "Exile target player's graveyard": the owner is a possessive. */
 const EXILE_GRAVEYARD = /^Exile (.+?)(?:'|’)s graveyard$/;
 /** CR 205.4a — "Exile all cards from <player>'s graveyard other than basic land cards". */
@@ -9773,6 +9790,10 @@ const SKIP_NEXT_UNTAP = /^(.+) doesn't untap during your next untap step$/;
  */
 const SKIP_CONTROLLERS_NEXT_UNTAP =
     /^(.+) doesn't untap during its controller's next untap step$/;
+/** CR 502.3 — the same lock on every member of a set an earlier sentence acted
+ *  on. "That player" is the announced player whose permanents it swept. */
+const GROUP_SKIPS_NEXT_UNTAP =
+    /^(.+) don't untap during (?:their controllers?'s? |(that player's) )next untap steps?$/;
 const COMBAT_RESTRICTION = /^(.+) can't (block|be blocked) this turn$/;
 const COMBAT_RESTRICTION_WORDS: ReadonlyMap<string, CombatRestrictionIR> =
     new Map([
@@ -10401,12 +10422,6 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         // CR 701.19c — the plural pronoun of a sweep ("Destroy all green
         // creatures. They can't be regenerated."); the fold checks the number
         // against the destroy it modifies.
-        // CR 608.2c — "Untap them.", the sweep the pump before it named.
-        if (span === "Untap them")
-            return ok({
-                role: "modifier" as const,
-                modifier: { kind: "untap-them" as const },
-            });
         // CR 701.24a + CR 121.1 — the tail of a three-zone name search; the
         // fold checks that a search sits before it.
         if (span === SHUFFLE_DRAW_PER_HAND_EXILE)
@@ -11742,14 +11757,54 @@ function readLoseAbilitiesBecomeCreature(
     return readReplacedTypeLine(subject.value, m[2]!, m[3]!, m[4]!, span, true);
 }
 
-function readReplacedTypeLine(
-    subject: SubjectIR,
-    middle: string,
-    power: string,
-    toughness: string,
+/**
+ * CR 613.1f — the timed ability strip over any subject a one-object or a group
+ * verb reads. A verb whose number disagrees with its subject is a line we have
+ * misread.
+ */
+function readLoseAllAbilities(
+    m: RegExpMatchArray,
     span: string,
-    losesAllAbilities?: true
+    ctx: unknown
 ): RuleResult<EffectSentenceIR> {
+    const [, named, verb, has, becomes, middle, power, toughness] = m;
+    const plural = verb === "lose";
+    if (
+        (has !== undefined && (has === "have") !== plural) ||
+        (becomes !== undefined && (becomes === "become") !== plural)
+    )
+        return fail("the second verb's number is the first verb's", span);
+    const subject = plural
+        ? groupSubject(named!, ctx)
+        : (counterSweep(uncapitalise(named!), ctx) ??
+          sweepableSubject(named!, ctx));
+    if (!subject.ok) return subject;
+    if (!plural && subject.value.kind === "that-group")
+        return fail("a group takes the plural verb", span);
+    const line =
+        middle === undefined ? undefined : readColoredSubtype(middle, span);
+    if (line !== undefined && !line.ok) return line;
+    return ok({
+        kind: "lose-all-abilities" as const,
+        subject: subject.value,
+        ...(line === undefined ? {} : line.value),
+        ...(power === undefined
+            ? {}
+            : {
+                  basePT: {
+                      power: signedModifier(power),
+                      toughness: signedModifier(toughness!),
+                  },
+              }),
+    } satisfies EffectSentenceIR);
+}
+
+/** CR 205.1a — "[color] <Subtype>": at most one colour, then ONE creature
+ *  subtype, word by word. */
+function readColoredSubtype(
+    middle: string,
+    span: string
+): RuleResult<{ readonly subtype: string; readonly colors: readonly Color[] }> {
     const colors: Color[] = [];
     let subtype: string | undefined;
     for (const word of middle.split(" ")) {
@@ -11760,8 +11815,22 @@ function readReplacedTypeLine(
             subtype = word;
         else return fail(`"${word}" is not read in a replaced type line`, span);
     }
-    if (subtype === undefined)
-        return fail("a replaced type line names its creature subtype", span);
+    return subtype === undefined
+        ? fail("a replaced type line names its creature subtype", span)
+        : ok({ subtype, colors });
+}
+
+function readReplacedTypeLine(
+    subject: SubjectIR,
+    middle: string,
+    power: string,
+    toughness: string,
+    span: string,
+    losesAllAbilities?: true
+): RuleResult<EffectSentenceIR> {
+    const line = readColoredSubtype(middle, span);
+    if (!line.ok) return line;
+    const { subtype, colors } = line.value;
     return ok({
         kind: "become-creature" as const,
         subject,
@@ -13000,6 +13069,10 @@ function verbSentence(
     if (becomeCreature !== null)
         return readBecomeCreature(becomeCreature, span, ctx);
 
+    // ── the ability strip until end of turn (CR 613.1f, CR 611.2a) ────────
+    const loseAll = span.match(LOSE_ALL_ABILITIES);
+    if (loseAll !== null) return readLoseAllAbilities(loseAll, span, ctx);
+
     // ── the ability strip with the same replacement (CR 613.1f) ───────────
     const loseBecome = span.match(LOSE_ABILITIES_BECOME_CREATURE);
     if (loseBecome !== null)
@@ -13665,6 +13738,12 @@ function verbSentence(
                       hostSubject(damage[3]!, ctx, TRIGGERED_ONLY) ??
                       subjectRule.run(damage[3]!, ctx));
         if (!to.ok) return to;
+        // "… deals 2 damage to them" names a player as often as a set.
+        if (to.value.kind === "that-group")
+            return fail(
+                "a set named back is not read as a damage recipient",
+                damage[3]!
+            );
         return ok({
             kind: "deal-damage" as const,
             amount,
@@ -14175,14 +14254,14 @@ function verbSentence(
                 phrase: uncapitalise(span),
             } satisfies EffectSentenceIR);
         }
-        // CR 106.4 + CR 701.26a — "Tap all lands target player controls and
-        // that player loses all unspent mana": the sweep names the announced
-        // player whose pool is then emptied. The tail is read only behind a
-        // tap sweep whose swept permanents are that player's.
-        const drained =
-            action === "tap" ? span.match(TAP_TARGET_PLAYER_SWEEP_DRAIN) : null;
-        if (drained !== null) {
-            const mass = massSubjectRule.run(drained[1]!, ctx);
+        // CR 701.26a + CR 109.5 — "Tap all creatures target player controls":
+        // the swept permanents are the announced player's.
+        // CR 106.4 — "… and that player loses all unspent mana": the same
+        // player's pool is then emptied.
+        const playerSwept =
+            action === "tap" ? span.match(TAP_TARGET_PLAYER_SWEEP) : null;
+        if (playerSwept !== null) {
+            const mass = massSubjectRule.run(playerSwept[1]!, ctx);
             if (!mass.ok) return mass;
             if (mass.value.select.controller !== undefined)
                 return fail("two controller clauses", span);
@@ -14192,9 +14271,13 @@ function verbSentence(
                 subject: {
                     kind: "mass" as const,
                     ...mass.value,
-                    targetPlayerControls: true as const,
+                    ...(playerSwept[2] !== undefined
+                        ? { targetOpponentControls: true as const }
+                        : { targetPlayerControls: true as const }),
                 } as SubjectIR,
-                thenDrainsManaPool: true as const,
+                ...(playerSwept[3] !== undefined
+                    ? { thenDrainsManaPool: true as const }
+                    : {}),
             } satisfies EffectSentenceIR);
         }
         // CR 701.26a + CR 110.2 — "Tap all lands its controller controls":
@@ -14268,12 +14351,32 @@ function verbSentence(
         } satisfies EffectSentenceIR);
     }
 
+    const groupLock = span.match(GROUP_SKIPS_NEXT_UNTAP);
+    if (groupLock !== null) {
+        const subject = groupSubject(groupLock[1]!, ctx);
+        if (!subject.ok || subject.value.kind !== "that-group")
+            return fail(
+                "a set's next-untap lock names the set an earlier sentence acted on",
+                span
+            );
+        return ok({
+            kind: "skip-next-untap" as const,
+            subject: subject.value,
+            ...(groupLock[2] !== undefined
+                ? { ofSweptPlayer: true as const }
+                : {}),
+        } satisfies EffectSentenceIR);
+    }
+
     // ── combat restriction (CR 509.1b) ──────────────────────────
     const combat = span.match(COMBAT_RESTRICTION);
     if (combat !== null) {
         const subject = subjectRule.run(combat[1]!, ctx);
         if (!subject.ok) return subject;
-        if (!isAnnouncedCreatureOrPronoun(subject.value))
+        if (
+            !isAnnouncedCreatureOrPronoun(subject.value) &&
+            subject.value.kind !== "that-group"
+        )
             return fail(
                 "a combat restriction names one announced creature (a sweep also binds later arrivals)",
                 span

@@ -2819,8 +2819,7 @@ function admits(
             object.kind === "subject" &&
             (object.subject.kind === "mass" ||
                 object.subject.kind === "target-group" ||
-                (object.subject.kind === "announced-by-type" &&
-                    object.subject.plural === true) ||
+                object.subject.kind === "that-group" ||
                 (object.subject.kind === "target" &&
                     announcesMany(object.subject.requirement.count)))
         )

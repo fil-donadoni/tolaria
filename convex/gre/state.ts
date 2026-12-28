@@ -18291,11 +18291,36 @@ export function buildSpellContext(
         // survive the strip — Oko's printed ruling: "If the affected creature
         // gains an ability after Oko's second ability resolves, it will keep
         // that ability."
-        loseAllAbilities(target: TargetSelection): void {
+        //
+        // CR 611.2a — with a stated `duration` the strip is a registry entry
+        // the boundary tick splices out; `deriveLayer6` walks both arms alike.
+        loseAllAbilities(
+            target: TargetSelection,
+            duration?: DurationSpec
+        ): void {
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
             ensureLayer6Base(found.card);
+            if (duration !== undefined) {
+                pushContinuousEffect(state, {
+                    layer: 6,
+                    affected: { kind: "instances", instanceIds: [target.id] },
+                    expiry: {
+                        kind: "duration",
+                        duration: resolveDuration(
+                            duration,
+                            item.castById,
+                            state
+                        ),
+                        controllerId: item.castById,
+                    },
+                    payload: { kind: "ability-loss" },
+                    characteristicDefining: false,
+                });
+                syncLayer6(state);
+                return;
+            }
             applyAbilityLossHold(
                 found.card,
                 "indefinite",

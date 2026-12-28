@@ -66,10 +66,12 @@ import {
 import type {
     CardDefinition,
     EffectForEachSelector,
+    EffectOp,
     TargetRequirement,
 } from "../../cards/types";
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
+import { namedSweepsOf, readAsSweep } from "./namedSweep";
 import {
     sweepPermanentFilter,
     targetSlotRequirements,
@@ -236,6 +238,10 @@ function selfEnterEffects(def: CardDefinition): unknown[] {
     return etbAbilities(def).map((t) => t.effects);
 }
 
+function isOp(node: unknown): node is EffectOp {
+    return typeof node === "object" && node !== null && "op" in node;
+}
+
 /** A `forEach` over the battlefield, as the sweep detectors read it. */
 interface BattlefieldForEach {
     readonly select: Extract<EffectForEachSelector, { set: "permanents" }>;
@@ -257,7 +263,13 @@ function battlefieldForEaches(
 ): BattlefieldForEach[] {
     const found: BattlefieldForEach[] = [];
     const visit = (node: unknown): void => {
-        if (Array.isArray(node)) return node.forEach(visit);
+        if (Array.isArray(node)) {
+            // A script array: a set named back is read as its sweep.
+            const named = namedSweepsOf(node.filter(isOp));
+            return node.forEach((n) =>
+                visit(isOp(n) ? readAsSweep(n, named) : n)
+            );
+        }
         if (node === null || typeof node !== "object") return;
         const record = node as Record<string, unknown>;
         const select = record.select as EffectForEachSelector | undefined;

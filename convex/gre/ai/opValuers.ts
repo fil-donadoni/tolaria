@@ -49,6 +49,7 @@ import type {
     SweepOutcome,
 } from "./grounding";
 import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
+import { namedSweepOf, namedSweepsOf, readAsSweep } from "./namedSweep";
 import { blinkReturnedBindings } from "./pendingReturn";
 import { isDefensiveKeyword } from "./defensiveKeyword";
 import { isProtectionAbility } from "../protection";
@@ -304,6 +305,10 @@ type ScriptScope = {
     readonly temporaryExiles: ReadonlySet<string>;
     /** Names bound by a `choice` only land cards pass ({@link withLandPick}). */
     readonly landPicks: ReadonlySet<string>;
+    /** Sets an earlier `forEach` froze under its `bindAll`, by the sweep that
+     *  made them ({@link namedSweepOf}): "those creatures" is worth what
+     *  sweeping them is. */
+    readonly namedSweeps: ReturnType<typeof namedSweepsOf>;
 };
 
 /** The scope a script walk starts from — nothing bound yet. */
@@ -315,6 +320,7 @@ const EMPTY_SCRIPT_SCOPE: ScriptScope = {
     ownPermanents: new Set<string>(),
     temporaryExiles: new Set<string>(),
     landPicks: new Set<string>(),
+    namedSweeps: new Map(),
 };
 
 /** A valuer: projects one Op onto the feature basis under a grounding mode,
@@ -1459,6 +1465,16 @@ function withBindingsOf(
 ): ScriptScope {
     if (op.op === "coinFlipSeries") {
         return withCoinFlipSeriesWinProbability(scope, op, ctx);
+    }
+    const swept = namedSweepOf(op);
+    if (swept !== undefined) {
+        return {
+            ...scope,
+            namedSweeps: new Map(scope.namedSweeps).set(
+                swept.name,
+                swept.select
+            ),
+        };
     }
     const ownPermanents = ownPermanentsBoundBy(op);
     if (ownPermanents.length > 0)
@@ -4509,9 +4525,10 @@ export function valueOp(
             if (op.select.set === "exiledWithSource") return ZERO_OP_VALUE;
             const differential = eachPlayerDifferentialValue(op, ctx, scope);
             if (differential) return differential;
-            const swept = sweptForEachValue(op, ctx, scope);
+            const walked = readAsSweep(op, scope.namedSweeps);
+            const swept = sweptForEachValue(walked, ctx, scope);
             if (swept) return swept;
-            const { amount, scaling } = ctx.forEachCount(op.select);
+            const { amount, scaling } = ctx.forEachCount(walked.select);
             const per = valueEffectScript(
                 op.effects,
                 ctx,
