@@ -108,6 +108,8 @@ describe("Sacrifice-another cost — refusals", () => {
         // A token kind beside the type is its own gap key.
         "Sacrifice another creature or a Treasure",
         "Sacrifice another",
+        // One permanent with BOTH subtypes; the filter would take either.
+        "Sacrifice an Eldrazi Scion",
     ])("refuses %s", (span) => {
         expect(
             activationCostRule.run(

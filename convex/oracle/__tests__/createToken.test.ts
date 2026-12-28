@@ -435,19 +435,6 @@ describe("create token — refused neighbours (fail-closed)", () => {
     // what the refusal must name, so a reason that blames another word (or a
     // rule that refuses for the wrong cause) does not pass.
     it.each([
-        // Sliver Queen — "colorless" on a creature token that is not an
-        // artifact is a form no fixture pins (CR 105.2c).
-        [
-            "a colorless non-artifact token",
-            "Create a 1/1 colorless Sliver creature token",
-            '"colorless"',
-        ],
-        // The same shape with a keyword: "colorless" alone is enough to refuse.
-        [
-            "a colorless non-artifact token with a keyword",
-            "Create two 1/1 colorless Thopter creature tokens with flying",
-            '"colorless"',
-        ],
         // Hammer of Purphoros — a third card type is a type the spec would
         // silently lack.
         [

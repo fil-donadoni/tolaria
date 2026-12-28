@@ -414,6 +414,17 @@ const costAtom: Rule<CostAtomIR> = rule<CostAtomIR>(
                 excludeSource: true,
             });
             if (!filter.ok) return filter;
+            // CR 205.3m — "an Eldrazi Scion" is ONE permanent with both
+            // subtypes; the filter's `subtypes` is any-of, which only "an Orc
+            // or Goblin" means.
+            if (
+                [filter.value.subtypes ?? []].flat().length > 1 &&
+                !counted.rest.includes(" or ")
+            )
+                return fail(
+                    "stacked subtypes are an intersection a sacrifice filter cannot express",
+                    span
+                );
             return ok({
                 kind: "sacrifice-other" as const,
                 filter: filter.value,
