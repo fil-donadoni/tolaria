@@ -247,12 +247,16 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
         const t = trace();
         t.candidates[1].unavailable = true;
         pushAiTrace(t, "worker");
-        render(<AiDecisionTrace />);
+        const { container } = render(<AiDecisionTrace />);
 
         expect(
             screen.getByText(/the search could not replay this move/)
         ).toBeTruthy();
         expect(screen.queryByText(/loses a creature/)).toBeNull();
+        // Nor is the root's own lead printed as this move's.
+        const moves = numbers(container).querySelectorAll("details");
+        expect(moves[0].textContent).toContain("Lead on the board");
+        expect(moves[1].textContent).not.toContain("Lead on the board");
     });
 
     it("says when a tie-break, not the search, settled the pick", () => {

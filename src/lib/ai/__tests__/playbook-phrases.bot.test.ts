@@ -125,6 +125,21 @@ describe("playbookReading", () => {
 });
 
 describe("formatPolicyMargin", () => {
+    it("says what a question with no suggestion cost", () => {
+        const reading = playbookReading(
+            trace({ ...SILENT, absence: "timeout", ms: 800.6 })
+        );
+        expect(reading).toMatchObject({
+            sentence: expect.stringMatching(/ Asked in 801 ms\.$/),
+        });
+    });
+
+    it("does not call a push too small to round a push of nothing", () => {
+        expect(playbookReading(trace({ pull: 0.004 }))).not.toHaveProperty(
+            "weightNote"
+        );
+    });
+
     it("never reads a close call as a tie", () => {
         expect(formatPolicyMargin(1.321)).toBe("−1.32");
         expect(formatPolicyMargin(0.004)).toBe("−0.004");

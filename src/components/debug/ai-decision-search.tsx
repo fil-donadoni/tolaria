@@ -20,7 +20,7 @@ const MAX_ALTERNATIVES = 3;
 export default function AiDecisionSearch({ trace }: { trace: DecisionTrace }) {
     const played = trace.candidates.find((c) => c.label === trace.chosen);
     const alternatives = trace.candidates
-        .filter((c) => c !== played)
+        .filter((c) => c.label !== trace.chosen)
         .slice(0, MAX_ALTERNATIVES);
     const rows = played ? [played, ...alternatives] : alternatives;
 

@@ -51,7 +51,7 @@ export type PlaybookReading =
           runnersUp: LadderRung[];
           /** How hard it pushed the search, 0–100. */
           weight: number;
-          /** Why it did not push at all; set only at 0. */
+          /** Why it did not push at all; set only when it did not. */
           weightNote?: string;
           /** What judging by likeness alone would have proposed; set only
            *  beside a Policy's proposal. */
@@ -72,8 +72,9 @@ function weightOf(playbook: PlaybookTrace): {
     if (playbook.weight <= 0) {
         return { weight: 0, weightNote: "Shown only: the search ignores it." };
     }
-    const weight = Math.round((playbook.pull ?? 0) * 100);
-    return weight > 0
+    const pull = playbook.pull ?? 0;
+    const weight = Math.round(pull * 100);
+    return pull > 0
         ? { weight }
         : {
               weight,
@@ -94,22 +95,27 @@ function likenessOf(policy: NonNullable<PlaybookTrace["policy"]>): string {
 
 /** What the Playbook said about one decision. */
 export function playbookReading(playbook: PlaybookTrace): PlaybookReading {
+    // A question with no suggestion still cost the search its time.
+    const asked =
+        playbook.ms === undefined
+            ? ""
+            : ` Asked in ${Math.round(playbook.ms)} ms.`;
     if (playbook.absence) {
         return {
             kind: "silent",
-            sentence: `No answer: ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}. The Bot played without it.`,
+            sentence: `No answer: ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}. The Bot played without it.${asked}`,
         };
     }
     if (playbook.uncovered) {
         return {
             kind: "silent",
-            sentence: `No suggestion: it holds no entry at this kind of decision (${playbook.uncovered.join(", ")}).`,
+            sentence: `No suggestion: it holds no entry at this kind of decision (${playbook.uncovered.join(", ")}).${asked}`,
         };
     }
     if (playbook.proposal === null) {
         return {
             kind: "silent",
-            sentence: "No suggestion: no entry is near this position.",
+            sentence: `No suggestion: no entry is near this position.${asked}`,
         };
     }
     return {

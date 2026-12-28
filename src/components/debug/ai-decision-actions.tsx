@@ -42,11 +42,16 @@ export default function AiDecisionActions({
             </div>
 
             {quizOpen && !record.judged && (
-                <AiDecisionVerdictQuiz
-                    subject={quizSubject}
-                    onJudged={(author) => markAiTraceJudged(record.id, author)}
-                    onClose={() => setQuizOpen(false)}
-                />
+                // Its own line under the buttons it opens from.
+                <div className="min-w-0 basis-full">
+                    <AiDecisionVerdictQuiz
+                        subject={quizSubject}
+                        onJudged={(author) =>
+                            markAiTraceJudged(record.id, author)
+                        }
+                        onClose={() => setQuizOpen(false)}
+                    />
+                </div>
             )}
         </>
     );

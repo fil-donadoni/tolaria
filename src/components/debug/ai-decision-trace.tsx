@@ -71,7 +71,10 @@ export default function AiDecisionTrace() {
                             setPinned(id === newestFirst[0].id ? null : id)
                         }
                     />
-                    <div onClickCapture={() => setPinned(open.id)}>
+                    <div
+                        onClickCapture={() => setPinned(open.id)}
+                        onKeyDownCapture={() => setPinned(open.id)}
+                    >
                         <AiDecisionDetail key={open.id} record={open} />
                     </div>
                 </div>

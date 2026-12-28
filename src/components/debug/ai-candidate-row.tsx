@@ -41,7 +41,7 @@ export default function AiCandidateRow({
                 <AiFigure
                     name="Rating"
                     value={`${ratingOf(cand.score)} of 100`}
-                    hint="What the pick is read from: mostly the board next turn, a little the board right away, plus the Playbook's push."
+                    hint="What the pick is read from: the board next turn blended with the board right away, plus the Playbook's push."
                 />
                 <AiFigure
                     name="Board next turn"
@@ -72,12 +72,16 @@ export default function AiCandidateRow({
                     value={`${cand.avail}`}
                     hint="How many times the move was a legal option when the search came through."
                 />
-                <AiFigure
-                    name="Lead on the board"
-                    value={`${Math.round(margin * 10) / 10}`}
-                    hint="The Bot's total below less the opponent's; above zero the Bot is ahead."
-                />
-                {danger !== 0 && (
+                {/* A move that could not be replayed holds the unresolved
+                    root's evaluation: not a reading of this move. */}
+                {!cand.unavailable && (
+                    <AiFigure
+                        name="Lead on the board"
+                        value={`${Math.round(margin * 10) / 10}`}
+                        hint="The Bot's total below less the opponent's; above zero the Bot is ahead."
+                    />
+                )}
+                {!cand.unavailable && danger !== 0 && (
                     <AiFigure
                         name="Race"
                         value={`${danger > 0 ? "+" : ""}${Math.round(danger)}`}
