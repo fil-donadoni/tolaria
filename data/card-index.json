@@ -17532,6 +17532,16 @@
         "source": "compiled"
     },
     {
+        "name": "Captain Kathryn Janeway",
+        "scryfallId": "d17ea45c-7f9c-411f-b7d3-ca7100ffe53b",
+        "oracleId": "d77d1895-ce02-4302-87c9-649e852fd0ea",
+        "firstSet": "trk",
+        "firstPrintId": "d17ea45c-7f9c-411f-b7d3-ca7100ffe53b",
+        "firstPrintSet": "trk",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Captain Michael Burnham",
         "scryfallId": "e10d6d71-9360-4ecf-97c8-22afb22aaeb7",
         "oracleId": "9a71aa6c-2d5f-468d-b588-252fae37ccbb",
