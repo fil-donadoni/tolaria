@@ -9711,7 +9711,19 @@ export interface SpellContext {
         spellTypes?: CardType[];
         /** As {@link getCastFaceOptions}'s `alternativeCost`. */
         alternativeCost?: ManaCost;
+        /** As {@link getCastFaceOptions}'s `manaValueBelow`, for the printed
+         *  cast too. */
+        manaValueBelow?: number;
     }) => { cast: boolean; alternativeCostId?: string } | undefined;
+    /** CR 202.3 — the mana value of the spell a cast of `faceId` (omitted =
+     *  the printed cast) would put on the stack, with X as 0 (CR 107.3b: a
+     *  free cast waives it). */
+    getCastFaceManaValue: (
+        playerId: string,
+        cardInstanceId: string,
+        sourceZone: "hand" | "graveyard" | "exile",
+        faceId?: string
+    ) => number;
     /** CR 406.3 / ADR 0026 (issue #3413) — the card DEFINITION id it is safe to
      *  DISCLOSE for `cardInstanceId` in `playerId`'s `zone`, or `undefined`
      *  when that card's identity is not already public knowledge.
@@ -17831,6 +17843,13 @@ export type EffectExiledWithSourceSelector = { exiledWithSource: true };
  *  with an explicit `source` zone (validator-enforced). */
 export type EffectThisCardSelector = { thisCard: true };
 
+/** CR 601.2c — the graveyard cards this ability announced as targets, however
+ *  many its groups took, read after an earlier Op moved them (an exile "up to
+ *  one target card of each type" leaves them in exile, where the effect goes on
+ *  to cast copies of them). Accepted by `castDuringResolution` with `anyNumber`
+ *  and `source: "exile"` only (validator-enforced). */
+export type EffectTargetedCardsSelector = { targetedCards: true };
+
 /** CR 607.2a + CR 205.2 — the ability SOURCE of an `activated-grant`'s
  *  `abilitiesOf` arm: the linked exile pile, NARROWED to the card types whose
  *  abilities are copied. Agatha's Soul Cauldron copies "all activated abilities
@@ -20792,7 +20811,8 @@ export type EffectOp =
               | EffectRef
               | EffectTargetRef
               | EffectExiledWithSourceSelector
-              | EffectThisCardSelector;
+              | EffectThisCardSelector
+              | EffectTargetedCardsSelector;
           player: EffectPlayerRef;
           /** The zone the bound `card` is cast from. `"hand"` is the Miracle
            *  source (CR 702.94a — the revealed card is cast from its owner's
@@ -20824,6 +20844,11 @@ export type EffectOp =
            *  with a bare picks `card` and `source: "exile"`
            *  (validator-enforced). */
           asCopy?: true;
+          /** CR 202.3 — "any number of spells with total mana value N or
+           *  less": the spells cast through the loop may add up to N and no
+           *  more; a card that no longer fits drops out of the offer. Only
+           *  with `anyNumber` (validator-enforced). */
+          totalManaValueAtMost?: number;
           /** CR 614.1a — "If [that] spell would be put into your graveyard,
            *  exile it instead" (Bilbo, Thief in the Night): stamps the spell's
            *  `exileOnResolve`, the rider `grantCastFromGraveyard` carries for a

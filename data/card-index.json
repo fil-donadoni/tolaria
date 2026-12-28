@@ -129655,6 +129655,14 @@
         "source": "compiled"
     },
     {
+        "name": "Uldaros Theorix",
+        "scryfallId": "a7ad622a-42ff-48fa-ae95-12e0a5bd9387",
+        "oracleId": "020d561b-2e5d-439e-9e6a-318d23e73542",
+        "firstSet": "fra",
+        "firstPrintId": "a7ad622a-42ff-48fa-ae95-12e0a5bd9387",
+        "firstPrintSet": "fra"
+    },
+    {
         "name": "Ulna Alley Shopkeep",
         "scryfallId": "c25e1ae5-f17c-4eee-98f1-5681981af31c",
         "oracleId": "9da7f9ec-872a-471d-8d60-5f4213f0204f",

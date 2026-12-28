@@ -25185,6 +25185,15 @@ export function buildSpellContext(
                 )?.types ?? []
             ).slice();
         },
+        getCastFaceManaValue(playerId, cardInstanceId, _sourceZone, faceId) {
+            // CR 202.3 / 107.3b — the face's printed cost, X read as 0.
+            return manaValue(
+                castSubjectDefinition(
+                    getHandCardDef(state, playerId, cardInstanceId),
+                    faceId
+                )?.manaCost ?? {}
+            );
+        },
         getCastFaceOptions(playerId, cardInstanceId, sourceZone, opts) {
             // CR 709.3 / 712.8b / 716.3 — the faces a cast during resolution
             // (CR 608.2g) can announce, each judged against its own subject
@@ -25277,15 +25286,23 @@ export function buildSpellContext(
                     free: req.free,
                     spellTypes: req.spellTypes,
                     alternativeCost: req.alternativeCost,
+                    manaValueBelow: req.manaValueBelow,
                 }
             );
-            const printed = ctx.getChosenCardCastable(
-                casterId,
-                cardInstanceId,
-                sourceZone,
-                undefined,
-                req.spellTypes
-            );
+            const printed =
+                ctx.getChosenCardCastable(
+                    casterId,
+                    cardInstanceId,
+                    sourceZone,
+                    undefined,
+                    req.spellTypes
+                ) &&
+                (req.manaValueBelow === undefined ||
+                    ctx.getCastFaceManaValue(
+                        casterId,
+                        cardInstanceId,
+                        sourceZone
+                    ) < req.manaValueBelow);
             if (faces.length === 0) return { cast: printed };
             // Arena parity — one reachable face is no decision, so no prompt.
             if (!printed && faces.length === 1) {

@@ -4965,8 +4965,16 @@ export function announcedSlotZone(
     // CR 601.2c — a host announcing several groups places only its FIRST
     // group's object: slot 0 sits on the battlefield, a later slot says
     // nothing (`isModelledSlotMove`'s caller keeps those a skip).
-    if (additionalGroups !== undefined && additionalGroups.length > 0)
-        return zone === "battlefield" ? "battlefield-first-group" : undefined;
+    if (additionalGroups !== undefined && additionalGroups.length > 0) {
+        if (zone === "battlefield") return "battlefield-first-group";
+        // Every group naming a graveyard card places one there, whichever slot
+        // a `moveZone` reads (CR 601.2c: each group announces its own target).
+        return (
+            additionalGroups as readonly Pick<TargetRequirement, "zone">[]
+        ).every((group) => group.zone === "graveyard")
+            ? zone
+            : undefined;
+    }
     return zone;
 }
 
