@@ -7,7 +7,11 @@ import {
     resolveCompiledTrigger,
     type TriggerHead,
 } from "../cards/compiledTriggers";
-import type { PermanentView, TriggeredAbility } from "../cards/types";
+import type {
+    GameEvent,
+    PermanentView,
+    TriggeredAbility,
+} from "../cards/types";
 import type { DelayedTriggerInstance } from "./state/declarations";
 
 /** Expanded heads by their JSON: a head is immutable data, and a saved or
@@ -41,6 +45,31 @@ export function delayedHeadEvents(head: unknown): readonly string[] | null {
     } catch {
         return null;
     }
+}
+
+/** CR 603.7a — a delayed trigger never triggers on an event that occurred
+ *  before it was created. The events of the resolution creating it wait in
+ *  `pendingEvents` until that resolution ends, so each one already queued
+ *  carries the ids of the delayed triggers created after it. The mark is on
+ *  the event, not a position: a suspended resolution saves the queue, and a
+ *  land tapped for mana drains and restores it. */
+type QueuedEvent = GameEvent & { beforeDelayed?: readonly string[] };
+
+/** `queue`, each event marked as older than the delayed trigger `id`. */
+export function markBeforeDelayed(
+    queue: readonly GameEvent[],
+    id: string
+): GameEvent[] {
+    return queue.map(
+        (event: QueuedEvent): QueuedEvent => ({
+            ...event,
+            beforeDelayed: [...(event.beforeDelayed ?? []), id],
+        })
+    );
+}
+
+export function occurredBeforeDelayed(event: GameEvent, id: string): boolean {
+    return (event as QueuedEvent).beforeDelayed?.includes(id) === true;
 }
 
 /** The `self` a head's scope is read against. The ability belongs to no

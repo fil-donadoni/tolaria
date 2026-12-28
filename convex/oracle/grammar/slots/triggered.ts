@@ -306,9 +306,9 @@ const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {
     if (!parsed.ok) return parsed;
     // CR 608.2h — "Whenever this creature attacks, it gets +1/+1 …". The
     // pronoun names the head's subject, and only some heads name an object at
-    // all: "Whenever another creature you control enters, it gets …" names the
-    // ENTERING creature, a referent this grammar does not bind, so the line
-    // stays unread rather than pumping the wrong object.
+    // all: "Whenever an artifact you control enters, it gets …" names a
+    // permanent this grammar does not bind, so the line stays unread rather
+    // than pumping the wrong object.
     if (
         parsed.value.tail.boundPronoun &&
         headPronounReferent(parsed.value.head) === null &&

@@ -17,6 +17,7 @@ import {
     emitSpellCastEvent,
     getPlayer,
     processPendingActionTriggers,
+    removePermanentTo,
     resolveTopOfStack,
 } from "../state";
 import type { GameState } from "../state";
@@ -111,6 +112,67 @@ const BATCH = card(
             oracleText:
                 "Whenever one or more creatures you control enter this turn, you gain 1 life.",
             effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+        },
+    ]
+);
+// CR 603.7a — the token enters while the same spell resolves, first.
+const TOKEN_FIRST = card(
+    "test-turn-token-first",
+    ["Sorcery"],
+    [
+        {
+            op: "createToken",
+            token: {
+                name: "Goblin",
+                types: ["Creature"],
+                subtypes: ["Goblin"],
+                power: 1,
+                toughness: 1,
+                colors: ["R"],
+            },
+            controller: "controller",
+            count: 1,
+        },
+        {
+            op: "delayedTrigger",
+            timing: "this-turn-whenever",
+            head: {
+                kind: "entered",
+                scope: "yours",
+                filter: { types: ["Creature"] },
+            },
+            oracleText:
+                "Whenever a creature you control enters this turn, you gain 1 life.",
+            effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+        },
+    ]
+);
+const TOKEN_LAST = card(
+    "test-turn-token-last",
+    ["Sorcery"],
+    [...TOKEN_FIRST.effects!].reverse()
+);
+const COPY = card(
+    "test-turn-copy",
+    ["Instant"],
+    [
+        {
+            op: "delayedTrigger",
+            timing: "this-turn-whenever",
+            head: {
+                kind: "entered",
+                scope: "opponents",
+                filter: { types: ["Creature"] },
+            },
+            oracleText:
+                "Whenever a creature an opponent controls enters this turn, create a token that's a copy of that creature.",
+            effects: [
+                {
+                    op: "createTokenCopy",
+                    source: { ref: "$event.instanceId" },
+                    controller: "controller",
+                },
+            ],
         },
     ]
 );
@@ -220,19 +282,40 @@ describe("whenever <event> this turn (CR 603.7b)", () => {
         expect(state.delayedTriggers).toHaveLength(1);
     });
 
-    it("ignores the opponent's creature and one already on the battlefield", () => {
-        const state = makeState({
-            players: [makePlayer("p1"), makePlayer("p2")],
-        });
-        enter(state, "old", "p1");
-        pushSpell(state, ENTERS.id, "p1");
-        resolveTopOfStack(state);
-        processPendingActionTriggers(state);
-        expect(state.stack).toHaveLength(0);
+    it("ignores the opponent's creature", () => {
+        const state = armed(ENTERS.id);
         expect(collectTriggers(state, [enter(state, "theirs", "p2")])).toEqual(
             []
         );
-        expect(counters(state, "old")).toBe(0);
+    });
+
+    it("sees only what happens after it is created (CR 603.7a)", () => {
+        // The resolution drains its own events: the token's entry before the
+        // ability existed is no trigger, the one after it is.
+        const before = armed(TOKEN_FIRST.id);
+        processPendingActionTriggers(before);
+        expect(before.stack).toHaveLength(0);
+        expect(
+            collectTriggers(before, [enter(before, "later", "p1")])
+        ).toHaveLength(1);
+
+        const after = armed(TOKEN_LAST.id);
+        processPendingActionTriggers(after);
+        expect(after.stack).toHaveLength(1);
+    });
+
+    it("copies a creature that left before it resolved (CR 608.2h)", () => {
+        const state = armed(COPY.id);
+        state.stack.push(
+            ...collectTriggers(state, [enter(state, "theirs", "p2")])
+        );
+        expect(state.stack).toHaveLength(1);
+        removePermanentTo(state, "theirs", "graveyard");
+        expect(getPlayer(state, "p2").battlefield).toHaveLength(0);
+        resolveTopOfStack(state);
+        const made = getPlayer(state, "p1").battlefield;
+        expect(made).toHaveLength(1);
+        expect(made[0].card.id).toBe(BEAR.id);
     });
 
     it("fires once for a batch behind a one-or-more head (CR 603.2c)", () => {

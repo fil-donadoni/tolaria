@@ -3811,9 +3811,11 @@ function mentionsThatCreature(node: unknown): boolean {
     return Object.values(node).some(mentionsThatCreature);
 }
 
-/** What a created ability's script may not read: it is no permanent's, so it
- *  has no host, and the permanent that created it is not carried across. */
-const CREATED_TRIGGER_UNREADABLE = /"ref":"\$(?:source|host)\b/;
+/** What a created ability's script and target may not read: it is no
+ *  permanent's, so it has no host, and the permanent that created it is not
+ *  carried across, not even to be "other" than. */
+const CREATED_TRIGGER_UNREADABLE =
+    /"ref":"\$(?:source|host)\b|"excludeSource":true/;
 
 /**
  * CR 603.7a — "Whenever <event> this turn, …" and "When <creature> dies this
@@ -3838,7 +3840,14 @@ function lowerThisTurnTrigger(
         return unlowerable(
             "a trigger created for the turn watches an event, not a step or a state"
         );
-    if ("scope" in head && (head.scope === "self" || head.scope === "host"))
+    // CR 605.1b — a triggered mana ability resolves without the stack, which
+    // the watch does not do.
+    if (head.kind === "tapped-for-mana")
+        return unlowerable(
+            "a trigger created for the turn is no mana ability (CR 605.1b)"
+        );
+    // `scope`, `source` or whichever field the head names its own permanent by.
+    if (/:"(?:self|host)"/.test(JSON.stringify(head)))
         return unlowerable(
             "a trigger created for the turn watches no event of its own source"
         );
@@ -3865,7 +3874,7 @@ function lowerThisTurnTrigger(
         return unlowerable(
             `a trigger created for the turn carries no "${extra[0]}"`
         );
-    const printed = JSON.stringify(script);
+    const printed = JSON.stringify([script, targetRequirement ?? null]);
     if (CREATED_TRIGGER_UNREADABLE.test(printed))
         return unlowerable(
             "a trigger created for the turn does not read the permanent that created it"

@@ -286,7 +286,7 @@ The part of a **Trigger Descriptor** that says which events fire it: the kind of
 _Avoid_: Trigger condition (that is the "if" clause, CR 603.4), event matcher, listener
 
 **Delayed Triggered Ability**:
-A one-shot **Triggered Ability** created during the resolution of a spell or ability rather than printed on a permanent — "at the beginning of the next end step, destroy it" (CR 603.7). It waits for its timing condition, fires exactly once, then ceases to exist. In an **Effect Script** it is written inline: the scheduling **Op** carries the delayed body (itself an Effect Script) and its **Captures**, so the whole card reads like its oracle text.
+A **Triggered Ability** created during the resolution of a spell or ability rather than printed on a permanent — "at the beginning of the next end step, destroy it" (CR 603.7). It waits for its timing condition, fires once, then ceases to exist — unless it states a duration ("Whenever a creature enters this turn, …", CR 603.7b): then it fires on every such event until the duration ends. In an **Effect Script** it is written inline: the scheduling **Op** carries the delayed body (itself an Effect Script) and its **Captures**, so the whole card reads like its oracle text.
 _Avoid_: Scheduled effect, deferred callback, timer
 
 **Cast Trigger**:

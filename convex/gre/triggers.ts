@@ -25,7 +25,11 @@ import type {
 import { tryGetDefinition } from "../cards";
 import { MONARCH_DESIGNATION, SPEED_DESIGNATION } from "../cards/designations";
 import { INLINE_DELAYED_TRIGGER_ID } from "./effects/interpreter";
-import { delayedHeadAbility, delayedTriggerSelf } from "./delayedTriggerHead";
+import {
+    delayedHeadAbility,
+    delayedTriggerSelf,
+    occurredBeforeDelayed,
+} from "./delayedTriggerHead";
 import { tryGetEmblemDefinition } from "../cards/emblems";
 import type {
     CardInstanceState,
@@ -1299,6 +1303,7 @@ export function collectTriggers(
             const matching = firingEvents(ability, events).filter(
                 (event) =>
                     triggerHandlesEventType(ability, event.type) &&
+                    !occurredBeforeDelayed(event, t.id) &&
                     ability.matches(event, self, state)
             );
             if (matching.length === 0) continue;

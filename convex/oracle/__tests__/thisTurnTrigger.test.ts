@@ -310,6 +310,32 @@ describe("the neighbours it refuses", () => {
             spell("When target creature dies this turn, tap target creature."),
         ],
         [
+            "an event of the permanent its source is attached to",
+            oracleCard({
+                name: "Test Blade",
+                manaCost: "{2}",
+                typeLine: "Artifact — Equipment",
+                oracleText:
+                    "{2}: Whenever equipped creature deals combat damage to a player this turn, draw a card.",
+            }),
+        ],
+        [
+            '"other" than a source the script does not carry',
+            creature(
+                "{R}: Whenever you cast a spell this turn, other creatures you control get +1/+1 until end of turn."
+            ),
+        ],
+        [
+            '"another" target, likewise',
+            creature(
+                "{R}: Whenever you cast a spell this turn, tap another target creature."
+            ),
+        ],
+        [
+            "a mana ability (CR 605.1b)",
+            spell("Whenever you tap a land for mana this turn, add {R}."),
+        ],
+        [
             '"that creature" with none announced',
             spell(
                 "Draw a card. When that creature dies this turn, draw a card."

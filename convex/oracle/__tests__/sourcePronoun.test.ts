@@ -279,6 +279,21 @@ describe("pronoun subject — refusals (no antecedent is the source)", () => {
         ).toContain("after an intervening-if clause");
     });
 
+    it("a condition naming the source behind another creature's entry leaves two readings", () => {
+        const compile = (head: string) =>
+            compileCard(
+                oracleCard({
+                    oracleText: `${head}, if this creature didn't attack this turn, untap it.`,
+                })
+            ).state;
+        expect(compile("Whenever another creature you control enters")).toBe(
+            "unparsed"
+        );
+        expect(compile("At the beginning of your end step")).not.toBe(
+            "unparsed"
+        );
+    });
+
     // CR 608.2h — the head's referent reaches the FIRST sentence only. A later
     // sentence always has a nearer antecedent (the object the sentence before
     // it created, drew or moved), and the lowering can see only the announced

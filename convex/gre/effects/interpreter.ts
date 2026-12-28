@@ -8583,6 +8583,17 @@ export const OP_EXECUTORS: {
                 lastKnownCopiable = true;
             }
         }
+        // CR 608.2h — "create a token that's a copy of that creature", the
+        // permanent the firing event names, gone before the ability resolved:
+        // the same store, and no card fallback, since a permanent that left
+        // always has an entry there.
+        if (!source && "ref" in op.source && isEventRef(op.source.ref)) {
+            const named = resolveEventRef(ctx, op.source.ref);
+            if (named?.family === "object") {
+                source = { type: "permanent", id: named.id };
+                lastKnownCopiable = true;
+            }
+        }
         // CR 608.2h / 400.2 (issue #10557) — a source that RESOLVED to a card
         // in a public non-battlefield zone: a bound ref to a card this script
         // itself moved there ("exile an artifact or creature card from your
