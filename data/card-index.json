@@ -112669,6 +112669,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sporocyst",
+        "scryfallId": "72101d5f-f3a4-4490-a6f5-c320f3aeb242",
+        "oracleId": "ed58a617-cf86-4c2e-8044-1af37b1a1465",
+        "firstSet": "40k",
+        "firstPrintId": "72101d5f-f3a4-4490-a6f5-c320f3aeb242",
+        "firstPrintSet": "40k",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Spotcycle Scouter",
         "scryfallId": "f0489108-75b7-441c-888d-12987c0c1080",
         "oracleId": "0f1ada92-538b-40cb-9bf3-5c415f5325e6",
@@ -126300,6 +126310,16 @@
         "firstPrintId": "eca64cae-3aab-48bf-9d92-e42f05cf9017",
         "firstPrintSet": "cmd",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Triceraton Commander",
+        "scryfallId": "6445b690-71ce-4371-ae9c-bac0e70dda81",
+        "oracleId": "45d40cdb-21cc-4569-a894-83dd3026c947",
+        "firstSet": "tmt",
+        "firstPrintId": "6445b690-71ce-4371-ae9c-bac0e70dda81",
+        "firstPrintSet": "tmt",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
