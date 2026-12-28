@@ -28079,4 +28079,1036 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 208.1 + CR 608.2h (issue #14364) — "Then destroy all other creatures if its power is exactly 20": the condition behind its instruction, on the source's own power, which the canned smoke scenario does not set.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "85eefda9-4aab-467d-a08c-be026cb8ff42",
+            name: "Amalia Benavides Aguirre",
+            manaCost: "{W}{B}",
+            typeLine: "Legendary Creature — Vampire Scout",
+            oracleText:
+                "Ward—Pay 3 life.\nWhenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20. (To have this creature explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Amalia Benavides Aguirre",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Vampire", "Scout"],
+            manaCost: { W: 1, B: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Ward—Pay 3 life.\nWhenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20. (To have this creature explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+            staticAbilities: ["ward—pay 3 life"],
+            triggerDescriptors: [
+                {
+                    id: "amalia-benavides-aguirre-trigger",
+                    oracleText:
+                        "Whenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20.",
+                    head: { kind: "life-gained", scope: "your" },
+                    effects: [
+                        { op: "explore", target: { ref: "$source" } },
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: { ref: "$source" },
+                                filter: { powerAtLeast: 20, powerAtMost: 20 },
+                                lastKnown: true,
+                            },
+                            then: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                        filter: { type: "Creature" },
+                                        excludeSource: true,
+                                    },
+                                    effects: [
+                                        {
+                                            op: "destroy",
+                                            target: { ref: "$each" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 119.1 + CR 104.3b (issue #14364) — "Then if your life total is 0 or less" after a loss of life, beside the exemption that lets the ability resolve there.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "31932df4-0be8-45c4-8b22-84119d9c20ba",
+            name: "Georgiou, Terran Emperor",
+            manaCost: "{4}{B}{B}",
+            typeLine: "Legendary Creature — Human Rogue Noble",
+            oracleText:
+                "You don't lose the game for having 0 or less life.\nAt the beginning of your end step, you lose 3 life and draw a card. Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens.",
+            power: "4",
+            toughness: "6",
+            layout: "normal",
+        },
+        expected: {
+            name: "Georgiou, Terran Emperor",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Rogue", "Noble"],
+            manaCost: { X: 4, B: 2 },
+            power: 4,
+            toughness: 6,
+            oracleText:
+                "You don't lose the game for having 0 or less life.\nAt the beginning of your end step, you lose 3 life and draw a card. Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens.",
+            triggerDescriptors: [
+                {
+                    id: "georgiou-terran-emperor-trigger",
+                    oracleText:
+                        "At the beginning of your end step, you lose 3 life and draw a card. Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens.",
+                    head: { kind: "phase", phase: "END_STEP", scope: "your" },
+                    effects: [
+                        { op: "loseLife", player: "controller", amount: 3 },
+                        { op: "draw", player: "controller", count: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { lifeTotal: { of: "controller" } },
+                                op: "lt",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Officer",
+                                        types: ["Creature"],
+                                        subtypes: ["Officer"],
+                                        power: 1,
+                                        toughness: 1,
+                                        colors: ["R"],
+                                    },
+                                    controller: "controller",
+                                    count: 10,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledReplacements: [
+                {
+                    kind: "loss-exemption",
+                    id: "georgiou-terran-emperor-loss-exemption",
+                    oracleText:
+                        "You don't lose the game for having 0 or less life.",
+                    reason: "life-zero",
+                },
+            ],
+        },
+    },
+    // CR 102.2 (issue #14364) — the four comparisons with the opponent, each behind its instruction: lands, life, creatures, cards in hand.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "020de6d7-f5a2-4036-ad25-451e5977b4d4",
+            name: "Beza, the Bounding Spring",
+            manaCost: "{2}{W}{W}",
+            typeLine: "Legendary Creature — Elemental Elk",
+            oracleText:
+                "When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
+            power: "4",
+            toughness: "5",
+            layout: "normal",
+        },
+        expected: {
+            name: "Beza, the Bounding Spring",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Elemental", "Elk"],
+            manaCost: { X: 2, W: 2 },
+            power: 4,
+            toughness: 5,
+            oracleText:
+                "When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
+            triggerDescriptors: [
+                {
+                    id: "beza-the-bounding-spring-trigger",
+                    oracleText:
+                        "When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "opponent",
+                                        filter: { type: ["Land"] },
+                                    },
+                                },
+                                op: "gt",
+                                right: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: ["Land"] },
+                                    },
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Treasure",
+                                        types: ["Artifact"],
+                                        subtypes: ["Treasure"],
+                                        activatedAbilities: [
+                                            {
+                                                id: "treasure-token-mana",
+                                                oracleText:
+                                                    "{T}, Sacrifice this artifact: Add one mana of any color.",
+                                                cost: {
+                                                    tap: true,
+                                                    sacrifice: true,
+                                                },
+                                                useStack: false,
+                                                manaChoices: [
+                                                    { W: 1 },
+                                                    { U: 1 },
+                                                    { B: 1 },
+                                                    { R: 1 },
+                                                    { G: 1 },
+                                                ],
+                                            },
+                                        ],
+                                        imagePrintId:
+                                            "284ec798-2725-4741-8748-578c259d0623",
+                                    },
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { lifeTotal: { of: "opponent" } },
+                                op: "gt",
+                                right: { lifeTotal: { of: "controller" } },
+                            },
+                            then: [
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 4,
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "opponent",
+                                        filter: { type: ["Creature"] },
+                                    },
+                                },
+                                op: "gt",
+                                right: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: ["Creature"] },
+                                    },
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Fish",
+                                        types: ["Creature"],
+                                        subtypes: ["Fish"],
+                                        power: 1,
+                                        toughness: 1,
+                                        colors: ["U"],
+                                    },
+                                    controller: "controller",
+                                    count: 2,
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "hand",
+                                        controller: "opponent",
+                                    },
+                                },
+                                op: "gt",
+                                right: {
+                                    count: {
+                                        zone: "hand",
+                                        controller: "controller",
+                                    },
+                                },
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 402.1 (issue #14364) — "Then if an opponent has more cards in hand than you" after a draw and a discard: the hands are compared once both are done.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "73ea32e4-72c5-42ee-8ed5-21dee83d7eec",
+            name: "Pulse of the Grid",
+            manaCost: "{1}{U}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Draw two cards, then discard a card. Then if an opponent has more cards in hand than you, return Pulse of the Grid to its owner's hand.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Pulse of the Grid",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 2 },
+            oracleText:
+                "Draw two cards, then discard a card. Then if an opponent has more cards in hand than you, return Pulse of the Grid to its owner's hand.",
+            effects: [
+                { op: "draw", player: "controller", count: 2 },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Discard a card.",
+                    bind: "$discard1",
+                },
+                {
+                    op: "discard",
+                    player: "controller",
+                    cards: { ref: "$discard1" },
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: { zone: "hand", controller: "opponent" },
+                        },
+                        op: "gt",
+                        right: {
+                            count: { zone: "hand", controller: "controller" },
+                        },
+                    },
+                    then: [{ op: "returnSelfToHand" }],
+                },
+            ],
+        },
+    },
+    // CR 208.1 (issue #14364) — "it gains trample … if its power is 10 or greater": the source's power, one bound.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "26edbbb8-331e-42a6-a550-acc7e9efb32c",
+            name: "Witch-Maw Nephilim",
+            manaCost: "{G}{W}{U}{B}",
+            typeLine: "Creature — Nephilim",
+            oracleText:
+                "Whenever you cast a spell, you may put two +1/+1 counters on this creature.\nWhenever this creature attacks, it gains trample until end of turn if its power is 10 or greater.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Witch-Maw Nephilim",
+            types: ["Creature"],
+            subtypes: ["Nephilim"],
+            manaCost: { W: 1, U: 1, B: 1, G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Whenever you cast a spell, you may put two +1/+1 counters on this creature.\nWhenever this creature attacks, it gains trample until end of turn if its power is 10 or greater.",
+            triggerDescriptors: [
+                {
+                    id: "witch-maw-nephilim-trigger",
+                    oracleText:
+                        "Whenever you cast a spell, you may put two +1/+1 counters on this creature.",
+                    head: { kind: "spell-cast", scope: "you" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Put two +1/+1 counters on this creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 2,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "witch-maw-nephilim-trigger-2",
+                    oracleText:
+                        "Whenever this creature attacks, it gains trample until end of turn if its power is 10 or greater.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: { ref: "$source" },
+                                filter: { powerAtLeast: 10 },
+                                lastKnown: true,
+                            },
+                            then: [
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$source" },
+                                    ability: "trample",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 208.1 + CR 608.2c (issue #14364) — three gates on "a creature with power N or greater", each read after the one before it has put its counters.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "6cb9ca93-e0bb-4758-bf0d-c9a8fce5f11f",
+            name: "Mayael's Aria",
+            manaCost: "{R}{G}{W}",
+            typeLine: "Enchantment",
+            oracleText:
+                "At the beginning of your upkeep, put a +1/+1 counter on each creature you control if you control a creature with power 5 or greater. Then you gain 10 life if you control a creature with power 10 or greater. Then you win the game if you control a creature with power 20 or greater.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mayael's Aria",
+            types: ["Enchantment"],
+            manaCost: { W: 1, R: 1, G: 1 },
+            oracleText:
+                "At the beginning of your upkeep, put a +1/+1 counter on each creature you control if you control a creature with power 5 or greater. Then you gain 10 life if you control a creature with power 10 or greater. Then you win the game if you control a creature with power 20 or greater.",
+            triggerDescriptors: [
+                {
+                    id: "mayael-s-aria-trigger",
+                    oracleText:
+                        "At the beginning of your upkeep, put a +1/+1 counter on each creature you control if you control a creature with power 5 or greater. Then you gain 10 life if you control a creature with power 10 or greater. Then you win the game if you control a creature with power 20 or greater.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            type: ["Creature"],
+                                            powerAtLeast: 5,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: "Creature" },
+                                    },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "+1/+1",
+                                            target: { ref: "$each" },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            type: ["Creature"],
+                                            powerAtLeast: 10,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 10,
+                                },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            type: ["Creature"],
+                                            powerAtLeast: 20,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [{ op: "winGame", player: "controller" }],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c (issue #14364) — a counted controls clause behind its instruction, then in front of the next.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "1ea7b298-be87-4032-9f45-37f9b39ce3fa",
+            name: "Shuri, the Black Panther",
+            manaCost: "{G}{W}",
+            typeLine: "Legendary Creature — Human Noble Hero",
+            oracleText:
+                "Lifelink\nWhenever Shuri attacks, draw a card if you control three or more artifacts. Then if you control six or more artifacts, creatures you control get +2/+2 until end of turn.",
+            power: "2",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Shuri, the Black Panther",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Noble", "Hero"],
+            manaCost: { W: 1, G: 1 },
+            power: 2,
+            toughness: 3,
+            oracleText:
+                "Lifelink\nWhenever Shuri attacks, draw a card if you control three or more artifacts. Then if you control six or more artifacts, creatures you control get +2/+2 until end of turn.",
+            staticAbilities: ["lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "shuri-the-black-panther-trigger",
+                    oracleText:
+                        "Whenever Shuri attacks, draw a card if you control three or more artifacts. Then if you control six or more artifacts, creatures you control get +2/+2 until end of turn.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: ["Artifact"] },
+                                    },
+                                },
+                                op: "ge",
+                                right: 3,
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: ["Artifact"] },
+                                    },
+                                },
+                                op: "ge",
+                                right: 6,
+                            },
+                            then: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: { type: "Creature" },
+                                    },
+                                    effects: [
+                                        {
+                                            op: "pump",
+                                            target: { ref: "$each" },
+                                            power: 2,
+                                            toughness: 2,
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c (issue #14364) — "Then if you control three or more Deserts" on a spell: the lands it just put onto the battlefield are counted.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "51ff3e53-90bb-41bf-80e4-bb3fd51d574a",
+            name: "Hour of Promise",
+            manaCost: "{4}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 black Zombie creature tokens.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Hour of Promise",
+            types: ["Sorcery"],
+            manaCost: { X: 4, G: 1 },
+            oracleText:
+                "Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 black Zombie creature tokens.",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Land" },
+                    count: { min: 0, max: 2 },
+                    prompt: "Search your library for up to two land cards.",
+                    bind: "$found1",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found1" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                    tapped: true,
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { subtype: "Desert" },
+                            },
+                        },
+                        op: "ge",
+                        right: 3,
+                    },
+                    then: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Zombie",
+                                types: ["Creature"],
+                                subtypes: ["Zombie"],
+                                power: 2,
+                                toughness: 2,
+                                colors: ["B"],
+                            },
+                            controller: "controller",
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 402.1 (issue #14364) — "Surveil 3 if you have no cards in hand" on a spell, before its own draw.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "a9471b33-b5b0-408a-9900-6964e5fe42da",
+            name: "Plan the Heist",
+            manaCost: "{2}{U}{U}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Surveil 3 if you have no cards in hand. Then draw three cards. (To surveil 3, look at the top three cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nPlot {3}{U} (You may pay {3}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Plan the Heist",
+            types: ["Sorcery"],
+            manaCost: { X: 2, U: 2 },
+            oracleText:
+                "Surveil 3 if you have no cards in hand. Then draw three cards. (To surveil 3, look at the top three cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nPlot {3}{U} (You may pay {3}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)",
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: { zone: "hand", controller: "controller" },
+                        },
+                        op: "lt",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 3,
+                            destination: "graveyard",
+                        },
+                    ],
+                },
+                { op: "draw", player: "controller", count: 3 },
+            ],
+            plot: { X: 3, U: 1 },
+        },
+    },
+    // CR 119.1 (issue #14364) — "Then if you have more life than an opponent" after the life gained.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "4dacd89b-5983-4905-9f6c-43aa6a12149d",
+            name: "Feudkiller's Verdict",
+            manaCost: "{4}{W}{W}",
+            typeLine: "Kindred Sorcery — Giant",
+            oracleText:
+                "You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Feudkiller's Verdict",
+            types: ["Kindred", "Sorcery"],
+            subtypes: ["Giant"],
+            manaCost: { X: 4, W: 2 },
+            oracleText:
+                "You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token.",
+            effects: [
+                { op: "gainLife", player: "controller", amount: 10 },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { lifeTotal: { of: "controller" } },
+                        op: "gt",
+                        right: { lifeTotal: { of: "opponent" } },
+                    },
+                    then: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Giant Warrior",
+                                types: ["Creature"],
+                                subtypes: ["Giant", "Warrior"],
+                                power: 5,
+                                toughness: 5,
+                                colors: ["W"],
+                            },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 402.1 (issue #14364) — "Draw a card if you have seven or more cards in hand": the only sentence of an activated ability.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "6974c433-a522-40bb-8791-375fcc242234",
+            name: "Scroll of Origins",
+            manaCost: "{2}",
+            typeLine: "Artifact",
+            oracleText:
+                "{2}, {T}: Draw a card if you have seven or more cards in hand.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Scroll of Origins",
+            types: ["Artifact"],
+            manaCost: { X: 2 },
+            oracleText:
+                "{2}, {T}: Draw a card if you have seven or more cards in hand.",
+            activatedAbilities: [
+                {
+                    id: "scroll-of-origins-ability",
+                    oracleText:
+                        "{2}, {T}: Draw a card if you have seven or more cards in hand.",
+                    cost: { mana: { X: 2 }, tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "hand",
+                                        controller: "controller",
+                                    },
+                                },
+                                op: "ge",
+                                right: 7,
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 109.5 (issue #14364) — "if you control another Knight" behind its instruction: its controller's Knights are counted, the source left out.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "ac935fad-2fa7-4afc-9db4-3cd30ec4aabd",
+            name: "Protocol Knight",
+            manaCost: "{3}{U}",
+            typeLine: "Creature — Human Knight",
+            oracleText:
+                "When this creature enters, tap target creature an opponent controls. Put a stun counter on that creature if you control another Knight. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+            power: "3",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Protocol Knight",
+            types: ["Creature"],
+            subtypes: ["Human", "Knight"],
+            manaCost: { X: 3, U: 1 },
+            power: 3,
+            toughness: 4,
+            oracleText:
+                "When this creature enters, tap target creature an opponent controls. Put a stun counter on that creature if you control another Knight. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+            triggerDescriptors: [
+                {
+                    id: "protocol-knight-trigger",
+                    oracleText:
+                        "When this creature enters, tap target creature an opponent controls. Put a stun counter on that creature if you control another Knight.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { target: 0 },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            subtype: "Knight",
+                                            excludeSource: true,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "stun",
+                                    target: { target: 0 },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 122.1 (issue #14364) — "Then if it has four or more quest counters on it" after the counter it puts on itself.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "aeddfdc2-149b-4703-ba57-8d844b25ef08",
+            name: "Waterbender Ascension",
+            manaCost: "{1}{U}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever a creature you control deals combat damage to a player, put a quest counter on this enchantment. Then if it has four or more quest counters on it, draw a card.\nWaterbend {4}: Target creature can't be blocked this turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Waterbender Ascension",
+            types: ["Enchantment"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Whenever a creature you control deals combat damage to a player, put a quest counter on this enchantment. Then if it has four or more quest counters on it, draw a card.\nWaterbend {4}: Target creature can't be blocked this turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
+            activatedAbilities: [
+                {
+                    id: "waterbender-ascension-ability",
+                    oracleText:
+                        "Waterbend {4}: Target creature can't be blocked this turn.",
+                    cost: {
+                        mana: { X: 4 },
+                        tapOtherFilter: {
+                            filter: {
+                                types: ["Artifact", "Creature"],
+                                controllerRelation: "you",
+                            },
+                            substitutesGeneric: 4,
+                        },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "restrictCombat",
+                            restriction: "cant-be-blocked",
+                            target: { target: 0 },
+                        },
+                    ],
+                    targetRequirement: { type: "Creature", count: 1 },
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "waterbender-ascension-trigger",
+                    oracleText:
+                        "Whenever a creature you control deals combat damage to a player, put a quest counter on this enchantment. Then if it has four or more quest counters on it, draw a card.",
+                    head: {
+                        kind: "damage-dealt",
+                        source: "yours",
+                        sourceFilter: { types: ["Creature"] },
+                        recipient: "player",
+                        combat: true,
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "quest",
+                            target: { ref: "$source" },
+                            count: 1,
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    counters: {
+                                        of: { ref: "$source" },
+                                        type: "quest",
+                                    },
+                                },
+                                op: "ge",
+                                right: 4,
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 401.1 (issue #14364) — "Then if your library has no cards in it" after its own draw.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "cb3dd50b-ce78-4727-b174-06f99fc5ec74",
+            name: "Doctor Doom, Unrivaled",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Legendary Creature — Human Sorcerer Villain",
+            oracleText:
+                "Lifelink\n{T}: You draw a card and lose 1 life. Then if your library has no cards in it, you win the game. (You win even if you have 0 life or didn't draw a card.)",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Doctor Doom, Unrivaled",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Sorcerer", "Villain"],
+            manaCost: { X: 2, B: 2 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Lifelink\n{T}: You draw a card and lose 1 life. Then if your library has no cards in it, you win the game. (You win even if you have 0 life or didn't draw a card.)",
+            staticAbilities: ["lifelink"],
+            activatedAbilities: [
+                {
+                    id: "doctor-doom-unrivaled-ability",
+                    oracleText:
+                        "{T}: You draw a card and lose 1 life. Then if your library has no cards in it, you win the game.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        { op: "draw", player: "controller", count: 1 },
+                        { op: "loseLife", player: "controller", amount: 1 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "library",
+                                        controller: "controller",
+                                    },
+                                },
+                                op: "lt",
+                                right: 1,
+                            },
+                            then: [{ op: "winGame", player: "controller" }],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

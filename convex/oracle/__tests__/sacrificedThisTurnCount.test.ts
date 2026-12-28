@@ -124,7 +124,7 @@ describe("lose life and create (CR 608.2c)", () => {
         expect(
             compileCard(
                 enchantment(
-                    "At the beginning of your upkeep, you lose 1 life and draw a card."
+                    "At the beginning of your upkeep, you lose 1 life and scry 1."
                 )
             ).state
         ).toBe("unparsed");

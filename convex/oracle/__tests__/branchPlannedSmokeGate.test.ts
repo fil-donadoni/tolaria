@@ -74,7 +74,7 @@ describe("a battlefield-count if the branch planner runs (CR 608.2c)", () => {
                         manaCost: "{3}{R}",
                         typeLine: "Sorcery",
                         oracleText:
-                            "Choose target creature. If that creature's power is 2 or less or if you control another Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
+                            "Choose target creature. If that creature's power is 2 or less or if you control a Lizard, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.",
                         power: undefined,
                         toughness: undefined,
                     })

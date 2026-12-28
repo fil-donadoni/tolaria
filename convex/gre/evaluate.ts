@@ -207,7 +207,7 @@ import { isLandDropOpen } from "./ai/asEntersDiscard";
 import { exileGrantLapsesAtCleanup } from "./phases";
 import { activatedDamageReach } from "./ai/activatedDamageReach";
 import { retrievableLinkedExile } from "./ai/linkedExileReach";
-import { drawFromEmptyLibraryWins } from "./replacements";
+import { drawFromEmptyLibraryWins, lossApplies } from "./replacements";
 import { sourceQuality } from "./ai/sourceQuality";
 import type { LatentLens } from "./ai/grounding";
 import { contextFreeLatentLens } from "./ai/grounding";
@@ -3159,8 +3159,8 @@ function valueFromMargin(
             return -weights.winScore + margin;
     }
     // CR 704.5c — ten poison counters is the same loss, read the same way.
-    const oppLost = hasLostByLifeOrPoison(opp);
-    const meLost = hasLostByLifeOrPoison(me);
+    const oppLost = hasLostByLifeOrPoison(state, opp);
+    const meLost = hasLostByLifeOrPoison(state, me);
     if (oppLost && !meLost) return weights.winScore + margin;
     if (meLost && !oppLost) return -weights.winScore + margin;
     // CR 603.7a / 104.3e (issue #10818) — a delayed "pay or lose the game"
@@ -3228,14 +3228,20 @@ export function hasLostGame(state: GameState, playerId: string): boolean {
     const me = state.players.find((p) => p.id === playerId);
     const opp = state.players.find((p) => p.id !== playerId);
     if (!me || !opp) return false;
-    return hasLostByLifeOrPoison(me) && !hasLostByLifeOrPoison(opp);
+    return (
+        hasLostByLifeOrPoison(state, me) && !hasLostByLifeOrPoison(state, opp)
+    );
 }
 
 /** CR 704.5a / 704.5c — a player at 0 or less life, or with ten or more
- *  poison counters, has lost; the SBA may not have run on a sandbox state. */
-function hasLostByLifeOrPoison(player: PlayerState): boolean {
+ *  poison counters, has lost; the SBA may not have run on a sandbox state. An
+ *  effect that keeps the player in the game is asked as the SBA asks it
+ *  (CR 614.1), and only of a player who meets a condition. */
+function hasLostByLifeOrPoison(state: GameState, player: PlayerState): boolean {
     return (
-        player.life <= 0 || (player.poisonCounters ?? 0) >= POISON_LOSS_COUNTERS
+        (player.life <= 0 && lossApplies(state, player.id, "life-zero")) ||
+        ((player.poisonCounters ?? 0) >= POISON_LOSS_COUNTERS &&
+            lossApplies(state, player.id, "poison"))
     );
 }
 

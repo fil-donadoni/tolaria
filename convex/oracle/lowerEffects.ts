@@ -2315,7 +2315,7 @@ export class SentenceWalk {
     sourceModified = false;
     /**
      * CR 608.2c — the one object the sentence just before put counters on,
-     * pumped or granted a keyword to, when it is not an announced target: what
+     * pumped, granted a keyword to or had explore, when it is not an announced target: what
      * the next sentence's "It gains trample" or "for each blight counter on
      * it" names. Any other sentence in
      * between clears it.
@@ -3704,7 +3704,10 @@ function leavesAnnouncedObjectNearest(op: EffectOp): boolean {
  *  ability to, when a binding names it (never a target slot); else `null`. */
 function soleOwnObject(ops: readonly EffectOp[]): EffectObjectSelector | null {
     const objects = ops.map((op) =>
-        op.op === "counters" || op.op === "pump" || op.op === "grantAbility"
+        op.op === "counters" ||
+        op.op === "pump" ||
+        op.op === "grantAbility" ||
+        op.op === "explore"
             ? op.target
             : null
     );
@@ -9118,6 +9121,13 @@ function lowerFrameChain(
                     gatedSite(frame, predicate.value, site)
                 );
                 if (!inner.ok) return inner;
+                if (
+                    pronounBehind(frame.condition) &&
+                    !inner.value.every(handlesOnlyTheSource)
+                )
+                    return unlowerable(
+                        "a pronoun behind an instruction that handles an object of its own may name that one (CR 608.2h)"
+                    );
                 // CR 608.2h — an object gone by resolution still answers with
                 // its last known information, and the engine keeps none for an
                 // event's object: sound only where the effect needs it there.
@@ -11965,9 +11975,19 @@ function gatePredicate(
                 right: 1,
             });
         case "you-control": {
+            // CR 110.1 — "another" leaves out the ability's source; a spell on
+            // the stack is no permanent, so there is none to leave out.
+            if (
+                condition.condition.filter.excludeSource === true &&
+                site.resolvingSpell === true
+            )
+                return unlowerable(
+                    '"another" names no permanent a resolving spell is'
+                );
             const filter = countFilterOf(condition.condition.filter, {
                 subtypes: true,
                 excludeSource: true,
+                power: true,
             });
             if (!filter.ok) return filter;
             return lowered({
@@ -12202,6 +12222,161 @@ function gatePredicate(
                 op: "ge",
                 right: condition.atLeast,
             });
+        case "life-total":
+            return boundPredicate(
+                { lifeTotal: { of: "controller" } },
+                condition.is,
+                condition.amount
+            );
+        case "more-life": {
+            const mine: EffectValue = { lifeTotal: { of: "controller" } };
+            const theirs: EffectValue = { lifeTotal: { of: "opponent" } };
+            return lowered(
+                condition.who === "you"
+                    ? { left: mine, op: "gt", right: theirs }
+                    : { left: theirs, op: "gt", right: mine }
+            );
+        }
+        case "hand-size":
+            return boundPredicate(
+                { count: { zone: "hand", controller: "controller" } },
+                condition.is,
+                condition.count
+            );
+        case "library-empty":
+            return boundPredicate(
+                { count: { zone: "library", controller: "controller" } },
+                "at-most",
+                0
+            );
+        case "graveyard-at-least":
+            return lowered({
+                left: {
+                    count: { zone: "graveyard", controller: "controller" },
+                },
+                op: "ge",
+                right: condition.atLeast,
+            });
+        case "opponent-controls-more": {
+            const filter = countFilterOf(condition.filter, { subtypes: true });
+            if (!filter.ok) return filter;
+            const controlled = (
+                controller: "controller" | "opponent"
+            ): EffectValue => ({
+                count: {
+                    zone: "battlefield",
+                    controller,
+                    filter: filter.value,
+                },
+            });
+            return lowered({
+                left: controlled("opponent"),
+                op: "gt",
+                right: controlled("controller"),
+            });
+        }
+        // CR 608.2h — a source gone by resolution answers with its last known
+        // counters (`getCounterCount`) and power (`lastKnown`).
+        case "object-counters": {
+            const holder = conditionSource(condition.holder, walk, site);
+            if (!holder.ok) return holder;
+            return boundPredicate(
+                { counters: { of: holder.value, type: condition.counter } },
+                condition.is,
+                condition.count
+            );
+        }
+        case "object-power": {
+            const holder = conditionSource(condition.holder, walk, site);
+            if (!holder.ok) return holder;
+            return lowered({
+                objectMatchesFilter: holder.value,
+                filter: {
+                    ...(condition.is === "at-most"
+                        ? {}
+                        : { powerAtLeast: condition.power }),
+                    ...(condition.is === "at-least"
+                        ? {}
+                        : { powerAtMost: condition.power }),
+                },
+                lastKnown: true,
+            });
+        }
+    }
+}
+
+/** The comparison each printed bound makes. */
+const BOUND_OPS = {
+    "at-least": "ge",
+    "at-most": "le",
+    exactly: "eq",
+} as const;
+
+/** "`left` is N or more / N or less / exactly N". A compared amount is a
+ *  positive number, so none at all ("0 or less", "no cards") is "fewer than
+ *  one"; "0 or more" asks nothing and is refused. */
+function boundPredicate(
+    left: EffectValue,
+    is: keyof typeof BOUND_OPS,
+    bound: number
+): Lowered<EffectPredicate> {
+    if (bound > 0) return lowered({ left, op: BOUND_OPS[is], right: bound });
+    return is === "at-least"
+        ? unlowerable('"0 or more" is no condition')
+        : lowered({ left, op: "lt", right: 1 });
+}
+
+/**
+ * CR 608.2c + CR 608.2h — the object a condition asks about, when it is the
+ * ability's own source: named by itself, or by a pronoun that means it here.
+ * Any other object is refused: once gone, the engine keeps none of its last
+ * known counters or power. A resolving spell is no permanent (CR 110.1).
+ */
+function conditionSource(
+    holder: SubjectIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectObjectSelector> {
+    if (site.resolvingSpell === true)
+        return unlowerable(
+            "a resolving spell has no counters and no power to ask about (CR 110.1)"
+        );
+    const object = objectSelector(holder, walk.targets, site);
+    if (!object.ok) return object;
+    return isSourceSelector(object.value)
+        ? object
+        : unlowerable(
+              "a condition on an object other than the source needs its last known information (CR 608.2h)"
+          );
+}
+
+/** CR 608.2h — a condition printed behind its instruction, its object named by
+ *  a pronoun: an object the instruction brought in would be the nearer
+ *  antecedent. */
+function pronounBehind(condition: GateConditionIR): boolean {
+    return (
+        (condition.kind === "object-counters" ||
+            condition.kind === "object-power") &&
+        condition.behind === true &&
+        condition.holder.kind === "pronoun"
+    );
+}
+
+/** Whether `op` handles no single object beside the source, so a pronoun after
+ *  it still means what it did before. An allowlist: any other Op may name a
+ *  nearer object. */
+function handlesOnlyTheSource(op: EffectOp): boolean {
+    switch (op.op) {
+        case "draw":
+        case "gainLife":
+        case "loseLife":
+        case "winGame":
+        case "loseGame":
+            return true;
+        case "forEach":
+            return op.select.set === "permanents";
+        default:
+            return actsOnSource(op);
     }
 }
 
@@ -12313,16 +12488,19 @@ function gatedSite(
     predicate: EffectPredicate,
     site: SiteOptions
 ): SiteOptions {
-    if (
-        frame.condition.kind !== "that-creature-is" ||
-        !isOneClause(frame.effect)
-    )
-        return site;
+    const { condition } = frame;
+    const asksAboutObject =
+        condition.kind === "that-creature-is" ||
+        // Printed in front, the condition names the object first.
+        ((condition.kind === "object-counters" ||
+            condition.kind === "object-power") &&
+            condition.behind !== true);
+    if (!asksAboutObject || !isOneClause(frame.effect)) return site;
     const object = predicateObject(predicate);
     return object === null ? site : { ...site, conditionObject: object };
 }
 
-/** The object a `that-creature-is` predicate reads. */
+/** The object a predicate about one object reads. */
 function predicateObject(
     predicate: EffectPredicate
 ): EffectObjectSelector | null {
@@ -12809,6 +12987,8 @@ export function countFilterOf(
         /** CR 608.2c — "another": the count drops the resolving ability's own
          *  source. */
         readonly excludeSource?: true;
+        /** CR 208.1 — "with power 4 or greater", matched live (CR 613.4). */
+        readonly power?: true;
     } = {}
 ): Lowered<EffectCardFilter> {
     const out: EffectCardFilter = {};
@@ -12824,6 +13004,10 @@ export function countFilterOf(
             out.subtype = (value as string[])[0]!;
         else if (key === "excludeSource" && admits.excludeSource === true)
             out.excludeSource = true;
+        else if (key === "powerAtLeast" && admits.power === true)
+            out.powerAtLeast = value as number;
+        else if (key === "powerAtMost" && admits.power === true)
+            out.powerAtMost = value as number;
         else
             return unlowerable(
                 `a "${key}" clause has no resolution-time count here`

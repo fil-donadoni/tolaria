@@ -1805,6 +1805,20 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "zero-life-loss-exemption":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "loss-exemption",
+                            id: nextId("loss-exemption"),
+                            oracleText,
+                            reason: "life-zero",
+                        },
+                    ],
+                },
+            };
         case "enchanted-host":
         case "equipped-host":
         case "set-characteristics":
