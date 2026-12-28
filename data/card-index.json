@@ -19734,6 +19734,16 @@
         "source": "compiled"
     },
     {
+        "name": "Charforger",
+        "scryfallId": "45db6b46-c4b4-4684-8a49-53a64ffc82f2",
+        "oracleId": "d6ded5b0-1309-4f1e-be10-d84ca0a5dd20",
+        "firstSet": "one",
+        "firstPrintId": "45db6b46-c4b4-4684-8a49-53a64ffc82f2",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Charge",
         "scryfallId": "000eded9-854c-408a-aadf-c26209e27432",
         "oracleId": "36b5022d-fa62-46ea-97ab-23c0f60f62a5",
@@ -35193,6 +35203,16 @@
         "firstPrintId": "81dcaec6-4cb9-46d8-aed1-46f33c67dff2",
         "firstPrintSet": "kld",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Edgar, Ancient Bloodlord",
+        "scryfallId": "7c619fed-2394-4efc-8cdc-6df5f51c1f57",
+        "oracleId": "cab2bc93-f38b-4301-ac42-05765615586b",
+        "firstSet": "fra",
+        "firstPrintId": "7c619fed-2394-4efc-8cdc-6df5f51c1f57",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -63504,6 +63524,16 @@
         "source": "compiled"
     },
     {
+        "name": "Judge Magister Gabranth",
+        "scryfallId": "f9e64cb6-48f7-41d3-99e7-4b0bc3b33fd7",
+        "oracleId": "1a846ad6-15c9-4bf9-9127-612018a557b9",
+        "firstSet": "fin",
+        "firstPrintId": "f9e64cb6-48f7-41d3-99e7-4b0bc3b33fd7",
+        "firstPrintSet": "fin",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Judge's Familiar",
         "scryfallId": "0fc51899-3970-416b-b7de-fadbc9678955",
         "oracleId": "22b7975c-37a5-4895-b209-bdeeec0c6aea",
@@ -69277,6 +69307,16 @@
         "firstPrintSet": "isd"
     },
     {
+        "name": "Liliana the Faultless",
+        "scryfallId": "70d8c400-87dc-4f15-808f-e54a95d779fc",
+        "oracleId": "22c2e66d-a2a1-46db-a70a-dff5ad5d6c14",
+        "firstSet": "fra",
+        "firstPrintId": "70d8c400-87dc-4f15-808f-e54a95d779fc",
+        "firstPrintSet": "fra",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Liliana, Death Mage",
         "scryfallId": "921e3dc3-f8eb-4498-a6a8-b424952230cd",
         "oracleId": "d654dd73-763d-4dfb-a30f-a058fd7f27a6",
@@ -73719,6 +73759,16 @@
         "firstSet": "nem",
         "firstPrintId": "f05f5d93-50d1-4aa6-af05-383a6808345b",
         "firstPrintSet": "nem",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Massacre Girl, Most Wanted",
+        "scryfallId": "9028d31f-9c41-47e3-885b-6a869bca8178",
+        "oracleId": "81f35914-73bf-429f-ba20-32e23ac30159",
+        "firstSet": "fra",
+        "firstPrintId": "9028d31f-9c41-47e3-885b-6a869bca8178",
+        "firstPrintSet": "fra",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -97749,6 +97799,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rising Populace",
+        "scryfallId": "edcacc28-aacf-4d40-b8cc-f8c028380340",
+        "oracleId": "340de754-9d64-4824-936f-643be4a939db",
+        "firstSet": "war",
+        "firstPrintId": "edcacc28-aacf-4d40-b8cc-f8c028380340",
+        "firstPrintSet": "war",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Risky Research",
         "scryfallId": "1f8aa705-6177-42e9-95cb-e7f880c186e3",
         "oracleId": "47d52cd7-d72f-455f-aad3-70f08d54691f",
@@ -97776,6 +97836,16 @@
         "firstPrintId": "c062caf7-f0eb-44db-9f74-e6711a13fada",
         "firstPrintSet": "csp",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rite of Harmony",
+        "scryfallId": "eb1a16f9-13d4-4188-8e1e-0f2394349c7a",
+        "oracleId": "af94fd87-ea37-49eb-b5e6-0b1846f23859",
+        "firstSet": "mid",
+        "firstPrintId": "eb1a16f9-13d4-4188-8e1e-0f2394349c7a",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -121597,6 +121667,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tarrian's Soulcleaver",
+        "scryfallId": "99413817-1218-4947-b12f-9a952b095a89",
+        "oracleId": "2ffb38ec-5852-4e91-85a5-cfccd1f23556",
+        "firstSet": "lci",
+        "firstPrintId": "99413817-1218-4947-b12f-9a952b095a89",
+        "firstPrintSet": "lci",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Tasha Yar, Out of Time",
         "scryfallId": "5f6cbe6c-5cd8-4eec-82b7-25d5bf5641c0",
         "oracleId": "1a9607a2-58cb-4bb8-b454-4813528221f8",
@@ -132663,6 +132743,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vat of Rebirth",
+        "scryfallId": "20a961ea-0639-4f5d-8cf4-f909c59a4ae1",
+        "oracleId": "10c31317-71e8-42e0-85e0-3e64bd0c3dd3",
+        "firstSet": "one",
+        "firstPrintId": "20a961ea-0639-4f5d-8cf4-f909c59a4ae1",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Vault Guardsman",
         "scryfallId": "069eb83e-da10-4314-aa0a-35c4344e4e34",
         "oracleId": "0068f8c1-d1a2-4f7b-b39f-963acb2c023b",
@@ -138146,6 +138236,16 @@
         "firstPrintId": "8d72b00c-5043-4630-949a-fc17eeb962bc",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Weftstalker Ardent",
+        "scryfallId": "cddb48cc-8eb1-47ce-90f0-7aad1e93e2c4",
+        "oracleId": "926d52a5-4db1-46ce-9567-17c28bf56ae7",
+        "firstSet": "eoe",
+        "firstPrintId": "cddb48cc-8eb1-47ce-90f0-7aad1e93e2c4",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

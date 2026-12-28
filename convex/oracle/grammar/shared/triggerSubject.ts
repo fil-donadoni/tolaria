@@ -17,8 +17,9 @@
  *        | " with toughness greater than its power" | " with <keyword>"]
  *
  * The noun is a card type (CR 205.2a), "permanent", "token" (CR 111.1), one
- * permanent subtype (CR 205.3), an "or" list of them, or a subtype followed by
- * "creature" ("a Wizard creature"). Every other word refuses the phrase —
+ * permanent subtype (CR 205.3), an "or" list of them, a subtype followed by
+ * "creature" ("a Wizard creature"), or two card types joined by "or"
+ * ("creature or planeswalker": either). Every other word refuses the phrase —
  * "legendary", "modified", "equipped", "face-down", "without flying", "of
  * the chosen type" — so a narrowing nobody reads is never dropped (ADR 0105
  * § 2).
@@ -173,6 +174,27 @@ function readSubtypes(phrase: string): readonly string[] | null {
         : null;
 }
 
+/** CR 205.2a — "creature or planeswalker": two card types joined by "or". */
+const TYPE_UNION = /^(\w+) or (\w+)$/;
+
+/**
+ * The card types of a two-type union noun ("creature or planeswalker"), or
+ * `null`. The filter's `types` matches a permanent with ANY of them, so the
+ * union is the filter; two of the same type name nothing a union adds and
+ * are refused. Singular only: the plural unions the corpus prints ("one or
+ * more creatures and/or artifacts you control die") pair with verbs no
+ * batched head carries for a non-creature, so none is read.
+ */
+function readTypeUnion(noun: string): readonly SubjectCardType[] | null {
+    const m = TYPE_UNION.exec(noun);
+    if (m === null) return null;
+    const first = CARD_TYPE_NOUNS.get(m[1]!);
+    const second = CARD_TYPE_NOUNS.get(m[2]!);
+    return first === undefined || second === undefined || first === second
+        ? null
+        : [first, second];
+}
+
 /** The noun (after the article and the "nontoken" / colour words). */
 function readNoun(noun: string): SubjectFilterIR | null {
     // CR 111.1 — "a token", "a creature token".
@@ -183,6 +205,9 @@ function readNoun(noun: string): SubjectFilterIR | null {
     if (bare === "permanent") return tokenSuffix ? null : {};
     const cardType = CARD_TYPE_NOUNS.get(bare);
     if (cardType !== undefined) return { types: [cardType], ...token };
+    // Before "a Wizard creature": "artifact or creature" ends the same way.
+    const union = tokenSuffix ? null : readTypeUnion(bare);
+    if (union !== null) return { types: union };
     // CR 205.3m — "a Wizard creature": a creature of the subtype.
     if (bare.endsWith(" creature")) {
         const subtype = bare.slice(0, -" creature".length);
@@ -382,9 +407,12 @@ function readNarrowedSubject(
 /**
  * True when every object the filter admits is a creature: the noun is the
  * creature type, or every subtype it lists is a creature type (CR 205.3m).
+ * A type union ("creature or planeswalker") admits a non-creature, so it is
+ * not one.
  */
 export function namesCreature(filter: SubjectFilterIR): boolean {
-    if (filter.types !== undefined) return filter.types.includes("Creature");
+    if (filter.types !== undefined)
+        return filter.types.every((t) => t === "Creature");
     return (
         filter.subtypes !== undefined &&
         filter.subtypes.every((s) => CREATURE_SUBTYPES.has(s))
@@ -448,6 +476,9 @@ export function readSelfOrAnotherSubject(
               ? "any"
               : null;
     if (scope === null) return null;
+    // CR 205.2a — a type union on the other half: the lowering's type-line
+    // check reads one type, and no fixture pins the pair, so it is refused.
+    if ((other.filter.types?.length ?? 0) > 1) return null;
     const readable = Object.keys(other.filter).every(
         (k) =>
             k === "types" ||
