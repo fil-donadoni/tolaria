@@ -217,8 +217,8 @@ session, never `npx convex run` as admin.
 
 Hand the reviewer, per preference row:
 
-1. The anchor's `spec` (and `setup`), loaded as a Debug scenario on `/admin/scenarios` → "Test" (a fresh vs-AI game with the Bot on the seat under test); the Debug panel's verdict quiz asks "which move here?" on the Bot's decision. The reviewer names the expected move, says the wrong is `conditional`, and types the Discriminant (kind + detail) from the review row — the wrong-move form carries both, and shows the DERIVED right-hand half (the spec with only the Discriminant changed, prefilled from the kind) to confirm, touch up, or defer.
-2. A half the reviewer deferred is written later through the Debug panel's missing-half writer on the stored anchor. Either way the half is the reviewer's own verdict too.
+1. The anchor's `spec` (and `setup`), loaded as a Debug scenario on `/admin/scenarios` → "Test" (a fresh vs-AI game with the Bot on the seat under test); the Debug panel's verdict quiz asks "which move here?" on the Bot's decision. The reviewer names the expected move, says the wrong is `conditional`, and types the Discriminant (kind + detail) from the review row — the wrong-move form carries both, and shows the DERIVED right-hand half (the spec with only the Discriminant changed, prefilled from the kind) to confirm or touch up.
+2. The half is written then and there: nothing in the app opens a deferred one again. It is the reviewer's own verdict too.
 3. The `note` of each: `bot-audit <date> <theme>: <row label>` — the session
    note is the provenance; author alias and email never appear (ADR 0149
    § Consequences).

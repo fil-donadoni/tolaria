@@ -1,4 +1,5 @@
 import { dateLabel, type GuidelineMaterialRow } from "./verdict-review-model";
+import { withSymbols } from "~/lib/oracle-text";
 
 /** The standing rulings a Play Guideline is drafted from (PRD issue #11330
  *  story 7): every "I was right", and every other ruling whose note carries
@@ -39,7 +40,7 @@ export default function VerdictGuidelineMaterial({
                                 </span>
                             ) : null}
                             <span className="break-words text-text">
-                                The model played {r.modelMove}
+                                The model played {withSymbols(r.modelMove)}
                             </span>
                             <span className="break-words text-xs text-text-muted">
                                 {r.modelReasoning}

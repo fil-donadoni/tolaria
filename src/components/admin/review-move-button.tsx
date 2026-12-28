@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { withSymbols } from "~/lib/oracle-text";
 
 const MARK_CLASS = {
     model: "text-signal-self",
@@ -45,7 +46,7 @@ export default function ReviewMoveButton({
             {...props}
         >
             <span className="min-w-0">
-                {children}
+                {withSymbols(children)}
                 {marks.map((mark) => (
                     <span key={mark.by} className={MARK_CLASS[mark.by]}>
                         {" "}

@@ -4,6 +4,7 @@ import {
     answerReading,
     positionHeadline,
 } from "./verdict-review-model";
+import { withSymbols } from "~/lib/oracle-text";
 
 /** One position in the review list: its status, where in the game it is, and
  *  what each answer says — enough to pick the one to open. */
@@ -43,7 +44,7 @@ export default function VerdictPositionRow({
                         return (
                             <li key={verdict.verdictId} className="break-words">
                                 {answerLetter(index)} — {reading.kind}:{" "}
-                                {reading.moves.join(", ")}
+                                {withSymbols(reading.moves.join(", "))}
                             </li>
                         );
                     })}

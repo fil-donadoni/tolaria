@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import DebugButton from "./debug-button";
 import DebugScenarioSpecSection from "./debug-scenario-spec-section";
 import type { SpecDraft } from "./scenario-draft";
 import {
@@ -55,11 +56,11 @@ export default function DebugScenarioSpecFields({
                 />
             ))}
 
-            <button
-                type="button"
+            <DebugButton
+                variant="ghost"
                 onClick={() => setShowOther((v) => !v)}
-                aria-expanded={showOther}
-                className="flex items-center gap-1.5 self-start rounded-sm py-1 text-xs text-text-muted hover:text-parchment"
+                ariaExpanded={showOther}
+                className="self-start"
             >
                 {showOther ? (
                     <ChevronDown aria-hidden className="size-3" />
@@ -70,7 +71,7 @@ export default function DebugScenarioSpecFields({
                 <span className="tabular-nums text-text-disabled">
                     ({OTHER_COUNT})
                 </span>
-            </button>
+            </DebugButton>
 
             {/* Conditionally RENDERED, not merely hidden: a `<details>` body
                 stays in the document, so every test asserting "the form has an

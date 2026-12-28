@@ -37,7 +37,6 @@ import {
     bothStandAgainst,
     concessionAgainst,
     localUserIdOf,
-    pairQueueOf,
     reviewVerdictsOf,
     openVerdictOf,
     pairListOf,
@@ -56,7 +55,7 @@ const refs = {
     >("verdictRegistryRead:registryVerdicts"),
     reviewOutbox: makeFunctionReference<
         "query",
-        { access?: "admin" | "tester" },
+        Record<string, never>,
         { verdictRows: OutboxRow[]; resolutionRows: ResolutionOutboxRow[] }
     >("verdictResolutions:reviewOutbox"),
     authorNicknames: makeFunctionReference<
@@ -127,10 +126,7 @@ export function reviewStoreFromEnv(
     return verdictStoreReaderFromDeploymentEnv(env);
 }
 
-async function loadReview(
-    ctx: ActionCtx,
-    access: "admin" | "tester" = "admin"
-): Promise<{
+async function loadReview(ctx: ActionCtx): Promise<{
     sources: ReviewSources;
     nicknameOf: NicknameOf;
     storeRead: boolean;
@@ -138,7 +134,7 @@ async function loadReview(
     // The table BEFORE the store. A row the drain stores and slims between
     // the two reads is then in the store's listing; in the other order it
     // would be in neither.
-    const outbox = await ctx.runQuery(refs.reviewOutbox, { access });
+    const outbox = await ctx.runQuery(refs.reviewOutbox, {});
     const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
     const store = reviewStoreFromEnv(process.env);
     const storeRead = store !== null;
@@ -159,13 +155,11 @@ async function loadReview(
                 .filter((id): id is string => id !== null)
         ),
     ];
-    // A tester sees no one else's name (ADR 0128 §12), and the nickname read
-    // is admin-gated: skip it rather than fail the whole load.
     const nicknames = new Map(
-        (access === "admin"
-            ? await ctx.runQuery(refs.authorNicknames, { userIds })
-            : []
-        ).map((row) => [row.userId, row.nickname])
+        (await ctx.runQuery(refs.authorNicknames, { userIds })).map((row) => [
+            row.userId,
+            row.nickname,
+        ])
     );
     const nicknameOf: NicknameOf = (author) => {
         const userId = localUserIdOf(author, here);
@@ -183,19 +177,6 @@ export const review = action({
     handler: async (ctx) => {
         const { sources, nicknameOf, storeRead } = await loadReview(ctx);
         return verdictReviewOf(sources, nicknameOf, storeRead);
-    },
-});
-
-/** The tester's pair queue (ADR 0148, issue #4801): the Conditional Verdicts
- *  still owed a right-hand half, and the halves written so far that a tester
- *  may disagree with. Tester-gated; carries no author. `v.any()` for the same
- *  reason `review` does: it holds positions. */
-export const pairQueue = action({
-    args: {},
-    returns: v.any(),
-    handler: async (ctx) => {
-        const { sources } = await loadReview(ctx, "tester");
-        return pairQueueOf(sources);
     },
 });
 

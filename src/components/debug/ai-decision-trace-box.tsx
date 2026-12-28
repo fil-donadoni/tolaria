@@ -19,12 +19,11 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "~/components/ui/button";
 import { Panel } from "~/components/ui/panel";
 import { installAiTraceSeam } from "~/lib/ai/dev-trace-seam";
 import AiDecisionTrace from "./ai-decision-trace";
 import AiEscalationLog from "./ai-escalation-log";
-import AiDecisionLog from "./ai-decision-log";
-import MissingHalvesQueue from "./missing-halves-queue";
 
 export default function AiDecisionTraceBox() {
     const [open, setOpen] = useState(true);
@@ -44,9 +43,12 @@ export default function AiDecisionTraceBox() {
         <Panel density="compact" className="w-full min-w-0 shrink-0 px-3 py-2">
             {/* Toggle kept as the original compact dev affordance — the big
                     Beleren `PanelHeader` band is deliberately NOT used here. */}
-            <button
+            <Button
+                variant="ghost"
+                size="small"
+                aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-6 text-text-muted hover:text-parchment"
+                className="w-full justify-between px-0"
             >
                 <span className="font-semibold">Bot trace</span>
                 <span className="text-text-disabled">
@@ -56,31 +58,18 @@ export default function AiDecisionTraceBox() {
                         <ChevronRight aria-hidden className="size-3" />
                     )}
                 </span>
-            </button>
+            </Button>
             {open && (
                 <div
                     data-ai-trace-body=""
                     className="mt-2 flex max-h-[40vh] flex-col gap-2 overflow-y-auto border-t border-border-accent/20 pt-2 lg:max-h-[65vh]"
                 >
-                    {/* The RING FIRST (issue #3492). It is the section a tester
-                        reads to judge a bot play, and it used to sit under the
-                        outcome log — which is non-empty in the HEALTHY case
-                        (`ai-decision-log.tsx`), so the healthy game was exactly
-                        the one that buried it. The two logs below are read when
-                        the ring says nothing, so they belong after it. */}
                     <AiDecisionTrace />
-                    {/* issue #4801 — Conditional Verdicts waiting for their
-                        right-hand half, beside the decisions to judge. */}
-                    <MissingHalvesQueue />
                     {/* issue #2284 — a decision the bot could NOT make has no
                         DecisionTrace to ride on, so the escalations get their
                         own list. Renders nothing while the liveness invariant
                         holds normally. */}
                     <AiEscalationLog />
-                    {/* issue #2470 — how each decision ENDED. The escalation
-                        list says what fired after the normal path produced
-                        nothing; this says why it produced nothing. */}
-                    <AiDecisionLog />
                 </div>
             )}
         </Panel>

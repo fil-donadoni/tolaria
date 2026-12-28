@@ -1,3 +1,4 @@
+import { withSymbols } from "~/lib/oracle-text";
 import {
     CARD_MOVE_SENTENCE,
     NO_SEARCH_SENTENCE,
@@ -56,7 +57,7 @@ export default function BotFindingTrace({ trace }: { trace: Trace }) {
                                                 <span className="font-semibold">
                                                     {traceRoleLabel(c.role)}
                                                 </span>{" "}
-                                                · {c.label}
+                                                · {withSymbols(c.label)}
                                             </span>
                                             <span className="shrink-0 tabular-nums">
                                                 <ControlTooltip

@@ -131,6 +131,41 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
         expect(screen.getByText(/last decisions \(2\)/)).toBeTruthy();
     });
 
+    it("draws mana symbols in every move it names, never the braces", () => {
+        const chosen = "float {R}{G} from Gruul Turf";
+        const other = "cast Lightning Bolt with {R}";
+        const playbook = (proposal: string, followed: boolean) =>
+            ({
+                proposal,
+                followed,
+                entries: [],
+                weight: 0.5,
+                pull: 0.5,
+                policy: {
+                    margin: 1,
+                    runnersUp: [{ label: "tap {G}", margin: 1 }],
+                    likeness: "tap {G}",
+                    likenessConfidence: 0.4,
+                },
+            }) as unknown as PlaybookTrace;
+        const candidates = [candidate(chosen), candidate(other)];
+        pushAiTrace(
+            trace({ chosen, candidates, playbook: playbook(chosen, true) }),
+            "worker"
+        );
+        pushAiTrace(
+            trace({ chosen, candidates, playbook: playbook(other, false) }),
+            "worker"
+        );
+        const { container } = render(<AiDecisionTrace />);
+        const symbols = () => container.querySelectorAll("img[data-symbol]");
+        expect(symbols().length).toBeGreaterThan(0);
+        expect(container.textContent).not.toMatch(/[{}]/);
+        fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+        expect(symbols().length).toBeGreaterThan(0);
+        expect(container.textContent).not.toMatch(/[{}]/);
+    });
+
     it("puts the newest decision first", () => {
         pushAiTrace(trace({ chosen: "Play Forest" }), "worker");
         pushAiTrace(trace({ chosen: "Cast Grizzly Bears" }), "worker");

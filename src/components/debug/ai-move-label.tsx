@@ -2,6 +2,7 @@
 // the Playbook's choice, the green star on what the Bot finally did.
 
 import { BookOpen, Star } from "lucide-react";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiMoveLabel({
     label,
@@ -28,7 +29,7 @@ export default function AiMoveLabel({
                     className="mr-1 inline size-3 fill-current text-signal-self"
                 />
             )}
-            {label}
+            {withSymbols(label)}
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { withSymbols } from "~/lib/oracle-text";
 import type { ReviewVerdict } from "@convex/verdictReview";
 import ScenarioSpecBoard from "@/components/debug/scenario-spec-board";
 import VerdictRealBoard from "./verdict-real-board";
@@ -72,7 +73,7 @@ export default function VerdictPositionBoard({
                             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-sm border border-border-subtle/40 px-2 py-1 text-sm"
                         >
                             <span className="min-w-0 break-words text-text">
-                                {candidate.description}
+                                {withSymbols(candidate.description)}
                             </span>
                             {marks[index].length > 0 && (
                                 <span className="text-xs text-accent-strong">

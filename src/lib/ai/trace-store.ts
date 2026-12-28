@@ -343,7 +343,6 @@ const MAX_MESSAGE_CHARS = 500;
 const DECISION_LOG_LIMIT = 60;
 
 let decisions: AiDecisionRecord[] = [];
-const decisionListeners = new Set<() => void>();
 
 export function recordAiDecision(record: Omit<AiDecisionRecord, "at">): void {
     const message =
@@ -354,7 +353,6 @@ export function recordAiDecision(record: Omit<AiDecisionRecord, "at">): void {
         ...decisions,
         { ...record, ...(message ? { message } : {}), at: Date.now() },
     ].slice(-DECISION_LOG_LIMIT);
-    for (const l of decisionListeners) l();
 }
 
 export function getAiDecisions(): AiDecisionRecord[] {
@@ -364,10 +362,4 @@ export function getAiDecisions(): AiDecisionRecord[] {
 export function clearAiDecisions(): void {
     if (decisions.length === 0) return;
     decisions = [];
-    for (const l of decisionListeners) l();
-}
-
-export function subscribeAiDecisions(listener: () => void): () => void {
-    decisionListeners.add(listener);
-    return () => decisionListeners.delete(listener);
 }

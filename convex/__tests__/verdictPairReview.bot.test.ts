@@ -17,14 +17,12 @@ import type { ScenarioSpec } from "../debugScenarioSpec";
 import { verdictSideOf } from "../gre/ai/verdicts/heldOut";
 import type { Discriminant, Verdict } from "../gre/ai/verdicts/types";
 import {
-    pairQueueOf,
     openVerdictOf,
     pairListOf,
     reviewSourcesOf,
     verdictReviewOf,
 } from "../verdictReview";
 import type { OutboxRow, VerdictDeployment } from "../verdictsOutbox";
-import type { ResolutionOutboxRow } from "../verdictResolutionsOutbox";
 
 const HERE: VerdictDeployment = { name: "local-3210", kind: "local" };
 const NO_NAMES = () => undefined;
@@ -97,76 +95,6 @@ const sourcesOf = (...rows: OutboxRow[]) =>
         resolutionRows: [],
         here: HERE,
     });
-
-/** `sourcesOf`, with an admin's decision over one position. */
-const resolvedSources = (
-    resolution: Pick<
-        ResolutionOutboxRow,
-        "positionKey" | "acceptedVerdictId" | "rejected"
-    >,
-    ...rows: OutboxRow[]
-) =>
-    reviewSourcesOf({
-        stored: null,
-        verdictRows: rows,
-        resolutionRows: [
-            {
-                _id: "r1",
-                resolutionId: "unused-by-the-read",
-                resolverAuthor: "local-3210:admin",
-                createdAt: 200,
-                deployment: HERE.name,
-                deploymentKind: "local",
-                ...resolution,
-            },
-        ],
-        here: HERE,
-    });
-
-describe("the missing-halves queue", () => {
-    it("lists a Conditional Verdict nobody has written the half of, and nothing else", () => {
-        const sources = sourcesOf(row(ANCHOR, "alice"), row(ABSOLUTE, "alice"));
-        const queue = pairQueueOf(sources).missing;
-        expect(queue.map((m) => m.anchorId)).toEqual([ANCHOR_ID]);
-        expect(queue[0].positionKey).toBe(positionKeyOf(ANCHOR));
-        expect(queue[0].judgement.classification).toEqual(
-            ANCHOR.classification
-        );
-    });
-
-    it("carries no author: a tester sees no one else's name", () => {
-        const [entry] = pairQueueOf(sourcesOf(row(ANCHOR, "alice"))).missing;
-        expect(JSON.stringify(entry)).not.toContain("alice");
-    });
-
-    it("drops the anchor once another tester writes the half, each claim attested by its own author", () => {
-        const sources = sourcesOf(row(ANCHOR, "alice"), row(HALF, "bob"));
-        expect(pairQueueOf(sources).missing).toEqual([]);
-
-        const anchor = openVerdictOf(sources, ANCHOR_ID, NO_NAMES)!;
-        const half = openVerdictOf(sources, HALF_ID, NO_NAMES)!;
-        expect(anchor.attestations.map((a) => a.author)).toEqual([
-            "local-3210:alice",
-        ]);
-        expect(half.attestations.map((a) => a.author)).toEqual([
-            "local-3210:bob",
-        ]);
-    });
-
-    it("keeps an anchor in the queue when the only half names another anchor", () => {
-        const stray: VerdictJudgement = {
-            ...HALF,
-            pairOf: {
-                anchorId: "v1-" + "0".repeat(64),
-                discriminant: DISCRIMINANT,
-            },
-        };
-        const sources = sourcesOf(row(ANCHOR, "alice"), row(stray, "bob"));
-        expect(pairQueueOf(sources).missing.map((m) => m.anchorId)).toEqual([
-            ANCHOR_ID,
-        ]);
-    });
-});
 
 describe("a disagreeing answer on a half", () => {
     const DISAGREEMENT: VerdictJudgement = {
@@ -350,6 +278,16 @@ describe("the admin's pair filter and the held-out split (issue #5093)", () => {
 });
 
 describe("the pair beside a verdict opened cold", () => {
+    it("attests each half by its own author", () => {
+        const sources = sourcesOf(row(ANCHOR, "alice"), row(HALF, "bob"));
+        const authorsOf = (id: string) =>
+            openVerdictOf(sources, id, NO_NAMES)!.attestations.map(
+                (a) => a.author
+            );
+        expect(authorsOf(ANCHOR_ID)).toEqual(["local-3210:alice"]);
+        expect(authorsOf(HALF_ID)).toEqual(["local-3210:bob"]);
+    });
+
     it("shows an anchor its right-hand half and the Discriminant", () => {
         const sources = sourcesOf(row(ANCHOR, "alice"), row(HALF, "bob"));
         const { pair } = openVerdictOf(sources, ANCHOR_ID, NO_NAMES)!;
@@ -391,77 +329,38 @@ describe("the pair beside a verdict opened cold", () => {
     });
 });
 
-describe("the queue reads the resolutions and the pair rule", () => {
+describe("the pair filter reads the contested positions", () => {
     const DISAGREEMENT: VerdictJudgement = {
         ...HALF_POSITION,
         answer: { kind: "forbidden", forbiddenIndexes: [1] },
     };
 
-    it("returns an anchor to the queue when its half was rejected by a resolution", () => {
-        const sources = resolvedSources(
-            {
-                positionKey: positionKeyOf(HALF),
-                acceptedVerdictId: verdictIdOf(DISAGREEMENT),
-                rejected: [{ verdictId: HALF_ID, reason: "bluffing" }],
-            },
-            row(ANCHOR, "alice"),
-            row(HALF, "bob"),
-            row(DISAGREEMENT, "carol")
-        );
-        expect(pairQueueOf(sources).missing.map((m) => m.anchorId)).toEqual([
-            ANCHOR_ID,
-        ]);
-        expect(pairQueueOf(sources).halves).toEqual([]);
-    });
-
-    it("owes nothing to an anchor a resolution rejected", () => {
-        const reclassified: VerdictJudgement = {
-            ...ANCHOR,
-            classification: {
-                kind: "conditional",
-                discriminant: { kind: "life", detail: "opp life 3" },
-            },
-        };
-        const sources = resolvedSources(
-            {
-                positionKey: positionKeyOf(ANCHOR),
-                acceptedVerdictId: verdictIdOf(reclassified),
-                rejected: [{ verdictId: ANCHOR_ID, reason: "wrong reason" }],
-            },
-            row(ANCHOR, "alice"),
-            row(reclassified, "alice")
-        );
-        expect(pairQueueOf(sources).missing.map((m) => m.anchorId)).toEqual([
-            verdictIdOf(reclassified),
-        ]);
-    });
-
-    it("does not count a half that names another Discriminant than its anchor's", () => {
-        const mismatched: VerdictJudgement = {
-            ...HALF,
-            pairOf: {
-                anchorId: ANCHOR_ID,
-                discriminant: { kind: "life", detail: "opp life 3" },
-            },
-        };
-        const queue = pairQueueOf(
-            sourcesOf(row(ANCHOR, "alice"), row(mismatched, "bob"))
-        );
-        expect(queue.missing.map((m) => m.anchorId)).toEqual([ANCHOR_ID]);
-        expect(queue.halves).toEqual([]);
-    });
-
-    it("offers a written half to check, with the move its anchor ruled out", () => {
-        const { halves } = pairQueueOf(
-            sourcesOf(row(ANCHOR, "alice"), row(HALF, "bob"))
-        );
-        expect(halves).toHaveLength(1);
-        expect(halves[0]).toMatchObject({
-            halfId: HALF_ID,
-            positionKey: positionKeyOf(HALF),
-            anchorMove: "cast Lightning Bolt",
+    it("lists a half a resolution rejected as incomplete, and says so", () => {
+        const sources = reviewSourcesOf({
+            stored: null,
+            verdictRows: [
+                row(ANCHOR, "alice"),
+                row(HALF, "bob"),
+                row(DISAGREEMENT, "carol"),
+            ],
+            resolutionRows: [
+                {
+                    _id: "r1",
+                    resolutionId: "unused-by-the-read",
+                    resolverAuthor: "local-3210:admin",
+                    createdAt: 200,
+                    deployment: HERE.name,
+                    deploymentKind: "local",
+                    positionKey: positionKeyOf(HALF),
+                    acceptedVerdictId: verdictIdOf(DISAGREEMENT),
+                    rejected: [{ verdictId: HALF_ID, reason: "bluffing" }],
+                },
+            ],
+            here: HERE,
         });
-        expect(JSON.stringify(halves)).not.toContain("bob");
+        const half = pairListOf(sources).find((e) => e.verdictId === HALF_ID)!;
+        expect(half.kind).toBe("incomplete");
+        expect(half.why).toBe("rejected by a Verdict Resolution");
     });
 
     it("does not list a contested pair as complete: Promotion would not fit it", () => {

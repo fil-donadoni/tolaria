@@ -150,6 +150,28 @@ describe("SegmentedControl (issue #2729, WAI-ARIA radiogroup pattern)", () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    it("a done segment is green, and keeps only its green edge while selected", () => {
+        const options = OPTIONS.map((o) => ({
+            ...o,
+            done: o.value !== "land",
+        }));
+        render(
+            <SegmentedControl
+                options={options}
+                value="all"
+                onChange={vi.fn()}
+                ariaLabel="Filter by card type"
+            />
+        );
+        const classes = (name: string) =>
+            screen.getByRole("radio", { name }).className.split(" ");
+        expect(classes("Creatures")).toContain("border-signal-self");
+        expect(classes("Creatures")).toContain("text-signal-self");
+        expect(classes("All")).toContain("border-signal-self");
+        expect(classes("All")).not.toContain("text-signal-self");
+        expect(classes("Lands")).not.toContain("border-signal-self");
+    });
+
     it("falls back to the first segment as the sole tab stop when `value` matches no option (round-2 review, issue #2729)", () => {
         render(
             <SegmentedControl

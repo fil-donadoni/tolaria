@@ -1,3 +1,4 @@
+import { withSymbols } from "~/lib/oracle-text";
 import { useState } from "react";
 import type { ReviewPosition, ReviewRuling } from "@convex/playbookReviewFile";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,7 +66,8 @@ export default function PlaybookReviewDecision({
             </p>
             {ruling !== undefined && (
                 <p className="break-words type-body text-text">
-                    Your ruling: {reviewRulingLabel(position, ruling)}
+                    Your ruling:{" "}
+                    {withSymbols(reviewRulingLabel(position, ruling))}
                 </p>
             )}
             <label className="flex flex-col gap-1 type-secondary text-text-muted">

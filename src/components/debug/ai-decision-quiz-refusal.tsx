@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import QuizButton from "./quiz-button";
 import { useQuizReview, useQuizText } from "./quiz-review-context";
 import AiDecisionDroppedNotes from "./ai-decision-dropped-notes";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiDecisionQuizRefusal({
     refusal,
@@ -91,7 +92,7 @@ export default function AiDecisionQuizRefusal({
                     {title}
                 </span>
                 <p className={cn("break-words text-text-muted", text.note)}>
-                    {refusal.detail}
+                    {withSymbols(refusal.detail)}
                 </p>
                 {trackedBy !== null && (
                     // A refusal whose cause is ONE known spec gap says which,

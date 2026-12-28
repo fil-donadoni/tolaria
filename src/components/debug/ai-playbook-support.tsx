@@ -4,6 +4,7 @@
 
 import type { PlaybookTrace } from "@convex/gre";
 import { playbookEntrySource } from "~/lib/ai/playbook-phrases";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiPlaybookSupport({
     playbook,
@@ -54,7 +55,9 @@ export default function AiPlaybookSupport({
                 <span className="break-words">
                     Distance 0 is the same position, or the same move.
                 </span>
-                {likeness && <span className="break-words">{likeness}</span>}
+                {likeness && (
+                    <span className="break-words">{withSymbols(likeness)}</span>
+                )}
                 {playbook.ms !== undefined && (
                     <span>Answered in {Math.round(playbook.ms)} ms.</span>
                 )}

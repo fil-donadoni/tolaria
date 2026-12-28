@@ -21,6 +21,7 @@ import {
     quizSeatLabelsFor,
     type QuizPerspective,
 } from "./ai-decision-quiz-copy";
+import { withSymbols } from "~/lib/oracle-text";
 
 export type RightHalfStatus =
     | { status: "checking" }
@@ -35,7 +36,6 @@ export default function AiDecisionQuizRightHalf({
     onConfirm,
     onTouchUp,
     onDefer,
-    deferLabel = "Defer the right-hand half",
     onBack,
     perspective = "bot",
 }: {
@@ -48,9 +48,6 @@ export default function AiDecisionQuizRightHalf({
     onConfirm: () => void;
     onTouchUp: () => void;
     onDefer: () => void;
-    /** The defer button's words: the queue's writer leaves the half where it
-     *  is rather than deferring it a first time. */
-    deferLabel?: string;
     /** Absent once the anchor is stored: the judgement can no longer change. */
     onBack?: () => void;
     /** Whose decision is judged (issue #3986) — names the board's seats. */
@@ -111,7 +108,7 @@ export default function AiDecisionQuizRightHalf({
             )}
             {status.status === "checked" && status.check.ok && (
                 <p className={cn("break-words text-text-muted", text.line)}>
-                    Is “{judgedMove}” right here?
+                    Is “{withSymbols(judgedMove)}” right here?
                 </p>
             )}
 
@@ -128,7 +125,7 @@ export default function AiDecisionQuizRightHalf({
                 Touch up the position
             </QuizButton>
             <QuizButton onClick={onDefer} disabled={disabled}>
-                {deferLabel}
+                Defer the right-hand half
             </QuizButton>
             {onBack && (
                 <QuizButton onClick={onBack} disabled={disabled}>

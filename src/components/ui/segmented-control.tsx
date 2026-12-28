@@ -9,6 +9,9 @@ export type SegmentedControlOption<Value extends string> = {
     ariaLabel?: string;
     /** One line saying what the segment does, shown in the shared tooltip. */
     hint?: string;
+    /** Already dealt with (a ruled position): the segment's edge and label
+     *  turn `signal-self`, and the edge stays so while it is selected. */
+    done?: boolean;
     /** `data-*` hooks the segment carries (walks and tests). */
     data?: Record<`data-${string}`, string>;
 };
@@ -126,6 +129,10 @@ export default function SegmentedControl<Value extends string>({
                         className={cn(
                             "segment-pill control-disabled text-xs font-medium",
                             selected ? "segment-active" : "segment-inactive",
+                            option.done && "border-signal-self",
+                            option.done &&
+                                !selected &&
+                                "text-signal-self hover:text-signal-self-strong",
                             itemClassName
                         )}
                     >

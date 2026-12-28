@@ -8,7 +8,7 @@
 // up, or defers it. A Conditional Verdict alone would teach "never", so the
 // fit reads it only beside its half — but a judge in the middle of a game must
 // not be blocked on writing one, so the anchor is submitted on its own and
-// waits in the Verdict Store for whoever completes it.
+// stays in the Verdict Store, incomplete and out of the fit.
 //
 // TWO SUBMISSIONS, EACH A JUDGEMENT OF ITS OWN. The anchor is stored first and
 // its id — the one `submit` will stamp, computed here from the same fields — is
@@ -52,6 +52,7 @@ import {
     candidateSentence,
     type QuizPerspective,
 } from "./ai-decision-quiz-copy";
+import { withSymbols } from "~/lib/oracle-text";
 
 type Stage =
     | { name: "classify" }
@@ -238,9 +239,11 @@ export default function AiDecisionQuizWrongMove({
             <div className="flex flex-col gap-1.5">
                 <span className="text-label">
                     Is “
-                    {candidateSentence(
-                        quiz.candidates[wrongIndex].description,
-                        perspective
+                    {withSymbols(
+                        candidateSentence(
+                            quiz.candidates[wrongIndex].description,
+                            perspective
+                        )
                     )}
                     ” wrong always, or wrong now?
                 </span>
