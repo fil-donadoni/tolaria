@@ -58,6 +58,9 @@ interface SubjectVerb {
     readonly creatureNoun: boolean;
     readonly build: (subject: TriggerSubjectIR) => TriggerHeadIR;
     readonly host?: () => TriggerHeadIR;
+    /** The verb a subject naming a union of card types reads instead, when
+     *  this verb's engine event sees only one of them. */
+    readonly typeUnion?: SubjectVerb;
     readonly self?: () => TriggerHeadIR;
     readonly orSelf?: (subject: TriggerSubjectIR) => TriggerHeadIR;
     readonly oneOrMore?: {
@@ -112,7 +115,11 @@ function entersHead(
     return {
         kind: "enters",
         scope: subject.scope,
-        creaturesOnly: subject.filter.types?.includes("Creature") ?? false,
+        // A type union ("creature or planeswalker") admits a non-creature:
+        // the head is the permanent's, and its pronoun is "that permanent".
+        creaturesOnly:
+            subject.filter.types !== undefined &&
+            subject.filter.types.every((t) => t === "Creature"),
         filter: subject.filter,
     };
 }
@@ -180,6 +187,20 @@ function blockVerb(kind: BlockKind, perPair: boolean): SubjectVerb {
     };
 }
 
+/** CR 603.6c + CR 700.4 — "is put into a graveyard from the battlefield":
+ *  any permanent type, read off the `PERMANENT_LEFT` snapshot (CR 603.10a). */
+const TO_GRAVEYARD_VERB: SubjectVerb = {
+    fields: DEPARTURE_FIELDS,
+    scopes: ALL_SCOPES,
+    creatureNoun: false,
+    build: (subject) => ({
+        kind: "left-to-graveyard",
+        scope: subject.scope,
+        ...(isEmpty(subject.filter) ? {} : { filter: subject.filter }),
+    }),
+    self: () => ({ kind: "left-to-graveyard", scope: "self" }),
+};
+
 /**
  * The verbs, keyed by their printed words. Every key is one an engine head
  * kind already exists for; a verb whose head takes no subject other than the
@@ -244,6 +265,11 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             scopes: ALL_SCOPES,
             creatureNoun: true,
             build: (subject) => diesHead(subject),
+            // CR 700.4 — "dies" is "is put into a graveyard from the
+            // battlefield", whatever the type: a union naming a non-creature
+            // ("another creature or planeswalker you control dies") is that
+            // exit, which `CREATURE_DIED` would miss for the planeswalker.
+            typeUnion: TO_GRAVEYARD_VERB,
             // CR 700.4 + CR 603.10a — the host put into a graveyard, seen
             // through the departure's last-known attachments.
             host: () => ({ kind: "dies", scope: "host" }),
@@ -274,20 +300,7 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     ],
     // CR 603.6c + CR 700.4 — the exit that ends in a graveyard, any permanent
     // type, read off the same `PERMANENT_LEFT` snapshot.
-    [
-        "is put into a graveyard from the battlefield",
-        {
-            fields: DEPARTURE_FIELDS,
-            scopes: ALL_SCOPES,
-            creatureNoun: false,
-            build: (subject) => ({
-                kind: "left-to-graveyard",
-                scope: subject.scope,
-                ...(isEmpty(subject.filter) ? {} : { filter: subject.filter }),
-            }),
-            self: () => ({ kind: "left-to-graveyard", scope: "self" }),
-        },
-    ],
+    ["is put into a graveyard from the battlefield", TO_GRAVEYARD_VERB],
     // CR 701.26a — a permanent becoming tapped, however it was tapped, read
     // off the `PERMANENT_TAPPED` snapshot (types and subtypes).
     [
@@ -606,8 +619,14 @@ export function matchSubjectHead(span: string): TriggerHeadIR | null {
             ? verb.host()
             : null;
     const subject = readTriggerSubject(split.subject);
-    if (subject !== null)
-        return verbTakes(verb, subject) ? verb.build(subject) : null;
+    if (subject !== null) {
+        const reading =
+            verb.typeUnion !== undefined &&
+            (subject.filter.types?.length ?? 0) > 1
+                ? verb.typeUnion
+                : verb;
+        return verbTakes(reading, subject) ? reading.build(subject) : null;
+    }
     return matchSelfOrAnotherHead(span);
 }
 
