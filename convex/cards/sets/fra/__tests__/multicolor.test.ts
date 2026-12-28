@@ -6,8 +6,7 @@
 // copies under a total mana value of 6 (CR 202.3, CR 707.12).
 
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../../index";
-import { preloadDefinitions } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
 import {
     makeInstance,
     makePlayer,
@@ -28,9 +27,17 @@ import { uldarosTheorix } from "../multicolor.cards";
 
 preloadDefinitions([uldarosTheorix()]);
 const THEORIX = uldarosTheorix().id;
+const CARD_IDS: Record<string, string> = {
+    "Hill Giant": "0ddb98e8-13fe-4786-83f7-b72c56db135a",
+    "Sol Ring": "c4300d24-1cae-4dd5-be7e-38cc677cf5bd",
+    "Craw Wurm": "bfed1a95-bd67-4e16-a781-81866028af2f",
+    Forest: "6f1c8cb0-38eb-408b-94e8-16db83999b3b",
+    "Dryad Arbor": "8cee476d-42e1-4997-87af-73e18f542167",
+    Ornithopter: "59cc9bdb-7cf2-4795-bac7-ffff605c9eb0",
+};
 
 const at = (name: string, id: string) =>
-    makeInstance(getCardByName(name).id, {
+    makeInstance(getDefinition(CARD_IDS[name]).id, {
         id,
         zone: "graveyard",
         controllerId: "p1",
@@ -152,10 +159,22 @@ describe("Uldaros Theorix", () => {
         expect(state.players[0].graveyard.map((c) => c.id)).toEqual(["giant"]);
     });
 
-    it("never offers a land card as a target", () => {
-        const state = entered([["Forest", "forest"]]);
-        target(state, { Land: "forest", Creature: "forest" });
-        resolveTrigger(state);
+    it("never offers a land card, even one that is also a creature (nonland)", () => {
+        const state = entered([
+            ["Forest", "forest"],
+            ["Dryad Arbor", "arbor"],
+        ]);
+        target(state, { Creature: "arbor", Land: "forest" });
+        resolveTopOfStack(state);
         expect(state.players[0].exile).toHaveLength(0);
+        expect(state.players[0].graveyard).toHaveLength(2);
+    });
+
+    it("cannot choose one card for two card types (CR 115.3)", () => {
+        const state = entered([["Ornithopter", "thopter"]]);
+        target(state, { Artifact: "thopter", Creature: "thopter" });
+        resolveTopOfStack(state);
+        expect(state.players[0].exile.map((c) => c.id)).toEqual(["thopter"]);
+        expect(offered(state)).toEqual(["stop", "thopter"]);
     });
 });

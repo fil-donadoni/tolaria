@@ -131,9 +131,10 @@ export const twinnedVision = defineCard(() => ({
 // Authored DSL-first (ADR 0045), no card-shaped Op:
 //   - "if you cast him" is the CR 603.4 `was-cast` provenance condition;
 //   - "one target nonland card of each card type" is one optional graveyard
-//     target group per nonland card type (CR 601.2c, 603.3d): a card of two
-//     types fills only one slot (CR 115.3), and a type with no card in the
-//     graveyard locks no target;
+//     target group per nonland card type (CR 601.2c, 603.3d), each excluding
+//     lands and the cards an earlier group chose: the one word "target" cannot
+//     choose a card twice (CR 115.3), so a card of two types fills one slot,
+//     and a type with no card in the graveyard locks no target;
 //   - the exile is `moveZone` over the announced graveyard cards, binding the
 //     set the copies are made from;
 //   - "copy, then cast any number with total mana value 6 or less" is
@@ -167,6 +168,7 @@ export const uldarosTheorix = defineCard(() => ({
                 count: { min: 0, max: 1 },
                 zone: "graveyard",
                 controller: "you",
+                excludeTypes: "Land",
             },
             additionalTargetRequirements: [
                 "Battle",
@@ -181,6 +183,8 @@ export const uldarosTheorix = defineCard(() => ({
                 count: { min: 0, max: 1 },
                 zone: "graveyard" as const,
                 controller: "you" as const,
+                excludeTypes: "Land" as const,
+                excludePriorTargets: true,
             })),
             effects: [
                 {

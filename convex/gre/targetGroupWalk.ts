@@ -87,7 +87,8 @@ export function applyRequirementToPendingTarget(
 
 /** CR 115.3 "another target" (issue #3236) — lowers a group's
  *  `excludePriorTargets` directive into the registered `excludeInstanceIds`
- *  filter, naming every permanent an EARLIER group already chose. Returns the
+ *  filter, naming every permanent or graveyard card an EARLIER group already
+ *  chose. Returns the
  *  requirement untouched when the directive is absent. */
 export function excludingPriorTargets(
     req: TargetRequirement,
@@ -95,7 +96,7 @@ export function excludingPriorTargets(
 ): TargetRequirement {
     if (!req.excludePriorTargets) return req;
     const priorIds = prior
-        .filter((t) => t.type === "permanent")
+        .filter((t) => t.type === "permanent" || t.type === "graveyard-card")
         .map((t) => t.id);
     if (priorIds.length === 0) return req;
     return {

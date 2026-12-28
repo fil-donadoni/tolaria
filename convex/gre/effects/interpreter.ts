@@ -12390,28 +12390,25 @@ function runCastAnyNumber(
         // CR 202.3 — a card is still on offer only while some face of it fits
         // under what is left of the total.
         const below = cap === undefined ? undefined : cap - spent + 1;
-        const remaining = set.filter(
-            (id) =>
-                !handled.has(id) &&
-                (ctx.getChosenCardCastable(playerId, id, sourceZone) ||
-                    ctx.getCastFaceOptions(playerId, id, sourceZone, { free })
-                        .length > 0) &&
+        const remaining = set.filter((id) => {
+            if (handled.has(id)) return false;
+            const printedFits =
+                ctx.getChosenCardCastable(playerId, id, sourceZone) &&
+                (below === undefined ||
+                    ctx.getCastFaceManaValue(
+                        playerId,
+                        id,
+                        sourceZone,
+                        undefined
+                    ) < below);
+            return (
+                printedFits ||
                 ctx.getCastFaceOptions(playerId, id, sourceZone, {
                     free,
                     manaValueBelow: below,
-                }).length +
-                    (ctx.getChosenCardCastable(playerId, id, sourceZone) &&
-                    (below === undefined ||
-                        ctx.getCastFaceManaValue(
-                            playerId,
-                            id,
-                            sourceZone,
-                            undefined
-                        ) < below)
-                        ? 1
-                        : 0) >
-                    0
-        );
+                }).length > 0
+            );
+        });
         if (remaining.length === 0) return undefined;
         const pick = ctx.requestOptionChoice({
             playerId,
@@ -12456,6 +12453,13 @@ function runCastAnyNumber(
             ctx.noteChoice(copyKey, [copyId]);
             castId = copyId;
         }
+        // Read before the cast: a card that was cast itself has left its zone.
+        const faceValue = ctx.getCastFaceManaValue(
+            playerId,
+            pick,
+            sourceZone,
+            face.alternativeCostId
+        );
         const outcome = castPickedCard(
             ctx,
             playerId,
@@ -12467,15 +12471,7 @@ function runCastAnyNumber(
             face.alternativeCostId
         );
         if (outcome === "suspend") return "suspend";
-        const cost =
-            outcome === "cast"
-                ? ctx.getCastFaceManaValue(
-                      playerId,
-                      pick,
-                      sourceZone,
-                      face.alternativeCostId
-                  )
-                : 0;
+        const cost = outcome === "cast" ? faceValue : 0;
         ctx.noteChoice(stepKey, [pick, String(cost)]);
         spent += cost;
         handled.add(pick);
