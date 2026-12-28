@@ -12025,7 +12025,7 @@ function runCastDuringResolution(
         const selection = resolveTargetRef(ctx, op.card);
         cardInstanceId =
             selection?.type === "graveyard-card" ? selection.id : undefined;
-    } else if (op.card !== undefined) {
+    } else if (op.card !== undefined && "ref" in op.card) {
         sourceZone = op.source ?? "exile";
         const ids = resolvePicks(ctx, op.card);
         cardInstanceId = ids && ids.length > 0 ? ids[0] : undefined;
@@ -12385,7 +12385,7 @@ function runCastAnyNumber(
                   Array.from(
                       new Set(
                           ctx.targets.flatMap((t) =>
-                              t.type === "graveyard-card" ? [t.id] : []
+                              t?.type === "graveyard-card" ? [t.id] : []
                           )
                       )
                   );
