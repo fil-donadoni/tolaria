@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 445;
+export const UNGUARDED_SMOKE_SITES_CEILING = 444;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -29,7 +29,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Ajani, Nacatl Pariah (0d16e8e0-31b2-4389-afd6-783c501f6fa0) ability "ajani-nacatl-pariah-cats-die-transform"',
     'All Hallow\'s Eve (18787a2d-6688-47e9-94bc-ccf229df823f) ability "all-hallows-eve-scream"',
     "Allied Strategies (51d4f211-10e8-486d-b982-287ab0c060c9)",
-    'Amulet of Vigor (997bc933-ac30-477b-a4e1-5333b796a99d) ability "amulet-of-vigor-untap"',
     'Anje\'s Ravager (22924c44-5551-4a48-a574-dfef91a5d4d7) ability "anjes-ravager-attack-wheel"',
     'Ankh of Mishra (f594b7aa-d44e-47c4-989b-565f881e25f1) ability "ankh-of-mishra-land-etb"',
     'Anthropological Mission (93b458aa-a928-48ef-b685-1306cc65ad06) ability "anthropological-mission-loot"',

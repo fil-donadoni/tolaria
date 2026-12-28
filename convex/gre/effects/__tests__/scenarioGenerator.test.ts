@@ -4282,6 +4282,36 @@ describe("$event player fields — the player a trigger's firing event names (AD
         expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
     });
 
+    // "Whenever a creature you control enters, that creature explores": an
+    // op-covered Op's object argument the seeded firing event names is a
+    // seat of the canned scenario too. With no builder for the field, it
+    // stays a card-dependent runtime binding.
+    const exploreEntered: EffectOp[] = [
+        { op: "explore", target: { ref: "$event.instanceId" } },
+    ];
+    it("an op-covered Op's $event object the seeded event names is op-covered only", () => {
+        const plan = planSmokeTest(
+            exploreEntered,
+            abilityHost(
+                { types: ["Creature"] },
+                true,
+                false,
+                "PERMANENT_ENTERED"
+            )
+        );
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toEqual(["suspends-for-input"]);
+    });
+
+    it("an op-covered Op's $event object with no builder stays card-dependent", () => {
+        const plan = planSmokeTest(
+            exploreEntered,
+            abilityHost({ types: ["Creature"] }, true, false, "CREATURE_DIED")
+        );
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
+    });
+
     it("two different $event player fields are a skip, not a guess", () => {
         const plan = planSmokeTest(
             [

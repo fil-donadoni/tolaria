@@ -2183,6 +2183,13 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
                 recordEventPlayer(req, eventPlayer);
                 return;
             }
+            // So is the object it names (`eventSubjectFor`): "that creature
+            // explores" acts on the permanent the seeded event entered.
+            const subject: EffectObjectSelector = { ref: record.ref };
+            if (eventSubjectFor(req, subject) !== undefined) {
+                recordSubject(req, subject);
+                return;
+            }
             if (record.ref === "$source" || record.ref === "$each")
                 skipBecause(
                     req,
