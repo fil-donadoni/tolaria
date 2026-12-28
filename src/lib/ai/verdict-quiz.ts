@@ -49,8 +49,8 @@ export type VerdictQuiz = {
     dropped: string[];
     /** Which candidate the PLAYER made, when the decision being judged was
      *  theirs (a Verdict Proposal, issue #3986) and the rebuild offers it.
-     *  Display only: it is never submitted, so a Verdict given on a proposal
-     *  is the same record as one given on the Bot's own decision. */
+     *  Never submitted as "the player's move": it reaches the Verdict only
+     *  as an answer, "My move was right" or "Both stand" (issue #15032). */
     playerPickIndex?: number;
 };
 
@@ -63,11 +63,13 @@ export type VerdictQuiz = {
  * - `proposal`: a decision the HUMAN seat made, offered back after the game
  *   (`verdict-proposals.ts`). The "Bot pick" is the Brain's own move on the
  *   same view, so `botPickIndex` names the Brain's choice in both feeds and
- *   the stored Verdict cannot tell them apart — which the acceptance asks
- *   for. Know what that costs: here the pick is a COUNTERFACTUAL, a game-end
- *   consult at `verdictProposals.iterations` and its fixed seed rather than
- *   the live difficulty budget, and the player's own move is not stored (it
- *   is only marked on screen, `playerPickIndex`).
+ *   the stored Verdict does not say which feed it came from — which the
+ *   acceptance asks for. Know what that costs: here the pick is a
+ *   COUNTERFACTUAL, a game-end consult at `verdictProposals.iterations` and
+ *   its fixed seed rather than the live difficulty budget, and nothing
+ *   stored says which candidate the player made (`playerPickIndex`). Only
+ *   this feed offers "Both stand", the `preferred` reading with the Brain's
+ *   move accepted (issue #15032).
  */
 export type QuizFeed =
     | { kind: "trace"; trace: DecisionTrace; source: AiTraceSource }

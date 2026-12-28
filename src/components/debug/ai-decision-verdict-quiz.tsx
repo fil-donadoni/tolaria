@@ -4,8 +4,9 @@
 // it as a `QuizSubject`; what it submits does not depend on which.
 //
 // "Which move here?" — the candidate list the decision's position offers, the
-// Bot's own pick marked, and two gestures: confirm it (one tap) or name another
-// candidate as the right play. What is submitted is a POSITION AND AN ANSWER,
+// Bot's own pick marked, and the answers: confirm it (one tap), name another
+// candidate as the right play, rule one wrong, or, on the player's own decision,
+// let both moves stand. What is submitted is a POSITION AND AN ANSWER,
 // never numbers: `verdicts.submit` stores the lowered `ScenarioSpec` plus the
 // candidate keys, and the fit re-derives the features from those whenever the
 // evaluation's terms change.
