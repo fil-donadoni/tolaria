@@ -320,10 +320,41 @@ export function canonicalMoveKeyer(
     );
     return (move) =>
         coReferenceKey(
-            abstractOptionAnswers(move, state, subst),
+            abstractOptionAnswers(
+                enteringHandle(move, state, subst),
+                state,
+                subst
+            ),
             subst,
             handles
         );
+}
+
+/** CR 614.12a — an "as it enters" choice's id embeds the ENTERING card's
+ *  instance id (`as-enters-<id>-<kind>`), which no tail rule of
+ *  {@link embeddedHandle} reads: it is neither the move's stack item (there
+ *  is none) nor a seat. The open choice itself names that card
+ *  (`asEntersCardId`), so that one segment is substituted by its handle, and
+ *  nothing is guessed. */
+function enteringHandle(
+    move: Move,
+    state: GameState,
+    subst: (s: string) => string
+): Move {
+    if (move.kind !== "resolution-choice") return move;
+    const entering = (state.pendingChoices ?? []).find(
+        (choice) =>
+            choice.choiceId === move.choiceId &&
+            choice.stackItemId === move.stackItemId
+    )?.asEntersCardId;
+    if (entering === undefined) return move;
+    const segment = `-${entering}-`;
+    const at = move.choiceId.indexOf(segment);
+    if (at === -1) return move;
+    return {
+        ...move,
+        choiceId: `${move.choiceId.slice(0, at + 1)}${subst(entering)}${move.choiceId.slice(at + segment.length - 1)}`,
+    };
 }
 
 /** Joins a token shared by several handles of one move to its ordinal. */

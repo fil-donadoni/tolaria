@@ -331,6 +331,35 @@ function floatManaText(
     return text || "mana";
 }
 
+/** The labels of the options an "as it enters" answer picks, joined — or
+ *  undefined when `move` answers no such choice, or picks something that is
+ *  not one of its options (a card) or is a player. */
+function asEntersOptionLabels(
+    move: Extract<Move, { kind: "resolution-choice" }>,
+    state: GameState
+): string | undefined {
+    const choice = (state.pendingChoices ?? []).find(
+        (c) =>
+            c.choiceId === move.choiceId && c.stackItemId === move.stackItemId
+    );
+    if (choice?.asEntersCardId === undefined || !choice.options)
+        return undefined;
+    if (move.cardInstanceIds.length === 0) return undefined;
+    const labels: string[] = [];
+    for (let i = 0; i < move.cardInstanceIds.length; i++) {
+        const option = choice.options.find(
+            (o) => o.id === move.cardInstanceIds[i]
+        );
+        // A player's option is labelled with a per-game nickname: it keeps
+        // the generic sentence, as every player answer does.
+        if (!option || state.players.some((p) => p.id === option.id)) {
+            return undefined;
+        }
+        labels.push(option.label);
+    }
+    return labels.join(", ");
+}
+
 /** A short, human-readable description of `move` in the context of `state`.
  *  `nameOf` names card instances (default `instanceName`, the trace's own). */
 export function describeMove(
@@ -348,6 +377,11 @@ export function describeMove(
                 move.cardInstanceIds.length === 1 ? "" : "s"
             }`;
         case "resolution-choice": {
+            // CR 614.12a — an "as it enters" choice's answers are options
+            // (a creature type, a basic land type, a mode), not cards: each
+            // is named by its label, so two answers never read alike.
+            const asEnters = asEntersOptionLabels(move, state);
+            if (asEnters) return `as it enters, choose ${asEnters}`;
             const kept = move.cardInstanceIds.length;
             // CR 701.22 / 701.25 / 701.44a (issue #2996) — an `order-top`
             // answer is a PARTITION, and the whole decision is which half a

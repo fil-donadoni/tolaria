@@ -609,6 +609,10 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // CR 603.3d — a fact about the declared stack, captured with it.
     triggerTargetAnnouncement:
         "a target announcement belongs to a captured stack's trigger — captured with that stack, never generated",
+    // CR 305.1 / 614.12a — a land entry in progress is a fact about a captured
+    // decision: the land, its zone and the answers already given.
+    landEntry:
+        "a land entry in progress belongs to a captured decision — captured, never generated",
     // CR 103.5 — a fact of an opening-hand question; a board in play has none.
     mulligansTaken:
         "mulligans taken belong to an opening-hand question, not to a board in play — never generated",

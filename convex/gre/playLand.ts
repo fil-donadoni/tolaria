@@ -1044,24 +1044,95 @@ export function resumePlayedLandEntry(
         case "hand":
             card.zone = "hand";
             holder.hand.push(card);
-            applyPlayLand(state, player, card.id, face, answers);
-            return;
+            break;
         case "library-top":
             card.zone = "library";
             holder.library.unshift(card);
-            applyPlayLandFromLibraryTop(state, player, card.id, face, answers);
-            return;
+            break;
         case "graveyard":
             card.zone = "graveyard";
             holder.graveyard.push(card);
-            applyPlayLandFromGraveyard(state, player, card.id, face, answers);
-            return;
+            break;
         case "exile":
             card.zone = "exile";
             holder.exile.push(card);
-            applyPlayLandFromExile(state, player, card.id, face, answers);
+            break;
+    }
+    replayLandPlay(state, player, card.id, play.sourceZone, face, answers);
+}
+
+/** CR 305.1 — the play of a land that sits in `sourceZone`, replayed through
+ *  the `applyPlayLandFrom*` transition of that zone. The permission was
+ *  checked and spent when the play began, so the replay dispatches on the
+ *  zone, never through `resolvePlayLandSourceZone`. Shared by the `"play"`
+ *  entry tail and by a rebuilt position that declares the entry in progress
+ *  (`spec.landEntry`, issue #15033): either way the land parks on its "as it
+ *  enters" choices or raises its CR 614.12 pay-choice exactly as the play
+ *  did. */
+export function replayLandPlay(
+    state: GameState,
+    player: PlayerState,
+    cardInstanceId: string,
+    sourceZone: PlayLandSourceZone,
+    face: PlayLandFace,
+    answers?: StagedEntryAnswers
+): void {
+    switch (sourceZone) {
+        case "hand":
+            applyPlayLand(state, player, cardInstanceId, face, answers);
+            return;
+        case "library-top":
+            applyPlayLandFromLibraryTop(
+                state,
+                player,
+                cardInstanceId,
+                face,
+                answers
+            );
+            return;
+        case "graveyard":
+            applyPlayLandFromGraveyard(
+                state,
+                player,
+                cardInstanceId,
+                face,
+                answers
+            );
+            return;
+        case "exile":
+            applyPlayLandFromExile(
+                state,
+                player,
+                cardInstanceId,
+                face,
+                answers
+            );
             return;
     }
+}
+
+/** CR 614.12 — re-raises the pay-choice of a land an effect put onto the
+ *  battlefield (`stageReanimatedOnBattlefield`'s deferred entry): the land is
+ *  already there, tapped provisionally, its entry not yet announced. The cost
+ *  is read off its definition, as that park reads it. False, touching
+ *  nothing, for a permanent whose definition declares no such cost. */
+export function reraiseEffectLandEntryChoice(
+    state: GameState,
+    controllerId: string,
+    card: CardInstanceState
+): boolean {
+    const defId = (card.card as { id?: string }).id;
+    const def = defId ? tryGetDefinition(defId) : undefined;
+    if (!def?.entersTappedUnlessPay) return false;
+    enqueueLandEntryChoice(
+        state,
+        controllerId,
+        card.id,
+        def.entersTappedUnlessPay,
+        def.name,
+        "battlefield"
+    );
+    return true;
 }
 
 /** Human-readable label for a land-entry pay-choice cost (CR 614.12). Kept

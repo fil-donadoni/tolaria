@@ -314,6 +314,13 @@ const STORED: Required<ScenarioSpec> = {
     // CR 603.3d (issue #12196) — a fact about the declared stack, carried and
     // dropped with it.
     triggerTargetAnnouncement: true,
+    // `landEntry` — a land entry in progress, naming a card of the
+    // list by seat, zone and position.
+    landEntry: {
+        land: { zone: "battlefield", name: "Savannah Lions", seat: "me" },
+        player: "me",
+        awaiting: "entry-payment",
+    },
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
     // CR 400.11a — a seat's cards outside the game (the Wish pool).
     outsideGame: [{ name: "Lightning Bolt", owner: "me" }],
@@ -399,7 +406,9 @@ describe("scenario spec field ownership", () => {
                 key === "continuousEffects" ||
                 key === "stack" ||
                 // CR 603.3d — raised on the stack, so dropped with it.
-                key === "triggerTargetAnnouncement"
+                key === "triggerTargetAnnouncement" ||
+                // `landEntry` names a card of the list, gone with it.
+                key === "landEntry"
             ) {
                 expect(cleared[key]).toBeUndefined();
                 continue;
@@ -430,6 +439,22 @@ describe("scenario spec field ownership", () => {
             ],
         });
         expect(carried.continuousEffects).toEqual(STORED.continuousEffects);
+    });
+
+    it("carries a land entry while its land is listed, and drops it once the land is gone", () => {
+        expect(assembleScenarioSpec(FORM_ASSEMBLED, STORED).landEntry).toEqual(
+            STORED.landEntry
+        );
+        const removed = assembleScenarioSpec(
+            {
+                ...FORM_ASSEMBLED,
+                cards: FORM_ASSEMBLED.cards.filter(
+                    (card) => card.name !== "Savannah Lions"
+                ),
+            },
+            STORED
+        );
+        expect(removed.landEntry).toBeUndefined();
     });
 
     it("carries the declared stack when its references still resolve (issue #3513)", () => {
@@ -702,7 +727,10 @@ describe("editing a scenario through the real form", () => {
                 key !== "combat" &&
                 key !== "continuousEffects" &&
                 key !== "stack" &&
-                key !== "triggerTargetAnnouncement"
+                key !== "triggerTargetAnnouncement" &&
+                // `landEntry` names a card the stored list does not hold;
+                // its carry and drop are pinned in the ownership block.
+                key !== "landEntry"
         )
     )("keeps `%s` across an edit", (key) => {
         expect(editAndSave()[key]).toEqual(STORED[key]);
