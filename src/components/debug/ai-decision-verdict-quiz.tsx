@@ -4,8 +4,9 @@
 // it as a `QuizSubject`; what it submits does not depend on which.
 //
 // "Which move here?" — the candidate list the decision's position offers, the
-// Bot's own pick marked, and two gestures: confirm it (one tap) or name another
-// candidate as the right play. What is submitted is a POSITION AND AN ANSWER,
+// Bot's own pick marked, and the answers: confirm it (one tap), name another
+// candidate as the right play, rule one wrong, or, on the player's own decision,
+// let both moves stand. What is submitted is a POSITION AND AN ANSWER,
 // never numbers: `verdicts.submit` stores the lowered `ScenarioSpec` plus the
 // candidate keys, and the fit re-derives the features from those whenever the
 // evaluation's terms change.
@@ -20,6 +21,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { bothStandReading } from "@convex/gre/ai/verdicts/reading";
 import {
     QUIZ_SEAT,
     describeCause,
@@ -157,23 +159,39 @@ export default function AiDecisionVerdictQuiz({
         onClose();
     }
 
-    async function submit(rightIndex: number) {
+    /** `alsoStands` = "Both stand" (issue #15032): the move accepted beside
+     *  the right one, read as the admin Verdict review reads it. */
+    async function submit(rightIndex: number, alsoStands?: number) {
         if (state.status !== "ready" || submitting) return;
         setSubmitting(true);
         setError(null);
         try {
+            const answer = {
+                kind: "right" as const,
+                rightIndexes: [rightIndex],
+            };
+            const stand =
+                alsoStands === undefined
+                    ? {}
+                    : bothStandReading(
+                          answer,
+                          [alsoStands],
+                          state.quiz.candidates.length
+                      );
+            if (typeof stand === "string") throw new Error(stand);
             await submitVerdict({
                 spec: state.quiz.spec,
                 // The seat the lowering named — one constant, so the spec
                 // and the row can never disagree about which side moved.
                 seat: QUIZ_SEAT,
                 candidates: state.quiz.candidates,
-                answer: { kind: "right", rightIndexes: [rightIndex] },
+                answer,
                 botPickIndex: state.quiz.botPickIndex,
                 ...(gameId ? { gameId } : {}),
                 ...(subject.seq === undefined ? {} : { seq: subject.seq }),
                 // The Plan and words said during play (issue #10088).
                 ...(subject.reading ?? {}),
+                ...stand,
             });
             finish();
         } catch (cause: unknown) {
@@ -303,12 +321,22 @@ export default function AiDecisionVerdictQuiz({
                 </QuizButton>
                 {playerPickIndex !== undefined &&
                     playerPickIndex !== botPickIndex && (
-                        <QuizButton
-                            onClick={() => void submit(playerPickIndex)}
-                            disabled={submitting}
-                        >
-                            My move was right
-                        </QuizButton>
+                        <>
+                            <QuizButton
+                                onClick={() => void submit(playerPickIndex)}
+                                disabled={submitting}
+                            >
+                                My move was right
+                            </QuizButton>
+                            <QuizButton
+                                onClick={() =>
+                                    void submit(playerPickIndex, botPickIndex)
+                                }
+                                disabled={submitting}
+                            >
+                                Both stand
+                            </QuizButton>
+                        </>
                     )}
             </div>
 

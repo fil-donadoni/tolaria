@@ -6,6 +6,8 @@ const MARK_CLASS = {
     model: "text-signal-self",
     bot: "text-signal-opponent",
     you: "text-parchment",
+    /** The player whose game is reviewed: their own side's green. */
+    player: "text-signal-self",
 } as const;
 
 /** Who stands behind a move, written after it in that party's colour. */
