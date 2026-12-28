@@ -505,8 +505,23 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.combat === true ? { combat: true as const } : {}),
                 ...batched(head),
             };
-        case "damage-taken":
-            return { kind: "damage-taken", scope: head.scope };
+        case "damage-taken": {
+            // CR 120.2a / 120.2b — combat only (`true`) or noncombat only
+            // (`false`); absent is damage of any kind.
+            const combat =
+                head.damage !== undefined
+                    ? { combat: head.damage === "combat" }
+                    : {};
+            return head.scope === "player"
+                ? {
+                      kind: "damage-taken",
+                      scope: "player",
+                      player: { relation: head.player },
+                      ...combat,
+                      ...batched(head),
+                  }
+                : { kind: "damage-taken", scope: head.scope, ...combat };
+        }
         case "attacks-unblocked":
             return {
                 kind: "attacks-unblocked",

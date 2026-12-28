@@ -68,6 +68,10 @@ export interface DamageTakenTriggerArgs {
     source?: DamageSourceScope;
     /** Only match combat damage when `true`, only non-combat when `false`. */
     isCombat?: boolean;
+    /** CR 603.2c — "whenever ONE OR MORE opponents are dealt damage": every
+     *  matching damage event dealt at once collapses into one trigger, the
+     *  opt-in as `DamageDealtTriggerArgs.oncePerEventBatch`. */
+    oncePerEventBatch?: boolean;
     /** Extra CR 603.4 check-time gate. */
     condition?: (
         event: DamageDealtEvent,
@@ -185,6 +189,7 @@ export function damageTakenTrigger(
         oracleText,
         event: "DAMAGE_DEALT",
         ...(targetRequirement ? { targetRequirement } : {}),
+        ...(args.oncePerEventBatch === true ? { oncePerEventBatch: true } : {}),
         matches,
         ...(aiEffects ? { aiEffects } : {}),
         ...(effects

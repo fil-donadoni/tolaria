@@ -379,6 +379,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             sourceFilter: { head: "sourceFilter" },
             source: { head: "source" },
             isCombat: { head: "combat" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
             condition: CONDITION,
             interveningIf: CONDITION,
             effects: EFFECTS,

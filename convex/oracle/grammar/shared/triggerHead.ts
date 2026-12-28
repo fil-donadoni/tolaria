@@ -56,6 +56,7 @@ import { CREATURE_SUBTYPES, singularOfPermanentSubtype } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
+import { matchDealtDamageHead, type DamageKindIR } from "./dealtDamageHead";
 import { matchCardMilledHead } from "./milledHead";
 import {
     type ChosenColorNotMostCommonIR,
@@ -516,10 +517,27 @@ export type TriggerHeadIR =
       }
     /**
      * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
-     * damage": the receiver is the Aura's host (`host`) or the source itself
-     * (`self`, CR 109.2).
+     * damage": the receiver is the source's host (`host`) or the source
+     * itself (`self`, CR 109.2). CR 120.2a / 120.2b — `damage` narrows to
+     * combat or noncombat damage (`dealtDamageHead.ts`).
      */
-    | { readonly kind: "damage-taken"; readonly scope: "host" | "self" }
+    | {
+          readonly kind: "damage-taken";
+          readonly scope: "host" | "self";
+          readonly damage?: DamageKindIR;
+      }
+    /**
+     * CR 120.3 + CR 102.2 — "whenever you're / an opponent is dealt damage":
+     * a player receiver. CR 603.2c — "ONE OR MORE opponents are": one firing
+     * for damage dealt at once (`oncePerEventBatch`).
+     */
+    | {
+          readonly kind: "damage-taken";
+          readonly scope: "player";
+          readonly player: "you" | "opponent";
+          readonly damage?: DamageKindIR;
+          readonly oneOrMore?: true;
+      }
     /**
      * CR 508.3a + CR 509.1h — "whenever this creature attacks and isn't
      * blocked": ONE Oracle line over the `ATTACKER_UNBLOCKED` event, emitted
@@ -1935,9 +1953,15 @@ export function headPronounReferent(
         case "graveyard-entry":
             return head.scope === "self" ? "source" : null;
         // CR 120.3 — `self`: the source is the receiver and is still the
-        // object "it" names; `host` names the Aura's host, not the Aura.
+        // object "it" names; `host`: the receiver is the creature the source
+        // is attached to (CR 303.4b), not the source. A player receiver is
+        // no object.
         case "damage-taken":
-            return head.scope === "self" ? "source" : null;
+            return head.scope === "self"
+                ? "source"
+                : head.scope === "host"
+                  ? "host"
+                  : null;
         // CR 701.26a — the tapped permanent: the source itself, or the
         // Aura's host (CR 303.4b).
         // A subject-scoped head names a permanent the event picks, which
@@ -2254,6 +2278,9 @@ function readHead(span: string): TriggerHeadIR | null {
     // and the card type are read, not enumerated.
     const milled = matchCardMilledHead(span);
     if (milled !== null) return milled;
+    // CR 120.3 — "<recipient> is dealt [combat | noncombat] damage".
+    const dealt = matchDealtDamageHead(span);
+    if (dealt !== null) return dealt;
     // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
     // subject offered to every verb whose head can carry it, after every
     // exact row above so their descriptors never move.

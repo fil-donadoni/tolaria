@@ -13185,8 +13185,6 @@
         {"key":"3e2d0ea6bc9d","text":"When enchanted creature dies, you gain X life and draw X cards, where X is its toughness.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"You gain X life and draw X cards, where X is its toughness"}},
         {"key":"1adb4575b651","text":"When enchanted creature dies, you may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield. If you do, return this card to the battlefield attached to that creature at the beginning of the next end step.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"a creature card you own with lesser mana value from your hand or from the command zone"}},
         {"key":"6b452c774eaf","text":"When enchanted creature dies, you may return this card from your graveyard to the battlefield attached to a creature that shares a creature type with that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","zone reference"],"span":"a creature that shares a creature type with that creature"}},
-        {"key":"e6a929e8d470","text":"When enchanted creature is dealt damage, destroy it.","reason":"no slot consumed the line","cards":5,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When enchanted creature is dealt damage"}},
-        {"key":"d525554a7321","text":"When enchanted creature is dealt damage, sacrifice this Aura.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When enchanted creature is dealt damage"}},
         {"key":"6e7e0024b273","text":"When enchanted creature is turned face up, destroy it. It can't be regenerated.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When enchanted creature is turned face up"}},
         {"key":"f9bb618a4187","text":"When enchanted creature leaves the battlefield, create a 1/1 white Spirit creature token with flying.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When enchanted creature leaves the battlefield"}},
         {"key":"f444f57e3c2d","text":"When enchanted creature leaves the battlefield, its controller sacrifices a creature of their choice.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When enchanted creature leaves the battlefield"}},
@@ -15205,7 +15203,6 @@
         {"key":"cfe5204b9e06","text":"When you unlock this door, this Room deals 6 damage to target creature an opponent controls. You gain life equal to the excess damage dealt this way.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"This Room deals 6 damage to target creature an opponent controls"}},
         {"key":"9ace4ee3c87b","text":"When you unlock this door, this Room deals damage equal to the number of cards in your hand to target creature an opponent controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"This Room deals damage equal to the number of cards in your hand to target creature an opponent controls"}},
         {"key":"51c7fc263697","text":"When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead"}},
-        {"key":"7188bbbbefbd","text":"When you're dealt combat damage, sacrifice this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When you're dealt combat damage"}},
         {"key":"51efc5aac122","text":"When your commander deals combat damage to a player, if there is no monarch, you become the monarch.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When your commander deals combat damage to a player"}},
         {"key":"ecced648037b","text":"When {self} Enters, choose Bolas or Ugin.\n• Bolas — Destroy all creatures.\n• Ugin — Manifest the top three cards of your library.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"When {self} Enters, choose Bolas or Ugin.\n• Bolas — Destroy all creatures.\n• Ugin — Manifest the top three cards of your library"}},
         {"key":"aeae0dcbe4b1","text":"When {self} attacks or blocks, sacrifice it at end of combat.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"When {self} attacks or blocks"}},
@@ -16818,10 +16815,7 @@
         {"key":"fcd3b5573d95","text":"Whenever an opponent guesses wrong , you draw two cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent guesses wrong "}},
         {"key":"015d47aac869","text":"Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt 3 or more damage by a single source"}},
         {"key":"b9002307ab80","text":"Whenever an opponent is dealt damage by a red instant or sorcery spell you control or by a red planeswalker you control, return this card from your graveyard to your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt damage by a red instant or sorcery spell you control or by a red planeswalker you control"}},
-        {"key":"0b1aceff24a1","text":"Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt damage"}},
-        {"key":"36f8e63ca1f6","text":"Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt noncombat damage"}},
-        {"key":"9aaa2593de8b","text":"Whenever an opponent is dealt noncombat damage, put a +1/+1 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt noncombat damage"}},
-        {"key":"232a3be1283a","text":"Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent is dealt noncombat damage"}},
+        {"key":"23663acb605a","text":"Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this creature"}},
         {"key":"a22d61a3d0a5","text":"Whenever an opponent loses life during your turn, you draw that many cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent loses life during your turn"}},
         {"key":"619fcfc74276","text":"Whenever an opponent loses life for the first time during each of their turns, put a +1/+1 counter on {self} and draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent loses life for the first time during each of their turns"}},
         {"key":"d4b7b3518329","text":"Whenever an opponent loses life, that player mills that many cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever an opponent loses life"}},
@@ -17113,7 +17107,6 @@
         {"key":"1ff12b9bcb71","text":"Whenever enchanted creature deals damage to you, this Aura deals that much damage to that creature's controller.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature deals damage to you"}},
         {"key":"0d0354280945","text":"Whenever enchanted creature deals damage, its controller loses that much life.","reason":"\"its controller\" names no single object announced and acted on before it (CR 608.2h)","cards":1},
         {"key":"cfa0a458cf3c","text":"Whenever enchanted creature deals damage, this Aura deals that much damage to that creature.","reason":"\"that creature\" names no creature at this site","cards":1},
-        {"key":"2f63879f9488","text":"Whenever enchanted creature is dealt damage, it deals that much damage to each opponent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Whenever enchanted creature is dealt damage, it deals that much damage to each opponent"}},
         {"key":"54d0a6086e4c","text":"Whenever enchanted creature is dealt damage, it deals that much damage to its controller.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"its controller"}},
         {"key":"9e15dc79d224","text":"Whenever enchanted creature is dealt damage, its controller creates that many 1/1 green Squirrel creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Its controller creates that many 1/1 green Squirrel creature tokens"}},
         {"key":"e4f36d4cb838","text":"Whenever enchanted creature is dealt damage, its controller loses that much life.","reason":"\"its controller\" names no single object announced and acted on before it (CR 608.2h)","cards":1},
@@ -17244,9 +17237,7 @@
         {"key":"81da90850f23","text":"Whenever equipped creature dies, you may pay X life, where X is its power. If you do, draw X cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Pay X life, where X is its power"}},
         {"key":"0e7dfbaf2daa","text":"Whenever equipped creature dies, you may put a creature card from your hand onto the battlefield and attach this Equipment to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","verb frame"],"span":"attach this Equipment to it"}},
         {"key":"4e530f11043d","text":"Whenever equipped creature dies, you may reveal cards from the top of your library until you reveal a creature card that shares a creature type with it. Put that card into your hand and the rest on the bottom of your library in a random order.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Reveal cards from the top of your library until you reveal a creature card that shares a creature type with it"}},
-        {"key":"84898196a163","text":"Whenever equipped creature is dealt damage, destroy it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature is dealt damage"}},
-        {"key":"f5d822e2091f","text":"Whenever equipped creature is dealt damage, it deals damage equal to its power to target player or planeswalker.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature is dealt damage"}},
-        {"key":"56cb47e4553b","text":"Whenever equipped creature is dealt damage, it deals that much damage to any target.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature is dealt damage"}},
+        {"key":"6b7b9c77b1e2","text":"Whenever equipped creature is dealt damage, it deals damage equal to its power to target player or planeswalker.","reason":"\"it deals damage equal to its power\" names no creature the head named (CR 608.2h)","cards":1},
         {"key":"99de3b87602a","text":"Whenever equipped creature mentors a creature, put a shield counter on that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever equipped creature mentors a creature"}},
         {"key":"ba6d08e4d8fb","text":"Whenever fortified land becomes tapped, target creature gets +1/+1 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever fortified land becomes tapped"}},
         {"key":"78e1f0f22d51","text":"Whenever fortified land is tapped for mana, put a +1/+1 counter on target creature you control. If that creature shares a color with the mana that land produced, create a Junk token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever fortified land is tapped for mana"}},
@@ -17482,7 +17473,6 @@
         {"key":"a9ca30d7508e","text":"Whenever one or more nontoken creatures you control die, investigate. This ability triggers only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more nontoken creatures you control die"}},
         {"key":"15822328bac9","text":"Whenever one or more nontoken lands you control enter, for each of them, conjure a duplicate of it onto the battlefield. This ability triggers only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"For each of them, conjure a duplicate of it onto the battlefield"}},
         {"key":"0c52861af55d","text":"Whenever one or more of your opponents are attacked, up to one target attacking creature gets +X/+X until end of turn, where X is the number of cards in your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more of your opponents are attacked"}},
-        {"key":"601a7c5ff951","text":"Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more opponents are dealt noncombat damage"}},
         {"key":"6d1eaf54ef50","text":"Whenever one or more opponents each lose exactly 1 life, put a +1/+1 counter on {self}. Exile the top card of your library. Until your next end step, you may play that card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more opponents each lose exactly 1 life"}},
         {"key":"198f232659fd","text":"Whenever one or more opponents lose life, you may cast target instant or sorcery card from your graveyard. If that spell would be put into your graveyard, exile it instead. Do this only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more opponents lose life"}},
         {"key":"39f76c420702","text":"Whenever one or more other attacking legendary creatures you control die, untap all creatures you control. After this phase, there is an additional combat phase. This ability triggers only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more other attacking legendary creatures you control die"}},
@@ -18254,9 +18244,8 @@
         {"key":"1f32ea6c420c","text":"Whenever this creature evolves, create a token that's a copy of it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature evolves"}},
         {"key":"286463547c52","text":"Whenever this creature evolves, put a +1/+1 counter on each other creature you control with a +1/+1 counter on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature evolves"}},
         {"key":"063f1140599e","text":"Whenever this creature is dealt 3 or more damage, investigate.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature is dealt 3 or more damage"}},
-        {"key":"6c9eea10cc1c","text":"Whenever this creature is dealt combat damage, it deals that much damage to target opponent or planeswalker.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature is dealt combat damage"}},
-        {"key":"d80e383a9d61","text":"Whenever this creature is dealt combat damage, you gain that much life and attacking player loses that much life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature is dealt combat damage"}},
-        {"key":"d90ea6bc16d6","text":"Whenever this creature is dealt combat damage, you gain that much life.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this creature is dealt combat damage"}},
+        {"key":"8513f0564ac2","text":"Whenever this creature is dealt combat damage, it deals that much damage to target opponent or planeswalker.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","target filter","object descriptor"],"span":"opponent or planeswalker"}},
+        {"key":"3481b91eec19","text":"Whenever this creature is dealt combat damage, you gain that much life and attacking player loses that much life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"You gain that much life and attacking player loses that much life"}},
         {"key":"4abd24ddcad9","text":"Whenever this creature is dealt damage, create that many 1/1 green Insect creature tokens with flying and deathtouch.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create that many 1/1 green Insect creature tokens with flying and deathtouch"}},
         {"key":"84c8c6b05d9f","text":"Whenever this creature is dealt damage, discard that many cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Discard that many cards"}},
         {"key":"7c32439f3649","text":"Whenever this creature is dealt damage, flip a coin. If you lose the flip, sacrifice this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Sacrifice this creature"}},
@@ -19644,13 +19633,13 @@
         {"key":"8fe13445aa8a","text":"Whenever you win a coin flip, put a +1/+1 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you win a coin flip"}},
         {"key":"e138029d7d49","text":"Whenever you win a coin flip, put a luck counter on this enchantment.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you win a coin flip"}},
         {"key":"5482d2f0d127","text":"Whenever you win a coin flip, this creature deals 1 damage to any target.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you win a coin flip"}},
-        {"key":"6b00d1095935","text":"Whenever you're dealt combat damage, the attacking player gains control of this artifact and untaps it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt combat damage"}},
-        {"key":"fd9447faa41a","text":"Whenever you're dealt damage, put that many charge counters on this artifact.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
-        {"key":"c70097c66a37","text":"Whenever you're dealt damage, put that many vitality counters on this Aura.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
-        {"key":"b51c44d8c452","text":"Whenever you're dealt damage, sacrifice that many nontoken permanents. If you can't, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
-        {"key":"036f9b7bb1f1","text":"Whenever you're dealt damage, you may create that many 1/1 white Soldier creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
-        {"key":"6f7ea91b0703","text":"Whenever you're dealt damage, you may put that many +1/+1 counters on this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
-        {"key":"c99e155d1a73","text":"Whenever you're dealt damage, you may put that many charge counters on this artifact.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you're dealt damage"}},
+        {"key":"9c858fde8b6b","text":"Whenever you're dealt combat damage, the attacking player gains control of this artifact and untaps it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"The attacking player"}},
+        {"key":"9aadd77e663c","text":"Whenever you're dealt damage, put that many charge counters on this artifact.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this artifact"}},
+        {"key":"66f53f955911","text":"Whenever you're dealt damage, put that many vitality counters on this Aura.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this Aura"}},
+        {"key":"a9bb4dc6b1f5","text":"Whenever you're dealt damage, sacrifice that many nontoken permanents. If you can't, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"If you can't, you lose the game"}},
+        {"key":"e2207ecb0629","text":"Whenever you're dealt damage, you may create that many 1/1 white Soldier creature tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create that many 1/1 white Soldier creature tokens"}},
+        {"key":"a45bcfd5315f","text":"Whenever you're dealt damage, you may put that many +1/+1 counters on this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this creature"}},
+        {"key":"312f2bd60bea","text":"Whenever you're dealt damage, you may put that many charge counters on this artifact.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this artifact"}},
         {"key":"93b2191c5b21","text":"Whenever your commander attacks, create a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Whenever your commander attacks, create a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\""}},
         {"key":"00a61443a85c","text":"Whenever your commander deals combat damage to a player, put a +1/+1 counter on {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever your commander deals combat damage to a player"}},
         {"key":"3dea052e4b5a","text":"Whenever your commander enters or attacks, look at the top six cards of your library. You may reveal a legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever your commander enters or attacks"}},
@@ -20179,7 +20168,7 @@
         {"key":"8b82842de99c","text":"Whenever {self} is dealt damage, he deals that much damage to any other target.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"any other target"}},
         {"key":"196c891743ae","text":"Whenever {self} is dealt damage, put that many +1/+1 counters on her.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"her"}},
         {"key":"cffdbd3a6c92","text":"Whenever {self} is dealt damage, venture into the dungeon.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Venture into the dungeon"}},
-        {"key":"629f4d7a0f88","text":"Whenever {self} is dealt noncombat damage, create that many Treasure tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever {self} is dealt noncombat damage"}},
+        {"key":"5e02e139c82c","text":"Whenever {self} is dealt noncombat damage, create that many Treasure tokens.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Create that many Treasure tokens"}},
         {"key":"35ee71679faa","text":"Whenever {self} or a creature it's paired with is dealt damage, {self} deals that much damage to target opponent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever {self} or a creature it's paired with is dealt damage"}},
         {"key":"d682db584b1b","text":"Whenever {self} or an enchanted creature you control deals combat damage to a player, you may create a token that's a copy of a nonlegendary enchantment you control. Do this only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever {self} or an enchanted creature you control deals combat damage to a player"}},
         {"key":"cb0db92dc75c","text":"Whenever {self} or an instant or sorcery spell you control deals damage to a player, exile the top card of your library. You may play that card this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever {self} or an instant or sorcery spell you control deals damage to a player"}},
@@ -26612,7 +26601,7 @@
 
         {"oracleId":"0790c8bd-a094-49b5-8843-e8b02cba145b","name":"Kolaghan Stormsinger","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["06a1d690577d"]},
 
-        {"oracleId":"07947d01-ebb1-46b7-9bdd-ea00e034805b","name":"War Elemental","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["0b1aceff24a1","74432d5edae6"]},
+        {"oracleId":"07947d01-ebb1-46b7-9bdd-ea00e034805b","name":"War Elemental","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["23663acb605a","74432d5edae6"]},
 
         {"oracleId":"0798eb13-83f1-4b7c-b537-83a9da2915a6","name":"Trial of Zeal","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage","moveZone"],"definition":{"name":"Trial of Zeal","types":["Enchantment"],"manaCost":{"X":2,"R":1},"oracleText":"When this enchantment enters, it deals 3 damage to any target.\nWhen a Cartouche you control enters, return this enchantment to its owner's hand.","triggerDescriptors":[{"id":"trial-of-zeal-trigger","oracleText":"When this enchantment enters, it deals 3 damage to any target.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"any","count":1},"effects":[{"op":"dealDamage","amount":3,"to":{"target":0}}]},{"id":"trial-of-zeal-trigger-2","oracleText":"When a Cartouche you control enters, return this enchantment to its owner's hand.","head":{"kind":"entered","scope":"yours","filter":{"subtypes":["Cartouche"]}},"effects":[{"op":"moveZone","target":{"ref":"$source"},"to":"hand"}]}]},"botReach":"played"},
 
@@ -29846,7 +29835,7 @@
 
         {"oracleId":"13745b92-1e30-4075-9733-5d00da11408c","name":"Seasinger","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["b8c1ecdbeb51","c8c88b41e1ce"]},
 
-        {"oracleId":"1374ac18-01bd-452f-af72-a5f96285ed69","name":"Wall of Essence","state":"unparsed","poolIn":["premodern","pioneer","modern","legacy","vintage","commander"],"gaps":["d90ea6bc16d6"]},
+        {"oracleId":"1374ac18-01bd-452f-af72-a5f96285ed69","name":"Wall of Essence","state":"ready","poolIn":["premodern","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["gainLife"],"definition":{"name":"Wall of Essence","types":["Creature"],"subtypes":["Wall"],"manaCost":{"X":1,"W":1},"power":0,"toughness":4,"oracleText":"Defender (This creature can't attack.)\nWhenever this creature is dealt combat damage, you gain that much life.","staticAbilities":["defender"],"triggerDescriptors":[{"id":"wall-of-essence-trigger","oracleText":"Whenever this creature is dealt combat damage, you gain that much life.","head":{"kind":"damage-taken","scope":"self","combat":true},"effects":[{"op":"gainLife","player":"controller","amount":{"ref":"$event.amount"}}]}]},"botReach":"played"},
 
         {"oracleId":"137594f7-2422-461b-a3ae-7ce3c135e0c7","name":"Hill Gigas","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["44e04e94fe6f"]},
 
@@ -30640,7 +30629,7 @@
 
         {"oracleId":"163baf58-b35d-4f2b-aa53-8384b8b5800a","name":"Replication Technique","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["createTokenCopy"],"definition":{"name":"Replication Technique","types":["Sorcery"],"manaCost":{"X":4,"U":1},"oracleText":"Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies.)\nCreate a token that's a copy of target permanent you control.","staticAbilities":["demonstrate"],"effects":[{"op":"createTokenCopy","source":{"target":0},"controller":"controller"}],"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"controller":"you"}},"botReach":"played"},
 
-        {"oracleId":"163e5482-700c-4d91-b70c-9170cc8f1ad2","name":"Pious Warrior","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["d90ea6bc16d6"]},
+        {"oracleId":"163e5482-700c-4d91-b70c-9170cc8f1ad2","name":"Pious Warrior","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["gainLife"],"definition":{"name":"Pious Warrior","types":["Creature"],"subtypes":["Human","Rebel","Warrior"],"manaCost":{"X":3,"W":1},"power":2,"toughness":3,"oracleText":"Whenever this creature is dealt combat damage, you gain that much life.","triggerDescriptors":[{"id":"pious-warrior-trigger","oracleText":"Whenever this creature is dealt combat damage, you gain that much life.","head":{"kind":"damage-taken","scope":"self","combat":true},"effects":[{"op":"gainLife","player":"controller","amount":{"ref":"$event.amount"}}]}]},"botReach":"played"},
 
         {"oracleId":"163ece8a-0479-4bb2-b559-581985d1898b","name":"Sunbond","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["84144702f110"]},
 
@@ -31196,7 +31185,7 @@
 
         {"oracleId":"18207fe8-41e4-418d-b5f9-e1239c527e67","name":"Extract the Truth","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["09393d0634f9"]},
 
-        {"oracleId":"1820af5c-9cc2-4b77-b4ca-86084442f087","name":"Sun Droplet","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["fd9447faa41a"]},
+        {"oracleId":"1820af5c-9cc2-4b77-b4ca-86084442f087","name":"Sun Droplet","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["9aadd77e663c"]},
 
         {"oracleId":"1820b6e9-83fd-40b9-953e-ba1a8ae69614","name":"Sunken Hope","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["8881fae4fac2"]},
 
@@ -36572,7 +36561,7 @@
 
         {"oracleId":"2c80fc55-86a0-403e-82ce-09ee03095d8a","name":"Hithlain Knots","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw","scryReorder","tapUntap"],"definition":{"name":"Hithlain Knots","types":["Instant"],"manaCost":{"X":1,"U":1},"oracleText":"Tap target creature. Scry 1.\nDraw a card.","effects":[{"op":"tapUntap","action":"tap","target":{"target":0}},{"op":"scryReorder","player":"controller","count":1,"destination":"library-bottom"},{"op":"draw","player":"controller","count":1}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
-        {"oracleId":"2c85c9ea-c3fd-4981-a65c-4405bd87764e","name":"Wall of Souls","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["6c9eea10cc1c"]},
+        {"oracleId":"2c85c9ea-c3fd-4981-a65c-4405bd87764e","name":"Wall of Souls","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["8513f0564ac2"]},
 
         {"oracleId":"2c87565b-3902-4b11-b894-6922f66008ba","name":"Giant Trap Door Spider","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["6b6f9a292f3e"]},
 
@@ -36700,7 +36689,7 @@
 
         {"oracleId":"2d1bbeda-2e81-4aaa-9494-094ec3dd6c3b","name":"Suplex","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","exile","exileOnDeath"],"definition":{"name":"Suplex","types":["Sorcery"],"manaCost":{"X":1,"R":1},"oracleText":"Choose one —\n• Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.\n• Exile target artifact.","modes":[{"id":"suplex-mode-1","label":"Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead","oracleText":"Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.","effects":[{"op":"dealDamage","amount":3,"to":{"target":0}},{"op":"exileOnDeath","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}},{"id":"suplex-mode-2","label":"Exile target artifact","oracleText":"Exile target artifact.","effects":[{"op":"exile","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"2d21dc80-2900-4dc3-9657-f17b50716481","name":"Fiendlash","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["f5d822e2091f"]},
+        {"oracleId":"2d21dc80-2900-4dc3-9657-f17b50716481","name":"Fiendlash","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["6b7b9c77b1e2"]},
 
         {"oracleId":"2d22d905-2f30-426c-b610-e5579141da10","name":"Klement, Life Acolyte","state":"unparsed","gaps":["8ce302b5d23e"]},
 
@@ -38572,7 +38561,7 @@
 
         {"oracleId":"33d6a17a-0112-4d4f-a24a-0769360408a8","name":"Last Word","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell","static"],"opsUsed":["counter"],"definition":{"name":"Last Word","types":["Instant"],"manaCost":{"X":2,"U":2},"oracleText":"This spell can't be countered.\nCounter target spell.","cantBeCountered":true,"effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1}},"botReach":"played"},
 
-        {"oracleId":"33d6f4f0-e1ad-4363-a012-46a1bd9daeb7","name":"Sleep Magic","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["d525554a7321"]},
+        {"oracleId":"33d6f4f0-e1ad-4363-a012-46a1bd9daeb7","name":"Sleep Magic","state":"ready","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static","triggered"],"opsUsed":["sacrifice","tapUntap"],"definition":{"name":"Sleep Magic","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"U":1},"oracleText":"Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nWhen enchanted creature is dealt damage, sacrifice this Aura.","triggerDescriptors":[{"id":"sleep-magic-trigger","oracleText":"When this Aura enters, tap enchanted creature.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"tapUntap","action":"tap","target":{"ref":"$host"}}]},{"id":"sleep-magic-trigger-2","oracleText":"When enchanted creature is dealt damage, sacrifice this Aura.","head":{"kind":"damage-taken","scope":"host"},"effects":[{"op":"sacrifice","target":{"ref":"$source"}}]}],"compiledStaticEffects":[{"kind":"keyword-grant","appliesTo":"host","keyword":"does-not-untap"}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"33db6dc8-2c88-4a7f-8d4d-3bc9fb6544b2","name":"Zuko, Firebending Master","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["6ac450087c06","cbfac10457e8"]},
 
@@ -43120,7 +43109,7 @@
 
         {"oracleId":"44154004-e50e-45d1-bde0-ba6e3354067c","name":"Guardian Zendikon","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["8b3fd9c0073f"]},
 
-        {"oracleId":"4415b65d-5473-4b19-94f7-e5cf4ce64d5e","name":"Cracked Skull","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["562e65e67188","e6a929e8d470"]},
+        {"oracleId":"4415b65d-5473-4b19-94f7-e5cf4ce64d5e","name":"Cracked Skull","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["562e65e67188"]},
 
         {"oracleId":"441844b1-c6c7-472e-828b-6cca74d69f98","name":"Unicycling Automaton","state":"unparsed","gaps":["0713a82a12fb","d884dae52be8"]},
 
@@ -43878,7 +43867,7 @@
 
         {"oracleId":"46c727cb-1f47-4775-8af4-0230ef53966b","name":"Brainsurge","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw","putBack"],"definition":{"name":"Brainsurge","types":["Instant"],"manaCost":{"X":2,"U":1},"oracleText":"Draw four cards, then put two cards from your hand on top of your library in any order.","effects":[{"op":"draw","player":"controller","count":4},{"op":"putBack","player":"controller","count":2,"prompt":"Choose two cards from your hand to put on top of your library (last picked ends up on top)."}]},"botReach":"played"},
 
-        {"oracleId":"46c77100-ab2e-43eb-b1cb-c22ed114213e","name":"Blazing Sunsteel","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["3c8b149fd748","56cb47e4553b"]},
+        {"oracleId":"46c77100-ab2e-43eb-b1cb-c22ed114213e","name":"Blazing Sunsteel","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["3c8b149fd748"]},
 
         {"oracleId":"46c7a552-4a98-4e1a-8651-8fb0e7153aec","name":"Ravenous Giant","state":"ready","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Ravenous Giant","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":2,"R":2},"power":5,"toughness":5,"oracleText":"At the beginning of your upkeep, this creature deals 1 damage to you.","triggerDescriptors":[{"id":"ravenous-giant-trigger","oracleText":"At the beginning of your upkeep, this creature deals 1 damage to you.","head":{"kind":"phase","phase":"UPKEEP","scope":"your"},"effects":[{"op":"dealDamage","amount":1,"to":{"player":"controller"}}]}]},"botReach":"played"},
 
@@ -46088,7 +46077,7 @@
 
         {"oracleId":"4eec6838-3565-407f-8941-ce9421402f0b","name":"Yennett, Cryptic Sovereign","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["f48689c3afa4"]},
 
-        {"oracleId":"4eedf21c-0ad1-48da-a9fe-2ffdbf8371e9","name":"Pain for All","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["2f63879f9488","812209671291"]},
+        {"oracleId":"4eedf21c-0ad1-48da-a9fe-2ffdbf8371e9","name":"Pain for All","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["812209671291"]},
 
         {"oracleId":"4eef2f24-6a5c-4bc7-b316-dd818dc2741a","name":"Ridgescale Tusker","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["counters","forEach"],"definition":{"name":"Ridgescale Tusker","types":["Creature"],"subtypes":["Pangolin","Beast"],"manaCost":{"X":3,"G":2},"power":5,"toughness":5,"oracleText":"When this creature enters, put a +1/+1 counter on each other creature you control.","triggerDescriptors":[{"id":"ridgescale-tusker-trigger","oracleText":"When this creature enters, put a +1/+1 counter on each other creature you control.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"},"excludeSource":true},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$each"},"count":1}]}]}]},"botReach":"played"},
 
@@ -46404,7 +46393,7 @@
 
         {"oracleId":"4ff8c359-430f-434e-ac1e-822abdc28360","name":"Spellrune Painter // Spellrune Howler","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["pump"],"definition":{"name":"Spellrune Painter","types":["Creature"],"subtypes":["Human","Shaman","Werewolf"],"manaCost":{"X":2,"R":1},"power":2,"toughness":3,"oracleText":"Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn.\nDaybound (If a player casts no spells during their own turn, it becomes night next turn.)","staticAbilities":["daybound"],"triggerDescriptors":[{"id":"spellrune-painter-trigger","oracleText":"Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn.","head":{"kind":"spell-cast","scope":"you","filter":{"types":["Instant","Sorcery"]}},"effects":[{"op":"pump","target":{"ref":"$source"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}],"backFace":{"name":"Spellrune Howler","types":["Creature"],"subtypes":["Werewolf"],"power":3,"toughness":4,"colors":["R"],"staticAbilities":["nightbound"],"triggerDescriptors":[{"id":"spellrune-howler-trigger","oracleText":"Whenever you cast an instant or sorcery spell, this creature gets +2/+2 until end of turn.","head":{"kind":"spell-cast","scope":"you","filter":{"types":["Instant","Sorcery"]}},"effects":[{"op":"pump","target":{"ref":"$source"},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}}]}],"oracleText":"Whenever you cast an instant or sorcery spell, this creature gets +2/+2 until end of turn.\nNightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)"}},"botReach":"played"},
 
-        {"oracleId":"4ff9af56-ac18-4966-9e48-183e1ca1c2d0","name":"Living Artifact","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["c70097c66a37"]},
+        {"oracleId":"4ff9af56-ac18-4966-9e48-183e1ca1c2d0","name":"Living Artifact","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["66f53f955911"]},
 
         {"oracleId":"4ffa7cc8-4774-430d-b898-5bd26366e124","name":"Shoulder to Shoulder","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["ef6c780ce01d"]},
 
@@ -49158,11 +49147,11 @@
 
         {"oracleId":"5a0cd4dd-2212-4408-819e-0cb7c150418b","name":"True Believer","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"True Believer","types":["Creature"],"subtypes":["Human","Cleric"],"manaCost":{"W":2},"power":2,"toughness":2,"oracleText":"You have shroud. (You can't be the target of spells or abilities.)","compiledStaticEffects":[{"kind":"player-guard","id":"true-believer-player-shroud","cantBeTargeted":true}]},"botReach":"played"},
 
-        {"oracleId":"5a0eb270-b142-45da-87a2-2f1c4e25db17","name":"Chandra's Spitfire","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["232a3be1283a"]},
+        {"oracleId":"5a0eb270-b142-45da-87a2-2f1c4e25db17","name":"Chandra's Spitfire","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["pump"],"definition":{"name":"Chandra's Spitfire","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":2,"R":1},"power":1,"toughness":3,"oracleText":"Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"chandra-s-spitfire-trigger","oracleText":"Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.","head":{"kind":"damage-taken","scope":"player","player":{"relation":"opponent"},"combat":false},"effects":[{"op":"pump","target":{"ref":"$source"},"power":3,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"5a10c3a5-6724-4e5a-ae4f-b27dde12735a","name":"Brass Squire","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["fd4e99d8932e"]},
 
-        {"oracleId":"5a12e989-d6bc-441e-88dd-779e68a9fee3","name":"Souls of the Faultless","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["d80e383a9d61"]},
+        {"oracleId":"5a12e989-d6bc-441e-88dd-779e68a9fee3","name":"Souls of the Faultless","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3481b91eec19"]},
 
         {"oracleId":"5a131407-c217-48fc-aa15-9e3392445768","name":"Illustrious Historian","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["e0835563d658"]},
 
@@ -49560,7 +49549,7 @@
 
         {"oracleId":"5b729e43-6b6c-4f6f-bf8d-1e4ce0a5bc8c","name":"Boros Legion","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"5b7515f2-7a5a-4e2a-9784-6cbacd768172","name":"Lich","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["34764755b677","5de985700736","b51c44d8c452","d819059df270"]},
+        {"oracleId":"5b7515f2-7a5a-4e2a-9784-6cbacd768172","name":"Lich","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["34764755b677","5de985700736","a9bb4dc6b1f5","d819059df270"]},
 
         {"oracleId":"5b79b68a-db71-4638-824e-ab89b1716c86","name":"Dáin, Lord of the Iron Hills","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["f35464d98be0"]},
 
@@ -52322,7 +52311,7 @@
 
         {"oracleId":"6598d988-d60e-4441-88b6-8d0995c4675a","name":"Phyrexian Unlife","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["08356bc2f96d","d819059df270"]},
 
-        {"oracleId":"659a259d-f75e-4af3-b568-c63225e647de","name":"Sporogenic Infection","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["10f60d70de6e","e6a929e8d470"]},
+        {"oracleId":"659a259d-f75e-4af3-b568-c63225e647de","name":"Sporogenic Infection","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["10f60d70de6e"]},
 
         {"oracleId":"659bc01c-fa60-4d00-bdad-5bca1d2a978f","name":"Anafenza, Unyielding Lineage","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["304338f29194"]},
 
@@ -55522,7 +55511,7 @@
 
         {"oracleId":"7100fe0c-1c2a-461a-83b3-684d44279081","name":"Wolverine, Claws Out","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d68829715fa3"]},
 
-        {"oracleId":"7101f0ab-89ce-4b13-a5a8-4cabd6c8670d","name":"Frozen Solid","state":"unparsed","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"gaps":["e6a929e8d470"]},
+        {"oracleId":"7101f0ab-89ce-4b13-a5a8-4cabd6c8670d","name":"Frozen Solid","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","static","triggered"],"opsUsed":["destroy"],"definition":{"name":"Frozen Solid","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":1,"U":2},"oracleText":"Enchant creature\nEnchanted creature doesn't untap during its controller's untap step.\nWhen enchanted creature is dealt damage, destroy it.","triggerDescriptors":[{"id":"frozen-solid-trigger","oracleText":"When enchanted creature is dealt damage, destroy it.","head":{"kind":"damage-taken","scope":"host"},"effects":[{"op":"destroy","target":{"ref":"$host"}}]}],"compiledStaticEffects":[{"kind":"keyword-grant","appliesTo":"host","keyword":"does-not-untap"}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"7104e471-06aa-426d-af1e-d5f0b1fb18c3","name":"Dauntless Aven","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["tapUntap"],"definition":{"name":"Dauntless Aven","types":["Creature"],"subtypes":["Bird","Warrior"],"manaCost":{"X":2,"W":1},"power":2,"toughness":1,"oracleText":"Flying\nWhenever this creature attacks, untap target creature you control.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"dauntless-aven-trigger","oracleText":"Whenever this creature attacks, untap target creature you control.","head":{"kind":"attacks"},"targetRequirement":{"type":"Creature","count":1,"controller":"you"},"effects":[{"op":"tapUntap","action":"untap","target":{"target":0}}]}]},"botReach":"played"},
 
@@ -57210,7 +57199,7 @@
 
         {"oracleId":"76fe7cfa-c3db-4122-b262-f7c5c90fcdd7","name":"Seton's Desire","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["0b8ea11e5726"]},
 
-        {"oracleId":"76ff6653-f9b9-4bfe-92a9-52bda275b340","name":"Wildfire Elemental","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["36f8e63ca1f6"]},
+        {"oracleId":"76ff6653-f9b9-4bfe-92a9-52bda275b340","name":"Wildfire Elemental","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["forEach","pump"],"definition":{"name":"Wildfire Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":2,"R":2},"power":3,"toughness":3,"oracleText":"Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.","triggerDescriptors":[{"id":"wildfire-elemental-trigger","oracleText":"Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.","head":{"kind":"damage-taken","scope":"player","player":{"relation":"opponent"},"combat":false},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
         {"oracleId":"77014a94-650a-46e4-8d62-abbd31ee5b99","name":"Bad Ass","state":"unparsed","gaps":["15472baab9a2"]},
 
@@ -60166,7 +60155,7 @@
 
         {"oracleId":"81f06f84-1580-43c0-89d5-08d34541a519","name":"Goblin Electromancer","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Goblin Electromancer","types":["Creature"],"subtypes":["Goblin","Wizard"],"manaCost":{"U":1,"R":1},"power":2,"toughness":2,"oracleText":"Instant and sorcery spells you cast cost {1} less to cast.","compiledStaticEffects":[{"kind":"cost-modifier","spells":{"types":["Instant","Sorcery"],"controller":"you"},"reduction":1}]},"botReach":"played"},
 
-        {"oracleId":"81f35914-73bf-429f-ba20-32e23ac30159","name":"Massacre Girl, Most Wanted","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["3afe0fead2b9","9aaa2593de8b"]},
+        {"oracleId":"81f35914-73bf-429f-ba20-32e23ac30159","name":"Massacre Girl, Most Wanted","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["3afe0fead2b9"]},
 
         {"oracleId":"81f44bac-d28c-4dc1-922c-f4ebda817276","name":"Flowstone Armor","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["f155d1640b98","f4d36d4a9fa1"]},
 
@@ -61778,7 +61767,7 @@
 
         {"oracleId":"876affb5-155d-4268-9e46-4437a9fbccc7","name":"Crackling Club","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated","keyword-line","static"],"opsUsed":["dealDamage"],"definition":{"name":"Crackling Club","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"R":1},"oracleText":"Enchant creature\nEnchanted creature gets +1/+0.\nSacrifice this Aura: It deals 1 damage to target creature.","activatedAbilities":[{"id":"crackling-club-ability","oracleText":"Sacrifice this Aura: It deals 1 damage to target creature.","cost":{"sacrifice":true},"useStack":true,"effects":[{"op":"dealDamage","amount":1,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":1,"toughness":0}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
-        {"oracleId":"876c9620-216c-45dd-b8a6-b9e0cba63e3d","name":"Contested Game Ball","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["6b00d1095935","88191cdca30a"]},
+        {"oracleId":"876c9620-216c-45dd-b8a6-b9e0cba63e3d","name":"Contested Game Ball","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["88191cdca30a","9c858fde8b6b"]},
 
         {"oracleId":"8771e241-e69b-4e21-9108-223a9488e9c7","name":"Wall of Resurgence","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8d50df54023e"]},
 
@@ -67804,7 +67793,7 @@
 
         {"oracleId":"9d08cc9b-2b26-49de-80aa-962a358bfc1a","name":"Blood-Sport Champion","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["forEach","grantAbility","if"],"definition":{"name":"Blood-Sport Champion","types":["Creature"],"subtypes":["Klingon","Warrior"],"manaCost":{"X":1,"B":1},"power":2,"toughness":2,"oracleText":"Kicker {2} (You may pay an additional {2} as you cast this spell.)\nDeathtouch\nWhen this creature enters, if it was kicked, other creatures you control gain deathtouch until end of turn.","staticAbilities":["deathtouch"],"triggerDescriptors":[{"id":"blood-sport-champion-trigger","oracleText":"When this creature enters, if it was kicked, other creatures you control gain deathtouch until end of turn.","head":{"kind":"entered","scope":"self"},"condition":{"kind":"kicker-paid","kickerId":"kicker"},"effects":[{"op":"if","predicate":{"left":{"additionalCostPaid":"kicker"},"op":"ge","right":1},"then":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"},"excludeSource":true},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"deathtouch","duration":{"phase":"end-of-turn"}}]}]}]}],"kickers":[{"id":"kicker","description":"Kicker {2}","mana":{"X":2}}]},"botReach":"played"},
 
-        {"oracleId":"9d09697f-8c5c-4bf9-811f-2f847ee374f0","name":"Swarmborn Giant","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7188bbbbefbd","dfbf5c7e6864"]},
+        {"oracleId":"9d09697f-8c5c-4bf9-811f-2f847ee374f0","name":"Swarmborn Giant","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["dfbf5c7e6864"]},
 
         {"oracleId":"9d0d19e4-34f9-4bfa-9c8b-74356d223a18","name":"Samurai Enforcers","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2c8fdc989987"]},
 
@@ -70794,7 +70783,7 @@
 
         {"oracleId":"a85390b6-e90b-4d0c-9573-eb67ce01a0aa","name":"Thicket Elemental","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["243d8bb1bd71"]},
 
-        {"oracleId":"a853e48b-1e15-4492-a5b4-9924b1a4cf9a","name":"Hot Soup","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2cc7530e5c11","84898196a163"]},
+        {"oracleId":"a853e48b-1e15-4492-a5b4-9924b1a4cf9a","name":"Hot Soup","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2cc7530e5c11"]},
 
         {"oracleId":"a8563a4f-a23b-4cb5-b6e5-795bf8d74ee6","name":"Kjeldoran Phalanx","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Kjeldoran Phalanx","types":["Creature"],"subtypes":["Human","Soldier"],"manaCost":{"X":5,"W":1},"power":2,"toughness":5,"oracleText":"First strike; banding (Any creatures with banding, and up to one without, can attack in a band. Bands are blocked as a group. If any creatures with banding you control are blocking or being blocked by a creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)","staticAbilities":["first strike","banding"]},"botReach":"played","retired":{"at":"2026-11-20","issue":4037}},
 
@@ -72028,7 +72017,7 @@
 
         {"oracleId":"ace0cacb-1c35-428f-85e9-817c89e86681","name":"Freedom Fighters","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"ace532a3-fa6e-479d-b169-1fb24c3d0f8c","name":"Blood Hound","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["6f7ea91b0703","e37dd9335341"]},
+        {"oracleId":"ace532a3-fa6e-479d-b169-1fb24c3d0f8c","name":"Blood Hound","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a45bcfd5315f","e37dd9335341"]},
 
         {"oracleId":"ace6403d-9fac-4d0f-a6ea-eb2ff3da259d","name":"Guildmages' Forum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4a549d5cc349"]},
 
@@ -81228,7 +81217,7 @@
 
         {"oracleId":"ce2e564d-8b5f-48a0-ae71-777c066de244","name":"Kami of Bamboo Groves","state":"unparsed","gaps":["2efed8d5afb2"]},
 
-        {"oracleId":"ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3","name":"Smaug the Impenetrable","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["629f4d7a0f88"]},
+        {"oracleId":"ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3","name":"Smaug the Impenetrable","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["5e02e139c82c"]},
 
         {"oracleId":"ce31cfc4-a109-4cf5-b8f9-210267a98114","name":"Woodland Patrol","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Woodland Patrol","types":["Creature"],"subtypes":["Human","Scout"],"manaCost":{"X":2,"G":1},"power":3,"toughness":2,"oracleText":"Vigilance","staticAbilities":["vigilance"]},"botReach":"played"},
 
@@ -81840,7 +81829,7 @@
 
         {"oracleId":"d04f1f62-5363-4bf2-bef2-fb3387fc5f48","name":"Manta Riders","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["grantAbility"],"definition":{"name":"Manta Riders","types":["Creature"],"subtypes":["Merfolk"],"manaCost":{"U":1},"power":1,"toughness":1,"oracleText":"{U}: This creature gains flying until end of turn.","activatedAbilities":[{"id":"manta-riders-ability","oracleText":"{U}: This creature gains flying until end of turn.","cost":{"mana":{"U":1}},"useStack":true,"effects":[{"op":"grantAbility","target":{"ref":"$source"},"ability":"flying","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
-        {"oracleId":"d05336cb-6157-47e7-942f-43becd67a5bf","name":"Darien, King of Kjeldor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["036f9b7bb1f1"]},
+        {"oracleId":"d05336cb-6157-47e7-942f-43becd67a5bf","name":"Darien, King of Kjeldor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["e2207ecb0629"]},
 
         {"oracleId":"d053ea00-e727-4030-8c64-0d32ae57f169","name":"Foriysian Totem","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["7f1fca22d223"]},
 
@@ -88716,7 +88705,7 @@
 
         {"oracleId":"e8c0fbea-a678-46b0-b385-e36f14c07672","name":"Watcher in the Mist","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["scryReorder"],"definition":{"name":"Watcher in the Mist","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"X":3,"U":2},"power":3,"toughness":4,"oracleText":"Flying\nWhen this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)","staticAbilities":["flying"],"triggerDescriptors":[{"id":"watcher-in-the-mist-trigger","oracleText":"When this creature enters, surveil 2.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"scryReorder","player":"controller","count":2,"destination":"graveyard"}]}]},"botReach":"played"},
 
-        {"oracleId":"e8c36337-135c-460d-a1da-cc01743dda71","name":"Master of Barbs","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["601a7c5ff951"]},
+        {"oracleId":"e8c36337-135c-460d-a1da-cc01743dda71","name":"Master of Barbs","state":"ready","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["forEach","pump"],"definition":{"name":"Master of Barbs","types":["Creature"],"subtypes":["Lizard","Bard"],"manaCost":{"X":1,"R":1},"power":2,"toughness":1,"oracleText":"Menace\nWhenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.","staticAbilities":["menace"],"triggerDescriptors":[{"id":"master-of-barbs-trigger","oracleText":"Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.","head":{"kind":"damage-taken","scope":"player","player":{"relation":"opponent"},"combat":false,"oncePerEventBatch":true},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
         {"oracleId":"e8c7566d-7cc0-48af-a986-83223ec7e06c","name":"Midnight Reaper","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["e9fad56e53ff"]},
 
@@ -90764,7 +90753,7 @@
 
         {"oracleId":"efbb5b87-d175-477e-a490-85dd98b62de6","name":"Feral Contest","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["28fa9559c2d2"]},
 
-        {"oracleId":"efbc9b9c-2b8c-4121-b232-350c80f12a2a","name":"Angelheart Vial","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["09f37fe86107","c99e155d1a73"]},
+        {"oracleId":"efbc9b9c-2b8c-4121-b232-350c80f12a2a","name":"Angelheart Vial","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["09f37fe86107","312f2bd60bea"]},
 
         {"oracleId":"efbe96b5-1f58-4818-a346-ea554813adbc","name":"Devouring Greed","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["3692b1d6b9e7","e3b89e854bdc"]},
 
@@ -92962,7 +92951,7 @@
 
         {"oracleId":"f7b6f5d4-b122-4ab4-a2c2-449ac781359a","name":"Lagorin, Soul of Alacria","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["26a2b190c176"]},
 
-        {"oracleId":"f7b70077-5518-45f9-9833-01a4f8afac71","name":"Mortal Wound","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["e6a929e8d470"]},
+        {"oracleId":"f7b70077-5518-45f9-9833-01a4f8afac71","name":"Mortal Wound","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["destroy"],"definition":{"name":"Mortal Wound","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"G":1},"oracleText":"Enchant creature\nWhen enchanted creature is dealt damage, destroy it.","triggerDescriptors":[{"id":"mortal-wound-trigger","oracleText":"When enchanted creature is dealt damage, destroy it.","head":{"kind":"damage-taken","scope":"host"},"effects":[{"op":"destroy","target":{"ref":"$host"}}]}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"f7b754d3-9863-420d-895d-00e70b8b078a","name":"Danitha, Sword of Hope","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["f8e6de77041a"]},
 
@@ -94448,7 +94437,7 @@
 
         {"oracleId":"fcfb96d7-9b3b-4f60-8714-eebe4d9c002b","name":"Time of Heroes","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ca8bd25b7ed9"]},
 
-        {"oracleId":"fcfbe3b8-a955-45d8-9329-3af565a3b53c","name":"Mire Blight","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["e6a929e8d470"]},
+        {"oracleId":"fcfbe3b8-a955-45d8-9329-3af565a3b53c","name":"Mire Blight","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["destroy"],"definition":{"name":"Mire Blight","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"B":1},"oracleText":"Enchant creature\nWhen enchanted creature is dealt damage, destroy it.","triggerDescriptors":[{"id":"mire-blight-trigger","oracleText":"When enchanted creature is dealt damage, destroy it.","head":{"kind":"damage-taken","scope":"host"},"effects":[{"op":"destroy","target":{"ref":"$host"}}]}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"fcfcac6b-6d26-4ffe-ae9e-b0ee7fa49787","name":"Angel of Grace","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c612e1f5e864","dc96acd86c05"]},
 
