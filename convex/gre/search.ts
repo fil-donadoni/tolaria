@@ -5669,6 +5669,12 @@ export type CandidateTrace = {
      *  `meanReward` when `oneplyReward` is absent. The verdict is read from
      *  THIS number — `meanReward` alone no longer ranks the candidates. */
     score: number;
+    /** What `score` is made of, in the same units, summing to it (issue
+     *  #15005): the rollouts' share, the one-ply reading's, and the
+     *  Playbook's term — 0 unless a variant scores the proposal
+     *  (`playbookScoreTermOf`). Set by every search; absent only on a trace
+     *  built outside one. */
+    scoreParts?: { playouts: number; position: number; playbook: number };
     /** ISMCTS availability count. */
     avail: number;
     /** Breakdown of the position this move leads to once its spell/ability has
@@ -5812,6 +5818,9 @@ export type PlaybookTrace = {
     policy?: {
         /** The Policy's top score less its second; 0 on a tie. */
         margin: number;
+        /** The moves the Policy scored right below its proposal, best first:
+         *  label, and the proposal's score less theirs (issue #15005). */
+        runnersUp: { label: string; margin: number }[];
         /** Label of the move the likeness reading proposes, `null` when it
          *  proposes none. */
         likeness: string | null;
@@ -6186,6 +6195,7 @@ export function buildTrace(
             meanMargin: edge.visits > 0 ? edge.totalMargin / edge.visits : 0,
             ...(oneplyReward === undefined ? {} : { oneplyReward }),
             score: edge.visits > 0 ? scorer.mean(edge) : (oneplyReward ?? 0),
+            scoreParts: scorePartsOf(edge, scorer),
             avail: edge.avail,
             eval: evaluateBreakdown(probe, botId, weights),
             ...(unavailable ? { unavailable: true } : {}),
@@ -7690,6 +7700,9 @@ export type RootScorer = {
     /** The share the one-ply reward holds in `mean(e)`: λ, or the starved
      *  floor when it is higher. */
     share: (e: Edge) => number;
+    /** The Playbook's term in `mean(e)`; 0 for every edge but a scored
+     *  proposal's. */
+    bonus: (e: Edge) => number;
 };
 
 /** The Playbook's term in the FINAL root score (issue #14280), a measuring arm
@@ -7735,10 +7748,28 @@ export function makeRootScorer(
         }
         return (1 - lambda) * (e.totalReward / e.visits) + lambda * h;
     };
-    const mean = term
-        ? (e: Edge) => searched(e) + (e.key === term.key ? term.bonus : 0)
-        : searched;
-    return { mean, oneply, share };
+    const bonus = (e: Edge) => (e.key === term?.key ? term.bonus : 0);
+    const mean = term ? (e: Edge) => searched(e) + bonus(e) : searched;
+    return { mean, oneply, share, bonus };
+}
+
+/** What `scorer.mean(e)` is made of (`CandidateTrace.scoreParts`). An edge the
+ *  search never rolled out scores its one-ply reading alone, as `buildTrace`
+ *  scores it. */
+function scorePartsOf(
+    e: Edge,
+    scorer: RootScorer
+): NonNullable<CandidateTrace["scoreParts"]> {
+    const h = scorer.oneply(e);
+    if (e.visits === 0) {
+        return { playouts: 0, position: h ?? 0, playbook: 0 };
+    }
+    const share = h === undefined ? 0 : scorer.share(e);
+    return {
+        playouts: ((1 - share) * e.totalReward) / e.visits,
+        position: share * (h ?? 0),
+        playbook: scorer.bonus(e),
+    };
 }
 
 /** Whether `searchStats` says the root was starved — under
@@ -10151,6 +10182,9 @@ export type PlaybookConsultation = {
      *  (issue #13809), `null` when it proposes none; unset when the
      *  proposal is not the Policy's. */
     likenessMove?: Move | null;
+    /** The moves a Policy scored right below its proposal, best first; unset
+     *  when the proposal is not the Policy's. */
+    runnerUpMoves?: { move: Move; margin: number }[];
 };
 
 /** Ask `playbook` about the root (ADR 0187 Decision 2), or `null` when there
@@ -10180,6 +10214,7 @@ function consultPlaybook(
     const absence = playbook.absence;
     const uncovered = playbook.uncovered;
     const likeness = move ? asked?.policy?.likeness : undefined;
+    const runnersUp = move ? asked?.policy?.runnersUp : undefined;
     return {
         kind: playbook.kind,
         proposal: move ? asked : null,
@@ -10193,6 +10228,16 @@ function consultPlaybook(
                       likeness.index < moves.length
                           ? moves[likeness.index]
                           : null,
+              }
+            : {}),
+        ...(runnersUp
+            ? {
+                  runnerUpMoves: runnersUp
+                      .filter((r) => r.index >= 0 && r.index < moves.length)
+                      .map((r) => ({
+                          move: moves[r.index],
+                          margin: r.margin,
+                      })),
               }
             : {}),
         ...(absence ? { absence } : {}),
@@ -10274,6 +10319,10 @@ function playbookTraceOf(
             ? {
                   policy: {
                       margin: consulted.proposal.policy.margin,
+                      runnersUp: (consulted.runnerUpMoves ?? []).map((r) => ({
+                          label: describeMove(r.move, state),
+                          margin: r.margin,
+                      })),
                       likeness: consulted.likenessMove
                           ? describeMove(consulted.likenessMove, state)
                           : null,

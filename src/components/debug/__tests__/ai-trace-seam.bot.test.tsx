@@ -160,7 +160,7 @@ describe("the Bot trace seam (issue #3652)", () => {
 
     it("pushes decisions the box renders as ordinary ones, never as the degraded path", () => {
         // `via: "worker"` on every seeded record: an `inline` one renders the
-        // `fallback` badge (`ai-decision-summary.tsx`), which would put a
+        // `fallback` badge (`ai-decision-headline.tsx`), which would put a
         // control on the measured screen that no healthy game shows.
         render(<AiDecisionTraceBox />);
         seedThroughTheGlobal();

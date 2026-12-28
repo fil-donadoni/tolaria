@@ -25,9 +25,9 @@ import { DEFAULT_EVAL_WEIGHTS as W } from "@convex/gre/ai/evalWeights";
 import { SMALLEST_CREATURE_BODY } from "@convex/gre/creatureBody";
 
 export type EvalTermLabel = {
-    /** Terse glyph for the per-candidate trace line (e.g. `L128`). Unique. */
+    /** Terse glyph for the admin Bot Findings term line (e.g. `L128`). Unique. */
     short: string;
-    /** Spelled-out name for the legend and the hover tooltip. */
+    /** Spelled-out name: the Bot trace's row and its hover tooltip. */
     name: string;
     /** Noise floor, in this term's own points: a difference smaller than this
      *  earns no sentence in the plain-language comparison (issue #3404).
@@ -227,7 +227,7 @@ export const EVAL_TERM_LABELS: Record<keyof EvalTerms, EvalTermLabel> = {
 };
 
 /** The keys of `EVAL_TERM_LABELS` in declaration order — what both consumers
- *  iterate, so the trace line and the legend can never drift apart. */
+ *  iterate, so the two displays can never drift apart. */
 export const EVAL_TERM_ORDER = Object.keys(
     EVAL_TERM_LABELS
 ) as (keyof EvalTerms)[];

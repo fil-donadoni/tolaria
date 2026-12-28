@@ -1,141 +1,102 @@
-// One root candidate, in the search's own numbers (the `details` disclosure of
-// an `AiDecisionSummary`).
+// One root candidate, in the search's own numbers, named (inside
+// `AiDecisionNumbers`).
 //
-// This is the ORIGINAL trace line, unchanged in content and moved out of
-// `ai-decision-trace.tsx` when issue #3404 put a plain-language reading in
-// front of it. It stays the diagnostic of record: when two target choices show
-// the SAME hand/creature terms, the spell's effect was never simulated (e.g.
-// casting Braingeyser on the human, or Giant Growth on the player's creature).
-// The words above it cannot show that — only the per-term numbers can.
+// It stays the diagnostic of record: when two target choices show the SAME
+// hand/creature terms, the spell's effect was never simulated (e.g. casting
+// Braingeyser on the human, or Giant Growth on the player's creature). The
+// words above it cannot show that — only the per-term numbers can.
 
-import { Star } from "lucide-react";
-import type { CandidateTrace, EvalTerms } from "@convex/gre";
-import { EVAL_TERM_LABELS, EVAL_TERM_ORDER } from "~/lib/ai/eval-term-labels";
-import { ControlTooltip } from "~/components/ui/control-tooltip";
-
-/** Round to at most 3 decimals, dropping float noise (252.39999999999998 → 252.4). */
-function r3(n: number): number {
-    return Math.round(n * 1000) / 1000;
-}
-
-function termLine(terms: EvalTerms): string {
-    return EVAL_TERM_ORDER.filter((k) => terms[k] !== 0)
-        .map((k) => `${EVAL_TERM_LABELS[k].short}${r3(terms[k])}`)
-        .join(" ");
-}
-
-/** A spelled-out tooltip for one side's eval terms, e.g.
- *  "Life 128 · Creatures 473 · Mana 12" — the hover companion to the terse
- *  `termLine`, so each letter is recognisable without opening the legend. */
-function termTitle(side: string, terms: EvalTerms): string {
-    const parts = EVAL_TERM_ORDER.filter((k) => terms[k] !== 0).map(
-        (k) => `${EVAL_TERM_LABELS[k].name} ${r3(terms[k])}`
-    );
-    return parts.length ? `${side}: ${parts.join(" · ")}` : `${side}: —`;
-}
+import type { CandidateTrace } from "@convex/gre";
+import { ratingOf } from "~/lib/ai/decision-figures";
+import AiFigure from "./ai-figure";
+import AiMoveLabel from "./ai-move-label";
+import AiTermTable from "./ai-term-table";
 
 export default function AiCandidateRow({
     cand,
-    chosen,
+    played,
+    suggested,
 }: {
     cand: CandidateTrace;
-    chosen: boolean;
+    played?: CandidateTrace;
+    /** The Playbook's choice. */
+    suggested: boolean;
 }) {
-    const { self, opp, margin, danger } = cand.eval;
+    const isPlayed = cand === played;
+    const { margin, danger } = cand.eval;
     return (
-        <div
-            className={`rounded px-1.5 py-1 ${
-                chosen ? "bg-signal-self/15" : "bg-surface-elevated/30"
-            }`}
+        // The played move opens with the numbers; the others are a tap away.
+        <details
+            open={isPlayed}
+            className="min-w-0 border-l-2 border-border-strong pl-2"
         >
-            <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-text">
-                    {chosen && (
-                        <Star
-                            aria-label="Chosen"
-                            className="mr-1 inline size-3 fill-current text-signal-self"
-                        />
-                    )}
-                    {cand.label}
-                </span>
-                <span className="shrink-0 text-text-muted tabular-nums">
-                    <ControlTooltip
-                        label="Visits — times this move was simulated"
-                        trigger={<span>v{cand.visits}</span>}
-                    />{" "}
-                    <ControlTooltip
-                        label="Mean reward — win-rate estimate, 0–1"
-                        trigger={<span>r{cand.meanReward.toFixed(2)}</span>}
-                    />{" "}
-                    {cand.oneplyReward !== undefined && (
-                        <>
-                            <ControlTooltip
-                                label="One-ply reward — the Evaluation of the position right after this move, 0–1"
-                                trigger={
-                                    <span>h{cand.oneplyReward.toFixed(2)}</span>
-                                }
-                            />{" "}
-                        </>
-                    )}
-                    <ControlTooltip
-                        label="Score — the blended root verdict: (1 − λ) · mean reward + λ · one-ply reward"
-                        trigger={<span>s{cand.score.toFixed(2)}</span>}
-                    />{" "}
-                    <ControlTooltip
-                        label="Availability — times this move was a legal option"
-                        trigger={<span>a{cand.avail}</span>}
-                    />
-                </span>
-            </div>
-            <div className="mt-0.5 text-[10px] leading-tight text-text-muted">
-                <ControlTooltip
-                    label="Material margin (self − opp)"
-                    trigger={
-                        <span
-                            className={
-                                margin < 0
-                                    ? "text-signal-opponent"
-                                    : "text-signal-self"
-                            }
-                        >
-                            Δ{r3(margin)}
-                        </span>
-                    }
-                />{" "}
-                {danger !== 0 && (
-                    <ControlTooltip
-                        label="Danger Clock — race term; negative = losing the race"
-                        trigger={
-                            <span
-                                className={
-                                    danger < 0
-                                        ? "text-signal-opponent"
-                                        : "text-signal-self"
-                                }
-                            >
-                                clk{danger > 0 ? "+" : ""}
-                                {Math.round(danger)}{" "}
-                            </span>
-                        }
+            <summary className="cursor-pointer break-words text-text">
+                <AiMoveLabel
+                    label={cand.label}
+                    suggested={suggested}
+                    played={isPlayed}
+                />
+            </summary>
+            <dl className="mt-1 flex flex-col gap-0.5">
+                <AiFigure
+                    name="Rating"
+                    value={`${ratingOf(cand.score)} of 100`}
+                    hint="What the pick is read from: the board next turn blended with the board right away, plus the Playbook's push."
+                />
+                <AiFigure
+                    name="Board next turn"
+                    value={`${ratingOf(cand.meanReward)} of 100`}
+                    hint="The board at the Bot's next turn, averaged over the simulations of this move."
+                />
+                {cand.oneplyReward !== undefined && (
+                    <AiFigure
+                        name="Board right away"
+                        value={`${ratingOf(cand.oneplyReward)} of 100`}
+                        hint="The board as soon as the move resolves, before any simulation."
                     />
                 )}
-                <ControlTooltip
-                    label={termTitle("self", self)}
-                    trigger={<span className="text-text">self</span>}
-                />{" "}
-                <ControlTooltip
-                    label={termTitle("self", self)}
-                    trigger={<span>{termLine(self) || "—"}</span>}
-                />{" "}
-                <ControlTooltip
-                    label={termTitle("opp", opp)}
-                    trigger={<span className="text-text">opp</span>}
-                />{" "}
-                <ControlTooltip
-                    label={termTitle("opp", opp)}
-                    trigger={<span>{termLine(opp) || "—"}</span>}
+                {!!cand.scoreParts?.playbook && (
+                    <AiFigure
+                        name="Playbook's push"
+                        value={`+${ratingOf(cand.scoreParts.playbook)}`}
+                        hint="What being the Playbook's choice added to the rating."
+                    />
+                )}
+                <AiFigure
+                    name="Times simulated"
+                    value={`${cand.visits}`}
+                    hint="How many times the search tried this move."
                 />
-            </div>
-        </div>
+                <AiFigure
+                    name="Times available"
+                    value={`${cand.avail}`}
+                    hint="How many times the move was a legal option when the search came through."
+                />
+                {/* A move that could not be replayed holds the unresolved
+                    root's evaluation: not a reading of this move. */}
+                {!cand.unavailable && (
+                    <AiFigure
+                        name="Lead on the board"
+                        value={`${Math.round(margin * 10) / 10}`}
+                        hint="The Bot's total below less the opponent's; above zero the Bot is ahead."
+                    />
+                )}
+                {!cand.unavailable && danger !== 0 && (
+                    <AiFigure
+                        name="Race"
+                        value={`${danger > 0 ? "+" : ""}${Math.round(danger)}`}
+                        hint="The danger clock: below zero the Bot is losing the race."
+                    />
+                )}
+            </dl>
+            {cand.unavailable ? (
+                <span className="italic">
+                    The search could not replay this move, so its position was
+                    not evaluated.
+                </span>
+            ) : (
+                <AiTermTable cand={cand} played={played} />
+            )}
+        </details>
     );
 }

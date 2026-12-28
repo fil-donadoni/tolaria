@@ -241,8 +241,8 @@ as today, and the DecisionTrace and the decision record name which one.
 
 **Uncovered is an answer too, and not an absence** (issue #12049): the
 service read no entry because the store holds none of the question's move
-kinds. The Bot plays as today; the DecisionTrace says "the Playbook holds no
-entry at this kind of decision" and names the kinds, and the decision record
+kinds. The Bot plays as today; the Bot trace says "it holds no entry at
+this kind of decision" and names the kinds, and the decision record
 carries them as `playbook.uncovered`.
 
 **A contract bump needs the service redeployed.** Tolaria and the service
@@ -303,9 +303,11 @@ listen. A development build can be told to listen; a production build cannot.
    arm is refused in the console.
 
 The console says `[AI] Playbook trial: <arm>`, and the Debug panel's
-DecisionTrace names the proposal and its pull. A trace that says "read, not
-weighed (weight 0)" is a search that ran with no Brain Worker, where the trial
-is not installed: reload the page. To go back, remove the variable.
+Bot trace names the proposal (yellow book), its pull as `Weight on search`, and,
+under a `scored` arm, the points it added to the rating (Search tab). A trace
+that says "Shown only: the search ignores it" is a search that ran with no Brain
+Worker, where the trial is not installed: reload the page. To go back, remove
+the variable.
 
 ## The census of holes
 

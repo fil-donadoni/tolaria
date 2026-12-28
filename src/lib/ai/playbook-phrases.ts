@@ -1,9 +1,11 @@
-// The Playbook's part of a bot decision, in words (ADR 0187 Decision 2).
+// The Playbook's part of a bot decision, as the decision box shows it
+// (ADR 0187 Decision 2, issue #15005).
 //
 // The DecisionTrace carries what the Playbook proposed (`PlaybookTrace`,
-// `convex/gre/search.ts`): the move, how near the nearest entry sat, the
-// entries behind it and whether the Bot played it. This file is how the
-// decision box says it. `PLAYBOOK_SOURCE_LABELS` is exhaustive BY TYPE
+// `convex/gre/search.ts`). `playbookReading` turns it into what the box
+// draws: the suggested move, the candidates right below it with their margin,
+// how hard it pushed, or one sentence saying why there is no suggestion.
+// `PLAYBOOK_SOURCE_LABELS` is exhaustive BY TYPE
 // (`Record<PlaybookSourceKind, …>`), so a new kind of source does not compile
 // until the box can name it — the `eval-term-labels` discipline.
 //
@@ -15,6 +17,7 @@ import type {
     PlaybookSourceKind,
     PlaybookSupport,
 } from "@convex/gre/ai/playbook/source";
+import type { LadderRung } from "./playbook-ladder";
 
 /** How the box names each kind of source an entry comes from. */
 export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
@@ -36,69 +39,101 @@ export const PLAYBOOK_ABSENCE_LABELS: Record<PlaybookAbsence, string> = {
     "no-policy": "its answer carried no Policy reading",
 };
 
-/** How long the question took, for a Playbook asked before the search. */
-function askedIn(playbook: PlaybookTrace): string {
-    return playbook.ms === undefined
-        ? ""
-        : ` Asked in ${Math.round(playbook.ms)} ms.`;
+/** What the box draws of one consultation. */
+export type PlaybookReading =
+    | { kind: "silent"; sentence: string }
+    | {
+          kind: "suggestion";
+          move: string;
+          followed: boolean;
+          /** Best first; empty when the proposal is not the Policy's, or
+           *  nothing else was on the table. */
+          runnersUp: LadderRung[];
+          /** How hard it pushed the search, 0–100. */
+          weight: number;
+          /** Why it did not push at all; set only when it did not. */
+          weightNote?: string;
+          /** What judging by likeness alone would have proposed; set only
+           *  beside a Policy's proposal. */
+          likeness?: string;
+      };
+
+/** A score gap as the box shows it. Three decimals under a tenth, so a close
+ *  call never reads as a tie. */
+export function formatPolicyMargin(margin: number): string {
+    if (margin <= 0) return "tied";
+    return `−${margin.toFixed(margin < 0.1 ? 3 : 2)}`;
 }
 
-/** A pull in [0, 1] as a percentage, whole. */
-function formatPull(pull: number): string {
-    return `${Math.round(pull * 100)}%`;
+function weightOf(playbook: PlaybookTrace): {
+    weight: number;
+    weightNote?: string;
+} {
+    if (playbook.weight <= 0) {
+        return { weight: 0, weightNote: "Shown only: the search ignores it." };
+    }
+    const pull = playbook.pull ?? 0;
+    const weight = Math.round(pull * 100);
+    return pull > 0
+        ? { weight }
+        : {
+              weight,
+              weightNote: "Too unsure to push: no better than chance.",
+          };
 }
 
-/** How far a proposal steered the root, in words. */
-function steeringOf(playbook: PlaybookTrace, chance: string): string {
-    return playbook.weight <= 0
-        ? " It was read, not weighed (weight 0)."
-        : (playbook.pull ?? 0) > 0
-          ? ` It pulled ${formatPull(playbook.pull ?? 0)} of full weight.`
-          : ` It pulled nothing: ${chance} puts it at or below chance.`;
+function likenessOf(policy: NonNullable<PlaybookTrace["policy"]>): string {
+    if (policy.likeness === null) {
+        return "Likeness alone proposes nothing here.";
+    }
+    const confidence =
+        policy.likenessConfidence === null
+            ? ""
+            : ` (confidence ${Number(policy.likenessConfidence.toFixed(2))})`;
+    return `Likeness alone proposes ${policy.likeness}${confidence}; it does not count.`;
 }
 
-/** The sentence for a proposal the Playbook Policy made (issue #13809): the
- *  Policy's move, its margin and pull, and the likeness reading beside it,
- *  which pulls nothing. */
-function policySentence(
-    playbook: PlaybookTrace,
-    policy: NonNullable<PlaybookTrace["policy"]>
-): string {
-    const verdict = playbook.followed ? "played" : "not played";
-    const count = playbook.entries.length;
-    const support =
-        count === 0
-            ? "no entry near this position played it"
-            : `${count} ${count === 1 ? "entry" : "entries"} near this position played it`;
-    const likeness =
-        policy.likeness === null
-            ? "The likeness reading proposed nothing."
-            : `The likeness reading proposed ${policy.likeness}${policy.likenessConfidence === null ? "" : ` (confidence ${Number(policy.likenessConfidence.toFixed(2))})`}; it pulls nothing.`;
-    return `The Playbook Policy proposed ${playbook.proposal} — margin ${Number(policy.margin.toFixed(3))} over its next candidate, ${support}; ${verdict}.${steeringOf(playbook, "its margin curve")} ${likeness}${askedIn(playbook)}`;
-}
-
-/** One sentence: what the Playbook proposed and whether the Bot played it. */
-export function playbookSentence(playbook: PlaybookTrace): string {
+/** What the Playbook said about one decision. */
+export function playbookReading(playbook: PlaybookTrace): PlaybookReading {
+    // A question with no suggestion still cost the search its time.
+    const asked =
+        playbook.ms === undefined
+            ? ""
+            : ` Asked in ${Math.round(playbook.ms)} ms.`;
     if (playbook.absence) {
-        return `The Playbook was absent — ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}; the Bot played without it.${askedIn(playbook)}`;
+        return {
+            kind: "silent",
+            sentence: `No answer: ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}. The Bot played without it.${asked}`,
+        };
     }
     if (playbook.uncovered) {
-        return `The Playbook holds no entry at this kind of decision (${playbook.uncovered.join(", ")}); it proposed nothing.${askedIn(playbook)}`;
+        return {
+            kind: "silent",
+            sentence: `No suggestion: it holds no entry at this kind of decision (${playbook.uncovered.join(", ")}).${asked}`,
+        };
     }
     if (playbook.proposal === null) {
-        return `The Playbook had no entry near this position.${askedIn(playbook)}`;
+        return {
+            kind: "silent",
+            sentence: `No suggestion: no entry is near this position.${asked}`,
+        };
     }
-    if (playbook.policy) return policySentence(playbook, playbook.policy);
-    const count = playbook.entries.length;
-    const entries = `${count} supporting ${count === 1 ? "entry" : "entries"}`;
-    const verdict = playbook.followed ? "played" : "not played";
-    const steering = steeringOf(playbook, "the store's curve");
-    return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}${askedIn(playbook)}`;
+    return {
+        kind: "suggestion",
+        move: playbook.proposal,
+        followed: playbook.followed,
+        runnersUp: playbook.policy?.runnersUp ?? [],
+        ...weightOf(playbook),
+        ...(playbook.policy ? { likeness: likenessOf(playbook.policy) } : {}),
+    };
 }
 
-/** One line per entry behind the proposal, nearest first. The move distance
- *  is a cosine distance (0 = the same change, 2 = the opposite), read to two
- *  decimals. */
-export function playbookEntryLine(support: PlaybookSupport): string {
-    return `${PLAYBOOK_SOURCE_LABELS[support.source.kind]} ${support.source.id} — distance ${support.distance}, move distance ${Number(support.moveDistance.toFixed(2))}`;
+/** Who an entry comes from: its kind, then its id when the id says more than
+ *  the kind (`synthetic · claude-opus-5-5:high:judge-4`). */
+export function playbookEntrySource({ source }: PlaybookSupport): string {
+    const label = PLAYBOOK_SOURCE_LABELS[source.kind];
+    const id = source.id.startsWith(`${source.kind}:`)
+        ? source.id.slice(source.kind.length + 1)
+        : source.id;
+    return id === "" || id === source.kind ? label : `${label} · ${id}`;
 }

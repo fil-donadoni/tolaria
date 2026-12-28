@@ -1,0 +1,58 @@
+// What a tester can do about one bot decision: judge it, or report it.
+
+import { useMemo, useState } from "react";
+import type { AiTraceRecord } from "~/lib/ai/trace-store";
+import { markAiTraceJudged, traceQuizSubject } from "~/lib/ai/trace-store";
+import { requestAnomalyReport } from "~/lib/ai/anomaly-report";
+import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
+import DebugButton from "./debug-button";
+
+export default function AiDecisionActions({
+    record,
+}: {
+    record: AiTraceRecord;
+}) {
+    const [quizOpen, setQuizOpen] = useState(false);
+    const quizSubject = useMemo(() => traceQuizSubject(record), [record]);
+    return (
+        <>
+            {/* Judging and reporting are the same gesture from the same place
+                (issue #3405): the tester is already looking at the decision,
+                and asking them to find a second surface to say something about
+                it is how a blunder stays unreported. */}
+            <div className="flex flex-wrap items-center gap-1">
+                {record.judged ? (
+                    <span className="text-signal-self">
+                        Judged
+                        {record.judged.author
+                            ? ` by ${record.judged.author}`
+                            : ""}
+                    </span>
+                ) : (
+                    <DebugButton
+                        onClick={() => setQuizOpen((open) => !open)}
+                        disabled={quizOpen}
+                    >
+                        Judge this move
+                    </DebugButton>
+                )}
+                <DebugButton onClick={() => requestAnomalyReport(record)}>
+                    Report anomaly
+                </DebugButton>
+            </div>
+
+            {quizOpen && !record.judged && (
+                // Its own line under the buttons it opens from.
+                <div className="min-w-0 basis-full">
+                    <AiDecisionVerdictQuiz
+                        subject={quizSubject}
+                        onJudged={(author) =>
+                            markAiTraceJudged(record.id, author)
+                        }
+                        onClose={() => setQuizOpen(false)}
+                    />
+                </div>
+            )}
+        </>
+    );
+}

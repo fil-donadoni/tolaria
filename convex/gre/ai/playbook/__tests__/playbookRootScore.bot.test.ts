@@ -193,6 +193,22 @@ describe("the term through the real search (issue #14280)", () => {
         expect(bears(arm).score).toBeGreaterThan(bears(today).score + 0.3);
     }, 120_000);
 
+    // Issue #15005 — the decision box shows what each rating is made of.
+    it("the trace splits every score into its parts, the term on the proposal alone", () => {
+        const arm = traceUnder(scored(0.4));
+        for (const c of arm.candidates) {
+            const { playouts, position, playbook } = c.scoreParts!;
+            expect(playouts + position + playbook).toBeCloseTo(c.score, 12);
+            expect(playbook).toBeCloseTo(
+                /Grizzly Bears/.test(c.label) ? 0.4 * arm.playbook!.pull! : 0,
+                12
+            );
+        }
+        for (const c of traceUnder(STEERING).candidates) {
+            expect(c.scoreParts!.playbook).toBe(0);
+        }
+    }, 120_000);
+
     it("with no Playbook the arm is the production search, move for move", () => {
         const production = traceUnder(null, false);
         const idle = traceUnder(scored(0.4), false);

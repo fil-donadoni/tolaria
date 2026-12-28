@@ -40,7 +40,7 @@ import { EVAL_TERM_LABELS, EVAL_TERM_ORDER } from "./eval-term-labels";
  *  explanation-shaped blank, which is worse than no box at all. */
 export const MECHANISM_SENTENCES: Record<RootDecisionMechanism, string> = {
     "mean-reward":
-        "The search preferred it — it won more of the games it played out.",
+        "It came out best among the moves the search explored enough.",
     "material-tiebreak":
         "The games came out level, so it kept the better board.",
     "extra-turn-credit":

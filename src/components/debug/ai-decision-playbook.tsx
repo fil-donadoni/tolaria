@@ -1,28 +1,43 @@
-// The Playbook's proposal for one bot decision (ADR 0187 Decision 2): one
-// sentence, then the entries behind it behind a disclosure.
+// The Playbook's side of one bot decision (ADR 0187 Decision 2, issue #15005):
+// its move and the next two with their gaps drawn, then what stands behind it.
 
-import type { PlaybookTrace } from "@convex/gre";
-import { playbookEntryLine, playbookSentence } from "~/lib/ai/playbook-phrases";
+import type { DecisionTrace } from "@convex/gre";
+import { playbookReading } from "~/lib/ai/playbook-phrases";
+import AiPlaybookLadder from "./ai-playbook-ladder";
+import AiPlaybookSupport from "./ai-playbook-support";
 
 export default function AiDecisionPlaybook({
-    playbook,
+    trace: { playbook, chosen },
 }: {
-    playbook: PlaybookTrace;
+    trace: DecisionTrace;
 }) {
+    const reading = playbook && playbookReading(playbook);
+    if (!reading || reading.kind === "silent") {
+        return (
+            <p className="type-secondary break-words text-text-muted">
+                {reading?.sentence ??
+                    "The Playbook was not asked about this decision."}
+            </p>
+        );
+    }
     return (
-        <div className="flex min-w-0 flex-col">
-            <span className="break-words text-text-muted">
-                {playbookSentence(playbook)}
-            </span>
-            {playbook.entries.length > 0 && (
-                <ul className="flex flex-col gap-0.5 pl-2 text-text-disabled">
-                    {playbook.entries.map((entry) => (
-                        <li key={entry.entryId} className="break-words">
-                            {playbookEntryLine(entry)}
-                        </li>
-                    ))}
-                </ul>
+        <div className="flex min-w-0 flex-col gap-2">
+            <AiPlaybookLadder
+                rungs={[
+                    { label: reading.move, margin: 0 },
+                    ...reading.runnersUp,
+                ]}
+                played={chosen}
+            />
+            {reading.weightNote && (
+                <p className="type-secondary break-words text-text-muted">
+                    {reading.weightNote}
+                </p>
             )}
+            <AiPlaybookSupport
+                playbook={playbook}
+                likeness={reading.likeness}
+            />
         </div>
     );
 }

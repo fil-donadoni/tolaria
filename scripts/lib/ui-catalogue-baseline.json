@@ -662,11 +662,6 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-candidate-row.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-dropped-notes.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
@@ -707,22 +702,12 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-summary.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-trace.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
             "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-verdict-quiz.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-trace-legend.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
@@ -989,11 +974,6 @@
             "entity": "handRolledFrame",
             "file": "src/components/cards/token-placeholder.tsx",
             "reason": "a drawn card face for a token without art: the frame is the card, not a container"
-        },
-        {
-            "entity": "handRolledFrame",
-            "file": "src/components/debug/ai-trace-legend.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
             "entity": "handRolledFrame",

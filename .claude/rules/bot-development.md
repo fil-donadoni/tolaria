@@ -24,7 +24,7 @@ Read `/bot-change` first (full seam map + doctrine).
   delta + green `must`. Ladder = unowed experiment (ADR 0138), by hand, large
   claim only, never to explain WHY a decision happened.
 - A new `EvalTerms` key needs its row in `src/lib/ai/eval-term-labels.ts`, the
-  ONE table the DecisionTrace line and legend render from
+  ONE table the DecisionTrace names its terms from
   (`Record<keyof EvalTerms, …>`: `tsc` reds on a missing row; #2686's
   `manaDevelopment` was invisible in both).
 - Determinism: fixed `iterations`, never wall-clock (`timeMs`).
