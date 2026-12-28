@@ -45,6 +45,7 @@
  * as it did before the marker existed (ADR 0105).
  */
 
+import { EFFECT_SENTENCE_BREAK } from "../shared/sentenceBreak";
 import { fail, listOf, ok, oneOf, pair, rule, type Rule } from "../../rule";
 import {
     conditionNamesSource,
@@ -145,7 +146,7 @@ interface TailIR {
 
 const plainTail: Rule<TailIR> = rule("trigger effects", (span, ctx) => {
     const parsed = objectPronounListRule(
-        listOf("effect sentences", ". ", triggerSentence, {
+        listOf("effect sentences", EFFECT_SENTENCE_BREAK, triggerSentence, {
             partAfter: pronounFollowerPart(triggerSentence),
         })
     ).run(span, ctx);
@@ -219,7 +220,11 @@ const selfTypeConditionalTail: Rule<TailIR> = rule(
             ", ",
             conditionRule,
             sourcePronounListRule(
-                listOf("effect sentences", ". ", triggerSentence)
+                listOf(
+                    "effect sentences",
+                    EFFECT_SENTENCE_BREAK,
+                    triggerSentence
+                )
             ),
             (condition, tail) => ({ condition, tail })
         ).run(span, ctx);

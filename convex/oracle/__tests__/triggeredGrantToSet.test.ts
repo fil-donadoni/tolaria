@@ -180,12 +180,6 @@ describe("Triggered grant to a set — refusals", () => {
         ).toBe("unparsed");
     });
 
-    it("an activated ability granted to a set", () => {
-        expect(
-            creature('Creatures you control have "{T}: Draw a card."').state
-        ).toBe("unparsed");
-    });
-
     it("the granting card's own noun inside the quote", () => {
         expect(
             creature(

@@ -171,7 +171,11 @@ import {
     CREATURE_SUBTYPES,
     isPermanentSubtype,
 } from "./subtypes";
-import { registerQuotedAbilityReader } from "./quotedAbilityReader";
+import {
+    readAbilityOnHost,
+    registerQuotedAbilityReaders,
+    type HostAbilityIR,
+} from "./quotedAbilityReader";
 import {
     quotedSentence,
     readLoss,
@@ -184,6 +188,7 @@ import {
 import type { KeywordIR, ManaRiderIR, SlotIR } from "../ir";
 import { activatedSlot } from "../slots/activated";
 import { manaAbilitySlot } from "../slots/manaAbility";
+import { keywordLineSlot } from "../slots/keywordLine";
 import { triggeredSlot } from "../slots/triggered";
 import type { ParseContext } from "../../types";
 import type {
@@ -220,6 +225,7 @@ import {
     type RuleContext,
     type RuleResult,
     subGrammar,
+    terminated,
 } from "../../rule";
 
 export const STATIC_CLAUSE = "static clause";
@@ -261,25 +267,22 @@ export type StaticClauseIR =
           readonly power?: number;
           readonly toughness: number;
       }
-    /** CR 113.1a + CR 613.1f layer 6 — a quoted triggered ability granted
-     *  to a matching set. */
+    /** CR 113.1a + CR 613.1f layer 6 — a quoted activated, mana or triggered
+     *  ability granted to a matching set. */
     | {
-          readonly kind: "triggered-grant";
+          readonly kind: "ability-grant";
           readonly filter: PermanentFilter;
           /** The quoted text, full stop included — the granted ability's own
            *  Oracle text. */
           readonly text: string;
           readonly ability: QuotedAbilityIR;
       }
-    /** CR 113.1a + CR 613.1f layer 6 — a quoted mana ability granted to a
-     *  matching set (CR 605.1a). */
+    /** CR 701.6a + CR 101.2 — "[<class>] spells [you control] can't be
+     *  countered". `spells` absent: every spell. */
     | {
-          readonly kind: "mana-ability-grant";
-          readonly filter: PermanentFilter;
-          /** The quoted text, full stop included — the granted ability's own
-           *  Oracle text. */
-          readonly text: string;
-          readonly ability: QuotedAbilityIR;
+          readonly kind: "spell-counter-immunity";
+          readonly spells?: Pick<CompiledSpellFilter, "types" | "subtypes">;
+          readonly controlledBy: "any-player" | "controller";
       }
     /**
      * CR 612.6 + CR 613.1c — "As long as the top card of your graveyard is a
@@ -1753,76 +1756,7 @@ const basePtSetRule: Rule<StaticClauseIR> = pattern(
     }
 );
 
-// ── Frame: triggered ability granted to a set (CR 113.1a, CR 613.1f) ───────
-
-/**
- * CR 113.1a + CR 613.1f — '<plural descriptor> have "<triggered ability>"':
- * the set-wide twin of the Aura host's quoted triggered grant. The quoted text
- * is read by the SAME slot a printed triggered ability is, with the type line
- * of the recipients, so "this creature" inside the quote is the recipient (the
- * engine resolves a granted ability with the recipient as its source). Only a
- * triggered quote is read here: a mana quote is `manaAbilityGrantRule`'s, and
- * any other activated quote names a cost the set-wide grant has no fixture
- * for, and stays in the backlog.
- */
-export const triggeredGrantRule: Rule<StaticClauseIR> = rule(
-    "triggered grant",
-    (span, rawCtx): RuleResult<StaticClauseIR> =>
-        uniqueSplit("triggered grant", span, " have ", (subject, tail) => {
-            const ctx = rawCtx as ParseContext;
-            const quoted = tail.match(QUOTED_TAIL);
-            if (quoted === null) return null;
-            const filter = readSubject(subject, "materialised");
-            if (!filter.ok) return filter;
-            const types = filter.value.types ?? [];
-            if (types.length !== 1)
-                return fail(
-                    "a quoted ability granted to a set naming no single card type",
-                    span
-                );
-            // CR 201.5a — the source's own name inside the quote would be
-            // the SOURCE, a different object from each recipient.
-            if (quoted[1]!.includes(ctx.selfMarker))
-                return fail("a granted ability naming its source", span);
-            // Any other "this <noun>" must name the RECIPIENT's own type (or
-            // the ability / turn): "this enchantment" would lower to `$source`,
-            // which for a granted ability is the recipient, not the granter.
-            const recipientNoun = types[0]!.toLowerCase();
-            for (const [, noun] of quoted[1]!.matchAll(/\bthis (\w+)/gi))
-                if (
-                    ![recipientNoun, "permanent", "ability", "turn"].includes(
-                        noun!.toLowerCase()
-                    )
-                )
-                    return fail(
-                        `a granted ability naming "this ${noun}", not its recipient`,
-                        span
-                    );
-            const ability = readQuotedAbilityIn(quoted[1]!, {
-                ...ctx,
-                typeLine: {
-                    types: [types[0]! as CardType],
-                    supertypes: [],
-                    subtypes: [],
-                    hostTypeOnly: true,
-                },
-            });
-            if (!ability.ok) return ability;
-            if (ability.value.kind !== "triggered")
-                return fail(
-                    "a quoted ability granted to a set that is not a triggered ability",
-                    span
-                );
-            return ok({
-                kind: "triggered-grant" as const,
-                filter: filter.value,
-                text: quoted[1]!,
-                ability: ability.value,
-            });
-        })
-);
-
-// ── Frame: mana ability granted to a set (CR 113.1a, CR 605.1a) ────────────
+// ── Frame: quoted ability granted to a set (CR 113.1a, CR 613.1f) ──────────
 
 /**
  * CR 106.6 — which rider sentences say only what the mana may be SPENT on.
@@ -1843,72 +1777,169 @@ const IS_SPEND_RESTRICTION: Readonly<Record<ManaRiderIR["kind"], boolean>> = {
 };
 
 /**
- * CR 113.1a + CR 613.1f — '<plural descriptor> have "{T}: Add …"': a mana
- * ability granted to every permanent of a set, "other" included. The quote is
- * read by the SAME slot a printed mana ability is, so its spending restriction
- * (CR 106.6) is read exactly where a printed one is.
- *
- * What the quote may say is closed: {T} alone as the cost, a production that is
- * fixed or a plain colour choice, and spending restrictions as the only riders.
- * None of those names the recipient or reads its characteristics, so the card
- * type the slot is handed is not observable: the set's own, or a creature's for
- * a set naming none ("permanents").
+ * Why a mana ability is not one a set is granted, or null. What the quote may
+ * say is closed: a cost of {T}, of sacrificing the recipient, or of both, a
+ * production that is fixed or a plain colour choice, and spending restrictions
+ * as the only riders.
  */
-export const manaAbilityGrantRule: Rule<StaticClauseIR> = rule(
-    "mana ability grant",
+function refusedSetManaAbility(
+    granted: Extract<QuotedAbilityIR, { kind: "mana-ability" }>
+): string | null {
+    if (granted.maxSpeed === true || granted.exhaust === true)
+        return "a gated mana ability granted to a set";
+    if (
+        granted.cost.atoms.some(
+            (atom) => atom.kind !== "tap" && atom.kind !== "sacrifice-self"
+        )
+    )
+        return "a mana ability granted to a set that costs more than {T} and the recipient itself";
+    const { produces } = granted;
+    if (
+        (produces.kind !== "fixed" && produces.kind !== "choice") ||
+        (produces.kind === "choice" &&
+            produces.dealsDamageToControllerOnColoredTap !== undefined) ||
+        (produces.riders ?? []).some(
+            (rider) => !IS_SPEND_RESTRICTION[rider.kind]
+        )
+    )
+        return "a mana ability granted to a set that does more than add mana with a spending restriction";
+    return null;
+}
+
+/**
+ * CR 113.1a + CR 613.1f — '<plural descriptor> have "<ability>"', "other"
+ * included: the set-wide twin of the Aura host's quoted grant. The quote is
+ * read by the shared reader (`quotedAbilityReader.ts`) with the SET as its
+ * host, so "this creature" inside it is the recipient (the engine resolves a
+ * granted ability with the recipient as its source).
+ *
+ *  - an activated or a triggered ability, on a set naming ONE card type (the
+ *    type "this <noun>" is checked against);
+ *  - a mana ability (CR 605.1a), within {@link refusedSetManaAbility}'s bounds,
+ *    on any set;
+ *  - a keyword line ("Ward—Pay 2 life."): the keyword grant it would be if it
+ *    were printed without quotation marks (CR 702.1).
+ *
+ * Refused: a static ability in the quote — the engine grants no static ability
+ * to a set, only the effects one would have.
+ */
+export const quotedGrantRule: Rule<StaticClauseIR> = rule(
+    "quoted ability grant",
     (span, rawCtx): RuleResult<StaticClauseIR> =>
-        uniqueSplit("mana ability grant", span, " have ", (subject, tail) => {
-            const quoted = tail.match(QUOTED_TAIL);
-            if (quoted === null) return null;
-            const text = quoted[1]!;
-            const filter = readOtherSubject(subject, "materialised");
-            if (!filter.ok) return filter;
-            const types = filter.value.types ?? [];
-            const ability = readQuotedAbilityIn(text, {
-                ...(rawCtx as ParseContext),
-                typeLine: {
-                    types: [(types[0] ?? "Creature") as CardType],
-                    supertypes: [],
-                    subtypes: [],
-                    hostTypeOnly: true,
-                },
-            });
-            if (!ability.ok) return ability;
-            const granted = ability.value;
-            if (granted.kind !== "mana-ability")
-                return fail(
-                    "a quoted ability granted to a set that is not a mana ability",
-                    span
+        uniqueSplit(
+            "quoted ability grant",
+            span,
+            " have ",
+            (subject, tail): RuleResult<StaticClauseIR> | null => {
+                const quoted = tail.match(QUOTED_TAIL);
+                if (quoted === null) return null;
+                const filter = readOtherSubject(subject, "materialised");
+                if (!filter.ok) return filter;
+                const types = [filter.value.types ?? []].flat() as CardType[];
+                if (types.length === 0)
+                    return fail(
+                        "a quoted ability granted to a set naming no card type",
+                        span
+                    );
+                const read = readAbilityOnHost(
+                    quoted[1]!,
+                    {
+                        types,
+                        nouns: [
+                            "permanent",
+                            ...(types.length === 1
+                                ? [types[0]!.toLowerCase()]
+                                : []),
+                        ],
+                    },
+                    rawCtx as ParseContext
                 );
-            if (granted.maxSpeed === true || granted.exhaust === true)
-                return fail("a gated mana ability granted to a set", span);
-            const legs = granted.cost.atoms;
-            if (legs.length !== 1 || legs[0]!.kind !== "tap")
-                return fail(
-                    "a mana ability granted to a set that costs more than {T}",
-                    span
-                );
-            const { produces } = granted;
-            if (
-                (produces.kind !== "fixed" && produces.kind !== "choice") ||
-                (produces.kind === "choice" &&
-                    produces.dealsDamageToControllerOnColoredTap !==
-                        undefined) ||
-                (produces.riders ?? []).some(
-                    (rider) => !IS_SPEND_RESTRICTION[rider.kind]
+                if (!read.ok) return read;
+                const { text, ability } = read.value;
+                if (ability.kind === "static")
+                    return fail("a static ability granted to a set", span);
+                if (ability.kind === "keywords")
+                    return ok({
+                        kind: "keyword-grant" as const,
+                        filter: filter.value,
+                        keywords: ability.keywords,
+                    });
+                if (ability.kind === "mana-ability") {
+                    const refused = refusedSetManaAbility(ability);
+                    if (refused !== null) return fail(refused, span);
+                } else if (types.length !== 1)
+                    return fail(
+                        "a quoted ability granted to a set naming no single card type",
+                        span
+                    );
+                else if (
+                    ability.kind === "activated" &&
+                    (ability.maxSpeed === true || ability.exhaust === true)
                 )
-            )
-                return fail(
-                    "a mana ability granted to a set that does more than add mana with a spending restriction",
-                    span
-                );
-            return ok({
-                kind: "mana-ability-grant" as const,
-                filter: filter.value,
-                text,
-                ability: granted,
-            });
-        })
+                    return fail("a gated ability granted to a set", span);
+                return ok({
+                    kind: "ability-grant" as const,
+                    filter: filter.value,
+                    text,
+                    ability,
+                });
+            }
+        )
+);
+
+// ── Frame: a class of spells that can't be countered (CR 101.2) ────────────
+
+const SPELLS_CANT_BE_COUNTERED =
+    /^(.+? spells|Spells)( you control)? can't be countered$/;
+
+/**
+ * "Spells you control can't be countered." (Hexing Squelcher), "Creature
+ * spells can't be countered." (Gaea's Herald). CR 701.6a + CR 101.2: a counter
+ * aimed at a covered spell does nothing. The class is the shared spell-class
+ * reader's (`spellClass.ts`), kept only when it is card types or creature types:
+ * a colour, an exclusion, a power or a keyword is refused, as is a sentence
+ * naming abilities too, a duration, or a second effect.
+ */
+const spellsCantBeCounteredRule: Rule<StaticClauseIR> = pattern(
+    "spells can't be countered",
+    SPELLS_CANT_BE_COUNTERED,
+    (match): RuleResult<StaticClauseIR> => {
+        // "This spell can't be countered" is the spell's own flag, and its
+        // singular noun never reaches this pattern.
+        const spells = readSpellFilter(match[1]!);
+        if (!spells.ok) return spells;
+        const { types, subtypes, ...rest } = spells.value;
+        if (Object.keys(rest).length > 0)
+            return fail(
+                "a class of spells named by more than its types has no fixture",
+                match[1]!
+            );
+        // The filter's lists are any-of: "instant and sorcery spells" is one,
+        // "artifact creature spells" is both at once.
+        if (
+            (types?.length ?? 0) + (subtypes?.length ?? 0) > 1 &&
+            !match[1]!.includes(" and ")
+        )
+            return fail(
+                "stacked spell types are an intersection the filter cannot express",
+                match[1]!
+            );
+        return ok({
+            kind: "spell-counter-immunity" as const,
+            ...(types !== undefined || subtypes !== undefined
+                ? {
+                      spells: {
+                          ...(types !== undefined ? { types } : {}),
+                          ...(subtypes !== undefined ? { subtypes } : {}),
+                      },
+                  }
+                : {}),
+            controlledBy:
+                match[2] === undefined
+                    ? ("any-player" as const)
+                    : ("controller" as const),
+        });
+    }
 );
 
 // ── Frame: keyword grant from the graveyard (CR 113.6b) ────────────────────
@@ -4798,23 +4829,34 @@ function readQuotedAbilityIn(
     text: string,
     ctx: ParseContext
 ): RuleResult<QuotedAbilityIR> {
-    const hits: QuotedAbilityIR[] = [];
+    return soleQuotedReading(
+        text,
+        ctx,
+        [activatedSlot, manaAbilitySlot, triggeredSlot],
+        (value): value is QuotedAbilityIR =>
+            value.kind === "activated" ||
+            value.kind === "mana-ability" ||
+            value.kind === "triggered"
+    );
+}
+
+/** The one reading `slots` give the quote, of a kind `admits` names. */
+function soleQuotedReading<T extends SlotIR>(
+    text: string,
+    ctx: ParseContext,
+    slots: readonly Rule<SlotIR>[],
+    admits: (value: SlotIR) => value is T
+): RuleResult<T> {
+    const hits: T[] = [];
     const misses: string[] = [];
-    for (const slot of [activatedSlot, manaAbilitySlot, triggeredSlot]) {
+    for (const slot of slots) {
         const r = slot.run(text, ctx);
         if (!r.ok) {
             misses.push(r.reason);
             continue;
         }
-        if (
-            r.value.kind !== "activated" &&
-            r.value.kind !== "mana-ability" &&
-            r.value.kind !== "triggered"
-        )
-            return fail(
-                "a quoted ability that is not an activated, mana or triggered ability",
-                text
-            );
+        if (!admits(r.value))
+            return fail("a quoted ability no host is read with", text);
         hits.push(r.value);
     }
     if (hits.length === 1) return ok(hits[0]!);
@@ -4823,21 +4865,39 @@ function readQuotedAbilityIn(
     return fail(`quoted ability — ${[...new Set(misses)].join("; ")}`, text);
 }
 
-// CR 113.1a + CR 205.1b — "This land becomes a … creature with \"<ability>\"":
-// the quoted ability belongs to the animated SOURCE, which is a creature while
-// the grant lasts, so "this creature" inside the quote names it. The effect
-// clause cannot import the slots (cycle), so it reads through this reader.
-registerQuotedAbilityReader((text, ctx) =>
-    readQuotedAbilityIn(text, {
-        ...ctx,
-        typeLine: {
-            types: ["Creature"],
-            supertypes: [],
-            subtypes: [],
-            hostTypeOnly: true,
-        },
-    })
-);
+// The one registration of the slots a quote may belong to (CR 113.1a): the
+// effect clause and the token description cannot import them (cycle), so they
+// read through `quotedAbilityReader.ts`. The static clause is wrapped in a
+// closure because its rule is declared further down this module.
+registerQuotedAbilityReaders({
+    abilities: readQuotedAbilityIn,
+    any: (text, ctx) =>
+        soleQuotedReading(
+            text,
+            ctx,
+            [
+                activatedSlot,
+                manaAbilitySlot,
+                triggeredSlot,
+                keywordLineSlot,
+                rule("quoted static ability", (span, inner) => {
+                    const read = terminated(".", staticClauseRule).run(
+                        span,
+                        inner
+                    );
+                    return read.ok
+                        ? ok({ kind: "static" as const, clause: read.value })
+                        : read;
+                }),
+            ],
+            (value): value is HostAbilityIR =>
+                value.kind === "activated" ||
+                value.kind === "mana-ability" ||
+                value.kind === "triggered" ||
+                value.kind === "keywords" ||
+                value.kind === "static"
+        ),
+});
 
 /** What follows "Enchanted <noun> gets +N/+N and" — or the whole predicate. */
 function readHostPredicate(
@@ -6017,8 +6077,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         anthemRule,
         keywordGrantRule,
         basePtSetRule,
-        triggeredGrantRule,
-        manaAbilityGrantRule,
+        quotedGrantRule,
+        spellsCantBeCounteredRule,
         graveyardKeywordGrantRule,
         fullTextEffectRule,
         costModifierRule,

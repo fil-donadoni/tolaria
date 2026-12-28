@@ -292,7 +292,7 @@ const DOES_NOT_UNTAP_MARKER = "does-not-untap";
  * `unblockable` keyword row (the obsolete keyword name the engine still reads,
  * `gre/combatRegistry.ts`).
  */
-const UNBLOCKABLE_KEYWORD = "unblockable";
+export const UNBLOCKABLE_KEYWORD = "unblockable";
 
 /**
  * CR 509.1b — the engine-internal `minimum-blockers:N` marker for "can't be
@@ -425,6 +425,13 @@ function catalogueSpelling(filter: PermanentFilter): PermanentFilter {
         if (Array.isArray(value) && value.length === 1) out[field] = value[0];
     }
     return out as PermanentFilter;
+}
+
+/** How a prompt names the recipient of an ability granted to a set: by the one
+ *  card type the set names, or as the permanent it is. */
+function hostSelfName(filter: PermanentFilter): string {
+    const types = [filter.types ?? []].flat();
+    return `this ${types.length === 1 ? types[0]!.toLowerCase() : "permanent"}`;
 }
 
 /**
@@ -569,7 +576,7 @@ export function lowerStaticClause(
                     ],
                 },
             };
-        case "triggered-grant": {
+        case "ability-grant": {
             const id = nextId("granted");
             return {
                 ok: true,
@@ -579,12 +586,15 @@ export function lowerStaticClause(
                             id,
                             text: clause.text,
                             ability: clause.ability,
-                            selfName: `this ${(clause.filter.types?.[0] ?? "permanent").toLowerCase()}`,
+                            selfName: hostSelfName(clause.filter),
                         },
                     ],
                     effects: [
                         {
-                            kind: "triggered-grant",
+                            kind:
+                                clause.ability.kind === "triggered"
+                                    ? "triggered-grant"
+                                    : "activated-grant",
                             filter: clause.filter,
                             abilityId: id,
                         },
@@ -592,24 +602,24 @@ export function lowerStaticClause(
                 },
             };
         }
-        case "mana-ability-grant": {
-            const id = nextId("granted");
+        // CR 701.6a + CR 101.2 — the engine's own `StaticSpellCounterImmunity`.
+        case "spell-counter-immunity":
             return {
                 ok: true,
                 lowered: {
-                    quotedAbilities: [
-                        { id, text: clause.text, ability: clause.ability },
-                    ],
                     effects: [
                         {
-                            kind: "activated-grant",
-                            filter: clause.filter,
-                            abilityId: id,
+                            kind: "spell-counter-immunity",
+                            id: nextId("spell-counter-immunity"),
+                            oracleText,
+                            ...(clause.spells !== undefined
+                                ? { spells: clause.spells }
+                                : {}),
+                            controlledBy: clause.controlledBy,
                         },
                     ],
                 },
             };
-        }
         case "full-text-effect":
             return {
                 ok: true,

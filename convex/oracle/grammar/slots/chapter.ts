@@ -13,7 +13,9 @@
  * of its own and refuses the card.
  */
 
-import { fail, listOf, ok, rule, terminated, type Rule } from "../../rule";
+import { EFFECT_SENTENCE_BREAK } from "../shared/sentenceBreak";
+import { sentenceTerminated } from "./spell";
+import { fail, listOf, ok, rule, type Rule } from "../../rule";
 import {
     assembleSentences,
     assemblyTrace,
@@ -71,7 +73,7 @@ const chapterBody: Rule<SlotIR> = rule(CHAPTER_SLOT, (span, ctx) => {
     const flavored = FLAVOR_WORD_HEAD.exec(line[2]!);
     const parsed = listOf(
         "effect sentences",
-        ". ",
+        EFFECT_SENTENCE_BREAK,
         conditionalSentenceRule(sentenceRule)
     ).run(flavored === null ? line[2]! : flavored[1]!, ctx);
     if (!parsed.ok) return parsed;
@@ -94,4 +96,4 @@ const chapterBody: Rule<SlotIR> = rule(CHAPTER_SLOT, (span, ctx) => {
 });
 
 /** The ability's own full stop closes the line, as on a triggered ability. */
-export const chapterSlot: Rule<SlotIR> = terminated(".", chapterBody);
+export const chapterSlot: Rule<SlotIR> = sentenceTerminated(chapterBody);

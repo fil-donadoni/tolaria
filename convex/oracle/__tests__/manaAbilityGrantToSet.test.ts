@@ -323,10 +323,6 @@ describe("mana ability granted to a set — refusals", () => {
             'Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."',
         ],
         [
-            "a sacrifice cost with no tap (Basal Sliver)",
-            'All Slivers have "Sacrifice this permanent: Add {B}{B}."',
-        ],
-        [
             "a life cost (Forgotten Monument)",
             'Other Caves you control have "{T}, Pay 1 life: Add one mana of any color."',
         ],
@@ -357,10 +353,6 @@ describe("mana ability granted to a set — refusals", () => {
         [
             "a keyword beside the quote (Inga and Esika)",
             'Creatures you control have vigilance and "{T}: Add one mana of any color. Spend this mana only to cast a creature spell."',
-        ],
-        [
-            "an activated ability that is no mana ability",
-            'Creatures you control have "{T}: Draw a card."',
         ],
         ["a singular subject", 'Creature you control have "{T}: Add {G}."'],
     ])("%s", (_label, oracleText) => {

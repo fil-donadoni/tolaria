@@ -481,6 +481,39 @@ function withoutTokenDualEncodings(value: unknown): unknown {
         if (emptyColors) delete rest.colors;
         out.token = rest;
     }
+    const spec = out.token as Record<string, unknown> | undefined;
+    if (spec === undefined) return out;
+    const abilities = { ...spec };
+    for (const key of ["activatedAbilities", "triggeredAbilities"])
+        if (Array.isArray(spec[key]))
+            abilities[key] = spec[key].map(tokenAbilityBehaviour);
+    out.token = abilities;
+    return out;
+}
+
+/**
+ * A token's ability without its display string and engine handle, as a card's
+ * own abilities are compared ({@link ABILITY_DISPLAY_KEYS}).
+ *
+ * CR 605.1a — a stackless one that declares `manaProduced` deposits its mana
+ * from that field and never runs its script (`isTokenActivatedAbility`), so an
+ * `addMana` of the very same mana beside it (the shared Eldrazi Spawn token)
+ * says it twice and is dropped. Any other script is kept, and differs.
+ */
+function tokenAbilityBehaviour(ability: unknown): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(
+        ability as Record<string, unknown>
+    ))
+        if (!ABILITY_DISPLAY_KEYS.has(key)) out[key] = value;
+    const twice = [{ op: "addMana", mana: out.manaProduced }];
+    if (
+        out.useStack === false &&
+        out.manaProduced !== undefined &&
+        JSON.stringify(sortKeys(out.effects)) ===
+            JSON.stringify(sortKeys(twice))
+    )
+        delete out.effects;
     return out;
 }
 

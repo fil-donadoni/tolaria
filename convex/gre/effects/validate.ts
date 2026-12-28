@@ -31,6 +31,7 @@ import type {
     EffectChoiceKind,
     EffectOp,
     EffectValue,
+    TokenTriggeredAbility,
     TokenTriggeredEventKind,
 } from "../../cards/types";
 import {
@@ -1162,7 +1163,10 @@ const MANA_RESTRICTIONS: Record<ManaRestriction, true> = {
     "chosen-type-creature-spell-or-ability": true,
 };
 
-function isTokenActivatedAbility(value: unknown): boolean {
+/** A token's own activated ability, in the restricted JSON-pure subset a token
+ *  spec carries. The Oracle compiler asks the same question before emitting one
+ *  (`oracle/lowerTokenAbilities.ts`). */
+export function isTokenActivatedAbility(value: unknown): boolean {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;
     }
@@ -1291,7 +1295,9 @@ const TOKEN_TRIGGERED_EVENT_KINDS: Record<TokenTriggeredEventKind, true> = {
  *  checked separately by `validateEffectOpList`'s nested-`createToken` pass,
  *  in the ability's OWN scope (fresh `$source` = the token, `$event` legal
  *  per its own `event`). */
-function isTokenTriggeredAbility(value: unknown): boolean {
+export function isTokenTriggeredAbility(
+    value: unknown
+): value is TokenTriggeredAbility {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;
     }

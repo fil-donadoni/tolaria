@@ -14,6 +14,10 @@
  */
 
 import {
+    lowerTokenAbilityOf,
+    type TokenAbilityFields,
+} from "./tokenAbilityLowering";
+import {
     SOURCE_CHOSEN_X_ON_CAST_REF,
     SOURCE_MANA_SPENT_ON_CAST_REF,
 } from "../gre/effects/targetRef";
@@ -12731,6 +12735,16 @@ function lowerCreateToken(
         spec.crewPowerBonus = token.saddleAndCrewBonus;
         spec.saddlePowerBonus = token.saddleAndCrewBonus;
     }
+    const quotedAbilities = token.abilities ?? [];
+    for (let i = 0; i < quotedAbilities.length; i++) {
+        const slug = spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const fields = lowerTokenAbilityOf(
+            quotedAbilities[i]!,
+            `${slug}-token-ability${i === 0 ? "" : `-${i + 1}`}`
+        );
+        if (!fields.ok) return unlowerable(fields.reason);
+        addTokenAbility(spec, fields.value);
+    }
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
     if (sentence.tappedAndAttacking === true) {
@@ -12797,6 +12811,33 @@ function lowerCreateToken(
     actedOn.op.bind = bind;
     op.count = { ref: `${bind}.manaValue` };
     return lowered([op]);
+}
+
+/** Adds one quoted ability's fields to the token spec being built. */
+function addTokenAbility(
+    spec: EffectTokenSpec,
+    fields: TokenAbilityFields
+): void {
+    if (fields.staticAbilities !== undefined)
+        spec.staticAbilities = [
+            ...(spec.staticAbilities ?? []),
+            ...fields.staticAbilities,
+        ];
+    if (fields.staticEffectKeys !== undefined)
+        spec.staticEffectKeys = [
+            ...(spec.staticEffectKeys ?? []),
+            ...fields.staticEffectKeys,
+        ];
+    if (fields.activatedAbilities !== undefined)
+        spec.activatedAbilities = [
+            ...(spec.activatedAbilities ?? []),
+            ...fields.activatedAbilities,
+        ];
+    if (fields.triggeredAbilities !== undefined)
+        spec.triggeredAbilities = [
+            ...(spec.triggeredAbilities ?? []),
+            ...fields.triggeredAbilities,
+        ];
 }
 
 /**

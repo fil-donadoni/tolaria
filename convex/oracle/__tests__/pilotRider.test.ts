@@ -97,12 +97,8 @@ describe("Pilot token rider (CR 702.122b, CR 702.171c)", () => {
             'Create a 1/1 colorless Pilot creature token with "This token crews Vehicles as though its power were 2 greater."',
         ],
         [
-            "a colorless creature token with no ability",
-            "Create a 1/1 colorless Pilot creature token.",
-        ],
-        [
-            "another quoted ability",
-            'Create a 1/1 colorless Pilot creature token with "This token can\'t block."',
+            "a quote no reader accepts",
+            'Create a 1/1 colorless Pilot creature token with "This token attacks each combat if able."',
         ],
     ])("refuses %s", (_, line) => {
         expect(compileCard(instant(line)).state).toBe("unparsed");

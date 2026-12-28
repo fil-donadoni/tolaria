@@ -144,6 +144,9 @@ import {
 } from "./coinFlipSeries";
 import {
     createTokenRule,
+    readTokenFollowUp,
+    withTokenQuotes,
+    type TokenQuotesIR,
     investigateRule,
     roleTokenRule,
     linkedExileTokenRule,
@@ -3099,6 +3102,13 @@ export type SentenceIR =
     /** CR 122.1h — "If you cast a spell this way, that creature enters with a
      *  finality counter on it": folded into the permission before it. */
     | { readonly role: "cast-this-way-finality" }
+    /** CR 111.3 — 'They have "…"' right after a token creation: the quoted
+     *  abilities belong to the tokens it created. */
+    | {
+          readonly role: "token-abilities";
+          readonly plural: boolean;
+          readonly quotes: TokenQuotesIR;
+      }
     /**
      * CR 101.4 — "Each player chooses a land they control of each basic land
      * type.": the pick whose fate the NEXT sentence ("Return those lands to
@@ -5389,6 +5399,24 @@ export function assembleSentences(
                 ok: false,
                 reason: '"Exile the rest." follows no named library reveal',
             };
+        // CR 111.3 — the abilities belong to the token just created.
+        if (sentence.role === "token-abilities") {
+            const created =
+                sentences[sentences.indexOf(sentence) - 1]?.role === "effect"
+                    ? effects[effects.length - 1]
+                    : undefined;
+            const merged =
+                created?.kind === "create-token" && "token" in created
+                    ? withTokenQuotes(created, sentence.plural, sentence.quotes)
+                    : null;
+            if (merged === null)
+                return {
+                    ok: false,
+                    reason: '"They have …" follows no token creation it could describe',
+                };
+            effects[effects.length - 1] = { kind: "create-token", ...merged };
+            continue;
+        }
         // CR 122.1h — the rider belongs to the permission just before it.
         if (sentence.role === "cast-this-way-finality") {
             const permission = effects[effects.length - 1];
@@ -10920,6 +10948,11 @@ export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
         // verb, so the token rule reads the whole sentence first.
         const quotedToken = readQuotedTokenSentence(span, ctx);
         if (quotedToken !== null) return quotedToken;
+        const followUp = readTokenFollowUp(span, ctx as ParseContext);
+        if (followUp !== null)
+            return followUp.ok
+                ? ok({ role: "token-abilities" as const, ...followUp.value })
+                : followUp;
         const read = readSentence.run(span, ctx);
         if (!read.ok || read.value.role !== "effect") return read;
         return ok({ ...read.value, text: span });
