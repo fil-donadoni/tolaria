@@ -4,7 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import type { PermanentView } from "../../types";
+import type { CardType, PermanentView } from "../../types";
 import { empowerJaceOps } from "../../abilities/empowerJace";
 
 // Avatar of Burgeoning Echoes — {G}{U} Creature — Avatar 2/3 (FRA, issue #7225,
@@ -117,6 +117,95 @@ export const twinnedVision = defineCard(() => ({
             predicate: { castFromZone: "hand" },
             then: [{ op: "draw", player: "controller", count: 1 }],
             else: [{ op: "draw", player: "controller", count: 2 }],
+        },
+    ],
+}));
+
+// Uldaros Theorix — {3}{U}{B}{B} Legendary Creature — Elder Sphinx 5/5 (FRA 159,
+// issue #14313, standard-dimir-reanimator). "Flying / When Uldaros Theorix
+// enters, if you cast him, exile up to one target nonland card of each card
+// type from your graveyard. Copy those cards. You may cast any number of
+// spells with total mana value 6 or less from among the copies without paying
+// their mana costs. (Permanent spells cast this way become tokens.)"
+//
+// Authored DSL-first (ADR 0045), no card-shaped Op:
+//   - "if you cast him" is the CR 603.4 `was-cast` provenance condition;
+//   - "one target nonland card of each card type" is one optional graveyard
+//     target group per nonland card type (CR 601.2c, 603.3d), each excluding
+//     lands and the cards an earlier group chose: the one word "target" cannot
+//     choose a card twice (CR 115.3), so a card of two types fills one slot,
+//     and a type with no card in the graveyard locks no target;
+//   - the exile is `moveZone` over the announced graveyard cards; the copies
+//     are made from `{ targetedCards: true }`, the same announced set;
+//   - "copy, then cast any number with total mana value 6 or less" is
+//     `castDuringResolution { anyNumber, asCopy, totalManaValueAtMost }`
+//     (CR 707.12, CR 202.3): each cast copy is made in exile when picked, one
+//     not cast ceases to exist (CR 704.5e), and a permanent spell copy becomes
+//     a token as it resolves (CR 707.10f).
+// hand-tail: When {self} enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana value 6 or less from among the copies without paying their mana costs. (#14313)
+export const uldarosTheorix = defineCard(() => ({
+    id: "a7ad622a-42ff-48fa-ae95-12e0a5bd9387",
+    name: "Uldaros Theorix",
+    rarity: "mythic",
+    oracleText:
+        "Flying\nWhen Uldaros Theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana value 6 or less from among the copies without paying their mana costs. (Permanent spells cast this way become tokens.)",
+    manaCost: { X: 3, U: 1, B: 2 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Elder", "Sphinx"],
+    power: 5,
+    toughness: 5,
+    staticAbilities: ["flying"],
+    triggerDescriptors: [
+        {
+            id: "uldaros-theorix-etb",
+            oracleText:
+                "When Uldaros Theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana value 6 or less from among the copies without paying their mana costs.",
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "was-cast", by: "you" },
+            targetRequirement: {
+                type: "Artifact",
+                count: { min: 0, max: 1 },
+                zone: "graveyard",
+                controller: "you",
+                excludeTypes: "Land",
+            },
+            additionalTargetRequirements: [
+                "Battle",
+                "Creature",
+                "Enchantment",
+                "Instant",
+                "Kindred",
+                "Planeswalker",
+                "Sorcery",
+            ].map((type) => ({
+                type: type as CardType,
+                count: { min: 0, max: 1 },
+                zone: "graveyard" as const,
+                controller: "you" as const,
+                excludeTypes: "Land" as const,
+                excludePriorTargets: true,
+            })),
+            effects: [
+                // One exile per group's slot: a group that took nothing leaves
+                // its slot unfilled, which is skipped (CR 608.2b), and the
+                // slots shift down so the eight cover every announced card.
+                ...Array.from({ length: 8 }, (_, slot) => ({
+                    op: "moveZone" as const,
+                    target: { target: slot },
+                    to: "exile" as const,
+                })),
+                {
+                    op: "castDuringResolution",
+                    player: "controller",
+                    card: { targetedCards: true },
+                    source: "exile",
+                    free: true,
+                    anyNumber: true,
+                    asCopy: true,
+                    totalManaValueAtMost: 6,
+                },
+            ],
         },
     ],
 }));

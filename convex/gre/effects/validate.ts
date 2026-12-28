@@ -3538,6 +3538,16 @@ function isControlCondition(value: unknown): boolean {
  *  carries no other data and needs no ref pass. */
 /** CR 702.62a (issue #10495) — `{ thisCard: true }`, the resolving ability's
  *  own source card (`EffectThisCardSelector`). */
+function isTargetedCardsSelector(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    return (
+        keys.length === 1 &&
+        keys[0] === "targetedCards" &&
+        (value as { targetedCards: unknown }).targetedCards === true
+    );
+}
+
 function isThisCardSelector(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
@@ -5588,6 +5598,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             card: (v: unknown) =>
                 isExiledWithSourceSelector(v) ||
                 isThisCardSelector(v) ||
+                isTargetedCardsSelector(v) ||
                 isBarePicksRef(v) ||
                 isTargetRef(v),
             source: (v: unknown) =>
@@ -5609,6 +5620,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             anyNumber: (v: unknown) => v === true,
             // CR 707.12 — "cast a copy of" the bound card.
             asCopy: (v: unknown) => v === true,
+            // CR 202.3 — "total mana value N or less" across an any-number loop.
+            totalManaValueAtMost: (v: unknown) =>
+                typeof v === "number" && Number.isInteger(v) && v >= 0,
             // CR 614.1a — "If that spell would be put into your graveyard,
             // exile it instead" (Bilbo, Thief in the Night).
             exilesOnResolve: isBoolean,
@@ -5665,13 +5679,21 @@ const OP_SCHEMAS: OpSchemaTable = {
                 // source card (`{ thisCard: true }`, a card granted an ability
                 // in exile: "Create a copy of this card").
                 ((!isBarePicksRef(entry.card) &&
-                    !isThisCardSelector(entry.card)) ||
+                    !isThisCardSelector(entry.card) &&
+                    !isTargetedCardsSelector(entry.card)) ||
                     entry.source !== "exile" ||
-                    entry.anyNumber === true ||
+                    (entry.anyNumber === true &&
+                        !isBarePicksRef(entry.card) &&
+                        !isTargetedCardsSelector(entry.card)) ||
                     entry.includesLand === true)
             ) {
                 errors.push(
-                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "anyNumber" or "includesLand"'
+                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "includesLand"'
+                );
+            }
+            if ("totalManaValueAtMost" in entry && entry.anyNumber !== true) {
+                errors.push(
+                    'field "totalManaValueAtMost" requires "anyNumber"'
                 );
             }
             // CR 608.2g — "any number" iterates a SET of cards an earlier Op
@@ -5679,10 +5701,22 @@ const OP_SCHEMAS: OpSchemaTable = {
             // the library, the one CR 607 linked card), a land PLAY is a
             // special action the loop does not offer, and there is no single
             // cast/not-cast outcome to bind.
+            if (
+                isTargetedCardsSelector(entry.card) &&
+                (entry.anyNumber !== true || entry.source !== "exile")
+            ) {
+                errors.push(
+                    '{ targetedCards: true } requires "anyNumber" and source "exile"'
+                );
+            }
             if (entry.anyNumber === true) {
-                if (!hasCard || !isBarePicksRef(entry.card)) {
+                if (
+                    !hasCard ||
+                    (!isBarePicksRef(entry.card) &&
+                        !isTargetedCardsSelector(entry.card))
+                ) {
                     errors.push(
-                        'field "anyNumber" requires "card" to be a bare picks ref naming the set of cards'
+                        'field "anyNumber" requires "card" to be a bare picks ref or { targetedCards: true } naming the set of cards'
                     );
                 }
                 const fieldList = [

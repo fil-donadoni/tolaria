@@ -11949,12 +11949,18 @@ function runCastDuringResolution(
 
     // Issue #2608 — "you may cast any number of spells from among <set>": a
     // loop of next-card picks over the bound set instead of one offer.
-    if (op.anyNumber === true && op.card !== undefined && "ref" in op.card) {
+    if (
+        op.anyNumber === true &&
+        op.card !== undefined &&
+        ("ref" in op.card || "targetedCards" in op.card)
+    ) {
         const outcome = runCastAnyNumber(ctx, {
             playerId,
             card: op.card,
             sourceZone: op.source ?? "exile",
             free: op.free,
+            asCopy: op.asCopy === true,
+            totalManaValueAtMost: op.totalManaValueAtMost,
             pos,
         });
         if (outcome === "suspend") return "suspend";
@@ -12019,7 +12025,7 @@ function runCastDuringResolution(
         const selection = resolveTargetRef(ctx, op.card);
         cardInstanceId =
             selection?.type === "graveyard-card" ? selection.id : undefined;
-    } else if (op.card !== undefined) {
+    } else if (op.card !== undefined && "ref" in op.card) {
         sourceZone = op.source ?? "exile";
         const ids = resolvePicks(ctx, op.card);
         cardInstanceId = ids && ids.length > 0 ? ids[0] : undefined;
@@ -12355,34 +12361,68 @@ function runCastAnyNumber(
     ctx: SpellContext,
     args: {
         playerId: string;
-        card: { ref: string };
+        card: { ref: string } | { targetedCards: true };
         sourceZone: "graveyard" | "exile" | "hand";
         free: boolean | undefined;
+        /** CR 707.12 — each pick casts a COPY made in exile at that moment. */
+        asCopy: boolean;
+        /** CR 202.3 — "total mana value N or less": the spells cast so far
+         *  plus the next must not add up to more than this. */
+        totalManaValueAtMost: number | undefined;
         pos: number;
     }
 ): OpOutcome {
-    const { playerId, sourceZone, free, pos } = args;
+    const { playerId, sourceZone, free, pos, asCopy } = args;
+    const cap = args.totalManaValueAtMost;
+    let spent = 0;
     const setKey = `#cdrAnySet:${pos}`;
     let set = ctx.recallChoice(setKey);
     if (set === undefined) {
-        set = resolvePicks(ctx, args.card) ?? [];
+        set =
+            "ref" in args.card
+                ? (resolvePicks(ctx, args.card) ?? [])
+                : // CR 601.2c — the graveyard cards the ability announced.
+                  Array.from(
+                      new Set(
+                          ctx.targets.flatMap((t) =>
+                              t?.type === "graveyard-card" ? [t.id] : []
+                          )
+                      )
+                  );
         ctx.noteChoice(setKey, set);
     }
     const handled = new Set<string>();
     for (let k = 0; ; k++) {
         const stepKey = `#cdrAnyStep:${pos}:${k}`;
-        const finished = ctx.recallChoice(stepKey)?.[0];
+        const finishedStep = ctx.recallChoice(stepKey);
+        const finished = finishedStep?.[0];
         if (finished !== undefined) {
             handled.add(finished);
+            spent += Number(finishedStep?.[1] ?? 0);
             continue;
         }
-        const remaining = set.filter(
-            (id) =>
-                !handled.has(id) &&
-                (ctx.getChosenCardCastable(playerId, id, sourceZone) ||
-                    ctx.getCastFaceOptions(playerId, id, sourceZone, { free })
-                        .length > 0)
-        );
+        // CR 202.3 — a card is still on offer only while some face of it fits
+        // under what is left of the total.
+        const below = cap === undefined ? undefined : cap - spent + 1;
+        const remaining = set.filter((id) => {
+            if (handled.has(id)) return false;
+            const printedFits =
+                ctx.getChosenCardCastable(playerId, id, sourceZone) &&
+                (below === undefined ||
+                    ctx.getCastFaceManaValue(
+                        playerId,
+                        id,
+                        sourceZone,
+                        undefined
+                    ) < below);
+            return (
+                printedFits ||
+                ctx.getCastFaceOptions(playerId, id, sourceZone, {
+                    free,
+                    manaValueBelow: below,
+                }).length > 0
+            );
+        });
         if (remaining.length === 0) return undefined;
         const pick = ctx.requestOptionChoice({
             playerId,
@@ -12408,12 +12448,36 @@ function runCastAnyNumber(
             sourceZone,
             choiceId: `cdr:face:${pos}:${k}`,
             free,
+            manaValueBelow: below,
         });
         if (face === undefined) return "suspend";
+        // CR 707.12 / 112.2a — the copy is made in the card's zone once the
+        // card is picked; a re-walk reuses it rather than copying again.
+        let castId = pick;
+        if (asCopy) {
+            const copyKey = `#cdrAnyCopy:${pos}:${k}`;
+            const copyId =
+                ctx.recallChoice(copyKey)?.[0] ??
+                ctx.createCardCopyInExile(playerId, pick);
+            if (copyId === undefined) {
+                ctx.noteChoice(stepKey, [pick, "0"]);
+                handled.add(pick);
+                continue;
+            }
+            ctx.noteChoice(copyKey, [copyId]);
+            castId = copyId;
+        }
+        // Read before the cast: a card that was cast itself has left its zone.
+        const faceValue = ctx.getCastFaceManaValue(
+            playerId,
+            pick,
+            sourceZone,
+            face.alternativeCostId
+        );
         const outcome = castPickedCard(
             ctx,
             playerId,
-            pick,
+            castId,
             sourceZone,
             free,
             `:${pos}:${k}`,
@@ -12421,7 +12485,9 @@ function runCastAnyNumber(
             face.alternativeCostId
         );
         if (outcome === "suspend") return "suspend";
-        ctx.noteChoice(stepKey, [pick]);
+        const cost = outcome === "cast" ? faceValue : 0;
+        ctx.noteChoice(stepKey, [pick, String(cost)]);
+        spent += cost;
         handled.add(pick);
     }
 }
