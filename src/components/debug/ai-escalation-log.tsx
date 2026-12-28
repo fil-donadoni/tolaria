@@ -8,6 +8,7 @@
 //
 // Empty while the invariant holds normally, which is the common case.
 
+import { Button } from "~/components/ui/button";
 import { useAiEscalations } from "~/hooks/useAiEscalations";
 import { clearAiEscalations } from "~/lib/ai/trace-store";
 
@@ -29,13 +30,13 @@ export default function AiEscalationLog() {
                 <span className="font-medium text-warning">
                     Bot liveness escalations ({escalations.length})
                 </span>
-                <button
-                    type="button"
+                <Button
+                    variant="secondary"
+                    size="small"
                     onClick={clearAiEscalations}
-                    className="rounded border border-border px-1.5 py-0.5"
                 >
                     Clear
-                </button>
+                </Button>
             </div>
             <ul className="flex flex-col gap-0.5 font-mono">
                 {escalations.map((e, i) => (

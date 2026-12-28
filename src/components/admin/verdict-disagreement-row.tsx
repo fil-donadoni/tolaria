@@ -5,6 +5,7 @@ import {
     rulingLabel,
     type JudgeDisagreement,
 } from "./verdict-review-model";
+import { withSymbols } from "~/lib/oracle-text";
 
 /** One owner–model disagreement in the list: a title saying when the
  *  decision was owed and the two moves, its Decision Class and whether it is
@@ -32,7 +33,7 @@ export default function VerdictDisagreementRow({
                     data-testid="verdict-disagreement-title"
                     className="break-words text-sm font-semibold text-text"
                 >
-                    {disagreementTitle(disagreement, verdict)}
+                    {withSymbols(disagreementTitle(disagreement, verdict))}
                 </span>
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <span

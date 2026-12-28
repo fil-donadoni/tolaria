@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import VerdictDisagreementPosition from "./verdict-disagreement-position";
 import VerdictDisagreementRuling from "./verdict-disagreement-ruling";
 import { rulingLabel, type JudgeDisagreement } from "./verdict-review-model";
+import { withSymbols } from "~/lib/oracle-text";
 
 /**
  * One owner–model disagreement opened (PRD issue #11330): the rebuilt board,
@@ -76,7 +77,7 @@ export default function VerdictDisagreementDetail({
                     className="flex min-w-0 flex-col gap-1 rounded-sm border border-border-subtle p-3"
                 >
                     <h3 className="text-sm font-semibold text-text">
-                        The model's move (run {m.pass}): {m.move}
+                        The model's move (run {m.pass}): {withSymbols(m.move)}
                     </h3>
                     <p className="whitespace-pre-wrap break-words text-sm text-text-muted">
                         {m.reasoning || "No reasoning was recorded."}

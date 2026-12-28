@@ -234,13 +234,14 @@ export default function DebugSaveScenario({
                 split frequent / "Other options" (#3494) */}
             <DebugScenarioSpecFields draft={specDraft} onPatch={patchSpec} />
 
-            <button
-                type="button"
+            <DebugButton
+                variant="ghost"
+                ariaExpanded={showJson}
                 onClick={() => setShowJson((v) => !v)}
-                className="self-start rounded-sm py-1 text-xs text-text-disabled underline hover:text-parchment"
+                className="self-start"
             >
                 {showJson ? "hide JSON" : "show JSON"}
-            </button>
+            </DebugButton>
             {showJson && (
                 <pre className="max-h-40 overflow-auto rounded-sm border border-border-subtle bg-surface-base/60 p-1.5 font-mono text-[10px] text-text-muted">
                     {JSON.stringify(spec, null, 2)}

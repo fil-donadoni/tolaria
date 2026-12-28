@@ -11,6 +11,7 @@
 
 import { cn } from "@/lib/utils";
 import { useQuizText } from "./quiz-review-context";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiDecisionDroppedNotes({ notes }: { notes: string[] }) {
     const text = useQuizText();
@@ -24,7 +25,7 @@ export default function AiDecisionDroppedNotes({ notes }: { notes: string[] }) {
             </summary>
             <ul className={cn("ml-3 list-disc text-text-muted", text.note)}>
                 {notes.map((note, i) => (
-                    <li key={i}>{note}</li>
+                    <li key={i}>{withSymbols(note)}</li>
                 ))}
             </ul>
         </details>

@@ -17,8 +17,7 @@
 // imports one in the bot suite.
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-// The box mounts the missing-halves queue (issue #4801), which reads the
-// Convex client. No account here is a tester, so it renders nothing.
+// The verdict quiz inside the box reads the Convex client.
 vi.mock("convex/react", () => ({
     useQuery: () => null,
     useMutation: () => vi.fn(),
@@ -29,7 +28,6 @@ vi.mock("@convex/_generated/api", () => ({
         users: { currentUser: "users:currentUser" },
         verdicts: { submit: "verdicts:submit" },
         gameReads: { getJoinInfo: "gameReads:getJoinInfo" },
-        verdictReviewActions: { pairQueue: "verdictReviewActions:pairQueue" },
     },
 }));
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -121,20 +119,11 @@ describe("the Bot trace seam (issue #3652)", () => {
     });
 
     it("empties the sibling logs the Bot fills before a position can be loaded", () => {
-        // THE REGRESSION THIS GUARDS (PR #3697 review round 1). The node this
-        // surface measures is `[data-ai-trace-body]`, and it holds THREE
-        // sections: the ring, the escalation log and the outcome log. Each of
-        // the latter two renders a header, a count, a `Clear` button and a row
-        // list the moment its own store is non-empty.
-        //
-        // The Bot fills the outcome log on every walk, and the declared
-        // position cannot prevent it: the pregame mulligan is a real decision
-        // the Bot answers directly (`useVsAiDriver` → `recordAiDecision`), and
-        // no scenario can be loaded during it at all — CR 103.5, where
-        // `assertLiveGameCanContinue` refuses the MULLIGAN phase. Neither
-        // sibling store is cleared on a game swap either; only the ring is. So
-        // a seam that cleared the ring alone left a row count that moved with
-        // whether the deal happened to need a mulligan.
+        // The measured node, `[data-ai-trace-body]`, holds the ring and the
+        // escalation log, which draws a header, a count, a `Clear` button and
+        // its rows once non-empty (PR #3697 review). The outcome log is no
+        // longer drawn, but it rides a bug report, so the seam empties it too:
+        // the pregame mulligan fills it on every walk.
         recordAiDecision({ outcome: "direct" });
         recordAiEscalation({
             rung: 1,
@@ -142,17 +131,18 @@ describe("the Bot trace seam (issue #3652)", () => {
             action: "pass",
         });
         render(<AiDecisionTraceBox />);
-        // The state the walk actually arrives in: the ring empty, both logs
-        // holding a row and each offering its own `Clear`.
+        // The ring is empty; the escalation log offers its own `Clear`.
         expect(screen.getAllByRole("button", { name: "Clear" })).toHaveLength(
-            2
+            1
         );
+        expect(screen.getByText(/liveness escalations/)).toBeTruthy();
 
         seedThroughTheGlobal();
 
         expect(getAiDecisions()).toEqual([]);
         expect(getAiEscalations()).toEqual([]);
         // One `Clear` left — the ring's, now the only non-empty section.
+        expect(screen.queryByText(/liveness escalations/)).toBeNull();
         expect(screen.getAllByRole("button", { name: "Clear" })).toHaveLength(
             1
         );

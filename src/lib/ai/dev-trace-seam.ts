@@ -196,23 +196,11 @@ export function installAiTraceSeam(): void {
             //  - IDEMPOTENCE: the lane retries an Infra Verdict by re-walking
             //    the surface (`index.ts`), and a seed that appended would
             //    measure a different ring on the retry than on the first try.
-            //  - THE SIBLINGS SHARE THE MEASURED BOX. `[data-ai-trace-body]`
-            //    holds the ring, the escalation log AND the outcome log
-            //    (`ai-decision-trace-box.tsx`), and each of the latter two
-            //    renders a header, a count, a `Clear` button and a row list as
-            //    soon as its own store is non-empty. The Bot fills the outcome
-            //    log on EVERY walk, through a window the declared position
-            //    cannot reach: the pregame mulligan is a real decision it
-            //    answers directly (`useVsAiDriver` → `recordAiDecision`), and
-            //    no scenario may be loaded during it at all (CR 103.5 —
-            //    `assertLiveGameCanContinue` refuses the MULLIGAN phase).
-            //    Neither store is cleared on a game swap either; only the ring
-            //    is. So those rows would ride into the shape readings, moving
-            //    with whether the deal happened to need a mulligan.
-            //
-            // The click-loop this seam replaced pressed every `Clear` in the
-            // sheet, which covered all three indiscriminately. Clearing all
-            // three here is what keeps that guarantee.
+            //  - THE ESCALATION LOG SHARES THE MEASURED BOX. It draws a
+            //    header, a count, a `Clear` button and its rows as soon as its
+            //    store is non-empty, and it is not cleared on a game swap;
+            //    only the ring is. The outcome log is not drawn, but it rides
+            //    a bug report, so it is emptied with them.
             clearAllSections();
             for (const trace of AI_TRACE_SEAM_TRACES) {
                 pushAiTrace(trace, "worker");

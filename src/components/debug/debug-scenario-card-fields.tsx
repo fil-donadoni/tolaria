@@ -10,6 +10,7 @@ import DebugButton from "./debug-button";
 import DebugCardNameField from "./debug-card-name-field";
 import SelectField from "~/components/ui/select-field";
 import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 
 const ZONES = ["battlefield", "hand", "library", "graveyard", "exile"] as const;
@@ -83,14 +84,14 @@ export default function DebugScenarioCardFields({
                     ]}
                     className={DEBUG_SEAT_SELECT_CLASS}
                 />
-                <button
-                    type="button"
+                <Button
+                    variant="destructive"
+                    size="icon-small"
                     onClick={onRemove}
                     aria-label={`Remove card ${index + 1}`}
-                    className="rounded-sm px-1.5 py-1 text-xs text-danger-strong/80 hover:bg-danger-soft/40 hover:text-danger-strong"
                 >
-                    <X aria-hidden className="size-3" />
-                </button>
+                    <X aria-hidden />
+                </Button>
             </div>
 
             {/* Common placement knobs (issue #3512) — two FIXED lines, not a
@@ -198,23 +199,22 @@ export default function DebugScenarioCardFields({
                                     }
                                     className={`${DEBUG_INPUT_CLASS} w-14`}
                                 />
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="destructive"
+                                    size="icon-small"
                                     onClick={() => removeCounter(i)}
                                     aria-label={`Remove counter ${i + 1}`}
-                                    className="px-1.5 py-1 text-xs text-danger-strong/80 hover:text-danger-strong"
                                 >
-                                    <X aria-hidden className="size-3" />
-                                </button>
+                                    <X aria-hidden />
+                                </Button>
                             </div>
                         ))}
-                        <button
-                            type="button"
+                        <DebugButton
                             onClick={addCounter}
-                            className="self-start text-[10px] text-text-disabled underline hover:text-parchment"
+                            className="self-start"
                         >
                             + counter
-                        </button>
+                        </DebugButton>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">

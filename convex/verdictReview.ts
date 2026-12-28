@@ -452,9 +452,6 @@ function pairContextOf(
     return { role: "anchor", discriminant, anchor: null, halves };
 }
 
-const sameDiscriminant = (a: Discriminant, b: Discriminant): boolean =>
-    a.kind === b.kind && a.detail === b.detail;
-
 /** The verdict ids a Verdict Resolution rejected. Kept in the store as
  *  evidence, but never a live member of a pair: a rejected half completes no
  *  anchor, and a rejected anchor is owed no half. */
@@ -467,98 +464,6 @@ function rejectedIdsOf(sources: ReviewSources): Set<string> {
     return new Set(
         q.resolved.flatMap((r) => r.rejected.map((x) => x.verdict.verdictId))
     );
-}
-
-/** A Conditional Verdict whose right-hand half nobody has written. */
-export type MissingHalf = {
-    /** The anchor's verdict id — what the half's `pairOf` will name. */
-    anchorId: string;
-    positionKey: string;
-    judgement: VerdictJudgement;
-};
-
-/** A right-hand half somebody wrote, offered to any tester to check. */
-export type HalfToReview = {
-    halfId: string;
-    positionKey: string;
-    /** The half's own judgement: its position, candidates and right move. */
-    judgement: VerdictJudgement;
-    /** The move the anchor ruled out — the one the half says is right. */
-    anchorMove: string | null;
-};
-
-/** The two lists a tester's pair queue shows. */
-export type PairQueue = {
-    missing: MissingHalf[];
-    halves: HalfToReview[];
-};
-
-/**
- * The tester's pair queue (ADR 0148, issue #4801, user stories 10, 11, 13).
- *
- * MISSING: every Conditional Verdict that no LIVE half completes. A half is
- * live when a Verdict Resolution has not rejected it and it names the anchor's
- * own Discriminant — `minimalPair.ts` refuses one that names another, so it
- * completes nothing and the anchor stays owed. A half that exists but is
- * contested is live: someone wrote it, and the contested list is where a
- * dispute is settled. An anchor a resolution rejected is owed nothing.
- *
- * HALVES: every live half whose anchor is beside it, so a tester who disagrees
- * can say so. Their answer lands at the half's position as an ordinary Contested
- * Position.
- *
- * Authors are deliberately absent: a tester sees no one else's name (ADR 0128
- * §12).
- */
-export function pairQueueOf(sources: ReviewSources): PairQueue {
-    const all = distinctVerdicts(sources);
-    const rejected = rejectedIdsOf(sources);
-    const anchorDiscriminant = (id: string): Discriminant | null => {
-        const j = all.get(id);
-        return j?.classification?.kind === "conditional"
-            ? j.classification.discriminant
-            : null;
-    };
-    const liveHalves = [...all.entries()].filter(([id, j]) => {
-        if (j.pairOf === undefined || rejected.has(id)) return false;
-        const anchor = anchorDiscriminant(j.pairOf.anchorId);
-        return (
-            anchor !== null &&
-            !rejected.has(j.pairOf.anchorId) &&
-            sameDiscriminant(anchor, j.pairOf.discriminant)
-        );
-    });
-    const completed = new Set(liveHalves.map(([, j]) => j.pairOf!.anchorId));
-    const missing = [...all.entries()]
-        .filter(
-            ([id, j]) =>
-                j.classification?.kind === "conditional" &&
-                j.pairOf === undefined &&
-                !rejected.has(id) &&
-                !completed.has(id)
-        )
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([anchorId, judgement]) => ({
-            anchorId,
-            positionKey: verdictStampOf(judgement).positionKey,
-            judgement,
-        }));
-    const halves = liveHalves
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([halfId, judgement]) => {
-            const anchor = all.get(judgement.pairOf!.anchorId)!;
-            const ruledOut =
-                anchor.answer.kind === "forbidden"
-                    ? anchor.candidates[anchor.answer.forbiddenIndexes[0]]
-                    : undefined;
-            return {
-                halfId,
-                positionKey: verdictStampOf(judgement).positionKey,
-                judgement,
-                anchorMove: ruledOut?.description ?? null,
-            };
-        });
-    return { missing, halves };
 }
 
 /** What the admin's pair filter sorts by. */

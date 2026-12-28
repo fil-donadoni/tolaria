@@ -290,6 +290,31 @@ describe("Playbook review (issue #11779)", () => {
         expect(moves()).toHaveLength(2);
     });
 
+    it("marks a ruled position green in the numbers, as the prototype did", async () => {
+        await upload(TEXT);
+        const green = (name: RegExp) =>
+            screen
+                .getByRole("radio", { name })
+                .className.split(" ")
+                .includes("border-signal-self");
+        expect(green(/Position 1/)).toBe(false);
+        fireEvent.click(moves()[0]);
+        expect(green(/Position 1, ruled/)).toBe(true);
+        expect(green(/Position 2/)).toBe(false);
+    });
+
+    it("draws the mana symbols of the move a ruling names", async () => {
+        const floating = position("g#1");
+        floating.candidates[0].label = "float {R}{G} from Gruul Turf";
+        await upload(reviewPositionBlock(floating));
+        fireEvent.click(
+            moves().find((move) => move.textContent?.includes("Gruul Turf"))!
+        );
+        const ruling = screen.getByText(/Your ruling:/);
+        expect(ruling.querySelectorAll("img[data-symbol]")).toHaveLength(2);
+        expect(ruling.textContent).not.toContain("{");
+    });
+
     it("asks for the board after the position's setup steps (issue #13988)", async () => {
         const setup: ReviewPosition["setup"] = [
             {
