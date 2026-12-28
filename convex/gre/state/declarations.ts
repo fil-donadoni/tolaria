@@ -1845,9 +1845,11 @@ export type CardInstanceState = {
      *  (`clearExileLinksToEnteringSource`). Stamped on the stack item by
      *  `exileSelf`, which is what sends the card to exile. */
     encodedOn?: { permanentId: string; seq: number };
-    /** CR 707.12 / 704.5e — this exiled object is a copy of a card created to
-     *  be cast: `onCardCopyCast` makes the spell a copy, and `checkCardCopySBA`
-     *  removes one nothing cast. */
+    /** CR 707.12 / 704.5e — this object is a copy of a card created to be
+     *  cast: `onCardCopyCast` makes the spell a copy, and `checkCardCopySBA`
+     *  removes one nothing cast from exile. It stays on the spell, set by
+     *  `onPreparedCopyCast` too, so the copy reads as cast (`castRecordOf`),
+     *  and leaves with the stack. */
     castCopyOfCard?: boolean;
     /** CR 702.34 — a Flashback cost granted to this card at the instance level
      *  (Snapcaster Mage: "target instant or sorcery card in your graveyard
