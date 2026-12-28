@@ -4,7 +4,7 @@
 // The DecisionTrace carries what the Playbook proposed (`PlaybookTrace`,
 // `convex/gre/search.ts`). `playbookReading` turns it into what the box
 // draws: the suggested move, the candidates right below it with their margin,
-// how hard it steered, or one sentence saying why there is no suggestion.
+// how hard it pushed, or one sentence saying why there is no suggestion.
 // `PLAYBOOK_SOURCE_LABELS` is exhaustive BY TYPE
 // (`Record<PlaybookSourceKind, …>`), so a new kind of source does not compile
 // until the box can name it — the `eval-term-labels` discipline.
@@ -17,6 +17,7 @@ import type {
     PlaybookSourceKind,
     PlaybookSupport,
 } from "@convex/gre/ai/playbook/source";
+import type { LadderRung } from "./playbook-ladder";
 
 /** How the box names each kind of source an entry comes from. */
 export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
@@ -38,13 +39,6 @@ export const PLAYBOOK_ABSENCE_LABELS: Record<PlaybookAbsence, string> = {
     "no-policy": "its answer carried no Policy reading",
 };
 
-/** A candidate the Playbook ranked right below its suggestion. */
-export type PlaybookRunnerUp = {
-    label: string;
-    /** How far behind the suggestion, as shown: `−1.32`, or `tied`. */
-    margin: string;
-};
-
 /** What the box draws of one consultation. */
 export type PlaybookReading =
     | { kind: "silent"; sentence: string }
@@ -54,9 +48,11 @@ export type PlaybookReading =
           followed: boolean;
           /** Best first; empty when the proposal is not the Policy's, or
            *  nothing else was on the table. */
-          runnersUp: PlaybookRunnerUp[];
-          /** How hard it steered the search. */
-          steering: string;
+          runnersUp: LadderRung[];
+          /** How hard it pushed the search, 0–100. */
+          weight: number;
+          /** Why it did not push at all; set only at 0. */
+          weightNote?: string;
           /** What judging by likeness alone would have proposed; set only
            *  beside a Policy's proposal. */
           likeness?: string;
@@ -69,14 +65,20 @@ export function formatPolicyMargin(margin: number): string {
     return `−${margin.toFixed(margin < 0.1 ? 3 : 2)}`;
 }
 
-function steeringOf(playbook: PlaybookTrace): string {
+function weightOf(playbook: PlaybookTrace): {
+    weight: number;
+    weightNote?: string;
+} {
     if (playbook.weight <= 0) {
-        return "Shown only: it has no say in the search (weight 0).";
+        return { weight: 0, weightNote: "Shown only: the search ignores it." };
     }
-    const pull = playbook.pull ?? 0;
-    return pull > 0
-        ? `Steers the search at ${Math.round(pull * 100)}% of its full weight.`
-        : "Too unsure to steer the search: no better than chance.";
+    const weight = Math.round((playbook.pull ?? 0) * 100);
+    return weight > 0
+        ? { weight }
+        : {
+              weight,
+              weightNote: "Too unsure to push: no better than chance.",
+          };
 }
 
 function likenessOf(policy: NonNullable<PlaybookTrace["policy"]>): string {
@@ -87,7 +89,7 @@ function likenessOf(policy: NonNullable<PlaybookTrace["policy"]>): string {
         policy.likenessConfidence === null
             ? ""
             : ` (confidence ${Number(policy.likenessConfidence.toFixed(2))})`;
-    return `Likeness alone proposes ${policy.likeness}${confidence}; it steers nothing.`;
+    return `Likeness alone proposes ${policy.likeness}${confidence}; it does not count.`;
 }
 
 /** What the Playbook said about one decision. */
@@ -114,11 +116,8 @@ export function playbookReading(playbook: PlaybookTrace): PlaybookReading {
         kind: "suggestion",
         move: playbook.proposal,
         followed: playbook.followed,
-        runnersUp: (playbook.policy?.runnersUp ?? []).map((r) => ({
-            label: r.label,
-            margin: formatPolicyMargin(r.margin),
-        })),
-        steering: steeringOf(playbook),
+        runnersUp: playbook.policy?.runnersUp ?? [],
+        ...weightOf(playbook),
         ...(playbook.policy ? { likeness: likenessOf(playbook.policy) } : {}),
     };
 }

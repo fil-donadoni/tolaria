@@ -1,9 +1,10 @@
 // Debug panel section: the Bot's recent decisions (AI reasoning logging).
 //
-// A ring of the last decisions (issue #3404), newest first, each read in plain
-// language by `AiDecisionSummary` with the search's own numbers behind that
-// decision's own disclosure: the tester's blunder is two decisions old by the
-// time they open the box.
+// A ring of the last decisions (issue #3404) as a list, newest first, and ONE
+// of them open under it (issue #15005). It follows the newest until the tester
+// opens another or touches the open one: from then on it stays, so a decision
+// being read or judged is not swapped away when the Bot moves again. Opening
+// the newest follows again.
 //
 // Reads the client-only trace store; shows nothing until the bot has thought
 // once.
@@ -11,11 +12,16 @@
 import { useState } from "react";
 import { useAiTraces } from "~/hooks/useAiTraces";
 import { clearAiTraces } from "~/lib/ai/trace-store";
-import AiDecisionSummary from "./ai-decision-summary";
+import AiDecisionDetail from "./ai-decision-detail";
+import AiDecisionList from "./ai-decision-list";
 
 export default function AiDecisionTrace() {
     const records = useAiTraces();
     const [copied, setCopied] = useState(false);
+    /** The decision the tester settled on; `null` follows the newest. */
+    const [pinned, setPinned] = useState<number | null>(null);
+    const newestFirst = [...records].reverse();
+    const open = newestFirst.find((r) => r.id === pinned) ?? newestFirst[0];
 
     // The WHOLE ring, not just the newest: the copy is what travels into a bug
     // report or a blade entry, and a ring copied one decision at a time is the
@@ -40,7 +46,7 @@ export default function AiDecisionTrace() {
                             onClick={copyTraces}
                             className="rounded-sm border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent hover:text-parchment"
                         >
-                            {copied ? "Copied!" : "Copy"}
+                            {copied ? "Copied!" : "Copy all"}
                         </button>
                         <button
                             onClick={clearAiTraces}
@@ -52,15 +58,22 @@ export default function AiDecisionTrace() {
                 )}
             </div>
 
-            {records.length === 0 ? (
+            {open === undefined ? (
                 <span className="text-[11px] text-text-disabled">
                     No bot decision yet.
                 </span>
             ) : (
-                <div className="flex max-h-full flex-col gap-2 overflow-y-auto">
-                    {[...records].reverse().map((record) => (
-                        <AiDecisionSummary key={record.id} record={record} />
-                    ))}
+                <div className="type-secondary flex min-w-0 flex-col gap-3">
+                    <AiDecisionList
+                        records={newestFirst}
+                        openId={open.id}
+                        onOpen={(id) =>
+                            setPinned(id === newestFirst[0].id ? null : id)
+                        }
+                    />
+                    <div onClickCapture={() => setPinned(open.id)}>
+                        <AiDecisionDetail key={open.id} record={open} />
+                    </div>
                 </div>
             )}
         </div>

@@ -75,9 +75,9 @@ const ZERO_TERMS: EvalTerms = {
     generated: 0,
 };
 
-/** One candidate. `move` is never rendered — `AiDecisionSummary` and
- *  `AiCandidateRow` read the LABEL and the numbers — so every candidate here
- *  carries the one Move kind that needs no board to be well-formed. */
+/** One candidate. `move` is never rendered — the box reads the LABEL
+ *  and the numbers — so every candidate here carries the one Move kind that
+ *  needs no board to be well-formed. */
 function candidate(label: string, visits: number): CandidateTrace {
     return {
         label,

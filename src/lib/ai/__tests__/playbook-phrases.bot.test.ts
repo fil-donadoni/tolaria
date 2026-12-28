@@ -42,13 +42,13 @@ const SILENT = {
 } satisfies Partial<PlaybookTrace>;
 
 describe("playbookReading", () => {
-    it("carries the suggestion, whether it was played and how hard it steered", () => {
+    it("carries the suggestion, whether it was played and how hard it pushed", () => {
         expect(playbookReading(trace({}))).toEqual({
             kind: "suggestion",
             move: "Cast Grizzly Bears",
             followed: true,
             runnersUp: [],
-            steering: "Steers the search at 50% of its full weight.",
+            weight: 50,
         });
     });
 
@@ -64,11 +64,11 @@ describe("playbookReading", () => {
         };
         expect(playbookReading(trace({ policy }))).toMatchObject({
             runnersUp: [
-                { label: "Pass", margin: "−1.32" },
-                { label: "Attack", margin: "−2.04" },
+                { label: "Pass", margin: 1.321 },
+                { label: "Attack", margin: 2.04 },
             ],
             likeness:
-                "Likeness alone proposes Pass (confidence 0.02); it steers nothing.",
+                "Likeness alone proposes Pass (confidence 0.02); it does not count.",
         });
         expect(
             playbookReading(
@@ -87,15 +87,17 @@ describe("playbookReading", () => {
 
     // Issue #12048 — a proposal the curve puts at or below chance pulls
     // nothing, and the box says so.
-    it("says a proposal at or below chance steers nothing", () => {
+    it("says a proposal at or below chance pushes nothing", () => {
         expect(playbookReading(trace({ pull: 0 }))).toMatchObject({
-            steering: "Too unsure to steer the search: no better than chance.",
+            weight: 0,
+            weightNote: "Too unsure to push: no better than chance.",
         });
     });
 
     it("says a proposal at weight 0 has no say", () => {
         expect(playbookReading(trace({ weight: 0 }))).toMatchObject({
-            steering: "Shown only: it has no say in the search (weight 0).",
+            weight: 0,
+            weightNote: "Shown only: the search ignores it.",
         });
     });
 

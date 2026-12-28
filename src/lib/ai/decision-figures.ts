@@ -19,6 +19,36 @@ export const STOP_SENTENCES: Record<SearchStopReason, string> = {
     settled: "the leader could no longer be overtaken",
 };
 
+/** What a rating is the sum of (`CandidateTrace.scoreParts`), largest share
+ *  first. The first two are ONE evaluation of the board read at two moments:
+ *  a simulated line stops at the Bot's next main phase, never at the end of
+ *  the game. */
+export const RATING_PARTS = [
+    {
+        key: "playouts",
+        name: "Next turn",
+        meaning: "the board a turn later, after simulated replies",
+        fill: "bg-accent",
+    },
+    {
+        key: "position",
+        name: "Right away",
+        meaning: "the board as soon as the move resolves",
+        fill: "bg-text-disabled",
+    },
+    {
+        key: "playbook",
+        name: "Playbook",
+        meaning: "the push to its own move",
+        fill: "bg-signal-pending",
+    },
+] as const satisfies readonly {
+    key: keyof NonNullable<CandidateTrace["scoreParts"]>;
+    name: string;
+    meaning: string;
+    fill: string;
+}[];
+
 /** A search reward in [0, 1] on the box's 0–100 scale. */
 export function ratingOf(reward: number): number {
     return Math.round(reward * 100);

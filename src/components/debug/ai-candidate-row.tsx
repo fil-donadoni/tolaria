@@ -7,17 +7,20 @@
 // words above it cannot show that — only the per-term numbers can.
 
 import type { CandidateTrace } from "@convex/gre";
-import { Star } from "lucide-react";
 import { ratingOf } from "~/lib/ai/decision-figures";
 import AiFigure from "./ai-figure";
+import AiMoveLabel from "./ai-move-label";
 import AiTermTable from "./ai-term-table";
 
 export default function AiCandidateRow({
     cand,
     played,
+    suggested,
 }: {
     cand: CandidateTrace;
     played?: CandidateTrace;
+    /** The Playbook's choice. */
+    suggested: boolean;
 }) {
     const isPlayed = cand === played;
     const { margin, danger } = cand.eval;
@@ -28,34 +31,39 @@ export default function AiCandidateRow({
             className="min-w-0 border-l-2 border-border-strong pl-2"
         >
             <summary className="cursor-pointer break-words text-text">
-                {isPlayed && (
-                    <Star
-                        aria-label="Played"
-                        className="mr-1 inline size-3 fill-current text-signal-self"
-                    />
-                )}
-                {cand.label}
+                <AiMoveLabel
+                    label={cand.label}
+                    suggested={suggested}
+                    played={isPlayed}
+                />
             </summary>
             <dl className="mt-1 flex flex-col gap-0.5">
                 <AiFigure
                     name="Rating"
                     value={`${ratingOf(cand.score)} of 100`}
-                    hint="What the pick is read from: the playouts' result blended with the position right after the move."
+                    hint="What the pick is read from: mostly the board next turn, a little the board right away, plus the Playbook's push."
                 />
                 <AiFigure
-                    name="Result of the playouts"
+                    name="Board next turn"
                     value={`${ratingOf(cand.meanReward)} of 100`}
-                    hint="How the games played out after this move went, on average."
+                    hint="The board at the Bot's next turn, averaged over the simulations of this move."
                 />
                 {cand.oneplyReward !== undefined && (
                     <AiFigure
-                        name="Position right after"
+                        name="Board right away"
                         value={`${ratingOf(cand.oneplyReward)} of 100`}
-                        hint="How the position looks as soon as the move resolves, before any playout."
+                        hint="The board as soon as the move resolves, before any simulation."
+                    />
+                )}
+                {!!cand.scoreParts?.playbook && (
+                    <AiFigure
+                        name="Playbook's push"
+                        value={`+${ratingOf(cand.scoreParts.playbook)}`}
+                        hint="What being the Playbook's choice added to the rating."
                     />
                 )}
                 <AiFigure
-                    name="Times played out"
+                    name="Times simulated"
                     value={`${cand.visits}`}
                     hint="How many times the search tried this move."
                 />

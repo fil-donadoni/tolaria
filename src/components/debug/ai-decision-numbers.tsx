@@ -21,7 +21,7 @@ export default function AiDecisionNumbers({ trace }: { trace: DecisionTrace }) {
             <div className="mt-1 flex flex-col gap-2">
                 <dl className="flex flex-col gap-0.5">
                     <AiFigure
-                        name="Playouts"
+                        name="Simulations"
                         value={`${trace.iterationsCompleted} of ${trace.iterationsRequested}`}
                     />
                     {/* Issue #10470 — a decision that kept some does not replay
@@ -61,6 +61,7 @@ export default function AiDecisionNumbers({ trace }: { trace: DecisionTrace }) {
                         key={`${cand.label}-${i}`}
                         cand={cand}
                         played={played}
+                        suggested={cand.label === trace.playbook?.proposal}
                     />
                 ))}
             </div>
