@@ -922,9 +922,9 @@ export interface Scenario {
     /** The counters seeded on the source permanent, by type, when an amount
      *  reads a `$source` counter count (issue #5265); absent otherwise. */
     sourceCounters?: Readonly<Record<string, number>>;
-    /** The X the seeded source permanent was cast with, stamped on it as
-     *  `chosenXOnCast` when an amount reads `$source.chosenXOnCast` (CR
-     *  107.3m); absent otherwise. What `predictAmount` answers that ref with. */
+    /** CR 107.3m — the X the seeded source permanent was cast with, stamped
+     *  on it as `chosenXOnCast` when an amount reads `$source.chosenXOnCast`;
+     *  absent otherwise. What `predictAmount` answers that ref with. */
     sourceChosenXOnCast?: number;
     /** How many of those counters the script removes from the source, by type
      *  (issue #14547); absent when it removes none. Every read the scenario
@@ -6146,9 +6146,9 @@ interface ZonePickSize {
  *  whole — a ceiling resolved any lower refuses the submit: the firing event's
  *  amount ("search for up to that many land cards", CR 120.3) at a host whose
  *  event the scenario builds, the X a seeded source was cast with ("search
- *  for up to X basic land cards", CR 107.3m), or the size of a recorded permanent pick
- *  (`setSize`, "sacrifice any number of lands, then search for up to that
- *  many") — the count its canned answer picks. Every other computed count
+ *  for up to X basic land cards", CR 107.3m), or the size of a recorded
+ *  permanent pick (`setSize`, "sacrifice any number of lands, then search for
+ *  up to that many") — the count its canned answer picks. Every other computed count
  *  sizes nothing. */
 function zonePickSize(
     count: EffectChoiceCount,

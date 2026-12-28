@@ -18,6 +18,171 @@ import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import type { OracleCard } from "../types";
 
+/** CR 107.3m — the cast-X read (`$source.chosenXOnCast`) as a draw count,
+ *  a damage amount to any target, and damage to a target player. The smoke
+ *  generator runs each, so none clears a card-dependent form as a golden
+ *  fixture; the compile is pinned here. */
+const CAST_X_ROWS: readonly { card: OracleCard; expected: unknown }[] = [
+    // As a draw count.
+    {
+        card: {
+            oracleId: "c7530ecd-e22f-41e7-a76b-de32809901c8",
+            name: "Gadwick, the Wizened",
+            manaCost: "{X}{U}{U}{U}",
+            typeLine: "Legendary Creature — Human Wizard",
+            oracleText:
+                "When Gadwick enters, draw X cards.\nWhenever you cast a blue spell, tap target nonland permanent an opponent controls.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Gadwick, the Wizened",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Wizard"],
+            manaCost: { X: "X", U: 3 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "When Gadwick enters, draw X cards.\nWhenever you cast a blue spell, tap target nonland permanent an opponent controls.",
+            triggerDescriptors: [
+                {
+                    id: "gadwick-the-wizened-trigger",
+                    oracleText: "When Gadwick enters, draw X cards.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: { ref: "$source.chosenXOnCast" },
+                        },
+                    ],
+                },
+                {
+                    id: "gadwick-the-wizened-trigger-2",
+                    oracleText:
+                        "Whenever you cast a blue spell, tap target nonland permanent an opponent controls.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { colors: ["U"] },
+                    },
+                    targetRequirement: {
+                        type: [
+                            "Artifact",
+                            "Battle",
+                            "Creature",
+                            "Enchantment",
+                            "Land",
+                            "Planeswalker",
+                        ],
+                        count: 1,
+                        excludeTypes: ["Land"],
+                        controller: "opponent",
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { target: 0 },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // As a damage amount to an announced target.
+    {
+        card: {
+            oracleId: "4a37f4a0-2869-4f81-b51b-4c3e7e0e0671",
+            name: "Ajani's Anguish",
+            manaCost: "{X}{R}",
+            typeLine: "Enchantment",
+            oracleText:
+                "When this enchantment enters, it deals X damage to any target.\nCreatures you control have trample.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ajani's Anguish",
+            types: ["Enchantment"],
+            manaCost: { X: "X", R: 1 },
+            oracleText:
+                "When this enchantment enters, it deals X damage to any target.\nCreatures you control have trample.",
+            triggerDescriptors: [
+                {
+                    id: "ajani-s-anguish-trigger",
+                    oracleText:
+                        "When this enchantment enters, it deals X damage to any target.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: { type: "any", count: 1 },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$source.chosenXOnCast" },
+                            to: { target: 0 },
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "keyword-grant",
+                    filter: { types: ["Creature"], controllerRelation: "you" },
+                    keyword: "trample",
+                },
+            ],
+        },
+    },
+    // As damage to a target player, a `{ player: { target } }` recipient.
+    {
+        card: {
+            oracleId: "273ad15c-366a-4691-978b-d6028b57005a",
+            name: "Morlun, Devourer of Spiders",
+            manaCost: "{X}{B}{B}",
+            typeLine: "Legendary Creature — Vampire Villain",
+            oracleText:
+                "Lifelink\nMorlun enters with X +1/+1 counters on him.\nWhen Morlun enters, he deals X damage to target opponent.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Morlun, Devourer of Spiders",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Vampire", "Villain"],
+            manaCost: { X: "X", B: 2 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Lifelink\nMorlun enters with X +1/+1 counters on him.\nWhen Morlun enters, he deals X damage to target opponent.",
+            staticAbilities: ["lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "morlun-devourer-of-spiders-trigger",
+                    oracleText:
+                        "When Morlun enters, he deals X damage to target opponent.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$source.chosenXOnCast" },
+                            to: { player: { target: 0 } },
+                        },
+                    ],
+                },
+            ],
+            entersWith: { counters: [{ type: "+1/+1", count: "X" }] },
+        },
+    },
+];
+
 function definitionOf(card: OracleCard): unknown {
     const outcome = compileCard(card);
     if (outcome.state === "unparsed")
@@ -432,13 +597,7 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
         );
     });
 
-    for (const name of [
-        "Reclaim",
-        "Hugs, Grisly Guardian",
-        "Gadwick, the Wizened",
-        "Ajani's Anguish",
-        "Morlun, Devourer of Spiders",
-    ])
+    for (const name of ["Reclaim", "Hugs, Grisly Guardian"])
         it(`${name}: its GOLDEN_FIXTURES row compiles to ready`, () => {
             const fixture = GOLDEN_FIXTURES.find((f) => f.card.name === name);
             expect(fixture?.rule).toBe("effect clause");
@@ -446,6 +605,12 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
             expect(definitionOf(fixture!.card)).toEqual(
                 sortKeys(fixture!.expected)
             );
+        });
+
+    for (const row of CAST_X_ROWS)
+        it(`${row.card.name}: compiles to ready`, () => {
+            expect(compileCard(row.card).state).toBe("ready");
+            expect(definitionOf(row.card)).toEqual(sortKeys(row.expected));
         });
 });
 
