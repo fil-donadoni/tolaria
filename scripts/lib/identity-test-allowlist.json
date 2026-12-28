@@ -321,8 +321,8 @@
     },
     {
         "file": "convex/gre/__tests__/difficulty.bot.test.ts",
-        "test": "difficulty presets — one knob (issue #114) > presets differ only by search effort, strictly increasing",
-        "reason": "Monotonicity invariant: iterations/timeMs strictly increase across difficulty presets."
+        "test": "difficulty presets — one knob (issue #114) > presets differ only by the time cap, strictly increasing",
+        "reason": "Monotonicity invariant: one shared iteration ceiling, timeMs strictly increasing across difficulty presets."
     },
     {
         "file": "convex/gre/__tests__/grantedActivatedAbilities.test.ts",
