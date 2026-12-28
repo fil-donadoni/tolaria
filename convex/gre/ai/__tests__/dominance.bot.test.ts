@@ -277,7 +277,7 @@ describe("isDominatedNoOpMove — reanimation into a creature-less graveyard (is
     // dominance.ts's own comment on that list): Battle Cry cast with no white
     // creature on the caster's battlefield. "Untap all white creatures you
     // control" iterates an empty set (no board diff at all), so the ENTIRE
-    // observable delta from `pass` is the scheduled "this-turn-creature-blocks"
+    // observable delta from `pass` is the scheduled "this-turn-whenever"
     // delayed trigger itself (no `capture`, so this fix's own guard cannot
     // touch it either) — a real, armed effect, not residue. A blanket ignore
     // of `delayedTriggers` would make this scenario indistinguishable from

@@ -243,10 +243,29 @@ describe("pronoun subject — refusals (no antecedent is the source)", () => {
     });
 
     it("a trigger about ANOTHER creature: 'it' is the entering creature, not the source", () => {
+        const outcome = compileCard(
+            oracleCard({
+                oracleText:
+                    "Whenever another creature you control enters, it gets +1/+1 until end of turn.",
+            })
+        );
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(outcome.definition.triggerDescriptors?.[0]?.effects).toEqual([
+            {
+                op: "pump",
+                target: { ref: "$event.instanceId" },
+                power: 1,
+                toughness: 1,
+                duration: { phase: "end-of-turn" },
+            },
+        ]);
+    });
+
+    it("a trigger about another permanent that may be no creature names no object", () => {
         expect(
             reason(
                 triggeredSlot,
-                "Whenever another creature you control enters, it gets +1/+1 until end of turn."
+                "Whenever an artifact you control enters, it gets +1/+1 until end of turn."
             )
         ).toContain("the trigger's head names no object");
     });
@@ -258,6 +277,21 @@ describe("pronoun subject — refusals (no antecedent is the source)", () => {
                 "When this creature enters, if you control a Goblin, it gets +1/+1 until end of turn."
             )
         ).toContain("after an intervening-if clause");
+    });
+
+    it("a condition naming the source behind another creature's entry leaves two readings", () => {
+        const compile = (head: string) =>
+            compileCard(
+                oracleCard({
+                    oracleText: `${head}, if this creature didn't attack this turn, untap it.`,
+                })
+            ).state;
+        expect(compile("Whenever another creature you control enters")).toBe(
+            "unparsed"
+        );
+        expect(compile("At the beginning of your end step")).not.toBe(
+            "unparsed"
+        );
     });
 
     // CR 608.2h — the head's referent reaches the FIRST sentence only. A later

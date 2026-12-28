@@ -1822,16 +1822,30 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
  *    names that creature (CR 508.3a / 509.3a), which is not the source.
  *  - `"sole-attacker"` — the head fires on a declaration of ONE attacker
  *    ("attacks alone", CR 506.5) and names it, which is not the source.
+ *  - `"entering-creature"` — the head fires per creature entering the
+ *    battlefield (CR 603.6a) and names it, which is not the source.
  *  - `"damage-source"` — the head fires per creature dealing the damage and
  *    names that creature (CR 510.2), which is not the source either.
  */
 export function headPronounReferent(
     head: TriggerHeadIR
-): "source" | "combatant" | "sole-attacker" | "host" | "damage-source" | null {
+):
+    | "source"
+    | "combatant"
+    | "sole-attacker"
+    | "host"
+    | "damage-source"
+    | "entering-creature"
+    | null {
     // CR 603.2c — a "one or more" head names a set, never one object.
     if ("oneOrMore" in head && head.oneOrMore === true) return null;
     switch (head.kind) {
+        // CR 603.6a — "a creature enters" names the creature that entered, on
+        // the heads whose "that creature" is it (`headAntecedents`). A head
+        // on any other permanent keeps the pronoun unread.
         case "enters":
+            if (head.scope === "self") return "source";
+            return head.creaturesOnly ? "entering-creature" : null;
         case "dies":
             return head.scope === "self" ? "source" : null;
         // CR 508.3a / 509.3a — under `self` the creature the firing names is

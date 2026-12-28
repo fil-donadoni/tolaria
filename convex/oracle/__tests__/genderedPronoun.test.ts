@@ -361,7 +361,7 @@ describe("gendered pronoun — binds what 'it' binds", () => {
 
     it("a head naming no object leaves 'he' unread, as it leaves 'it'", () => {
         const template =
-            "Whenever another creature you control enters, {p} gets +1/+0 until end of turn.";
+            "Whenever an artifact you control enters, {p} gets +1/+0 until end of turn.";
         expect(compiled(template.replace("{p}", "it"))).toBe("unparsed");
         expect(compiled(template.replace("{p}", "he"))).toBe("unparsed");
     });

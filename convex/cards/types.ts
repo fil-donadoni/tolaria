@@ -9901,7 +9901,9 @@ export type DelayedTriggerTiming =
      *  CLEANUP purge (CR 514.2), but it fires only on the watched instance's
      *  `CREATURE_DIED` — put into a graveyard from the battlefield (CR 700.4) —
      *  never on a bounce, an exile, or a graveyard → exile redirect, all of
-     *  which `leaves-battlefield` matches. Dequeued by firing. */
+     *  which `leaves-battlefield` matches. Dequeued by firing. The death is
+     *  threaded onto the stack item, so the body may read `$event` ("its
+     *  controller loses 2 life", CR 603.10a). */
     | "dies"
     /** CR 603.7a / 603.10 (issue #1470) — the INDEFINITE twin of
      *  `leaves-battlefield`: same instance-scoped watch (`watchInstanceId`,
@@ -10075,6 +10077,15 @@ export type DelayedTriggerTiming =
      *  CLEANUP (CR 514.2). The firing event is threaded onto the stack item.
      *  Rejects `targetPlayer` / `watch`. */
     | "this-turn-you-attack"
+    /** CR 603.7b — "Whenever <event> this turn, …": a REPEATING, this-turn-
+     *  bounded watch whose event is the Op's `head`, any Trigger Head a printed
+     *  triggered ability may carry (ADR 0182). It fires as that ability would
+     *  under the scheduling controller: once per matching event, or once per
+     *  batch behind a "one or more" head (CR 603.2c). Stays queued after
+     *  firing; purged at CLEANUP (CR 514.2). The firing event is threaded onto
+     *  the stack item, so the body reads `$event`, and `targetRequirement` is
+     *  announced at each firing (CR 603.3d). Rejects `targetPlayer` / `watch`. */
+    | "this-turn-whenever"
     /** CR 603.7b — "when you next cast an instant or sorcery spell this turn":
      *  fires on its controller's next such `SPELL_CAST`, once, and expires at
      *  CLEANUP (CR 514.2). The body reads `$event.spell`. */
@@ -10130,6 +10141,8 @@ export interface DelayedTriggerInlineBody {
     /** CR 603.3d — the targets the fired ability announces as it goes on the
      *  stack, read by the body as `{ target: 0 }`. */
     targetRequirement?: TargetRequirement;
+    /** CR 603.7b — the `this-turn-whenever` timing's event. */
+    head?: TriggerHead;
 }
 
 /** Delayed triggered ability template (CR 603.7a). Declared on the
@@ -25379,11 +25392,14 @@ export type EffectOp =
            *  scheduling this Op with its own literal — so no colour binding
            *  is needed here (ADR 0045 "generalize, don't add"). */
           blockerColors?: Color[];
+          /** CR 603.7b — the event of the `this-turn-whenever` timing, REQUIRED
+           *  there and rejected on every other (validator-enforced). */
+          head?: TriggerHead;
           /** CR 603.3d — the targets the ability announces each time it goes
            *  on the stack, read by the body as `{ target: 0 }`: chosen when it
            *  triggers, never when it is created. ONLY for the
-           *  `until-end-of-your-next-turn-spell-cast` timing
-           *  (validator-enforced): it fires through `collectTriggers`, whose
+           *  `until-end-of-your-next-turn-spell-cast` and `this-turn-whenever`
+           *  timings (validator-enforced): they fire through `collectTriggers`, whose
            *  placement raises the announcement, where a phase-boundary timing
            *  is pushed by `fireDelayedTriggers`, which raises none. */
           targetRequirement?: TargetRequirement;
