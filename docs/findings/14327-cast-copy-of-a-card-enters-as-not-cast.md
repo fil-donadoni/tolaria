@@ -1,7 +1,8 @@
 ---
 title: A copy of a card that was cast enters as "not cast"
 discoveredBy: 14327
-status: draft
+status: triaged
+issue: 14999
 confidence: medium
 ---
 
