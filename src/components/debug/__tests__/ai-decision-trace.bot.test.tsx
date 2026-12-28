@@ -141,7 +141,12 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
                 entries: [],
                 weight: 0.5,
                 pull: 0.5,
-                policy: { runnersUp: [{ label: "tap {G}", margin: 1 }] },
+                policy: {
+                    margin: 1,
+                    runnersUp: [{ label: "tap {G}", margin: 1 }],
+                    likeness: "tap {G}",
+                    likenessConfidence: 0.4,
+                },
             }) as unknown as PlaybookTrace;
         const candidates = [candidate(chosen), candidate(other)];
         pushAiTrace(
