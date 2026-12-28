@@ -26907,4 +26907,89 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "player", count: 1 },
         },
     },
+    // CR 701.50a — "{self} connives": the draw / choose-hand-card / discard
+    // sequence and the nonland gate (`picksMatchFilter` over the discarded
+    // card), which the canned smoke scenario cannot size. Behind a CR 207.2d
+    // flavor word on both of the card's lines.
+    {
+        rule: "verb frame",
+        card: {
+            name: "M.O.D.O.K.",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Legendary Artifact Creature — Villain",
+            oracleText:
+                "Flying, lifelink\nMental Organism — Pay 3 life: M.O.D.O.K. connives. Activate only during your turn. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nDesigned Only for Killing — Creatures your opponents control get -1/-1.",
+            power: "2",
+            toughness: "2",
+            oracleId: "fe7cc414-42d0-4dad-8516-7a0be0860a67",
+            layout: "normal",
+        },
+        expected: {
+            name: "M.O.D.O.K.",
+            types: ["Artifact", "Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Villain"],
+            manaCost: { X: 3, B: 2 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Flying, lifelink\nMental Organism — Pay 3 life: M.O.D.O.K. connives. Activate only during your turn. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nDesigned Only for Killing — Creatures your opponents control get -1/-1.",
+            staticAbilities: ["flying", "lifelink"],
+            activatedAbilities: [
+                {
+                    id: "m-o-d-o-k-ability",
+                    oracleText:
+                        "Mental Organism — Pay 3 life: M.O.D.O.K. connives. Activate only during your turn.",
+                    cost: { life: 3 },
+                    useStack: true,
+                    effects: [
+                        { op: "draw", player: "controller", count: 1 },
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Connive: discard a card.",
+                            bind: "$connived1",
+                        },
+                        {
+                            op: "discard",
+                            player: "controller",
+                            cards: { ref: "$connived1" },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$connived1" },
+                                player: "controller",
+                                filter: { excludeType: "Land" },
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                    controllerTurnOnly: true,
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-buff",
+                    filter: {
+                        types: ["Creature"],
+                        controllerRelation: "opponents",
+                    },
+                    power: -1,
+                    toughness: -1,
+                },
+            ],
+        },
+    },
 ]);
