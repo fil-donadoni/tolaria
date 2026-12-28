@@ -42,16 +42,14 @@ export default function AiPlaybookLadder({
                     <g key={i}>
                         <polyline
                             points={`8,${dot + DOT} 20,${dot + DOT} 32,${text + DOT} 40,${text + DOT}`}
-                            className={`fill-none ${i === 0 ? "stroke-signal-pending" : "stroke-text-disabled"}`}
+                            className={`fill-none ${i === 0 ? "stroke-accent" : "stroke-text-disabled"}`}
                         />
                         <circle
                             cx="8"
                             cy={dot + DOT}
                             r={i === 0 ? 6 : 4}
                             className={
-                                i === 0
-                                    ? "fill-signal-pending"
-                                    : "fill-text-muted"
+                                i === 0 ? "fill-accent" : "fill-text-muted"
                             }
                         />
                     </g>
@@ -62,10 +60,10 @@ export default function AiPlaybookLadder({
                     <li
                         key={`${rung.label}-${i}`}
                         style={{ top: places[i].text, height: LADDER_ROW }}
-                        className="absolute right-0 left-12 flex items-start gap-2"
+                        className="absolute right-0 left-12 flex items-start gap-2 leading-tight"
                     >
                         <span
-                            className={`type-secondary line-clamp-2 min-w-0 flex-1 pt-0.5 break-words ${
+                            className={`line-clamp-2 min-w-0 flex-1 pt-0.5 break-words ${
                                 i === 0
                                     ? "font-semibold text-parchment"
                                     : "text-text"

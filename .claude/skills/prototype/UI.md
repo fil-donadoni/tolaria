@@ -48,7 +48,7 @@ This works whether the user is here to push back or not.
 Draft each variant. Hold each one to:
 
 - The page's purpose and the data it has access to.
-- The project's component library / styling system (TailwindCSS, shadcn, MUI, plain CSS, whatever).
+- **The design system, from the first draft**: shared components, semantic colour tokens and named text steps (`docs/guides/design-system-catalogue.md`), the design-system guards (`ui-census.test.ts`, `button-touch-floor.guard.test.ts`) as the check on the variants (the switcher bar is exempt). A look the design system forbids cannot ship, so the owner must never be shown one. Leaving the design system is the owner's call: ask, and write the answer on the issue.
 - A clear exported component name, e.g. `VariantA`, `VariantB`, `VariantC`.
 
 Variants must be **structurally different**: different layout, different information hierarchy, different primary affordance, not just different colours. Three slightly-tweaked card grids isn't a UI prototype, it's wallpaper. If two drafts come out too similar, redo one with explicit "do not use a card grid" guidance.
@@ -97,16 +97,26 @@ Surface the URL (and the `?variant=` keys). The user will flip through whenever 
 
 ### 6. Capture the answer and clean up
 
-Once a variant has won, capture the answer (which variant and why), then capture the prototype the way the [SKILL](SKILL.md) describes. Fold the winner into the real code and move the rest onto the throwaway branch, not into main:
+Once a variant has won, capture the answer (which variant and why, plus **every change the owner asked for on top of it**: § 7 says what else may differ), then capture the prototype the way the [SKILL](SKILL.md) describes. Fold the winner into the real code (§ 7) and move the rest onto the throwaway branch, not into main:
 
 - **Sub-shape A**: fold the winner into the existing page; drop the losing variants and the switcher from main.
 - **Sub-shape B**: promote the winning variant to a real route; drop the throwaway route and the switcher from main.
 
 The full set of variants is the primary source, so it lands on the throwaway branch, not the bin, since variant components and the switcher left in the main branch rot fast and confuse the next reader.
 
+### 7. Ship the look that was approved
+
+The real screen must look **exactly** like the chosen variant. The two reasons to differ are a change the owner asked for and a guard of the design system that refuses it; a "better" colour, size or spacing found while rewriting is neither: propose it, do not ship it.
+
+1. **Carry the markup, rewrite the logic.** Copy each element's classes, component variants (a `Button`'s `variant`, `size`) and nesting from the prototype file, then put real state and data behind them. Never restyle from memory or from a screenshot.
+2. **Compare side by side before the PR.** In the worktree, `git restore --source=<prototype branch> --worktree -- <its own folder>` (never a shared file it also edited: that overwrites the real one) and render prototype and real component on one page, on the same data. Delete both before the commit.
+3. **Measure, then look.** For every state and every tab, list each element's text colour, background, border, font size, weight, line height and height on both sides (`getComputedStyle`), and diff them; then one screenshot of the pair. Hover, disabled and open states count too.
+4. **Close every difference** or name it to the owner with its reason, in the PR and in the final report. "Looks the same" with no comparison run is not a report: say it was not compared.
+
 ## Anti-patterns
 
+- **Drifting while rewriting.** A button that was green in the prototype and grey in the app is a defect, not a detail.
 - **Variants that differ only in colour or copy.** That's a tweak, not a prototype. Real variants disagree about structure.
 - **Sharing too much code between variants.** A shared `<Header>` is fine; a shared `<Layout>` defeats the point. Each variant should be free to throw out the layout.
 - **Wiring variants to real mutations.** Read-only prototypes are fine. If a variant needs to mutate, point it at a stub: the question is "what should this look like", not "does the backend work".
-- **Promoting the prototype directly to production.** The variant code was written under prototype constraints (no tests, minimal error handling). Rewrite it properly when you fold it in.
+- **Promoting the prototype's code directly to production.** Its logic was written under prototype constraints (no tests, minimal error handling): rewrite that when you fold it in. Its look is carried over as it is (§ 7).

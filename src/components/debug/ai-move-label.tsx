@@ -18,14 +18,14 @@ export default function AiMoveLabel({
                 <BookOpen
                     role="img"
                     aria-label="Playbook's choice"
-                    className="mr-1 inline size-3.5 text-signal-pending"
+                    className="mr-1 inline size-3 text-signal-pending"
                 />
             )}
             {played && (
                 <Star
                     role="img"
                     aria-label="Bot's decision"
-                    className="mr-1 inline size-3.5 fill-current text-signal-self"
+                    className="mr-1 inline size-3 fill-current text-signal-self"
                 />
             )}
             {label}
