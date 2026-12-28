@@ -3894,6 +3894,77 @@ describe("$event object subjects — the object a trigger's firing event names (
         expect(failedAssertions(plan)).toEqual([]);
     });
 
+    // CR 509.3d + CR 701.8a — "whenever this creature becomes blocked by a
+    // creature, destroy that creature": the pair's other member is the
+    // seeded subject, moved to its owner's graveyard.
+    it("a block-pair trigger's destroy of the other combatant executes and holds", () => {
+        const basilisk: EffectOp[] = [
+            { op: "destroy", target: { ref: "$event.otherCombatant" } },
+        ];
+        const plan = planSmokeTest(
+            basilisk,
+            abilityHost(
+                { types: ["Creature"], power: 2, toughness: 4 },
+                true,
+                false,
+                "BLOCKERS_CONFIRMED"
+            )
+        );
+        expect(plan.kind === "skip" ? plan.skips : []).toEqual([]);
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.eventSubject?.permanentId).toBe(
+            EVENT_SUBJECT_PERMANENT_ID
+        );
+        const sourceId = plan.scenario.sourcePermanentId!;
+        expect(plan.scenario.triggerEvent).toMatchObject({
+            type: "BLOCKERS_CONFIRMED",
+            attackerId: sourceId,
+            blockerId: EVENT_SUBJECT_PERMANENT_ID,
+        });
+        // Before resolution the subject is still on the battlefield.
+        expect(failedAssertions(plan)).not.toEqual([]);
+        const hostId = "gen-test-event-block-pair-destroy";
+        registerTokenDefinition({
+            id: hostId,
+            name: hostId,
+            rarity: "common",
+            manaCost: { G: 1 },
+            types: ["Creature"],
+            power: 2,
+            toughness: 4,
+            triggeredAbilities: [
+                {
+                    id: `${hostId}-tr`,
+                    oracleText: "smoke",
+                    event: "BLOCKERS_CONFIRMED",
+                    matches: () => true,
+                    effects: basilisk,
+                },
+            ],
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(hostId, {
+                id: sourceId,
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "stack",
+            }),
+            castById: CASTER_ID,
+            triggeredAbilityId: `${hostId}-tr`,
+            triggerSourceId: sourceId,
+            triggerEvent: plan.scenario.triggerEvent!,
+            targets: plan.scenario.targets,
+        });
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toEqual([]);
+        // The seeded source is the pair's other member, not the destroyed one.
+        expect(
+            plan.scenario.state.players
+                .flatMap((p) => p.battlefield)
+                .some((c) => c.id === sourceId)
+        ).toBe(true);
+    });
+
     it.each<[string, ReturnType<typeof abilityHost>]>([
         // An activated ability's item carries no firing event to read.
         [

@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 447;
+export const UNGUARDED_SMOKE_SITES_CEILING = 445;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -301,8 +301,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Phyrexian Dragon Engine (e2b826be-4256-4fd6-ad4d-6c80933ee940) ability "unearth"',
     'Phyrexian Furnace (e98bca31-8c05-430b-b5d7-331bdc55710a) ability "phyrexian-furnace-exile-bottom"',
     'Phyrexian Infiltrator (224b8254-553d-4d88-8163-1f15e1244bd2) ability "phyrexian-infiltrator-exchange"',
-    'Phyrexian Reaper (ccdd498b-1081-43fe-8193-518337a5a3ea) ability "phyrexian-reaper-blocked"',
-    'Phyrexian Slayer (5fa8c604-343f-4c94-ac25-439ab1845c19) ability "phyrexian-slayer-blocked"',
     'Phyrexian Tyranny (e8440ca8-73ca-462b-a735-f6fb3d0de603) ability "phyrexian-tyranny-unless-pay"',
     "Pillage the Bog (fa3b415f-7901-4ab4-84fe-60b90d40ac90)",
     "Planar Overlay (1315fef0-234e-44f5-a7a3-bf3db78943c3)",
