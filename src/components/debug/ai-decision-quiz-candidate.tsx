@@ -36,7 +36,7 @@ export default function AiDecisionQuizCandidate({
     if (useQuizReview()) {
         const marks: ReviewMoveMark[] = [];
         if (isBotPick) marks.push({ by: "bot", text: "Bot's pick" });
-        if (isPlayerPick) marks.push({ by: "you", text: "You played this" });
+        if (isPlayerPick) marks.push({ by: "player", text: "you" });
         return (
             <li>
                 <ReviewMoveButton
