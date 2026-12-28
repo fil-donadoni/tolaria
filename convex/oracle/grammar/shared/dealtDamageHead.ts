@@ -2,8 +2,8 @@
  * "when[ever] <recipient> is dealt [combat | noncombat] damage" — the damage
  * RECEIVER's trigger head (CR 120.3), one reader over three arguments:
  *
- *  - WHO is dealt the damage: the source itself (CR 109.2), its host
- *    ("enchanted / equipped creature", CR 303.4b / CR 301.5), or a player —
+ *  - WHO is dealt the damage: the source itself, its host
+ *    ("enchanted / equipped creature", CR 303.4b / CR 301.5a), or a player —
  *    "you're", "an opponent is", "one or more opponents are";
  *  - the KIND, read once by `readDealtDamage`: any damage, combat damage
  *    (CR 120.2a) or noncombat damage (CR 120.2b);
@@ -47,7 +47,7 @@ export function readDealtDamage(
     return kind === null ? {} : { damage: kind };
 }
 
-/** CR 102.2 / CR 102.3 — a player recipient, as the subject prints it with
+/** CR 102.2 — a player recipient, as the subject prints it with
  *  its verb: "one or more" (CR 603.2c) is the plural "are". */
 const PLAYER_SUBJECTS: ReadonlyMap<
     string,
@@ -83,10 +83,10 @@ export function matchDealtDamageHead(span: string): TriggerHeadIR | null {
         };
     if (!subject.toLowerCase().endsWith(" is")) return null;
     const object = subject.slice(0, -" is".length);
-    // CR 109.2 — the source itself.
+    // The source itself.
     if (isSelfPhrase(object))
         return { kind: "damage-taken", scope: "self", ...dealt };
-    // CR 303.4b / CR 301.5 — the creature the source is attached to.
+    // CR 303.4b / CR 301.5a — the creature the source is attached to.
     const host = readHostSubject(object.toLowerCase());
     if (host !== null && host.noun === "Creature")
         return { kind: "damage-taken", scope: "host", ...dealt };

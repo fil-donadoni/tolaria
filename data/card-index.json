@@ -19494,6 +19494,16 @@
         "source": "compiled"
     },
     {
+        "name": "Chandra's Spitfire",
+        "scryfallId": "84a460bb-276f-45f7-b0da-8457eb3192eb",
+        "oracleId": "5a0eb270-b142-45da-87a2-2f1c4e25db17",
+        "firstSet": "m11",
+        "firstPrintId": "84a460bb-276f-45f7-b0da-8457eb3192eb",
+        "firstPrintSet": "m11",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Change the Equation",
         "scryfallId": "e98db9ed-b43f-4bc1-b7a9-ce03a534d992",
         "oracleId": "aba7e9e2-8df8-454e-a332-9abae1d95b6f",
@@ -45672,6 +45682,16 @@
         "firstSet": "lea",
         "firstPrintId": "d0bd76c8-4cff-4c15-9686-7a299b589814",
         "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Frozen Solid",
+        "scryfallId": "9b89b98d-0245-4b64-b835-d101ce2bd3fa",
+        "oracleId": "7101f0ab-89ce-4b13-a5a8-4cabd6c8670d",
+        "firstSet": "scg",
+        "firstPrintId": "9b89b98d-0245-4b64-b835-d101ce2bd3fa",
+        "firstPrintSet": "scg",
         "rarity": "common",
         "source": "compiled"
     },
@@ -73553,6 +73573,16 @@
         "source": "compiled"
     },
     {
+        "name": "Master of Barbs",
+        "scryfallId": "4404d9d4-9cdd-4dad-a4f6-574d90db5052",
+        "oracleId": "e8c36337-135c-460d-a1da-cc01743dda71",
+        "firstSet": "fra",
+        "firstPrintId": "4404d9d4-9cdd-4dad-a4f6-574d90db5052",
+        "firstPrintSet": "fra",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Master of Death",
         "scryfallId": "b9775175-6763-4826-afc8-dc520a235c36",
         "oracleId": "3a16bdda-8499-47e4-b870-b9576f4c1a83",
@@ -76063,6 +76093,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mire Blight",
+        "scryfallId": "1e63238d-a022-4ea1-a83d-0b2260d56a17",
+        "oracleId": "fcfbe3b8-a955-45d8-9329-3af565a3b53c",
+        "firstSet": "zen",
+        "firstPrintId": "1e63238d-a022-4ea1-a83d-0b2260d56a17",
+        "firstPrintSet": "zen",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Mire Boa",
         "scryfallId": "190dffdc-9d85-430d-9aea-b75084104840",
         "oracleId": "e9a3a466-df78-49a0-add3-975b94c5cd09",
@@ -78095,6 +78135,16 @@
         "firstSet": "jou",
         "firstPrintId": "67652df1-f2cc-44cd-ac66-9722d4cd86e9",
         "firstPrintSet": "jou",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mortal Wound",
+        "scryfallId": "808830ff-496a-41dc-8b64-334ddaca9435",
+        "oracleId": "f7b70077-5518-45f9-9833-01a4f8afac71",
+        "firstSet": "vis",
+        "firstPrintId": "808830ff-496a-41dc-8b64-334ddaca9435",
+        "firstPrintSet": "vis",
         "rarity": "common",
         "source": "compiled"
     },
@@ -87837,6 +87887,16 @@
         "firstSet": "xln",
         "firstPrintId": "670b9645-ce34-41eb-a527-4af3e13c3a54",
         "firstPrintSet": "xln",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Pious Warrior",
+        "scryfallId": "bc20c1f0-9883-484c-88d8-1cab08d0b210",
+        "oracleId": "163e5482-700c-4d91-b70c-9170cc8f1ad2",
+        "firstSet": "mmq",
+        "firstPrintId": "bc20c1f0-9883-484c-88d8-1cab08d0b210",
+        "firstPrintSet": "mmq",
         "rarity": "common",
         "source": "compiled"
     },
@@ -109893,6 +109953,16 @@
         "firstSet": "xln",
         "firstPrintId": "767e2bfb-bcf5-442c-b092-bdb1f4f13561",
         "firstPrintSet": "xln",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sleep Magic",
+        "scryfallId": "c96cae63-7625-48e3-aaba-5b1632a8642d",
+        "oracleId": "33d6f4f0-e1ad-4363-a012-46a1bd9daeb7",
+        "firstSet": "fin",
+        "firstPrintId": "c96cae63-7625-48e3-aaba-5b1632a8642d",
+        "firstPrintSet": "fin",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -135879,6 +135949,16 @@
         "source": "compiled"
     },
     {
+        "name": "Wall of Essence",
+        "scryfallId": "2f237426-a657-4234-9f79-0a06558eeb39",
+        "oracleId": "1374ac18-01bd-452f-af72-a5f96285ed69",
+        "firstSet": "sth",
+        "firstPrintId": "2f237426-a657-4234-9f79-0a06558eeb39",
+        "firstPrintSet": "sth",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Wall of Faith",
         "scryfallId": "05f30f77-75ea-4145-a4a1-106cc547f482",
         "oracleId": "918d6cd4-76d5-4e21-b92b-1ecf35eb6cff",
@@ -138972,6 +139052,16 @@
         "firstPrintId": "d7a26c23-abb9-41c3-aea1-bb241093119d",
         "firstPrintSet": "jou",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wildfire Elemental",
+        "scryfallId": "272e317c-55c4-43b2-91aa-3e0009cfd7d5",
+        "oracleId": "76ff6653-f9b9-4bfe-92a9-52bda275b340",
+        "firstSet": "m20",
+        "firstPrintId": "272e317c-55c4-43b2-91aa-3e0009cfd7d5",
+        "firstPrintSet": "m20",
+        "rarity": "common",
         "source": "compiled"
     },
     {
