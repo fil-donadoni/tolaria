@@ -13,11 +13,9 @@ import { useAiTraces } from "~/hooks/useAiTraces";
 import { clearAiTraces } from "~/lib/ai/trace-store";
 import TraceRing from "./trace-prototype/trace-ring";
 import TraceSwitcher from "./trace-prototype/trace-switcher";
-import { useTraceVariant } from "./trace-prototype/trace-variant";
 
 export default function AiDecisionTrace() {
     const records = useAiTraces();
-    const variant = useTraceVariant();
     const [copied, setCopied] = useState(false);
 
     // The WHOLE ring, not just the newest: the copy is what travels into a bug
@@ -43,7 +41,7 @@ export default function AiDecisionTrace() {
                             onClick={copyTraces}
                             className="rounded-sm border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent hover:text-parchment"
                         >
-                            {copied ? "Copied!" : "Copy"}
+                            {copied ? "Copied!" : "Copy all"}
                         </button>
                         <button
                             onClick={clearAiTraces}
@@ -62,7 +60,7 @@ export default function AiDecisionTrace() {
             ) : (
                 // PROTOTYPE (throwaway, issue #15005): `?trace=A|B|C`.
                 <>
-                    <TraceRing records={[...records]} variant={variant} />
+                    <TraceRing records={[...records]} />
                     <TraceSwitcher />
                 </>
             )}

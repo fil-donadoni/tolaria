@@ -1,19 +1,20 @@
-// PROTOTYPE (throwaway, issue #15005) — which Bot trace layout is on screen.
-// Three variants of the Bot trace box, switchable via `?trace=A|B|C`, in the
-// debug sheet of a vs-AI game and on `/admin/design-system?trace=all`.
+// PROTOTYPE (throwaway, issue #15005) — round two. The layout is settled (C,
+// list + detail); what is open is how the Playbook's gaps are drawn:
+// `?trace=1|2|3|4`, in the debug sheet and on `/admin/design-system?trace=1`.
 import { useSyncExternalStore } from "react";
 
-export type TraceVariant = "A" | "B" | "C" | "all";
+export type TraceVariant = "1" | "2" | "3" | "4";
 export const TRACE_VARIANTS: { key: TraceVariant; label: string }[] = [
-    { key: "A", label: "A · Card" },
-    { key: "B", label: "B · Side by side" },
-    { key: "C", label: "C · List + detail" },
+    { key: "1", label: "1 · Ruler" },
+    { key: "2", label: "2 · Ladder" },
+    { key: "3", label: "3 · Gap bars" },
+    { key: "4", label: "4 · Podium" },
 ];
 const EVENT = "trace-variant";
 
 export function readTraceVariant(): TraceVariant {
     const v = new URLSearchParams(window.location.search).get("trace");
-    return v === "B" || v === "C" || v === "all" ? v : "A";
+    return TRACE_VARIANTS.find((t) => t.key === v)?.key ?? "2";
 }
 export function setTraceVariant(v: TraceVariant): void {
     const url = new URL(window.location.href);

@@ -32,6 +32,11 @@ function cand(row: Row): CandidateTrace {
         meanReward,
         oneplyReward,
         score,
+        scoreParts: {
+            playouts: 0.9 * meanReward,
+            position: 0.1 * oneplyReward,
+            playbook: 0,
+        },
         meanMargin: margin,
         avail: visits + 140,
         eval: { self, opp, margin, danger: 0, total: total ?? margin },
@@ -41,6 +46,18 @@ function trace(
     rows: Row[],
     over: Partial<DecisionTrace> & { chosen: string }
 ): DecisionTrace {
+    // The local trial's arithmetic: 0.9 · playouts + 0.1 · position, plus
+    // 0.17 · pull on the Playbook's move.
+    const candidates = rows.map(cand).map((c) => {
+        const playbook =
+            c.label === over.playbook?.proposal
+                ? 0.17 * (over.playbook.pull ?? 0)
+                : 0;
+        const scoreParts = { ...c.scoreParts!, playbook };
+        const score =
+            scoreParts.playouts + scoreParts.position + scoreParts.playbook;
+        return { ...c, scoreParts, score };
+    });
     return {
         botId: "bot",
         iterationsCompleted: 257,
@@ -50,7 +67,7 @@ function trace(
         stoppedBy: "settled",
         mechanism: "mean-reward",
         selectionRule: "puct",
-        candidates: rows.map(cand),
+        candidates,
         ...over,
     };
 }

@@ -8,17 +8,10 @@ import {
     type TraceVariant,
 } from "./trace-variant";
 
-export default function TraceSwitcher({
-    withAll = false,
-}: {
-    withAll?: boolean;
-}) {
+export default function TraceSwitcher() {
     const current = useTraceVariant();
     useEffect(() => {
-        const keys: TraceVariant[] = [
-            ...(withAll ? (["all"] as const) : []),
-            ...TRACE_VARIANTS.map((v) => v.key),
-        ];
+        const keys: TraceVariant[] = TRACE_VARIANTS.map((v) => v.key);
         const onKey = (e: KeyboardEvent) => {
             if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
             const el = e.target as HTMLElement | null;
@@ -38,17 +31,14 @@ export default function TraceSwitcher({
         };
         window.addEventListener("keydown", onKey, true);
         return () => window.removeEventListener("keydown", onKey, true);
-    }, [current, withAll]);
+    }, [current]);
     if (!import.meta.env.DEV) return null;
-    const items = withAll
-        ? [{ key: "all" as const, label: "All" }, ...TRACE_VARIANTS]
-        : TRACE_VARIANTS;
     return createPortal(
         <div className="fixed bottom-4 left-1/2 z-[2001] flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-[#ffe45c] px-2 py-1 text-black shadow-[0_4px_18px_rgba(0,0,0,0.6)]">
             <span className="px-1 text-[10px] font-bold tracking-widest uppercase">
                 trace ← →
             </span>
-            {items.map((v) => (
+            {TRACE_VARIANTS.map((v) => (
                 <button
                     key={v.key}
                     type="button"
