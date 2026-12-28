@@ -8965,7 +8965,7 @@ function readDamageByPower(
             `"${dealerPhrase}" is not a damage source this grammar knows`,
             span
         );
-    const amount = { kind: "dealer-power" as const, times: twice ? 2 : 1 };
+    const amount: AmountIR = { kind: "dealer-power", times: twice ? 2 : 1 };
     if (recipient === null)
         return ok({
             kind: "deal-damage" as const,

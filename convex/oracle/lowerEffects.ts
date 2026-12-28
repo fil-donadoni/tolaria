@@ -3202,6 +3202,8 @@ function lowerDamageByPower(
         return unlowerable(
             "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
         );
+    // A `toDealer` sentence's `to` IS its dealer, so the recipient checks
+    // above and below read the dealer's own requirement.
     // CR 115.3 — "other target creature" (Venom Blast) must exclude the
     // DEALER's slot, but reads here as `excludeSource`: the spell
     // itself, which excludes nothing. Refused until it lowers to the

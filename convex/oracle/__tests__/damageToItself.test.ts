@@ -153,6 +153,10 @@ describe("damage a creature deals to itself — refusals", () => {
         );
     });
 
+    it("the amount printed before the recipient is another form", () => {
+        refused("Target creature deals damage equal to its power to itself.");
+    });
+
     it("twice that much upgrades only a creature's damage to itself", () => {
         refused(
             "Target creature you control deals damage equal to its power to target creature you don't control. If that creature has flying, it deals twice that much damage to itself instead."
