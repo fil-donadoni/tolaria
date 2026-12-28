@@ -324,6 +324,11 @@ export type CompiledStaticCondition =
           readonly filter: PermanentFilter;
           readonly atLeast: number;
       }
+    /** CR 122.1 + CR 611.3a — "as long as this creature has a conqueror
+     *  counter on it": the SOURCE carries at least one counter of
+     *  `counterType`. Read off the source alone, so it can gate a predicate
+     *  that is never handed the board (`ability-loss`). */
+    | { readonly kind: "source-has-counter"; readonly counterType: string }
     /** CR 702.178a — "Max speed — <static ability>": the object has the
      *  ability only as long as its controller's speed is 4 (CR 702.179e). */
     | { readonly kind: "you-have-max-speed" }
@@ -488,6 +493,8 @@ export type CompiledStaticEffect =
           /** CR 205.1a — replace this family's subtypes only. Absent on a
            *  land-type set, which the engine reads off the card type. */
           readonly family?: SubtypeSetFamily;
+          /** CR 611.3a — "As long as …, nonbasic lands are Mountains". */
+          readonly condition?: CompiledStaticCondition;
       } & CompiledStaticScope)
     /** CR 205.1a layer 4 — "Enchanted permanent is a … artifact": the card
      *  types the new ones replace. */
@@ -515,8 +522,16 @@ export type CompiledStaticEffect =
           readonly appliesTo: "self-while-attached";
           readonly types: readonly CardType[];
       }
-    /** CR 613.1f layer 6 — "<filter> lose all abilities". */
-    | ({ readonly kind: "ability-loss" } & CompiledStaticScope)
+    /** CR 613.1f layer 6 — "<filter> lose all abilities". `condition` gates
+     *  it (CR 611.3a) and must be one read off the source alone: the engine
+     *  hands the loss's predicate no board. */
+    | ({
+          readonly kind: "ability-loss";
+          readonly condition?: Extract<
+              CompiledStaticCondition,
+              { kind: "source-has-counter" }
+          >;
+      } & CompiledStaticScope)
     /** CR 613.1f layer 6 — "<filter> have <keyword>" / "Enchanted creature
      *  has <keyword>". */
     | ({
@@ -910,6 +925,9 @@ function staticConditionHolds(
             condition.atLeast
         );
     }
+    if (condition.kind === "source-has-counter") {
+        return sourceHasCounter(source, condition.counterType);
+    }
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
             (p) => p.id === source.controllerId
@@ -1171,6 +1189,11 @@ function conditionOf(condition: CompiledStaticCondition | undefined): {
         condition: (source, state, ctx) =>
             staticConditionHolds(condition, source, state, ctx),
     };
+}
+
+/** CR 122.1 — whether `source` carries a counter of `counterType`. */
+function sourceHasCounter(source: PermanentView, counterType: string): boolean {
+    return (source.counters?.[counterType] ?? 0) > 0;
 }
 
 /** CR 404.1 — the graveyard of `source`'s controller. */
@@ -1470,14 +1493,23 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 ...(descriptor.family !== undefined
                     ? { family: descriptor.family }
                     : {}),
+                ...conditionOf(descriptor.condition),
                 ...(reads.length > 0 ? { reads } : {}),
             };
         }
-        case "ability-loss":
+        case "ability-loss": {
+            const applies = scopePredicate(descriptor);
+            const gate = descriptor.condition;
             return {
                 kind: "ability-loss",
-                applies: scopePredicate(descriptor),
+                applies:
+                    gate === undefined
+                        ? applies
+                        : (target, source, ctx) =>
+                              sourceHasCounter(source, gate.counterType) &&
+                              applies(target, source, ctx),
             };
+        }
         case "keyword-grant":
             return {
                 kind: "keyword-grant",
