@@ -412,7 +412,7 @@ describe("the in-thread fallback answers once the Worker is out of respawns (iss
     });
 
     it("searches at the reduced budget, because it runs on the UI thread", async () => {
-        // The player asked for `hard` — 1,200 iterations / 3,000 ms. Handing
+        // The player asked for `hard`, 3,000 ms. Handing
         // that to the main thread would freeze the tab for three seconds per
         // decision, so the fallback clamps it.
         warmBrain();

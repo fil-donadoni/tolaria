@@ -65,15 +65,13 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  PRD's explicit risk: a simulated opponent holding real cards has real
  *  moves to enumerate, so each informed iteration costs more, and under a
  *  wall-clock cap a more expensive iteration means fewer completed — the
- *  level must not end up weaker than `hard` despite nominally deeper search).
+ *  level must not end up weaker than `hard`).
  *  Measured in `docs/research/expert-informed-iteration-cost.md`: forcing the
  *  full iteration count via `minIterations` on a representative branching
  *  mid-game decision, across three 8-seed runs, the informed/blind
  *  per-iteration ratio landed within ±3% of 1.0 — the added
  *  `unseenRemainder` bookkeeping is within noise, not a measurable per-node
- *  cost. `expert.timeMs` still carries a +10% margin over `hard.timeMs`
- *  (3000 → 3300) rather than trusting the null result exactly, since a real
- *  browser's per-iteration cost can differ from this dev-machine benchmark.
+ *  cost.
  *
  *  `expert.timeMs` 8300 is sized to the owner's quality target, 400
  *  iterations per search on every engine family
