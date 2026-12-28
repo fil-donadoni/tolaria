@@ -150,7 +150,12 @@ describe("formatPolicyMargin", () => {
 describe("the entries behind a suggestion", () => {
     it("names every kind of source an entry can come from", () => {
         for (const kind of PLAYBOOK_SOURCE_KINDS) {
-            expect(PLAYBOOK_SOURCE_LABELS[kind]).toBeTruthy();
+            const sentence = playbookEntrySource({
+                ...ENTRY,
+                source: { kind, id: kind },
+            });
+            expect(sentence).toBe(PLAYBOOK_SOURCE_LABELS[kind]);
+            expect(sentence).toBeTruthy();
         }
     });
 
