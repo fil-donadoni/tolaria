@@ -264,11 +264,12 @@ describe("the post-game review queue (issue #3986)", () => {
         renderGameOver();
         await openReview(1);
         await findQuizQuestion();
-        // The player's move and the Bot's are both marked, apart.
-        expect(screen.getByText(/You played this/).className).toContain(
-            "text-parchment"
+        // The player's move and the Bot's are both marked, apart:
+        // the player's in their own side's green (issue #15032),
+        expect(screen.getByText(/· you$/).className).toContain(
+            "text-signal-self"
         );
-        // The Bot's in the opponent's red (issue #15020).
+        // the Bot's in the opponent's red (issue #15020).
         expect(screen.getByText(/Bot's pick/).className).toContain(
             "text-signal-opponent"
         );
@@ -331,6 +332,59 @@ describe("the post-game review queue (issue #3986)", () => {
         expect(row.rationale).toBe("land, then Bolt");
         expect(row.plan).toEqual({ text: "curve out", seq: SEQ - 1 });
         expect(row.seq).toBe(SEQ);
+    });
+
+    it("both stand: the player's move right, the Bot's accepted beside it, their words kept (issue #15032)", async () => {
+        const { decision, human } = landDrop(SEQ);
+        await endGame(
+            [
+                {
+                    ...decision,
+                    annotation: { kind: "comment", text: "either is fine" },
+                },
+            ],
+            [{ seatId: human, text: "curve out", seq: SEQ - 1 }]
+        );
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        fireEvent.click(screen.getByRole("button", { name: "Both stand" }));
+        await waitFor(() => expect(storedVerdicts()).toHaveLength(1));
+
+        const [row] = storedVerdicts();
+        const { answer, candidates } = judgementOfRow(
+            row as unknown as OutboxRow
+        )!;
+        const { rightIndexes } = answer as { rightIndexes: number[] };
+        expect(rightIndexes).toHaveLength(1);
+        expect(candidates[rightIndexes[0]].description.toLowerCase()).toContain(
+            "mountain"
+        );
+        expect(row.grade).toBe("preferred");
+        expect(row.acceptedIndexes).toEqual([row.botPickIndex]);
+        expect(candidates[row.botPickIndex as number].description).toBe("pass");
+        expect(row.rationale).toBe("either is fine");
+        expect(row.plan).toEqual({ text: "curve out", seq: SEQ - 1 });
+        await screen.findByText("1 decision judged.");
+    });
+
+    it("both stand is not offered when the Bot would have made the same play (issue #15032)", async () => {
+        const list = await endGame([landDrop(SEQ).decision]);
+        const [proposal] = list.proposals;
+        setVerdictProposals(GAME, {
+            ...list,
+            proposals: [
+                {
+                    ...proposal,
+                    brainMove: proposal.humanMove,
+                    agrees: true,
+                },
+            ],
+        });
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        expect(screen.queryByRole("button", { name: "Both stand" })).toBeNull();
     });
 
     it("stores the same Verdict the debug quiz stores for the same decision", async () => {
