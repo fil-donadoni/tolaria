@@ -34,7 +34,7 @@ import {
     type PlaybookFetch,
 } from "@convex/playbookService";
 import { askPlaybook } from "../playbook-ask";
-import { playbookSentence } from "../playbook-phrases";
+import { playbookReading } from "../playbook-phrases";
 
 const CONFIG = { url: "https://playbook.test", key: "k".repeat(40) };
 const BEARS = entryProposing(THREE_CREATURES, {
@@ -196,9 +196,22 @@ describe("the remote Playbook, through the server", () => {
         // The entry supports the likeness move, not the Policy's.
         expect(trace?.entries).toEqual([]);
         expect(trace?.ms).toBe(reply!.ms);
-        const sentence = playbookSentence(trace!);
-        expect(sentence).toContain("Policy");
-        expect(sentence).toContain("Grizzly Bears");
+        // Issue #15005 — the moves scored right below, none the proposal.
+        const runnersUp = trace!.policy!.runnersUp;
+        expect(runnersUp).toHaveLength(2);
+        expect(runnersUp[0].margin).toBe(1);
+        expect(runnersUp[1].margin).toBeGreaterThanOrEqual(1);
+        const labels = response.trace!.candidates.map((c) => c.label);
+        for (const { label } of runnersUp) {
+            expect(labels).toContain(label);
+            expect(label).not.toBe(trace!.proposal);
+        }
+        const reading = playbookReading(trace!);
+        expect(reading).toMatchObject({
+            kind: "suggestion",
+            move: trace!.proposal,
+            likeness: expect.stringContaining("Grizzly Bears"),
+        });
         expect(records[0].playbook?.absence).toBeUndefined();
         expect(records[0].playbook?.proposalKey).not.toBeNull();
     });

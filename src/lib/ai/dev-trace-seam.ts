@@ -75,9 +75,9 @@ const ZERO_TERMS: EvalTerms = {
     generated: 0,
 };
 
-/** One candidate. `move` is never rendered — `AiDecisionSummary` and
- *  `AiCandidateRow` read the LABEL and the numbers — so every candidate here
- *  carries the one Move kind that needs no board to be well-formed. */
+/** One candidate. `move` is never rendered — the box reads the LABEL
+ *  and the numbers — so every candidate here carries the one Move kind that
+ *  needs no board to be well-formed. */
 function candidate(label: string, visits: number): CandidateTrace {
     return {
         label,
@@ -131,6 +131,35 @@ export const AI_TRACE_SEAM_TRACES: readonly DecisionTrace[] = [
             candidate("Cast Savannah Lions", 90),
             candidate("Pass", 50),
         ],
+        // A Policy's proposal with its two runners-up (issue #15005): the
+        // tallest form of the Playbook block, so the walk measures it.
+        playbook: {
+            kind: "remote",
+            weight: 1,
+            confidence: 0.5,
+            pull: 0.78,
+            proposal: "Cast Grizzly Bears",
+            nearestDistance: 62,
+            entries: [
+                {
+                    entryId: "seam-entry",
+                    source: { kind: "synthetic", id: "synthetic:seam" },
+                    distance: 62,
+                    moveDistance: 0,
+                },
+            ],
+            followed: true,
+            ms: 71,
+            policy: {
+                margin: 1.321,
+                runnersUp: [
+                    { label: "Cast Savannah Lions", margin: 1.321 },
+                    { label: "Pass", margin: 2.04 },
+                ],
+                likeness: "Pass",
+                likenessConfidence: 0.02,
+            },
+        },
     },
     {
         botId: "seam-bot",

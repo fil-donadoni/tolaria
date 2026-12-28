@@ -1,10 +1,18 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, cleanup, screen, within } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from "@testing-library/react";
 import type {
     CandidateTrace,
     DecisionTrace,
     EvalTerms,
     Move,
+    PlaybookTrace,
 } from "@convex/gre";
 import { EVAL_TERM_LABELS } from "~/lib/ai/eval-term-labels";
 import { MECHANISM_SENTENCES } from "~/lib/ai/decision-phrases";
@@ -141,26 +149,47 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
         expect(screen.getAllByText(/Move 11\b/).length).toBeGreaterThan(0);
     });
 
-    it("keeps a row's identity stable when a newer decision arrives", () => {
-        // The ring renders newest-first, so every row's INDEX shifts on each
-        // push. Keyed on the index, React remounts the list and snaps shut any
-        // disclosure the tester had opened — the one piece of uncontrolled DOM
-        // state this box has.
-        pushAiTrace(trace({ chosen: "Play Forest" }), "worker");
-        const { container, rerender } = render(<AiDecisionTrace />);
-        const details = container.querySelector(
-            "details"
-        ) as HTMLDetailsElement;
+    /** The headline of the one open decision. */
+    const headline = (container: HTMLElement) =>
+        container.querySelector("[data-ai-headline]")!.textContent;
+    const push = (chosen: string) =>
+        act(() => pushAiTrace(trace({ chosen }), "worker"));
+
+    it("opens one decision, the newest, and follows the Bot", () => {
+        push("Play Forest");
+        const { container } = render(<AiDecisionTrace />);
+        expect(headline(container)).toContain("Play Forest");
+        push("Cast Grizzly Bears");
+        expect(headline(container)).toContain("Cast Grizzly Bears");
+        expect(container.querySelectorAll("[data-ai-decision]")).toHaveLength(
+            1
+        );
+    });
+
+    it("stays on the decision the tester opened, until they open the newest", () => {
+        push("Play Forest");
+        push("Cast Grizzly Bears");
+        const { container } = render(<AiDecisionTrace />);
+        fireEvent.click(screen.getByRole("button", { name: /Play Forest/ }));
+        push("Attack");
+        expect(headline(container)).toContain("Play Forest");
+        fireEvent.click(screen.getByRole("button", { name: /Attack/ }));
+        push("Hold");
+        expect(headline(container)).toContain("Hold");
+    });
+
+    it("stays on a decision being worked on when the Bot moves again", () => {
+        // Judging the newest decision must not be swapped away mid-answer.
+        push("Play Forest");
+        const { container } = render(<AiDecisionTrace />);
+        const details = numbers(container);
+        fireEvent.click(details.querySelector("summary")!);
         details.open = true;
-
-        pushAiTrace(trace({ chosen: "Cast Grizzly Bears" }), "worker");
-        rerender(<AiDecisionTrace />);
-
-        const all = [...container.querySelectorAll("details")];
-        expect(all).toHaveLength(2);
-        // The Forest row is now second, and it is still the SAME element.
-        expect(all[1]).toBe(details);
-        expect(all[1].open).toBe(true);
+        push("Cast Grizzly Bears");
+        expect(headline(container)).toContain("Play Forest");
+        // The SAME element, still open.
+        expect(numbers(container)).toBe(details);
+        expect(details.open).toBe(true);
     });
 
     it("clears the ring on request", () => {
@@ -197,7 +226,7 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
         render(<AiDecisionTrace />);
 
         // "Pass" leaves the bot two creature-floors worse off than the cast.
-        expect(screen.getByText("loses a creature")).toBeTruthy();
+        expect(screen.getByText(/loses a creature/)).toBeTruthy();
     });
 
     it("attributes an opponent-side difference to the opponent", () => {
@@ -218,12 +247,16 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
         const t = trace();
         t.candidates[1].unavailable = true;
         pushAiTrace(t, "worker");
-        render(<AiDecisionTrace />);
+        const { container } = render(<AiDecisionTrace />);
 
         expect(
             screen.getByText(/the search could not replay this move/)
         ).toBeTruthy();
-        expect(screen.queryByText("loses a creature")).toBeNull();
+        expect(screen.queryByText(/loses a creature/)).toBeNull();
+        // Nor is the root's own lead printed as this move's.
+        const moves = numbers(container).querySelectorAll("details");
+        expect(moves[0].textContent).toContain("Lead on the board");
+        expect(moves[1].textContent).not.toContain("Lead on the board");
     });
 
     it("says when a tie-break, not the search, settled the pick", () => {
@@ -253,51 +286,243 @@ describe("AiDecisionTrace — the fallback marker (issue #3404)", () => {
     });
 });
 
-describe("AiDecisionTrace — the numbers (issue #3404)", () => {
-    it("keeps the per-candidate trace line behind a disclosure", () => {
-        pushAiTrace(trace(), "worker");
+/** The rows of a `<dl>` as `name → value`. */
+function figures(root: Element): Record<string, string> {
+    return Object.fromEntries(
+        [...root.querySelectorAll("dl > div")].map((row) => [
+            row.querySelector("dt")!.textContent,
+            row.querySelector("dd")!.textContent,
+        ])
+    );
+}
+
+function numbers(container: HTMLElement): HTMLDetailsElement {
+    return container.querySelector<HTMLDetailsElement>(
+        "[data-ai-decision-numbers]"
+    )!;
+}
+
+describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
+    it("shows each rating as the sum it is, and the share of the search", () => {
+        const t = trace();
+        t.candidates[0] = {
+            ...t.candidates[0],
+            score: 0.24,
+            scoreParts: { playouts: 0.07, position: 0.04, playbook: 0.13 },
+            visits: 201,
+        };
+        t.candidates[1] = {
+            ...t.candidates[1],
+            score: 0.08,
+            scoreParts: { playouts: 0.07, position: 0.01, playbook: 0 },
+            visits: 115,
+        };
+        pushAiTrace(t, "worker");
         const { container } = render(<AiDecisionTrace />);
 
-        const details = container.querySelector("details");
-        expect(details).toBeTruthy();
-        expect(details!.hasAttribute("open")).toBe(false);
-
-        // Every candidate, with its search stats — inside the disclosure, not
-        // beside the words.
-        const inside = within(details as HTMLElement);
-        expect(inside.getAllByText("v100")).toHaveLength(2);
-        // The blended root score (issue #9045) beside the rollout mean; the
-        // one-ply glyph only when the root memoized a value for the edge.
-        expect(inside.getAllByText("s0.50")).toHaveLength(2);
-        expect(inside.queryByText(/^h0\.\d\d$/)).toBeNull();
-        expect(inside.getAllByText(/Cast Grizzly Bears|Pass/)).toHaveLength(2);
-        expect(details!.textContent).toContain("400/400 iters (iterations)");
-        expect(details!.textContent).toContain("123ms");
+        const rows = [...container.querySelectorAll("[data-ai-search] li")].map(
+            (li) => li.textContent
+        );
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain("Cast Grizzly Bears24");
+        expect(rows[0]).toContain("Next turn 7 + Right away 4 + Playbook 13");
+        expect(rows[0]).toContain("64% of the search");
+        expect(rows[1]).toContain("Pass8");
+        expect(rows[1]).toContain("Next turn 7 + Right away 1");
+        expect(rows[1]).not.toContain("Playbook");
+        expect(rows[1]).toContain("36% of the search");
     });
 
-    it("names the selection rule the search ran (issue #8700)", () => {
-        pushAiTrace(trace({ selectionRule: "puct" }), "worker");
+    it("says what a comparison is about", () => {
+        pushAiTrace(trace(), "worker");
+        render(<AiDecisionTrace />);
+        expect(
+            screen.getByText(/against the Bot’s move/).parentElement!
+                .textContent
+        ).toBe("Board right away, against the Bot’s move: loses a creature");
+    });
+
+    it("prints no glyph line", () => {
+        const t = trace({ selectionRule: "puct" });
+        t.candidates[0] = { ...t.candidates[0], oneplyReward: 0.61 };
+        pushAiTrace(t, "worker");
         const { container } = render(<AiDecisionTrace />);
-        expect(container.querySelector("details")!.textContent).toContain(
-            "123ms, puct"
+        // `v100`, `r0.50`, `s0.50`, `a100`, `C774` and their kin.
+        const leaves = [...container.querySelectorAll("*")].filter(
+            (el) => el.childElementCount === 0
+        );
+        for (const el of leaves) {
+            expect(el.textContent).not.toMatch(
+                /(?:^|\s)(?:v|r|h|s|a|Δ|clk|L|H|C|Pm|M|Fx)-?\d/
+            );
+        }
+    });
+});
+
+describe("AiDecisionTrace — the numbers (issue #3404)", () => {
+    it("keeps every figure behind a closed disclosure, named", () => {
+        const t = trace({ selectionRule: "puct", iterationsKept: 59 });
+        t.candidates[0] = {
+            ...t.candidates[0],
+            meanReward: 0.31,
+            oneplyReward: 0.61,
+            score: 0.52,
+            visits: 201,
+            avail: 343,
+        };
+        pushAiTrace(t, "worker");
+        const { container } = render(<AiDecisionTrace />);
+        const details = numbers(container);
+        expect(details.hasAttribute("open")).toBe(false);
+
+        expect(figures(details)).toMatchObject({
+            Simulations: "400 of 400",
+            "Kept from the last decision": "59",
+            "Stopped because": "it used its whole budget",
+            Time: "123 ms",
+            "Decided by": "mean-reward",
+            "Search rule": "puct",
+        });
+        const [played, pass] = details.querySelectorAll("details");
+        expect(figures(played)).toMatchObject({
+            Rating: "52 of 100",
+            "Board next turn": "31 of 100",
+            "Board right away": "61 of 100",
+            "Times simulated": "201",
+            "Times available": "343",
+        });
+        // Only when the root memoized a value for the edge (issue #9045).
+        expect(figures(pass)).not.toHaveProperty("Board right away");
+    });
+
+    it("names each evaluation term, with the difference from the played move", () => {
+        const t = trace();
+        t.candidates[0].eval.self.hand = 155.126;
+        t.candidates[1].eval.self.hand = 244.063;
+        pushAiTrace(t, "worker");
+        const { container } = render(<AiDecisionTrace />);
+        const [played, pass] = numbers(container).querySelectorAll("details");
+        expect(
+            within(played).getByText("Hand").closest("tr")!.textContent
+        ).toBe("Hand155.1 0 ");
+        expect(within(pass).getByText("Hand").closest("tr")!.textContent).toBe(
+            "Hand244.1 +88.90 "
         );
     });
 });
 
-describe("AiDecisionTrace — the one-ply glyph (issue #9045)", () => {
-    it("renders `h` for a candidate whose root memoized a one-ply reward, with its blended score", () => {
-        const t = trace();
-        t.candidates[0] = {
-            ...t.candidates[0],
-            oneplyReward: 0.61,
-            score: 0.52,
-        };
-        pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
-        const inside = within(
-            container.querySelector("details") as HTMLElement
+describe("AiDecisionTrace — the Playbook's suggestion (issue #15005)", () => {
+    const PLAYBOOK: PlaybookTrace = {
+        kind: "remote",
+        weight: 1,
+        confidence: 0.1,
+        pull: 0.78,
+        proposal: "Pass",
+        nearestDistance: 62,
+        entries: [],
+        followed: true,
+        policy: {
+            margin: 1.321,
+            runnersUp: [
+                { label: "Cast Summoner's Pact", margin: 1.321 },
+                { label: "Attack", margin: 2.5 },
+            ],
+            likeness: null,
+            likenessConfidence: null,
+        },
+    };
+
+    function show(playbook: PlaybookTrace, chosen = "Pass"): HTMLElement {
+        pushAiTrace(trace({ playbook, chosen }), "worker");
+        return render(<AiDecisionTrace />).container;
+    }
+    const BOOK = "Playbook's choice";
+    const STAR = "Bot's decision";
+    const marks = (el: Element) =>
+        [...el.querySelectorAll("[role=img]")].map((m) =>
+            m.getAttribute("aria-label")
         );
-        expect(inside.getByText("h0.61")).toBeTruthy();
-        expect(inside.getByText("s0.52")).toBeTruthy();
+
+    it("leads with the move, whether it was played and its weight", () => {
+        const el = show(PLAYBOOK).querySelector("[data-ai-headline]")!;
+        expect(el.textContent).toContain("Playbook suggests · playedPass");
+        expect(el.querySelector("[data-ai-weight]")!.textContent).toBe(
+            "Weight on search78%"
+        );
+        expect(marks(el)).toEqual([BOOK, STAR]);
+    });
+
+    it("says what the Bot did instead, each move under its own mark", () => {
+        const container = show(
+            { ...PLAYBOOK, followed: false },
+            "Cast Summoner's Pact"
+        );
+        const el = container.querySelector("[data-ai-headline]")!;
+        expect(el.textContent).toContain("Playbook suggests · not playedPass");
+        expect(el.textContent).toContain("The Bot played Cast Summoner's Pact");
+        expect(marks(el)).toEqual([BOOK, STAR]);
+        // The list tells the disagreement without opening anything.
+        const row = screen
+            .getByRole("list", { name: "Last decisions" })
+            .querySelector("li")!;
+        expect(row.textContent).toBe("Cast Summoner's PactPass");
+        expect(marks(row)).toEqual([STAR, BOOK]);
+        // And the ladder keeps the star on the Bot's move.
+        const rungs = container.querySelectorAll("[data-ai-ladder] li");
+        expect(marks(rungs[0])).toEqual([BOOK]);
+        expect(marks(rungs[1])).toEqual([STAR]);
+    });
+
+    it("hangs the next two under the suggestion with their gap", () => {
+        const rungs = [
+            ...show(PLAYBOOK).querySelectorAll("[data-ai-ladder] li"),
+        ];
+        expect(rungs.map((li) => li.textContent)).toEqual([
+            "Passbest",
+            "Cast Summoner's Pact−1.32",
+            "Attack−2.50",
+        ]);
+    });
+
+    it("marks the Playbook's move in the search too", () => {
+        const container = show(
+            { ...PLAYBOOK, followed: false },
+            "Cast Grizzly Bears"
+        );
+        fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+        const rows = container.querySelectorAll("[data-ai-search] li");
+        expect([...rows].map(marks)).toEqual([[STAR], [BOOK]]);
+    });
+
+    it("says why when there is no suggestion", () => {
+        const container = show({
+            ...PLAYBOOK,
+            proposal: null,
+            followed: false,
+            policy: undefined,
+            absence: "timeout",
+        });
+        expect(container.textContent).toContain("it did not answer in time");
+        expect(container.querySelector("[data-ai-weight]")).toBeNull();
+        expect(container.querySelector("[data-ai-ladder]")).toBeNull();
+    });
+});
+
+describe("AiDecisionTrace — copying one decision (issue #15005)", () => {
+    it("copies the Playbook's reading and every move the search weighed", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        pushAiTrace(trace({ chosen: "Play Forest" }), "worker");
+        pushAiTrace(trace(), "worker");
+        render(<AiDecisionTrace />);
+        fireEvent.click(screen.getByRole("button", { name: "Copy decision" }));
+        await screen.findByRole("button", { name: "Copied" });
+        vi.unstubAllGlobals();
+
+        const text = (writeText.mock.calls as unknown as string[][])[0][0];
+        expect(text).toContain("Bot decision: Cast Grizzly Bears");
+        expect(text).not.toContain("Play Forest");
+        const json = JSON.parse(/```json\n([\s\S]*)\n```/.exec(text)![1]);
+        expect(json.trace).toEqual(getAiTraces().at(-1)!.trace);
     });
 });
