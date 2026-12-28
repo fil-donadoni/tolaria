@@ -1260,6 +1260,15 @@ const triggerControlsRule: Rule<ConditionIR> = controlsRuleWith({
 });
 
 /**
+ * CR 608.2c + CR 208.1 — the controls clause of a later sentence with a POWER
+ * bound ("Then if you control a creature with power 7 or greater, …"): the
+ * resolution-time count matches live, layer-applied power (CR 613.4).
+ */
+export const powerBoundControlsRule: Rule<ConditionIR> = controlsRuleWith({
+    power: true,
+});
+
+/**
  * CR 608.2c — the controls clause of a sentence an ABILITY's own text gates
  * ("If you control another Hero, you gain 2 life.", "Then if you control nine
  * or more Wraiths, …"), counted as the ability resolves. "Another" excludes

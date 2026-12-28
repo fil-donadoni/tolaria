@@ -894,6 +894,9 @@ export type StaticClauseIR =
           readonly kind: "graveyard-exile-replacement";
           readonly scope: GraveyardExileScope;
       }
+    /** CR 104.3b — "You don't lose the game for having 0 or less life".
+     *  Lowered to a `loss-exemption` compiled replacement. */
+    | { readonly kind: "zero-life-loss-exemption" }
     /**
      * CR 601.2c — "While an opponent is choosing targets as part of casting a
      * spell they control or activating an ability they control, that player
@@ -6148,6 +6151,27 @@ const noMaximumHandSizeRule: Rule<StaticClauseIR> = pattern(
         })
 );
 
+// ── Frame: no loss for 0 or less life (CR 104.3b) ──────────────────────────
+
+/**
+ * "You don't lose the game for having 0 or less life." (Georgiou, Terran
+ * Emperor, Lich, Phyrexian Unlife.) It switches off ONE way of losing, the
+ * state-based action of CR 704.5a: poison, an empty library and an effect that
+ * says a player loses still apply. Read whole, so its neighbours stay refused:
+ * "You can't lose the game" (every way of losing), a condition in front ("As
+ * long as …, you don't lose …") and the compound "You have no maximum hand size
+ * and don't lose …".
+ */
+const ZERO_LIFE_LOSS_EXEMPTION =
+    /^You don(?:'|’)t lose the game for having 0 or less life$/;
+
+const zeroLifeLossExemptionRule: Rule<StaticClauseIR> = pattern(
+    "zero life loss exemption",
+    ZERO_LIFE_LOSS_EXEMPTION,
+    (): RuleResult<StaticClauseIR> =>
+        ok({ kind: "zero-life-loss-exemption" as const })
+);
+
 // ── Frame: the legend rule doesn't apply (CR 704.5j) ───────────────────────
 
 /**
@@ -6299,6 +6323,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         playersCantGainLifeRule,
         damageCantBePreventedRule,
         noMaximumHandSizeRule,
+        zeroLifeLossExemptionRule,
         legendRuleExemptionRule,
         playFromLibraryTopRule,
         flashCastCleanupSacrificeRule,

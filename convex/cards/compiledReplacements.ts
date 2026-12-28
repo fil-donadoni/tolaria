@@ -162,6 +162,20 @@ export type CompiledReplacementEffect =
           readonly oracleText: string;
           readonly scope: GraveyardExileScope;
           readonly condition?: CompiledReplacementCondition;
+      }
+    /**
+     * CR 104.3b — "You don't lose the game for having 0 or less life": the
+     * loss `reason` names never happens to the controller. Rebuilds into an
+     * `eventKind: "lose-game"` replacement that consumes that loss alone:
+     * poison, an empty library and an effect that makes a player lose are
+     * other ways of losing (CR 104.3c-e), untouched.
+     */
+    | {
+          readonly kind: "loss-exemption";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly reason: "life-zero";
+          readonly condition?: CompiledReplacementCondition;
       };
 
 /** Which sources a `damage-bonus` applies to, past "you control". */
@@ -507,6 +521,25 @@ export function compiledGraveyardExileReplacement(
     };
 }
 
+/** CR 104.3b — the rebuilt loss exemption: the one loss it names never
+ *  happens to its controller, any other goes through. */
+export function compiledLossExemption(
+    descriptor: Extract<CompiledReplacementEffect, { kind: "loss-exemption" }>
+): ReplacementEffect {
+    const { reason, condition } = descriptor;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "lose-game",
+        appliesTo: (event, self, state) =>
+            event.kind === "lose-game" &&
+            event.reason === reason &&
+            event.playerId === self.controllerId &&
+            replacementConditionHolds(condition, self, state),
+        replace: () => ({ kind: "consumed" }),
+    };
+}
+
 /** The rebuilt `replacementEffects` entry of any descriptor but a draw one,
  *  whose rebuild is the card's `drawReplacement` field. */
 function compiledReplacementEffect(
@@ -525,6 +558,8 @@ function compiledReplacementEffect(
             return compiledCounterCountYouPutReplacement(descriptor);
         case "graveyard-exile":
             return compiledGraveyardExileReplacement(descriptor);
+        case "loss-exemption":
+            return compiledLossExemption(descriptor);
         default: {
             const never: never = descriptor;
             throw new Error(

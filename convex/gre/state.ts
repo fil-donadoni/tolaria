@@ -16766,11 +16766,11 @@ export function buildSpellContext(
                         copyExceptName(lki) ??
                         (cardId ? tryGetDefinition(cardId)?.name : undefined),
                     manaValue: permanentManaValue(lki),
-                    // CR 608.2h / 613.4 (issue #9480) — the raw record holds
-                    // the PRINTED power, not the last-known effective one:
-                    // a power bound reads absent and fails closed rather than
-                    // answering from the wrong number.
-                    power: undefined,
+                    // CR 608.2h / 613.4 — the raw record holds the PRINTED
+                    // power; the last-known effective one is stamped beside it
+                    // at departure. Absent for a source that was no creature
+                    // (CR 208.3): a power bound then fails closed.
+                    power: item.sourceLkiPower,
                     // CR 608.2h — control continuity as the source last
                     // existed: the raw record carries the entry stamp, and the
                     // turn's control-change ledger outlives the departure.

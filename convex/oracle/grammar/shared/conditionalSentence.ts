@@ -2,7 +2,7 @@
  * Shared sub-grammar: SENTENCES WHOSE EFFECT IS AVOIDED, COUNTED OR REPEATED
  * (CR 118.12a, CR 608.2c, issues #14046 and #14047).
  *
- * Six Composition Rules around the ordinary effect sentence. Each reads its
+ * Seven Composition Rules around the ordinary effect sentence. Each reads its
  * own words and hands the rest to `inner`, so every effect the sentence table
  * reads is one they compose with:
  *
@@ -17,9 +17,11 @@
  *   - "Then if creatures you control have total power N or greater,
  *     <effect>" — the gate on a sum of powers (`gate` frame);
  *   - "If X is N or more, <effect>" — the gate on the X an earlier sentence
- *     defined (`gate` frame).
+ *     defined (`gate` frame);
+ *   - "Then if <condition>, <effect>" / "[Then ]<effect> if <condition>" — the
+ *     gate on any condition `resolutionCondition.ts` reads (`gate` frame).
  *
- * Fail-closed: a span carrying none of the six goes to `inner` whole, and one
+ * Fail-closed: a span carrying none of the seven goes to `inner` whole, and one
  * whose own words or whose effect is not read fails the span.
  */
 
@@ -27,10 +29,12 @@ import { ok, fail, rule, type Rule, type RuleResult } from "../../rule";
 import { controlsRule, graveyardCountRule, isCounterKind } from "./condition";
 import { capitalise, subjectRule, type SentenceIR } from "./effectClause";
 import { readNumberWord } from "./quantity";
+import { resolutionConditionRule } from "./resolutionCondition";
 import { readUnlessPayment } from "./unlessPayment";
 import {
     gatedBody,
     type FrameIR,
+    type GateConditionIR,
     type OpponentStateIR,
     type PlayerPaymentIR,
 } from "./verbFrames";
@@ -322,7 +326,69 @@ export function xAtLeastSentenceRule(
     });
 }
 
-/** The six rules, outermost first: the repetition holds the whole sentence
+// ── "Then if <condition>, <effect>" / "<effect> if <condition>" ─────────────
+
+export const CONDITION_GATE = "condition gate";
+
+/** Lazy on the condition: it ends at the first comma behind which a sentence
+ *  opens, and no condition read here carries a comma. */
+const THEN_IF = /^Then if ([^,]+), (.+)$/;
+
+/** Greedy on the instruction: the last "if" is the condition's. An option
+ *  ("You may … if …"), a restriction ("Activate only if …") and a replacement
+ *  ("… instead if …") are other sentences; behind a chain ("Draw two cards,
+ *  then discard a card if …") the condition is the last instruction's alone,
+ *  so the chain is refused. */
+const IF_BEHIND =
+    /^(?!If |(?:Then y|Y)ou may |Activate |.*, then )(.+)(?<! instead) if ([^,]+)$/;
+
+/** The condition as one printed behind its instruction: a pronoun in it may
+ *  name an object that instruction brings in. */
+function printedBehind(condition: GateConditionIR): GateConditionIR {
+    return condition.kind === "object-counters" ||
+        condition.kind === "object-power"
+        ? { ...condition, behind: true }
+        : condition;
+}
+
+/**
+ * CR 608.2c — "Then if it has two or more oil counters on it, sacrifice it",
+ * "Then destroy all other creatures if its power is exactly 20": the condition
+ * is read once the sentence before has been carried out, wherever it is
+ * printed, and gates the one sentence it stands in.
+ *
+ * In front only behind "Then": right after a trigger's event the same words
+ * are an intervening "if" (CR 603.4), which a gate on the resolution alone
+ * would drop. Behind its instruction "if" has its ordinary meaning in every
+ * position. A clause no condition reads leaves the span to `inner`.
+ */
+export function conditionGateSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(CONDITION_GATE, (span, ctx): RuleResult<SentenceIR> => {
+        const front = span.match(THEN_IF);
+        if (front !== null && !span.endsWith(" instead")) {
+            const read = resolutionConditionRule.run(front[1]!, ctx);
+            if (read.ok)
+                return gatedBody(read.value, front[2]!, inner, span, ctx);
+        }
+        const behind = span.match(IF_BEHIND);
+        if (behind !== null) {
+            const read = resolutionConditionRule.run(behind[2]!, ctx);
+            if (read.ok)
+                return gatedBody(
+                    printedBehind(read.value),
+                    behind[1]!,
+                    inner,
+                    span,
+                    ctx
+                );
+        }
+        return inner.run(span, ctx);
+    });
+}
+
+/** The seven rules, outermost first: the repetition holds the whole sentence
  *  behind it, whose own "unless" is about each repetition. */
 export function conditionalSentenceRule(
     inner: Rule<SentenceIR>
@@ -332,7 +398,9 @@ export function conditionalSentenceRule(
             eachSourceCounterSentenceRule(
                 playerAvoidsSentenceRule(
                     unlessConditionSentenceRule(
-                        eachOpponentWhoSentenceRule(inner)
+                        eachOpponentWhoSentenceRule(
+                            conditionGateSentenceRule(inner)
+                        )
                     )
                 )
             )

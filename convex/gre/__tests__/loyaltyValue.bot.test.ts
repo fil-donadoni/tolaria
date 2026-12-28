@@ -126,6 +126,9 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Ashiok, Dream Render": 6,
     // start 4, spend 3 — starting count again
     "Teferi, Time Raveler": 5,
+    // start 5, spends 3/9 → max(5,9)+1; compiled `ready` once "You gain N life
+    // and draw …" was read (issue #14364)
+    "Teferi, Timebender": 10,
     // start 4, spends 0/3/7
     "Tezzeret, Cruel Captain": 8,
     // start 3, spends 2/6
