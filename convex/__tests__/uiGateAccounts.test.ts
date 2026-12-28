@@ -183,6 +183,10 @@ function seededDeployment(): Record<string, InMemoryRow[]> {
             { _id: "reportlane", userId: LANE, attachmentId: "bloblane" },
             { _id: "reportother", userId: OTHER, attachmentId: "blobother" },
         ],
+        bugReportDecisions: [
+            { _id: "decisionlane", reportId: "reportlane", log: "l" },
+            { _id: "decisionother", reportId: "reportother", log: "o" },
+        ],
         debugScenarios: [
             { _id: "scenariolane", userId: LANE, label: "mine" },
             { _id: "scenarioshared", label: "UI stress" },
@@ -223,6 +227,7 @@ const LANE_OWNED_IDS = [
     "gamelanelive",
     "gamelanelegacy",
     "eventlane",
+    "reportlane",
     "acclane",
     "sesslane",
 ];

@@ -34,15 +34,23 @@ filed outside a game, or with diagnostics declined) — nothing to lower.
 
 It works on user-button rows too (`/admin/bug-reports` shows their id).
 
-**A decision on a kept tree does not replay from its board** (ADR 0185). The
-Brain Worker continues from the tree its last search grew, so a live decision
-also depends on what it kept. Read the decision's DecisionTrace first (the
-Debug panel's box, the `[AI] decision` console line): `iterationsKept: 0` is a
-fresh tree, and the spec at the same seed and budget reproduces it;
-`iterationsKept > 0` is not, and a fresh replay answers the position without
-those visits — the decision the blade asserts, not the one the game made. Pondering (ADR 0185 Amendment I) adds to the kept visits while the human
-decides: `ponder.kept` says how many of them it grew, so such a decision also
-depended on how long the human took.
+## A report about one decision
+
+"Report anomaly" in the Bot trace files a report about ONE decision (issue
+#15034). Its public issue says so and prints the command; the decision itself
+is on a private row beside the report (`bugReportDecisions`):
+
+```bash
+bun run bug-report:pull <reportId> --prod --decision
+```
+
+On stderr, the text "Copy decision" gives: the Playbook's reading, every root
+move with its rating and its parts, then the whole trace as JSON. On stdout the
+usual object, whose `spec` is the position **the decision was taken on**, not
+the board at filing time, which the same command gives without `--decision`.
+It is the Bot's own view: the cards in the player's hand are not in it, the
+decklists the difficulty let it know are. A decision too large to store keeps
+its log and says the position was left out.
 
 ## When the Bot passed instead of faulting
 

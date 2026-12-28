@@ -64,7 +64,9 @@ async function downloadExport(dest: string): Promise<void> {
             `${SPELLBOOK_EXPORT_URL} answered ${response.status} ${response.statusText}`
         );
     await pipeline(
-        Readable.fromWeb(response.body as NodeWebStream),
+        // Through `unknown`: the global type is the DOM's as soon as any script
+        // of this project imports a module that reaches `lib.dom`.
+        Readable.fromWeb(response.body as unknown as NodeWebStream),
         createWriteStream(dest)
     );
 }

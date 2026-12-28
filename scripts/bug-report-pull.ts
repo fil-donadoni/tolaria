@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// `bun run bug-report:pull <reportId> [--out <file>] [--seat <playerId>] [--prod]`
+// `bun run bug-report:pull <reportId> [--out <file>] [--seat <playerId>] [--decision] [--prod]`
 // (issue #9005, PRD issue #8998) — lower a `bugReports` row's frozen game
 // state to a `ScenarioSpec` and print it with everything the lowering could
 // not carry (`dropped[]`, `stackBlockers[]`) and a summary of the client
@@ -67,12 +67,22 @@ function main(): number {
         console.error(`bug-report:pull: ${(e as Error).message}`);
         return 1;
     }
-    const result = lowerBugReportRow(args.reportId, row, { seat: args.seat });
+    const result = lowerBugReportRow(args.reportId, row, {
+        seat: args.seat,
+        decision: args.decision,
+    });
     if (!result.ok) {
         console.error(`bug-report:pull: ${result.message}`);
         return 1;
     }
-    console.log(JSON.stringify(result, null, 2));
+    // The log is text for a reader: beside the JSON, not escaped inside it.
+    const { decisionLog, ...printed } = result;
+    console.log(JSON.stringify(printed, null, 2));
+    if (decisionLog) console.error(`\n${decisionLog}\n`);
+    if (row?.botDecision && !args.decision)
+        console.error(
+            "bug-report:pull: this report is about one Bot decision: --decision prints its log and lowers the position it was taken on"
+        );
     if (args.out) {
         const path = resolve(args.out);
         writeFileSync(

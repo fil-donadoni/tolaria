@@ -110,6 +110,7 @@ import {
 } from "~/hooks/usePileChoiceNotice";
 import BoardConnectionError from "./board-connection-error";
 import VsAiDriver from "./vs-ai-driver";
+import { dropOtherAiTraces } from "~/lib/ai/trace-persistence";
 import { avatarSeatIds } from "@convex/lib/avatar";
 import SeatAvatarsProvider from "./seat-avatars-provider";
 import VerdictProposalCapture from "./verdict-proposal-capture";
@@ -264,6 +265,9 @@ export default function Board({
     // `lockedSeatView` restates who each input is owed by, so every "is this
     // mine?" read below comes out false for them.
     const soloFollow = solo && !vsAi;
+    // A game with a Bot keeps its trace for a refresh; any other game that
+    // starts removes it (issue #15034).
+    useEffect(() => dropOtherAiTraces(gameId), [gameId]);
     const actingLocked =
         !soloFollow && !!residentState && isSeatLocked(residentState, playerId);
     const state = useMemo(

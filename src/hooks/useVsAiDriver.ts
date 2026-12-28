@@ -140,8 +140,8 @@ import {
     recordAiDecision,
     recordAiEscalation,
     pushAiTrace,
-    clearAiTraces,
 } from "~/lib/ai/trace-store";
+import { forgetStoredAiTraces, keepAiTraces } from "~/lib/ai/trace-persistence";
 import type { AiDecisionOutcome } from "~/lib/ai/trace-store";
 import { isConsultFailureOutcome } from "@convex/botConsultFailureStore";
 import {
@@ -298,6 +298,7 @@ export function useVsAiDriver(
     // download instead of on the search.
     useEffect(() => {
         if (botId) warmBrain();
+        const leaveTraces = keepAiTraces(gameId);
         // The report also takes the game's calibration readings (issue
         // #10451) from the Brain's Worker, on its own schedule.
         searchReport.current = botId
@@ -324,7 +325,8 @@ export function useVsAiDriver(
             // since the single slot it replaced could only ever carry one
             // stale entry. This effect's deps are `[gameId, botId]`, so it
             // fires on the swap and never mid-game.
-            clearAiTraces();
+            // What a refresh brings back stays stored (issue #15034).
+            leaveTraces();
         };
         // `gameId` is in the deps, not just `botId`: Restart Solo / rematch /
         // Switch Game swaps `gameId` on the SAME hook instance (the board is
@@ -358,7 +360,9 @@ export function useVsAiDriver(
     // run against the next game's recorder with the previous game's flag.
     const gameOver = !!tick?.gameOver;
     useEffect(() => {
-        if (gameOver) searchReport.current?.flush();
+        if (!gameOver) return;
+        searchReport.current?.flush();
+        forgetStoredAiTraces(gameId);
     }, [gameOver]);
     // The difficulty the Match was STARTED with (issue #6916): a Limited
     // Event's vs-AI Match plays at the event's difficulty, whatever this
