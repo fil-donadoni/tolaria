@@ -93,6 +93,11 @@ Then load the entries from the private repository:
 | `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; usage (list-price equivalent); writes `owner-sample.md` (`--sample` entries, private): disagreements with the Bot, half from the commonest shape and the rest dealt across the others, plus a few agreements as a spot check (4 in 30, at most 5) that never stand in for missing disagreements                                                                                                                                                                                                |
 
+**Keep `--iterations` at 100.** More of them did not make the Bot agree with the
+owner more often, up to 1320, and did not cure its useless activations
+(`docs/research/search-iterations-worth.md`, issue #14776). A deeper search
+only makes the games slower.
+
 ## Stalled seats
 
 A Bot-against-Bot game can hold a seat that is not playing Magic: it kept a
