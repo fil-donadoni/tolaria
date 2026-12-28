@@ -5,6 +5,7 @@
 import AmbientPageGround from "@/components/ui/ambient-page-ground";
 import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import TraceBench from "@/components/debug/trace-prototype/trace-bench";
 import { FoundationsSections } from "./design-system/sections-foundations";
 import { ButtonsSection } from "./design-system/sections-buttons";
 import { BannersSection } from "./design-system/sections-banners";
@@ -50,6 +51,9 @@ const TOC: Array<[string, string]> = [
 
 export default function DesignSystemRoute() {
     useDocumentTitle("Design System");
+    // PROTOTYPE (throwaway, issue #15005): `?trace=all|A|B|C`.
+    if (new URLSearchParams(window.location.search).has("trace"))
+        return <TraceBench />;
     return (
         <div className="relative flex-1 bg-surface-base text-text">
             <SurfaceReadyMarker />

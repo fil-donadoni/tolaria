@@ -11,10 +11,13 @@
 import { useState } from "react";
 import { useAiTraces } from "~/hooks/useAiTraces";
 import { clearAiTraces } from "~/lib/ai/trace-store";
-import AiDecisionSummary from "./ai-decision-summary";
+import TraceRing from "./trace-prototype/trace-ring";
+import TraceSwitcher from "./trace-prototype/trace-switcher";
+import { useTraceVariant } from "./trace-prototype/trace-variant";
 
 export default function AiDecisionTrace() {
     const records = useAiTraces();
+    const variant = useTraceVariant();
     const [copied, setCopied] = useState(false);
 
     // The WHOLE ring, not just the newest: the copy is what travels into a bug
@@ -57,11 +60,11 @@ export default function AiDecisionTrace() {
                     No bot decision yet.
                 </span>
             ) : (
-                <div className="flex max-h-full flex-col gap-2 overflow-y-auto">
-                    {[...records].reverse().map((record) => (
-                        <AiDecisionSummary key={record.id} record={record} />
-                    ))}
-                </div>
+                // PROTOTYPE (throwaway, issue #15005): `?trace=A|B|C`.
+                <>
+                    <TraceRing records={[...records]} variant={variant} />
+                    <TraceSwitcher />
+                </>
             )}
         </div>
     );

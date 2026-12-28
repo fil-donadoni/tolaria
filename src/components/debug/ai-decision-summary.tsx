@@ -6,23 +6,17 @@
 
 import { Star } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
-import { useMemo, useState } from "react";
 import type { AiTraceRecord } from "~/lib/ai/trace-store";
-import { markAiTraceJudged, traceQuizSubject } from "~/lib/ai/trace-store";
-import { requestAnomalyReport } from "~/lib/ai/anomaly-report";
+import AiDecisionActions from "./ai-decision-actions";
 import AiDecisionNumbers from "./ai-decision-numbers";
 import AiDecisionPlaybook from "./ai-decision-playbook";
 import AiDecisionSearch from "./ai-decision-search";
-import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
-import DebugButton from "./debug-button";
 
 export default function AiDecisionSummary({
     record,
 }: {
     record: AiTraceRecord;
 }) {
-    const [quizOpen, setQuizOpen] = useState(false);
-    const quizSubject = useMemo(() => traceQuizSubject(record), [record]);
     const { trace, via } = record;
 
     return (
@@ -62,38 +56,7 @@ export default function AiDecisionSummary({
             <AiDecisionSearch trace={trace} />
             <AiDecisionNumbers trace={trace} />
 
-            {/* Judging and reporting are the same gesture from the same place
-                (issue #3405): the tester is already looking at the decision,
-                and asking them to find a second surface to say something about
-                it is how a blunder stays unreported. */}
-            <div className="flex flex-wrap items-center gap-1">
-                {record.judged ? (
-                    <span className="text-signal-self">
-                        Judged
-                        {record.judged.author
-                            ? ` by ${record.judged.author}`
-                            : ""}
-                    </span>
-                ) : (
-                    <DebugButton
-                        onClick={() => setQuizOpen((open) => !open)}
-                        disabled={quizOpen}
-                    >
-                        Judge this move
-                    </DebugButton>
-                )}
-                <DebugButton onClick={() => requestAnomalyReport(record)}>
-                    Report anomaly
-                </DebugButton>
-            </div>
-
-            {quizOpen && !record.judged && (
-                <AiDecisionVerdictQuiz
-                    subject={quizSubject}
-                    onJudged={(author) => markAiTraceJudged(record.id, author)}
-                    onClose={() => setQuizOpen(false)}
-                />
-            )}
+            <AiDecisionActions record={record} />
         </div>
     );
 }
