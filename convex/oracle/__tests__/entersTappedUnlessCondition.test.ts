@@ -150,6 +150,10 @@ describe("enters tapped unless you control a <type> or a <type> (CR 614.1d / 305
             "This land enters tapped unless you control a Forest or a creature.",
         ],
         [
+            "a plural side",
+            "This land enters tapped unless you control a Forests or a Plains.",
+        ],
+        [
             "a supertyped side",
             "This land enters tapped unless you control a basic land or a Forest.",
         ],
