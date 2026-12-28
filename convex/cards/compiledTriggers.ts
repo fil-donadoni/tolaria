@@ -29,6 +29,11 @@
  * earns its registry row (ADR 0045) — never upfront.
  */
 
+import {
+    castProvenanceHolds,
+    castRecordOfEntry,
+    type CastProvenanceTest,
+} from "./castProvenance";
 import { isStrictlyMostCommonColor } from "./colorPlurality";
 import { countControlledMatching } from "./controlledCount";
 import {
@@ -678,14 +683,14 @@ export type TriggerCondition =
      */
     | { readonly kind: "no-mana-spent-to-cast" }
     /**
-     * CR 603.4 + CR 608.3a — "When this permanent enters, if you cast it":
-     * the permanent entered as the permanent spell it was resolved into,
-     * never put onto the battlefield by an effect. Read off the
-     * PERMANENT_ENTERED event (`wasCast`), which fixes it as the permanent
-     * enters, so the resolution re-check reads the same answer. Any other
-     * firing event fails closed.
+     * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it wasn't
+     * cast", "if you didn't cast it from your hand": the question
+     * `CastProvenanceTest` asks of the spell that became the entering
+     * permanent. Read off the PERMANENT_ENTERED event, which fixes it as the
+     * permanent enters, so the resolution re-check reads the same answer. Any
+     * other firing event fails closed, a negated question included.
      */
-    | { readonly kind: "was-cast" }
+    | ({ readonly kind: "was-cast" } & CastProvenanceTest)
     /**
      * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
      * the entering permanent came out of a graveyard, straight onto the
@@ -1815,7 +1820,14 @@ function conditionHolds(
             )
         );
     if (condition.kind === "was-cast")
-        return event?.type === "PERMANENT_ENTERED" && event.wasCast === true;
+        return (
+            event?.type === "PERMANENT_ENTERED" &&
+            castProvenanceHolds(
+                condition,
+                castRecordOfEntry(event),
+                self.abilityControllerId ?? self.controllerId
+            )
+        );
     if (condition.kind === "entered-or-cast-from-graveyard")
         return (
             event?.type === "PERMANENT_ENTERED" &&

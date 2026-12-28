@@ -1402,6 +1402,9 @@ function compactStackItem(item: StackItem, ctx: CompactCtx): CompactCard {
     // from a graveyard" resolution (Sevinne's Reclamation) survives a DB
     // round-trip mid-resolution.
     if (item.castFromZone) base.castFromZone = item.castFromZone;
+    if (item.originalCasterId !== undefined) {
+        base.originalCasterId = item.originalCasterId;
+    }
     // CR 702.88a — persist the Rebound from-hand marker so the exile
     // redirect + delayed-trigger scheduling survives a DB round-trip
     // mid-resolution.
@@ -1677,6 +1680,9 @@ function expandStackItem(compact: CompactCard, ctx?: ExpandCtx): StackItem {
         // one fact carried only this boolean. Read it so a Flashback / Escape
         // spell on a live game's stack keeps its provenance across the deploy.
         item.castFromZone = "graveyard";
+    }
+    if (compact.originalCasterId !== undefined) {
+        item.originalCasterId = compact.originalCasterId as string;
     }
     if (compact.reboundFromHand) {
         item.reboundFromHand = compact.reboundFromHand as boolean;

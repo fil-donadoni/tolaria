@@ -11,6 +11,7 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
     resolveTriggerOrder,
 } from "../../cards/__tests__/setup.helper";
 import {
@@ -26,7 +27,7 @@ import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { compactState, expandState } from "../serialize";
 import { projectPublicState } from "../../gameProjections";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { getDefinition } from "../../cards";
+import { getCardByName, getDefinition } from "../../cards";
 import { evolvedTrigger } from "../../cards/abilities/evolve";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
 import {
@@ -318,6 +319,42 @@ describe("Evolve — resolution (CR 702.100a / 603.4)", () => {
             addCounterToCard(state, onBattlefield(state, "source"), "+1/+1", 1);
             drainStack(state);
             expect(plusOneCounters(state)).toBe(1);
+        });
+    });
+
+    it("the source stolen in response: the re-check reads it under its new controller's effects", () => {
+        // CR 109.5 / 608.2h — the ability is still p1's, but the creature it
+        // compares is p2's now, and p2's anthem makes it 3/2.
+        const def = entrant(2, 2);
+        const theft = creature("test-only-theft", 0, 0, {
+            types: ["Instant"],
+            effects: [
+                {
+                    op: "gainControl",
+                    target: { target: 0 },
+                    controller: "controller",
+                    duration: "until-end-of-turn",
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        });
+        withDefs([evolver(2, 1), def, theft], () => {
+            const state = boardWith();
+            const anthem = getCardByName("Glorious Anthem")!.id;
+            state.players[1]!.battlefield.push(
+                makeInstance(anthem, { id: "anthem", controllerId: "p2" })
+            );
+            enter(state, { def, id: "entering" });
+            expect(evolveItems(state)).toHaveLength(1);
+            pushSpell(state, theft.id, "p2", [
+                { type: "permanent", id: "source" },
+            ]);
+            resolveTopOfStack(state);
+            const stolen = onBattlefield(state, "source");
+            expect(stolen.controllerId).toBe("p2");
+            expect(getEffectivePower(state, stolen)).toBe(3);
+            drainStack(state);
+            expect(plusOneCounters(state)).toBe(0);
         });
     });
 

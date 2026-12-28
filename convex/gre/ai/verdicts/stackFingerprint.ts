@@ -156,6 +156,11 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
             item.castFromZone !== undefined && item.castFromZone !== "hand"
                 ? ` from=${item.castFromZone}`
                 : "";
+        // CR 601.2 — who cast it, once somebody else controls it.
+        const caster =
+            item.originalCasterId !== undefined
+                ? ` castBy=${item.originalCasterId}`
+                : "";
         const departures = SCENARIO_SPELL_DEPARTURE_FLAGS.filter(
             (flag) => item[flag] === true
         );
@@ -221,7 +226,7 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
         const sourceLki = sourceLkiLabel(item, seatOf);
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}${from}${departure}${exiled}${lki}${tapped}${record}${departedSource}${sourceLki}`;
+        }${step}${mode}${from}${caster}${departure}${exiled}${lki}${tapped}${record}${departedSource}${sourceLki}`;
     });
 }
 

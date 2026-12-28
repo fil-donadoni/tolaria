@@ -32,6 +32,7 @@ import {
 } from "../../rule";
 import { readManaCost } from "../../manaCost";
 import { SELF_MARKER } from "../../normalize";
+import { castProvenanceRule, opensCastProvenance } from "./castProvenance";
 import { isSelfPhrase } from "./cost";
 import { readNumberWord } from "./quantity";
 import {
@@ -39,6 +40,7 @@ import {
     descriptorRule,
     permanentFilterFromDescriptor,
 } from "./targetFilter";
+import type { CastProvenanceTest } from "../../../cards/castProvenance";
 import type { PermanentFilter } from "../../../cards/filters";
 import type { ManaCost } from "../../../cards/types";
 
@@ -217,11 +219,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "no-mana-spent-to-cast" }
     /**
-     * CR 603.4 + CR 601.2i — "if you cast it": "it" is the permanent a
-     * "this permanent enters" head introduced, so lowering refuses it behind
-     * any other head.
+     * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it
+     * wasn't cast", "if you didn't cast it from your hand": "it" is the one
+     * permanent an "enters" head introduced, the source or another, so
+     * lowering refuses it behind any other head.
      */
-    | { readonly kind: "self-was-cast" }
+    | { readonly kind: "was-cast"; readonly test: CastProvenanceTest }
     /**
      * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
      * "they" are the permanents a "one or more … enter" head introduced, so
@@ -443,11 +446,6 @@ const NO_MANA_ADDED_BY_THIS_ABILITY =
  *  names the source, a different referent no cast head here introduces. */
 const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
 
-/** `"you cast it"` (CR 603.4) — the controller casting the entering permanent
- *  itself: "you cast it from your hand" and "it was cast" are other
- *  questions. */
-const YOU_CAST_IT = /^you cast it$/;
-
 /** `"they entered or were cast from a graveyard"` (CR 603.4) — both halves
  *  and any graveyard: one half alone, or "your graveyard", is a narrower
  *  reading the condition does not hold. */
@@ -586,8 +584,12 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             });
         if (NO_MANA_SPENT_TO_CAST.test(clause))
             return ok({ kind: "no-mana-spent-to-cast" as const });
-        if (YOU_CAST_IT.test(clause))
-            return ok({ kind: "self-was-cast" as const });
+        if (opensCastProvenance(clause)) {
+            const test = castProvenanceRule.run(clause, ctx);
+            return test.ok
+                ? ok({ kind: "was-cast" as const, test: test.value })
+                : test;
+        }
         if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
         if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))

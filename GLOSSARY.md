@@ -431,7 +431,7 @@ The alternative cost (CR 601.2b) a card revealed for **Miracle** may be **Cast**
 _Avoid_: Miracle trigger, alternate cost (the CR term is _alternative_)
 
 **Cast Provenance**:
-The **Zone** a **Spell** was **Cast** from, remembered on the spell itself so its own effect can read it at **Resolution** ("if this spell was cast from exile"). A single fact with one authority, not a family of per-mechanism flags. Distinct from having been **Foretold**: a foretold card cast for its normal cost is still foretold, and a card cast from exile under an unrelated permission was never foretold.
+The **Zone** a **Spell** was **Cast** from, remembered on the spell itself so its own effect can read it at **Resolution** ("if this spell was cast from exile"). A single fact with one authority, not a family of per-mechanism flags. Distinct from having been **Foretold**: a foretold card cast for its normal cost is still foretold, and a card cast from exile under an unrelated permission was never foretold. The **Permanent** the spell becomes answers for it too, with the **Player** who cast it: "if it was cast" asks only for a cast, "if you cast it from your hand" for whose and from where. A permanent put onto the battlefield, a token and a copy made on the **Stack** have none.
 _Avoid_: Cast source, origin zone
 
 **Blink** (a.k.a. **Flicker**):

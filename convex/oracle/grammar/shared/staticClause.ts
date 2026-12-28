@@ -122,6 +122,8 @@ import {
     playFromLibraryTopRule,
 } from "./zoneCastPermission";
 import type { SpellFilter } from "../../../cards/filters";
+import type { CastProvenanceTest } from "../../../cards/castProvenance";
+import { castProvenanceRule } from "./castProvenance";
 import { isSelfPhrase } from "./cost";
 import {
     abilityLossPtSetRule,
@@ -392,6 +394,9 @@ export type StaticClauseIR =
            *  turn": the counters only when some opponent of the controller
            *  has lost life this turn as the permanent enters. */
           readonly ifOpponentLostLifeThisTurn?: true;
+          /** CR 614.1c + CR 400.7d — "… on it if you cast it from your hand":
+           *  the counters only when the spell this permanent was answers. */
+          readonly ifCast?: CastProvenanceTest;
       }
     /** CR 614.1c / 122.1 — how this permanent enters. */
     | {
@@ -3313,6 +3318,38 @@ const entersWithCountersIfOpponentLostLife: Rule<StaticClauseIR> = pattern(
     }
 );
 
+const ENTERS_WITH_IF_CAST =
+    /^(.+) enters with (\S+) (\S+) counters? on (?:it|him|her) if (.+ cast.*)$/;
+
+/**
+ * "<self> enters with N <kind> counters on it if you cast it from your hand" —
+ * the same CR 614.1c entry replacement, its count gated on the spell this
+ * permanent was (CR 400.7d), the clause read by the shared
+ * `castProvenanceRule`. Printed counts only.
+ */
+const entersWithCountersIfCast: Rule<StaticClauseIR> = rule(
+    "enters with counters if cast",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(ENTERS_WITH_IF_CAST);
+        if (match === null) return fail("not a cast-gated entry rider", span);
+        if (!isSelfPhrase(uncapitalise(match[1]!)))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        const count = readNumberWord(match[2]!);
+        if (count === null || count < 1)
+            return fail(`"${match[2]}" is not a printed count`, match[2]!);
+        const test = castProvenanceRule.run(match[4]!, ctx);
+        if (!test.ok) return test;
+        return ok({
+            kind: "enters-with-counters" as const,
+            counters: { type: match[3]!, count },
+            ifCast: test.value,
+        });
+    }
+);
+
 // ── Frame: as-enters creature-type choice (CR 614.1c / 614.12a) ────────────
 
 const AS_ENTERS_CHOOSE_CREATURE_TYPE =
@@ -6122,6 +6159,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         anyNumberOfCopiesRule,
         entersWithCounters,
         entersWithCountersIfOpponentLostLife,
+        entersWithCountersIfCast,
         asEntersChooseCreatureType,
         asEntersChooseCardName,
         asEntersChooseOpponent,

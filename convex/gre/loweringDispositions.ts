@@ -1189,6 +1189,7 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     // CR 601.2a / 601.2b — a spell's Cast Provenance and the flag-shaped cast
     // modes its commit stamped. An ability or a trigger is not cast.
     castFromZone: ON_SPELL,
+    originalCasterId: ON_SPELL,
     evoked: ON_SPELL,
     dashed: ON_SPELL,
     warped: ON_SPELL,

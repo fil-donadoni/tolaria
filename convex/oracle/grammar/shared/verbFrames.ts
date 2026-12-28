@@ -166,6 +166,8 @@ import {
     type RuleContext,
     type RuleResult,
 } from "../../rule";
+import type { CastProvenanceTest } from "../../../cards/castProvenance";
+import { castProvenanceRule } from "./castProvenance";
 import { isSelfPhrase } from "./cost";
 import { durationRule, type DurationIR } from "./duration";
 import {
@@ -1723,6 +1725,12 @@ export type GateConditionIR =
      * only, as above.
      */
     | { readonly kind: "cast-from"; readonly zone: "graveyard" | "hand" }
+    /**
+     * CR 400.7d + CR 608.2c — "Then if you cast it from your hand, <effect>":
+     * the spell the permanent that just entered was. A trigger site whose head
+     * is one permanent entering only: "it" names nothing else.
+     */
+    | { readonly kind: "entered-cast"; readonly test: CastProvenanceTest }
     /**
      * CR 119.1 + CR 103.4 — "if your life total is less than or equal to half
      * your starting life total, <effect>": the controller's life total as the
@@ -5205,6 +5213,39 @@ export function abilityControlsGateRule(
         return gatedBody(
             { kind: "you-control", condition: read.value },
             controls[2]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
+/** The cast-provenance gate's label (a fixture's `rule`). */
+export const CAST_PROVENANCE_GATE = "cast provenance gate";
+
+/** CR 608.2c — "[Then ]if you cast it from your hand, <effect>". */
+const IF_CAST_PROVENANCE = /^(?:Then i|I)f ([^,]+ cast(?: [^,]+)?), (.+)$/;
+
+/**
+ * CR 608.2c + CR 400.7d — a later sentence of an enters trigger gated on the
+ * spell the permanent was: "Then if you cast it from your hand, <effect>". The
+ * clause is the shared `castProvenanceRule`'s. Right behind the head the same
+ * words are an intervening "if" (CR 603.4), so the trigger slot runs this rule
+ * on a capitalised sentence only. A clause it does not read hands the span to
+ * `inner` ("If this spell was cast from a graveyard, …" is the leading gate's).
+ */
+export function castProvenanceGateRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(CAST_PROVENANCE_GATE, (span, ctx) => {
+        if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const gated = span.match(IF_CAST_PROVENANCE);
+        if (gated === null) return inner.run(span, ctx);
+        const test = castProvenanceRule.run(gated[1]!, ctx);
+        if (!test.ok) return inner.run(span, ctx);
+        return gatedBody(
+            { kind: "entered-cast", test: test.value },
+            gated[2]!,
             inner,
             span,
             ctx

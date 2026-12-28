@@ -67,6 +67,11 @@
 import { MANA_COLORS } from "../gre/manaColors";
 import { tryGetDefinition } from ".";
 import { ATTACK_RESTRICTION_CTX } from "./attackRestrictions";
+import {
+    castProvenanceHolds,
+    type CastProvenanceTest,
+    type CastRecord,
+} from "./castProvenance";
 import { liveStaticEffectsOf } from "./liveStatics";
 import type {
     CardDefinition,
@@ -105,6 +110,11 @@ export type EntersWithCount =
     // read like `spellsCastThisTurn`, so it counts however the permanent
     // enters.
     | { readonly ifOpponentLostLifeThisTurn: number }
+    // CR 614.1c + CR 400.7d — "enters with N counters on it if you cast it
+    // [from your hand]", "… if you didn't cast it from your hand": N when the
+    // spell that became this permanent, or its absence, answers the question.
+    // "You" is the player the permanent enters under (CR 109.5).
+    | { readonly ifCast: CastProvenanceTest; readonly count: number }
     // CR 607.2q — "for each [type] card exiled with it": the cards exiled to
     // pay the cost of the spell that became this permanent (Delve, CR 702.66,
     // or any other cast-time exile cost), still in exile as it enters (CR
@@ -192,6 +202,13 @@ export interface EntersWithCastValues {
      *  filled by the same one applier as `spellsCastThisTurn`; absent reads
      *  false (a fixture with no board, a debug placement). */
     opponentLostLifeThisTurn?: boolean;
+    /** CR 400.7d — the cast that became the entering permanent. Absent on
+     *  every uncast path, which is that path's true answer: "if you didn't
+     *  cast it" holds there. */
+    cast?: CastRecord;
+    /** CR 109.5 — the player the permanent enters under, filled by the same
+     *  one applier as `spellsCastThisTurn`. */
+    controllerId?: string;
 }
 
 /** CR 601.2i (issue #9434) — how many spells the entering permanent's
@@ -317,29 +334,40 @@ export function resolveEntersWithCounters(
                               cast.impended === true
                                 ? entry.count.ifImpended
                                 : 0
-                            : typeof entry.count === "object"
-                              ? // CR 702.33f — "if this creature was kicked with its
-                                // {1}{U} kicker": how many times THAT kicker was paid,
-                                // read by id. An unknown id reads 0 (fail-closed, the
-                                // `kickerPaidCount` rule in `gre/kicker.ts`, not
-                                // imported here to keep this module frontend-light).
-                                Math.max(
-                                    0,
-                                    cast.kickerPayments?.[
-                                        entry.count.additionalCostPaid
-                                    ] ?? 0
+                            : typeof entry.count === "object" &&
+                                "ifCast" in entry.count
+                              ? // CR 400.7d — the printed count, only when
+                                // the cast answers the question.
+                                castProvenanceHolds(
+                                    entry.count.ifCast,
+                                    cast.cast,
+                                    cast.controllerId ?? ""
                                 )
-                              : // CR 702.44a — Sunburst: "it enters with a charge counter
-                                // on it for each color of mana spent to cast it" (a +1/+1
-                                // counter instead if the object is entering as a creature,
-                                // ignoring type-changing effects — which is why the counter
-                                // TYPE is declared per card and this vocabulary word only
-                                // supplies the COUNT). CR 702.44b restricts it to a
-                                // resolving spell, which is exactly the one entry site that
-                                // can pass a non-empty `manaSpentToCast`.
-                                entry.count === "sunburst"
-                                ? distinctColorsSpent(cast.manaSpentToCast)
-                                : entry.count;
+                                  ? entry.count.count
+                                  : 0
+                              : typeof entry.count === "object"
+                                ? // CR 702.33f — "if this creature was kicked with its
+                                  // {1}{U} kicker": how many times THAT kicker was paid,
+                                  // read by id. An unknown id reads 0 (fail-closed, the
+                                  // `kickerPaidCount` rule in `gre/kicker.ts`, not
+                                  // imported here to keep this module frontend-light).
+                                  Math.max(
+                                      0,
+                                      cast.kickerPayments?.[
+                                          entry.count.additionalCostPaid
+                                      ] ?? 0
+                                  )
+                                : // CR 702.44a — Sunburst: "it enters with a charge counter
+                                  // on it for each color of mana spent to cast it" (a +1/+1
+                                  // counter instead if the object is entering as a creature,
+                                  // ignoring type-changing effects — which is why the counter
+                                  // TYPE is declared per card and this vocabulary word only
+                                  // supplies the COUNT). CR 702.44b restricts it to a
+                                  // resolving spell, which is exactly the one entry site that
+                                  // can pass a non-empty `manaSpentToCast`.
+                                  entry.count === "sunburst"
+                                  ? distinctColorsSpent(cast.manaSpentToCast)
+                                  : entry.count;
         if (n <= 0) continue;
         delta[entry.type] = (delta[entry.type] ?? 0) + n;
     }

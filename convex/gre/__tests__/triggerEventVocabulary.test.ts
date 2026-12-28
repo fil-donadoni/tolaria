@@ -242,6 +242,18 @@ describe("which abilities can read their firing event (issue #9868)", () => {
         ).toBe(true);
     });
 
+    it("CR 400.7d — the entering permanent's cast is read off the entry event", () => {
+        expect(
+            effectScriptReadsTriggerEvent([
+                op({
+                    op: "if",
+                    predicate: { enteredCast: { by: "you" } },
+                    then: [],
+                }),
+            ])
+        ).toBe(true);
+    });
+
     it("CR 603.4 — an intervening-if, an imperative body, steps and modes are readers whatever the script says", () => {
         const effects = MAY_PAY_THEN_GAIN;
         expect(
@@ -301,7 +313,7 @@ describe("which abilities can read their firing event (issue #9868)", () => {
         // `eventAttackers` and `exiledWithSource` + `moveCounters`'
         // `{ departed: true }` (issue #11428) + the `counters` value's
         // `departed` object (issue #14343) + `addManaOfProducedType`'s
-        // produced mana.
-        expect(reads).toEqual({ "effects/interpreter.ts": 6 });
+        // produced mana + the `enteredCast` predicate.
+        expect(reads).toEqual({ "effects/interpreter.ts": 7 });
     });
 });

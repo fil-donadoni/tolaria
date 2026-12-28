@@ -306,6 +306,7 @@ import {
     additionalEntryCounters,
     resolveEntersWithCounters,
 } from "../cards/entersWith";
+import type { CastRecord } from "../cards/castProvenance";
 import type {
     EntersWithCastValues,
     EntersWithDeclaration,
@@ -4126,6 +4127,10 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
                     id: sourceIsRealInstance
                         ? sourceCard.id
                         : top.triggerSourceId,
+                    // CR 109.5 — "you" is the ABILITY's controller, fixed when
+                    // it triggered (CR 603.3a). Beside `controllerId`, never
+                    // over it: that one is whose effects apply to the source.
+                    abilityControllerId: top.castById,
                     card: sourceCard.card as Record<string, unknown>,
                 };
                 if (!ability.interveningIf(top.triggerEvent, selfView, state)) {
@@ -4571,6 +4576,8 @@ export function applyEntersWithCounters(
         opponentLostLifeThisTurn:
             cast.opponentLostLifeThisTurn ??
             opponentLostLifeThisTurn(state, card),
+        // CR 109.5 — "if YOU cast it".
+        controllerId: card.controllerId,
     });
     // CR 614.1c — an accepted "you may have this enter with N counters" answer
     // (`mayEnterWithCounters`) adds to whatever the definition declares, and
@@ -5067,6 +5074,7 @@ export function resetStackTransientState(item: StackItem): void {
     delete item.shuffleIntoLibraryOnResolve;
     delete item.leftStackDuringResolution;
     delete item.castFromZone;
+    delete item.originalCasterId;
     delete item.reboundFromHand;
     delete item.actingPlayerId;
 }
@@ -5259,6 +5267,9 @@ function finalizeSpellResolution(
         // that watches a token being created sees it, while everything that
         // watches a permanent entering does. It was not cast (CR 707.10).
         const isCopyOfSpell = item.isCopy === true;
+        // CR 400.7d — read here, before the copy's mark becomes the token's and
+        // before the entry clears what the cast left on the item.
+        const cast = castRecordOf(item);
         // CR 110.2 / 110.2b (issue #3000) — "a permanent's controller is, by
         // default, the player under whose control it entered the battlefield",
         // and for a permanent SPELL that is the player who put it on the stack
@@ -5690,6 +5701,8 @@ function finalizeSpellResolution(
                     state,
                     item.castExiledCardIds
                 ),
+                // CR 400.7d — "if you cast it from your hand".
+                cast,
             },
             state
         );
@@ -5750,7 +5763,7 @@ function finalizeSpellResolution(
             );
         }
         emitPermanentEntered(state, item, {
-            wasCast: !isCopyOfSpell,
+            cast,
             enteredFromGraveyard: item.castFromZone === "graveyard",
         });
         // CR 400.7 — the provenance belongs to the SPELL; the permanent it
@@ -5758,6 +5771,7 @@ function finalizeSpellResolution(
         // above into the event, and dropped so no ability or trigger cloned
         // from the permanent inherits it.
         delete item.castFromZone;
+        delete item.originalCasterId;
         // CR 400.7 / 608.3 — the same for the spell's announcement (caster,
         // targets, X, noted mana): every read of it ran above, and the ETB
         // triggers the scan just queued are built from the permanent AFTER
@@ -6074,6 +6088,33 @@ export function typeLineKey(row: {
     return `${row.types.join(" ")}|${row.subtypes.join(" ")}`;
 }
 
+/** CR 400.7d — the cast of a resolving permanent spell, or `undefined` for a
+ *  copy, which was never cast (CR 707.10). */
+function castRecordOf(item: StackItem): CastRecord | undefined {
+    if (item.isCopy === true) return undefined;
+    return {
+        casterId: item.originalCasterId ?? item.castById,
+        fromZone: item.castFromZone ?? "hand",
+        ownerId: item.ownerId,
+    };
+}
+
+/** The cast as PERMANENT_ENTERED carries it: the caster and the card's owner
+ *  are named only where they are not the player already implied (see
+ *  `castRecordOfEntry`, the reader). */
+function castEntryFields(cast: CastRecord, controllerId: string) {
+    return {
+        wasCast: true,
+        castFromZone: cast.fromZone,
+        ...(cast.casterId !== controllerId
+            ? { castByPlayerId: cast.casterId }
+            : {}),
+        ...(cast.ownerId !== cast.casterId
+            ? { castCardOwnerId: cast.ownerId }
+            : {}),
+    };
+}
+
 /** Emits PERMANENT_ENTERED for a card that has just been placed on the
  *  battlefield (CR 603.6). Snapshots last-known type info so the trigger
  *  matcher can filter without a registry lookup. */
@@ -6086,9 +6127,11 @@ export function emitPermanentEntered(
         card: unknown;
     },
     /** Entry-provenance flags carried onto the emitted PERMANENT_ENTERED event.
-     *  - `wasCast` (CR 601.2i) — true ONLY at the cast-resolution chokepoint
-     *    (`finalizeSpellResolution`). Read by an "if you cast it" trigger
-     *    condition (Lutri, the Spellchaser, CR 603.4).
+     *  - `cast` (CR 601.2i) — given ONLY at the cast-resolution chokepoint
+     *    (`finalizeSpellResolution`), and never for a copy: who cast the
+     *    spell, from which zone. Emitted as `wasCast` and the provenance
+     *    fields beside it, read by "if you cast it" / "if it was cast"
+     *    (CR 603.4).
      *  - `wasPlayed` (CR 305.2) — true ONLY at a play-land chokepoint. Read by
      *    "whenever you play a land" triggers (Fastbond, City of Traitors) which
      *    must NOT fire when a land merely ENTERS (fetch / tutor / reanimation).
@@ -6100,7 +6143,7 @@ export function emitPermanentEntered(
      *    graveyard (Flashback/Escape/Retrace). Read by "if they entered or
      *    were cast from a graveyard" trigger conditions (Twilight Diviner). */
     opts?: {
-        wasCast?: boolean;
+        cast?: CastRecord;
         wasPlayed?: boolean;
         enteredFromGraveyard?: boolean;
     }
@@ -6177,7 +6220,9 @@ export function emitPermanentEntered(
             ...(keywordsOnEntry.length > 0
                 ? { keywords: keywordsOnEntry.slice() }
                 : {}),
-            ...(opts?.wasCast ? { wasCast: true } : {}),
+            ...(opts?.cast
+                ? castEntryFields(opts.cast, card.controllerId)
+                : {}),
             ...(opts?.wasPlayed ? { wasPlayed: true } : {}),
             ...(opts?.enteredFromGraveyard
                 ? { enteredFromGraveyard: true }
@@ -11071,6 +11116,7 @@ function pushCastCopyTrigger(
         // CR 601.2a — a trigger is not cast: the watched spell's provenance
         // stays on the spell.
         castFromZone: undefined,
+        originalCasterId: undefined,
         // CR 707.2 / 702.47c (issue #2394) — the snapshot exists ONLY to build
         // copies, and a copy does not inherit a text-changing effect, so the
         // splice reveal is stripped here rather than at each consumer: a
@@ -11115,6 +11161,7 @@ export function buildSelfCastTriggerItem(
         overloaded: undefined,
         // CR 601.2a — nor its provenance: a trigger is not cast.
         castFromZone: undefined,
+        originalCasterId: undefined,
         // CR 113.7a / 608.2h — the ability exists independently of the
         // spell: "copy this spell" still copies, from this last known
         // information, a spell countered in response.
@@ -15938,6 +15985,7 @@ function cloneSpellOntoStack(
     // flashback card is exiled, not the copy, which ceases to exist as a
     // one-shot effect per CR 707.10a).
     delete copy.castFromZone;
+    delete copy.originalCasterId;
     // CR 707.10 — a copy is not cast: it carries no cast-time spell tally.
     delete copy.spellsCastBefore;
     delete copy.exileOnResolve;
@@ -19310,7 +19358,7 @@ export function buildSpellContext(
             cardInstanceIds: readonly string[],
             from: MovableZone,
             to: MovableZone,
-            faceDownKnowerId?: string
+            faceDownKnowerId?: string | null
         ): string[] {
             // CR 603.3b / 608.2i (issue #1558, PR #3549 review finding 1) —
             // several cards moved by ONE instruction ("exile the top three
@@ -22772,7 +22820,9 @@ export function buildSpellContext(
             // names the old controller: left in place, the permanent it becomes
             // would derive back to them (CR 110.2b). The next derivation
             // re-captures it. The old controller's controlled-cast prompts go
-            // with the spell.
+            // with the spell. CR 601.2 — who CAST it does not change: noted
+            // once, before the first change overwrites it.
+            spell.originalCasterId ??= spell.castById;
             spell.castById = controllerId;
             spell.controllerId = controllerId;
             delete spell.baseControllerId;

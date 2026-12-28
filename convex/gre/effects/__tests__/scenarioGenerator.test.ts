@@ -4791,6 +4791,78 @@ describe("a filter-only graveyard moveZone sweep (CR 400.7, CR 105.2)", () => {
     });
 });
 
+describe('"all but the bottom N" of each library (CR 701.13a, CR 406.3)', () => {
+    const exile = (fields: Record<string, unknown> = {}): EffectOp[] => [
+        {
+            op: "forEach",
+            select: { set: "players" },
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: { ref: "$each" },
+                    count: {
+                        difference: {
+                            from: {
+                                count: {
+                                    zone: "library",
+                                    controller: { ref: "$each" },
+                                },
+                            },
+                            minus: 6,
+                        },
+                    },
+                    faceDown: true,
+                    knownTo: "nobody",
+                    ...fields,
+                } as EffectOp,
+            ],
+        },
+    ];
+
+    function failuresOf(ran: EffectOp[], id: string): string[] {
+        const plan = planSmokeTest(exile());
+        if (plan.kind !== "run") throw new Error("expected a run");
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { B: 1 },
+            types: ["Sorcery"],
+            effects: ran,
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: [],
+        });
+        resolveTopOfStack(plan.scenario.state);
+        return failedAssertions(plan);
+    }
+
+    it("runs, and holds only for the printed exile", () => {
+        expect(failuresOf(exile(), "gen-all-but-bottom")).toEqual([]);
+        const wrong: Record<string, unknown>[] = [
+            { count: 1 },
+            { faceDown: undefined, knownTo: undefined },
+            { player: "controller" },
+        ];
+        wrong.forEach((fields, i) =>
+            expect(
+                failuresOf(exile(fields), `gen-all-but-bottom-wrong-${i}`)
+            ).toHaveLength(1)
+        );
+    });
+
+    it("keeps the skip for a count it does not read", () => {
+        expect(planSmokeTest(exile({ count: { X: true } })).kind).toBe("skip");
+        expect(planSmokeTest([...exile(), ...exile()]).kind).toBe("skip");
+    });
+});
+
 describe("instance-watch delayedTrigger — the queued instance is asserted (CR 603.7a, issue #10568)", () => {
     // "{self} deals 2 damage to target creature. When that creature dies this
     // turn, {self} deals 3 damage to the creature's controller." — CR 608.2h:
