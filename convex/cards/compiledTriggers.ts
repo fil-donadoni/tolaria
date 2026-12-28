@@ -76,6 +76,7 @@ import type {
     ExpandedStationThreshold,
 } from "./types";
 import {
+    abilityControllerOf,
     chosenColorOf,
     countDomain,
     countGraveyardCardTypes,
@@ -1725,7 +1726,7 @@ function handCountPlayerId(
     event: GameEvent | undefined,
     self: PermanentView
 ): string | null {
-    if (condition.player === undefined) return self.controllerId;
+    if (condition.player === undefined) return abilityControllerOf(self);
     if (event === undefined) return null;
     const row = getEventFieldRow(event.type, condition.player.eventField);
     return row?.family === "player" ? (row.resolve(event) ?? null) : null;
@@ -1825,7 +1826,7 @@ function conditionHolds(
             castProvenanceHolds(
                 condition,
                 castRecordOfEntry(event),
-                self.abilityControllerId ?? self.controllerId
+                abilityControllerOf(self)
             )
         );
     if (condition.kind === "entered-or-cast-from-graveyard")
@@ -1851,7 +1852,7 @@ function conditionHolds(
     if (state === undefined) return false;
     if (condition.kind === "graveyard-card-types") {
         const graveyard = state.players.find(
-            (p) => p.id === self.controllerId
+            (p) => p.id === abilityControllerOf(self)
         )?.graveyard;
         return (
             graveyard !== undefined &&
@@ -1872,7 +1873,7 @@ function conditionHolds(
     if (condition.kind === "you-are-monarch")
         return (
             state.monarchId !== undefined &&
-            state.monarchId === self.controllerId
+            state.monarchId === abilityControllerOf(self)
         );
     if (condition.kind === "no-creature-attacked-this-turn")
         return state.creatureAttackedThisTurn !== true;
@@ -1880,7 +1881,7 @@ function conditionHolds(
         return (state.deathsThisTurn ?? 0) > 0;
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
-            (p) => p.id === self.controllerId
+            (p) => p.id === abilityControllerOf(self)
         );
         return controller !== undefined && hasMaxSpeed(controller);
     }
@@ -1894,11 +1895,15 @@ function conditionHolds(
         return player !== undefined && player.hand.length <= condition.atMost;
     }
     if (condition.kind === "graveyard-count")
-        return graveyardSize(state, self.controllerId) >= condition.atLeast;
+        return (
+            graveyardSize(state, abilityControllerOf(self)) >= condition.atLeast
+        );
     if (condition.kind === "no-mana-spent-to-cast")
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
     if (condition.kind === "spells-cast-this-turn") {
-        const caster = state.players.find((p) => p.id === self.controllerId);
+        const caster = state.players.find(
+            (p) => p.id === abilityControllerOf(self)
+        );
         if (condition.includeTypes !== undefined)
             return (
                 condition.includeTypes.reduce(
@@ -1918,20 +1923,20 @@ function conditionHolds(
     }
     if (condition.kind === "cards-drawn-this-turn")
         return (
-            (state.players.find((p) => p.id === self.controllerId)
+            (state.players.find((p) => p.id === abilityControllerOf(self))
                 ?.drawnThisTurn?.length ?? 0) >= condition.atLeast
         );
     if (condition.kind === "life-changed-this-turn")
-        return lifeChangedThisTurn(condition, self.controllerId, state);
+        return lifeChangedThisTurn(condition, abilityControllerOf(self), state);
     if (condition.kind === "lands-played-this-turn") {
         const controller = state.players.find(
-            (p) => p.id === self.controllerId
+            (p) => p.id === abilityControllerOf(self)
         );
         return (controller?.landsPlayedThisTurn ?? 0) >= condition.atLeast;
     }
     if (condition.kind === "card-left-your-graveyard-this-turn")
         return (
-            (state.players.find((p) => p.id === self.controllerId)
+            (state.players.find((p) => p.id === abilityControllerOf(self))
                 ?.leftGraveyardThisTurn ?? 0) > 0
         );
     if (condition.kind === "holds-exile-bundle")
@@ -2038,15 +2043,16 @@ function subjectPlayers(
     self: PermanentView,
     state: TriggerStateView
 ): TriggerStateView["players"] {
+    const you = abilityControllerOf(self);
     return state.players.filter((p) =>
         subject === "any-player" || subject === "each-player"
             ? true
             : subject === "you"
-              ? p.id === self.controllerId
+              ? p.id === you
               : subject === "chosen-player"
                 ? self.chosenPlayerId !== undefined &&
                   p.id === self.chosenPlayerId
-                : p.id !== self.controllerId
+                : p.id !== you
     );
 }
 
@@ -2112,22 +2118,20 @@ function strictlyMore(
     event: GameEvent,
     self: PermanentView
 ): boolean {
-    const mine = counts.get(self.controllerId);
+    const you = abilityControllerOf(self);
+    const mine = counts.get(you);
     if (mine === undefined) return false;
     const subject = condition.subject;
     const larger = (id: string): boolean => {
         const count = counts.get(id)!;
-        if (condition.than === "you")
-            return id !== self.controllerId && count > mine;
+        if (condition.than === "you") return id !== you && count > mine;
         // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
         for (const [other, n] of counts)
             if (other !== id && n >= count) return false;
         return true;
     };
     if (subject.kind === "opponent")
-        return [...counts.keys()].some(
-            (id) => id !== self.controllerId && larger(id)
-        );
+        return [...counts.keys()].some((id) => id !== you && larger(id));
     if (subject.kind === "any-player") return [...counts.keys()].some(larger);
     // CR 603.4 — fail CLOSED on a field the event does not carry, like the
     // absent state view above.

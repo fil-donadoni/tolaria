@@ -8,6 +8,7 @@ import {
 } from "./filters";
 import { liveSupertypesOf, type SupertypeView } from "./snowReads";
 import {
+    abilityControllerOf,
     chosenColorOf,
     type PermanentView,
     type TriggerStateView,
@@ -17,7 +18,7 @@ import {
  * CR 109.5 — how many of `player`'s battlefield permanents `filter` matches,
  * counting no further than `cap` (a caller that only needs "at least N").
  * Reads the LIVE colours through the one authority every other colour read
- * uses. `self` is the source whose controller "you" names.
+ * uses. `self` is the source whose ability's controller "you" names.
  *
  * CR 613.4 — a filter bounding POWER ("if you control a creature with power 4
  * or greater") reads each permanent's EFFECTIVE power through the layer
@@ -104,7 +105,7 @@ export function countControlledMatching(
                 filter,
                 {
                     selfInstanceId: self.id,
-                    selfControllerId: self.controllerId,
+                    selfControllerId: abilityControllerOf(self),
                     // CR 614.12a — "of the chosen color" reads the source's
                     // stored as-enters colour.
                     selfChosenColors: chosenColorOf(self),
