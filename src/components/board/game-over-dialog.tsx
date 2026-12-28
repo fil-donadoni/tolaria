@@ -6,6 +6,7 @@ import GameDialog from "~/components/ui/game-dialog";
 import TitleTreatment from "~/components/ui/title-treatment";
 import OrnamentalDivider from "~/components/ui/ornamental-divider";
 import { Button } from "~/components/ui/button";
+import { Spinner } from "~/components/ui/spinner";
 import { useLeaveToLobby } from "~/hooks/useLeaveToLobby";
 import { leaveLabelForMatch } from "~/lib/matchNavigation";
 import type { GameOver, Player } from "~/types/game";
@@ -194,9 +195,9 @@ export default function GameOverDialog({
             >
                 <Suspense
                     fallback={
-                        <p className="text-text-disabled text-xs">
-                            Loading the review…
-                        </p>
+                        <div className="flex min-h-0 flex-1 items-center justify-center">
+                            <Spinner size="large" label="Loading the review" />
+                        </div>
                     }
                 >
                     <VerdictProposalQueue

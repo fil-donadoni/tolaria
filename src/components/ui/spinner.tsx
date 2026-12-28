@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 const SIZE_CLASS = {
     sm: "size-4 border-2",
     default: "size-5 border-2",
+    large: "size-10 border-3",
 } as const;
 
 /**
@@ -14,7 +15,8 @@ const SIZE_CLASS = {
  *
  * The ring is the recipe the shell loader and the card-image loader used to
  * each hand-write (issue #11623): a faint accent ring with the text colour
- * running round it. With a `label` it announces itself (`role="status"`);
+ * running round it. `large` stands alone in the centre of a big empty box, a
+ * board on its way. With a `label` it announces itself (`role="status"`);
  * without one it is decoration beside a visible message, so it stays out of
  * the accessibility tree rather than reading "Loading" twice.
  */

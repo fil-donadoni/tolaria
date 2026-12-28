@@ -9,14 +9,20 @@
 // CLOSED by default, always: a real capture runs to twenty-odd entries, and
 // open they push the panel's own buttons off the 293px debug sheet.
 
+import { cn } from "@/lib/utils";
+import { useQuizText } from "./quiz-review-context";
+
 export default function AiDecisionDroppedNotes({ notes }: { notes: string[] }) {
+    const text = useQuizText();
     if (notes.length === 0) return null;
     return (
         <details>
-            <summary className="cursor-pointer text-[10px] text-text-disabled">
+            <summary
+                className={cn("cursor-pointer text-text-disabled", text.note)}
+            >
                 Not captured in this position ({notes.length})
             </summary>
-            <ul className="ml-3 list-disc text-[10px] text-text-muted">
+            <ul className={cn("ml-3 list-disc text-text-muted", text.note)}>
                 {notes.map((note, i) => (
                     <li key={i}>{note}</li>
                 ))}

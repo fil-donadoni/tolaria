@@ -2,11 +2,12 @@ import { useMemo } from "react";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import ScenarioSpecBoard from "@/components/debug/scenario-spec-board";
 import StaticBoardView from "@/components/board/static-board-view";
-import { cn } from "@/lib/utils";
 import { useDefinitionsResident } from "~/hooks/useDefinitionsResident";
 import { useVerdictPositionView } from "~/hooks/useVerdictPositionView";
 import { publicStateDefinitionIds } from "~/lib/publicStateDefinitionIds";
 import type { StaticBoardState } from "~/lib/static-game-context";
+import VerdictBoardFrame from "./verdict-board-frame";
+import VerdictBoardLoading from "./verdict-board-loading";
 import { decidingSeatLabels } from "./verdict-review-model";
 
 /**
@@ -43,7 +44,7 @@ export default function VerdictRealBoard({
     const residence = useDefinitionsResident(ids);
 
     if (view === undefined) {
-        return <p className="text-sm text-text-muted">Building the board…</p>;
+        return <VerdictBoardLoading fill={fill} label="Building the board" />;
     }
     if (!view.ok) {
         return (
@@ -69,21 +70,15 @@ export default function VerdictRealBoard({
         );
     }
     if (!residence.ready) {
-        return <p className="text-sm text-text-muted">Loading cards…</p>;
+        return <VerdictBoardLoading fill={fill} label="Loading cards" />;
     }
     return (
-        <div
-            data-testid="verdict-real-board"
-            className={cn(
-                "relative h-[max(420px,min(80dvh,760px))] min-h-[420px] w-full overflow-hidden",
-                fill ? "lg:h-full" : "rounded-sm border border-border-subtle"
-            )}
-        >
+        <VerdictBoardFrame fill={fill} data-testid="verdict-real-board">
             <StaticBoardView
                 state={view.state as StaticBoardState}
                 deciderId={view.deciderId}
                 badgedIds={view.badgedIds}
             />
-        </div>
+        </VerdictBoardFrame>
     );
 }

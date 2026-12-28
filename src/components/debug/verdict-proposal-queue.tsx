@@ -14,7 +14,8 @@ import {
     subscribeVerdictProposals,
 } from "~/lib/ai/verdict-proposal-store";
 import { proposalQuizSubject } from "~/lib/ai/verdict-quiz";
-import DebugButton from "./debug-button";
+import { Button } from "~/components/ui/button";
+import { QuizReviewContext } from "./quiz-review-context";
 import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
 
 export default function VerdictProposalQueue({
@@ -41,24 +42,50 @@ export default function VerdictProposalQueue({
 
     const next = () => setIndex((i) => i + 1);
 
+    if (!subject) {
+        return (
+            <div
+                data-testid="verdict-proposal-queue"
+                className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4"
+            >
+                <p className="type-body text-text">
+                    {judged === 0
+                        ? "No decision judged."
+                        : `${judged} decision${judged === 1 ? "" : "s"} judged.`}
+                </p>
+                <Button type="button" onClick={onClose}>
+                    Done
+                </Button>
+            </div>
+        );
+    }
+
     return (
         <div
             data-testid="verdict-proposal-queue"
-            className="flex w-full min-w-0 flex-col gap-1.5 text-left text-[11px] min-h-0 flex-1 overflow-y-auto lg:h-full lg:flex-none lg:overflow-hidden"
+            className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 text-left"
         >
-            <div className="flex items-baseline justify-between gap-2">
-                <span className="text-label">Review your decisions</span>
-                <span className="text-text-disabled">
-                    {Math.min(index + 1, proposals.length)} / {proposals.length}
-                </span>
-            </div>
-            {subject ? (
-                <>
-                    <p className="break-words text-[10px] text-text-muted">
+            {/* Outside the scroller: leaving is one press at every width. */}
+            <div className="flex shrink-0 items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                    <span className="text-label">Review your decisions</span>
+                    <p className="break-words type-body text-text-muted">
                         {proposal.agrees
                             ? "The Bot would have made the same play. Was it right?"
                             : "The Bot would have played differently. Which move was right?"}
                     </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                    <span className="type-secondary tabular-nums text-text-muted">
+                        {index + 1} / {proposals.length}
+                    </span>
+                    <Button type="button" variant="secondary" onClick={onClose}>
+                        Done
+                    </Button>
+                </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
+                <QuizReviewContext value={true}>
                     <AiDecisionVerdictQuiz
                         key={index}
                         subject={subject}
@@ -69,15 +96,8 @@ export default function VerdictProposalQueue({
                         // can never race the submission it would orphan.
                         cancelLabel="Skip"
                     />
-                </>
-            ) : (
-                <p className="text-text-disabled">
-                    {judged === 0
-                        ? "No decision judged."
-                        : `${judged} decision${judged === 1 ? "" : "s"} judged.`}
-                </p>
-            )}
-            <DebugButton onClick={onClose}>Done</DebugButton>
+                </QuizReviewContext>
+            </div>
         </div>
     );
 }
