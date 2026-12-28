@@ -25,11 +25,8 @@ import type {
 import { tryGetDefinition } from "../cards";
 import { MONARCH_DESIGNATION, SPEED_DESIGNATION } from "../cards/designations";
 import { INLINE_DELAYED_TRIGGER_ID } from "./effects/interpreter";
-import {
-    delayedHeadAbility,
-    delayedTriggerSelf,
-    occurredBeforeDelayed,
-} from "./delayedTriggerHead";
+import { delayedHeadAbility, delayedTriggerSelf } from "./delayedTriggerHead";
+import { occurredBeforeDelayed } from "./delayedTriggerOrder";
 import { tryGetEmblemDefinition } from "../cards/emblems";
 import type {
     CardInstanceState,

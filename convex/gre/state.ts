@@ -1,4 +1,4 @@
-import { markBeforeDelayed } from "./delayedTriggerHead";
+import { markBeforeDelayed } from "./delayedTriggerOrder";
 import {
     type CardDefinition,
     type ExpandedCardDefinition,
