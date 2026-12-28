@@ -1468,7 +1468,13 @@ export type DamageTakenHead = {
     readonly kind: "damage-taken";
     readonly source?: DamageSourceScope;
     readonly sourceFilter?: DamageSourceFilter;
-    readonly combat?: true;
+    /** CR 120.2a / 120.2b — `true` combat damage only, `false` noncombat
+     *  damage only; absent = damage of any kind. */
+    readonly combat?: boolean;
+    /** CR 603.2c — "whenever ONE OR MORE opponents are dealt damage": one
+     *  firing for damage dealt at once (`damageTakenTrigger`'s
+     *  `oncePerEventBatch`). */
+    readonly oncePerEventBatch?: true;
 } & (
     | { readonly scope: "self" | "host" | "any" }
     | { readonly scope: "permanent"; readonly filter?: PermanentFilter }
@@ -3053,7 +3059,10 @@ function resolveTriggerHead(
                 ...(head.sourceFilter !== undefined
                     ? { sourceFilter: head.sourceFilter }
                     : {}),
-                ...(head.combat === true ? { isCombat: true } : {}),
+                ...(head.combat !== undefined ? { isCombat: head.combat } : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
             });
         case "attacks-unblocked":
             return attackerUnblockedTrigger({
