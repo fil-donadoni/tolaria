@@ -572,15 +572,9 @@ describe("entry riders (CR 614.1c)", () => {
     });
 
     it("REFUSES an enters-tapped line about another permanent (CR 109.2)", () => {
-        // Both spellings, because they are refused by DIFFERENT guards and a
-        // test that only used the first proved nothing about the second:
-        // "enter" (plural) never matches the anchored regex, while "enters"
-        // reaches `isSelfPhrase` and is refused there. Deleting the
-        // `isSelfPhrase` check leaves the plural line red and the singular one
-        // green — which is exactly the hole this second case closes.
-        expect(
-            refusal("Lands your opponents control enter tapped.")
-        ).toBeTruthy();
+        // The singular "enters" reaches `isSelfPhrase` and is refused there;
+        // the plural "Lands your opponents control enter tapped." is the
+        // set-wide replacement, read by `setEntersTappedRule`.
         expect(
             refusal("Each land your opponents control enters tapped.")
         ).toContain("is not this permanent");

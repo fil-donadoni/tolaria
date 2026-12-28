@@ -22,7 +22,6 @@ import { defineCard, IS_NONBASIC_LAND } from "../../types";
 // depends on this card through CR 613.8a's existence limb, and this card depends
 // on nothing, since `IS_NONBASIC_LAND` reads the printed type line and the Basic
 // supertype and neither is anything Urborg writes.
-// compiler-gap: Nonbasic lands are Mountains. (#2693)
 export const magusOfTheMoon = defineCard(() => ({
     id: "c06a4443-6851-4873-8fb8-2ef76c9d6d2c",
     rarity: "rare",

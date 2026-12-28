@@ -478,7 +478,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Kavu Scout",
     "Keldon Twilight",
     "Khabál Ghoul",
-    "Kismet",
     "Kjeldoran Elite Guard",
     "Kjeldoran Frostbeast",
     "Kjeldoran Guard",

@@ -319,6 +319,7 @@ describe("statics over a group — refusals (fail-closed neighbours)", () => {
 
 const PLAINS_ID = "b1623d57-4729-4796-b3f7-f1837a05c6ed";
 const TROPICAL_ISLAND_ID = "a9c6c759-aabf-44e7-ba8c-33c5df232b56";
+const URBORG_ID = "19e1224f-82cb-4f41-8739-f880cba61bbb";
 
 function asDefinition(
     card: ReturnType<typeof oracleCard>,
@@ -436,6 +437,22 @@ describe("the counter-gated land type set — layer derivation (CR 305.7, 611.3a
             expect(abilitiesSuppressed(dual)).toBe(true);
             expect(basic.subtypes).toEqual(["Plains"]);
             expect(abilitiesSuppressed(basic)).toBe(false);
+        });
+    });
+
+    it("Urborg, Tomb of Yawgmoth becomes a Mountain and its Swamp grant stops (CR 613.8a)", () => {
+        withTemporaryDefinition(zhao(), () => {
+            const { state, basic } = board({ conqueror: 1 });
+            const urborg = makeInstance(getDefinition(URBORG_ID).id, {
+                id: "urborg",
+                controllerId: "p2",
+                ownerId: "p2",
+            });
+            state.players[1].battlefield.push(urborg);
+            beginApplyingStaticEffects(state, urborg);
+            checkStateBasedActions(state);
+            expect(urborg.subtypes).toEqual(["Mountain"]);
+            expect(basic.subtypes).toEqual(["Plains"]);
         });
     });
 

@@ -4065,6 +4065,10 @@ function readEntersTappedGroup(span: string): RuleResult<PermanentFilter> {
                 `"${extra}" is not a field an enters-tapped group reads`,
                 side
             );
+        // No printed list names a subtype beside a card type ("Artifacts
+        // and Goblins"): such a member is a shape no fixture pins.
+        if (sides.length > 1 && member.value.subtypes !== undefined)
+            return fail("a subtype in an enters-tapped list", side);
         members.push(member.value);
     }
     const bare = members.every(
