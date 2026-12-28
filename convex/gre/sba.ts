@@ -58,7 +58,7 @@ import { checkPreparedCopySBA } from "./prepare";
 import { isProtectedFromSource } from "./protection";
 import { isGuardedAgainst } from "./permanentGuard";
 import {
-    applyLoseGameReplacements,
+    lossApplies,
     rewriteReplacementChoicePossible,
     subjectReplacementChoicePossible,
 } from "./replacements";
@@ -89,51 +89,25 @@ function playerLossReason(
     state: GameState,
     player: GameState["players"][number]
 ): "life" | "decked" | "poison" | null {
-    if (player.life <= 0) {
-        // CR 614 — Lich's "you don't lose the game" replacement can consume
-        // the loss event. If the replacement returns null, the player
-        // survives this check; the loss can re-fire on a subsequent SBA
-        // sweep if the replacement source has left play in the meantime.
-        const survived =
-            applyLoseGameReplacements(state, {
-                kind: "lose-game",
-                playerId: player.id,
-                reason: "life-zero",
-            }) === null;
-        return survived ? null : "life";
-    }
+    // CR 614 — a "you don't lose the game" replacement can consume one of these
+    // losses. The conditions are separate losses (CR 704.5a, 704.5b, 704.5c):
+    // a consumed one leaves the player to meet the next, and can re-fire on a
+    // later sweep if the replacement's source has left play in the meantime.
+    if (player.life <= 0 && lossApplies(state, player.id, "life-zero"))
+        return "life";
     if (player.hasDrawnFromEmpty) {
-        // CR 704.5b — a player who attempted to draw from an empty library
-        // loses. Routed through the same CR 614 loss-replacement framework as
-        // life-zero and poison, so a "you don't lose the game" replacement
-        // scoped to this reason can intercept it. Unlike a life total, the
-        // condition is an EVENT window — "since the last time state-based
-        // actions were checked" — so a consumed loss closes it: the flag is
-        // cleared, and only a further empty-library draw reopens it. A
-        // consumed decked loss falls through: the player may still meet
-        // another condition (poison) in the same sweep.
-        const survived =
-            applyLoseGameReplacements(state, {
-                kind: "lose-game",
-                playerId: player.id,
-                reason: "decked",
-            }) === null;
-        if (!survived) return "decked";
+        // CR 704.5b — unlike a life total, the condition is an EVENT window —
+        // "since the last time state-based actions were checked" — so a
+        // consumed loss closes it: the flag is cleared, and only a further
+        // empty-library draw reopens it.
+        if (lossApplies(state, player.id, "decked")) return "decked";
         delete player.hasDrawnFromEmpty;
     }
-    if ((player.poisonCounters ?? 0) >= POISON_LOSS_COUNTERS) {
-        // CR 704.5c — a player with ten or more poison counters loses the
-        // game. Routed through the same loss-replacement framework as
-        // life-zero (CR 614) so a "you don't lose the game" replacement
-        // can intercept it.
-        const survived =
-            applyLoseGameReplacements(state, {
-                kind: "lose-game",
-                playerId: player.id,
-                reason: "poison",
-            }) === null;
-        return survived ? null : "poison";
-    }
+    if (
+        (player.poisonCounters ?? 0) >= POISON_LOSS_COUNTERS &&
+        lossApplies(state, player.id, "poison")
+    )
+        return "poison";
     return null;
 }
 

@@ -163,10 +163,10 @@ describe("the spell's controls gate behind 'Then' (CR 608.2c)", () => {
         });
     });
 
-    it("refuses 'Then if you control' with a count the spell's controls clause does not read", () => {
+    it("refuses 'Then if you control' with a count no controls clause reads", () => {
         expect(
             refusal(
-                "Draw a card. Then if you control ten or more creatures, draw a card.",
+                "Draw a card. Then if you control three or more creatures with different powers, draw a card.",
                 "Sorcery"
             )
         ).toContain("unparsed");

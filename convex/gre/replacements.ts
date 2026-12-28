@@ -3427,6 +3427,23 @@ export function applyLoseGameReplacements(
     return result === null ? null : (result as LoseGameReplacementEvent);
 }
 
+/** CR 614.1 + CR 704.5 — whether `playerId`, meeting the loss condition
+ *  `reason` names, does lose: false when a replacement consumes that loss
+ *  ("You don't lose the game for having 0 or less life"). */
+export function lossApplies(
+    state: GameState,
+    playerId: string,
+    reason: LoseGameReplacementEvent["reason"]
+): boolean {
+    return (
+        applyLoseGameReplacements(state, {
+            kind: "lose-game",
+            playerId,
+            reason,
+        }) !== null
+    );
+}
+
 /** Runs CR 614 graveyard-bound replacements (issue #1145) — "if a card
  *  would be put into a/your/an opponent's graveyard from anywhere, exile it
  *  instead" (Yawgmoth's Will, Dauthi Voidwalker). Unlike `destroy`/`discard`

@@ -155,6 +155,7 @@ import type {
     ManaCost,
     TargetRequirement,
 } from "../../../cards/types";
+import type { PermanentFilter } from "../../../cards/filters";
 import { SELF_MARKER } from "../../normalize";
 import type { ParseContext } from "../../types";
 import {
@@ -1710,6 +1711,53 @@ export type GateConditionIR =
     | { readonly kind: "total-power"; readonly atLeast: number }
     /** CR 107.3 — "If X is N or more": the X a sentence before it defined. */
     | { readonly kind: "x-at-least"; readonly atLeast: number }
+    /** CR 119.1 — "if you have 10 or less life". */
+    | {
+          readonly kind: "life-total";
+          readonly is: "at-most" | "at-least";
+          readonly amount: number;
+      }
+    /** CR 119.1 + CR 102.2 — whose life total is strictly the higher one. */
+    | { readonly kind: "more-life"; readonly who: "you" | "opponent" }
+    /** CR 402.1 — "if you have nine or more cards in hand". */
+    | {
+          readonly kind: "hand-size";
+          readonly is: "at-most" | "at-least";
+          readonly count: number;
+      }
+    /** CR 401.1 — "if your library has no cards in it". */
+    | { readonly kind: "library-empty" }
+    /** CR 404.1 — "if there are seven or more cards in your graveyard". */
+    | { readonly kind: "graveyard-at-least"; readonly atLeast: number }
+    /** CR 109.5 + CR 102.2 — "if an opponent controls more lands than you". */
+    | {
+          readonly kind: "opponent-controls-more";
+          readonly filter: PermanentFilter;
+      }
+    /**
+     * CR 122.1 — "if it has three or more quest counters on it", "if there are
+     * no oil counters on this creature" (exactly 0): the counters of one kind
+     * on the ability's source, as they are once the sentence before is done.
+     * `behind`: the condition is printed after its instruction, so a pronoun
+     * may name what that instruction brought in.
+     */
+    | {
+          readonly kind: "object-counters";
+          readonly holder: SubjectIR;
+          readonly counter: string;
+          readonly is: "at-least" | "exactly";
+          readonly count: number;
+          readonly behind?: true;
+      }
+    /** CR 208.1 — "if its power is exactly 20", "if it has power 10 or
+     *  greater": the source's power, read as `object-counters` is. */
+    | {
+          readonly kind: "object-power";
+          readonly holder: SubjectIR;
+          readonly is: "at-least" | "at-most" | "exactly";
+          readonly power: number;
+          readonly behind?: true;
+      }
     /**
      * CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>":
      * the creature the sentence before put onto the battlefield lacks the
@@ -5075,7 +5123,9 @@ export function trailingGateSentenceRule(
                 controls[2]!.replace(/^you don(?:'|’)t /, "you "),
                 ctx
             );
-            if (!read.ok) return read;
+            // A descriptor this count does not read ("a creature with power 4
+            // or greater") is `resolutionConditionRule`'s to read or refuse.
+            if (!read.ok) return unless ? read : inner.run(span, ctx);
             return gatedBody(
                 {
                     kind: "you-control",
@@ -5131,10 +5181,11 @@ const IF_YOU_CONTROL = /^(?:Then i|I)f (you control an? [^,]+), (.+)$/;
  *  sentence order already says. */
 const ABILITY_IF_YOU_CONTROL = /^(?:Then i|I)f (you control [^,]+), (.+)$/;
 
-/** CR 608.2c + CR 208.1 — "If that creature's power is N or less, <effect>",
- *  or "… or if you control <a descriptor>, <effect>": either is enough. */
+/** CR 608.2c + CR 208.1 — "If that creature's power is N or less, <effect>"
+ *  (also "that creature has power N or less"), or "… or if you control <a
+ *  descriptor>, <effect>": either is enough. */
 const IF_THAT_CREATURE_POWER =
-    /^(?:Then i|I)f that creature(?:'|’)s power is (\d+) or (less|greater)(?: or if (you control [^,]+))?, (.+)$/;
+    /^(?:Then i|I)f that creature(?:(?:'|’)s power is| has power) (\d+) or (less|greater)(?: or if (you control [^,]+))?, (.+)$/;
 
 /** CR 601.2a — "If this spell was cast from anywhere other than your hand, <effect>". */
 const IF_CAST_NOT_FROM_HAND =
