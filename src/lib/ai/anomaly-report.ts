@@ -21,14 +21,14 @@
 //    payload; a decision reported while the dialog is ALREADY open replaces
 //    what a later open would collect, not what the open dialog holds.
 //
-// What travels is a PROJECTION, never the trace record: an allowlist, the same
-// rule `client-diagnostics.ts` states for everything else that leaves a
-// reporter's machine. The board is not in it — a bug report already carries the
-// game id, and the `GameState` the quiz lowers is a debugging artifact of a
-// different size entirely.
+// It travels twice. `decision` is a PROJECTION, an allowlist like the rest of
+// `client-diagnostics.ts`, short enough to read on the report row. `evidence`
+// (issue #15034) is the decision whole, with the position it was taken on; the
+// server keeps it on a private row of its own, never in the public issue.
 
 import type { AiTraceRecord } from "./trace-store";
 import type { DecisionTrace } from "@convex/gre";
+import type { ReportedBotDecision } from "@convex/bugReportConsent";
 
 /** One candidate, reduced to what a reader of the issue can act on. */
 export type ReportedCandidate = {
@@ -62,6 +62,7 @@ export type AnomalyReportState = {
     /** Set while a request is outstanding: the dialog should be open. */
     requested: boolean;
     decision?: ReportedDecision;
+    evidence?: ReportedBotDecision;
 };
 
 const IDLE: AnomalyReportState = { requested: false };
@@ -93,8 +94,15 @@ export function reportedDecisionOf(record: AiTraceRecord): ReportedDecision {
 }
 
 /** Ask for the bug-report dialog, carrying this decision. */
-export function requestAnomalyReport(record: AiTraceRecord): void {
-    emit({ requested: true, decision: reportedDecisionOf(record) });
+export function requestAnomalyReport(
+    record: AiTraceRecord,
+    evidence?: ReportedBotDecision
+): void {
+    emit({
+        requested: true,
+        decision: reportedDecisionOf(record),
+        ...(evidence ? { evidence } : {}),
+    });
 }
 
 /** Forget the request and the decision — the dialog closed, and the next report
@@ -114,6 +122,11 @@ export function getAnomalyReportState(): AnomalyReportState {
  *  did not come from a decision. */
 export function getReportedDecision(): ReportedDecision | undefined {
     return state.decision;
+}
+
+/** The same decision whole, for the report's own field. */
+export function getReportedEvidence(): ReportedBotDecision | undefined {
+    return state.evidence;
 }
 
 export function subscribeAnomalyReport(listener: () => void): () => void {

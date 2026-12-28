@@ -59,8 +59,8 @@ export default function BugReportConsent({
                     maintainer reads it, and is also filed as an issue on the
                     project&rsquo;s public GitHub repository. The public issue
                     carries your description, your name, the page and the
-                    browser &mdash; never your email, your attachment or the
-                    board.
+                    browser &mdash; never your email, your attachment, the board
+                    or the Bot&rsquo;s decision.
                 </li>
                 <li>
                     Filed during a two-player game, the report carries the full

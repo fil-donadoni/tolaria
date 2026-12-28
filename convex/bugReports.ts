@@ -35,7 +35,9 @@ import {
 } from "./bugReportIssueState";
 import {
     BUG_REPORT_CONSENT_VERSION,
+    boundedBotDecision,
     type BugReportDiagnostics,
+    type ReportedBotDecision,
 } from "./bugReportConsent";
 import { escapeReservedFieldNames } from "./gre/reservedFieldNames";
 import {
@@ -108,6 +110,9 @@ export type IssueInput = {
     /** `bugReports` row id, printed in the issue so a maintainer can pull the
      *  evidence the issue deliberately does not carry. */
     reportId?: string;
+    /** Whether a Bot decision is stored beside the row (issue #15034). A
+     *  flag: the decision itself holds a hand, and never reaches here. */
+    hasBotDecision?: boolean;
 };
 
 /**
@@ -195,6 +200,16 @@ export function buildIssuePayload(input: IssueInput): {
             `bunx convex run bugReports:getReport '{"reportId":"${input.reportId}"}' --prod`,
             "```"
         );
+        if (input.hasBotDecision) {
+            bodyLines.push(
+                "",
+                "**Bot decision:** its full log and the state it was taken on are on the report row too. Read them with:",
+                "",
+                "```",
+                `bun run bug-report:pull ${input.reportId} --prod --decision`,
+                "```"
+            );
+        }
     }
     bodyLines.push("", "_Filed from the in-app bug-report button._");
 
@@ -314,6 +329,25 @@ export const getGameSnapshotForReport = internalQuery({
  * name/email — those are display values a reporter may edit freely in the
  * dialog, so they identify a person to contact, not an account.
  */
+const botDecisionValidator = v.object({
+    log: v.string(),
+    seq: v.optional(v.number()),
+    position: v.optional(v.string()),
+});
+
+/** The decision stored beside a report, for the two detail reads only. */
+async function readBotDecision(
+    ctx: QueryCtx,
+    reportId: Id<"bugReports">
+): Promise<ReportedBotDecision | undefined> {
+    const row = await ctx.db
+        .query("bugReportDecisions")
+        .withIndex("by_reportId", (q) => q.eq("reportId", reportId))
+        .first();
+    if (!row) return undefined;
+    return { log: row.log, seq: row.seq, position: row.position };
+}
+
 export const createReportRow = internalMutation({
     args: {
         name: v.string(),
@@ -329,6 +363,7 @@ export const createReportRow = internalMutation({
         clientDiagnostics: v.optional(v.any()),
         consentVersion: v.optional(v.number()),
         diagnosticsConsent: v.optional(v.boolean()),
+        botDecision: v.optional(botDecisionValidator),
     },
     returns: v.id("bugReports"),
     handler: async (ctx, args) => {
@@ -357,7 +392,14 @@ export const createReportRow = internalMutation({
             };
             throw new ConvexError(data);
         }
-        const reportId = await ctx.db.insert("bugReports", { ...args, userId });
+        const { botDecision, ...row } = args;
+        const reportId = await ctx.db.insert("bugReports", { ...row, userId });
+        if (botDecision) {
+            await ctx.db.insert("bugReportDecisions", {
+                reportId,
+                ...botDecision,
+            });
+        }
         // The consent is recorded on the USER at the moment a report is filed
         // under it (issue #3255) — one write, in the same transaction as the
         // row it licensed, rather than a separate public mutation the dialog
@@ -443,6 +485,7 @@ export const getReport = internalQuery({
             seq: v.optional(v.number()),
             state: v.optional(v.any()),
             clientDiagnostics: v.optional(v.any()),
+            botDecision: v.optional(botDecisionValidator),
             consentVersion: v.optional(v.number()),
             diagnosticsConsent: v.optional(v.boolean()),
             issueNumber: v.optional(v.number()),
@@ -475,6 +518,7 @@ export const getReport = internalQuery({
             seq: row.seq,
             state: row.state,
             clientDiagnostics: row.clientDiagnostics,
+            botDecision: await readBotDecision(ctx, row._id),
             // What the reporter had been told when they filed (issue #3255).
             // Absent === filed before the gate shipped; `diagnosticsConsent:
             // false` === they declined and the diagnostic fields above are
@@ -609,6 +653,7 @@ export async function getBugReportHandler(
         // `bunx convex run … --prod`, which is the access path #2250 built this
         // page to route around.
         clientDiagnostics: row.clientDiagnostics,
+        botDecision: await readBotDecision(ctx, row._id),
         // What the reporter had been told when they filed (issue #3255).
         consentVersion: row.consentVersion,
         diagnosticsConsent: row.diagnosticsConsent,
@@ -638,6 +683,7 @@ export const getBugReport = query({
             seq: v.optional(v.number()),
             state: v.optional(v.any()),
             clientDiagnostics: v.optional(v.any()),
+            botDecision: v.optional(botDecisionValidator),
             consentVersion: v.optional(v.number()),
             diagnosticsConsent: v.optional(v.boolean()),
             issueNumber: v.optional(v.number()),
@@ -698,6 +744,9 @@ export const submitBugReport = action({
         // verbatim and never parsed here — it is evidence for a human, and a
         // report must not fail because a diagnostic field moved on.
         clientDiagnostics: v.optional(v.any()),
+        // The Bot decision the report was opened from (issue #15034), as
+        // evidence like the rings above and stored beside the row.
+        botDecision: v.optional(botDecisionValidator),
         // The disclosure gate's answer (issue #3255). The dialog withholds the
         // diagnostic fields on a decline, and this server re-derives the same
         // cut rather than trusting it to: a client that sends a payload it was
@@ -728,6 +777,7 @@ export const submitBugReport = action({
                 userAgent: args.userAgent,
                 gameId: args.gameId,
                 clientDiagnostics: args.clientDiagnostics,
+                botDecision: args.botDecision,
             },
             args.diagnosticsConsent
         );
@@ -761,6 +811,9 @@ export const submitBugReport = action({
                 // later needs to know that as much as the answer.
                 consentVersion: BUG_REPORT_CONSENT_VERSION,
                 diagnosticsConsent: args.diagnosticsConsent,
+                botDecision:
+                    diagnostics.botDecision &&
+                    boundedBotDecision(diagnostics.botDecision),
             }
         );
 
@@ -772,6 +825,7 @@ export const submitBugReport = action({
             attachmentName: args.attachmentName,
             gameSection: snapshot ? buildGameStateSection(snapshot) : null,
             reportId,
+            hasBotDecision: diagnostics.botDecision !== undefined,
         });
 
         // The admin notification follows the filing ATTEMPT, whatever its

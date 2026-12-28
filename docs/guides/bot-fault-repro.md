@@ -34,6 +34,23 @@ filed outside a game, or with diagnostics declined) — nothing to lower.
 
 It works on user-button rows too (`/admin/bug-reports` shows their id).
 
+## A report about one decision
+
+"Report anomaly" in the Bot trace files a report about ONE decision (issue
+#15034). Its public issue says so and prints the command; the decision itself
+is on a private row beside the report (`bugReportDecisions`):
+
+```bash
+bun run bug-report:pull <reportId> --prod --decision
+```
+
+`decisionLog` is the text "Copy decision" gives: the Playbook's reading, every
+root move with its rating and its parts, then the whole trace as JSON. `spec`
+is the position **the decision was taken on**, not the board at filing time,
+which the same command gives without `--decision`. It is the Bot's own view:
+the player's hidden cards are not in it. A decision too large to store keeps
+its log and says the position was left out.
+
 **A decision on a kept tree does not replay from its board** (ADR 0185). The
 Brain Worker continues from the tree its last search grew, so a live decision
 also depends on what it kept. Read the decision's DecisionTrace first (the

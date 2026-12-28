@@ -5,6 +5,7 @@ import { Button } from "~/components/ui/button";
 import type { AiTraceRecord } from "~/lib/ai/trace-store";
 import { markAiTraceJudged, traceQuizSubject } from "~/lib/ai/trace-store";
 import { requestAnomalyReport } from "~/lib/ai/anomaly-report";
+import { decisionEvidence } from "~/lib/ai/decision-evidence";
 import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
 
 export default function AiDecisionActions({
@@ -39,7 +40,9 @@ export default function AiDecisionActions({
                 )}
                 <Button
                     variant="destructive"
-                    onClick={() => requestAnomalyReport(record)}
+                    onClick={() =>
+                        requestAnomalyReport(record, decisionEvidence(record))
+                    }
                 >
                     Report anomaly
                 </Button>

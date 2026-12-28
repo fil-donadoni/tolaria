@@ -13,6 +13,7 @@ import JsonTreeView from "@/components/ui/json-tree-view";
 import { copyText } from "@/lib/clipboard";
 import BugReportSnapshotHeader from "./bug-report-snapshot-header";
 import BugReportAttachment from "./bug-report-attachment";
+import BugReportDecision from "./bug-report-decision";
 import BugReportFault from "./bug-report-fault";
 import BugReportStateBadge from "./bug-report-state-badge";
 import { notificationLabel } from "./bug-report-state-labels";
@@ -146,6 +147,10 @@ export default function BugReportDetail({
                         fingerprint={report.fingerprint}
                         filingSkipped={report.filingSkipped}
                     />
+                )}
+
+                {report.botDecision && (
+                    <BugReportDecision decision={report.botDecision} />
                 )}
 
                 {report.attachmentUrl && (

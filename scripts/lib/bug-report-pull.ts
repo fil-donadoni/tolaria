@@ -15,6 +15,12 @@ import {
     type StackBlocker,
 } from "../../convex/gre/scenarioBuilder";
 import type { GameState } from "../../convex/gre/state";
+import {
+    projectedToGameState,
+    type DeckKnowledgeBySeat,
+} from "../../convex/gre/ai/stateAdapter";
+import type { PublicGameState } from "../../convex/gameProjections";
+import type { ReportedBotDecision } from "../../convex/bugReportConsent";
 import type { ScenarioSpec } from "../../convex/debugScenarioSpec";
 import { convexRunArgv } from "./seed-scenario-run";
 
@@ -26,6 +32,8 @@ export type PulledBugReportRow = {
     seq?: number;
     state?: unknown;
     clientDiagnostics?: unknown;
+    /** The decision a "Report anomaly" was opened from (issue #15034). */
+    botDecision?: ReportedBotDecision;
     fault?: { expectedKind: string; faultClass: string; origin: string };
 };
 
@@ -34,20 +42,24 @@ export type PullArgs = {
     out?: string;
     seat?: string;
     prod: boolean;
+    /** Lower the reported Bot decision's own position, and print its log. */
+    decision: boolean;
 };
 
 export const PULL_USAGE =
-    "usage: bun run bug-report:pull <reportId> [--out <file>] [--seat <playerId>] [--prod]";
+    "usage: bun run bug-report:pull <reportId> [--out <file>] [--seat <playerId>] [--decision] [--prod]";
 
 /** argv → args; throws the usage line on anything it cannot read. */
 export function parsePullArgs(argv: string[]): PullArgs {
     let out: string | undefined;
     let seat: string | undefined;
     let prod = false;
+    let decision = false;
     const positional: string[] = [];
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === "--prod") prod = true;
+        else if (a === "--decision") decision = true;
         else if (a === "--out" || a === "--seat") {
             const value = argv[++i];
             if (!value || value.startsWith("--")) throw new Error(PULL_USAGE);
@@ -57,7 +69,7 @@ export function parsePullArgs(argv: string[]): PullArgs {
         else positional.push(a);
     }
     if (positional.length !== 1) throw new Error(PULL_USAGE);
-    return { reportId: positional[0], out, seat, prod };
+    return { reportId: positional[0], out, seat, prod, decision };
 }
 
 /** The `npx` argv reading one row. `getReport` is an `internalQuery`: the CLI
@@ -155,20 +167,54 @@ export type PullResult =
           dropped: string[];
           stackBlockers: StackBlocker[];
           clientDiagnostics: string[];
+          /** The decision's log, when it is what was lowered. */
+          decisionLog?: string;
       }
     | { ok: false; message: string };
+
+/** The position a decision was taken on, rebuilt as the Brain rebuilds it: the
+ *  Bot's own view, so the player's hidden cards are placeholders. `null` when
+ *  the text is not such a position. */
+function decisionState(position: string): GameState | null {
+    try {
+        const { state, knowledge, botId } = JSON.parse(position) as {
+            state: PublicGameState;
+            knowledge?: DeckKnowledgeBySeat;
+            botId: string;
+        };
+        return projectedToGameState(state, knowledge, botId);
+    } catch {
+        return null;
+    }
+}
 
 /** The whole lowering of one row. Never throws: every refusal is a message
  *  the CLI prints and exits non-zero on. */
 export function lowerBugReportRow(
     reportId: string,
     row: PulledBugReportRow | null,
-    opts: { seat?: string } = {}
+    opts: { seat?: string; decision?: boolean } = {}
 ): PullResult {
     if (row === null)
         return { ok: false, message: `bug report ${reportId}: no such row` };
     const source = row.source ?? "user";
-    const state = row.state as GameState | undefined;
+    if (opts.decision && !row.botDecision?.position) {
+        return {
+            ok: false,
+            message: row.botDecision
+                ? `bug report ${reportId}: the decision was stored without its position. Its log:\n${row.botDecision.log}`
+                : `bug report ${reportId} carries no Bot decision: it was not opened from "Report anomaly", or the reporter declined diagnostics`,
+        };
+    }
+    const state = opts.decision
+        ? decisionState(row.botDecision!.position!)
+        : (row.state as GameState | undefined);
+    if (state === null && opts.decision) {
+        return {
+            ok: false,
+            message: `bug report ${reportId}: the decision's position is not readable JSON`,
+        };
+    }
     if (state === undefined || state === null) {
         return {
             ok: false,
@@ -189,7 +235,7 @@ export function lowerBugReportRow(
             reportId,
             source,
             gameId: row.gameId,
-            seq: row.seq,
+            seq: opts.decision ? row.botDecision!.seq : row.seq,
             mySeatId,
             fault: row.fault,
             spec: lowered.spec,
@@ -198,6 +244,7 @@ export function lowerBugReportRow(
             clientDiagnostics: summarizeClientDiagnostics(
                 row.clientDiagnostics
             ),
+            ...(opts.decision ? { decisionLog: row.botDecision!.log } : {}),
         };
     } catch (e) {
         return {
