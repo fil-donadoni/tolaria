@@ -3041,8 +3041,8 @@ const ENTERS_TAPPED_UNLESS_CONTROLS =
 /**
  * CR 614.1d — "<self> enters tapped unless you control <an object>": the
  * entry replacement gated on the controller's board. The object is the shared
- * controls clause of a static (`staticControlsRule`, live supertypes, CR
- * 205.4c), so every object it reads gates entry too: "a basic land", one basic
+ * controls clause of a static (`staticControlsRule`, with live supertypes:
+ * CR 205.4c), so every object it reads gates entry too: "a basic land", one basic
  * land type ("a Forest", CR 305.6, the Eldraine castles), the check lands' "a
  * Forest or a Plains" (either subtype counts), "a planeswalker", "a legendary
  * creature", "a Mount or Vehicle", the counts "two or more basic lands" and
