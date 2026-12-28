@@ -5609,6 +5609,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             anyNumber: (v: unknown) => v === true,
             // CR 707.12 — "cast a copy of" the bound card.
             asCopy: (v: unknown) => v === true,
+            // CR 202.3 — "total mana value N or less" across an any-number loop.
+            totalManaValueAtMost: (v: unknown) =>
+                typeof v === "number" && Number.isInteger(v) && v >= 0,
             // CR 614.1a — "If that spell would be put into your graveyard,
             // exile it instead" (Bilbo, Thief in the Night).
             exilesOnResolve: isBoolean,
@@ -5667,11 +5670,16 @@ const OP_SCHEMAS: OpSchemaTable = {
                 ((!isBarePicksRef(entry.card) &&
                     !isThisCardSelector(entry.card)) ||
                     entry.source !== "exile" ||
-                    entry.anyNumber === true ||
+                    (entry.anyNumber === true && !isBarePicksRef(entry.card)) ||
                     entry.includesLand === true)
             ) {
                 errors.push(
-                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "anyNumber" or "includesLand"'
+                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "includesLand"'
+                );
+            }
+            if ("totalManaValueAtMost" in entry && entry.anyNumber !== true) {
+                errors.push(
+                    'field "totalManaValueAtMost" requires "anyNumber"'
                 );
             }
             // CR 608.2g — "any number" iterates a SET of cards an earlier Op

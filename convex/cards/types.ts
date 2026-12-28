@@ -9711,7 +9711,19 @@ export interface SpellContext {
         spellTypes?: CardType[];
         /** As {@link getCastFaceOptions}'s `alternativeCost`. */
         alternativeCost?: ManaCost;
+        /** As {@link getCastFaceOptions}'s `manaValueBelow`, for the printed
+         *  cast too. */
+        manaValueBelow?: number;
     }) => { cast: boolean; alternativeCostId?: string } | undefined;
+    /** CR 202.3 — the mana value of the spell a cast of `faceId` (omitted =
+     *  the printed cast) would put on the stack, with X as 0 (CR 107.3b: a
+     *  free cast waives it). */
+    getCastFaceManaValue: (
+        playerId: string,
+        cardInstanceId: string,
+        sourceZone: "hand" | "graveyard" | "exile",
+        faceId?: string
+    ) => number;
     /** CR 406.3 / ADR 0026 (issue #3413) — the card DEFINITION id it is safe to
      *  DISCLOSE for `cardInstanceId` in `playerId`'s `zone`, or `undefined`
      *  when that card's identity is not already public knowledge.
@@ -20824,6 +20836,11 @@ export type EffectOp =
            *  with a bare picks `card` and `source: "exile"`
            *  (validator-enforced). */
           asCopy?: true;
+          /** CR 202.3 — "any number of spells with total mana value N or
+           *  less": the spells cast through the loop may add up to N and no
+           *  more; a card that no longer fits drops out of the offer. Only
+           *  with `anyNumber` (validator-enforced). */
+          totalManaValueAtMost?: number;
           /** CR 614.1a — "If [that] spell would be put into your graveyard,
            *  exile it instead" (Bilbo, Thief in the Night): stamps the spell's
            *  `exileOnResolve`, the rider `grantCastFromGraveyard` carries for a

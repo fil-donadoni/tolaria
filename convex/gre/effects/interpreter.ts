@@ -11955,6 +11955,8 @@ function runCastDuringResolution(
             card: op.card,
             sourceZone: op.source ?? "exile",
             free: op.free,
+            asCopy: op.asCopy === true,
+            totalManaValueAtMost: op.totalManaValueAtMost,
             pos,
         });
         if (outcome === "suspend") return "suspend";
@@ -12358,10 +12360,17 @@ function runCastAnyNumber(
         card: { ref: string };
         sourceZone: "graveyard" | "exile" | "hand";
         free: boolean | undefined;
+        /** CR 707.12 — each pick casts a COPY made in exile at that moment. */
+        asCopy: boolean;
+        /** CR 202.3 — "total mana value N or less": the spells cast so far
+         *  plus the next must not add up to more than this. */
+        totalManaValueAtMost: number | undefined;
         pos: number;
     }
 ): OpOutcome {
-    const { playerId, sourceZone, free, pos } = args;
+    const { playerId, sourceZone, free, pos, asCopy } = args;
+    const cap = args.totalManaValueAtMost;
+    let spent = 0;
     const setKey = `#cdrAnySet:${pos}`;
     let set = ctx.recallChoice(setKey);
     if (set === undefined) {
@@ -12371,17 +12380,37 @@ function runCastAnyNumber(
     const handled = new Set<string>();
     for (let k = 0; ; k++) {
         const stepKey = `#cdrAnyStep:${pos}:${k}`;
-        const finished = ctx.recallChoice(stepKey)?.[0];
+        const finishedStep = ctx.recallChoice(stepKey);
+        const finished = finishedStep?.[0];
         if (finished !== undefined) {
             handled.add(finished);
+            spent += Number(finishedStep?.[1] ?? 0);
             continue;
         }
+        // CR 202.3 — a card is still on offer only while some face of it fits
+        // under what is left of the total.
+        const below = cap === undefined ? undefined : cap - spent + 1;
         const remaining = set.filter(
             (id) =>
                 !handled.has(id) &&
                 (ctx.getChosenCardCastable(playerId, id, sourceZone) ||
                     ctx.getCastFaceOptions(playerId, id, sourceZone, { free })
-                        .length > 0)
+                        .length > 0) &&
+                ctx.getCastFaceOptions(playerId, id, sourceZone, {
+                    free,
+                    manaValueBelow: below,
+                }).length +
+                    (ctx.getChosenCardCastable(playerId, id, sourceZone) &&
+                    (below === undefined ||
+                        ctx.getCastFaceManaValue(
+                            playerId,
+                            id,
+                            sourceZone,
+                            undefined
+                        ) < below)
+                        ? 1
+                        : 0) >
+                    0
         );
         if (remaining.length === 0) return undefined;
         const pick = ctx.requestOptionChoice({
@@ -12408,12 +12437,29 @@ function runCastAnyNumber(
             sourceZone,
             choiceId: `cdr:face:${pos}:${k}`,
             free,
+            manaValueBelow: below,
         });
         if (face === undefined) return "suspend";
+        // CR 707.12 / 112.2a — the copy is made in the card's zone once the
+        // card is picked; a re-walk reuses it rather than copying again.
+        let castId = pick;
+        if (asCopy) {
+            const copyKey = `#cdrAnyCopy:${pos}:${k}`;
+            const copyId =
+                ctx.recallChoice(copyKey)?.[0] ??
+                ctx.createCardCopyInExile(playerId, pick);
+            if (copyId === undefined) {
+                ctx.noteChoice(stepKey, [pick, "0"]);
+                handled.add(pick);
+                continue;
+            }
+            ctx.noteChoice(copyKey, [copyId]);
+            castId = copyId;
+        }
         const outcome = castPickedCard(
             ctx,
             playerId,
-            pick,
+            castId,
             sourceZone,
             free,
             `:${pos}:${k}`,
@@ -12421,7 +12467,17 @@ function runCastAnyNumber(
             face.alternativeCostId
         );
         if (outcome === "suspend") return "suspend";
-        ctx.noteChoice(stepKey, [pick]);
+        const cost =
+            outcome === "cast"
+                ? ctx.getCastFaceManaValue(
+                      playerId,
+                      pick,
+                      sourceZone,
+                      face.alternativeCostId
+                  )
+                : 0;
+        ctx.noteChoice(stepKey, [pick, String(cost)]);
+        spent += cost;
         handled.add(pick);
     }
 }
