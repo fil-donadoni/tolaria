@@ -73,6 +73,7 @@ import { getEventFieldRow } from "../../cards/eventFields";
 // issue #4451 — the amount fields, derived from the tagged Op Schema.
 import { AMOUNT_KEYS } from "./validate";
 import { OPTION_CHOICE_ID } from "./interpreter";
+import { SOURCE_CHOSEN_X_ON_CAST_REF } from "./targetRef";
 import { classLevelOf } from "../../cards/abilities/classLevels";
 import {
     applyCreatureTypeReplacement,
@@ -921,6 +922,10 @@ export interface Scenario {
     /** The counters seeded on the source permanent, by type, when an amount
      *  reads a `$source` counter count (issue #5265); absent otherwise. */
     sourceCounters?: Readonly<Record<string, number>>;
+    /** The X the seeded source permanent was cast with, stamped on it as
+     *  `chosenXOnCast` when an amount reads `$source.chosenXOnCast` (CR
+     *  107.3m); absent otherwise. What `predictAmount` answers that ref with. */
+    sourceChosenXOnCast?: number;
     /** How many of those counters the script removes from the source, by type
      *  (issue #14547); absent when it removes none. Every read the scenario
      *  admits follows the removal, so `predictAmount` subtracts it. */
@@ -1583,6 +1588,9 @@ interface Requirements {
     eventSubjectKeywords?: string[];
     /** An amount reads the chosen-cost X: announce `SMOKE_CHOSEN_X`. */
     readsChosenX?: boolean;
+    /** An amount reads the X the seeded source was cast with
+     *  (`$source.chosenXOnCast`): stamp `SMOKE_CHOSEN_X` on it. */
+    readsSourceChosenX?: boolean;
     /** An amount reads the colours of mana spent to cast: record a payment. */
     readsColorsSpent?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
@@ -2282,6 +2290,7 @@ function analyseValue(
         // CR 107.3f — the amount a controller nomination paid: the canned
         // run answers it (`admitVariablePayment`), so it knows the number.
         if (req.variablePayments.has(value.ref)) return;
+        if (readsSourceChosenX(req, value.ref)) return;
         const powerOf = eventSubjectPowerOf(req, value.ref);
         if (powerOf !== undefined && eventSubjectFor(req, { ref: powerOf })) {
             recordSubject(req, { ref: powerOf });
@@ -3124,6 +3133,22 @@ function seededSourceZone(
     return seedableSource(req) === undefined
         ? req.host.source.resolvesFrom
         : "battlefield";
+}
+
+/** CR 107.3m — `$source.chosenXOnCast` reads the X the source permanent was
+ *  cast with, a snapshot on the permanent itself (CR 400.7d). Where the run
+ *  seeds that permanent it stamps `SMOKE_CHOSEN_X` on it, so it knows the
+ *  number; records that read and returns true. A source the run does not seed
+ *  on the battlefield (a spell, a departed source) returns false. */
+function readsSourceChosenX(req: Requirements, ref: string): boolean {
+    if (
+        ref !== SOURCE_CHOSEN_X_ON_CAST_REF ||
+        seedableSource(req) === undefined
+    )
+        return false;
+    req.sourceSubject = true;
+    req.readsSourceChosenX = true;
+    return true;
 }
 
 /** The source spec of a host whose source's own departure fired it
@@ -6120,7 +6145,8 @@ interface ZonePickSize {
  *  its `min`, never none). A computed ceiling the scenario sizes is answered
  *  whole — a ceiling resolved any lower refuses the submit: the firing event's
  *  amount ("search for up to that many land cards", CR 120.3) at a host whose
- *  event the scenario builds, or the size of a recorded permanent pick
+ *  event the scenario builds, the X a seeded source was cast with ("search
+ *  for up to X basic land cards", CR 107.3m), or the size of a recorded permanent pick
  *  (`setSize`, "sacrifice any number of lands, then search for up to that
  *  many") — the count its canned answer picks. Every other computed count
  *  sizes nothing. */
@@ -6140,6 +6166,12 @@ function zonePickSize(
         const answerCount = req.choicePermanents.get(sizedBy)!.count;
         return range.min > answerCount ? null : { answerCount, sizedBy };
     }
+    if (
+        "ref" in ceiling &&
+        range.min <= SMOKE_CHOSEN_X &&
+        readsSourceChosenX(req, ceiling.ref)
+    )
+        return { answerCount: SMOKE_CHOSEN_X };
     const eventAmount =
         "ref" in ceiling ? eventAmountFor(req, ceiling.ref) : undefined;
     if (eventAmount === undefined || range.min > SMOKE_EVENT_AMOUNT)
@@ -9485,6 +9517,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 ...(sourceCounters === undefined
                     ? {}
                     : { counters: sourceCounters }),
+                ...(req.readsSourceChosenX === true
+                    ? { chosenXOnCast: SMOKE_CHOSEN_X }
+                    : {}),
             })
         );
     }
@@ -9772,6 +9807,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                   },
               }),
         ...(sourceCounters === undefined ? {} : { sourceCounters }),
+        ...(req.readsSourceChosenX === true && sourcePermanentId !== undefined
+            ? { sourceChosenXOnCast: SMOKE_CHOSEN_X }
+            : {}),
         ...(req.sourceCounterRemovals.size === 0
             ? {}
             : {
@@ -12534,6 +12572,9 @@ function predictAmount(
         // The amount the canned controller paid (CR 107.3f).
         const paid = scenario.variablePayments?.[value.ref];
         if (paid !== undefined) return paid;
+        // The X stamped on the seeded source (CR 107.3m).
+        if (value.ref === SOURCE_CHOSEN_X_ON_CAST_REF)
+            return scenario.sourceChosenXOnCast ?? null;
         // The magnitude the seeded firing event carries; any other ref was
         // skipped earlier.
         return value.ref === scenario.eventAmount?.ref
