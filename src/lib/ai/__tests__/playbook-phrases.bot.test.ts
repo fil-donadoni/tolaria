@@ -1,12 +1,14 @@
-// The decision box's reading of a Playbook consultation (ADR 0187 Decision 2).
+// The decision box's reading of a Playbook consultation (ADR 0187 Decision 2,
+// issue #15005).
 
 import { describe, expect, it } from "vitest";
 import type { PlaybookTrace } from "@convex/gre";
 import { PLAYBOOK_SOURCE_KINDS } from "@convex/gre/ai/playbook/source";
 import {
     PLAYBOOK_SOURCE_LABELS,
-    playbookEntryLine,
-    playbookSentence,
+    formatPolicyMargin,
+    playbookEntrySource,
+    playbookReading,
 } from "../playbook-phrases";
 
 const ENTRY = {
@@ -30,108 +32,127 @@ function trace(over: Partial<PlaybookTrace>): PlaybookTrace {
     };
 }
 
-describe("playbookSentence", () => {
-    it("names the proposal, the nearest distance, the support and the outcome", () => {
-        expect(playbookSentence(trace({}))).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled 50% of full weight."
-        );
+const SILENT = {
+    proposal: null,
+    nearestDistance: null,
+    confidence: null,
+    pull: null,
+    entries: [],
+    followed: false,
+} satisfies Partial<PlaybookTrace>;
+
+describe("playbookReading", () => {
+    it("carries the suggestion, whether it was played and how hard it steered", () => {
+        expect(playbookReading(trace({}))).toEqual({
+            kind: "suggestion",
+            move: "Cast Grizzly Bears",
+            followed: true,
+            runnersUp: [],
+            steering: "Steers the search at 50% of its full weight.",
+        });
     });
 
-    // Issue #12048 — the pull follows the store's fitted curve: a proposal it
-    // puts at or below chance pulls nothing, and the box says so.
-    it("says a proposal at or below chance pulled nothing", () => {
-        expect(playbookSentence(trace({ pull: 0 }))).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled nothing: the store's curve puts it at or below chance."
-        );
-    });
-
-    it("says a proposal at weight 0 was read, not weighed", () => {
+    it("carries the Policy's runners-up and the likeness reading beside it", () => {
+        const policy = {
+            margin: 1.321,
+            runnersUp: [
+                { label: "Pass", margin: 1.321 },
+                { label: "Attack", margin: 2.04 },
+            ],
+            likeness: "Pass",
+            likenessConfidence: 0.0213,
+        };
+        expect(playbookReading(trace({ policy }))).toMatchObject({
+            runnersUp: [
+                { label: "Pass", margin: "−1.32" },
+                { label: "Attack", margin: "−2.04" },
+            ],
+            likeness:
+                "Likeness alone proposes Pass (confidence 0.02); it steers nothing.",
+        });
         expect(
-            playbookSentence(
+            playbookReading(
                 trace({
-                    weight: 0,
-                    followed: false,
-                    entries: [ENTRY, { ...ENTRY, entryId: "pb1-b" }],
+                    policy: {
+                        ...policy,
+                        likeness: null,
+                        likenessConfidence: null,
+                    },
                 })
             )
-        ).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 2 supporting entries; not played. It was read, not weighed (weight 0)."
-        );
+        ).toMatchObject({
+            likeness: "Likeness alone proposes nothing here.",
+        });
     });
 
-    it("says when no entry was near", () => {
-        expect(
-            playbookSentence(
-                trace({
-                    proposal: null,
-                    nearestDistance: null,
-                    confidence: null,
-                    pull: null,
-                    entries: [],
-                })
-            )
-        ).toBe("The Playbook had no entry near this position.");
+    // Issue #12048 — a proposal the curve puts at or below chance pulls
+    // nothing, and the box says so.
+    it("says a proposal at or below chance steers nothing", () => {
+        expect(playbookReading(trace({ pull: 0 }))).toMatchObject({
+            steering: "Too unsure to steer the search: no better than chance.",
+        });
     });
 
-    // Issue #12049 — a question at a decision kind the store never judged:
-    // the box names the kinds, distinct from "nothing near" and an absence.
-    it("says the store holds no entry at this kind of decision", () => {
-        expect(
-            playbookSentence(
-                trace({
-                    kind: "remote",
-                    proposal: null,
-                    nearestDistance: null,
-                    confidence: null,
-                    pull: null,
-                    entries: [],
-                    followed: false,
-                    uncovered: ["may-pay"],
-                    ms: 12,
-                })
-            )
-        ).toBe(
-            "The Playbook holds no entry at this kind of decision (may-pay); it proposed nothing. Asked in 12 ms."
-        );
+    it("says a proposal at weight 0 has no say", () => {
+        expect(playbookReading(trace({ weight: 0 }))).toMatchObject({
+            steering: "Shown only: it has no say in the search (weight 0).",
+        });
     });
 
-    // Issue #11341 — a remote Playbook asked and silent: the box says so,
-    // and how long the asking took.
-    it("says the Playbook was absent, why, and how long asking took", () => {
+    // Issue #12049, issue #11341 — three silences, told apart.
+    it("tells nothing near, an unjudged kind of decision and an absence apart", () => {
+        expect(playbookReading(trace(SILENT))).toEqual({
+            kind: "silent",
+            sentence: "No suggestion: no entry is near this position.",
+        });
         expect(
-            playbookSentence(
-                trace({
-                    kind: "remote",
-                    proposal: null,
-                    nearestDistance: null,
-                    entries: [],
-                    followed: false,
-                    absence: "timeout",
-                    ms: 801.4,
-                })
-            )
-        ).toBe(
-            "The Playbook was absent — it did not answer in time; the Bot played without it. Asked in 801 ms."
-        );
-        expect(playbookSentence(trace({ kind: "remote", ms: 42 }))).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled 50% of full weight. Asked in 42 ms."
-        );
+            playbookReading(trace({ ...SILENT, uncovered: ["may-pay"] }))
+        ).toEqual({
+            kind: "silent",
+            sentence:
+                "No suggestion: it holds no entry at this kind of decision (may-pay).",
+        });
+        expect(
+            playbookReading(trace({ ...SILENT, absence: "timeout" }))
+        ).toEqual({
+            kind: "silent",
+            sentence:
+                "No answer: it did not answer in time. The Bot played without it.",
+        });
     });
 });
 
-describe("PLAYBOOK_SOURCE_LABELS", () => {
+describe("formatPolicyMargin", () => {
+    it("never reads a close call as a tie", () => {
+        expect(formatPolicyMargin(1.321)).toBe("−1.32");
+        expect(formatPolicyMargin(0.004)).toBe("−0.004");
+        expect(formatPolicyMargin(0)).toBe("tied");
+    });
+});
+
+describe("the entries behind a suggestion", () => {
     it("names every kind of source an entry can come from", () => {
         for (const kind of PLAYBOOK_SOURCE_KINDS) {
             expect(PLAYBOOK_SOURCE_LABELS[kind]).toBeTruthy();
         }
-        expect(playbookEntryLine(ENTRY)).toBe(
-            "owner owner — distance 3, move distance 1"
-        );
     });
 
-    it("reads a cosine move distance to two decimals", () => {
+    it("says the kind once", () => {
+        expect(playbookEntrySource(ENTRY)).toBe("owner");
         expect(
-            playbookEntryLine({ ...ENTRY, moveDistance: 1 - 2 / Math.sqrt(15) })
-        ).toBe("owner owner — distance 3, move distance 0.48");
+            playbookEntrySource({
+                ...ENTRY,
+                source: {
+                    kind: "synthetic",
+                    id: "synthetic:claude-opus-5-5:high:judge-4",
+                },
+            })
+        ).toBe("synthetic · claude-opus-5-5:high:judge-4");
+        expect(
+            playbookEntrySource({
+                ...ENTRY,
+                source: { kind: "designated-player", id: "ada" },
+            })
+        ).toBe("player · ada");
     });
 });

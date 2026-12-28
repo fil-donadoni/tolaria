@@ -5812,6 +5812,9 @@ export type PlaybookTrace = {
     policy?: {
         /** The Policy's top score less its second; 0 on a tie. */
         margin: number;
+        /** The moves the Policy scored right below its proposal, best first:
+         *  label, and the proposal's score less theirs (issue #15005). */
+        runnersUp: { label: string; margin: number }[];
         /** Label of the move the likeness reading proposes, `null` when it
          *  proposes none. */
         likeness: string | null;
@@ -10151,6 +10154,9 @@ export type PlaybookConsultation = {
      *  (issue #13809), `null` when it proposes none; unset when the
      *  proposal is not the Policy's. */
     likenessMove?: Move | null;
+    /** The moves a Policy scored right below its proposal, best first; unset
+     *  when the proposal is not the Policy's. */
+    runnerUpMoves?: { move: Move; margin: number }[];
 };
 
 /** Ask `playbook` about the root (ADR 0187 Decision 2), or `null` when there
@@ -10180,6 +10186,7 @@ function consultPlaybook(
     const absence = playbook.absence;
     const uncovered = playbook.uncovered;
     const likeness = move ? asked?.policy?.likeness : undefined;
+    const runnersUp = move ? asked?.policy?.runnersUp : undefined;
     return {
         kind: playbook.kind,
         proposal: move ? asked : null,
@@ -10193,6 +10200,16 @@ function consultPlaybook(
                       likeness.index < moves.length
                           ? moves[likeness.index]
                           : null,
+              }
+            : {}),
+        ...(runnersUp
+            ? {
+                  runnerUpMoves: runnersUp
+                      .filter((r) => r.index >= 0 && r.index < moves.length)
+                      .map((r) => ({
+                          move: moves[r.index],
+                          margin: r.margin,
+                      })),
               }
             : {}),
         ...(absence ? { absence } : {}),
@@ -10274,6 +10291,10 @@ function playbookTraceOf(
             ? {
                   policy: {
                       margin: consulted.proposal.policy.margin,
+                      runnersUp: (consulted.runnerUpMoves ?? []).map((r) => ({
+                          label: describeMove(r.move, state),
+                          margin: r.margin,
+                      })),
                       likeness: consulted.likenessMove
                           ? describeMove(consulted.likenessMove, state)
                           : null,

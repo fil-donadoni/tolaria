@@ -279,6 +279,27 @@ export function playbookPolicyMargin(
     return Math.max(0, scores[top] - other);
 }
 
+/** How many candidates below its proposal a Policy reading names. */
+export const PLAYBOOK_RUNNERS_UP = 2;
+
+/** The candidates scored right below `top`, best first (ties to the lower
+ *  index), at most `PLAYBOOK_RUNNERS_UP`, each with `top`'s score less its
+ *  own. The first one's margin is `playbookPolicyMargin`. */
+export function playbookPolicyRunnersUp(
+    scores: readonly number[],
+    top: number
+): { index: number; margin: number }[] {
+    return scores
+        .map((score, index) => ({ index, score }))
+        .filter(({ index }) => index !== top)
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .slice(0, PLAYBOOK_RUNNERS_UP)
+        .map(({ index, score }) => ({
+            index,
+            margin: Math.max(0, scores[top] - score),
+        }));
+}
+
 /** The root proposal `answer` makes through the Policy's reading (contract
  *  7, issue #13809): its top-scored candidate, pulling what the margin curve
  *  says. The likeness reading rides beside it, pulling nothing: the entries
@@ -320,6 +341,7 @@ export function policyProposalOfAnswer(
         pull: playbookPolicyPull(policy.curve, margin, candidates.length),
         policy: {
             margin,
+            runnersUp: playbookPolicyRunnersUp(policy.scores, policy.proposal),
             likeness:
                 answer.proposal === null
                     ? null

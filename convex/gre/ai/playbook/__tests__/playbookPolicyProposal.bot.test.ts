@@ -72,6 +72,26 @@ describe("the Policy's proposal at the root (issue #13809)", () => {
         expect(proposal?.nearestDistance).toBe(2);
     });
 
+    // Issue #15005 — the decision box shows what came right below.
+    it("names the next two candidates, best first, each with its margin", () => {
+        const runnersUp = (scores: number[]) =>
+            policyProposalOfAnswer({
+                ...answerWith(scores),
+                candidates: scores.map((_, index) => ({ index, support: [] })),
+            })?.policy?.runnersUp;
+        expect(runnersUp([1, 4, 2.5, 3])).toEqual([
+            { index: 3, margin: 1 },
+            { index: 2, margin: 1.5 },
+        ]);
+        // A tie goes to the lower index, as the proposal's does.
+        expect(runnersUp([2, 2, 2])).toEqual([
+            { index: 1, margin: 0 },
+            { index: 2, margin: 0 },
+        ]);
+        expect(runnersUp([2, 5])).toEqual([{ index: 0, margin: 3 }]);
+        expect(runnersUp([5])).toEqual([]);
+    });
+
     it("pulls what the margin curve says, above chance", () => {
         const proposal = policyProposalOfAnswer(answerWith([0.1, -0.2, 0.9]));
         const margin = 0.9 - 0.1;

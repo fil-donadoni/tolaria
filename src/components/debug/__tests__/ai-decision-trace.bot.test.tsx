@@ -5,6 +5,7 @@ import type {
     DecisionTrace,
     EvalTerms,
     Move,
+    PlaybookTrace,
 } from "@convex/gre";
 import { EVAL_TERM_LABELS } from "~/lib/ai/eval-term-labels";
 import { MECHANISM_SENTENCES } from "~/lib/ai/decision-phrases";
@@ -149,14 +150,18 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
         pushAiTrace(trace({ chosen: "Play Forest" }), "worker");
         const { container, rerender } = render(<AiDecisionTrace />);
         const details = container.querySelector(
-            "details"
+            "[data-ai-decision-numbers]"
         ) as HTMLDetailsElement;
         details.open = true;
 
         pushAiTrace(trace({ chosen: "Cast Grizzly Bears" }), "worker");
         rerender(<AiDecisionTrace />);
 
-        const all = [...container.querySelectorAll("details")];
+        const all = [
+            ...container.querySelectorAll<HTMLDetailsElement>(
+                "[data-ai-decision-numbers]"
+            ),
+        ];
         expect(all).toHaveLength(2);
         // The Forest row is now second, and it is still the SAME element.
         expect(all[1]).toBe(details);
@@ -253,51 +258,180 @@ describe("AiDecisionTrace — the fallback marker (issue #3404)", () => {
     });
 });
 
-describe("AiDecisionTrace — the numbers (issue #3404)", () => {
-    it("keeps the per-candidate trace line behind a disclosure", () => {
-        pushAiTrace(trace(), "worker");
+/** The rows of a `<dl>` as `name → value`. */
+function figures(root: Element): Record<string, string> {
+    return Object.fromEntries(
+        [...root.querySelectorAll("dl > div")].map((row) => [
+            row.querySelector("dt")!.textContent,
+            row.querySelector("dd")!.textContent,
+        ])
+    );
+}
+
+function numbers(container: HTMLElement): HTMLDetailsElement {
+    return container.querySelector<HTMLDetailsElement>(
+        "[data-ai-decision-numbers]"
+    )!;
+}
+
+describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
+    it("rates every move on one scale and shows its share of the search", () => {
+        const t = trace();
+        t.candidates[0] = { ...t.candidates[0], score: 0.24, visits: 201 };
+        t.candidates[1] = { ...t.candidates[1], score: 0.08, visits: 115 };
+        pushAiTrace(t, "worker");
         const { container } = render(<AiDecisionTrace />);
 
-        const details = container.querySelector("details");
-        expect(details).toBeTruthy();
-        expect(details!.hasAttribute("open")).toBe(false);
-
-        // Every candidate, with its search stats — inside the disclosure, not
-        // beside the words.
-        const inside = within(details as HTMLElement);
-        expect(inside.getAllByText("v100")).toHaveLength(2);
-        // The blended root score (issue #9045) beside the rollout mean; the
-        // one-ply glyph only when the root memoized a value for the edge.
-        expect(inside.getAllByText("s0.50")).toHaveLength(2);
-        expect(inside.queryByText(/^h0\.\d\d$/)).toBeNull();
-        expect(inside.getAllByText(/Cast Grizzly Bears|Pass/)).toHaveLength(2);
-        expect(details!.textContent).toContain("400/400 iters (iterations)");
-        expect(details!.textContent).toContain("123ms");
+        const rows = [...container.querySelectorAll("[data-ai-search] li")].map(
+            (li) => li.textContent
+        );
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain("Cast Grizzly Bears24");
+        expect(rows[0]).toContain("64% of the search");
+        expect(rows[1]).toContain("Pass8");
+        expect(rows[1]).toContain("36% of the search");
     });
 
-    it("names the selection rule the search ran (issue #8700)", () => {
-        pushAiTrace(trace({ selectionRule: "puct" }), "worker");
+    it("prints no glyph line", () => {
+        const t = trace({ selectionRule: "puct" });
+        t.candidates[0] = { ...t.candidates[0], oneplyReward: 0.61 };
+        pushAiTrace(t, "worker");
         const { container } = render(<AiDecisionTrace />);
-        expect(container.querySelector("details")!.textContent).toContain(
-            "123ms, puct"
+        // `v100`, `r0.50`, `s0.50`, `a100`, `C774` and their kin.
+        const leaves = [...container.querySelectorAll("*")].filter(
+            (el) => el.childElementCount === 0
+        );
+        for (const el of leaves) {
+            expect(el.textContent).not.toMatch(
+                /(?:^|\s)(?:v|r|h|s|a|Δ|clk|L|H|C|Pm|M|Fx)-?\d/
+            );
+        }
+    });
+});
+
+describe("AiDecisionTrace — the numbers (issue #3404)", () => {
+    it("keeps every figure behind a closed disclosure, named", () => {
+        const t = trace({ selectionRule: "puct", iterationsKept: 59 });
+        t.candidates[0] = {
+            ...t.candidates[0],
+            meanReward: 0.31,
+            oneplyReward: 0.61,
+            score: 0.52,
+            visits: 201,
+            avail: 343,
+        };
+        pushAiTrace(t, "worker");
+        const { container } = render(<AiDecisionTrace />);
+        const details = numbers(container);
+        expect(details.hasAttribute("open")).toBe(false);
+
+        expect(figures(details)).toMatchObject({
+            Playouts: "400 of 400",
+            "Kept from the last decision": "59",
+            "Stopped because": "it used its whole budget",
+            Time: "123 ms",
+            "Decided by": "mean-reward",
+            "Search rule": "puct",
+        });
+        const [played, pass] = details.querySelectorAll("details");
+        expect(figures(played)).toMatchObject({
+            Rating: "52 of 100",
+            "Result of the playouts": "31 of 100",
+            "Position right after": "61 of 100",
+            "Times played out": "201",
+            "Times available": "343",
+        });
+        // Only when the root memoized a value for the edge (issue #9045).
+        expect(figures(pass)).not.toHaveProperty("Position right after");
+    });
+
+    it("names each evaluation term, with the difference from the played move", () => {
+        const t = trace();
+        t.candidates[0].eval.self.hand = 155.126;
+        t.candidates[1].eval.self.hand = 244.063;
+        pushAiTrace(t, "worker");
+        const { container } = render(<AiDecisionTrace />);
+        const [played, pass] = numbers(container).querySelectorAll("details");
+        expect(
+            within(played).getByText("Hand").closest("tr")!.textContent
+        ).toBe("Hand155.1 0 ");
+        expect(within(pass).getByText("Hand").closest("tr")!.textContent).toBe(
+            "Hand244.1 +88.90 "
         );
     });
 });
 
-describe("AiDecisionTrace — the one-ply glyph (issue #9045)", () => {
-    it("renders `h` for a candidate whose root memoized a one-ply reward, with its blended score", () => {
-        const t = trace();
-        t.candidates[0] = {
-            ...t.candidates[0],
-            oneplyReward: 0.61,
-            score: 0.52,
-        };
-        pushAiTrace(t, "worker");
+describe("AiDecisionTrace — the Playbook's suggestion (issue #15005)", () => {
+    const PLAYBOOK: PlaybookTrace = {
+        kind: "remote",
+        weight: 1,
+        confidence: 0.1,
+        pull: 0.78,
+        proposal: "Pass",
+        nearestDistance: 62,
+        entries: [],
+        followed: true,
+        policy: {
+            margin: 1.321,
+            runnersUp: [
+                { label: "Cast Summoner's Pact", margin: 1.321 },
+                { label: "Attack", margin: 2.5 },
+            ],
+            likeness: null,
+            likenessConfidence: null,
+        },
+    };
+
+    function block(playbook: PlaybookTrace): HTMLElement {
+        pushAiTrace(trace({ playbook }), "worker");
         const { container } = render(<AiDecisionTrace />);
-        const inside = within(
-            container.querySelector("details") as HTMLElement
+        return container.querySelector<HTMLElement>("[data-ai-playbook]")!;
+    }
+
+    it("shows the move, that it was played, and the next two with their margin", () => {
+        const el = block(PLAYBOOK);
+        expect(el.dataset.aiPlaybook).toBe("played");
+        expect(el.querySelector("[data-ai-playbook-move]")!.textContent).toBe(
+            "Pass"
         );
-        expect(inside.getByText("h0.61")).toBeTruthy();
-        expect(inside.getByText("s0.52")).toBeTruthy();
+        expect(within(el).getByText("Played")).toBeTruthy();
+        expect(
+            [...el.querySelectorAll("ol > li")].map((li) => li.textContent)
+        ).toEqual(["2ndCast Summoner's Pact−1.32", "3rdAttack−2.50"]);
+    });
+
+    it("stands above the search", () => {
+        const el = block(PLAYBOOK);
+        const search = el.parentElement!.querySelector("[data-ai-search]")!;
+        expect(
+            el.compareDocumentPosition(search) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it("says so when the Bot played something else", () => {
+        const el = block({ ...PLAYBOOK, followed: false });
+        expect(el.dataset.aiPlaybook).toBe("not-played");
+        expect(within(el).getByText("Not played")).toBeTruthy();
+    });
+
+    it("shows no ranking when nothing else was scored", () => {
+        const el = block({
+            ...PLAYBOOK,
+            policy: { ...PLAYBOOK.policy!, runnersUp: [] },
+        });
+        expect(el.querySelector("ol")).toBeNull();
+    });
+
+    it("says why when there is no suggestion", () => {
+        const el = block({
+            ...PLAYBOOK,
+            proposal: null,
+            followed: false,
+            policy: undefined,
+            absence: "timeout",
+        });
+        expect(el.dataset.aiPlaybook).toBe("silent");
+        expect(el.textContent).toContain("it did not answer in time");
     });
 });

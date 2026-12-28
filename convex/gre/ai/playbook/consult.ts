@@ -70,6 +70,10 @@ export type PlaybookProposal = {
 export type PlaybookPolicyReading = {
     /** The top score less the second; 0 on a tie at the top. */
     margin: number;
+    /** The candidates scored right below the proposal, best first, at most
+     *  `PLAYBOOK_RUNNERS_UP`, each with the proposal's score less its own.
+     *  Shown in the DecisionTrace, read by no choice. */
+    runnersUp: { index: number; margin: number }[];
     /** The likeness reading beside it: the candidate it proposes and its
      *  confidence, or `null` when it proposes none. It pulls nothing. */
     likeness: { index: number; confidence: number } | null;
