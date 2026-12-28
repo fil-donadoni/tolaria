@@ -2147,6 +2147,14 @@ function lowerStaticCondition(
                     atLeast: condition.atLeast,
                 },
             };
+        case "source-has-counter":
+            return {
+                ok: true,
+                condition: {
+                    kind: "source-has-counter",
+                    counterType: condition.counterType,
+                },
+            };
         case "life-changed-this-turn":
             return {
                 ok: true,
@@ -2277,6 +2285,19 @@ function gateOnCondition(
         case "cost-modifier":
         case "additional-entry-counters":
             return effect.condition === undefined
+                ? { ...effect, condition }
+                : undefined;
+        // CR 305.7 — a land type set and its ability strip, gated together.
+        // The strip's predicate sees only the source, so only a condition
+        // read off the source alone can gate it.
+        case "subtype-set":
+            return effect.condition === undefined && "filter" in effect
+                ? { ...effect, condition }
+                : undefined;
+        case "ability-loss":
+            return effect.condition === undefined &&
+                "filter" in effect &&
+                condition.kind === "source-has-counter"
                 ? { ...effect, condition }
                 : undefined;
         default:
@@ -2462,7 +2483,7 @@ function lowerHostClause(
                 // land types (CR 613.1d), whose new basic type grants the one
                 // mana ability it keeps (CR 305.6).
                 effects.push(
-                    { kind: "ability-loss", appliesTo: "host" },
+                    { kind: "ability-loss", ...scope },
                     {
                         kind: "subtype-set",
                         ...scope,

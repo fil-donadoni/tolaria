@@ -674,12 +674,22 @@ export type OpponentControlsIR = {
     readonly atLeast: number;
 };
 
+/**
+ * CR 122.1 + CR 611.3a — "as long as this creature has a conqueror counter on
+ * it": the source itself carries at least one counter of `counterType`.
+ */
+export type SourceHasCounterIR = {
+    readonly kind: "source-has-counter";
+    readonly counterType: string;
+};
+
 /** The conditions a static's "as long as" clause reads (CR 611.3a). */
 export type StaticConditionIR =
     | ConditionIR
     | GraveyardCountIR
     | OpponentControlsIR
-    | LifeChangedThisTurnIR;
+    | LifeChangedThisTurnIR
+    | SourceHasCounterIR;
 
 const GRAVEYARD_COUNT = /^there are (\S+) or more cards in your graveyard$/;
 
