@@ -9958,6 +9958,7 @@ export const OP_EXECUTORS: {
                 oracleText: op.oracleText,
                 effects: op.effects,
                 targetRequirement: op.targetRequirement,
+                head: op.head,
             },
             watchInstanceId,
             op.blockerColors

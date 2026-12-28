@@ -1706,6 +1706,7 @@ function seedDelayedTriggers(
             instance.preventedSourceColors =
                 entry.preventedSourceColors.slice();
         }
+        if (entry.head) instance.head = structuredClone(entry.head);
         if (entry.reboundCard) {
             instance.reboundCardInstanceId = resolve(
                 entry.reboundCard,
@@ -1912,6 +1913,7 @@ function lowerDelayedTrigger(
     if (t.preventedSourceColors) {
         out.preventedSourceColors = t.preventedSourceColors.slice();
     }
+    if (t.head) out.head = structuredClone(t.head);
     // The watched object and the Rebound/Warp card are what the trigger acts
     // on or waits for: one the spec cannot name refuses, never vanishes.
     const named = [

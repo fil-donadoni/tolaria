@@ -32,6 +32,7 @@ import type {
     PlayerRestrictionKind,
 } from "./gre/state";
 import type { PermanentFilter, SpellFilter } from "./cards/filters";
+import type { TriggerHead } from "./cards/compiledTriggers";
 import { sanitizeSkipPrefs, type PhaseSkipPrefs } from "./phaseStopPrefs";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
@@ -1731,7 +1732,7 @@ export const scenarioDelayedPayloadValueValidator = v.union(
  *  - `card` — the definition that owns the trigger, by name.
  *  - `triggerId`, `timing`, `oracleText`, `effects`, `scheduledOnTurn`,
  *    `expiresAfterOwnTurn`, `targetRequirement`, `blockerColors`,
- *    `preventedSourceColors` — the engine's own values.
+ *    `preventedSourceColors`, `head` — the engine's own values.
  *  - `controller` — CR 603.7d / 603.7e: the seat that controlled what created
  *    it.
  *  - `payload` — the values its body reads, by binding name.
@@ -1760,6 +1761,7 @@ export const scenarioDelayedTriggerValidator = v.object({
     source: v.optional(scenarioZoneObjectRefValidator),
     blockerColors: v.optional(v.array(scenarioColorValidator)),
     preventedSourceColors: v.optional(v.array(scenarioColorValidator)),
+    head: v.optional(v.any()),
     reboundCard: v.optional(scenarioZoneObjectRefValidator),
     warpCard: v.optional(scenarioZoneObjectRefValidator),
 });
@@ -4052,6 +4054,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "this-turn-watched-creature-deals-combat-damage": true,
     "this-turn-watched-creature-attacks-monarch": true,
     "this-turn-you-attack": true,
+    "this-turn-whenever": true,
     "this-turn-next-instant-sorcery-cast": true,
     "until-end-of-your-next-turn-spell-cast": true,
     "this-turn-damage-prevented-this-way": true,
@@ -4091,6 +4094,7 @@ export type ScenarioDelayedTrigger = {
     source?: ScenarioZoneObjectRef;
     blockerColors?: Color[];
     preventedSourceColors?: Color[];
+    head?: TriggerHead;
     reboundCard?: ScenarioZoneObjectRef;
     warpCard?: ScenarioZoneObjectRef;
 };
@@ -7268,6 +7272,11 @@ function normalizeDelayedTrigger(
     }
     set(out, "blockerColors", pickColors(raw.blockerColors));
     set(out, "preventedSourceColors", pickColors(raw.preventedSourceColors));
+    // CR 603.7b — the head IS the event this timing waits for: without one the
+    // stored trigger could never fire, and is not the one the position held.
+    if (isRecord(raw.head) && pickString(raw.head.kind))
+        out.head = structuredClone(raw.head) as unknown as TriggerHead;
+    else if (timing === "this-turn-whenever") return undefined;
     return out;
 }
 

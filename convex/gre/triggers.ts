@@ -25,6 +25,7 @@ import type {
 import { tryGetDefinition } from "../cards";
 import { MONARCH_DESIGNATION, SPEED_DESIGNATION } from "../cards/designations";
 import { INLINE_DELAYED_TRIGGER_ID } from "./effects/interpreter";
+import { delayedHeadAbility, delayedTriggerSelf } from "./delayedTriggerHead";
 import { tryGetEmblemDefinition } from "../cards/emblems";
 import type {
     CardInstanceState,
@@ -942,17 +943,28 @@ export function collectTriggers(
     // against this batch's CREATURE_DIED ids (`recentlyDead`), never
     // PERMANENT_LEFT, so a bounce or an exile leaves it pending until CLEANUP
     // purges it (the "this turn" bound, CR 514.2). Dequeued by firing.
+    // The death rides onto the stack item (CR 603.10a), so the body reads what
+    // it recorded: the card, its last controller, its power.
     if (state.delayedTriggers?.length && firingDead.size > 0) {
         const remaining: DelayedTriggerInstance[] = [];
         const tList2 = state.delayedTriggers;
         for (let j = 0; j < tList2.length; j++) {
             const t = tList2[j];
-            const fires =
+            const death =
                 t.timing === "dies" &&
                 t.watchInstanceId !== undefined &&
-                firingDead.has(t.watchInstanceId);
-            if (fires) {
-                out.push(buildDelayedTriggerStackItem(state, t));
+                firingDead.has(t.watchInstanceId)
+                    ? events.find(
+                          (e) =>
+                              e.type === "CREATURE_DIED" &&
+                              e.creatureInstanceId === t.watchInstanceId
+                      )
+                    : undefined;
+            if (death) {
+                out.push({
+                    ...buildDelayedTriggerStackItem(state, t),
+                    triggerEvent: death,
+                });
             } else {
                 remaining.push(t);
             }
@@ -1267,6 +1279,43 @@ export function collectTriggers(
                 out.push({
                     ...buildDelayedTriggerStackItem(state, t),
                     triggerEvent: event,
+                });
+            }
+        }
+    }
+
+    // CR 603.7b — a `timing: "this-turn-whenever"` instance fires on every
+    // event its Trigger Head matches, exactly as a printed ability with that
+    // head would (`firingEvents` / `oncePerEventBatch`, as in `scanSource`).
+    // Repeating: stays queued, purged at CLEANUP (phases.ts).
+    if (state.delayedTriggers?.length) {
+        const wheneverList = state.delayedTriggers;
+        for (let j = 0; j < wheneverList.length; j++) {
+            const t = wheneverList[j];
+            if (t.timing !== "this-turn-whenever" || t.head === undefined)
+                continue;
+            const ability = delayedHeadAbility(t.head);
+            const self = delayedTriggerSelf(t);
+            const matching = firingEvents(ability, events).filter(
+                (event) =>
+                    triggerHandlesEventType(ability, event.type) &&
+                    ability.matches(event, self, state)
+            );
+            if (matching.length === 0) continue;
+            if (ability.oncePerEventBatch) {
+                out.push({
+                    ...buildDelayedTriggerStackItem(state, t),
+                    triggerEvent: matching[0],
+                    ...(matching.length > 1
+                        ? { triggerEventBatch: matching }
+                        : {}),
+                });
+                continue;
+            }
+            for (let k = 0; k < matching.length; k++) {
+                out.push({
+                    ...buildDelayedTriggerStackItem(state, t),
+                    triggerEvent: matching[k],
                 });
             }
         }

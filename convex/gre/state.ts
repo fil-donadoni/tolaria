@@ -21468,6 +21468,7 @@ export function buildSpellContext(
                           ...(inline.targetRequirement
                               ? { targetRequirement: inline.targetRequirement }
                               : {}),
+                          ...(inline.head ? { head: inline.head } : {}),
                       }
                     : {}),
             };
