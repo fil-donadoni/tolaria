@@ -86,10 +86,14 @@ const SERVED: readonly ServedAsset[] = [
     {
         path: SEARCH_INDEX_PATH,
         who: "the deck builder",
-        // ~2.7x today's 1,624,112 B.
-        rawBudgetBytes: 4_400_000,
-        // ~2.7x today's 292,881 B.
-        brotliBudgetBytes: 800_000,
+        // Crossed and re-measured by issue #15008 at 14,562 rows (sha
+        // 2bb2bdc65): 4,454,174 B raw / 683,216 B Brotli against the
+        // 1,624,112 B / 292,881 B the first ceilings were set from. Deck
+        // builder only. Ceilings keep the ~2.7x disclosure factor over it.
+        // ~2.7x the 4,454,174 B measured above.
+        rawBudgetBytes: 12_000_000,
+        // ~2.7x the 683,216 B measured above.
+        brotliBudgetBytes: 1_850_000,
     },
 ];
 
