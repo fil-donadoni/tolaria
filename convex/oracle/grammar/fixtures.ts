@@ -27736,4 +27736,347 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 119.3 + CR 107.3 (issue #14352) — "+X/+X …, where X is the amount of life you gained this turn": the pump on an announced creature reads the controller's tally as it resolves, which the canned smoke scenario (a fresh turn, no life gained) cannot size.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "a34c78c6-ffbc-4461-a66d-1253a7aa963b",
+            name: "Fortifying Draught",
+            manaCost: "{G}",
+            typeLine: "Instant",
+            oracleText:
+                "You gain 2 life. Target creature gets +X/+X until end of turn, where X is the amount of life you gained this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fortifying Draught",
+            types: ["Instant"],
+            manaCost: {
+                G: 1,
+            },
+            oracleText:
+                "You gain 2 life. Target creature gets +X/+X until end of turn, where X is the amount of life you gained this turn.",
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: 2,
+                },
+                {
+                    op: "pump",
+                    target: {
+                        target: 0,
+                    },
+                    power: {
+                        lifeGainedThisTurn: {
+                            of: "controller",
+                        },
+                    },
+                    toughness: {
+                        lifeGainedThisTurn: {
+                            of: "controller",
+                        },
+                    },
+                    duration: {
+                        phase: "end-of-turn",
+                    },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+            },
+        },
+    },
+    // CR 119.3 + CR 107.3 (issue #14352) — the shrinking twin, "-X/-X": the same tally, negated.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "9ecf56b9-1f36-4030-8333-1675ccc663d9",
+            name: "Nightmare's Thirst",
+            manaCost: "{B}",
+            typeLine: "Instant",
+            oracleText:
+                "You gain 1 life. Target creature gets -X/-X until end of turn, where X is the amount of life you gained this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Nightmare's Thirst",
+            types: ["Instant"],
+            manaCost: {
+                B: 1,
+            },
+            oracleText:
+                "You gain 1 life. Target creature gets -X/-X until end of turn, where X is the amount of life you gained this turn.",
+            effects: [
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: 1,
+                },
+                {
+                    op: "pump",
+                    target: {
+                        target: 0,
+                    },
+                    power: {
+                        negate: {
+                            lifeGainedThisTurn: {
+                                of: "controller",
+                            },
+                        },
+                    },
+                    toughness: {
+                        negate: {
+                            lifeGainedThisTurn: {
+                                of: "controller",
+                            },
+                        },
+                    },
+                    duration: {
+                        phase: "end-of-turn",
+                    },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+            },
+        },
+    },
+    // CR 119.3 + CR 701.17a (issue #14352) — "each opponent mills X cards, where X is the amount of life you gained this turn": the mill count is the controller's tally.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "187a110c-032a-42e1-be2d-3cfaaa9495f8",
+            name: "Hope Estheim",
+            manaCost: "{W}{U}",
+            typeLine: "Legendary Creature — Human Wizard",
+            oracleText:
+                "Lifelink\nAt the beginning of your end step, each opponent mills X cards, where X is the amount of life you gained this turn.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Hope Estheim",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Wizard"],
+            manaCost: {
+                W: 1,
+                U: 1,
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Lifelink\nAt the beginning of your end step, each opponent mills X cards, where X is the amount of life you gained this turn.",
+            staticAbilities: ["lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "hope-estheim-trigger",
+                    oracleText:
+                        "At the beginning of your end step, each opponent mills X cards, where X is the amount of life you gained this turn.",
+                    head: {
+                        kind: "phase",
+                        phase: "END_STEP",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "mill",
+                            player: "opponent",
+                            count: {
+                                lifeGainedThisTurn: {
+                                    of: "controller",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 119.3 (issue #14352) — "each opponent loses X life, where X is the amount of life you gained this turn": the life loss is the controller's tally.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "d3f7095a-b287-4858-9d08-242cf18e87cb",
+            name: "Defiling Daemogoth",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Creature — Demon",
+            oracleText:
+                "Menace\nWhenever a creature you control deals combat damage to a player, you gain 1 life.\nAt the beginning of your end step, each opponent loses X life, where X is the amount of life you gained this turn.",
+            power: "5",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Defiling Daemogoth",
+            types: ["Creature"],
+            subtypes: ["Demon"],
+            manaCost: {
+                X: 3,
+                B: 2,
+            },
+            power: 5,
+            toughness: 4,
+            oracleText:
+                "Menace\nWhenever a creature you control deals combat damage to a player, you gain 1 life.\nAt the beginning of your end step, each opponent loses X life, where X is the amount of life you gained this turn.",
+            staticAbilities: ["menace"],
+            triggerDescriptors: [
+                {
+                    id: "defiling-daemogoth-trigger",
+                    oracleText:
+                        "Whenever a creature you control deals combat damage to a player, you gain 1 life.",
+                    head: {
+                        kind: "damage-dealt",
+                        source: "yours",
+                        sourceFilter: {
+                            types: ["Creature"],
+                        },
+                        recipient: "player",
+                        combat: true,
+                    },
+                    effects: [
+                        {
+                            op: "gainLife",
+                            player: "controller",
+                            amount: 1,
+                        },
+                    ],
+                },
+                {
+                    id: "defiling-daemogoth-trigger-2",
+                    oracleText:
+                        "At the beginning of your end step, each opponent loses X life, where X is the amount of life you gained this turn.",
+                    head: {
+                        kind: "phase",
+                        phase: "END_STEP",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: "opponent",
+                            amount: {
+                                lifeGainedThisTurn: {
+                                    of: "controller",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 119.3 + CR 603.12 (issue #14352) — the reflexive trigger's target bound, "mana value X or less …, where X is the amount of life you gained this turn" (`mvFilter.max: { lifeGainedThisTurn }`), read as the target is chosen and on resolution.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "26a716b2-a2e2-405b-accd-df572416d8bf",
+            name: "Rodolf Duskbringer",
+            manaCost: "{5}{B}",
+            typeLine: "Legendary Creature — Vampire Angel",
+            oracleText:
+                "Flying, deathtouch, lifelink\nWhenever you gain life, Rodolf Duskbringer gains indestructible until end of turn.\nAt the beginning of your end step, you may pay {1}{W/B}. When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Rodolf Duskbringer",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Vampire", "Angel"],
+            manaCost: {
+                X: 5,
+                B: 1,
+            },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Flying, deathtouch, lifelink\nWhenever you gain life, Rodolf Duskbringer gains indestructible until end of turn.\nAt the beginning of your end step, you may pay {1}{W/B}. When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+            staticAbilities: ["flying", "deathtouch", "lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "rodolf-duskbringer-trigger",
+                    oracleText:
+                        "Whenever you gain life, Rodolf Duskbringer gains indestructible until end of turn.",
+                    head: {
+                        kind: "life-gained",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: {
+                                ref: "$source",
+                            },
+                            ability: "indestructible",
+                            duration: {
+                                phase: "end-of-turn",
+                            },
+                        },
+                    ],
+                },
+                {
+                    id: "rodolf-duskbringer-trigger-2",
+                    oracleText:
+                        "At the beginning of your end step, you may pay {1}{W/B}. When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+                    head: {
+                        kind: "phase",
+                        phase: "END_STEP",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: {
+                                X: 1,
+                                hybrid: [["W", "B"]],
+                            },
+                            prompt: "You may pay {1}{W/B}. When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn",
+                            bind: "$paid1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$paid1",
+                            },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+                                    targetRequirement: {
+                                        type: "Creature",
+                                        count: 1,
+                                        mvFilter: {
+                                            max: {
+                                                lifeGainedThisTurn:
+                                                    "controller",
+                                            },
+                                        },
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: {
+                                                target: 0,
+                                            },
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

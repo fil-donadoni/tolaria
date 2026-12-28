@@ -274,7 +274,9 @@ import {
     checkSpellTargetFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindLifeGainedBounds,
     bindSourceCounterBounds,
+    hasLifeGainedBound,
     hasSourceCounterBound,
     lowerPermanentFilters,
     pickedControllerIdsFor,
@@ -3055,18 +3057,31 @@ function rebindManaValueBound(
 /** CR 608.2b — the requirement a resolving item's mana-value filter is
  *  re-checked under. A bound counting the source's counters (CR 122.1) is read
  *  again now, from last known information if the source has left (CR 608.2h);
+ *  so is the life the item's controller gained this turn (CR 119.3).
  *  `recheck` is false for every other bound, fixed at announcement. */
 function manaValueRecheck(
     state: GameState,
     item: StackItem,
     req: TargetRequirement
 ): { req: TargetRequirement; recheck: boolean } {
-    if (!hasSourceCounterBound(req)) return { req, recheck: false };
-    const counters = counterRecordOf(state, item, {
-        type: "permanent",
-        id: item.triggerSourceId ?? item.id,
-    });
-    return { req: bindSourceCounterBounds(req, counters), recheck: true };
+    const counted = hasSourceCounterBound(req);
+    const gained = hasLifeGainedBound(req);
+    if (!counted && !gained) return { req, recheck: false };
+    let out = req;
+    if (counted)
+        out = bindSourceCounterBounds(
+            out,
+            counterRecordOf(state, item, {
+                type: "permanent",
+                id: item.triggerSourceId ?? item.id,
+            })
+        );
+    if (gained)
+        out = bindLifeGainedBounds(
+            out,
+            state.lifeGainedThisTurn?.[item.controllerId] ?? 0
+        );
+    return { req: out, recheck: true };
 }
 
 /** CR 608.2b — does the graveyard card still satisfy the resolving item's own

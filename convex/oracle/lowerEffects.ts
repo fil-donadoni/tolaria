@@ -573,6 +573,9 @@ function lowerAmount(
     // CR 702.179f — "your speed" is the speed of the effect's controller.
     if (amount.kind === "speed")
         return lowered({ speed: { of: "controller" } });
+    // CR 119.3 — the effect controller's life gained this turn.
+    if (amount.kind === "life-gained-this-turn")
+        return lowered({ lifeGainedThisTurn: { of: "controller" } });
     // CR 700.4 — the effect controller's tally of creatures that died
     // while they controlled them this turn.
     if (amount.kind === "creatures-died-under-your-control-this-turn")
@@ -1258,6 +1261,10 @@ function lowerPumpX(
         });
     // CR 207.2c + CR 305.6 — Domain, one step per basic land type.
     if (amount.kind === "domain") return lowerAmount(amount, site);
+    // CR 119.3 — the controller's life gained this turn, read as the pump is
+    // applied (CR 608.2h).
+    if (amount.kind === "life-gained-this-turn")
+        return lowerAmount(amount, site);
     if (amount.kind !== "counted")
         return unlowerable(
             `a ${amount.kind} amount has no fixture as a pump's X (CR 107.3)`
@@ -14365,10 +14372,12 @@ function lowerMoveZone(
     // (a graveyard that is not yours, a library, a hand, exile) names a
     // different owner/controller question this rule does not answer. Exactly
     // ONE target here: several enter together (`lowerGroupReturn`, above).
+    // CR 601.2c — "up to one" is still one object: an unfilled slot was never
+    // a target, and its op finds nothing.
     const reanimated =
         zone.zone === "battlefield" &&
         subject.kind === "target" &&
-        subject.requirement.count === 1 &&
+        namesAtMostOneObject(subject.requirement.count) &&
         namesYourReanimableCard(subject.requirement);
     const each = (
         to: "hand" | "graveyard" | "exile" | "battlefield"

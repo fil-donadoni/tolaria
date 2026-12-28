@@ -18968,6 +18968,16 @@
         "source": "compiled"
     },
     {
+        "name": "Celestine, the Living Saint",
+        "scryfallId": "a099cbd2-e92a-433a-bc51-0aa2f8fc6857",
+        "oracleId": "6503ed78-6499-47f6-856b-ee1003ce4a4f",
+        "firstSet": "40k",
+        "firstPrintId": "a099cbd2-e92a-433a-bc51-0aa2f8fc6857",
+        "firstPrintSet": "40k",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cemetery Gate",
         "scryfallId": "4a7b2cc1-cb0b-4cb8-963f-453a1d5b0e3c",
         "oracleId": "443f8dd1-333d-42c4-a286-302a9496209a",
@@ -29035,6 +29045,16 @@
         "firstPrintId": "5bcb4398-edd1-41a7-a496-b12bce22ceb6",
         "firstPrintSet": "mh1",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Defiling Daemogoth",
+        "scryfallId": "2cde79eb-91c3-4a42-a2d3-e733e3b56846",
+        "oracleId": "d3f7095a-b287-4858-9d08-242cf18e87cb",
+        "firstSet": "soc",
+        "firstPrintId": "2cde79eb-91c3-4a42-a2d3-e733e3b56846",
+        "firstPrintSet": "soc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -44876,6 +44896,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fortifying Draught",
+        "scryfallId": "6789b717-a000-464a-a39b-32c1aeefe560",
+        "oracleId": "a34c78c6-ffbc-4461-a66d-1253a7aa963b",
+        "firstSet": "stx",
+        "firstPrintId": "6789b717-a000-464a-a39b-32c1aeefe560",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Fortifying Provisions",
         "scryfallId": "98ce113c-53da-4fab-b7c9-fc3df248b65e",
         "oracleId": "f00dc657-4695-497d-aad3-af7b6a3ccf94",
@@ -47289,6 +47319,16 @@
         "firstPrintId": "226fc101-abcc-4ed4-8c0b-3677dc8d8f0a",
         "firstPrintSet": "j25",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "General Leo Cristophe",
+        "scryfallId": "39384ab7-54da-43e3-8fbc-5c171b7ca7f4",
+        "oracleId": "088166b8-5b0b-4ba9-9b0d-358ae523f336",
+        "firstSet": "fic",
+        "firstPrintId": "39384ab7-54da-43e3-8fbc-5c171b7ca7f4",
+        "firstPrintSet": "fic",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -53876,6 +53916,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gumdrop Poisoner // Tempt with Treats",
+        "scryfallId": "5cb01d4d-91c2-41c6-981e-b4135a1e1e36",
+        "oracleId": "4f5ebbb8-f49b-488f-bb85-888aaa918bdd",
+        "firstSet": "woe",
+        "firstPrintId": "5cb01d4d-91c2-41c6-981e-b4135a1e1e36",
+        "firstPrintSet": "woe",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gundabad Opportunist",
         "scryfallId": "bc4a60b8-a5bb-4dbf-8d48-95caf757eac3",
         "oracleId": "61773534-8da8-48fa-b51a-73c0a9a751c4",
@@ -57717,6 +57767,16 @@
         "firstPrintId": "7cc6478f-4ae5-4f26-baa9-b28e992f962e",
         "firstPrintSet": "ulg",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Hope Estheim",
+        "scryfallId": "fbdb68cc-5516-481a-94c5-59f6c69b8a17",
+        "oracleId": "187a110c-032a-42e1-be2d-3cfaaa9495f8",
+        "firstSet": "fin",
+        "firstPrintId": "fbdb68cc-5516-481a-94c5-59f6c69b8a17",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -78349,6 +78409,16 @@
         "source": "compiled"
     },
     {
+        "name": "Moseo, Vein's New Dean",
+        "scryfallId": "6877180c-22a1-4c4d-9178-316f4c34661b",
+        "oracleId": "c2e2f21a-0338-44d7-96a5-5a277f0ec419",
+        "firstSet": "sos",
+        "firstPrintId": "6877180c-22a1-4c4d-9178-316f4c34661b",
+        "firstPrintSet": "sos",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Moss Diamond",
         "scryfallId": "87cea56a-b64f-452a-8e4b-40363aabb452",
         "oracleId": "02500f21-6e15-423e-93ff-891e09fe9904",
@@ -81238,6 +81308,16 @@
         "firstPrintId": "b8cdd6a7-f772-4ccb-914f-63f52ed54d6b",
         "firstPrintSet": "lea",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Nightmare's Thirst",
+        "scryfallId": "f12efbc0-ce88-4622-ad07-2808e651ac5a",
+        "oracleId": "9ecf56b9-1f36-4030-8333-1675ccc663d9",
+        "firstSet": "m19",
+        "firstPrintId": "f12efbc0-ce88-4622-ad07-2808e651ac5a",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -98318,6 +98398,16 @@
         "firstPrintId": "af957200-c538-4f52-b105-6db7a7abb4dc",
         "firstPrintSet": "lea",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Rodolf Duskbringer",
+        "scryfallId": "d9afd47b-ff94-4fdd-bb04-bdf9b8b61a6d",
+        "oracleId": "26a716b2-a2e2-405b-accd-df572416d8bf",
+        "firstSet": "j22",
+        "firstPrintId": "d9afd47b-ff94-4fdd-bb04-bdf9b8b61a6d",
+        "firstPrintSet": "j22",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
