@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 444;
+export const UNGUARDED_SMOKE_SITES_CEILING = 441;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -86,7 +86,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Cold Snap (81b87a58-b20c-4f38-afa3-59d398195740) ability "cold-snap-upkeep-damage"',
     'Collapsing Borders (cc019633-788e-4095-9610-6c0a432f7656) ability "collapsing-borders-upkeep"',
     "Confound (4f3b7d39-ce98-48e2-b2bf-0d55b4d3102b)",
-    "Consult the Star Charts (a16a6555-2e3a-4587-aacd-0307d696b26c)",
     'Cori-Steel Cutter (490eb213-9ae2-4b45-abec-6f1dfc83792a) ability "cori-steel-cutter-flurry"',
     "Corpse Dance (76ae81ea-13e3-4ab8-b956-4c7b139a5e9c)",
     'Coveted Jewel (f83ed433-fae3-4fa5-acad-bb8a5b535ce3) ability "coveted-jewel-steal"',
@@ -165,7 +164,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Figure of Fable (e0ef33dd-5f6d-48fa-8ef6-a8092868d50f) ability "figure-of-fable-soldier"',
     "Fire Covenant (6a0139c2-ad86-4c71-ab6d-4840c37d5d20)",
     "Flash (63af3c26-5b1f-46f6-9aa2-036c615bf5ea)",
-    "Flash of Insight (ffaab905-0b97-42c2-a1a3-1e72275caa82)",
     'Flickerwisp (5bb3cb5c-8d66-4f5e-a9a9-917e6045f024) ability "flickerwisp-etb"',
     'Floodpits Drowner (a6a62aa3-8edb-4000-8ebd-15ec4b00eed7) ability "floodpits-drowner-shuffle"',
     'Forethought Amulet (700f53d3-0a84-4c55-8495-786f0f0783db) ability "forethought-amulet-upkeep"',
@@ -301,7 +299,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Phyrexian Furnace (e98bca31-8c05-430b-b5d7-331bdc55710a) ability "phyrexian-furnace-exile-bottom"',
     'Phyrexian Infiltrator (224b8254-553d-4d88-8163-1f15e1244bd2) ability "phyrexian-infiltrator-exchange"',
     'Phyrexian Tyranny (e8440ca8-73ca-462b-a735-f6fb3d0de603) ability "phyrexian-tyranny-unless-pay"',
-    "Pillage the Bog (fa3b415f-7901-4ab4-84fe-60b90d40ac90)",
     "Planar Overlay (1315fef0-234e-44f5-a7a3-bf3db78943c3)",
     'Planeswalker\'s Favor (b3387540-93bf-451e-8e7a-fc78caab42b0) ability "planeswalkers-favor-reveal"',
     'Planeswalker\'s Mirth (0205d094-c846-4aa0-ade8-2a52c57b11da) ability "planeswalkers-mirth-reveal"',

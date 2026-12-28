@@ -2146,10 +2146,12 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
             }
             // An exile of as many cards as a count set the bank sizes, or of
             // an announced {X} (CR 107.3a): the number is known, and what the
-            // exile does with it is the Op's own tests'.
+            // exile does with it is the Op's own tests'. So is a look at the
+            // top X cards, X a count the text defines (CR 107.3c): the pick
+            // over them is the look-distribute's own suspension skip.
             if (
                 req.skips.length === before &&
-                op.op === "exileTopOfLibrary" &&
+                (op.op === "exileTopOfLibrary" || op.op === "lookDistribute") &&
                 ("count" in node || ("X" in node && req.host.xAnnounced))
             )
                 return;

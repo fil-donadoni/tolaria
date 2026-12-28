@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 import type {
     EffectCardFilter,
     EffectOp,
+    EffectValue,
     GameEventType,
 } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
@@ -6244,5 +6245,50 @@ describe("a play grant over the cards the script exiled off a library (CR 601.2)
                 grant("$chosen"),
             ])
         ).toContain("choice-binding");
+    });
+});
+
+describe("a look-distribute over the top X cards, X a count the text defines (CR 107.3c)", () => {
+    const lookAt = (look: EffectValue): EffectOp =>
+        ({
+            op: "lookDistribute",
+            keepTo: "hand",
+            player: "controller",
+            look,
+            take: 1,
+            randomBottom: true,
+        }) as EffectOp;
+    const reasons = (effects: EffectOp[]): string[] => {
+        const plan = planSmokeTest(effects);
+        return plan.kind === "skip" ? plan.skips.map((s) => s.reason) : [];
+    };
+    const lands = {
+        count: {
+            zone: "battlefield",
+            controller: "controller",
+            filter: { type: ["Land"] },
+            times: 2,
+        },
+    } as EffectValue;
+
+    it("raises only the Op's own suspension skip: the bank sizes the count", () => {
+        const got = reasons([lookAt(lands)]);
+        expect(
+            got.some((r) => r.includes("suspends for a look-distribute"))
+        ).toBe(true);
+        expect(got.filter((r) => r.includes('runtime "look" amount'))).toEqual(
+            []
+        );
+    });
+
+    it("a counter count it cannot seed keeps its own runtime-amount reason", () => {
+        const got = reasons([
+            lookAt({
+                counters: { of: { ref: "$source" }, type: "charge" },
+            } as EffectValue),
+        ]);
+        expect(got.some((r) => r.includes('"charge" counter count'))).toBe(
+            true
+        );
     });
 });
