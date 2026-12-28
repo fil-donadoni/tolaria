@@ -221,6 +221,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.6018641435,
         "score": 0.5916679760954546,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5314815617454546,
+          "position": 0.060186414349999995,
+        },
         "visits": 33,
       },
       {
@@ -276,6 +281,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5075673402151439,
         "score": 0.5462910863115145,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.49553435229000004,
+          "position": 0.0507567340215144,
+        },
         "visits": 25,
       },
       {
@@ -348,6 +358,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5208147114999999,
         "score": 0.49959677769318184,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.4475153065431819,
+          "position": 0.052081471149999996,
+        },
         "visits": 22,
       },
       {
@@ -420,6 +435,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5039813781666667,
         "score": 0.4822068081891668,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.4318086703725001,
+          "position": 0.05039813781666667,
+        },
         "visits": 20,
       },
     ],
@@ -761,6 +781,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.9291188582500035,
         "score": 0.9291188582500035,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.8362069724250032,
+          "position": 0.09291188582500036,
+        },
         "visits": 17,
       },
       {
@@ -816,6 +841,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.6248674825,
         "score": 0.6366702285390627,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5741834802890627,
+          "position": 0.06248674825,
+        },
         "visits": 8,
       },
       {
@@ -888,6 +918,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.6047871485,
         "score": 0.5973453992187501,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5368666843687501,
+          "position": 0.060478714850000004,
+        },
         "visits": 8,
       },
       {
@@ -963,6 +998,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.6042377165,
         "score": 0.59560428875,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5351805171,
+          "position": 0.060423771650000006,
+        },
         "visits": 8,
       },
       {
@@ -1032,6 +1072,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.6012377165,
         "score": 0.59170428875,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5315805171,
+          "position": 0.060123771650000005,
+        },
         "visits": 8,
       },
       {
@@ -1101,6 +1146,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5972377165,
         "score": 0.58770428875,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5279805171,
+          "position": 0.05972377165000001,
+        },
         "visits": 8,
       },
       {
@@ -1173,6 +1223,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5967871485,
         "score": 0.58815372075,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5284750059000001,
+          "position": 0.05967871485000001,
+        },
         "visits": 7,
       },
       {
@@ -1242,6 +1297,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5972377165,
         "score": 0.58770428875,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5279805171,
+          "position": 0.05972377165000001,
+        },
         "visits": 7,
       },
       {
@@ -1311,6 +1371,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5932377165,
         "score": 0.58370428875,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5243805171,
+          "position": 0.05932377165,
+        },
         "visits": 7,
       },
       {
@@ -1386,6 +1451,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5882377165,
         "score": 0.5796042887500001,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5207805171000002,
+          "position": 0.05882377165,
+        },
         "visits": 7,
       },
       {
@@ -1461,6 +1531,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5842377165,
         "score": 0.5756042887500001,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5171805171000001,
+          "position": 0.058423771650000005,
+        },
         "visits": 7,
       },
     ],
@@ -1662,6 +1737,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.600228821,
         "score": 0.5973443975692304,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5373215154692303,
+          "position": 0.0600228821,
+        },
         "visits": 52,
       },
       {
@@ -1717,6 +1797,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.578065875,
         "score": 0.5948981466843747,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.5370915591843747,
+          "position": 0.0578065875,
+        },
         "visits": 48,
       },
     ],
@@ -2500,6 +2585,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.5107134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.45866041035000005,
+          "position": 0.052053075750000004,
+        },
         "visits": 3,
       },
       {
@@ -2579,6 +2669,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4976134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44546041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -2658,6 +2753,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4976134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44546041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -2740,6 +2840,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4975634861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44546041035,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -2822,6 +2927,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4975634861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44546041035,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -2907,6 +3017,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4975134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44546041035,
+          "position": 0.052053075750000004,
+        },
         "visits": 3,
       },
       {
@@ -2986,6 +3101,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4904134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -3065,6 +3185,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4904134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -3144,6 +3269,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4904134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -3223,6 +3353,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4904134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -3305,6 +3440,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4903634861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3387,6 +3527,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4903634861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3469,6 +3614,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4903634861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.43826041035,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3548,6 +3698,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4663986565,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41424558075,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -3630,6 +3785,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4663486565,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41424558075,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3712,6 +3872,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4663486565,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41424558075,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3794,6 +3959,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4663486565,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41424558075,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3876,6 +4046,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4663486565,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41424558075,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -3955,6 +4130,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.46350579935714287,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.41135272360714287,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -4010,6 +4190,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5569601614999999,
         "score": 0.4598487397571429,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.4041527236071429,
+          "position": 0.05569601615,
+        },
         "visits": 3,
       },
       {
@@ -4095,6 +4280,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4562057993571429,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.4041527236071429,
+          "position": 0.052053075750000004,
+        },
         "visits": 3,
       },
       {
@@ -4174,6 +4364,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.45436404111538464,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.40221096536538464,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -4253,6 +4448,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4495838269,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.39743075115,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -4332,6 +4532,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4495838269,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.39743075115,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -4411,6 +4616,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5215307575,
         "score": 0.4423838269,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.39023075115,
+          "position": 0.05215307575,
+        },
         "visits": 3,
       },
       {
@@ -4493,6 +4703,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4322409697571429,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.3801378940071429,
+          "position": 0.05210307575,
+        },
         "visits": 3,
       },
       {
@@ -4578,6 +4793,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.5047134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.45266041035000004,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -4663,6 +4883,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.5011134861000001,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44906041035000005,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -4748,6 +4973,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.5011134861000001,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44906041035000005,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -4833,6 +5063,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4939134861,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.44186041035,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -4918,6 +5153,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4542912417,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.40223816595,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -5003,6 +5243,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4542912417,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.40223816595,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -5088,6 +5333,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4542912417,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.40223816595,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -5173,6 +5423,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.4542912417,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.40223816595,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -5255,6 +5510,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.43319124170000006,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.38108816595000006,
+          "position": 0.05210307575,
+        },
         "visits": 2,
       },
       {
@@ -5340,6 +5600,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5205307575,
         "score": 0.43314124170000007,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.38108816595000006,
+          "position": 0.052053075750000004,
+        },
         "visits": 2,
       },
       {
@@ -5422,6 +5687,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         },
         "oneplyReward": 0.5210307574999999,
         "score": 0.4183189973,
+        "scoreParts": {
+          "playbook": 0,
+          "playouts": 0.36621592155,
+          "position": 0.05210307575,
+        },
         "visits": 2,
       },
     ],
