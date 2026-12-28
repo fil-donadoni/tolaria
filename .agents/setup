@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb: Amp runs this once on a fresh machine, snapshots the
+# result, and re-runs it on a stale snapshot. Every step is therefore
+# idempotent and cheap when its result is already present. It reuses the CI job
+# setup (scripts/ci/, worktree:init), so the pins have one home.
+#
+# No seeded backend here: `RUNNER_TEMP=/tmp scripts/ci/local-backend.sh` starts
+# one with auth keys and the Preset Decks when a task needs the running app. It
+# repacks data/catalogue first: `git restore data/catalogue` before a commit.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+    local name="$1" start=$SECONDS
+    shift
+    echo "orb-setup: $name"
+    "$@"
+    echo "orb-setup: $name took $((SECONDS - start)) s"
+}
+
+# The CI scripts report their bin directories through GITHUB_PATH. An orb has
+# ~/.local/bin ahead of its own node and bun on PATH, so linking there makes
+# the pinned versions the ones every later process finds.
+toolchain() {
+    local paths dir bin
+    export RUNNER_TOOL_CACHE="$HOME/.cache/tolaria-toolchain"
+    paths="$(mktemp)"
+    mkdir -p "$HOME/.local/bin"
+    for script in setup-node setup-bun; do
+        GITHUB_PATH="$paths" "scripts/ci/$script.sh"
+        dir="$(tail -n 1 "$paths")"
+        for bin in "$dir"/*; do
+            ln -sfn "$bin" "$HOME/.local/bin/${bin##*/}"
+        done
+        export PATH="$dir:$PATH"
+    done
+    rm -f "$paths"
+}
+
+# `worktree:init` keeps a primary checkout's generated API as it finds it, so
+# one from an older snapshot is dropped first.
+bootstrap() {
+    bun scripts/ensure-deps.ts
+    rm -rf convex/_generated
+    bun run worktree:init
+}
+
+# `install --with-deps` runs apt-get on every call; the dry run exits 1 only
+# when a package is missing.
+browser() {
+    bunx playwright install-deps --dry-run chromium ||
+        bunx playwright install-deps chromium
+    bunx playwright install chromium
+}
+
+# One push to an anonymous local deployment: it downloads the backend binary
+# and writes `.env.local`, which `wt:new` copies into each worktree. A push can
+# fail on a base whose derived catalogue lags; that must not cost the snapshot.
+# A failure before `.env.local` exists must: `wt:new` would fail in every thread.
+convex_backend() {
+    [ -f .env.local ] && return
+    CONVEX_AGENT_MODE=anonymous timeout 180 \
+        bunx convex dev --local --once --typecheck disable || {
+        echo "orb-setup: WARNING the first Convex push failed" >&2
+        [ -f .env.local ]
+    }
+}
+
+step toolchain toolchain
+step bootstrap bootstrap
+step browser browser
+step convex convex_backend
