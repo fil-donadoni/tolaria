@@ -190,6 +190,8 @@ import {
     type ScenarioGrantedAbility,
     type ScenarioEmblem,
     type ScenarioMonarchReturnWatch,
+    type ScenarioLandEntry,
+    type ScenarioLandEntryAnswers,
     type ScenarioSourceTappedPT,
     type ScenarioSubtypeSet,
     type ScenarioCapturedBinding,
@@ -217,9 +219,11 @@ import {
     type ExileReturnBundle,
     type Duration,
     type GameState,
+    type PendingChoice,
     type PlayerState,
     type RestrictedMana,
     type StackItem,
+    type StagedEntryAnswers,
     allocInstanceId,
     allocStaticTimestamp,
     animatePermanentAsCreature,
@@ -231,6 +235,7 @@ import {
     exileFaceDownCard,
     getOpponentId,
     isDepartedCombatantId,
+    isStacklessLandEntryPay,
     mintDepartedCombatantId,
     putEmblemIntoCommandZone,
     pushContinuousEffect,
@@ -240,6 +245,8 @@ import {
     stampGraveyardStaticSources,
     targetKey,
 } from "./state";
+import { replayLandPlay, reraiseEffectLandEntryChoice } from "./playLand";
+import { playLandFaceDefinition } from "./modalLandPlay";
 import {
     clearPlayerRestrictions,
     lowerPlayerRestrictions,
@@ -4619,6 +4626,10 @@ export function buildStateFromScenario(
     state.pendingTarget = undefined;
     state.queuedCopyRetargets = undefined;
     state.pendingChoices = undefined;
+    // CR 614.12a — an entry parked off every zone belongs to the board the
+    // placement loop destroyed; a declared one is replayed onto the new board
+    // (`replayDeclaredLandEntry`).
+    state.stagedEntries = undefined;
     state.pendingTriggerBatch = undefined;
     state.pendingReflexiveTriggers = undefined;
     state.pendingReveals = undefined;
@@ -5105,6 +5116,7 @@ export function buildStateFromScenario(
     // Pending Choice the position is suspended on.
     resumeDeclaredResolution(state, spec);
     raiseDeclaredTriggerTargetAnnouncement(state, spec);
+    replayDeclaredLandEntry(state, spec, mySeatId);
 
     // A turn-1 position is where its game begins: entry 0 of the life series
     // is its placed life totals. Any later turn has no entries to stand on, so
@@ -6634,6 +6646,356 @@ function raiseDeclaredTriggerTargetAnnouncement(
     }
     // The sweep parks priority on the chooser and resets the pass count,
     // exactly as it did live, where the lowering read both off.
+}
+
+/** What {@link lowerLandEntry} hands {@link lowerStack}: the Pending Choice
+ *  the declared entry carries, or why an entry choice could not be declared
+ *  (the shape, in words). Both absent: no land entry is in progress. */
+type LoweredLandEntry = { carried?: PendingChoice; refusal?: string };
+
+/**
+ * CR 305.1 / 614.12a / 614.12 (issue #15033) — a land entry in progress whose
+ * own choice is the one awaiting input, lowered into `spec.landEntry`. Playing
+ * a land uses no stack and its "as it enters" choices are made before it
+ * enters, so the choice has no stack object to checkpoint: the spec declares
+ * the entry instead and the rebuild replays it (`replayDeclaredLandEntry`).
+ *
+ * Two shapes are declared:
+ *  - a land PLAYED with an empty stack and parked on its as-enters choices,
+ *    none answered yet (`stagedEntries`, origin `"play"`): the card is off
+ *    every zone, so it is lowered into the zone it was played from, where
+ *    the replay picks it up;
+ *  - a stackless `land-entry-tapped` payment: a land played with an empty
+ *    stack and still in its source zone, its as-enters answers carried on
+ *    the choice, or a land an effect put onto the battlefield.
+ *
+ * Every other shape — a land played from the top of the library, a play
+ * inside a resolution, several entries at once, an entry partway through its
+ * as-enters choices, any entry that is not a played land's — refuses by name:
+ * a parked entry as `stagedEntries`, and its choice as a `pendingChoices`
+ * blocker whose item names the shape.
+ */
+function lowerLandEntry(
+    state: GameState,
+    spec: ScenarioSpec,
+    dropped: string[],
+    notCaptured: UncapturedField[],
+    seatOf: (playerId: string) => "me" | "opp",
+    handles: ReadonlyMap<string, string>
+): LoweredLandEntry {
+    const pending = state.pendingChoices ?? [];
+    const staged = state.stagedEntries ?? [];
+    const head = pending[0];
+    const payment = head !== undefined && isStacklessLandEntryPay(head);
+    if (staged.length === 0 && !payment) return {};
+    const refuse = (shape: string): LoweredLandEntry => {
+        if (staged.length > 0) {
+            dropped.push(`stagedEntries: ${shape} — not lowered`);
+            notCaptured.push({ where: "game state", field: "stagedEntries" });
+        }
+        return { refusal: shape };
+    };
+    if (pending.length !== 1) {
+        return refuse(
+            `${pending.length} choices awaiting input around an entry (only one land's own choice is declared)`
+        );
+    }
+    if (staged.length > 1) {
+        return refuse(`${staged.length} entries parked at once`);
+    }
+    if (staged.length === 1) {
+        return lowerParkedLandPlay(
+            state,
+            spec,
+            seatOf,
+            handles,
+            dropped,
+            notCaptured,
+            head,
+            refuse
+        );
+    }
+    return lowerLandEntryPayment(state, spec, seatOf, head, refuse);
+}
+
+/** CR 614.12a — the parked half of {@link lowerLandEntry}: a played land on
+ *  its as-enters choices. */
+function lowerParkedLandPlay(
+    state: GameState,
+    spec: ScenarioSpec,
+    seatOf: (playerId: string) => "me" | "opp",
+    handles: ReadonlyMap<string, string>,
+    dropped: string[],
+    notCaptured: UncapturedField[],
+    head: PendingChoice,
+    refuse: (shape: string) => LoweredLandEntry
+): LoweredLandEntry {
+    const entry = state.stagedEntries![0];
+    const play = entry.playEntry;
+    if (entry.origin !== "play" || !play) {
+        return refuse(
+            `a ${entry.origin} entry's as-enters choice (only a played land's is declared)`
+        );
+    }
+    if (head.asEntersCardId !== entry.card.id) {
+        return refuse(
+            "a parked land whose choice is not the one awaiting input"
+        );
+    }
+    if (state.stack.length > 0) {
+        return refuse(
+            "a land played inside a resolution, with objects on the stack"
+        );
+    }
+    if (play.sourceZone === "library-top") {
+        return refuse(
+            "a land played from the top of the library, which no spec places by name"
+        );
+    }
+    const face = play.face ?? "front";
+    const declared = playLandFaceDefinition(entry.card, face)?.entersWith
+        ?.asEnters;
+    if (
+        declared === undefined ||
+        entry.owed.length !== declared.length ||
+        entry.awaitingOrderAnswer !== undefined
+    ) {
+        return refuse("a played land partway through its as-enters choices");
+    }
+    if (
+        entry.copyLinkedTrigger ||
+        entry.tokenEntry ||
+        entry.authoredEntry ||
+        entry.entryCounters ||
+        entry.enteredFromGraveyard
+    ) {
+        return refuse("a played land carrying an entry rider");
+    }
+    const card = entry.card;
+    if (
+        card.faceDown ||
+        (card.card as { id?: string }).id === PLACEHOLDER_CARD_ID
+    ) {
+        return refuse("a played land whose identity the state does not carry");
+    }
+    const holder = state.players.find((p) => p.id === play.sourcePlayerId);
+    if (!holder) return refuse("a played land from no seat's zone");
+    const zone = play.sourceZone;
+    const seat = seatOf(holder.id);
+    const lowered = lowerCard(
+        state,
+        holder,
+        card,
+        zone,
+        seat,
+        dropped,
+        notCaptured,
+        handles
+    );
+    // Placed AFTER every same-zone card of the seat, so its `nth` among the
+    // same-named is their count; a hand marked "last drawn" keeps its marked
+    // card last (`markLastDrawn` reads the last hand entry of `me`).
+    const sameZone = (c: ScenarioCard) =>
+        c.owner === seat && (c.zone ?? "battlefield") === zone;
+    let at = spec.cards.length;
+    for (let i = spec.cards.length - 1; i >= 0; i--) {
+        if (sameZone(spec.cards[i])) {
+            at = i + 1;
+            break;
+        }
+    }
+    if (spec.markLastDrawn && seat === "me" && zone === "hand") at -= 1;
+    spec.cards.splice(at, 0, lowered);
+    const nth = spec.cards
+        .slice(0, at)
+        .filter((c) => sameZone(c) && c.name === lowered.name).length;
+    spec.landEntry = {
+        land: {
+            zone,
+            name: lowered.name,
+            seat,
+            ...(nth > 0 ? { nth } : {}),
+        },
+        player: seatOf(entry.controllerId),
+        awaiting: "as-enters",
+        ...(face === "back" ? { face: "back" as const } : {}),
+    };
+    return { carried: head };
+}
+
+/** CR 614.12 — the payment half of {@link lowerLandEntry}. */
+function lowerLandEntryPayment(
+    state: GameState,
+    spec: ScenarioSpec,
+    seatOf: (playerId: string) => "me" | "opp",
+    head: PendingChoice,
+    refuse: (shape: string) => LoweredLandEntry
+): LoweredLandEntry {
+    const zone = head.landSourceZone;
+    if (zone === undefined || head.landInstanceId === undefined) {
+        return refuse("a land-entry payment that records no zone");
+    }
+    if (zone === "library-top") {
+        return refuse(
+            "a land played from the top of the library, which no spec places by name"
+        );
+    }
+    if (zone !== "battlefield" && state.stack.length > 0) {
+        return refuse(
+            "a land played inside a resolution, with objects on the stack"
+        );
+    }
+    const ref = lowerZoneObjectRef(state, head.landInstanceId, seatOf);
+    const expected = zone === "battlefield" ? "battlefield" : zone;
+    if (ref === undefined || ref === "absent" || ref.zone !== expected) {
+        return refuse("a land-entry payment whose land the spec cannot place");
+    }
+    const answers = lowerLandEntryAnswers(head.landEntryAnswers, seatOf);
+    if (answers === "unplaceable") {
+        return refuse(
+            "a land-entry payment carrying an as-enters answer the spec cannot name (a host or a copy)"
+        );
+    }
+    spec.landEntry = {
+        land: ref,
+        player: seatOf(head.playerId),
+        awaiting: "entry-payment",
+        ...(head.landEntryFace === "back" ? { face: "back" as const } : {}),
+        ...(answers ? { answers } : {}),
+    };
+    return { carried: head };
+}
+
+/** CR 614.1c — the as-enters answers a payment carries, by seat; a host or a
+ *  copy the spec has no words for is `"unplaceable"`. */
+function lowerLandEntryAnswers(
+    answers: StagedEntryAnswers | undefined,
+    seatOf: (playerId: string) => "me" | "opp"
+): ScenarioLandEntryAnswers | undefined | "unplaceable" {
+    if (!answers) return undefined;
+    if (
+        answers.attachedTo !== undefined ||
+        answers.copy.colorOverride !== undefined ||
+        answers.copy.grantedTriggeredAbilities !== undefined
+    ) {
+        return "unplaceable";
+    }
+    const out: ScenarioLandEntryAnswers = {};
+    if (answers.chosenSubtypes)
+        out.chosenSubtypes = [...answers.chosenSubtypes];
+    if (answers.chosenName !== undefined) out.chosenName = answers.chosenName;
+    if (answers.chosenPlayerId !== undefined) {
+        out.chosenPlayer = seatOf(answers.chosenPlayerId);
+    }
+    if (answers.entersTapped) out.entersTapped = true;
+    if (answers.acceptedEntryCounters) {
+        out.acceptedEntryCounters = { ...answers.acceptedEntryCounters };
+    }
+    if (answers.declinedEntryKeywords) {
+        out.declinedEntryKeywords = [...answers.declinedEntryKeywords];
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * CR 305.1 / 614.12a / 614.12 (issue #15033) — a declared land entry,
+ * replayed LAST on the finished board through the engine's own play-land
+ * transition (or, for a land an effect put onto the battlefield, its own
+ * pay-choice enqueue), so the choice regenerates from the rebuilt card: its
+ * candidates, its prompt, its chooser. FAIL-CLOSED: a replay that raises no
+ * choice, or another one, is a spec that describes no reachable position,
+ * and throws.
+ */
+function replayDeclaredLandEntry(
+    state: GameState,
+    spec: ScenarioSpec,
+    mySeatId: string
+): void {
+    const declared = spec.landEntry;
+    if (!declared) return;
+    const fail = (why: string): never => {
+        throw new Error(
+            `buildStateFromScenario: the declared land entry of "${declared.land.name}" ${why} (CR 305.1 / 614.12a).`
+        );
+    };
+    if ((state.pendingChoices?.length ?? 0) > 0 || state.pendingTarget) {
+        fail("is declared beside another open choice");
+    }
+    const seatId = (seat: "me" | "opp") =>
+        seat === "me"
+            ? mySeatId
+            : state.players.find((p) => p.id !== mySeatId)!.id;
+    const player = state.players.find((p) => p.id === seatId(declared.player))!;
+    const card = resolveScenarioZoneRef(
+        state,
+        declared.land,
+        mySeatId,
+        "landEntry.land"
+    );
+    if (declared.land.zone === "battlefield") {
+        if (declared.awaiting !== "entry-payment") {
+            fail(
+                "names a land on the battlefield awaiting its as-enters choices"
+            );
+        }
+        reraiseEffectLandEntryChoice(state, player.id, card);
+    } else {
+        if (state.stack.length > 0) {
+            fail(
+                "is declared beside a non-empty stack, where no land is played"
+            );
+        }
+        replayLandPlay(
+            state,
+            player,
+            card.id,
+            declared.land.zone,
+            declared.face ?? "front",
+            landEntryAnswersFromSpec(declared, seatId)
+        );
+    }
+    const raised = state.pendingChoices ?? [];
+    const head = raised[0];
+    const matches =
+        raised.length === 1 &&
+        head.playerId === player.id &&
+        (declared.awaiting === "as-enters"
+            ? head.asEntersCardId === card.id
+            : head.kind === "land-entry-tapped" &&
+              head.landInstanceId === card.id);
+    if (!matches) {
+        fail(
+            `raised ${
+                raised.length === 0
+                    ? "no choice"
+                    : `a different choice (${head.kind})`
+            } on replay, not its ${declared.awaiting} choice`
+        );
+    }
+    state.priorityPlayerId = head.playerId;
+}
+
+/** The engine's answers record a declared entry replays with — undefined
+ *  when it declares none. */
+function landEntryAnswersFromSpec(
+    declared: ScenarioLandEntry,
+    seatId: (seat: "me" | "opp") => string
+): StagedEntryAnswers | undefined {
+    const a = declared.answers;
+    if (!a) return undefined;
+    return {
+        ...(a.chosenSubtypes ? { chosenSubtypes: [...a.chosenSubtypes] } : {}),
+        ...(a.chosenName !== undefined ? { chosenName: a.chosenName } : {}),
+        ...(a.chosenPlayer ? { chosenPlayerId: seatId(a.chosenPlayer) } : {}),
+        ...(a.entersTapped ? { entersTapped: true } : {}),
+        ...(a.acceptedEntryCounters
+            ? { acceptedEntryCounters: { ...a.acceptedEntryCounters } }
+            : {}),
+        ...(a.declinedEntryKeywords
+            ? { declinedEntryKeywords: [...a.declinedEntryKeywords] }
+            : {}),
+        copy: {},
+    };
 }
 
 /** CR 603.3d / 601.2c — the half of a target selection a spec can declare: a
@@ -9836,21 +10198,26 @@ function lowerStack(
     spec: ScenarioSpec,
     dropped: string[],
     blockers: StackBlocker[],
-    mySeatId: string
+    mySeatId: string,
+    landEntry: LoweredLandEntry
 ): void {
     const seatOf = (playerId: string): "me" | "opp" =>
         playerId === mySeatId ? "me" : "opp";
     const entries: ScenarioStackItem[] = [];
     let refused = false;
 
-    // CR 608.2 (issue #5525) — a Pending Choice is lowerable ONLY as the
+    // CR 608.2 (issue #5525) — a Pending Choice is lowerable as the
     // suspension point of the TOP object's checkpointed resolution: the
     // rebuild re-runs the checkpointed step and the choice regenerates. A
-    // choice with no checkpoint behind it — an imperative `resolve()` body
-    // (re-run whole on resume, CR 608.2), a stackless entry choice — or one
-    // belonging to an object below the top has no step to resume from, and
-    // is a blocker in the stack vocabulary so the sweep counts it by field.
-    const pending = state.pendingChoices ?? [];
+    // land's own entry choice has no stack object at all (CR 305.1): it is
+    // lowered as `spec.landEntry` (`lowerLandEntry`), whose replay raises it
+    // again. Any other choice — an imperative `resolve()` body (re-run whole
+    // on resume, CR 608.2), an entry the land-entry field cannot declare, or
+    // one belonging to an object below the top — has no step to resume from,
+    // and is a blocker in the stack vocabulary so the sweep counts it by field.
+    const pending = (state.pendingChoices ?? []).filter(
+        (choice) => choice !== landEntry.carried
+    );
     const top = state.stack[state.stack.length - 1];
     const resumable =
         top !== undefined &&
@@ -9860,15 +10227,20 @@ function lowerStack(
     // lowered when its own fields allow (a checkpointed item refuses per
     // field below), so the debug export keeps what it kept before.
     if (pending.length > 0 && !resumable) {
+        const shape = landEntry.refusal;
         blockers.push({
-            item: `${pending.length} choice(s) awaiting input`,
+            item: `${pending.length} choice(s) awaiting input${
+                shape ? ` (${shape})` : ""
+            }`,
             field: "pendingChoices",
         });
         dropped.push(
             `${STACK_DROPPED_PREFIX} ${pending.length} choice(s) awaiting input: ${
-                top === undefined || top.resolutionStep === undefined
-                    ? "the resolution that raised them has no checkpoint (an imperative resolve() body, or a stackless entry choice) — a rebuild would re-run it from its first statement (CR 608.2): refused by design"
-                    : "a choice belongs to an object that is not the top of the stack (CR 608.1): refused by design"
+                shape
+                    ? `an entry choice with no stack object, which the declared land entry cannot carry — ${shape}`
+                    : top === undefined || top.resolutionStep === undefined
+                      ? "the resolution that raised them has no checkpoint (an imperative resolve() body) — a rebuild would re-run it from its first statement (CR 608.2): refused by design"
+                      : "a choice belongs to an object that is not the top of the stack (CR 608.1): refused by design"
             }`
         );
     }
@@ -11867,7 +12239,17 @@ export function specFromState(
     // is gone rather than relaxed; what remains reported is what `spec.stack`
     // genuinely cannot express, per item and per field.
     const stackBlockers: StackBlocker[] = [];
-    lowerStack(state, spec, dropped, stackBlockers, opts.mySeatId);
+    // CR 305.1 / 614.12a (issue #15033) — BEFORE the stack: the choice a
+    // declared land entry carries is no blocker of it.
+    const landEntry = lowerLandEntry(
+        state,
+        spec,
+        dropped,
+        notCaptured,
+        seatName,
+        handles
+    );
+    lowerStack(state, spec, dropped, stackBlockers, opts.mySeatId, landEntry);
     // The turn holder, the priority holder and the pass count used to be two
     // `dropped[]` notes here; issue #3454 gave the spec `activePlayer`,
     // `priority` and `passCount`, and the lowering above carries all three —

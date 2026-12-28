@@ -458,7 +458,14 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // the current turn; an older stamp reads as none (its only reader compares
     // it with `turn`), so it is left out.
     speedTriggeredOnTurn: LOWERED,
-    stagedEntries: MID_FLIGHT_WINDOWS,
+    // CR 305.1 / 614.12a (issue #15033) — `spec.landEntry`: a land PLAYED
+    // with an empty stack, parked on its as-enters choices with none answered
+    // yet, lowered into the zone it was played from and replayed
+    // (`lowerLandEntry`, `replayDeclaredLandEntry`). Every other parked shape
+    // (an effect's, a token's or a spell's entry, a play from the top of the
+    // library or inside a resolution, an entry partway through its choices)
+    // refuses by name.
+    stagedEntries: LOWERED,
     deckColorKnowledge: inert(
         "search-only, stamped onto a determinized world by `determinize` and never persisted; the rebuilt position is searched the same way"
     ),
@@ -833,7 +840,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // same lifetime: stamped and consumed inside one entry, or carried on a
     // card parked in `stagedEntries`, which refuses the position whole.
     entryAdditions: inert(
-        "an entry stamp consumed within the resolution that writes it; it outlives that only on a card parked in stagedEntries, a position already refused by that field"
+        "an entry stamp consumed within the resolution that writes it; it outlives that only on a card an EFFECT parked in stagedEntries, a shape that field refuses by name (only a played land's park is lowered, and no play stamps it)"
     ),
     indefiniteSubtypeSet: LOWERED,
     // CR 611.2b (issue #12835) — `ScenarioCard.overlays.sourceTappedPT`,
