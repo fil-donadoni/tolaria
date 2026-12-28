@@ -3400,6 +3400,7 @@ function isTargetStillLegal(
             if (
                 player &&
                 playerKeywordBarsTargeting(
+                    state,
                     player,
                     item
                         ? stackItemGuardSource(item)
@@ -7894,6 +7895,10 @@ export function runDamageReplacement(
     // prevention, CR 614.9), and skipping it under `unredirectable` would stop
     // Divine Presence's clamp, which is neither.
     const locks = { unpreventable, unredirectable };
+    // CR 113.7 — the source of a triggered ability on the stack.
+    const sourcePermanentId = state.stack.find(
+        (st) => st.id === sourceInstanceId
+    )?.triggerSourceId;
     // CR 616.1 (issue #11835) — what the loop needs to apply a downstream
     // candidate (a transient damage entry, a recipient-keyed CR 615 shield,
     // protection) the affected player picks ahead of its rank.
@@ -7913,6 +7918,7 @@ export function runDamageReplacement(
             kind: "damage",
             sourceInstanceId,
             sourceControllerId,
+            ...(sourcePermanentId === undefined ? {} : { sourcePermanentId }),
             sourceColors: desc.colors,
             sourceTypes: desc.types,
             sourceSubtypes: desc.subtypes,

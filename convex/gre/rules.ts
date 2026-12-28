@@ -5042,7 +5042,7 @@ export function getLegalTargets(
             // predicate.
             if (
                 !ignoreTargetingRestrictions &&
-                playerKeywordBarsTargeting(player, guardSource)
+                playerKeywordBarsTargeting(state, player, guardSource)
             )
                 continue;
             targets.push({ type: "player", id: player.id });

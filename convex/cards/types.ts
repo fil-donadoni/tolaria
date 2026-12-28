@@ -12774,22 +12774,19 @@ export interface StaticPermanentGuard {
  *  opponent's spell or ability from making the guarded player perform. */
 export type PlayerGuardAction = "discard" | "sacrifice";
 
-/** Continuous PLAYER-scoped shroud static effect (CR 702.18 applied to a
- *  player via CR 115.4 — "You have shroud" / "can't be the target of spells
- *  or abilities"). `StaticPermanentGuard` is per-permanent (`applies(target,
+/** Continuous PLAYER-scoped guard static effect: "You have shroud" (CR
+ *  702.18a), "You have hexproof" (CR 702.11c) and the bars below. `StaticPermanentGuard` is per-permanent (`applies(target,
  *  source, ctx)` re-evaluated against every candidate); a player has no
  *  `staticAbilities` array to carry a keyword and no per-object identity to
  *  match against, so this kind is player-scoped instead — mirroring how
  *  `StaticHandSizeOverride` is player-scoped rather than per-permanent. The
- *  reader, `playerHasShroud` (`convex/gre/permanentGuard.ts`), walks every
+ *  readers (`playerHasShroud`, `playerKeywordBarsTargeting` in
+ *  `convex/gre/permanentGuard.ts`) walk every
  *  battlefield (the guard can be granted by a permanent EITHER player
  *  controls) looking for a `player-guard` effect whose `appliesTo` resolves
  *  to the queried player id, evaluated live (CR 611.2) — no per-instance
  *  apply/unapply bookkeeping, the same live-query model `isGuardedAgainst`
- *  uses for permanents.
- *
- *  First consumer: Solitary Confinement ("You have shroud") — the blocked-by
- *  child of issue #1058 / #1128. No shipped card declares this kind yet. */
+ *  uses for permanents. */
 export interface StaticPlayerGuard {
     kind: "player-guard";
     /** Stable id (for debugging / oracle tracing). */
@@ -12802,6 +12799,11 @@ export interface StaticPlayerGuard {
      *  shroud has no source-controller exception — it bars EVERY source,
      *  including the guarded player's own spells/abilities. */
     cantBeTargeted?: boolean;
+    /** CR 702.11c — "You have hexproof": the guarded player can't be the
+     *  target of spells or abilities their OPPONENTS control. Read, with the
+     *  source's controller, by `playerKeywordBarsTargeting`
+     *  (`convex/gre/permanentGuard.ts`). */
+    hexproof?: boolean;
     /** CR 101.2 — "Spells and abilities your opponents control can't cause you
      *  to discard cards or sacrifice permanents" (Tamiyo, Collector of Tales).
      *  Each listed action, when a spell or ability controlled by a player
@@ -16763,6 +16765,11 @@ export interface DamageReplacementEvent {
     sourceInstanceId: string;
     /** Source controller at the moment of the event (CR 109.5). */
     sourceControllerId: string;
+    /** CR 113.7 — the permanent whose TRIGGERED ability deals the damage, when
+     *  `sourceInstanceId` names that ability's own stack object. Absent for
+     *  any other source: an activated ability on the stack keeps its
+     *  permanent's id. Read by a "damage dealt by <permanent>" prevention. */
+    sourcePermanentId?: string;
     /** Colors of the source (CR 202.2). */
     sourceColors: ReadonlyArray<Color>;
     /** Card types of the source. */
@@ -27873,14 +27880,6 @@ export interface CardDefinition {
      *  `expandDefinition` seam into a `replacementEffects[]` prevention entry
      *  and REMOVES the field — no engine read ever sees it. */
     damagePreventionCounterRemoval?: boolean;
-    /** CR 615 — "Prevent all damage that would be dealt to you." The Oracle
-     *  compiler's JSON-pure declaration of the clause:
-     *  `expandControllerDamagePrevention`
-     *  (`abilities/controllerDamagePrevention.ts`) rebuilds it at the
-     *  `expandDefinition` seam into a `replacementEffects[]` prevention entry
-     *  scoped to the source's controller and REMOVES the field — no engine
-     *  read ever sees it. */
-    preventsDamageToController?: boolean;
     /** CR 614.1 — "If you control a creature, damage that would reduce your
      *  life total to less than 1 reduces it to 1 instead." (Worship). JSON-pure
      *  declaration: `expandDamageLifeFloor` (`abilities/damageLifeFloor.ts`)

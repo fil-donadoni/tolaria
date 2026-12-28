@@ -11548,6 +11548,7 @@ function assertNewTargetLegal(
         // opponent's source).
         if (
             playerKeywordBarsTargeting(
+                state,
                 found,
                 guardSourceFromTargeting(
                     pendingTargetingSource(state, pt.cardInstanceId, pt.kind),
