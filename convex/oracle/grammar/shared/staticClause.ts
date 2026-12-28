@@ -1422,9 +1422,7 @@ function readStaticCondition(
     ctx: RuleContext
 ): RuleResult<StaticConditionIR> {
     const counter = span.match(SOURCE_HAS_COUNTER);
-    if (counter !== null) {
-        if (!isSelfPhrase(counter[1]!))
-            return fail(`"${counter[1]}" is not this permanent`, span);
+    if (counter !== null && isSelfPhrase(counter[1]!)) {
         return ok({
             kind: "source-has-counter" as const,
             counterType: counter[2]!,
