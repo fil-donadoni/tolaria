@@ -362,7 +362,7 @@ export function useVsAiDriver(
     useEffect(() => {
         if (!gameOver) return;
         searchReport.current?.flush();
-        forgetStoredAiTraces();
+        forgetStoredAiTraces(gameId);
     }, [gameOver]);
     // The difficulty the Match was STARTED with (issue #6916): a Limited
     // Event's vs-AI Match plays at the event's difficulty, whatever this

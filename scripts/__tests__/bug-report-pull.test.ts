@@ -23,6 +23,7 @@ import {
     PULL_USAGE,
     type PulledBugReportRow,
 } from "../lib/bug-report-pull";
+import { projectPublicState } from "../../convex/gameProjections";
 import { specFromState } from "../../convex/gre/scenarioBuilder";
 import {
     makeInstance,
@@ -176,7 +177,11 @@ describe("--decision (issue #15034)", () => {
     const botDecision = {
         log: "Bot decision: pass",
         seq: 3,
-        position: JSON.stringify({ state: taken, botId: BOT }),
+        // The wire projection the search is handed: hidden zones and all.
+        position: JSON.stringify({
+            state: projectPublicState(taken, 3, BOT),
+            botId: BOT,
+        }),
     };
 
     it("lowers the position the decision was taken on, and prints its log", () => {
@@ -208,6 +213,15 @@ describe("--decision (issue #15034)", () => {
             { decision: true }
         );
         expect(logOnly).toEqual({
+            ok: false,
+            message: expect.stringContaining("Bot decision: pass"),
+        });
+        const broken = lowerBugReportRow(
+            "r",
+            row({ botDecision: { ...botDecision, position: "{" } }),
+            { decision: true }
+        );
+        expect(broken).toEqual({
             ok: false,
             message: expect.stringContaining("Bot decision: pass"),
         });

@@ -75,7 +75,10 @@ function main(): number {
         console.error(`bug-report:pull: ${result.message}`);
         return 1;
     }
-    console.log(JSON.stringify(result, null, 2));
+    // The log is text for a reader: beside the JSON, not escaped inside it.
+    const { decisionLog, ...printed } = result;
+    console.log(JSON.stringify(printed, null, 2));
+    if (decisionLog) console.error(`\n${decisionLog}\n`);
     if (row?.botDecision && !args.decision)
         console.error(
             "bug-report:pull: this report is about one Bot decision: --decision prints its log and lowers the position it was taken on"

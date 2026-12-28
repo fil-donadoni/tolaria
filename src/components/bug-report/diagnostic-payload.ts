@@ -65,7 +65,7 @@ export function describeDiagnosticPayload(
     if (payload.botDecision)
         parts.push(
             payload.botDecision.position
-                ? "the Bot's full log of that decision with the board it saw, its hand included"
+                ? "the Bot's full log of that decision with everything it saw (the board, its hand, your decklist if it knew it)"
                 : "the Bot's full log of that decision"
         );
     if (payload.gameId) parts.push("the full board of the game you are in");

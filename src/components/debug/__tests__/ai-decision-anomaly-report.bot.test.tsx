@@ -176,7 +176,7 @@ describe("Report anomaly, from the decision box (issue #3405)", () => {
         expect(seq).toBe(41);
         expect(JSON.parse(position!)).toEqual(source);
         expect(describeDiagnosticPayload(payload, true)).toContain(
-            "the Bot's full log of that decision with the board it saw"
+            "the Bot's full log of that decision with everything it saw"
         );
     });
 

@@ -319,16 +319,6 @@ export const getGameSnapshotForReport = internalQuery({
     },
 });
 
-/**
- * Persists the report BEFORE the issue is filed. Order is deliberate: the row
- * is the report, the issue is a view of it, and a GitHub outage (or a revoked
- * token) must cost us the issue and never the user's words. It also means the
- * row id exists in time to be printed in the issue body.
- *
- * `userId` comes from the caller's identity, not from the client-supplied
- * name/email — those are display values a reporter may edit freely in the
- * dialog, so they identify a person to contact, not an account.
- */
 const botDecisionValidator = v.object({
     log: v.string(),
     seq: v.optional(v.number()),
@@ -348,6 +338,16 @@ async function readBotDecision(
     return { log: row.log, seq: row.seq, position: row.position };
 }
 
+/**
+ * Persists the report BEFORE the issue is filed. Order is deliberate: the row
+ * is the report, the issue is a view of it, and a GitHub outage (or a revoked
+ * token) must cost us the issue and never the user's words. It also means the
+ * row id exists in time to be printed in the issue body.
+ *
+ * `userId` comes from the caller's identity, not from the client-supplied
+ * name/email — those are display values a reporter may edit freely in the
+ * dialog, so they identify a person to contact, not an account.
+ */
 export const createReportRow = internalMutation({
     args: {
         name: v.string(),

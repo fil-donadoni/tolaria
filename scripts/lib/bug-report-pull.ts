@@ -173,19 +173,15 @@ export type PullResult =
     | { ok: false; message: string };
 
 /** The position a decision was taken on, rebuilt as the Brain rebuilds it: the
- *  Bot's own view, so the player's hidden cards are placeholders. `null` when
- *  the text is not such a position. */
-function decisionState(position: string): GameState | null {
-    try {
-        const { state, knowledge, botId } = JSON.parse(position) as {
-            state: PublicGameState;
-            knowledge?: DeckKnowledgeBySeat;
-            botId: string;
-        };
-        return projectedToGameState(state, knowledge, botId);
-    } catch {
-        return null;
-    }
+ *  Bot's own view, so the player's hidden cards are placeholders. Throws on a
+ *  text that is not such a position. */
+function decisionState(position: string): GameState {
+    const { state, knowledge, botId } = JSON.parse(position) as {
+        state: PublicGameState;
+        knowledge?: DeckKnowledgeBySeat;
+        botId: string;
+    };
+    return projectedToGameState(state, knowledge, botId);
 }
 
 /** The whole lowering of one row. Never throws: every refusal is a message
@@ -198,22 +194,29 @@ export function lowerBugReportRow(
     if (row === null)
         return { ok: false, message: `bug report ${reportId}: no such row` };
     const source = row.source ?? "user";
-    if (opts.decision && !row.botDecision?.position) {
+    const { botDecision } = row;
+    if (opts.decision && !botDecision) {
         return {
             ok: false,
-            message: row.botDecision
-                ? `bug report ${reportId}: the decision was stored without its position. Its log:\n${row.botDecision.log}`
-                : `bug report ${reportId} carries no Bot decision: it was not opened from "Report anomaly", or the reporter declined diagnostics`,
+            message: `bug report ${reportId} carries no Bot decision: it was not opened from "Report anomaly", or the reporter declined diagnostics`,
         };
     }
-    const state = opts.decision
-        ? decisionState(row.botDecision!.position!)
-        : (row.state as GameState | undefined);
-    if (state === null && opts.decision) {
-        return {
+    let state = row.state as GameState | undefined;
+    if (opts.decision) {
+        // Whatever stops the lowering, the log is still worth printing.
+        const logOnly = (why: string): PullResult => ({
             ok: false,
-            message: `bug report ${reportId}: the decision's position is not readable JSON`,
-        };
+            message: `bug report ${reportId}: ${why}. The decision's log:\n${botDecision!.log}`,
+        });
+        if (!botDecision!.position)
+            return logOnly("the decision was stored without its position");
+        try {
+            state = decisionState(botDecision!.position);
+        } catch (e) {
+            return logOnly(
+                `the decision's position could not be rebuilt (${e instanceof Error ? e.message : String(e)})`
+            );
+        }
     }
     if (state === undefined || state === null) {
         return {
@@ -235,7 +238,7 @@ export function lowerBugReportRow(
             reportId,
             source,
             gameId: row.gameId,
-            seq: opts.decision ? row.botDecision!.seq : row.seq,
+            seq: opts.decision ? botDecision!.seq : row.seq,
             mySeatId,
             fault: row.fault,
             spec: lowered.spec,
@@ -244,7 +247,7 @@ export function lowerBugReportRow(
             clientDiagnostics: summarizeClientDiagnostics(
                 row.clientDiagnostics
             ),
-            ...(opts.decision ? { decisionLog: row.botDecision!.log } : {}),
+            ...(opts.decision ? { decisionLog: botDecision!.log } : {}),
         };
     } catch (e) {
         return {

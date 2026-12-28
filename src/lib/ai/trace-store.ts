@@ -25,7 +25,8 @@ import type { QuizSubject } from "./verdict-quiz";
 
 /** One traced decision, as the Debug panel shows it. */
 export type AiTraceRecord = {
-    /** Stable identity for the render key, monotonic within the tab.
+    /** Stable identity for the render key, monotonic within the ring,
+     *  the decisions a refresh brought back included.
      *
      *  NOT `at`, and not `at` plus a list index: the panel renders the ring
      *  NEWEST FIRST, so every existing row's index shifts on each push. Keyed
@@ -54,8 +55,8 @@ export type AiTraceRecord = {
      *  `useAiTraces` is a `useSyncExternalStore` over this array: a judgement
      *  filed anywhere else would not change the snapshot, so the box would go
      *  on offering "Judge this move" for a decision already judged until some
-     *  unrelated push happened to re-render it. Session-scoped like the ring
-     *  itself — the durable record is the row the mutation wrote. */
+     *  unrelated push happened to re-render it. It lasts as long as the
+     *  ring — the durable record is the row the mutation wrote. */
     judged?: {
         /** Who gave it, as the account's nickname. The box shows it to an
          *  admin; a tester only ever sees their own judgements, so the name

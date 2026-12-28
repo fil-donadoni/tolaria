@@ -20,6 +20,11 @@ import {
 
 export const TRACE_STORAGE_KEY = "tolaria:botTrace:v1";
 
+/** Far above a full ring (about 16,000 characters a decision early in a game)
+ *  and well under the browser's 5 million, which the session and the sign-in
+ *  tokens share. */
+export const TRACE_STORAGE_MAX_CHARS = 1_500_000;
+
 type StoredTraces = { gameId: string; build: string; entries: AiTraceEntry[] };
 
 const build = () => collectBuildIdentity().commit;
@@ -31,9 +36,9 @@ let stopSaving: (() => void) | null = null;
  *  stays for a refresh. */
 export function keepAiTraces(gameId: string): () => void {
     stopSaving?.();
+    dropOtherAiTraces(gameId);
     const stored = readStored();
-    if (stored?.gameId === gameId) restoreAiTraces(stored.entries);
-    else removeStored();
+    if (stored) restoreAiTraces(stored.entries);
     const stop = subscribeAiTrace(() => save(gameId));
     stopSaving = stop;
     return () => {
@@ -43,12 +48,17 @@ export function keepAiTraces(gameId: string): () => void {
     };
 }
 
-/** The game is over: nothing of it stays stored. The ring keeps showing it
- *  until the board is left. */
-export function forgetStoredAiTraces(): void {
+/** A game started: whatever is stored for another one, or unreadable, goes. */
+export function dropOtherAiTraces(gameId: string): void {
+    if (readStored()?.gameId !== gameId) removeStored();
+}
+
+/** `gameId` is over: nothing of it stays stored. The ring keeps showing it
+ *  until the board is left. Another tab's game keeps its own. */
+export function forgetStoredAiTraces(gameId: string): void {
     stopSaving?.();
     stopSaving = null;
-    removeStored();
+    if (readStored()?.gameId === gameId) removeStored();
 }
 
 function save(gameId: string): void {
@@ -56,17 +66,23 @@ function save(gameId: string): void {
         record,
         source: getAiTraceSource(record.id),
     }));
-    // Over the browser's quota: the oldest decisions go first.
+    // Too large, or refused by the browser: the oldest decisions go first.
     while (entries.length > 0) {
-        try {
-            const value: StoredTraces = { gameId, build: build(), entries };
-            localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify(value));
-            return;
-        } catch {
-            entries = entries.slice(1);
-        }
+        const value: StoredTraces = { gameId, build: build(), entries };
+        const text = JSON.stringify(value);
+        if (text.length <= TRACE_STORAGE_MAX_CHARS && store(text)) return;
+        entries = entries.slice(1);
     }
     removeStored();
+}
+
+function store(text: string): boolean {
+    try {
+        localStorage.setItem(TRACE_STORAGE_KEY, text);
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 function removeStored(): void {

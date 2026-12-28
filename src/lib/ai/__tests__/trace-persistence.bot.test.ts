@@ -72,12 +72,41 @@ describe("the Bot trace across a refresh", () => {
         page.keepAiTraces("g1");
         page.pushAiTrace(TRACE("a"), "worker");
         expect(localStorage.getItem(KEY)).not.toBeNull();
-        page.forgetStoredAiTraces();
+        page.forgetStoredAiTraces("g1");
         expect(localStorage.getItem(KEY)).toBeNull();
         // The board that is still open keeps showing it.
         expect(chosen(page)).toEqual(["a"]);
         page.pushAiTrace(TRACE("b"), "worker");
         expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("is removed when a game without a Bot starts, and left alone by its own board", async () => {
+        const page = await reload();
+        page.keepAiTraces("g1");
+        page.pushAiTrace(TRACE("a"), "worker");
+        page.dropOtherAiTraces("g1");
+        expect(localStorage.getItem(KEY)).not.toBeNull();
+        page.dropOtherAiTraces("g2");
+        expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("survives another tab's game ending", async () => {
+        const page = await reload();
+        page.keepAiTraces("g1");
+        page.pushAiTrace(TRACE("a"), "worker");
+        page.forgetStoredAiTraces("g2");
+        expect(localStorage.getItem(KEY)).not.toBeNull();
+    });
+
+    it("never fills the storage the sign-in shares", async () => {
+        const page = await reload();
+        page.keepAiTraces("g1");
+        const big = "x".repeat(page.TRACE_STORAGE_MAX_CHARS * 0.6);
+        page.pushAiTrace(TRACE("a" + big), "worker");
+        page.pushAiTrace(TRACE("b" + big), "worker");
+        const { entries } = JSON.parse(localStorage.getItem(KEY)!);
+        expect(entries).toHaveLength(1);
+        expect(entries[0].record.trace.chosen[0]).toBe("b");
     });
 
     it("is removed by Clear", async () => {
