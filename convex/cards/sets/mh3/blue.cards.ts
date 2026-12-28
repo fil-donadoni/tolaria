@@ -49,8 +49,7 @@ import { TAMIYO_SEASONED_SCHOLAR_EMBLEM_ID } from "../../emblems";
 //     `gre/transform.ts:84`). This +2 uses the NEW `until-next-turn-
 //     creature-attacks-you` timing (`cards/types.ts` `DelayedTriggerTiming`)
 //     — the "until your next turn" twin of the existing
-//     `this-turn-creature-blocks` repeating family (Battle Cry,
-//     `sets/ice/white.cards.ts`), generalized rather than duplicated: same
+//     `this-turn-creature-blocks` repeating family, generalized rather than duplicated: same
 //     repeating shape (fires once per matching combat event, stays queued),
 //     different purge boundary (the controller's own next-turn start,
 //     `gre/phases.ts` advanceTurn, instead of CLEANUP — the same boundary

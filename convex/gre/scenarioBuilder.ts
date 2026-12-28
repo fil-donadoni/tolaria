@@ -15,6 +15,7 @@
  */
 
 import { DASH_RETURN_TRIGGER_ID, WARP_EXILE_TRIGGER_ID } from "./warp";
+import { delayedHeadEvents } from "./delayedTriggerHead";
 import {
     isFaceDownSentinelId,
     getCardByName as getCatalogueCardByName,
@@ -1705,6 +1706,16 @@ function seedDelayedTriggers(
         if (entry.preventedSourceColors) {
             instance.preventedSourceColors =
                 entry.preventedSourceColors.slice();
+        }
+        // CR 603.7b — a head the engine cannot expand would throw at every
+        // event of the rebuilt game: refused here, by name.
+        if (
+            entry.timing === "this-turn-whenever" &&
+            delayedHeadEvents(entry.head) === null
+        ) {
+            throw new Error(
+                `buildStateFromScenario: ${where}.head is no trigger head the engine fires.`
+            );
         }
         if (entry.head) instance.head = structuredClone(entry.head);
         if (entry.reboundCard) {

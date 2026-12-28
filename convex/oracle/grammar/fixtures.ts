@@ -26831,4 +26831,423 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.7b — "Whenever a creature you control enters this turn, put a
+    // counter on it and it gains haste …": the body grants a keyword to the
+    // object its own later event names, which the canned run never fires.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "2cf79dd0-c9db-403e-969d-6c09e7aaa575",
+            name: "The Naked Time",
+            manaCost: "{1}{R}",
+            typeLine: "Enchantment — Saga",
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Search your library for a basic Mountain card, put it onto the battlefield tapped, then shuffle.\nII — Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.\nIII — Sacrifice a land.",
+            layout: "saga",
+        },
+        expected: {
+            name: "The Naked Time",
+            types: ["Enchantment"],
+            subtypes: ["Saga"],
+            manaCost: { X: 1, R: 1 },
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Search your library for a basic Mountain card, put it onto the battlefield tapped, then shuffle.\nII — Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.\nIII — Sacrifice a land.",
+            chapterAbilities: [
+                {
+                    chapters: [1],
+                    oracleText:
+                        "I — Search your library for a basic Mountain card, put it onto the battlefield tapped, then shuffle.",
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { subtype: "Mountain", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic Mountain card.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+                {
+                    chapters: [2],
+                    oracleText:
+                        "II — Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.",
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "this-turn-whenever",
+                            head: {
+                                kind: "entered",
+                                scope: "yours",
+                                filter: { types: ["Creature"] },
+                            },
+                            oracleText:
+                                "Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.",
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$event.instanceId" },
+                                    count: 1,
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$event.instanceId" },
+                                    ability: "haste",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    chapters: [3],
+                    oracleText: "III — Sacrifice a land.",
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "sacrifice-permanents",
+                            player: "controller",
+                            zone: "battlefield",
+                            filter: { type: "Land" },
+                            count: 1,
+                            prompt: "Sacrifice a land.",
+                            bind: "$sacrifice1",
+                        },
+                        { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7b — the same trigger from a loyalty ability, its body putting a
+    // counter on the attacking creature the later event names.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "1601e553-31c2-4e04-9f0c-bc17e49eeff7",
+            name: "Basri, Devoted Paladin",
+            manaCost: "{4}{W}{W}",
+            typeLine: "Legendary Planeswalker — Basri",
+            oracleText:
+                "+1: Put a +1/+1 counter on up to one target creature. It gains vigilance until end of turn.\n−1: Whenever a creature attacks this turn, put a +1/+1 counter on it.\n−6: Creatures you control get +2/+2 and gain flying until end of turn.",
+            loyalty: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Basri, Devoted Paladin",
+            types: ["Planeswalker"],
+            supertypes: ["Legendary"],
+            subtypes: ["Basri"],
+            manaCost: { X: 4, W: 2 },
+            loyalty: 4,
+            oracleText:
+                "+1: Put a +1/+1 counter on up to one target creature. It gains vigilance until end of turn.\n−1: Whenever a creature attacks this turn, put a +1/+1 counter on it.\n−6: Creatures you control get +2/+2 and gain flying until end of turn.",
+            activatedAbilities: [
+                {
+                    id: "basri-devoted-paladin-ability",
+                    oracleText:
+                        "+1: Put a +1/+1 counter on up to one target creature. It gains vigilance until end of turn.",
+                    cost: { loyalty: 1 },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { target: 0 },
+                            count: 1,
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { target: 0 },
+                            ability: "vigilance",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 1 },
+                    },
+                },
+                {
+                    id: "basri-devoted-paladin-ability-2",
+                    oracleText:
+                        "-1: Whenever a creature attacks this turn, put a +1/+1 counter on it.",
+                    cost: { loyalty: -1 },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "this-turn-whenever",
+                            head: { kind: "attacks", scope: "any" },
+                            oracleText:
+                                "Whenever a creature attacks this turn, put a +1/+1 counter on it.",
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$event.combatant" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "basri-devoted-paladin-ability-3",
+                    oracleText:
+                        "-6: Creatures you control get +2/+2 and gain flying until end of turn.",
+                    cost: { loyalty: -6 },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { ref: "$each" },
+                                    power: 2,
+                                    toughness: 2,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "flying",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7b — a keyword granted to the attacking creature the later event
+    // names.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "aff2baa7-e129-4579-9022-59d8fbee4d63",
+            name: "Touch of the Horned God",
+            manaCost: "",
+            typeLine: "Sorcery",
+            oracleText:
+                "Whenever a Minotaur attacks this turn, it gains deathtouch until end of turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Touch of the Horned God",
+            types: ["Sorcery"],
+            oracleText:
+                "Whenever a Minotaur attacks this turn, it gains deathtouch until end of turn.",
+            effects: [
+                {
+                    op: "delayedTrigger",
+                    timing: "this-turn-whenever",
+                    head: {
+                        kind: "attacks",
+                        scope: "any",
+                        filter: { subtypes: ["Minotaur"] },
+                    },
+                    oracleText:
+                        "Whenever a Minotaur attacks this turn, it gains deathtouch until end of turn.",
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$event.combatant" },
+                            ability: "deathtouch",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7b — a pump of the blocking creature the later event names.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b92afdba-5aea-42c8-bdd8-6ba5ff6cba4f",
+            name: "Battle Cry",
+            manaCost: "{2}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Untap all white creatures you control.\nWhenever a creature blocks this turn, it gets +0/+1 until end of turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Battle Cry",
+            types: ["Instant"],
+            manaCost: { X: 2, W: 1 },
+            oracleText:
+                "Untap all white creatures you control.\nWhenever a creature blocks this turn, it gets +0/+1 until end of turn.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature", color: "W" },
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "this-turn-whenever",
+                    head: { kind: "blocks", scope: "any" },
+                    oracleText:
+                        "Whenever a creature blocks this turn, it gets +0/+1 until end of turn.",
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$event.combatant" },
+                            power: 0,
+                            toughness: 1,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7b + CR 119.9 — "that much life": the amount of the later
+    // life-gain event.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "f19e7c5c-67fa-4ae4-89b8-afa0e08a6c48",
+            name: "Vizkopa Guildmage",
+            manaCost: "{W}{B}",
+            typeLine: "Creature — Human Wizard",
+            oracleText:
+                "{1}{W}{B}: Target creature gains lifelink until end of turn.\n{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Vizkopa Guildmage",
+            types: ["Creature"],
+            subtypes: ["Human", "Wizard"],
+            manaCost: { W: 1, B: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "{1}{W}{B}: Target creature gains lifelink until end of turn.\n{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.",
+            activatedAbilities: [
+                {
+                    id: "vizkopa-guildmage-ability",
+                    oracleText:
+                        "{1}{W}{B}: Target creature gains lifelink until end of turn.",
+                    cost: { mana: { X: 1, W: 1, B: 1 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { target: 0 },
+                            ability: "lifelink",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                    targetRequirement: { type: "Creature", count: 1 },
+                },
+                {
+                    id: "vizkopa-guildmage-ability-2",
+                    oracleText:
+                        "{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.",
+                    cost: { mana: { X: 1, W: 1, B: 1 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "this-turn-whenever",
+                            head: { kind: "life-gained", scope: "your" },
+                            oracleText:
+                                "Whenever you gain life this turn, each opponent loses that much life.",
+                            effects: [
+                                {
+                                    op: "loseLife",
+                                    player: "opponent",
+                                    amount: { ref: "$event.amount" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7b + CR 707.2 — a token copy of the creature the later event
+    // names.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "efe7e212-5c91-42f0-9dff-591131b4f6d8",
+            name: "Theoretical Duplication",
+            manaCost: "{2}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Theoretical Duplication",
+            types: ["Instant"],
+            manaCost: { X: 2, U: 1 },
+            oracleText:
+                "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature.",
+            effects: [
+                {
+                    op: "delayedTrigger",
+                    timing: "this-turn-whenever",
+                    head: {
+                        kind: "entered",
+                        scope: "opponents",
+                        filter: { types: ["Creature"], isToken: false },
+                    },
+                    oracleText:
+                        "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature.",
+                    effects: [
+                        {
+                            op: "createTokenCopy",
+                            source: { ref: "$event.instanceId" },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

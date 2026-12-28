@@ -2577,10 +2577,9 @@ describe("Kjeldoran Guard (snow-gated instance leave-watch, CR 205.4a / 603.7a)"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Battle Cry (issue #884, split out of #739) — CR 701.26b untap + a REPEATING
-// delayed triggered ability (CR 603.7d, the new "this-turn-creature-blocks"
-// timing). Unlike every other delayedTrigger timing (single-shot), this one
-// fires once per BLOCKERS_CONFIRMED event for the rest of the turn and is
-// never dequeued by firing — only purged, unconditionally, at CLEANUP.
+// delayed triggered ability (CR 603.7b, the `this-turn-whenever` timing on a
+// `blocks` head): it fires once per blocking creature for the rest of the turn
+// and is never dequeued by firing — only purged, unconditionally, at CLEANUP.
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("Battle Cry (untap-all-white + repeating block-buff delayed trigger, CR 603.7d / 701.26b, issue #884)", () => {
@@ -2611,14 +2610,14 @@ describe("Battle Cry (untap-all-white + repeating block-buff delayed trigger, CR
         expect(live("green1").isTapped).toBe(true);
     });
 
-    it("schedules a this-turn-creature-blocks delayed trigger with no capture map needed", () => {
+    it("schedules a this-turn-whenever delayed trigger with no capture map needed", () => {
         const state = makeState({
             players: [makePlayer("p1"), makePlayer("p2")],
         });
         pushSpell(state, battleCry.id, "p1");
         resolveTopOfStack(state);
         const watch = state.delayedTriggers?.find(
-            (t) => t.timing === "this-turn-creature-blocks"
+            (t) => t.timing === "this-turn-whenever"
         );
         expect(watch).toBeDefined();
         expect(watch!.payload).toEqual({});
@@ -2675,7 +2674,7 @@ describe("Battle Cry (untap-all-white + repeating block-buff delayed trigger, CR
         // queued to fire again on a later block this same turn.
         expect(
             state.delayedTriggers?.some(
-                (t) => t.timing === "this-turn-creature-blocks"
+                (t) => t.timing === "this-turn-whenever"
             )
         ).toBe(true);
     });
@@ -2688,13 +2687,13 @@ describe("Battle Cry (untap-all-white + repeating block-buff delayed trigger, CR
         resolveTopOfStack(state);
         expect(
             state.delayedTriggers?.some(
-                (t) => t.timing === "this-turn-creature-blocks"
+                (t) => t.timing === "this-turn-whenever"
             )
         ).toBe(true);
         finalizeCleanup(state);
         expect(
             state.delayedTriggers?.some(
-                (t) => t.timing === "this-turn-creature-blocks"
+                (t) => t.timing === "this-turn-whenever"
             ) ?? false
         ).toBe(false);
     });

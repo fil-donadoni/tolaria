@@ -53,6 +53,8 @@ import {
     type SiteOptions,
 } from "./lowerEffects";
 
+import { registerTriggeredAbilityLowerer } from "./triggeredAbilityLowering";
+
 export type LowerTriggerResult =
     | { readonly ok: true; readonly ability: TriggerDescriptor }
     | { readonly ok: false; readonly reason: string };
@@ -1013,7 +1015,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                     ? { ref: "$event.damageSource" }
                     : referent === "sole-attacker"
                       ? { ref: "$event.soleAttacker" }
-                      : { ref: "$event.combatant" },
+                      : referent === "entering-creature"
+                        ? { ref: "$event.instanceId" }
+                        : { ref: "$event.combatant" },
     };
 }
 
@@ -1865,3 +1869,5 @@ export function lowerTriggeredAbility(input: {
         },
     };
 }
+
+registerTriggeredAbilityLowerer(lowerTriggeredAbility);
