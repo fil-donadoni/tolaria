@@ -74,7 +74,7 @@ function reachEndStep(state: GameState): void {
     expect(state.stack).toHaveLength(1);
 }
 
-/** p2 gains control of the source in response (CR 108.4). */
+/** p2 gains control of the source in response. */
 function stealSource(state: GameState): void {
     const [p1, p2] = state.players;
     const at = p1!.battlefield.findIndex((c) => c.id === "source");
