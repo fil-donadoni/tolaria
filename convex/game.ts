@@ -11542,7 +11542,7 @@ function assertNewTargetLegal(
             );
         }
         // CR 611.2a / 702.11c / 702.18a — a keyword the player gained until
-        // end of turn. The SAME predicate and source projection
+        // end of turn, or a permanent's static hexproof. The SAME predicate and source projection
         // `getLegalTargets` gates the offered set with; the selecting player
         // is the source's controller (CR 702.11c — hexproof bars only an
         // opponent's source).

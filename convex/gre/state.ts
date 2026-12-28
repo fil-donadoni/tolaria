@@ -3393,8 +3393,8 @@ function isTargetStillLegal(
                 return false;
             const player = state.players.find((p) => p.id === target.id);
             // CR 608.2b + CR 611.2a — …or one who gained hexproof, hexproof
-            // from a quality or shroud until end of turn in response, read
-            // through the SAME predicate the announcement gates use. With no
+            // from a quality or shroud until end of turn in response, or a
+            // permanent's static hexproof, read through the SAME predicate the announcement gates use. With no
             // item there is no source to narrow by: naming the player as the
             // controller keeps only the source-free half, shroud.
             if (

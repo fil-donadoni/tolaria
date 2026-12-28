@@ -31,6 +31,12 @@ item), `convex/gre/state.ts:9700-9710` (the walk that says so), and
 `convex/gre/state.ts` `counter()` — the derivation deliberately omits
 `delayedTriggerId` because reading `triggerSourceId` there would be dead code.
 
+**Second reader (issue #14367).** `DamageReplacementEvent.sourcePermanentId`
+(`runDamageReplacement`) is read off `triggerSourceId`, so damage a DELAYED
+trigger of the enchanted creature deals gets past "Prevent all damage that would
+be dealt by enchanted creature" (Muzzle, Defang, Temporal Isolation, Heart of
+Light). Here the miss is fail-OPEN: damage lands that the rules prevent.
+
 **Why it may not deserve its own issue.** No shipped card reaches it: it needs
 a delayed trigger created by a permanent, countered by an effect that then acts
 on that permanent, and Teferi's Response is the only such effect in the

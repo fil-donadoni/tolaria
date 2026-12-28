@@ -2119,7 +2119,6 @@ export function lowerCard(
     // CR 615 — likewise a closure pair; `expandDefinition` rebuilds it.
     if (acc.damagePreventionCounterRemoval)
         definition.damagePreventionCounterRemoval = true;
-    // CR 615 — likewise a closure; `expandDefinition` rebuilds it.
     // CR 614.1a — likewise a closure; `expandDefinition` rebuilds it.
     if (acc.damageLifeFloor !== undefined)
         definition.damageLifeFloor = acc.damageLifeFloor;

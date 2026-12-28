@@ -5036,8 +5036,8 @@ export function getLegalTargets(
             )
                 continue;
             // CR 611.2a / 702.11c / 702.18a — a keyword the player gained until
-            // end of turn (hexproof, hexproof from a colour, shroud), narrowed
-            // by the same source projection the permanent guard reads.
+            // end of turn (hexproof, hexproof from a colour, shroud) or a
+            // permanent's static hexproof, narrowed by the same source projection the permanent guard reads.
             // `selectTarget` and the resolution re-check read the SAME
             // predicate.
             if (
