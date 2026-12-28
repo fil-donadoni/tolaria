@@ -37,7 +37,7 @@ export default function AiDecisionDetail({
                     <AiDecisionNumbers trace={trace} />
                 </TabsContent>
             </Tabs>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2">
                 <AiDecisionCopy record={record} />
                 <AiDecisionActions record={record} />
             </div>

@@ -14,7 +14,7 @@ export default function AiDecisionPlaybook({
     const reading = playbook && playbookReading(playbook);
     if (!reading || reading.kind === "silent") {
         return (
-            <p className="type-secondary break-words text-text-muted">
+            <p className="break-words text-text-muted">
                 {reading?.sentence ??
                     "The Playbook was not asked about this decision."}
             </p>
@@ -30,7 +30,7 @@ export default function AiDecisionPlaybook({
                 played={chosen}
             />
             {reading.weightNote && (
-                <p className="type-secondary break-words text-text-muted">
+                <p className="break-words text-text-muted">
                     {reading.weightNote}
                 </p>
             )}

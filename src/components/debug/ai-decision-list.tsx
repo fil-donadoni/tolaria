@@ -32,7 +32,7 @@ export default function AiDecisionList({
                             size="small"
                             onClick={() => onOpen(id)}
                             aria-current={id === openId}
-                            className={`type-secondary w-full justify-start gap-2 rounded-none border-0 border-l-2 px-2 text-left font-sans font-normal tracking-normal ${
+                            className={`type-secondary h-6 w-full justify-start gap-2 rounded-none border-0 border-l-2 px-2 text-left font-sans font-normal tracking-normal ${
                                 id === openId
                                     ? "border-accent bg-surface-elevated"
                                     : "border-transparent hover:bg-surface-elevated/60"
@@ -46,7 +46,7 @@ export default function AiDecisionList({
                                 />
                             </span>
                             {proposal !== null && !followed && (
-                                <span className="max-w-1/2 truncate text-text-muted">
+                                <span className="max-w-[45%] truncate text-signal-pending">
                                     <AiMoveLabel
                                         label={proposal}
                                         suggested

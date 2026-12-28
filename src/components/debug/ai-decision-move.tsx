@@ -81,12 +81,10 @@ export default function AiDecisionMove({
                 <span>{share}% of the search</span>
             </div>
             {!isPlayed && played && (
-                <span className="break-words text-text-muted">
+                <span className="break-words text-text-disabled">
                     {comparable ? (
                         <>
-                            <span className="text-text-disabled">
-                                Board right away, against the Bot’s move:
-                            </span>{" "}
+                            Board right away, against the Bot’s move:{" "}
                             {comparePositions(played.eval, candidate.eval).join(
                                 ", "
                             )}

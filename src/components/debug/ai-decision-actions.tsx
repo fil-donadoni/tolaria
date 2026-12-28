@@ -1,11 +1,11 @@
 // What a tester can do about one bot decision: judge it, or report it.
 
 import { useMemo, useState } from "react";
+import { Button } from "~/components/ui/button";
 import type { AiTraceRecord } from "~/lib/ai/trace-store";
 import { markAiTraceJudged, traceQuizSubject } from "~/lib/ai/trace-store";
 import { requestAnomalyReport } from "~/lib/ai/anomaly-report";
 import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
-import DebugButton from "./debug-button";
 
 export default function AiDecisionActions({
     record,
@@ -20,7 +20,7 @@ export default function AiDecisionActions({
                 (issue #3405): the tester is already looking at the decision,
                 and asking them to find a second surface to say something about
                 it is how a blunder stays unreported. */}
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2">
                 {record.judged ? (
                     <span className="text-signal-self">
                         Judged
@@ -29,16 +29,20 @@ export default function AiDecisionActions({
                             : ""}
                     </span>
                 ) : (
-                    <DebugButton
+                    <Button
+                        variant="secondary"
                         onClick={() => setQuizOpen((open) => !open)}
                         disabled={quizOpen}
                     >
                         Judge this move
-                    </DebugButton>
+                    </Button>
                 )}
-                <DebugButton onClick={() => requestAnomalyReport(record)}>
+                <Button
+                    variant="destructive"
+                    onClick={() => requestAnomalyReport(record)}
+                >
                     Report anomaly
-                </DebugButton>
+                </Button>
             </div>
 
             {quizOpen && !record.judged && (

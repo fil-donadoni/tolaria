@@ -336,10 +336,9 @@ describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
     it("says what a comparison is about", () => {
         pushAiTrace(trace(), "worker");
         render(<AiDecisionTrace />);
-        expect(
-            screen.getByText(/against the Bot’s move/).parentElement!
-                .textContent
-        ).toBe("Board right away, against the Bot’s move: loses a creature");
+        expect(screen.getByText(/against the Bot’s move/).textContent).toBe(
+            "Board right away, against the Bot’s move: loses a creature"
+        );
     });
 
     it("prints no glyph line", () => {
