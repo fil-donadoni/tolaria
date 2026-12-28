@@ -460,7 +460,8 @@ bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
   visits: the pick reads the rollouts' own scores.
   `BLADE_VARIANT=playbook-policy-weight-1-scored` also adds `κ · pull` to the
   proposal's root score, and lets it compete whatever its visits: a measuring
-  arm (`docs/research/playbook-policy-root-score.md`).
+  arm (`docs/research/playbook-policy-root-score.md`; read again on the
+  doubled store in `docs/research/playbook-policy-testers-reading.md`).
 - **Set a constant on the Playbook side, never on the exam.**
   `BLADE_VERDICT_SEARCH_SIDE=playbook` reads the player Verdicts
   `playbook:export` writes, no exam one. Each row's `playbook.scoreGaps` says,
