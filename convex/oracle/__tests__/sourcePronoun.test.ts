@@ -243,10 +243,29 @@ describe("pronoun subject — refusals (no antecedent is the source)", () => {
     });
 
     it("a trigger about ANOTHER creature: 'it' is the entering creature, not the source", () => {
+        const outcome = compileCard(
+            oracleCard({
+                oracleText:
+                    "Whenever another creature you control enters, it gets +1/+1 until end of turn.",
+            })
+        );
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(outcome.definition.triggerDescriptors?.[0]?.effects).toEqual([
+            {
+                op: "pump",
+                target: { ref: "$event.instanceId" },
+                power: 1,
+                toughness: 1,
+                duration: { phase: "end-of-turn" },
+            },
+        ]);
+    });
+
+    it("a trigger about another permanent that may be no creature names no object", () => {
         expect(
             reason(
                 triggeredSlot,
-                "Whenever another creature you control enters, it gets +1/+1 until end of turn."
+                "Whenever an artifact you control enters, it gets +1/+1 until end of turn."
             )
         ).toContain("the trigger's head names no object");
     });
