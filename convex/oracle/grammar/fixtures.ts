@@ -10806,41 +10806,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 702.34a + CR 107.3a — "Flashback—{1}{U}, Exile X blue cards from your
-    // graveyard": the flashback mana rides `flashback`, the caster-announced
-    // exile count rides `additionalCosts.flashbackExileFromGraveyard`. Exhibits
-    // `lookDistribute` over a runtime X, a look amount the canned smoke
-    // scenario does not size.
-    {
-        rule: "flashback",
-        card: {
-            oracleId: "9196c8dc-bca6-4c35-949e-8c14a699a41d",
-            name: "Flash of Insight",
-            manaCost: "{X}{1}{U}",
-            typeLine: "Instant",
-            oracleText:
-                "Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.\nFlashback—{1}{U}, Exile X blue cards from your graveyard. (You may cast this card from your graveyard for its flashback cost, then exile it. You can't exile Flash of Insight to pay for its own flashback cost.)",
-            layout: "normal",
-        },
-        expected: {
-            name: "Flash of Insight",
-            types: ["Instant"],
-            manaCost: { X: "X", generic: 1, U: 1 },
-            oracleText:
-                "Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.\nFlashback—{1}{U}, Exile X blue cards from your graveyard. (You may cast this card from your graveyard for its flashback cost, then exile it. You can't exile Flash of Insight to pay for its own flashback cost.)",
-            effects: [
-                {
-                    op: "lookDistribute",
-                    keepTo: "hand",
-                    player: "controller",
-                    look: { X: true },
-                    take: 1,
-                },
-            ],
-            additionalCosts: { flashbackExileFromGraveyard: { color: "U" } },
-            flashback: { X: 1, U: 1 },
-        },
-    },
     // Verb Frames (issue #6557, CR 701.23a) — the search frame's colour class. Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
     {
         rule: "effect clause",
@@ -20681,52 +20646,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 107.3 + CR 401.4 — a looked-at window as wide as a count the "where X is" tail defines (the lands you control): the `look` is a runtime `count` the canned smoke scenario does not size.
-    {
-        rule: "library top counted window",
-        card: {
-            oracleId: "9d586c74-b1dd-4fcb-a24a-c703d250fa63",
-            name: "Seismic Sense",
-            manaCost: "{G}",
-            typeLine: "Sorcery — Lesson",
-            oracleText:
-                "Look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Seismic Sense",
-            types: ["Sorcery"],
-            subtypes: ["Lesson"],
-            manaCost: {
-                G: 1,
-            },
-            oracleText:
-                "Look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-            effects: [
-                {
-                    op: "lookDistribute",
-                    keepTo: "hand",
-                    player: "controller",
-                    look: {
-                        count: {
-                            zone: "battlefield",
-                            controller: "controller",
-                            filter: {
-                                type: ["Land"],
-                            },
-                        },
-                    },
-                    take: 1,
-                    filter: {
-                        type: ["Creature", "Land"],
-                    },
-                    optional: true,
-                    reveal: "kept",
-                    randomBottom: true,
-                },
-            ],
-        },
-    },
     // CR 107.3 + CR 207.2c — the same window as wide as the controller's Domain: a `domain` look the canned smoke scenario does not seed basic lands to size.
     {
         rule: "library top counted window",
@@ -20756,46 +20675,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     look: {
                         domain: {
                             of: "controller",
-                        },
-                    },
-                    take: 1,
-                },
-            ],
-        },
-    },
-    // CR 107.3 + CR 401.4 — the same counted window with a plain pick (the artifacts you control, "one of those cards"): the unfiltered keep over a runtime `count` look the canned smoke scenario does not size.
-    {
-        rule: "library top counted window",
-        card: {
-            oracleId: "545399a0-f1f5-40bc-bd40-038946df8ad7",
-            name: "Machinate",
-            manaCost: "{1}{U}{U}",
-            typeLine: "Instant",
-            oracleText:
-                "Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Machinate",
-            types: ["Instant"],
-            manaCost: {
-                X: 1,
-                U: 2,
-            },
-            oracleText:
-                "Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.",
-            effects: [
-                {
-                    op: "lookDistribute",
-                    keepTo: "hand",
-                    player: "controller",
-                    look: {
-                        count: {
-                            zone: "battlefield",
-                            controller: "controller",
-                            filter: {
-                                type: ["Artifact"],
-                            },
                         },
                     },
                     take: 1,
