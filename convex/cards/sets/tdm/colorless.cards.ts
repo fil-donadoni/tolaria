@@ -216,7 +216,7 @@ export const dalkovanEncampment = defineCard(() => ({
     types: ["Land"],
     entersTappedUnlessControls: {
         kind: "controls",
-        filter: { types: ["Land"], subtypes: ["Swamp", "Mountain"] },
+        filter: { subtypes: ["Swamp", "Mountain"] },
         atLeast: 1,
     },
     activatedAbilities: [

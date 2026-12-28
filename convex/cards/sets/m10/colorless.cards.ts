@@ -22,7 +22,7 @@ export const glacialFortress = defineCard(() => ({
     types: ["Land"],
     entersTappedUnlessControls: {
         kind: "controls",
-        filter: { types: ["Land"], subtypes: ["Plains", "Island"] },
+        filter: { subtypes: ["Plains", "Island"] },
         atLeast: 1,
     },
     activatedAbilities: [
