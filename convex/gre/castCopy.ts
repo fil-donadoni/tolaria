@@ -39,10 +39,11 @@ export function createCardCopyInExile(
 }
 
 /** CR 707.12 — "and then the copy becomes cast": from here on it is a spell copy.
- *  Called from `emitSpellCastEvent`, the one choke point every cast goes through. */
+ *  Called from `emitSpellCastEvent`, the one choke point every cast goes through.
+ *  The mark stays on the spell: it was cast, unlike a copy of a spell put on the
+ *  stack (CR 707.10), and the permanent it becomes enters as cast. */
 export function onCardCopyCast(item: StackItem): void {
     if (item.castCopyOfCard !== true) return;
-    delete item.castCopyOfCard;
     item.isCopy = true;
 }
 
