@@ -265,7 +265,9 @@ describe("the post-game review queue (issue #3986)", () => {
         await openReview(1);
         await findQuizQuestion();
         // The player's move and the Bot's are both marked, apart.
-        expect(screen.getByText(/You played this/)).toBeTruthy();
+        expect(screen.getByText(/You played this/).className).toContain(
+            "text-parchment"
+        );
         // The Bot's in the opponent's red (issue #15020).
         expect(screen.getByText(/Bot's pick/).className).toContain(
             "text-signal-opponent"
@@ -454,9 +456,12 @@ describe("the post-game board (issue #14913)", () => {
         await openReview(1);
         await findQuizQuestion();
         const done = screen.getByRole("button", { name: "Done" });
-        expect(screen.getByTestId("quiz-board-layout").contains(done)).toBe(
-            false
-        );
+        // Before the board, not a bar under it.
+        expect(
+            done.compareDocumentPosition(
+                screen.getByTestId("quiz-board-layout")
+            )
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         fireEvent.click(done);
         await screen.findByRole("button", { name: "Back to Lobby" });
         expect(stub.writes).toHaveLength(0);
