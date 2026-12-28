@@ -17,7 +17,10 @@ export default function AiDecisionList({
     onOpen: (id: number) => void;
 }) {
     return (
-        <ol aria-label="Last decisions" className="flex flex-col">
+        <ol
+            aria-label="Last decisions"
+            className="flex max-h-32 flex-col overflow-y-auto"
+        >
             {records.map(({ id, trace }) => {
                 const proposal = trace.playbook?.proposal ?? null;
                 const followed =
