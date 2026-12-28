@@ -10,7 +10,7 @@
 
 import { useMemo, useState } from "react";
 import type { ScenarioSpec } from "@convex/debugScenarioSpec";
-import DebugButton from "./debug-button";
+import QuizButton from "./quiz-button";
 import DebugScenarioCardFields from "./debug-scenario-card-fields";
 import DebugScenarioSpecFields from "./debug-scenario-spec-fields";
 import {
@@ -74,22 +74,22 @@ export default function AiDecisionQuizTouchUp({
                     }
                 />
             ))}
-            <DebugButton
+            <QuizButton
                 onClick={() => setCards((prev) => [...prev, emptyCardDraft()])}
                 className="self-start"
             >
                 + card
-            </DebugButton>
+            </QuizButton>
             <DebugScenarioSpecFields
                 draft={specDraft}
                 onPatch={(patch) =>
                     setSpecDraft((prev) => ({ ...prev, ...patch }))
                 }
             />
-            <DebugButton variant="primary" onClick={() => onApply(edited)}>
+            <QuizButton primary onClick={() => onApply(edited)}>
                 Apply
-            </DebugButton>
-            <DebugButton onClick={onCancel}>Cancel</DebugButton>
+            </QuizButton>
+            <QuizButton onClick={onCancel}>Cancel</QuizButton>
         </div>
     );
 }

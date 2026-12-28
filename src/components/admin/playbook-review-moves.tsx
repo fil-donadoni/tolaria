@@ -1,9 +1,12 @@
-import { Button } from "@/components/ui/button";
 import { HOTKEYS, REVIEW_MOVE_HOTKEYS } from "~/lib/hotkeys";
 import type { ReviewCandidateMarks } from "./playbook-review-model";
+import ReviewMoveButton, { type ReviewMoveMark } from "./review-move-button";
 
-const ROW =
-    "h-auto w-full justify-start whitespace-normal break-words text-left";
+const marksOf = (m: ReviewCandidateMarks): ReviewMoveMark[] => [
+    ...(m.model ? [{ by: "model", text: "model" } as const] : []),
+    ...(m.bot ? [{ by: "bot", text: "Bot" } as const] : []),
+    ...(m.owner ? [{ by: "you", text: "you" } as const] : []),
+];
 
 /** A double-click's second press lands on the NEXT position's buttons: only
  *  the first press of a run rules. */
@@ -33,45 +36,28 @@ export default function PlaybookReviewMoves({
             className="flex flex-col gap-2"
         >
             {marks.map((m, i) => (
-                <Button
+                <ReviewMoveButton
                     key={i}
-                    type="button"
-                    size="large"
-                    variant="secondary"
+                    marks={marksOf(m)}
                     data-testid="playbook-review-move"
                     keycap={REVIEW_MOVE_HOTKEYS[i]}
                     disabled={pairing && m.model}
                     onClick={(event) => firstPress(event, () => onPick(i))}
-                    className={ROW}
                 >
-                    <span className="min-w-0">
-                        {m.label}
-                        {m.model && (
-                            <span className="text-signal-self"> · model</span>
-                        )}
-                        {m.bot && (
-                            <span className="text-signal-opponent"> · Bot</span>
-                        )}
-                        {m.owner && (
-                            <span className="text-parchment"> · you</span>
-                        )}
-                    </span>
-                </Button>
+                    {m.label}
+                </ReviewMoveButton>
             ))}
             {modelAnswered && marks.length > 1 && (
-                <Button
-                    type="button"
-                    size="large"
+                <ReviewMoveButton
                     variant={pairing ? "pending" : "secondary"}
                     aria-pressed={pairing}
                     keycap={HOTKEYS.reviewBothStand}
                     onClick={(event) => firstPress(event, onBothStand)}
-                    className={ROW}
                 >
                     {pairing
                         ? "Both stand: now press the other right move"
                         : "Both stand"}
-                </Button>
+                </ReviewMoveButton>
             )}
         </div>
     );

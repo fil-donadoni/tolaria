@@ -5,11 +5,13 @@
 // per input, one renderer, so a new kind is a row and never a component. A
 // `<label>` wraps each input so the row's own sentence is its accessible name.
 
+import { cn } from "@/lib/utils";
 import { visibleFieldRows, type DiscriminantKind } from "~/lib/ai/verdict-pair";
 import { DEBUG_INPUT_CLASS } from "./debug-form-styles";
 import SelectField from "~/components/ui/select-field";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
+import { useQuizText } from "./quiz-review-context";
 
 export default function AiDecisionQuizChangeFields({
     kind,
@@ -22,12 +24,16 @@ export default function AiDecisionQuizChangeFields({
     disabled: boolean;
     onChange: (key: string, value: string) => void;
 }) {
+    const text = useQuizText();
     return (
         <div className="flex flex-col gap-1">
             {visibleFieldRows(kind, fields).map((row) => (
                 <label
                     key={`${row.key}:${row.label}`}
-                    className="flex flex-col gap-0.5 text-[10px] text-text-muted"
+                    className={cn(
+                        "flex flex-col gap-0.5 text-text-muted",
+                        text.note
+                    )}
                 >
                     {row.label}
                     {row.input === "select" ? (

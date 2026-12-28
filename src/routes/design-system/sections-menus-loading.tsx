@@ -223,6 +223,7 @@ export function MenusLoadingSection() {
                         <span className="flex items-center gap-2">
                             <Spinner /> Entering the game…
                         </span>
+                        <Spinner size="large" label="Building the board" />
                     </div>
                 </div>
             </Specimen>

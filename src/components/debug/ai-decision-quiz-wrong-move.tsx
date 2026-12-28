@@ -38,7 +38,9 @@ import {
     type VerdictQuiz,
 } from "~/lib/ai/verdict-quiz";
 import { getStoredSession } from "~/lib/session";
-import DebugButton from "./debug-button";
+import { cn } from "@/lib/utils";
+import QuizButton from "./quiz-button";
+import { useQuizText } from "./quiz-review-context";
 import AiDecisionQuizDiscriminant, {
     type DiscriminantChoice,
 } from "./ai-decision-quiz-discriminant";
@@ -85,6 +87,7 @@ export default function AiDecisionQuizWrongMove({
     reading?: QuizSubject["reading"];
 }) {
     const submitVerdict = useMutation(api.verdicts.submit);
+    const text = useQuizText();
     const [stage, setStage] = useState<Stage>({ name: "classify" });
     const [halfStatus, setHalfStatus] = useState<RightHalfStatus>({
         status: "checking",
@@ -225,7 +228,9 @@ export default function AiDecisionQuizWrongMove({
         run(() => storeAnchor(conditional(discriminant)));
 
     const errorLine = error && (
-        <p className="break-words text-[10px] text-danger-strong">{error}</p>
+        <p className={cn("break-words text-danger-strong", text.note)}>
+            {error}
+        </p>
     );
 
     if (stage.name === "classify") {
@@ -239,24 +244,24 @@ export default function AiDecisionQuizWrongMove({
                     )}
                     ” wrong always, or wrong now?
                 </span>
-                <DebugButton
+                <QuizButton
                     onClick={() =>
                         void run(() => storeAnchor({ kind: "absolute" }))
                     }
                     disabled={submitting}
                 >
                     {submitting ? "Submitting…" : "Wrong always"}
-                </DebugButton>
-                <DebugButton
+                </QuizButton>
+                <QuizButton
                     onClick={() => setStage({ name: "discriminant" })}
                     disabled={submitting}
                 >
                     Wrong now
-                </DebugButton>
+                </QuizButton>
                 {errorLine}
-                <DebugButton onClick={onBack} disabled={submitting}>
+                <QuizButton onClick={onBack} disabled={submitting}>
                     Back
-                </DebugButton>
+                </QuizButton>
             </div>
         );
     }
@@ -319,7 +324,7 @@ export default function AiDecisionQuizWrongMove({
                 }
             />
             {anchorLocked && (
-                <p className="break-words text-[10px] text-text-muted">
+                <p className={cn("break-words text-text-muted", text.note)}>
                     The Conditional Verdict is already stored; only its
                     right-hand half is owed.
                 </p>

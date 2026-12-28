@@ -265,8 +265,11 @@ describe("the post-game review queue (issue #3986)", () => {
         await openReview(1);
         await findQuizQuestion();
         // The player's move and the Bot's are both marked, apart.
-        expect(screen.getByText("You played this")).toBeTruthy();
-        expect(screen.getByText("Bot's pick")).toBeTruthy();
+        expect(screen.getByText(/You played this/)).toBeTruthy();
+        // The Bot's in the opponent's red (issue #15020).
+        expect(screen.getByText(/Bot's pick/).className).toContain(
+            "text-signal-opponent"
+        );
         // The deciding seat is the reader: the real board, not the text one
         // (issue #14913), its own hand face up, the Bot's hidden.
         const board = await screen.findByTestId("static-board");
@@ -433,6 +436,32 @@ describe("a proposal's sentences, voiced for the player (issue #3986)", () => {
 });
 
 describe("the post-game board (issue #14913)", () => {
+    it("holds the board's place with a spinner while it is built (issue #15020)", async () => {
+        positionView = undefined;
+        await endGame([landDrop(SEQ).decision]);
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        const box = screen.getByTestId("verdict-board-loading");
+        expect(
+            within(box).getByRole("status", { name: "Building the board" })
+        ).toBeTruthy();
+    });
+
+    it("leaves mid-review from the header, outside the quiz (issue #15020)", async () => {
+        await endGame([landDrop(SEQ).decision]);
+        renderGameOver();
+        await openReview(1);
+        await findQuizQuestion();
+        const done = screen.getByRole("button", { name: "Done" });
+        expect(screen.getByTestId("quiz-board-layout").contains(done)).toBe(
+            false
+        );
+        fireEvent.click(done);
+        await screen.findByRole("button", { name: "Back to Lobby" });
+        expect(stub.writes).toHaveLength(0);
+    });
+
     it("keeps the board while a move is ruled wrong", async () => {
         const { decision } = landDrop(SEQ);
         await endGame([decision]);
