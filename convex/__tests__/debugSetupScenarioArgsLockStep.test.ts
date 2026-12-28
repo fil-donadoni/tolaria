@@ -391,6 +391,12 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                 },
             ],
             triggerTargetAnnouncement: true,
+            landEntry: {
+                land: { zone: "hand", name: "Plains", seat: "me" },
+                player: "me",
+                awaiting: "entry-payment",
+                answers: { chosenSubtypes: ["Island"] },
+            },
             companion: { name: "Lurrus of the Dream-Den", owner: "me" },
             outsideGame: [{ name: "Lightning Bolt", owner: "me" }],
         };

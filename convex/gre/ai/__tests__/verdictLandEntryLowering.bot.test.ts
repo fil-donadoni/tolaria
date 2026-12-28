@@ -199,6 +199,24 @@ describe("a land's own entry choice lowers (CR 305.1 / 614.12a / 614.12)", () =>
         ).toThrow(/land entry/);
     });
 
+    it("a parked entry that is not a played land's still refuses, naming the shape", () => {
+        const { state: board, botId } = boardWith(["Cavern of Souls"]);
+        const state = play(board, botId, "Cavern of Souls");
+        state.stagedEntries![0].origin = "effect";
+        const outcome = lowerDecision(
+            state,
+            botId,
+            describeMove(candidateMoves(state, botId)[0], state)
+        );
+        expect(outcome.ok).toBe(false);
+        if (outcome.ok) return;
+        expect(outcome.kind).toBe("stack-not-lowerable");
+        expect(outcome.error).toMatch(/effect entry's as-enters choice/);
+        expect(
+            outcome.dropped.some((note) => note.startsWith("stagedEntries:"))
+        ).toBe(true);
+    });
+
     it("a land played from the top of the library still refuses, naming the shape", () => {
         const { state: board, botId } = boardWith(["Steam Vents"]);
         const state = play(board, botId, "Steam Vents");
