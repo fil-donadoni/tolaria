@@ -173,6 +173,7 @@ describe("Uldaros Theorix", () => {
     it("cannot choose one card for two card types (CR 115.3)", () => {
         const state = entered([["Ornithopter", "thopter"]]);
         target(state, { Artifact: "thopter", Creature: "thopter" });
+        expect(state.stack.flatMap((s) => s.targets ?? [])).toHaveLength(1);
         resolveTopOfStack(state);
         expect(state.players[0].exile.map((c) => c.id)).toEqual(["thopter"]);
         expect(offered(state)).toEqual(["stop", "thopter"]);
