@@ -383,6 +383,22 @@ describe("refusals — the neighbours stay unread", () => {
             ),
         ],
         [
+            "every way of losing at once, not the one for 0 life",
+            creature("You can't lose the game."),
+        ],
+        [
+            "the loss for poison",
+            creature(
+                "You don't lose the game for having ten or more poison counters."
+            ),
+        ],
+        [
+            "a second static joined to the exemption",
+            creature(
+                "You have no maximum hand size and don't lose the game for having 0 or less life."
+            ),
+        ],
+        [
             "a draw that is not one, behind a life change",
             sorcery("You lose 3 life and target player draws a card."),
         ],
