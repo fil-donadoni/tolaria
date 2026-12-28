@@ -123,7 +123,7 @@ export function runAbilitySite(
     plan: Extract<Plan, { kind: "run" }>,
     effects: EffectOp[],
     id: string,
-    site: DslSite
+    site: Pick<DslSite, "targetRequirement">
 ): void {
     const abilityId = `${id}-ab`;
     const triggerEvent = plan.scenario.triggerEvent;
