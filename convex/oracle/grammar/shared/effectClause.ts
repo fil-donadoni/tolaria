@@ -1315,6 +1315,13 @@ export type EffectSentenceIR =
            */
           readonly dealer?: SubjectIR;
           /**
+           * CR 120.1 — "<dealer> deals damage to itself equal to its power"
+           * (Justice Strike): the recipient is the `dealer` itself, one
+           * object on both sides, so `to` repeats the dealer and the
+           * lowering announces it once.
+           */
+          readonly toDealer?: true;
+          /**
            * CR 615.12 + CR 614.9 — the spell's own rider "If {self} would deal
            * damage to a creature, that damage can't be prevented or dealt
            * instead to another permanent or player." Folded onto the preceding
@@ -8924,6 +8931,14 @@ const DRAW_EQUAL_VICTIM_POWER =
 const DAMAGE_EQUAL_OWN_POWER =
     /^(.+) deals damage equal to (twice )?its power to (.+)$/;
 /**
+ * CR 120.1 + CR 208.1 + CR 608.2h — "<creature> deals damage to itself equal
+ * to its power" (Justice Strike, Kiku's Shadow): the dealer is also the
+ * recipient. Pinned to "itself" and the plain power: no corpus card prints
+ * "twice its power" or another characteristic in this order.
+ */
+const DAMAGE_TO_ITSELF_EQUAL_POWER =
+    /^(.+) deals damage to itself equal to its power$/;
+/**
  * CR 120.1 + CR 208.1 + CR 608.2h — "<creature> deals damage equal to (twice)
  * its power to <recipient>" where the dealer is NOT the source: an announced
  * creature target ("Target creature you control …" — Rabid Bite) or the "It"
@@ -8931,11 +8946,12 @@ const DAMAGE_EQUAL_OWN_POWER =
  * Gnaw). Every other dealer phrase stays refused with the message the
  * own-power branch always gave. Which recipients and which announced
  * antecedents are legal is the lowering's (`lowerDamageByPower`).
+ * A `null` recipient is "itself": the dealer is dealt the damage.
  */
 function readDamageByPower(
     dealerPhrase: string,
     twice: boolean,
-    recipient: string,
+    recipient: string | null,
     span: string,
     ctx: unknown
 ): RuleResult<EffectSentenceIR> {
@@ -8949,11 +8965,20 @@ function readDamageByPower(
             `"${dealerPhrase}" is not a damage source this grammar knows`,
             span
         );
+    const amount: AmountIR = { kind: "dealer-power", times: twice ? 2 : 1 };
+    if (recipient === null)
+        return ok({
+            kind: "deal-damage" as const,
+            amount,
+            to: dealer.value,
+            dealer: dealer.value,
+            toDealer: true as const,
+        } satisfies EffectSentenceIR);
     const to = subjectRule.run(recipient, ctx);
     if (!to.ok) return to;
     return ok({
         kind: "deal-damage" as const,
-        amount: { kind: "dealer-power" as const, times: twice ? 2 : 1 },
+        amount,
         to: to.value,
         dealer: dealer.value,
     } satisfies EffectSentenceIR);
@@ -11355,10 +11380,23 @@ export function kickedInsteadSentenceRule(
 
 const UPGRADE_PUMP = /^that (\w+) gets ([+-]\d+)\/([+-]\d+) (.+)$/;
 const UPGRADE_DAMAGE = /^(.+) deals (\S+) damage$/;
-/** CR 120.1 — "<the source> deals N damage", naming no recipient. */
-export function elidesDamageRecipient(body: string): boolean {
+/**
+ * CR 120.1 + CR 608.2c — "it deals twice that much damage to itself": the
+ * same dealer, recipient and read amount as a "deals damage to itself equal
+ * to its power" base, scaled. "that much" names the base's own amount, so
+ * only that base is upgraded.
+ */
+const UPGRADE_DAMAGE_TO_ITSELF_TWICE =
+    /^it deals twice that much damage to itself$/;
+/** CR 608.2c — a damage replacement read against the base it replaces: "<the
+ *  source> deals N damage", naming no recipient, or "it deals twice that much
+ *  damage to itself", restating the base's dealer and amount. */
+export function readsDamageAgainstBase(body: string): boolean {
     const m = body.match(UPGRADE_DAMAGE);
-    return m !== null && isSelfPhrase(m[1]!);
+    return (
+        (m !== null && isSelfPhrase(m[1]!)) ||
+        UPGRADE_DAMAGE_TO_ITSELF_TWICE.test(body)
+    );
 }
 const UPGRADE_LIFE = /^(you|that player) (gain|gains|lose|loses) (\S+) life$/;
 const UPGRADE_LOOT = /^draw (\S+) cards?, then discard (\S+) cards?$/;
@@ -11411,6 +11449,18 @@ function readUpgrade(
             };
         }
         case "deal-damage": {
+            if (UPGRADE_DAMAGE_TO_ITSELF_TWICE.test(body)) {
+                if (
+                    base.toDealer !== true ||
+                    base.amount.kind !== "dealer-power" ||
+                    base.amount.times !== 1
+                )
+                    return '"twice that much damage to itself" upgrades only damage a creature deals to itself equal to its power';
+                return {
+                    ...base,
+                    amount: { kind: "dealer-power", times: 2 },
+                };
+            }
             const m = body.match(UPGRADE_DAMAGE);
             if (m === null || !isSelfPhrase(m[1]!))
                 return `"${body}" does not upgrade the source's damage`;
@@ -13479,6 +13529,9 @@ function verbSentence(
                 characteristic: "power" as const,
             },
         } satisfies EffectSentenceIR);
+    const damageToItself = span.match(DAMAGE_TO_ITSELF_EQUAL_POWER);
+    if (damageToItself !== null)
+        return readDamageByPower(damageToItself[1]!, false, null, span, ctx);
     const damageOwnPower = span.match(DAMAGE_EQUAL_OWN_POWER);
     if (damageOwnPower !== null) {
         const dealer = uncapitalise(damageOwnPower[1]!);

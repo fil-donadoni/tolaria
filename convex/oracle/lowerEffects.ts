@@ -3202,6 +3202,8 @@ function lowerDamageByPower(
         return unlowerable(
             "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
         );
+    // A `toDealer` sentence's `to` IS its dealer, so the recipient checks
+    // above and below read the dealer's own requirement.
     // CR 115.3 — "other target creature" (Venom Blast) must exclude the
     // DEALER's slot, but reads here as `excludeSource`: the spell
     // itself, which excludes nothing. Refused until it lowers to the
@@ -3219,7 +3221,11 @@ function lowerDamageByPower(
         return unlowerable(
             "the dealer of damage equal to its power is an announced target (CR 120.1)"
         );
-    const to = objectSelector(sentence.to, slots, site, "damage");
+    // CR 120.1 — "to itself": the dealer's own slot, announced once.
+    const to =
+        sentence.toDealer === true
+            ? lowered(dealer.value)
+            : objectSelector(sentence.to, slots, site, "damage");
     if (!to.ok) return to;
     const power = { ref: `$target${dealer.value.target}.power` };
     return lowered([
@@ -3671,12 +3677,14 @@ function leavesAnnouncedObjectNearest(op: EffectOp): boolean {
         );
     if (op.op === "gainLife" || op.op === "loseLife") return true;
     // CR 120.1 — damage the spell or ability deals to that target or to a
-    // player; a creature dealing it (`source`) is a nearer object.
-    if (op.op === "dealDamage")
-        return (
-            op.source === undefined &&
-            ("player" in op.to || ("target" in op.to && op.to.target === 0))
-        );
+    // player; a creature dealing it (`source`) is a nearer object, unless it
+    // is that target dealing damage to itself.
+    if (op.op === "dealDamage") {
+        const toTarget = "target" in op.to && op.to.target === 0;
+        if (op.source !== undefined)
+            return toTarget && "target" in op.source && op.source.target === 0;
+        return "player" in op.to || toTarget;
+    }
     const { target } = op as { target?: unknown };
     return (
         typeof target === "object" &&

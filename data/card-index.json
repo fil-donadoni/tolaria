@@ -25980,6 +25980,16 @@
         "firstPrintSet": "dmu"
     },
     {
+        "name": "Cut Propulsion",
+        "scryfallId": "d96f1c41-3d11-48a8-b962-db46a2d054de",
+        "oracleId": "cf3234f2-09d7-4d8b-b871-3bf0fcb75b6d",
+        "firstSet": "eoe",
+        "firstPrintId": "d96f1c41-3d11-48a8-b962-db46a2d054de",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Cutthroat Centurion",
         "scryfallId": "b3890961-d636-4ccc-9c42-2088a8531c9b",
         "oracleId": "5707c278-dab9-43bc-b3a3-a6b7923511f4",
@@ -60876,6 +60886,16 @@
         "source": "compiled"
     },
     {
+        "name": "Inner Struggle",
+        "scryfallId": "b43be50a-8624-46f6-860a-39ffbfbdaa6a",
+        "oracleId": "c993ebf8-972f-41c7-9870-d7f8aa9a69d9",
+        "firstSet": "soi",
+        "firstPrintId": "b43be50a-8624-46f6-860a-39ffbfbdaa6a",
+        "firstPrintSet": "soi",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Innkeeper's Talent",
         "scryfallId": "941b0afc-0e8f-45f2-ae7f-07595e164611",
         "oracleId": "915b75d1-b5e3-4aca-a54c-beaccef0a2e4",
@@ -63716,6 +63736,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Justice Strike",
+        "scryfallId": "27619ce9-59df-4f0e-a5db-2d32a530e547",
+        "oracleId": "bc63e7ca-e62a-4026-803d-eecdbbedf3c6",
+        "firstSet": "grn",
+        "firstPrintId": "27619ce9-59df-4f0e-a5db-2d32a530e547",
+        "firstPrintSet": "grn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Juvenile Gloomwidow",
         "scryfallId": "d7f323d5-f26c-46e9-9d6a-be5c254fe8b6",
         "oracleId": "d2546d25-07cd-4830-ba66-34bdbf8a245c",
@@ -65016,6 +65046,26 @@
         "firstSet": "akh",
         "firstPrintId": "8ab1454e-3c69-4450-bd4c-934af2ff2bcb",
         "firstPrintSet": "akh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Kiku, Night's Flower",
+        "scryfallId": "07e18994-d08b-4a8e-abfb-b5531fd6f816",
+        "oracleId": "98d68954-bffe-460e-ab83-6a4bbb59cc13",
+        "firstSet": "chk",
+        "firstPrintId": "07e18994-d08b-4a8e-abfb-b5531fd6f816",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Kiku's Shadow",
+        "scryfallId": "38700c7d-2f24-47e4-a899-d294daed5549",
+        "oracleId": "ce1678a1-441a-4303-a83a-d7d138b366fd",
+        "firstSet": "sok",
+        "firstPrintId": "38700c7d-2f24-47e4-a899-d294daed5549",
+        "firstPrintSet": "sok",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -95666,6 +95716,16 @@
         "firstPrintId": "9a37d5b4-af3a-48b0-895f-91b652108ef6",
         "firstPrintSet": "neo",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Repentance",
+        "scryfallId": "3e28ac76-c671-4be1-bcfc-17f2d7bbe08f",
+        "oracleId": "9a345a67-0c6c-4f6f-b3c9-d525199cdbfa",
+        "firstSet": "tmp",
+        "firstPrintId": "3e28ac76-c671-4be1-bcfc-17f2d7bbe08f",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -140815,6 +140875,16 @@
         "firstSet": "ltr",
         "firstPrintId": "6589b339-9067-4e9b-bfdb-c49f8b3ef2d4",
         "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wrack with Madness",
+        "scryfallId": "4f27ee20-b5c5-4867-b832-9cdade0eda03",
+        "oracleId": "c93c647e-0b9e-4a50-a519-42862d21a0f1",
+        "firstSet": "dka",
+        "firstPrintId": "4f27ee20-b5c5-4867-b832-9cdade0eda03",
+        "firstPrintSet": "dka",
         "rarity": "common",
         "source": "compiled"
     },
