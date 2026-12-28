@@ -88,6 +88,7 @@ import type {
     StaticTargetChoiceRequirement,
     StaticTriggerSuppression,
 } from "./types";
+import type { SpellFilter } from "./filters";
 import type { CompiledControlsCondition } from "./compiledTriggers";
 import type {
     StaticAttackRestriction,
@@ -636,6 +637,20 @@ export type CompiledStaticEffect =
           readonly controllerOnly?: true;
       }
     /**
+     * CR 701.6a + CR 101.2 — "[<class>] spells [you control] can't be
+     * countered". Rebuilds into the engine's `spell-counter-immunity`, read at
+     * the one counter choke point (`gre/spellCounterImmunity.ts`). `spells`
+     * absent: every spell. The class carries no `controller`: whose spells they
+     * are is `controlledBy`.
+     */
+    | {
+          readonly kind: "spell-counter-immunity";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly spells?: Pick<CompiledSpellFilter, "types" | "subtypes">;
+          readonly controlledBy: "any-player" | "controller";
+      }
+    /**
      * CR 601.3 + CR 307.1 — "Each opponent can cast spells only any time they
      * could cast a sorcery": every opponent of the source's controller is held
      * to sorcery timing for every spell. Rebuilds into the engine's
@@ -1059,6 +1074,19 @@ function spellMatches(
         if (spells.controller === "you" ? !same : same) return false;
     }
     return true;
+}
+
+/** The engine's `SpellFilter` of a compiled class of spells: same fields, its
+ *  own arrays. */
+function engineSpellFilter(
+    spells: Pick<CompiledSpellFilter, "types" | "subtypes">
+): SpellFilter {
+    return {
+        ...(spells.types !== undefined ? { types: [...spells.types] } : {}),
+        ...(spells.subtypes !== undefined
+            ? { subtypes: [...spells.subtypes] }
+            : {}),
+    };
 }
 
 /** CR 604.3 — the battlefield permanents matching `filter`, judged from the
@@ -1558,6 +1586,16 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 forbids: (_caster, spell, source, _state, ctx) =>
                     source.chosenName !== undefined &&
                     ctx.hasChosenName(spell, source.chosenName),
+            };
+        case "spell-counter-immunity":
+            return {
+                kind: "spell-counter-immunity",
+                id: descriptor.id,
+                oracleText: descriptor.oracleText,
+                controlledBy: descriptor.controlledBy,
+                ...(descriptor.spells !== undefined
+                    ? { spells: engineSpellFilter(descriptor.spells) }
+                    : {}),
             };
         // CR 601.3 + CR 307.1 — every caster but the source's controller is
         // locked to sorcery timing.

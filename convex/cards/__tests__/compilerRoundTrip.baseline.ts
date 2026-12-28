@@ -923,7 +923,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Ydwen Efreet",
     "Zanam Djinn",
     "Zelyon Sword",
-    "Zombie Master",
     "Zur's Weirding",
 ];
 

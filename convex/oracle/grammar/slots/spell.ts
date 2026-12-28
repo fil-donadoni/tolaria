@@ -54,6 +54,7 @@
  * refused until a rule claims them.
  */
 
+import { EFFECT_SENTENCE_BREAK } from "../shared/sentenceBreak";
 import {
     PERMANENT_TYPES,
     type Color,
@@ -175,10 +176,11 @@ export function sentenceTerminated<T>(inner: Rule<T>): Rule<T> {
 
 const plainSpell: Rule<SlotIR> = sentenceTerminated(
     rule<SlotIR>("spell text", (span, ctx) => {
-        const parsed = listOf("effect sentences", ". ", spellSentence).run(
-            span,
-            ctx
-        );
+        const parsed = listOf(
+            "effect sentences",
+            EFFECT_SENTENCE_BREAK,
+            spellSentence
+        ).run(span, ctx);
         if (!parsed.ok) return parsed;
         const read = readSentences(parsed.value);
         if (!read.ok)
@@ -407,7 +409,7 @@ function readModeLines(
         const parsed = sentenceTerminated(
             listOf(
                 "effect sentences",
-                ". ",
+                EFFECT_SENTENCE_BREAK,
                 // CR 608.2d — a mode may offer the optional drop onto the
                 // battlefield ("• You may put a Bird creature card from your
                 // hand or graveyard onto the battlefield …"), the one "you

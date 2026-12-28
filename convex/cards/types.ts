@@ -4161,6 +4161,8 @@ export type FixedTokenStaticEffectKey =
     | "cant-block-non-spirit-self"
     | "cant-be-blocked-by-non-spirit-self"
     | "can-block-only-flying-self"
+    /** CR 509.1b — "This token can't block." */
+    | "cant-block-self"
     | "loyalty-activation-twice"
     | "opponents-cant-cast-during-your-turn"
     | "enchanted-creature-plus-one-plus-one"

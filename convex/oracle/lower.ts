@@ -69,6 +69,8 @@ import type { HostNoun } from "./grammar/shared/staticClause";
 import { destroysEveryLand, type SiteOptions } from "./lowerEffects";
 import { lowerChapterAbility } from "./lowerChapter";
 import { lowerTriggeredAbility } from "./lowerTriggered";
+// Registers how a created token's quoted ability is lowered.
+import "./lowerTokenAbilities";
 import {
     captureLinkedExile,
     linkExileAndReturn,
@@ -434,6 +436,18 @@ function censusGrantedKeywords(
                 censusGrantedKeyword(keyword, acc);
             continue;
         }
+        // CR 111.3 — a created token's quoted ability grants what its own
+        // body grants.
+        if (sentence.kind === "create-token") {
+            if ("token" in sentence)
+                for (const { ability } of sentence.token.abilities ?? [])
+                    if (
+                        ability.kind === "activated" ||
+                        ability.kind === "triggered"
+                    )
+                        censusGrantedKeywords(ability.effects, acc);
+            continue;
+        }
         if (sentence.kind === "animate") {
             for (const keyword of sentence.line?.keywords ?? [])
                 censusGrantedKeyword(keyword, acc);
@@ -608,7 +622,7 @@ function lowerQuotedAbility(
     const lowered = lowerActivatedAbility({
         id: quoted.id,
         oracleText: quoted.text,
-        cardName: card.name,
+        cardName: quoted.selfName ?? card.name,
         cost: ir.cost,
         effects: ir.effects,
         restrictions: ir.restrictions,

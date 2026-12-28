@@ -207,7 +207,6 @@ export const amphibiousKavu = defineCard(() => ({
 // by `SpellContext.counter()` off the battlefield: every player's creature
 // spells, matched on their stack characteristics, for exactly as long as this
 // permanent is on the battlefield with its abilities (CR 611.3b).
-// hand-tail: Creature spells can't be countered. (#4595)
 export const gaeasHerald = defineCard(() => ({
     id: "aa52bc97-109a-4de5-b287-bce21dad6a9c", // PLS 80
     name: "Gaea's Herald",
@@ -221,8 +220,8 @@ export const gaeasHerald = defineCard(() => ({
     staticEffects: [
         {
             kind: "spell-counter-immunity",
-            id: "gaeas-herald-creature-spells",
-            spells: { types: "Creature" },
+            id: "gaea-s-herald-spell-counter-immunity",
+            spells: { types: ["Creature"] },
             controlledBy: "any-player",
             oracleText: "Creature spells can't be countered.",
         },

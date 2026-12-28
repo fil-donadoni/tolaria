@@ -32,6 +32,7 @@
  * error with no visible symptom until an opponent does it.
  */
 
+import { EFFECT_SENTENCE_BREAK } from "../shared/sentenceBreak";
 import { PERMANENT_TYPES } from "../../../cards/types";
 import {
     disowning,
@@ -138,15 +139,6 @@ function peelSelfReduction(
         reduction: { generic: Number(match[2]), census: census.value },
     });
 }
-
-/**
- * Where one effect sentence ends and the next begins: ". ", or the space after
- * a quotation that closes its sentence with its own full stop ("… with
- * \"Whenever this creature attacks, … attacking.\" It's still a land") —
- * Oracle text prints no second full stop after the closing mark, and the
- * capital letter opens the next sentence.
- */
-const EFFECT_SENTENCE_BREAK = /\. |(?<=\.") (?=[A-Z])/;
 
 const activatedBody: Rule<SlotIR> = rule("activated body", (span, ctx) => {
     const peeled = peelSelfReduction(span, ctx);

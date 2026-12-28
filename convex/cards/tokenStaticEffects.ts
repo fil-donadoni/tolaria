@@ -157,6 +157,18 @@ function canBlockOnlyFlyingSelf(): StaticBlockRestriction {
     };
 }
 
+/** CR 509.1b — "This token can't block.": no attacker passes the predicate.
+ *  The same restriction a printed "This creature can't block" carries. */
+function cantBlockSelf(): StaticBlockRestriction {
+    return {
+        kind: "block-restriction",
+        id: "cant-block-self",
+        side: "blocker",
+        predicate: () => false,
+        oracleText: "This token can't block.",
+    };
+}
+
 /** CR 601.3 / 102.1 — "Your opponents can't cast spells during your turn."
  *  The read-time cast gate: every spell cast by an opponent of the source's
  *  controller while that controller is the active player. One authority for the
@@ -197,6 +209,7 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
     "cant-block-non-spirit-self": cantBlockNonSpiritSelf,
     "cant-be-blocked-by-non-spirit-self": cantBeBlockedByNonSpiritSelf,
     "can-block-only-flying-self": canBlockOnlyFlyingSelf,
+    "cant-block-self": cantBlockSelf,
     "opponents-cant-cast-during-your-turn": () =>
         opponentsCantCastDuringYourTurn("opponents-cant-cast-during-your-turn"),
     "enchanted-creature-plus-one-plus-one": enchantedCreaturePlusOnePlusOne,
@@ -222,6 +235,7 @@ export const TOKEN_STATIC_EFFECT_TEXT: Record<
     "cant-be-blocked-by-non-spirit-self": SPIRIT_ONLY_COMBAT_TEXT,
     "can-block-only-flying-self":
         "This token can block only creatures with flying.",
+    "cant-block-self": "This token can't block.",
     "opponents-cant-cast-during-your-turn":
         "Your opponents can't cast spells during your turn.",
     "enchanted-creature-plus-one-plus-one": "Enchanted creature gets +1/+1.",

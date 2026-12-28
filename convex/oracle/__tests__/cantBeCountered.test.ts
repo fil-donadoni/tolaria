@@ -157,32 +157,29 @@ describe("This spell can't be countered (CR 113.6g)", () => {
         ).toBeUndefined();
     });
 
-    it("refuses the class of spells a permanent protects — Leyline of Lifeforce", () => {
-        expect(
-            refusedLine(
-                spell(
-                    "Leyline of Lifeforce",
-                    "{2}{G}{G}",
-                    "Enchantment",
-                    "Creature spells can't be countered."
-                )
-            )
-        ).toBe("Creature spells can't be countered.");
-    });
-
-    it("refuses the class beside a line it reads — Prowling Serpopard", () => {
-        expect(
-            refusedLine(
-                oracleCard({
-                    name: "Prowling Serpopard",
-                    manaCost: "{1}{G}{G}",
-                    oracleText:
-                        "This spell can't be countered.\nCreature spells you control can't be countered.",
-                    typeLine: "Creature — Cat Snake",
-                })
-            )
-        ).toBe("Creature spells you control can't be countered.");
-    });
+    it.each([
+        [
+            "alone, the card itself stays counterable — Leyline of Lifeforce",
+            "Creature spells can't be countered.",
+            undefined,
+        ],
+        [
+            "beside the card's own line — Prowling Serpopard",
+            "This spell can't be countered.\nCreature spells you control can't be countered.",
+            true,
+        ],
+    ])(
+        "the class a permanent protects is another ability: %s",
+        (_label, oracleText, own) => {
+            const outcome = compileCard(
+                oracleCard({ name: "Probe", oracleText })
+            );
+            if (outcome.state === "unparsed")
+                throw new Error(JSON.stringify(outcome.gaps));
+            expect(outcome.definition.cantBeCountered).toBe(own);
+            expect(outcome.definition.compiledStaticEffects).toHaveLength(1);
+        }
+    );
 
     it("refuses a later spell's protection", () => {
         expect(
