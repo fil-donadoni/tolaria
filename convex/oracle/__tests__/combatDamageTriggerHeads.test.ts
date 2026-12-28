@@ -206,17 +206,8 @@ describe("combat and damage trigger heads — goldens (issue #4544)", () => {
 });
 
 describe("combat and damage trigger heads — refusals (issue #4544)", () => {
-    it("refuses 'is dealt combat damage': the table carries the unqualified head only", () => {
-        expect(
-            refused(
-                creature(
-                    "Test Wall",
-                    "Whenever this creature is dealt combat damage, you gain 1 life."
-                )
-            )
-        ).toBe(true);
-    });
-
+    // "is dealt combat damage" is read since issue #14333: its golden is
+    // Pious Warrior in `dealtDamageHeads.test.ts`.
     it("refuses 'that much' behind a head that carries no magnitude", () => {
         expect(
             refused(
