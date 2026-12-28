@@ -31,7 +31,7 @@ import {
     definitionMatchesFilter,
     handCardMatchesFilter,
 } from "./alternativeCost";
-import { writeTaggedNumber } from "./numberBinding";
+import { writeSecretNumber, writeTaggedNumber } from "./numberBinding";
 import { hasName as isChooseableName } from "../cards/cardNames";
 import { meldBackFaceStandIn } from "../cards/modalDfc";
 import type { CardDefinition, EffectCardFilter } from "../cards/types";
@@ -938,7 +938,13 @@ export function applyNumberChoiceSubmit(
         payMayPayCost(state, args.playerId, cost, head.manaRestriction);
     }
 
-    commitChoiceAnswer(state, head, writeTaggedNumber(args.amount));
+    commitChoiceAnswer(
+        state,
+        head,
+        head.secretAnswer
+            ? writeSecretNumber(args.amount, head.playerId)
+            : writeTaggedNumber(args.amount)
+    );
 
     dequeueHead(state, queue);
     resumeAfterChoice(state, RESUME_WITH_RETARGET);

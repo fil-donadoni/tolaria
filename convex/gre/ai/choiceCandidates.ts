@@ -32,6 +32,7 @@
 // `search-library` (CR 701.23 fetchlands / tutors, issue #1429). Later tranches
 // register here against this same contract.
 
+import { SECRET_NUMBER_SAMPLE_MAX } from "../numberBinding";
 import { choiceStackItem } from "../choiceStackItem";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { canAddCategorizedPick } from "../categorizedPick";
@@ -744,7 +745,16 @@ const numberPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
     // submit refuse it and freeze the window (ADR 0047).
     const isOpen = choice.numberMax === undefined && !choice.paysMana;
     const max = isOpen
-        ? Math.min(legalMax, Math.max(min, openNominationSearchCeiling(state)))
+        ? Math.min(
+              legalMax,
+              Math.max(
+                  min,
+                  openNominationSearchCeiling(state),
+                  // A hidden number is played against another player's: the
+                  // range must reach past every one a world samples for them.
+                  choice.secretAnswer ? SECRET_NUMBER_SAMPLE_MAX + 1 : 0
+              )
+          )
         : legalMax;
     const wanted = [min, min + 1, min + 2, Math.floor((min + max) / 2), max];
     const out: Omit<ChoiceCandidate, "prior">[] = [];

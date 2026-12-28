@@ -8580,6 +8580,9 @@ export interface SpellContext {
         /** Authored ceiling, when the ability's own text caps the nomination.
          *  Omit when the only bound is the payer's pool. */
         max?: number;
+        /** The answer is hidden from the other players (CR 101.1 over
+         *  101.4b): it never crosses the wire to them. */
+        secret?: true;
         /** Spend the nominated amount as generic mana (CR 107.3f). Omit for a
          *  bare nomination that spends nothing. */
         payMana?: true;
