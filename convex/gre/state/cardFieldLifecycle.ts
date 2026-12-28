@@ -302,7 +302,7 @@ export const CARD_FIELD_LIFECYCLE = {
     castableFromExileCondition: { codec: "scalar",  reset: ["custom:turn"] },
     exiledBySourceId:           { codec: "scalar",  reset: ZONE },
     encodedOn:                  { codec: "defined", reset: ZONE },
-    // Consumed at the cast (`onCardCopyCast`); the stack ladder is the backstop.
+    // Rides the cast copy on the stack (it was cast); cleared at entry or here.
     castCopyOfCard:             { codec: "flag",    reset: STACK },
     // The graveyard twin of the exile window (issue #1344).
     castableFromGraveyardBy:    { codec: "scalar",  reset: ["custom:turn"] },
