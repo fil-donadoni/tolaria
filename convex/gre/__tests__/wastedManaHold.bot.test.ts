@@ -10,7 +10,7 @@
 // the cast's −12. The ROOT pick is settled on the accumulated `meanMargin`,
 // and the `pass` edge's own subtree contains the same blunder one ply deeper,
 // which drags its mean BELOW the cast's — so the cast won the material
-// tie-break at every budget, `hard` (1200 iterations) included. Dark Ritual
+// tie-break at every budget, 1200 iterations included. Dark Ritual
 // into an empty hand is the same shape without the sacrifice cost, which is
 // why the seam is keyed on the POSITION (does any legal move spend the mana?)
 // and never on a card.

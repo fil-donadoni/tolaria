@@ -39,13 +39,14 @@ import {
     type SavedCensusPosition,
 } from "../../src/lib/ai/selfplay/armCensusPositions";
 import type { CensusGame } from "../../src/lib/ai/selfplay/armCensusReading";
+import { DIFFICULTY_BUDGETS } from "../../convex/gre/difficulty";
 import { deckToPlayerInput } from "../../src/lib/ai/selfplay/decks";
 import type { GameResult } from "../../src/lib/ai/selfplay/playGame";
 import { seatPopulation, type CensusDeck } from "./arm-census-population";
 
 /** The `expert` Difficulty budget the deciding run searches at (PRD
  *  § The harness): fixed iterations, never wall-clock. */
-export const EXPERT_ITERATIONS = 1320;
+export const EXPERT_ITERATIONS: number = DIFFICULTY_BUDGETS.expert.iterations!;
 
 /** The measuring arms every shard runs, beside the base arm and the judge:
  *  the three the exit rule reads and the second dose. */

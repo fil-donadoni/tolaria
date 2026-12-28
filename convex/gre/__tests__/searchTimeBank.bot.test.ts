@@ -173,7 +173,8 @@ describe("the time bank — credit earned early, drawn by a contested search (is
         expect(bankLoanMs(rich, expert)).toBe(
             (SEARCH_CEILING_CAPS - 1) * expert.timeMs!
         );
-        const step = 25;
+        // Slow enough that the clock, not the iteration ceiling, ends both.
+        const step = 50;
         const unlent = decide(EMPTY_SEARCH_BANK, "contested", expert, step);
         const lent = decide(rich, "contested", expert, step);
         expect(lent.trace.stoppedBy).toBe("time");

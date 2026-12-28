@@ -4,14 +4,14 @@
  * the same root positions re-searched under every arm, played once, saved,
  * sharded, merged into one reading.
  *
- *   bun run arm-census local --out <dir> [--games 1] [--iterations 1320]
+ *   bun run arm-census local --out <dir> [--games 1] [--iterations 400]
  *   bun run arm-census play  --out <dir> [--slice i/n]
  *   bun run arm-census shard --positions <dir> --slice i/n --out <file>
  *   bun run arm-census merge --out <file> <shard.json>…
  *
  * Census options (`local` and `play`): `--seed <n>` (the population seed,
  * default `POPULATION_SEED`), `--seatings <n>` (default 1), `--iterations
- * <n>` (default the `expert` budget, 1320), `--only <id,…>` (only these
+ * <n>` (default the `expert` budget, 400), `--only <id,…>` (only these
  * games of the plan, by id: `s1-vintage-cube-01`), `--games <n>` (only the
  * first n games left; `local` defaults to 1, `play` to every game).
  *
