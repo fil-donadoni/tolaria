@@ -765,7 +765,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "pump",
     "animate",
     "become-creature",
-    "lose-all-abilities",
     "grant-ability",
     "grant-flashback",
     "choose-color-grant-protection",
@@ -1141,22 +1140,6 @@ export type EffectSentenceIR =
            * target (Oko's `+1`), not only the source.
            */
           readonly losesAllAbilities?: true;
-      }
-    | {
-          /**
-           * CR 613.1f + CR 611.2a — "<subject> loses all abilities until end
-           * of turn", with the base power and toughness (layer 7b) and the
-           * colour and creature type (layers 5 and 4) the same sentence may
-           * set for the same duration (Humble, Turn to Frog).
-           */
-          readonly kind: "lose-all-abilities";
-          readonly subject: SubjectIR;
-          readonly basePT?: {
-              readonly power: number;
-              readonly toughness: number;
-          };
-          readonly subtype?: string;
-          readonly colors?: readonly Color[];
       }
     | {
           /**
@@ -7349,7 +7332,7 @@ function permanentTarget(
  * knows "target …", the source phrases and the player table, none of which
  * starts with either word — so this is a cascade, not a choice.
  */
-function sweepableSubject(span: string, ctx: unknown) {
+export function sweepableSubject(span: string, ctx: unknown) {
     const xTargets = xTargetsSubject(span, ctx);
     if (xTargets !== null) return xTargets;
     const probe = uncapitalise(span);
@@ -7444,7 +7427,7 @@ const EACH_CREATURE_TARGET_PLAYER_CONTROLS =
  * this turn" (CR 400.7), "each [other] <permanent> you control" and "each
  * creature target player controls". `null` = another subject.
  */
-function counterSweep(
+export function counterSweep(
     span: string,
     ctx: unknown
 ): RuleResult<SubjectIR> | null {
@@ -8455,12 +8438,10 @@ const GAINS_AND_GETS =
     /^(.+) (gains|gain) (.+) and (gets|get) ([+-]\d+\/[+-]\d+) (until .+)$/;
 /** CR 611.2a — the duration printed at the head of its instruction. */
 const LED_DURATION = /^(Until end of turn), (.+)$/;
-/** The effects a leading duration is read on: a pump, a keyword grant and an
- *  ability strip. */
+/** The effects a leading duration is read on: a pump and a keyword grant. */
 const LED_DURATION_KINDS: ReadonlySet<string | undefined> = new Set([
     "pump",
     "grant-ability",
-    "lose-all-abilities",
 ]);
 /**
  * CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration.
@@ -8558,17 +8539,10 @@ const BECOME_CREATURE = /^(\S+) becomes a (\d+)\/(\d+) (.+) creature$/;
  * CR 613.1f + CR 205.1a + CR 613.4b — "<subject> loses all abilities and
  * becomes a [color] <Subtype> creature with base power and toughness N/N",
  * indefinite (CR 611.2c): the strip and the type-line replacement of Oko's
- * `+1`. The printing with a duration is `LOSE_ALL_ABILITIES`.
+ * `+1`. The printing with a duration is the `loseAllAbilities` frame's.
  */
 const LOSE_ABILITIES_BECOME_CREATURE =
     /^(.+) loses all abilities and becomes a (.+) creature with base power and toughness (\d+)\/(\d+)$/;
-/**
- * CR 613.1f + CR 611.2a — "<subject> loses all abilities [and has base power
- * and toughness N/N | and becomes a [color] <Subtype> with base power and
- * toughness N/N] until end of turn". The verbs' number is the subject's.
- */
-const LOSE_ALL_ABILITIES =
-    /^(.+) (loses|lose) all abilities(?: and (?:(has|have)|(becomes|become) an? ([A-Za-z ]+?) with) base power and toughness (\d+)\/(\d+))? until end of turn$/;
 /** CR 608.2c — the `becomeCardType` frame's timed form with the pronoun a
  *  sentence on the source leaves. */
 const LED_PRONOUN_BECOMES =
@@ -11757,51 +11731,9 @@ function readLoseAbilitiesBecomeCreature(
     return readReplacedTypeLine(subject.value, m[2]!, m[3]!, m[4]!, span, true);
 }
 
-/**
- * CR 613.1f — the timed ability strip over any subject a one-object or a group
- * verb reads. A verb whose number disagrees with its subject is a line we have
- * misread.
- */
-function readLoseAllAbilities(
-    m: RegExpMatchArray,
-    span: string,
-    ctx: unknown
-): RuleResult<EffectSentenceIR> {
-    const [, named, verb, has, becomes, middle, power, toughness] = m;
-    const plural = verb === "lose";
-    if (
-        (has !== undefined && (has === "have") !== plural) ||
-        (becomes !== undefined && (becomes === "become") !== plural)
-    )
-        return fail("the second verb's number is the first verb's", span);
-    const subject = plural
-        ? groupSubject(named!, ctx)
-        : (counterSweep(uncapitalise(named!), ctx) ??
-          sweepableSubject(named!, ctx));
-    if (!subject.ok) return subject;
-    if (!plural && subject.value.kind === "that-group")
-        return fail("a group takes the plural verb", span);
-    const line =
-        middle === undefined ? undefined : readColoredSubtype(middle, span);
-    if (line !== undefined && !line.ok) return line;
-    return ok({
-        kind: "lose-all-abilities" as const,
-        subject: subject.value,
-        ...(line === undefined ? {} : line.value),
-        ...(power === undefined
-            ? {}
-            : {
-                  basePT: {
-                      power: signedModifier(power),
-                      toughness: signedModifier(toughness!),
-                  },
-              }),
-    } satisfies EffectSentenceIR);
-}
-
 /** CR 205.1a — "[color] <Subtype>": at most one colour, then ONE creature
  *  subtype, word by word. */
-function readColoredSubtype(
+export function readColoredSubtype(
     middle: string,
     span: string
 ): RuleResult<{ readonly subtype: string; readonly colors: readonly Color[] }> {
@@ -13068,10 +13000,6 @@ function verbSentence(
     const becomeCreature = span.match(BECOME_CREATURE);
     if (becomeCreature !== null)
         return readBecomeCreature(becomeCreature, span, ctx);
-
-    // ── the ability strip until end of turn (CR 613.1f, CR 611.2a) ────────
-    const loseAll = span.match(LOSE_ALL_ABILITIES);
-    if (loseAll !== null) return readLoseAllAbilities(loseAll, span, ctx);
 
     // ── the ability strip with the same replacement (CR 613.1f) ───────────
     const loseBecome = span.match(LOSE_ABILITIES_BECOME_CREATURE);

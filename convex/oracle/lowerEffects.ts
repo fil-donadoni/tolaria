@@ -3452,11 +3452,23 @@ const GROUP_KINDS: ReadonlySet<EffectSentenceIR["kind"]> = new Set<
     "counters",
     "destroy",
     "grant-ability",
-    "lose-all-abilities",
     "pump",
     "skip-next-untap",
     "tap-untap",
 ]);
+
+/** The subject of a sentence that acts on each member of its group. */
+function subjectPerMember(sentence: EffectSentenceIR): SubjectIR | undefined {
+    if ("frames" in sentence) {
+        const [only, ...more] = sentence.frames;
+        return more.length === 0 && only?.frame === "loseAllAbilities"
+            ? only.subject
+            : undefined;
+    }
+    return GROUP_KINDS.has(sentence.kind)
+        ? (sentence as { subject?: SubjectIR }).subject
+        : undefined;
+}
 
 type ThatGroupIR = Extract<SubjectIR, { kind: "that-group" }>;
 
@@ -3488,9 +3500,7 @@ function lowerOverGroup(
     site: SiteOptions,
     before: GroupReferent | null
 ): Lowered<EffectOp[]> {
-    const perMember =
-        GROUP_KINDS.has(sentence.kind) &&
-        (sentence as { subject?: SubjectIR }).subject === named;
+    const perMember = subjectPerMember(sentence) === named;
     // "They" names the set of the sentence right before; a noun may reach
     // back to the one group announced, unless a sweep came after it.
     const group =
@@ -4478,58 +4488,6 @@ function lowerSentenceBody(
                     toughness: sentence.toughness,
                 },
             ]);
-        }
-        // CR 613.1f — the strip until end of turn, then what the same sentence
-        // sets for the same duration, in the order it prints them.
-        case "lose-all-abilities": {
-            const duration: DurationSpec = { phase: "end-of-turn" };
-            const { basePT, subtype, colors = [] } = sentence;
-            const strip = (target: EffectObjectSelector): EffectOp[] => [
-                { op: "loseAllAbilities", target, duration },
-                ...(colors.length > 0
-                    ? [
-                          {
-                              op: "setColor" as const,
-                              target,
-                              colors: [...colors],
-                              duration,
-                          },
-                      ]
-                    : []),
-                // CR 205.1a — only the creature types are replaced: the
-                // sentence names no card type.
-                ...(subtype !== undefined
-                    ? [
-                          {
-                              op: "setSubtype" as const,
-                              target,
-                              subtypes: [subtype],
-                              family: "creature" as const,
-                              duration,
-                          },
-                      ]
-                    : []),
-                ...(basePT !== undefined
-                    ? [
-                          {
-                              op: "setBasePT" as const,
-                              target,
-                              ...basePT,
-                              duration,
-                          },
-                      ]
-                    : []),
-            ];
-            if (isSwept(sentence.subject))
-                return sweepOps(sentence.subject, site, slots, strip);
-            const targets = selectorsFor(
-                sentence.subject,
-                slots,
-                false,
-                "battlefield",
-                site
-            );
-            return targets.ok ? lowered(targets.value.flatMap(strip)) : targets;
         }
         case "grant-ability": {
             // CR 613.1f — one layer-6 grant per printed keyword, in printed
@@ -10412,6 +10370,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "loseAllAbilities": {
+                const read = lowerLoseAllAbilities(frame, walk.targets, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             case "becomeCardType": {
                 const read = lowerBecomeCardType(frame, site);
                 if (!read.ok) return read;
@@ -11813,6 +11777,59 @@ export function laterAntecedents(
     delete (later as { object?: unknown }).object;
     delete (later as { landController?: unknown }).landController;
     return later;
+}
+
+/**
+ * CR 613.1f — the Ops of a `loseAllAbilities` frame: the strip until end of
+ * turn, then what the same sentence sets for the same duration, in the order it
+ * prints them.
+ */
+function lowerLoseAllAbilities(
+    frame: Extract<FrameIR, { frame: "loseAllAbilities" }>,
+    slots: SentenceWalk["targets"],
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const duration: DurationSpec = { phase: "end-of-turn" };
+    const { basePT, subtype, colors = [] } = frame;
+    const strip = (target: EffectObjectSelector): EffectOp[] => [
+        { op: "loseAllAbilities", target, duration },
+        ...(colors.length > 0
+            ? [
+                  {
+                      op: "setColor" as const,
+                      target,
+                      colors: [...colors],
+                      duration,
+                  },
+              ]
+            : []),
+        // CR 205.1a — only the creature types are replaced: the sentence names
+        // no card type.
+        ...(subtype !== undefined
+            ? [
+                  {
+                      op: "setSubtype" as const,
+                      target,
+                      subtypes: [subtype],
+                      family: "creature" as const,
+                      duration,
+                  },
+              ]
+            : []),
+        ...(basePT !== undefined
+            ? [{ op: "setBasePT" as const, target, ...basePT, duration }]
+            : []),
+    ];
+    if (isSwept(frame.subject))
+        return sweepOps(frame.subject, site, slots, strip);
+    const targets = selectorsFor(
+        frame.subject,
+        slots,
+        false,
+        "battlefield",
+        site
+    );
+    return targets.ok ? lowered(targets.value.flatMap(strip)) : targets;
 }
 
 /**
