@@ -301,6 +301,39 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         });
     });
 
+    it("the event of a this-turn-whenever trigger comes back through a stored spec, and an unknown one throws (CR 603.7b)", () => {
+        const { state, botId } = pendingSacrificeBoard();
+        const t = state.delayedTriggers![0];
+        t.timing = "this-turn-whenever";
+        t.payload = {};
+        t.head = {
+            kind: "entered",
+            scope: "yours",
+            filter: { types: ["Creature"] },
+        };
+        const { spec, notCaptured } = specFromState(state, {
+            mySeatId: botId,
+        });
+        expect(notCaptured).toEqual([]);
+        const stored = normalizeScenarioSpec(structuredClone(spec));
+        const back = buildStateFromScenario(state, stored).delayedTriggers![0];
+        expect(back.timing).toBe("this-turn-whenever");
+        expect(back.head).toEqual(t.head);
+
+        const headless = structuredClone(spec);
+        delete headless.delayedTriggers![0].head;
+        expect(normalizeScenarioSpec(headless).delayedTriggers ?? []).toEqual(
+            []
+        );
+        const unknown = structuredClone(spec) as unknown as {
+            delayedTriggers: { head: unknown }[];
+        };
+        unknown.delayedTriggers[0].head = { kind: "sneezes" };
+        expect(() =>
+            buildStateFromScenario(state, unknown as unknown as typeof spec)
+        ).toThrow(/delayedTriggers\[0\]\.head/);
+    });
+
     it("a payload value no zone holds is left out, as the firing lookup binds nothing for it (CR 608.2b)", () => {
         const { state, botId } = pendingSacrificeBoard();
         state.delayedTriggers![0].payload = {

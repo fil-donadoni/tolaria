@@ -4871,6 +4871,14 @@ function soleQuotedReading<T extends SlotIR>(
 // closure because its rule is declared further down this module.
 registerQuotedAbilityReaders({
     abilities: readQuotedAbilityIn,
+    triggered: (text, ctx) => {
+        const read = triggeredSlot.run(text, ctx);
+        if (!read.ok) return read;
+        const { value } = read;
+        return value.kind === "triggered"
+            ? ok(value)
+            : fail("a modal triggered ability no effect creates", text);
+    },
     any: (text, ctx) =>
         soleQuotedReading(
             text,

@@ -3561,7 +3561,7 @@ export function finalizeCleanup(state: GameState): void {
     // `this-turn-watched-creature-deals-combat-damage` (CR 603.7b, Vigorous
     // Charge) and `this-turn-watched-creature-attacks-monarch` (CR 603.7b),
     // and `this-turn-damage-prevented-this-way` (CR 603.7b), which ends with
-    // the shield it watches.
+    // the shield it watches. So is `this-turn-whenever`, whatever its head.
     // An instance with `expiresAfterOwnTurn` ("until the end of your next
     // turn") ends at the cleanup of the turn that count names (CR 514.2).
     if (state.delayedTriggers?.length) {
@@ -3576,6 +3576,7 @@ export function finalizeCleanup(state: GameState): void {
                 t.timing !== "this-turn-watched-creature-deals-combat-damage" &&
                 t.timing !== "this-turn-watched-creature-attacks-monarch" &&
                 t.timing !== "this-turn-you-attack" &&
+                t.timing !== "this-turn-whenever" &&
                 t.timing !== "this-turn-next-instant-sorcery-cast" &&
                 t.timing !== "this-turn-damage-prevented-this-way" &&
                 t.timing !== "this-turn-creature-deals-combat-damage-to-player"

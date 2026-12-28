@@ -168,7 +168,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Barbed Sextant",
     "Bartel Runeaxe",
     "Battering Ram",
-    "Battle Cry",
     "Bend or Break",
     "Berserk",
     "Black Mana Battery",

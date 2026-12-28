@@ -10,6 +10,7 @@
  */
 import type { EnlistPair } from "../../cards/abilities/enlist";
 import type { SpellFilter } from "../../cards/filters";
+import type { TriggerHead } from "../../cards/compiledTriggers";
 import type { PlayLandFace } from "../../cards/modalDfc";
 import type { SplitCastSide } from "../../cards/splitCard";
 import type {
@@ -3307,6 +3308,10 @@ export type DelayedTriggerInstance = {
      *  never set on any other timing (only `preventDamage`'s `whenPrevented`
      *  schedules that timing). */
     preventedSourceColors?: Color[];
+    /** CR 603.7b — the `this-turn-whenever` timing's event: the Trigger Head
+     *  the instance fires on, under its `controller`
+     *  (`gre/delayedTriggerHead.ts`). Set on that timing alone. */
+    head?: TriggerHead;
     /** CR 701.27g (issue #3249) — the permanent whose ability CREATED this
      *  delayed trigger (the scheduling stack item's `triggerSourceId`, else
      *  its own id — `SpellContext.sourceInstanceId`). Carried onto the fired

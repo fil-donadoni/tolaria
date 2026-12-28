@@ -1,3 +1,4 @@
+import { markBeforeDelayed } from "./delayedTriggerOrder";
 import {
     type CardDefinition,
     type ExpandedCardDefinition,
@@ -21468,9 +21469,17 @@ export function buildSpellContext(
                           ...(inline.targetRequirement
                               ? { targetRequirement: inline.targetRequirement }
                               : {}),
+                          ...(inline.head ? { head: inline.head } : {}),
                       }
                     : {}),
             };
+            // CR 603.7a — what this resolution already did is no event of the
+            // ability it creates now.
+            if (instance.head && state.pendingEvents)
+                state.pendingEvents = markBeforeDelayed(
+                    state.pendingEvents,
+                    instance.id
+                );
             state.delayedTriggers = (state.delayedTriggers ?? []).concat([
                 instance,
             ]);

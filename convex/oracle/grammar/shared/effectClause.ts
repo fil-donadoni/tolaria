@@ -137,6 +137,7 @@ import { readThenChain } from "./thenChain";
 import { readSpellFilter } from "./spellClass";
 import { readCounterAndChain } from "./counterAndChain";
 import { readDrawAndChain } from "./drawAndChain";
+import { readThisTurnTrigger } from "./thisTurnTrigger";
 import {
     foldCoinFlipSeries,
     readCoinFlipSentence,
@@ -3954,6 +3955,10 @@ function foldIntoSearchZones(
     });
 }
 
+/** Whether a sentence creates a this-turn trigger, bare or behind a gate. */
+const createsThisTurnTrigger = (sentence: SentenceIR): boolean =>
+    JSON.stringify(sentence).includes('"frame":"createThisTurnTrigger"');
+
 export function assembleSentences(
     sentences: readonly SentenceIR[],
     opts: {
@@ -3979,6 +3984,18 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a meld ability's intervening-if is not read at this site (CR 603.4)",
+        };
+    // CR 608.2c — a sentence printed after a created trigger may belong to
+    // either ability ("… create two tokens. Sacrifice them …"), so only
+    // another created trigger may follow one.
+    const firstCreated = sentences.findIndex(createsThisTurnTrigger);
+    if (
+        firstCreated !== -1 &&
+        !sentences.slice(firstCreated).every(createsThisTurnTrigger)
+    )
+        return {
+            ok: false,
+            reason: "a sentence after a this-turn trigger may be the trigger's or the creating effect's (CR 608.2c)",
         };
     const effects: EffectSentenceIR[] = [];
     const restrictions: RestrictionIR[] = [];
@@ -9208,6 +9225,10 @@ const UNTIL_END_OF_TURN_TAIL = " until end of turn";
  *  turn": three instructions on one creature in one sentence. */
 const GAIN_CONTROL_UNTAP_AND_GRANT =
     /^(Gain control of .+ until end of turn), (untap (?:it|that creature)), and it (gains .+ until end of turn)$/;
+/** CR 608.2c — "put a +1/+1 counter on <object> and it gains haste until end of
+ *  turn": two instructions on one creature in one sentence. */
+const COUNTERS_AND_GRANT =
+    /^(Put .+? counters? on (it|that creature|target [^,]+?)) and it (gains .+ until end of turn)$/;
 /** CR 115.1 — "Choose target creature." announces and does nothing else; the
  *  sentences after it act on that target. */
 const CHOOSE_TARGET_PERMANENT =
@@ -10954,7 +10975,20 @@ export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
                 ? ok({ role: "token-abilities" as const, ...followUp.value })
                 : followUp;
         const read = readSentence.run(span, ctx);
-        if (!read.ok || read.value.role !== "effect") return read;
+        // CR 603.7a — asked only once the whole-sentence readers refused, so
+        // an exact shape that spells its own watch keeps its reader.
+        if (!read.ok) {
+            const created = readThisTurnTrigger(span, ctx as ParseContext);
+            if (created === null) return read;
+            return created.ok
+                ? ok({
+                      role: "effect" as const,
+                      effect: { frames: [created.value] },
+                      text: span,
+                  })
+                : created;
+        }
+        if (read.value.role !== "effect") return read;
         return ok({ ...read.value, text: span });
     }
 );
@@ -12823,6 +12857,32 @@ function verbSentence(
         return ok({
             kind: "conjunction" as const,
             effects,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── put counters, and grant the same creature (CR 608.2c) ──────────────
+    // "It" is the object the counters went on: the site's own when they went
+    // on "it", else the creature the first half names or announces.
+    const countersGrant = span.match(COUNTERS_AND_GRANT);
+    if (countersGrant !== null) {
+        const object = countersGrant[2]!;
+        const announced = object.startsWith("target ");
+        const counters = effectSentence(countersGrant[1]!, ctx);
+        if (!counters.ok) return counters;
+        const again =
+            object === "it"
+                ? PRONOUN_MARKER
+                : announced
+                  ? ANNOUNCED_PRONOUN_MARKER
+                  : capitalise(object);
+        const grant = effectSentence(`${again} ${countersGrant[3]!}`, ctx);
+        if (!grant.ok) return grant;
+        return ok({
+            kind: "conjunction" as const,
+            effects: [counters.value, grant.value],
+            ...(announced
+                ? { pronounNamesAnnouncedTarget: true as const }
+                : {}),
         } satisfies EffectSentenceIR);
     }
 
