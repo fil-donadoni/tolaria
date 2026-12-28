@@ -57,6 +57,7 @@ import {
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
+    scenarioLandEntryValidator,
     scenarioTurnHistoryValidator,
     scenarioCombatantRefValidator,
 } from "./debugScenarioSpec";
@@ -16924,6 +16925,8 @@ export const debugSetupScenario = mutation({
         stack: v.optional(v.array(scenarioStackItemValidator)),
         // CR 603.3d — a trigger on the declared stack announcing its targets.
         triggerTargetAnnouncement: v.optional(v.boolean()),
+        // CR 305.1 / 614.12a — a land entry in progress, replayed on build.
+        landEntry: v.optional(scenarioLandEntryValidator),
         companion: v.optional(
             v.object({
                 name: v.string(),

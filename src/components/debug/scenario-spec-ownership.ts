@@ -226,6 +226,10 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // fact ABOUT that stack, preserved with it and dropped with it
     // (`dropStaleStack`).
     triggerTargetAnnouncement: "preserved",
+    // CR 305.1 / 614.12a — a land entry in progress: it names a card of the
+    // form-owned list by seat, zone and position, so it is preserved and
+    // dropped when that card is gone (`dropStaleLandEntry`).
+    landEntry: "preserved",
     companion: "form-owned",
     // CR 724.1 (issue #8446) — an active Turn Control, `preserved` like
     // `combat`: it has to COHERE with the turn holder (a control is active
@@ -785,7 +789,27 @@ export function assembleScenarioSpec(
     dropStaleCombat(spec);
     dropStaleContinuousEffects(spec);
     dropStaleStack(spec);
+    dropStaleLandEntry(spec);
     return spec;
+}
+
+/** CR 305.1 / 614.12a — drop a carried `landEntry` whose land is no longer
+ *  on the assembled card list at its seat, zone and position: the builder
+ *  throws on a reference it cannot resolve. */
+function dropStaleLandEntry(spec: ScenarioSpec): void {
+    const land = spec.landEntry?.land;
+    if (!land) return;
+    let available = 0;
+    for (const card of spec.cards) {
+        if (
+            card.owner === land.seat &&
+            (card.zone ?? "battlefield") === land.zone &&
+            presentedEntryName(card) === land.name
+        ) {
+            available += card.count ?? 1;
+        }
+    }
+    if (available <= (land.nth ?? 0)) delete spec.landEntry;
 }
 
 /** The identity a battlefield card entry PRESENTS as — what a `combat`

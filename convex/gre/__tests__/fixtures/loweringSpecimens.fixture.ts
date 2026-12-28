@@ -1105,6 +1105,27 @@ const TRIGGER_ANNOUNCEMENT: ScenarioSpec = {
     triggerTargetAnnouncement: true,
 };
 
+/** A land played with an empty stack, parked on its own "as it enters"
+ *  choice (CR 305.1 / 614.12a): the rebuild replays the play, so the
+ *  position carries a staged entry. */
+const LAND_ENTRY: ScenarioSpec = {
+    cards: [
+        { name: BEARS, owner: "me" },
+        { name: GIANT, owner: "opp" },
+        { name: "Cavern of Souls", owner: "me", zone: "hand" },
+    ],
+    phase: "PRECOMBAT_MAIN",
+    activePlayer: "me",
+    priority: "me",
+    landCount: 1,
+    libraryCount: 20,
+    landEntry: {
+        land: { zone: "hand", name: "Cavern of Souls", seat: "me" },
+        player: "me",
+        awaiting: "as-enters",
+    },
+};
+
 /** Past every number a specimen states as a value, so no scalar of a captured
  *  row reads as an instance id. */
 const FIRST_LIVE_ID = 500;
@@ -1142,4 +1163,5 @@ export const LOWERING_SPECIMENS: readonly LoweringSpecimen[] = [
     fromSpec("mid-resolution", MID_RESOLUTION),
     fromSpec("trigger mid-resolution", TRIGGER_MID_RESOLUTION),
     fromSpec("trigger announcement", TRIGGER_ANNOUNCEMENT),
+    fromSpec("land entry", LAND_ENTRY),
 ];

@@ -68,6 +68,11 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
     for (const { where, card } of cardsOf(state)) {
         places.set(card.id, `@${where}`);
     }
+    // CR 614.12a — a land parked on its "as it enters" choices is off every
+    // zone.
+    (state.stagedEntries ?? []).forEach((entry, i) =>
+        places.set(entry.card.id, `@staged[${i}]`)
+    );
     // CR 702.139a / 400.11 — cards a seat owns outside the game.
     state.players.forEach((player, seat) => {
         const companion = player.companion?.instance;
@@ -98,6 +103,12 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
             // CR 506.4 — a combatant that left combat keeps a minted handle.
             const departed = /^\d+(~.+)$/.exec(v);
             if (departed) return `#departed${departed[1]}`;
+            // An entry choice's id names the entering card.
+            const [, entry, entering, rest] =
+                /^(as-enters|land-entry)-(\d+)(-.*)?$/.exec(v) ?? [];
+            if (entry) {
+                return `${entry}-${places.get(entering) ?? entering}${rest ?? ""}`;
+            }
             // `<instanceId>:<abilityId>` keys a per-object ledger.
             const [, head, tail] = /^(\d+)(:.+)$/.exec(v) ?? [];
             if (head) return `${places.get(head) ?? head}${tail}`;

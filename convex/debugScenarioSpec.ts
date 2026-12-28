@@ -1441,6 +1441,35 @@ export const scenarioMonarchReturnWatchValidator = v.object({
     controller: v.union(v.literal("me"), v.literal("opp")),
 });
 
+/** CR 614.1c — the "as it enters" answers a land entry in progress already
+ *  made (`StagedEntryAnswers`), the ones a rebuild can name: a chosen player
+ *  by seat, everything else verbatim. */
+export const scenarioLandEntryAnswersValidator = v.object({
+    chosenSubtypes: v.optional(v.array(v.string())),
+    chosenName: v.optional(v.string()),
+    chosenPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+    entersTapped: v.optional(v.literal(true)),
+    acceptedEntryCounters: v.optional(v.record(v.string(), v.number())),
+    declinedEntryKeywords: v.optional(v.array(v.string())),
+});
+
+/** CR 305.1 / 614.12a / 614.12 (issue #15033) — a land entry in progress
+ *  whose choice is still owed. `land` names where the land sits on the
+ *  rebuilt board: the zone it is played from (hand, graveyard, exile), or the
+ *  battlefield for a land an effect put there whose CR 614.12 payment is
+ *  still owed. `awaiting` is which point of the entry it stopped at: its own
+ *  "as it enters" choices, none answered yet, or the payment. `face` is the
+ *  CR 712.9 face the play chose (absent: front); `answers` the as-enters
+ *  answers already given. The prompt is never declared: the rebuild replays
+ *  the entry through the engine and the choice regenerates (ADR 0127). */
+export const scenarioLandEntryValidator = v.object({
+    land: scenarioZoneObjectRefValidator,
+    player: v.union(v.literal("me"), v.literal("opp")),
+    awaiting: v.union(v.literal("as-enters"), v.literal("entry-payment")),
+    face: v.optional(v.literal("back")),
+    answers: v.optional(scenarioLandEntryAnswersValidator),
+});
+
 /** CR 601.3b — one "you may cast <spells> as though they had flash" grant,
  *  `GameState.castTimingFlashGrants`' own entry with the grantee named by seat
  *  rather than by player id (a rebuild reassigns the ids). `cardTypes` narrows
@@ -3284,6 +3313,12 @@ export const scenarioSpecValidator = v.object({
     // the prompt from the item and the board; only an announcement with no
     // pick made yet is declared. Absent means no target choice is owed.
     triggerTargetAnnouncement: v.optional(v.boolean()),
+    // CR 305.1 / 614.12a (issue #15033) — a land entry in progress whose own
+    // choice is owed: played with an empty stack, or put by an effect with its
+    // CR 614.12 payment still owed. Playing a land uses no stack, so the
+    // choice has no stack object to checkpoint; the rebuild replays the entry
+    // (`replayDeclaredLandEntry`) and the choice regenerates.
+    landEntry: v.optional(scenarioLandEntryValidator),
     // CR 702.139c / ADR 0064 (issue #1392) — directly declare a companion
     // into a slot, bypassing the sideboard/maindeck auto-declare a
     // scenario's synthetic board never runs through. Mirrors
@@ -3490,6 +3525,27 @@ export type ScenarioEmblem = {
 export type ScenarioMonarchReturnWatch = {
     source: ScenarioZoneObjectRef;
     controller: "me" | "opp";
+};
+
+/** CR 614.1c — the read-path twin of
+ *  {@link scenarioLandEntryAnswersValidator}. */
+export type ScenarioLandEntryAnswers = {
+    chosenSubtypes?: string[];
+    chosenName?: string;
+    chosenPlayer?: "me" | "opp";
+    entersTapped?: true;
+    acceptedEntryCounters?: Record<string, number>;
+    declinedEntryKeywords?: string[];
+};
+
+/** CR 305.1 / 614.12a — the read-path twin of
+ *  {@link scenarioLandEntryValidator}. */
+export type ScenarioLandEntry = {
+    land: ScenarioZoneObjectRef;
+    player: "me" | "opp";
+    awaiting: "as-enters" | "entry-payment";
+    face?: "back";
+    answers?: ScenarioLandEntryAnswers;
 };
 
 /** CR 601.3b — the read-path twin of
@@ -4990,6 +5046,9 @@ export type ScenarioSpec = {
     /** CR 603.3d / 601.2c — a trigger on the declared stack is announcing its
      *  targets. See the validator's own note. */
     triggerTargetAnnouncement?: boolean;
+    /** CR 305.1 / 614.12a — a land entry in progress. See the validator's own
+     *  note. */
+    landEntry?: ScenarioLandEntry;
     companion?: { name: string; owner?: "me" | "opp"; used?: boolean };
     /** CR 400.11a — cards each seat owns outside the game (`owner` defaults
      *  to `"me"`), seeded into `PlayerState.outsideGame`. Omitted = none. */
@@ -7167,6 +7226,48 @@ function normalizeCapturedValue(
     }
 }
 
+/** CR 305.1 / 614.12a — a declared land entry, kept or dropped whole: a
+ *  malformed reference or stage leaves no entry rather than a different one. */
+function normalizeLandEntry(raw: unknown): ScenarioLandEntry | undefined {
+    if (!isRecord(raw)) return undefined;
+    const land = normalizeZoneRef(raw.land);
+    const player = pickSeat(raw.player);
+    const awaiting =
+        raw.awaiting === "as-enters" || raw.awaiting === "entry-payment"
+            ? raw.awaiting
+            : undefined;
+    if (!land || !player || !awaiting) return undefined;
+    const entry: ScenarioLandEntry = { land, player, awaiting };
+    if (raw.face === "back") entry.face = "back";
+    if (isRecord(raw.answers)) {
+        const a = raw.answers;
+        const answers: ScenarioLandEntryAnswers = {};
+        if (Array.isArray(a.chosenSubtypes)) {
+            answers.chosenSubtypes = a.chosenSubtypes.filter(
+                (s): s is string => typeof s === "string"
+            );
+        }
+        set(answers, "chosenName", pickString(a.chosenName));
+        set(answers, "chosenPlayer", pickSeat(a.chosenPlayer));
+        if (a.entersTapped === true) answers.entersTapped = true;
+        if (isRecord(a.acceptedEntryCounters)) {
+            answers.acceptedEntryCounters = Object.fromEntries(
+                Object.entries(a.acceptedEntryCounters).filter(
+                    (pair): pair is [string, number] =>
+                        typeof pair[1] === "number"
+                )
+            );
+        }
+        if (Array.isArray(a.declinedEntryKeywords)) {
+            answers.declinedEntryKeywords = a.declinedEntryKeywords.filter(
+                (s): s is string => typeof s === "string"
+            );
+        }
+        if (Object.keys(answers).length > 0) entry.answers = answers;
+    }
+    return entry;
+}
+
 /** A stored reference that names a card in a zone, never a stack index. */
 function normalizeZoneRef(raw: unknown): ScenarioZoneObjectRef | undefined {
     const ref = normalizeObjectRef(raw);
@@ -8834,6 +8935,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     if (spec.stack !== undefined && raw.triggerTargetAnnouncement === true) {
         spec.triggerTargetAnnouncement = true;
     }
+    set(spec, "landEntry", normalizeLandEntry(raw.landEntry));
     if (isRecord(raw.companion)) {
         const name = pickString(raw.companion.name);
         if (name !== undefined) {
