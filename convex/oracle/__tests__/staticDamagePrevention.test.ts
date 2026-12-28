@@ -22,6 +22,7 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../../gre/state";
+import { applyAllCombatDamage } from "../../gre/phases";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { staticSlot } from "../grammar/slots/staticSlot";
@@ -297,7 +298,7 @@ const CREATURE: CardDefinition = {
     types: ["Creature"],
     subtypes: ["Bear"],
     power: 3,
-    toughness: 3,
+    toughness: 5,
 };
 
 /** A board with the compiled `card` as p1's "shield", a creature on each side
@@ -433,6 +434,67 @@ describe("static damage prevention — the engine (CR 615.1, CR 120.2)", () => {
             );
             expect(dealt(state, "p2", { source: "mine" })).toBe(3);
             expect(dealt(state, "p1", { combat: true })).toBe(3);
+        });
+    });
+
+    it("Gaseous Form: the combat damage step, unblocked and blocked (CR 510.2)", () => {
+        const form = oracleCard({
+            ...enchantment,
+            oracleId: "896af9a9-12a2-4dd6-957c-e52150b5f3a2",
+            name: "Gaseous Form",
+            manaCost: "{2}{U}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant creature\nPrevent all combat damage that would be dealt to and dealt by enchanted creature.",
+        });
+        const fight = (host: string, blocked: boolean) =>
+            onBoard(
+                form,
+                (state) => {
+                    state.activePlayerId = "p1";
+                    state.phase = "COMBAT_DAMAGE";
+                    state.players[0].battlefield.find(
+                        (c) => c.id === "attacker"
+                    )!.isAttacking = true;
+                    state.combat = {
+                        attackerIds: ["attacker"],
+                        confirmed: true,
+                        blockerAssignments: blocked
+                            ? { theirs: ["attacker"] }
+                            : {},
+                        blockersConfirmed: true,
+                    } as unknown as GameState["combat"];
+                    applyAllCombatDamage(
+                        state,
+                        blocked ? { attacker: { theirs: 3 } } : {}
+                    );
+                    const marked = (seat: number, id: string) =>
+                        state.players[seat].battlefield.find((c) => c.id === id)
+                            ?.damageMarked ?? 0;
+                    return {
+                        life: state.players[1].life,
+                        attacker: marked(0, "attacker"),
+                        blocker: marked(1, "theirs"),
+                    };
+                },
+                { attachedTo: host }
+            );
+        // The Aura on a bystander: the control.
+        expect(fight("mine", false)).toEqual({
+            life: 17,
+            attacker: 0,
+            blocker: 0,
+        });
+        expect(fight("mine", true)).toEqual({
+            life: 20,
+            attacker: 3,
+            blocker: 3,
+        });
+        expect(fight("attacker", false).life).toBe(20);
+        expect(fight("attacker", true)).toEqual({
+            life: 20,
+            attacker: 0,
+            blocker: 0,
         });
     });
 

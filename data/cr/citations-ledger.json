@@ -80368,6 +80368,7 @@
         {"id":"702.165c","line":"// Both halves of CR 702.165c: the keyword AND the trigger.","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"it(\"auto-clamps to zero sacrifices with nothing to sacrifice (CR 608.2b), still draws\", () => {","sites":1,"status":"baseline"},
         {"id":"500.5","line":"* It matters because CR 500.5 / 106.4 empty the pool at the end of every step","sites":1,"status":"baseline"},
+        {"id":"510.2","line":"it(\"Gaseous Form: the combat damage step, unblocked and blocked (CR 510.2)\", () => {","sites":1,"status":"confirmed","ruleHash":"b742eba15d7fab54"},
         {"id":"508.1h","line":"\"buildStateFromScenario: the combat is parked on a mana attack tax, but the board owes none (CR 508.1h).\"","sites":1,"status":"confirmed","ruleHash":"d577e9fa55f6e1f6"},
         {"id":"702.16","line":"/** Color words used by the protection-from-X keyword (CR 702.16). Keep this","sites":1,"status":"baseline"},
         {"id":"702.47d","line":"/** CR 702.47d / 601.2c — can a spliced card's `targetRequirement` ride the","sites":1,"status":"confirmed","ruleHash":"d1c7c8aa9d84244b"},
