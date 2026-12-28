@@ -41,6 +41,7 @@
  * `TargetSlots` walk and no one-target ceiling to pay.
  */
 
+import type { CastProvenanceTest } from "../cards/castProvenance";
 import { expandAnnihilator } from "../cards/abilities/annihilator";
 import { expandChangeling } from "../cards/abilities/changeling";
 import { expandMentor } from "../cards/abilities/mentor";
@@ -216,8 +217,13 @@ export interface LoweredStatic {
     readonly entersWithCounters?: {
         readonly type: string;
         /** `"X"`: CR 107.3m, the cast X (`lower.ts` checks the {X} pip).
-         *  `{ ifOpponentLostLifeThisTurn }`: CR 119.3, gated on the tally. */
-        readonly count: number | "X" | { ifOpponentLostLifeThisTurn: number };
+         *  `{ ifOpponentLostLifeThisTurn }`: CR 119.3, gated on the tally.
+         *  `{ ifCast }`: CR 400.7d, gated on the spell it was. */
+        readonly count:
+            | number
+            | "X"
+            | { ifOpponentLostLifeThisTurn: number }
+            | { ifCast: CastProvenanceTest; count: number };
     };
     /** CR 614.12a / 205.3m — "As this enters, choose a creature type". */
     readonly asEntersCreatureType?: true;
@@ -843,6 +849,22 @@ export function lowerStaticClause(
                         entersWithCounters: {
                             type,
                             count: { ifOpponentLostLifeThisTurn: count },
+                        },
+                    },
+                };
+            }
+            if (clause.ifCast !== undefined) {
+                if (typeof count !== "number")
+                    return {
+                        ok: false,
+                        reason: "a cast-gated entry rider needs a printed count",
+                    };
+                return {
+                    ok: true,
+                    lowered: {
+                        entersWithCounters: {
+                            type,
+                            count: { ifCast: clause.ifCast, count },
                         },
                     },
                 };

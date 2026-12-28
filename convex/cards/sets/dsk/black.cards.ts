@@ -159,3 +159,65 @@ export const valgavothTerrorEater = defineCard(() => ({
         manaCostReplacement: "life-equal-to-mana-value",
     },
 }));
+
+// Doomsday Excruciator — {B}{B}{B}{B}{B}{B} Creature — Demon, 6/6.
+//
+// "If it was cast" names no caster (CR 400.7d): a spell an opponent took
+// control of still fires it, a reanimated or copied one does not. The exile is
+// the top of the library down to its bottom six, so a library of six or fewer
+// loses nothing (the Op clamps a negative count, CR 107.1b). No player may look
+// at the cards (CR 406.3): the text grants no look, their owner included.
+// hand-tail: "When this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down." (#14327)
+export const doomsdayExcruciator = defineCard(() => ({
+    id: "542c89b6-48c6-4fcb-8a4c-b5ed2fa1d384", // DSK
+    name: "Doomsday Excruciator",
+    rarity: "rare",
+    oracleText:
+        "Flying\nWhen this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down.\nAt the beginning of your upkeep, draw a card.",
+    manaCost: { B: 6 },
+    types: ["Creature"],
+    subtypes: ["Demon"],
+    power: 6,
+    toughness: 6,
+    staticAbilities: ["flying"],
+    triggerDescriptors: [
+        {
+            id: "doomsday-excruciator-etb",
+            oracleText:
+                "When this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down.",
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "was-cast" },
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "exileTopOfLibrary",
+                            player: { ref: "$each" },
+                            count: {
+                                difference: {
+                                    from: {
+                                        count: {
+                                            zone: "library",
+                                            controller: { ref: "$each" },
+                                        },
+                                    },
+                                    minus: 6,
+                                },
+                            },
+                            faceDown: true,
+                            knownTo: "nobody",
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: "doomsday-excruciator-upkeep",
+            oracleText: "At the beginning of your upkeep, draw a card.",
+            head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        },
+    ],
+}));

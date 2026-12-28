@@ -146,6 +146,10 @@ import {
 import { librarySearchFloor } from "./librarySearchFloor";
 import { tallyVotes } from "../voteTally";
 import { keywordDenotes } from "../hexproofQuality";
+import {
+    castProvenanceHolds,
+    castRecordOfEntry,
+} from "../../cards/castProvenance";
 import { distinctColorsSpent } from "../../cards/entersWith";
 import {
     categorizedEligibleIds,
@@ -1198,6 +1202,19 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
     if ("castNotFromZone" in pred) {
         const zone = ctx.getCastFromZone();
         return zone !== undefined && zone !== pred.castNotFromZone;
+    }
+    // CR 400.7d — "Then if you cast it from your hand": the cast the entry
+    // that fired this ability recorded.
+    if ("enteredCast" in pred) {
+        const entry = ctx.triggerEvent;
+        return (
+            entry?.type === "PERMANENT_ENTERED" &&
+            castProvenanceHolds(
+                pred.enteredCast,
+                castRecordOfEntry(entry),
+                ctx.controller
+            )
+        );
     }
     // CR 702.99a — "If this spell is represented by a card".
     if ("spellRepresentedByCard" in pred) {
@@ -6842,10 +6859,13 @@ export const OP_EXECUTORS: {
         // `knownTo` names a looker other than the library's owner ("Target
         // opponent exiles … face down. You may look at …"); an unresolvable
         // one falls back to the owner, so the cards are never left face up.
+        // `"nobody"` grants no look: the cards are face down to everyone.
         const knowerId =
-            (op.knownTo === undefined
-                ? undefined
-                : resolvePlayerRef(ctx, op.knownTo)) ?? playerId;
+            op.knownTo === "nobody"
+                ? null
+                : ((op.knownTo === undefined
+                      ? undefined
+                      : resolvePlayerRef(ctx, op.knownTo)) ?? playerId);
         const exiled = ctx.moveCardsById(
             playerId,
             topIds,

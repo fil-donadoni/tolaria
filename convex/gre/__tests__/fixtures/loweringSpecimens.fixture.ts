@@ -873,6 +873,7 @@ const SPELLS_ON_STACK: ScenarioSpec = {
             dynamicCantBeCountered: true,
             dynamicHasteFromMana: true,
             hasteWhileControlledBy: "opp",
+            originalCaster: "me",
             actingPlayer: "me",
             restrictedXManaOwed: 2,
             // Through the Breach (CHK), spliced onto the spell.

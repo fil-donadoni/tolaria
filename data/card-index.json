@@ -21606,6 +21606,16 @@
         "source": "compiled"
     },
     {
+        "name": "Coal Stoker",
+        "scryfallId": "3a6bdc34-1ef6-4de3-a9a9-b5dd503e02c0",
+        "oracleId": "7f3f7fb0-da18-467b-bf57-2ded458fda4d",
+        "firstSet": "tsp",
+        "firstPrintId": "3a6bdc34-1ef6-4de3-a9a9-b5dd503e02c0",
+        "firstPrintSet": "tsp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Coalition Flag",
         "scryfallId": "0e417461-a230-4548-bcc1-71377487f21b",
         "oracleId": "b45a0a2f-39fd-47b9-bc9d-3d4321b377d3",
@@ -31620,6 +31630,14 @@
         "firstPrintSet": "wth"
     },
     {
+        "name": "Doomsday Excruciator",
+        "scryfallId": "542c89b6-48c6-4fcb-8a4c-b5ed2fa1d384",
+        "oracleId": "ad0db433-a406-4ef0-8ffa-416af610c4e7",
+        "firstSet": "dsk",
+        "firstPrintId": "542c89b6-48c6-4fcb-8a4c-b5ed2fa1d384",
+        "firstPrintSet": "dsk"
+    },
+    {
         "name": "Doomsday Specter",
         "scryfallId": "85206cc1-5484-40c6-b11d-b8d6fad4fc5c",
         "oracleId": "5811effb-5010-44b9-bb97-9d7eb358327f",
@@ -40709,6 +40727,16 @@
         "firstPrintId": "7c185b4d-8da5-4b8a-85f0-5f0622c7bade",
         "firstPrintSet": "all",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Feasting Troll King",
+        "scryfallId": "9a6bb435-1205-416a-a5a0-ca6d37b4dcb2",
+        "oracleId": "6f0c6876-dcae-46e5-8c62-6929733c3525",
+        "firstSet": "eld",
+        "firstPrintId": "9a6bb435-1205-416a-a5a0-ca6d37b4dcb2",
+        "firstPrintSet": "eld",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -78731,6 +78759,16 @@
         "source": "compiled"
     },
     {
+        "name": "Myojin of Blooming Dawn",
+        "scryfallId": "afd718b5-040b-4bb7-9f0c-b72373d786d4",
+        "oracleId": "bfb75b28-0e51-4829-b104-f1679e63c126",
+        "firstSet": "nec",
+        "firstPrintId": "afd718b5-040b-4bb7-9f0c-b72373d786d4",
+        "firstPrintSet": "nec",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Myr Battlesphere",
         "scryfallId": "b0ae94ed-7314-470b-baba-f2f58bbc894a",
         "oracleId": "c53ba31a-ba27-4e17-9a92-311acb1cab29",
@@ -85448,6 +85486,16 @@
         "firstPrintId": "be398100-89e2-432b-8017-74fb7e4dbc26",
         "firstPrintSet": "iko",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Patched Plaything",
+        "scryfallId": "513da431-4f3a-4f4a-8be4-7e162dd93307",
+        "oracleId": "0b7e950a-89e1-4ec4-94af-5af2f1252b12",
+        "firstSet": "dsk",
+        "firstPrintId": "513da431-4f3a-4f4a-8be4-7e162dd93307",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -94758,6 +94806,16 @@
         "firstPrintId": "0218923a-b685-4492-8fdd-2d2d22ef532e",
         "firstPrintSet": "neo",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Reiver Demon",
+        "scryfallId": "d109abda-982f-4907-8b64-ec63e138bc42",
+        "oracleId": "7dcb95a9-c114-4333-8b45-4380f92d9695",
+        "firstSet": "mrd",
+        "firstPrintId": "d109abda-982f-4907-8b64-ec63e138bc42",
+        "firstPrintSet": "mrd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -111691,6 +111749,16 @@
         "source": "compiled"
     },
     {
+        "name": "Soulhunter Rakshasa",
+        "scryfallId": "16537b4c-5dd8-4d38-a1ce-7ac803c3f48a",
+        "oracleId": "0f26be86-eab1-45fd-8b69-5ecff2565c60",
+        "firstSet": "anb",
+        "firstPrintId": "16537b4c-5dd8-4d38-a1ce-7ac803c3f48a",
+        "firstPrintSet": "anb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Soulknife Spy",
         "scryfallId": "045c7c23-d418-42f0-b497-50c39e5321ad",
         "oracleId": "813c0654-7e3b-435b-b7a5-148f0c36a4be",
@@ -123071,6 +123139,16 @@
         "firstSet": "hob",
         "firstPrintId": "ed87b471-79f9-45ec-9188-69e970f6121e",
         "firstPrintSet": "hob",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "The Sibsig Ceremony",
+        "scryfallId": "5a9f2a62-1c61-4d2e-86d9-18cd84c31748",
+        "oracleId": "bbdb731d-c533-48ef-b82a-cf1a8ba36208",
+        "firstSet": "tdm",
+        "firstPrintId": "5a9f2a62-1c61-4d2e-86d9-18cd84c31748",
+        "firstPrintSet": "tdm",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -135118,6 +135196,16 @@
         "firstPrintId": "52420b80-7f34-4426-ac97-a6e15167c7a9",
         "firstPrintSet": "vis",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wakening Sun's Avatar",
+        "scryfallId": "7434abe4-87eb-4709-a26d-4e23154b4d31",
+        "oracleId": "3c2aec69-ffd9-4a34-888c-58adbbb99bb5",
+        "firstSet": "xln",
+        "firstPrintId": "7434abe4-87eb-4709-a26d-4e23154b4d31",
+        "firstPrintSet": "xln",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {

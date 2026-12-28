@@ -3029,6 +3029,18 @@ function isLibraryDestination(value: unknown): boolean {
     );
 }
 
+/** CR 400.7d — a `CastProvenanceTest`: only its three keys, each at its one
+ *  value, so a misspelt one is refused rather than read as "it was cast". */
+function isCastProvenanceTest(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    return Object.entries(value).every(
+        ([key, v]) =>
+            (key === "by" && v === "you") ||
+            (key === "from" && v === "your-hand") ||
+            (key === "negated" && v === true)
+    );
+}
+
 /** The `repeatWhile` of a `mill` Op (issue #7204, Grindstone) — the
  *  `MillRepeatCondition` vocabulary. */
 function isMillRepeatCondition(value: unknown): boolean {
@@ -4380,6 +4392,11 @@ function isPredicate(value: unknown): boolean {
             obj.castNotFromZone === "graveyard" ||
             obj.castNotFromZone === "library"
         );
+    }
+    // enteredCast form (CR 400.7d) — a single key holding the question asked
+    // of the entering permanent's cast.
+    if (keys.length === 1 && keys[0] === "enteredCast") {
+        return isCastProvenanceTest(obj.enteredCast);
     }
     // costVictimMatchesFilter form (issue #6503, Storm Elemental) — a single
     // key holding the card shape to test the cost victim's CR 608.2h snapshot
@@ -7277,8 +7294,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             bindAll: bindingDeclaration("picks"),
             // CR 406.3 (issue #7295) — exile face down, known to `player`.
             faceDown: isBoolean,
-            // CR 406.3 — who may look at the face-down cards (default `player`).
-            knownTo: isPlayerRef,
+            // CR 406.3 — who may look at the face-down cards (default
+            // `player`), or `"nobody"`.
+            knownTo: (value) => value === "nobody" || isPlayerRef(value),
         },
     },
     // CR 701.20a + CR 400.7 — reveal the top `count` card(s) of a library and

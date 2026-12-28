@@ -938,6 +938,11 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "leaves" && head.scope === "self"
             ? { exiledCard: true as const }
             : {}),
+        // CR 400.7d — "if you cast it" in the body asks about the cast of the
+        // one permanent whose entry fired the ability.
+        ...(head.kind === "enters" && head.oneOrMore !== true
+            ? { enteredPermanent: true as const }
+            : {}),
         // CR 603.10a + CR 122.8 — a departure head: "its / those counters"
         // are the ones the object that left had (`{ departed: true }`).
         ...(isDepartureHead(head) ? { departed: true as const } : {}),
@@ -1220,15 +1225,13 @@ export function lowerCondition(
             return head.kind === "spell-cast" && head.scope !== "self"
                 ? { kind: "no-mana-spent-to-cast" }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
-        case "self-was-cast":
-            // CR 601.2i — "it" is the permanent this head's own entering
-            // introduced; `wasCast` is stamped only where a cast spell
-            // resolves onto the battlefield.
-            return head.kind === "enters" &&
-                head.scope === "self" &&
-                head.oneOrMore !== true
-                ? { kind: "was-cast" }
-                : '"if you cast it" needs a head that fires when this permanent enters';
+        case "was-cast":
+            // CR 400.7d — "it" is the permanent whose entry this firing is
+            // about, the source or the one another "enters" head names; the
+            // entry event carries its cast. A batch names no single "it".
+            return head.kind === "enters" && head.oneOrMore !== true
+                ? { kind: "was-cast", ...condition.test }
+                : '"if you cast it" needs a head that fires when one permanent enters';
         case "entered-or-cast-from-graveyard":
             // CR 603.4 — "they" are the permanents a "one or more … enter"
             // head introduced; the event each of them entered on carries the

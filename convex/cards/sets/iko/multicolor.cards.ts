@@ -68,7 +68,7 @@ export const lutri = defineCard(() => ({
             // chokepoint (`PermanentEnteredEvent.wasCast`), so a Lutri put
             // onto the battlefield any other way (reanimation, a tutor
             // effect, a flicker) never fires the copy.
-            condition: { kind: "was-cast" },
+            condition: { kind: "was-cast", by: "you" },
             // CR 113 / 114.1 — target an instant or sorcery spell the
             // CONTROLLER of Lutri controls (`controller: "you"`, extended
             // onto spell/ability stack targets alongside the existing

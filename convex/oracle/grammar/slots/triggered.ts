@@ -81,6 +81,7 @@ import {
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import {
     abilityControlsGateRule,
+    castProvenanceGateRule,
     trailingGateSentenceRule,
     controllerLifeGateRule,
     resolutionCountGateRule,
@@ -106,18 +107,18 @@ const ungatedSentence: Rule<SentenceIR> = trailingGateSentenceRule(
 );
 const firstSentence = triggerGatesRule(ungatedSentence);
 const gatedSentence = triggerGatesRule(
-    abilityControlsGateRule(ungatedSentence)
+    abilityControlsGateRule(castProvenanceGateRule(ungatedSentence))
 );
 
-/** CR 603.4 — a lowercase "if you control …" opens the clause right behind the
- *  head: an intervening "if", which `conditionalTail` reads and re-checks,
- *  never a gate on the resolution alone. */
-const INTERVENING_CONTROLS = /^if you control /;
+/** CR 603.4 — a lowercase "if …" opens the clause right behind the head: an
+ *  intervening "if", which `conditionalTail` reads and re-checks, never a gate
+ *  on the resolution alone. */
+const INTERVENING_IF = /^if /;
 
 const plainSentence: Rule<SentenceIR> = rule(
     "trigger effect sentence",
     (span, ctx) =>
-        (INTERVENING_CONTROLS.test(span) ? firstSentence : gatedSentence).run(
+        (INTERVENING_IF.test(span) ? firstSentence : gatedSentence).run(
             capitalise(span),
             ctx
         )
@@ -184,8 +185,11 @@ const conditionalTailNoPronoun: Rule<TailIR> = rule(
         const condition = parsed.ok ? parsed.value.condition : undefined;
         // CR 608.2h — "if this creature didn't attack this turn, it …": the
         // condition's subject IS the source, which the pronoun then names.
+        // CR 400.7d — "if it wasn't cast, it …": the condition's "it" is the
+        // permanent the head names, as for a kicked one.
         const namesNoObject =
             condition?.kind === "kicked-permanent" ||
+            condition?.kind === "was-cast" ||
             conditionNamesSource(condition) ||
             (condition?.kind === "controls" &&
                 "atMost" in condition &&
