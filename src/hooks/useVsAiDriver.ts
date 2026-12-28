@@ -107,7 +107,6 @@ import {
 } from "@convex/gre/expectedInput";
 import { shouldThink, budgetFor, knowsOpponent } from "@convex/gre";
 import type { GameState, Move, Phase } from "@convex/gre";
-import { DEFAULT_EVAL_WEIGHTS } from "@convex/gre/ai/evalWeights";
 import {
     askBrainPlaybook,
     calibrateBrain,
@@ -123,6 +122,7 @@ import {
     settleConsult,
 } from "~/lib/ai/search-bank";
 import type { PlaybookAsker } from "~/lib/ai/playbook-ask";
+import { PLAYBOOK_TRIAL, playbookTrialWeight } from "~/lib/ai/playbook-trial";
 import {
     breakConsultPath,
     noteBotMove,
@@ -829,7 +829,7 @@ export function useVsAiDriver(
                               deckKnowledge?.blind,
                               askPlaybook
                           ),
-                      weight: DEFAULT_EVAL_WEIGHTS.playbookRootWeight,
+                      weight: playbookTrialWeight(PLAYBOOK_TRIAL),
                   },
               }
             : null;
