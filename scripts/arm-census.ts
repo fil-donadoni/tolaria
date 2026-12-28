@@ -4,7 +4,7 @@
  * the same root positions re-searched under every arm, played once, saved,
  * sharded, merged into one reading.
  *
- *   bun run arm-census local --out <dir> [--games 1] [--iterations 1320]
+ *   bun run arm-census local --out <dir> [--games 1] [--iterations 400]
  *   bun run arm-census play  --out <dir> [--slice i/n]
  *   bun run arm-census shard --positions <dir> --slice i/n --out <file>
  *   bun run arm-census merge --out <file> <shard.json>…

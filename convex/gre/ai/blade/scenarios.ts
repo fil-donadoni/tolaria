@@ -19243,7 +19243,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 cards: ["Counterspell", "Island", "Island", "Island"],
             },
         ],
-        // The `expert` preset's range (1320, `difficulty.ts`): one opponent
+        // Above every preset's ceiling (400, `difficulty.ts`): one opponent
         // reply per option set is the statistic this entry pins, and each set
         // sees about half the opponent's visits.
         budget: { iterations: 1200 },

@@ -32,7 +32,7 @@ interval resamples over games.
 | ------------------ | -------------------------------------------------------------------- | ---------------------- |
 | `--seed <n>`       | population seed; seating N draws its pairing on `seed + N − 1`        | `11172`                |
 | `--seatings <n>`   | times the whole population is seated                                 | `1`                    |
-| `--iterations <n>` | search budget, fixed iterations (never wall-clock)                   | `1320` (`expert`)      |
+| `--iterations <n>` | search budget, fixed iterations (never wall-clock)                   | `400` (`expert`)       |
 | `--only <id,…>`    | only these games of the plan, by id (`s<seating>-<format>-<nn>`)     | every game             |
 | `--games <n>`      | only the first `n` games left                                        | `local` 1, `play` all  |
 

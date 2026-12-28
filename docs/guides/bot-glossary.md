@@ -79,8 +79,8 @@ iterations, never wall-clock.
 <a id="difficulty"></a>**Difficulty** — a named preset carrying TWO knobs
 (`convex/gre/difficulty.ts`): a [search budget](#search-budget) and the
 [deck knowledge](#deck-knowledge) the search may hold about the opponent.
-Three presets — `medium` (400 iterations / 1500 ms), `hard` (1200 / 3000 ms),
-`expert` (the default, 1320 / 8300 ms) — but only `expert` is played: the
+Three presets — `medium` (1500 ms), `hard` (3000 ms), `expert` (the default,
+8300 ms), each at most 400 iterations (issue #14988) — but only `expert` is played: the
 levels are switched off (`DIFFICULTY_OFFERED`, issue #10113, owner ruling in
 issue #10027), no surface offers a choice, and a game stored at `medium` or
 `hard` plays at `expert`. The presets keep their shape so a level can come back
