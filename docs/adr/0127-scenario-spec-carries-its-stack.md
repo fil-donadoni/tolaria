@@ -442,3 +442,41 @@ token that ceased to exist (CR 111.7) — stays a blocker:
 retired with it. A source that left and came back with the same id (a blink,
 CR 400.7) keeps its `sourceLki` blocker: the snapshot of the object that left
 has no entry of its own.
+
+## Amendment: a land's own entry choice, declared as `landEntry` (2026-12-28)
+
+Issue #15033. Playing a land uses no stack (CR 305.1), and a choice a
+replacement effect that modifies how a permanent enters requires is made
+before it enters (CR 614.12a). So a land's own "as it enters" choice
+(Cavern of Souls' creature type, Multiversal Passage's basic land type) and
+its CR 614.12 "pay or enter tapped" choice (a shock land) have no stack object
+whose checkpoint could carry them, and the amendment above counted every one
+of them under the `pendingChoices` blocker.
+
+The checkpoint is a new spec field, `landEntry`: which land (a zone reference
+by name, seat and `nth`), whose, which point of the entry it stopped at
+(`awaiting: "as-enters" | "entry-payment"`), which CR 712.9 face, and the
+as-enters answers already given. The prompt is not declared, as decision 1
+above rules: `buildStateFromScenario` replays the entry through the engine's
+own play-land transition (`replayLandPlay`) once the board is built, and the
+choice regenerates from the rebuilt card. A land an effect put onto the
+battlefield, its CR 614.12 payment still owed after that resolution ended,
+re-raises its payment from its definition. A replay that raises no choice, or
+another one, throws.
+
+What is declared: a land played with an empty stack, from a hand, a graveyard
+or exile, parked on its as-enters choices with none answered yet
+(`stagedEntries` turns `lowered`; the parked card is lowered into the zone it
+was played from), or waiting on its payment; and an effect-put land waiting
+on its payment. Every other shape keeps the `pendingChoices` blocker, whose
+item now names the shape: a play from the top of the library (no spec places
+a library card by name), a play inside a resolution, an entry partway through
+its as-enters choices, several entries at once, and any parked entry that is
+not a played land's (a spell's, a token's, an effect's).
+
+Two defects behind that refusal are fixed with it. `canonicalMoveKey`
+substitutes the entering card's handle inside an as-enters choice id
+(`as-enters-<id>-<kind>`), which no other rule of it reads, so the live and the
+rebuilt candidates match. `describeMove` names the option an as-enters answer
+picks, so a judge can tell the candidates apart and a Bot pick matched by its
+sentence is recorded as itself, not as the first candidate.
