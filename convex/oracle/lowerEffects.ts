@@ -3615,9 +3615,9 @@ function soleAnnouncedPermanent(walk: SentenceWalk): AnnouncedGroup | null {
  *  artifact"), sits anywhere in the sentence's IR. */
 function mentionsPronoun(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    const { kind } = node as { kind?: unknown };
+    const { kind, frame } = node as { kind?: unknown; frame?: unknown };
     if (kind === "pronoun" || kind === "announced-by-type") return true;
-    if (kind === "this-turn-trigger") return false;
+    if (frame === "createThisTurnTrigger") return false;
     return Object.values(node).some(mentionsPronoun);
 }
 
@@ -3802,11 +3802,11 @@ function lowerPlayerFanOut(
 /** True when a `that-creature` subject sits anywhere in the sentence's IR. */
 function mentionsThatCreature(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    const { kind } = node as { kind?: unknown };
+    const { kind, frame } = node as { kind?: unknown; frame?: unknown };
     if (kind === "that-creature") return true;
     // CR 603.7a — a created trigger's own body names what ITS event named;
     // only the creature it watches is read off this script.
-    if (kind === "this-turn-trigger")
+    if (frame === "createThisTurnTrigger")
         return mentionsThatCreature((node as ThisTurnTriggerIR).watched);
     return Object.values(node).some(mentionsThatCreature);
 }
@@ -5314,8 +5314,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        case "this-turn-trigger":
-            return lowerThisTurnTrigger(sentence, slots, site);
         case "prevent-regeneration": {
             const target = announcedCreatureSelector(
                 sentence.subject,
@@ -10012,6 +10010,12 @@ function lowerFrameChain(
                     targetRequirement: requirements[0]!,
                     effects: body.value,
                 });
+                break;
+            }
+            case "createThisTurnTrigger": {
+                const created = lowerThisTurnTrigger(frame, walk.targets, site);
+                if (!created.ok) return created;
+                ops.push(...created.value);
                 break;
             }
             case "chooseNewTargetsForCopy":

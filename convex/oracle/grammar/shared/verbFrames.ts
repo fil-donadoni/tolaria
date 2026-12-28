@@ -228,6 +228,7 @@ import type { KeywordIR } from "../ir";
 import { readUnlessPayment, type UnlessPaymentIR } from "./unlessPayment";
 import { zoneRefRule, type ZoneRefIR } from "./zoneRef";
 import { splitEntryCounter } from "./entryCounter";
+import type { ThisTurnTriggerIR } from "./thisTurnTrigger";
 import {
     massSubjectRule,
     opponentsPluralRule,
@@ -1425,6 +1426,9 @@ export type FrameIR =
           readonly text: string;
           readonly effect: Extract<EffectSentenceIR, { kind: "deal-damage" }>;
       }
+    /** CR 603.7a / 603.7b — a triggered ability created for the rest of the
+     *  turn. */
+    | ThisTurnTriggerIR
     | {
           /** CR 707.10c — new targets for the copy the sentence before made;
            *  folded into that `copyTargetSpell` frame, never lowered alone. */

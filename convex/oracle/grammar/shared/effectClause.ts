@@ -137,7 +137,7 @@ import { readThenChain } from "./thenChain";
 import { readSpellFilter } from "./spellClass";
 import { readCounterAndChain } from "./counterAndChain";
 import { readDrawAndChain } from "./drawAndChain";
-import { readThisTurnTrigger, type ThisTurnTriggerIR } from "./thisTurnTrigger";
+import { readThisTurnTrigger } from "./thisTurnTrigger";
 import {
     foldCoinFlipSeries,
     readCoinFlipSentence,
@@ -819,7 +819,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "graveyard-redirect",
     "exile-if-dies",
     "exile-when-dies",
-    "this-turn-trigger",
     "exile-self",
     "explore",
     "discard-at-random",
@@ -2165,9 +2164,6 @@ export type EffectSentenceIR =
           readonly kind: "exile-when-dies";
           readonly subject: SubjectIR;
       }
-    /** CR 603.7a / 603.7b — a triggered ability created for the rest of the
-     *  turn (`thisTurnTrigger.ts`). */
-    | ThisTurnTriggerIR
     | {
           /**
            * CR 608.2n — "Exile {self}": the resolving spell goes to exile
@@ -3961,7 +3957,7 @@ function foldIntoSearchZones(
 
 /** Whether a sentence creates a this-turn trigger, bare or behind a gate. */
 const createsThisTurnTrigger = (sentence: SentenceIR): boolean =>
-    JSON.stringify(sentence).includes('"kind":"this-turn-trigger"');
+    JSON.stringify(sentence).includes('"frame":"createThisTurnTrigger"');
 
 export function assembleSentences(
     sentences: readonly SentenceIR[],
@@ -10987,7 +10983,7 @@ export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
             return created.ok
                 ? ok({
                       role: "effect" as const,
-                      effect: created.value,
+                      effect: { frames: [created.value] },
                       text: span,
                   })
                 : created;

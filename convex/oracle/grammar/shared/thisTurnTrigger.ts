@@ -22,8 +22,11 @@ import type { TriggeredAbilityIR } from "../ir";
 import { subjectRule, type SubjectIR } from "./effectClause";
 import { readTriggeredAbility } from "./quotedAbilityReader";
 
+/** The Verb Frame of the created ability. Built by `sentenceRule` over a whole
+ *  sentence, never read from a chain member, so it has no `VERB_FRAMES`
+ *  opener. */
 export interface ThisTurnTriggerIR {
-    readonly kind: "this-turn-trigger";
+    readonly frame: "createThisTurnTrigger";
     /** The creature whose death fires it. Absent = the repeating form. */
     readonly watched?: SubjectIR;
     readonly ability: TriggeredAbilityIR;
@@ -31,7 +34,7 @@ export interface ThisTurnTriggerIR {
     readonly text: string;
 }
 
-const WHENEVER_THIS_TURN = /^(Whenever [^".]+?) this turn, (.+)$/;
+const WHENEVER_THIS_TURN = /^(Whenever [^".,]+?) this turn, (.+)$/;
 const DIES_THIS_TURN = /^When ([^".,]+) dies this turn, (.+)$/;
 
 /** CR 608.2h — the anaphora for the one creature an earlier sentence named. */
@@ -85,7 +88,7 @@ export function readThisTurnTrigger(
         );
         return ability.ok
             ? ok({
-                  kind: "this-turn-trigger",
+                  frame: "createThisTurnTrigger",
                   ability: ability.value,
                   text: span,
               })
@@ -101,7 +104,7 @@ export function readThisTurnTrigger(
     );
     return ability.ok
         ? ok({
-              kind: "this-turn-trigger",
+              frame: "createThisTurnTrigger",
               watched: watched.value,
               ability: ability.value,
               text: span,
