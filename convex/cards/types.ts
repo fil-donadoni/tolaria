@@ -10550,6 +10550,16 @@ export interface PermanentView {
     manaCostOverride?: ManaCost;
 }
 
+/** CR 109.5 — the player "you" names in a condition read off `self`: the
+ *  ability's controller at its CR 603.4 re-check, who may no longer control
+ *  the source; else the source's controller, the same player everywhere else.
+ *  A question about the source itself keeps reading `controllerId`. */
+export function abilityControllerOf(
+    self: Pick<PermanentView, "controllerId" | "abilityControllerId">
+): string {
+    return self.abilityControllerId ?? self.controllerId;
+}
+
 /** One graveyard card as a {@link StaticEffectStateView} sees it. `types` feeds
  *  graveyard-counting CDAs (CR 604.3, Lhurgoyf). The optional rest is what a
  *  CR 113.6b graveyard-functioning static ability's source walk reads
