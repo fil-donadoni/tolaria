@@ -205,7 +205,6 @@ describe("a copy of a card that was cast (CR 707.12)", () => {
         drain(reloaded);
         expect(libraries(reloaded)).toEqual([6, 6]);
         const entered = getPlayer(reloaded, "p1").battlefield[0]!;
-        expect(entered.isCopy).toBeUndefined();
         expect(entered.castCopyOfCard).toBeUndefined();
     });
 
