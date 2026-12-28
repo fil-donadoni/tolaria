@@ -153,6 +153,25 @@ describe("loseAllAbilities with a duration (CR 613.1f, CR 611.2a)", () => {
         expect(idol(state).staticAbilities).toEqual(["haste"]);
     });
 
+    it("a creature that left and returned has its abilities back (CR 400.7)", () => {
+        const flicker = script("test-group-flicker", [
+            { op: "exile", target: { target: 0 }, bind: "$exiled" },
+            {
+                op: "moveZone",
+                target: { ref: "$exiled" },
+                from: "exile",
+                to: "battlefield",
+            },
+        ]);
+        const state = board();
+        cast(state, TIMED, ["idol"]);
+        cast(state, flicker, ["idol"]);
+        const returned = state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.card.id === IDOL)!;
+        expect(returned.staticAbilities).toEqual(["indestructible", "flying"]);
+    });
+
     it("the lost abilities are lost on the client too (wire format)", () => {
         const state = board();
         cast(state, TIMED, ["idol"]);

@@ -2413,9 +2413,10 @@ export class SentenceWalk {
      */
     group: GroupReferent | null = null;
 
-    /** CR 608.2c — an earlier sentence swept the battlefield, a nearer
-     *  antecedent of "those creatures" than a group announced before it. */
-    sweptPermanents = false;
+    /** CR 608.2c — an earlier sentence swept the battlefield or created tokens,
+     *  a nearer antecedent of "those creatures" than a group announced before
+     *  it. */
+    namedNearerSet = false;
 
     /** A binding name unique within this ability's script. */
     nextBind(prefix: string): string {
@@ -3340,16 +3341,21 @@ export function lowerSentence(
     walk.anyLowered = true;
     if (out.ok) {
         walk.group = groupActedOn(out.value, walk, announced);
-        if (out.value.some(sweepsPermanents)) walk.sweptPermanents = true;
+        if (out.value.some(namesPermanentSet)) walk.namedNearerSet = true;
     }
     return out;
 }
 
-/** Whether `op`, or an Op it holds, runs over a set of permanents. */
-function sweepsPermanents(op: EffectOp): boolean {
+/** Whether `op`, or an Op it holds, runs over a set of permanents or creates
+ *  tokens. */
+function namesPermanentSet(op: EffectOp): boolean {
     if (op.op === "if")
-        return [...op.then, ...(op.else ?? [])].some(sweepsPermanents);
-    return op.op === "forEach" && op.select.set === "permanents";
+        return [...op.then, ...(op.else ?? [])].some(namesPermanentSet);
+    if (op.op === "forEach")
+        return (
+            op.select.set === "permanents" || op.effects.some(namesPermanentSet)
+        );
+    return op.op === "createToken" || op.op === "createTokenCopy";
 }
 
 /** The Ops that leave a permanent where it is, so the set they ran over is
@@ -3505,7 +3511,7 @@ function lowerOverGroup(
     // back to the one group announced, unless a sweep came after it.
     const group =
         before ??
-        (named.pronoun === true || walk.sweptPermanents
+        (named.pronoun === true || walk.namedNearerSet
             ? null
             : announcedGroup(walk));
     if (group === null)
@@ -3534,14 +3540,6 @@ function lowerOverGroup(
     )
         return unlowerable(
             "a set named back takes a fixed instruction, the same for each member"
-        );
-    if (
-        sentence.kind === "skip-next-untap" &&
-        sentence.ofSweptPlayer === true &&
-        !(group.kind === "swept" && sweepsAnnouncedPlayer(group.op))
-    )
-        return unlowerable(
-            '"that player" names no player whose permanents were swept (CR 608.2c)'
         );
     const announced = walk.targets.requirements().length;
     const forMember = (member: EffectObjectSelector) =>
@@ -3592,15 +3590,6 @@ function lowerOverGroup(
     if (sentence.kind === "destroy" || !perMember) walk.groupMoved = true;
     else walk.group = group;
     return lowered(ops);
-}
-
-/** CR 115.1 — whether a sweep ran over an announced player's permanents. */
-function sweepsAnnouncedPlayer({ select }: ForEachOp): boolean {
-    return (
-        select.set === "permanents" &&
-        typeof select.controller === "object" &&
-        "target" in select.controller
-    );
 }
 
 /** CR 603.2 — a head that names an object of its own is a second candidate for

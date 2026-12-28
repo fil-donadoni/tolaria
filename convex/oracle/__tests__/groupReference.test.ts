@@ -4,7 +4,7 @@
 //
 //  1. GOLDEN — one real corpus card per accepted form, compiled whole. The
 //     forms the smoke planner cannot stage have theirs in
-//     `grammar/fixtures.ts` (Day of Black Sun, Sleep, Wrap in Flames, …).
+//     `grammar/fixtures.ts` (Day of Black Sun, Breaching Leviathan, Wrap in Flames, …).
 //  2. POSITIONS — the reference is one shared piece: the same words lower the
 //     same way behind a group spell, several targets, a trigger.
 //  3. REFUSALS — the pronoun and the noun name nothing they were not acted on.
@@ -692,6 +692,10 @@ describe("a set named back — refusals", () => {
             "a group announced before a sweep, the nearer antecedent",
             "Tap two target creatures. Untap all lands you control. Draw a card. Untap those creatures.",
         ],
+        [
+            "a group announced before tokens were created",
+            "Tap two target creatures. Create two 1/1 white Soldier creature tokens. Those creatures gain haste until end of turn.",
+        ],
         ["one target, which is no set", "Tap target creature. Untap them."],
         [
             "tokens just created",
@@ -699,8 +703,8 @@ describe("a set named back — refusals", () => {
         ],
         ["no set at all", "Destroy those creatures."],
         [
-            "that player, with no player's permanents swept",
-            "Tap all creatures. Those creatures don't untap during that player's next untap step.",
+            "one player's untap step, whoever controls the creature by then",
+            "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
         ],
         [
             "a combat restriction on a set not read as creatures",

@@ -1704,9 +1704,6 @@ export type EffectSentenceIR =
            */
           readonly kind: "skip-next-untap";
           readonly subject: SubjectIR;
-          /** CR 608.2c — "during THAT PLAYER's next untap step": the set the
-           *  subject names was swept off an announced player's battlefield. */
-          readonly ofSweptPlayer?: true;
       }
     | { readonly kind: "regenerate"; readonly subject: SubjectIR }
     | {
@@ -9765,9 +9762,10 @@ const SKIP_NEXT_UNTAP = /^(.+) doesn't untap during your next untap step$/;
 const SKIP_CONTROLLERS_NEXT_UNTAP =
     /^(.+) doesn't untap during its controller's next untap step$/;
 /** CR 502.3 — the same lock on every member of a set an earlier sentence acted
- *  on. "That player" is the announced player whose permanents it swept. */
+ *  on. "That player's next untap step" is refused: the flag is consumed by the
+ *  step of whoever controls the permanent then, not by one player's. */
 const GROUP_SKIPS_NEXT_UNTAP =
-    /^(.+) don't untap during (?:their controllers?'s? |(that player's) )next untap steps?$/;
+    /^(.+) don't untap during their controllers?'s? next untap steps?$/;
 const COMBAT_RESTRICTION = /^(.+) can't (block|be blocked) this turn$/;
 const COMBAT_RESTRICTION_WORDS: ReadonlyMap<string, CombatRestrictionIR> =
     new Map([
@@ -14290,9 +14288,6 @@ function verbSentence(
         return ok({
             kind: "skip-next-untap" as const,
             subject: subject.value,
-            ...(groupLock[2] !== undefined
-                ? { ofSweptPlayer: true as const }
-                : {}),
         } satisfies EffectSentenceIR);
     }
 

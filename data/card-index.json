@@ -109897,16 +109897,6 @@
         "source": "compiled"
     },
     {
-        "name": "Sleep",
-        "scryfallId": "133be4f4-1daa-41b6-b509-9e64c6b00059",
-        "oracleId": "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
-        "firstSet": "m10",
-        "firstPrintId": "133be4f4-1daa-41b6-b509-9e64c6b00059",
-        "firstPrintSet": "m10",
-        "rarity": "uncommon",
-        "source": "compiled"
-    },
-    {
         "name": "Sleep Paralysis",
         "scryfallId": "f010e4f4-f1a3-4062-834c-eec5f1f443d6",
         "oracleId": "5a8bd4a4-8b10-4eef-8341-28be2afa2c00",

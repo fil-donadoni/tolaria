@@ -27339,47 +27339,66 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     {
         rule: "effect clause",
         card: {
-            oracleId: "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
-            name: "Sleep",
-            manaCost: "{2}{U}{U}",
-            typeLine: "Sorcery",
+            oracleId: "7d249b16-33ef-463e-9e5d-0b84d434f093",
+            name: "Breaching Leviathan",
+            manaCost: "{7}{U}{U}",
+            typeLine: "Creature — Leviathan",
             oracleText:
-                "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
+                "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+            power: "9",
+            toughness: "9",
             layout: "normal",
         },
         expected: {
-            name: "Sleep",
-            types: ["Sorcery"],
-            manaCost: { X: 2, U: 2 },
+            name: "Breaching Leviathan",
+            types: ["Creature"],
+            subtypes: ["Leviathan"],
+            manaCost: { X: 7, U: 2 },
+            power: 9,
+            toughness: 9,
             oracleText:
-                "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
-            effects: [
+                "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+            triggerDescriptors: [
                 {
-                    op: "forEach",
-                    select: {
-                        set: "permanents",
-                        zone: "battlefield",
-                        filter: { type: "Creature" },
-                        controller: { target: 0 },
+                    id: "breaching-leviathan-trigger",
+                    oracleText:
+                        "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+                    head: { kind: "entered", scope: "self" },
+                    condition: {
+                        kind: "was-cast",
+                        by: "you",
+                        from: "your-hand",
                     },
                     effects: [
                         {
-                            op: "tapUntap",
-                            action: "tap",
-                            target: { ref: "$each" },
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                filter: { type: "Creature", excludeColor: "U" },
+                            },
+                            effects: [
+                                {
+                                    op: "tapUntap",
+                                    action: "tap",
+                                    target: { ref: "$each" },
+                                },
+                            ],
+                            bindAll: "$group1",
                         },
-                    ],
-                    bindAll: "$group1",
-                },
-                {
-                    op: "forEach",
-                    select: { set: "bound", ref: "$group1" },
-                    effects: [
-                        { op: "skipNextUntap", target: { ref: "$each" } },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$group1" },
+                            effects: [
+                                {
+                                    op: "skipNextUntap",
+                                    target: { ref: "$each" },
+                                },
+                            ],
+                        },
                     ],
                 },
             ],
-            targetRequirement: { type: "player", count: 1 },
         },
     },
     // CR 613.1f — hexproof and indestructible granted to each member.
