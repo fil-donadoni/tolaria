@@ -34,6 +34,10 @@
         "issue": 11483
     },
     {
+        "class": "field:cantBeCountered",
+        "issue": 11483
+    },
+    {
         "class": "field:castAsThoughFlash",
         "issue": 11483
     },
