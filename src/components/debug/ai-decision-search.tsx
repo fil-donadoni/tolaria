@@ -25,11 +25,8 @@ export default function AiDecisionSearch({ trace }: { trace: DecisionTrace }) {
     const rows = played ? [played, ...alternatives] : alternatives;
 
     return (
-        <section
-            data-ai-search=""
-            className="type-secondary flex min-w-0 flex-col gap-3"
-        >
-            <div className="flex flex-col gap-1.5">
+        <section data-ai-search="" className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-col gap-1">
                 <span className="break-words text-text">
                     {MECHANISM_SENTENCES[trace.mechanism]}
                 </span>
@@ -40,6 +37,14 @@ export default function AiDecisionSearch({ trace }: { trace: DecisionTrace }) {
                         (a tie-break decided this, not the ratings)
                     </span>
                 )}
+                <ControlTooltip
+                    label="What the pick is read from. 0 is lost, 50 is even, 100 is won."
+                    trigger={
+                        <span className="w-fit text-text-muted">
+                            Rating, out of 100 =
+                        </span>
+                    }
+                />
                 <dl
                     aria-label="What a rating is the sum of"
                     className="flex flex-col gap-0.5 text-text-muted"
@@ -49,42 +54,32 @@ export default function AiDecisionSearch({ trace }: { trace: DecisionTrace }) {
                             key={part.key}
                             className="flex items-baseline gap-1.5"
                         >
-                            <dt className="flex shrink-0 items-baseline gap-1.5 text-text">
+                            <dt className="flex shrink-0 items-center gap-1">
                                 <span
                                     aria-hidden
                                     className={`size-2 ${part.fill}`}
                                 />
                                 {part.name}
                             </dt>
-                            <dd className="min-w-0">{part.meaning}</dd>
+                            <dd className="min-w-0 text-text-disabled">
+                                {part.meaning}
+                            </dd>
                         </div>
                     ))}
                 </dl>
             </div>
             {rows.length > 0 && (
-                <div className="flex flex-col gap-1">
-                    <ControlTooltip
-                        label="What the pick is read from. 0 is lost, 50 is even, 100 is won."
-                        trigger={
-                            <span className="type-label self-end text-text-disabled">
-                                Rating of 100
-                            </span>
-                        }
-                    />
-                    <ul className="flex flex-col gap-3">
-                        {rows.map((cand, i) => (
-                            <AiDecisionMove
-                                key={`${cand.label}-${i}`}
-                                candidate={cand}
-                                played={played}
-                                suggested={
-                                    cand.label === trace.playbook?.proposal
-                                }
-                                share={searchShareOf(cand, trace.candidates)}
-                            />
-                        ))}
-                    </ul>
-                </div>
+                <ul className="flex flex-col gap-3">
+                    {rows.map((cand, i) => (
+                        <AiDecisionMove
+                            key={`${cand.label}-${i}`}
+                            candidate={cand}
+                            played={played}
+                            suggested={cand.label === trace.playbook?.proposal}
+                            share={searchShareOf(cand, trace.candidates)}
+                        />
+                    ))}
+                </ul>
             )}
         </section>
     );

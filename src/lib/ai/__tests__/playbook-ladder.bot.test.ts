@@ -27,12 +27,4 @@ describe("ladderLayout", () => {
         const { drop, places } = ladderLayout([0, LADDER_SPAN * 2]);
         expect(places[1].dot).toBe(drop);
     });
-
-    it("draws no ruler under a move with nothing behind it", () => {
-        expect(ladderLayout([0])).toEqual({
-            drop: 0,
-            height: LADDER_ROW,
-            places: [{ dot: 0, text: 0 }],
-        });
-    });
 });

@@ -23,8 +23,7 @@ export default function AiDecisionDetail({
             className="type-secondary flex min-w-0 flex-col gap-3"
         >
             <AiDecisionHeadline record={record} />
-            {/* A decision the Playbook had no part in opens on the search. */}
-            <Tabs defaultValue={trace.playbook ? "playbook" : "search"}>
+            <Tabs defaultValue="playbook">
                 <TabsList>
                     <TabsTrigger value="playbook">Playbook</TabsTrigger>
                     <TabsTrigger value="search">Search</TabsTrigger>
@@ -32,7 +31,7 @@ export default function AiDecisionDetail({
                 <TabsContent value="playbook">
                     <AiDecisionPlaybook trace={trace} />
                 </TabsContent>
-                <TabsContent value="search" className="flex flex-col gap-3">
+                <TabsContent value="search" className="flex flex-col gap-2">
                     <AiDecisionSearch trace={trace} />
                     <AiDecisionNumbers trace={trace} />
                 </TabsContent>

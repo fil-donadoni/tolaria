@@ -15,6 +15,9 @@ Loaded on demand, not in every session.
 - `useGameContext()` for shared game state — never prop-drill GameState.
 - **Catalogue first**: `docs/guides/design-system-catalogue.md`.
 - **All UI text MUST be in English.**
+- **An approved prototype is the visual contract**: the real screen looks
+  exactly like it. Carry its classes over, compare side by side before the PR:
+  `.claude/skills/prototype/UI.md` § 7.
 
 ## Browser verification
 

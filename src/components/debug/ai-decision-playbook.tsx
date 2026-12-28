@@ -14,7 +14,7 @@ export default function AiDecisionPlaybook({
     const reading = playbook && playbookReading(playbook);
     if (!reading || reading.kind === "silent") {
         return (
-            <p className="type-secondary break-words text-text-muted">
+            <p className="break-words text-text-muted">
                 {reading?.sentence ??
                     "The Playbook was not asked about this decision."}
             </p>
@@ -22,17 +22,14 @@ export default function AiDecisionPlaybook({
     }
     return (
         <div className="flex min-w-0 flex-col gap-2">
-            <AiPlaybookLadder
-                rungs={[
-                    { label: reading.move, margin: 0 },
-                    ...reading.runnersUp,
-                ]}
-                played={chosen}
-            />
-            {reading.weightNote && (
-                <p className="type-secondary break-words text-text-muted">
-                    {reading.weightNote}
-                </p>
+            {playbook.policy && (
+                <AiPlaybookLadder
+                    rungs={[
+                        { label: reading.move, margin: 0 },
+                        ...reading.runnersUp,
+                    ]}
+                    played={chosen}
+                />
             )}
             <AiPlaybookSupport
                 playbook={playbook}

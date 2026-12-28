@@ -40,7 +40,7 @@ export const RATING_PARTS = [
         key: "playbook",
         name: "Playbook",
         meaning: "the push to its own move",
-        fill: "bg-signal-pending",
+        fill: "bg-signal-target",
     },
 ] as const satisfies readonly {
     key: keyof NonNullable<CandidateTrace["scoreParts"]>;

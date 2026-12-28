@@ -22,7 +22,7 @@ export default function AiDecisionHeadline({
                 <span
                     className={`type-label ${
                         suggestion === null
-                            ? "text-text-muted"
+                            ? "text-text-disabled"
                             : suggestion.followed
                               ? "text-signal-self"
                               : "text-signal-pending"
@@ -44,7 +44,7 @@ export default function AiDecisionHeadline({
                 {suggestion && !suggestion.followed && (
                     <span className="type-body break-words text-text">
                         The Bot played{" "}
-                        <b className="font-semibold">
+                        <b className="font-bold">
                             <AiMoveLabel
                                 label={trace.chosen}
                                 suggested={false}
@@ -69,7 +69,10 @@ export default function AiDecisionHeadline({
             </div>
             {suggestion && (
                 <ControlTooltip
-                    label="How hard the Playbook pushed the search towards its move: 0% is not at all, 100% as hard as it can."
+                    label={
+                        suggestion.weightNote ??
+                        "How hard the Playbook pushed the search towards its move: 0% is not at all, 100% as hard as it can."
+                    }
                     trigger={
                         <div
                             data-ai-weight=""
@@ -79,7 +82,7 @@ export default function AiDecisionHeadline({
                                 Weight on search
                             </span>
                             <span
-                                className={`type-section-title font-bold tabular-nums ${
+                                className={`text-2xl leading-tight font-bold tabular-nums ${
                                     suggestion.weight > 0
                                         ? "text-parchment"
                                         : "text-text-disabled"
