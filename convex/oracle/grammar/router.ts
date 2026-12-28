@@ -33,6 +33,7 @@ import type { FailureTrace, Rule, RuleResult } from "../rule";
 import { compareTraces, fail, ok } from "../rule";
 import type { Attribution, ParseContext } from "../types";
 import type { LineParse, SlotIR } from "./ir";
+import { withoutFlavorWord } from "./shared/flavorWord";
 import { ACTIVATED_SLOT, activatedSlot } from "./slots/activated";
 import {
     ALTERNATIVE_COST_SLOT,
@@ -149,9 +150,30 @@ function attribute(
         : { slot: best.slot, path: best.trace.path, span: best.trace.span };
 }
 
-/** Route a line through every slot the compiler knows. */
+/**
+ * Route a line through every slot the compiler knows.
+ *
+ * CR 207.2d — a line headed by a flavor word (`withoutFlavorWord`) that no slot
+ * read as printed is routed again without its head, through the same unique
+ * dispatch: the word has no rules meaning, so the ability is the rest of the
+ * line, which must be consumed whole by exactly one slot. Only a line that
+ * every slot REFUSED is retried — a line some slot read, or two slots read,
+ * keeps that verdict, so no reading the printed line had can change. A
+ * headless line that no slot reads either keeps the printed line's refusal,
+ * so the gap it ranks under is the one it had.
+ */
 export function routeLine(line: string, ctx: ParseContext): RouteResult {
-    return routeLineWith(SLOTS, line, ctx);
+    const printed = routeLineWith(SLOTS, line, ctx);
+    if (printed.ok || !isRefusedBySlots(printed)) return printed;
+    const headless = withoutFlavorWord(line, ctx.card.oracleText);
+    if (headless === null) return printed;
+    const retried = routeLineWith(SLOTS, headless, ctx);
+    return retried.ok ? ok({ ...retried.value, line }) : printed;
+}
+
+/** Whether a routing failure is "no slot consumed the line" (not ambiguity). */
+function isRefusedBySlots(result: RouteResult): boolean {
+    return !result.ok && result.reason === "no slot consumed the line";
 }
 
 /**

@@ -9328,6 +9328,51 @@ function lowerFrameChain(
                     target: { ref: "$source" },
                 });
                 break;
+            // CR 701.50a — the controller draws, then discards a card of
+            // their choice; a nonland discard puts a +1/+1 counter on the
+            // source. A spell has no permanent to connive.
+            case "conniveSelf": {
+                if (site.resolvingSpell === true)
+                    return unlowerable(
+                        "only a permanent's ability has a permanent to connive"
+                    );
+                const bind = walk.nextBind("connived");
+                ops.push(
+                    { op: "draw", player: "controller", count: 1 },
+                    {
+                        op: "choice",
+                        kind: "choose-hand-card",
+                        player: "controller",
+                        zone: "hand",
+                        count: 1,
+                        prompt: "Connive: discard a card.",
+                        bind,
+                    },
+                    {
+                        op: "discard",
+                        player: "controller",
+                        cards: { ref: bind },
+                    },
+                    {
+                        op: "if",
+                        predicate: {
+                            picksMatchFilter: { ref: bind },
+                            player: "controller",
+                            filter: { excludeType: "Land" },
+                        },
+                        then: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "+1/+1",
+                                target: { ref: "$source" },
+                                count: 1,
+                            },
+                        ],
+                    }
+                );
+                break;
+            }
             case "exileReturnTransformed": {
                 const flip = lowerExileReturnTransformed(frame, walk, site);
                 if (!flip.ok) return flip;

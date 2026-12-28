@@ -1073,6 +1073,15 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.50a — "{self} connives": the source's controller draws a
+           * card, then discards a card, and puts a +1/+1 counter on the source
+           * if a nonland card was discarded. Connive N (CR 701.50d) and
+           * another permanent conniving are other forms.
+           */
+          readonly frame: "conniveSelf";
+      }
+    | {
+          /**
            * CR 712.11a + CR 400.7 — "Exile <this permanent>, then return it to
            * the battlefield transformed under <controller>'s control": read
            * whole, because nothing may be interposed between the two legs and
@@ -1908,6 +1917,7 @@ export const VERB_FRAMES: readonly {
     { name: "becomePrepared", opens: /^\S+(?: \S+)? becomes prepared$/i },
     { name: "transform", opens: /^transform \S/i },
     { name: "untapSelf", opens: /^untap \{self\}$/i },
+    { name: "conniveSelf", opens: /^\{self\} connives$/i },
     { name: "tapOrUntap", opens: /^you may tap or untap /i },
     { name: "airbend", opens: /^airbend \S/i },
     { name: "unlockHalf", opens: /^unlock a locked door of \S/i },
@@ -4527,6 +4537,11 @@ function readMember(
     if (opensFrame("untapSelf", lower))
         return {
             frames: [{ frame: "untapSelf" }],
+            referent: { plural: false, consumed: true, source: true },
+        };
+    if (opensFrame("conniveSelf", lower))
+        return {
+            frames: [{ frame: "conniveSelf" }],
             referent: { plural: false, consumed: true, source: true },
         };
     if (opensFrame("transform", lower)) {
