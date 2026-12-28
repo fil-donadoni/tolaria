@@ -69,7 +69,10 @@ export default function AiDecisionHeadline({
             </div>
             {suggestion && (
                 <ControlTooltip
-                    label="How hard the Playbook pushed the search towards its move: 0% is not at all, 100% as hard as it can."
+                    label={
+                        suggestion.weightNote ??
+                        "How hard the Playbook pushed the search towards its move: 0% is not at all, 100% as hard as it can."
+                    }
                     trigger={
                         <div
                             data-ai-weight=""

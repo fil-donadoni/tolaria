@@ -106,6 +106,13 @@ beforeEach(() => {
     clearAiTraces();
 });
 
+/** The box with the open decision on its Search tab. */
+function renderSearch() {
+    const view = render(<AiDecisionTrace />);
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+    return view;
+}
+
 describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
     it("shows nothing before the bot has thought", () => {
         render(<AiDecisionTrace />);
@@ -181,7 +188,7 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
     it("stays on a decision being worked on when the Bot moves again", () => {
         // Judging the newest decision must not be swapped away mid-answer.
         push("Play Forest");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
         const details = numbers(container);
         fireEvent.click(details.querySelector("summary")!);
         details.open = true;
@@ -214,7 +221,7 @@ describe("AiDecisionTrace — the decision ring (issue #3404)", () => {
 describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
     it("names the mechanism in a sentence, not by its identifier", () => {
         pushAiTrace(trace({ mechanism: "hold-trick" }), "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
 
         expect(
             screen.getByText(MECHANISM_SENTENCES["hold-trick"])
@@ -223,7 +230,7 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
 
     it("compares each alternative in eval-term words", () => {
         pushAiTrace(trace(), "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
 
         // "Pass" leaves the bot two creature-floors worse off than the cast.
         expect(screen.getByText(/loses a creature/)).toBeTruthy();
@@ -235,7 +242,7 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
         chosen.candidates[1].eval.opp.creatures =
             2 * EVAL_TERM_LABELS.creatures.floor;
         pushAiTrace(chosen, "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
 
         expect(screen.getByText(/opponent gains a creature/)).toBeTruthy();
     });
@@ -247,7 +254,7 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
         const t = trace();
         t.candidates[1].unavailable = true;
         pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
 
         expect(
             screen.getByText(/the search could not replay this move/)
@@ -261,13 +268,13 @@ describe("AiDecisionTrace — the reading in words (issue #3404)", () => {
 
     it("says when a tie-break, not the search, settled the pick", () => {
         pushAiTrace(trace({ mechanism: "free-development" }), "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
         expect(screen.getByText(/a tie-break decided this/)).toBeTruthy();
 
         cleanup();
         clearAiTraces();
         pushAiTrace(trace({ mechanism: "mean-reward" }), "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
         expect(screen.queryByText(/a tie-break decided this/)).toBeNull();
     });
 });
@@ -318,7 +325,7 @@ describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
             visits: 115,
         };
         pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
 
         const rows = [...container.querySelectorAll("[data-ai-search] li")].map(
             (li) => li.textContent
@@ -335,7 +342,7 @@ describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
 
     it("says what a comparison is about", () => {
         pushAiTrace(trace(), "worker");
-        render(<AiDecisionTrace />);
+        renderSearch();
         expect(screen.getByText(/against the Bot’s move/).textContent).toBe(
             "Board right away, against the Bot’s move: loses a creature"
         );
@@ -345,7 +352,7 @@ describe("AiDecisionTrace — the search at a glance (issue #15005)", () => {
         const t = trace({ selectionRule: "puct" });
         t.candidates[0] = { ...t.candidates[0], oneplyReward: 0.61 };
         pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
         // `v100`, `r0.50`, `s0.50`, `a100`, `C774` and their kin.
         const leaves = [...container.querySelectorAll("*")].filter(
             (el) => el.childElementCount === 0
@@ -370,7 +377,7 @@ describe("AiDecisionTrace — the numbers (issue #3404)", () => {
             avail: 343,
         };
         pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
         const details = numbers(container);
         expect(details.hasAttribute("open")).toBe(false);
 
@@ -399,7 +406,7 @@ describe("AiDecisionTrace — the numbers (issue #3404)", () => {
         t.candidates[0].eval.self.hand = 155.126;
         t.candidates[1].eval.self.hand = 244.063;
         pushAiTrace(t, "worker");
-        const { container } = render(<AiDecisionTrace />);
+        const { container } = renderSearch();
         const [played, pass] = numbers(container).querySelectorAll("details");
         expect(
             within(played).getByText("Hand").closest("tr")!.textContent

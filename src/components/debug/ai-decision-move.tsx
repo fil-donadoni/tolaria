@@ -70,7 +70,7 @@ export default function AiDecisionMove({
                     />
                 )}
             </div>
-            <div className="flex flex-wrap justify-between gap-x-3 text-text-muted tabular-nums">
+            <div className="flex justify-between gap-2 text-text-muted tabular-nums">
                 {parts && (
                     <span>
                         {RATING_PARTS.filter((p) => ratingOf(parts[p.key]) > 0)
@@ -78,7 +78,7 @@ export default function AiDecisionMove({
                             .join(" + ")}
                     </span>
                 )}
-                <span>{share}% of the search</span>
+                <span className="ml-auto shrink-0">{share}% of the search</span>
             </div>
             {!isPlayed && played && (
                 <span className="break-words text-text-disabled">

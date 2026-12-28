@@ -29,12 +29,9 @@ export function ladderLayout(margins: readonly number[]): {
             text: above ? Math.max(dot, above.text + LADDER_ROW) : dot,
         });
     }
-    const last = places.at(-1);
-    // One rung has no gap to draw: no ruler below it.
-    const drop = places.length > 1 ? DROP : 0;
     return {
-        drop,
-        height: Math.max(drop, last?.text ?? 0) + LADDER_ROW,
+        drop: DROP,
+        height: Math.max(DROP, places.at(-1)?.text ?? 0) + LADDER_ROW,
         places,
     };
 }

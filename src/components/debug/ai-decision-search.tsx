@@ -54,7 +54,7 @@ export default function AiDecisionSearch({ trace }: { trace: DecisionTrace }) {
                             key={part.key}
                             className="flex items-baseline gap-1.5"
                         >
-                            <dt className="flex shrink-0 items-baseline gap-1.5">
+                            <dt className="flex shrink-0 items-center gap-1">
                                 <span
                                     aria-hidden
                                     className={`size-2 ${part.fill}`}

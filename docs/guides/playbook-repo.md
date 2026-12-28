@@ -305,7 +305,7 @@ listen. A development build can be told to listen; a production build cannot.
 The console says `[AI] Playbook trial: <arm>`, and the Debug panel's
 Bot trace names the proposal (yellow book), its pull as `Weight on search`, and,
 under a `scored` arm, the points it added to the rating (Search tab). A trace
-that says "Shown only: the search ignores it" is a search that ran with no Brain
+at 0%, whose tooltip says "Shown only: the search ignores it", is a search that ran with no Brain
 Worker, where the trial is not installed: reload the page. To go back, remove
 the variable.
 

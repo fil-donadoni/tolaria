@@ -24,4 +24,4 @@ If the question is genuinely ambiguous and the user isn't reachable, default to 
 4. **Skip the polish of the code, never of the look.** No tests, no error handling beyond what makes it _run_, no abstractions. A UI prototype stays inside the design system ([UI.md](UI.md) § 2).
 5. **Surface the state.** After every action (logic) or on every variant switch (UI), print or render the full relevant state so the user can see what changed.
 6. **Capture it when done.** Fold any validated decision into the real code, then capture the prototype itself as a **primary source**: commit it to a throwaway branch, out of main, and leave a context pointer to that branch on the implementation issue. Push it: a local branch gets lost. Capture the answer too (the verdict and its question) in the issue or a commit.
-7. **The approved look is a contract.** The shipped screen is exactly the prototype the owner chose, plus the changes they asked for ([UI.md](UI.md) § 7).
+7. **The approved look is a contract.** The shipped screen is exactly the prototype the owner chose, plus what they asked to change ([UI.md](UI.md) § 7).

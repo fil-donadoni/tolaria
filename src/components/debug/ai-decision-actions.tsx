@@ -20,7 +20,7 @@ export default function AiDecisionActions({
                 (issue #3405): the tester is already looking at the decision,
                 and asking them to find a second surface to say something about
                 it is how a blunder stays unreported. */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1">
                 {record.judged ? (
                     <span className="text-signal-self">
                         Judged

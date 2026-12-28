@@ -17,10 +17,7 @@ export default function AiDecisionList({
     onOpen: (id: number) => void;
 }) {
     return (
-        <ol
-            aria-label="Last decisions"
-            className="flex max-h-32 flex-col overflow-y-auto"
-        >
+        <ol aria-label="Last decisions" className="flex flex-col">
             {records.map(({ id, trace }) => {
                 const proposal = trace.playbook?.proposal ?? null;
                 const followed =
@@ -32,7 +29,7 @@ export default function AiDecisionList({
                             size="small"
                             onClick={() => onOpen(id)}
                             aria-current={id === openId}
-                            className={`type-secondary h-6 w-full justify-start gap-2 rounded-none border-0 border-l-2 px-2 text-left font-sans font-normal tracking-normal ${
+                            className={`type-secondary min-h-[max(var(--touch-min),1.5rem)] w-full justify-start gap-2 rounded-none border-0 border-l-2 px-2 text-left font-sans font-normal tracking-normal ${
                                 id === openId
                                     ? "border-accent bg-surface-elevated"
                                     : "border-transparent hover:bg-surface-elevated/60"
