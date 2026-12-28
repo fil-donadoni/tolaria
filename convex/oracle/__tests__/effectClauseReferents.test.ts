@@ -216,15 +216,11 @@ const UNTAP_THEM_EXPECTED = {
                             duration: { phase: "end-of-turn" },
                         },
                     ],
+                    bindAll: "$group1",
                 },
                 {
                     op: "forEach",
-                    select: {
-                        set: "permanents",
-                        zone: "battlefield",
-                        controller: "controller",
-                        filter: { subtype: ["Bird", "Frog", "Otter", "Rat"] },
-                    },
+                    select: { set: "bound", ref: "$group1" },
                     effects: [
                         {
                             op: "tapUntap",
@@ -444,17 +440,6 @@ const LIBRARY_END_EXPECTED = {
     targetRequirement: { type: "Creature", count: 1 },
 };
 
-const REFUSED_GREAT_OAK_GUARDIAN = oracleCard({
-    oracleId: "5dba7746-c087-4ec1-92ca-ab9882dea24d",
-    name: "Great Oak Guardian",
-    manaCost: "{5}{G}",
-    typeLine: "Creature — Treefolk",
-    oracleText:
-        "Flash (You may cast this spell any time you could cast an instant.)\nReach\nWhen this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them.",
-    power: "4",
-    toughness: "5",
-    layout: "normal",
-});
 const REFUSED_RIVALRY = oracleCard({
     oracleId: "da77cf1b-eaeb-4a60-aa16-a1217ce8b550",
     name: "Rivalry",
@@ -557,10 +542,6 @@ describe("effect-clause referents and target groups — goldens", () => {
 });
 
 describe("effect-clause referents and target groups — refusals", () => {
-    it("refuses Untap them behind a sweep over an announced player (it would announce the player twice)", () => {
-        expect(compileCard(REFUSED_GREAT_OAK_GUARDIAN).state).toBe("unparsed");
-    });
-
     it("refuses them as a damaged player (a plural pronoun, not a player reference)", () => {
         expect(gapSpans(REFUSED_RIVALRY)).toContain("them");
     });

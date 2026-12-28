@@ -276,6 +276,14 @@ export interface SiteOptions {
      */
     readonly chosenPermanent?: EffectObjectSelector;
     /**
+     * CR 608.2c — "those creatures", "them": the member the sentence is being
+     * lowered for (`lowerOverGroup` runs it once per member of the set).
+     */
+    readonly groupMember?: EffectObjectSelector;
+    /** CR 601.2c — the same words before a verb that takes a whole announced
+     *  group at once ("Return those creatures to their owners' hands"). */
+    readonly groupSlots?: readonly EffectObjectSelector[];
+    /**
      * What this site's anaphora NAME. "that player" and "that
      * card" are read by the grammar as words; their referent is printed
      * outside the sentence (a trigger head: "each PLAYER'S upkeep", "enchanted
@@ -2216,6 +2224,24 @@ class ReplayedTargetSlots extends TargetSlots {
     }
 }
 
+type ForEachOp = Extract<EffectOp, { op: "forEach" }>;
+
+/**
+ * CR 608.2c — a set a later sentence may name back, by how its members are
+ * reached:
+ * - `swept`: the permanents one `forEach` froze as it was applied. The Op is
+ *   kept so the reader can give it the `bindAll` that names them;
+ * - `slots`: the one announced group, its slots positional (CR 601.2c);
+ * - `targets`: the one announced group with no positional slots ("X target",
+ *   "each of up to N target").
+ * `types`: the card types every member was read as.
+ */
+type GroupReferent = { readonly types: readonly string[] } & (
+    | { readonly kind: "swept"; readonly op: ForEachOp }
+    | { readonly kind: "slots"; readonly slot: number; readonly width: number }
+    | { readonly kind: "targets" }
+);
+
 export class SentenceWalk {
     readonly targets: TargetSlots;
     private readonly binds: { count: number };
@@ -2379,6 +2405,18 @@ export class SentenceWalk {
      * sentence forgets it (`lowerSentence`).
      */
     chosenPermanentBody: EffectOp[] | null = null;
+
+    /**
+     * CR 608.2c — the set the sentence just before acted on: what "them" and
+     * "those creatures" name. A sentence that reads it keeps it; any other
+     * sentence forgets it (`lowerSentence`).
+     */
+    group: GroupReferent | null = null;
+
+    /** CR 608.2c — an earlier sentence swept the battlefield or created tokens,
+     *  a nearer antecedent of "those creatures" than a group announced before
+     *  it. */
+    namedNearerSet = false;
 
     /** A binding name unique within this ability's script. */
     nextBind(prefix: string): string {
@@ -2644,26 +2682,20 @@ function selectorsFor(
             slotReachRefusal(group.requirement, "battlefield") === null &&
             !types.some((t) => t === "spell" || t === "spell-or-permanent") &&
             (subject.noun === null || types.join() === subject.noun);
-        // CR 601.2c — "those creatures": every slot of a group of two or more.
-        if (subject.plural === true) {
-            const width =
-                group === null ? null : announcedSlots(group.requirement.count);
-            return named && !single && width !== null && width > 1
-                ? lowered(
-                      Array.from({ length: width }, (_, i) => ({
-                          target: group.slot + i,
-                      }))
-                  )
-                : unlowerable(
-                      `"those ${(subject.noun ?? "permanent").toLowerCase()}s" names no one group of targets announced as such (CR 608.2c)`
-                  );
-        }
         return named && namesAtMostOneObject(group.requirement.count)
             ? lowered([{ target: group.slot }])
             : unlowerable(
                   `"that ${(subject.noun ?? "permanent").toLowerCase()}" names no one target announced as such (CR 608.2c)`
               );
     }
+    if (subject.kind === "that-group")
+        return site.groupMember !== undefined
+            ? lowered([site.groupMember])
+            : site.groupSlots !== undefined && !single
+              ? lowered([...site.groupSlots])
+              : unlowerable(
+                    "a set named back is read on a verb that acts on each member (CR 608.2c)"
+                );
     if (subject.kind === "announced-pronoun") {
         if (
             site.chosenPermanent !== undefined &&
@@ -3238,6 +3270,11 @@ export function lowerSentence(
     if (stale !== null) return unlowerable(stale);
     const chosenBody = walk.chosenPermanentBody;
     walk.chosenPermanentBody = null;
+    const group = walk.group;
+    walk.group = null;
+    const named = groupNamed(sentence);
+    if (named !== null)
+        return lowerOverGroup(sentence, named, walk, site, group);
     if (chosenBody !== null && mentionsAnnouncedPronoun(sentence))
         return lowerIntoChosenPermanent(sentence, walk, site, chosenBody);
     const announced = walk.targets.requirements().length;
@@ -3302,7 +3339,286 @@ export function lowerSentence(
         walk.distributed = null;
     if (walk.sweptDestroy === sweptDestroy) walk.sweptDestroy = null;
     walk.anyLowered = true;
+    if (out.ok) {
+        walk.group = groupActedOn(out.value, walk, announced);
+        if (out.value.some(namesPermanentSet)) walk.namedNearerSet = true;
+    }
     return out;
+}
+
+/** Whether `op`, or an Op it holds, runs over a set of permanents or creates
+ *  tokens. */
+function namesPermanentSet(op: EffectOp): boolean {
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].some(namesPermanentSet);
+    if (op.op === "forEach")
+        return (
+            op.select.set === "permanents" || op.effects.some(namesPermanentSet)
+        );
+    return op.op === "createToken" || op.op === "createTokenCopy";
+}
+
+/** The Ops that leave a permanent where it is, so the set they ran over is
+ *  still that set (CR 400.7). An allowlist: any other Op refuses "them". */
+const KEEPS_MEMBERS: ReadonlySet<EffectOp["op"]> = new Set<EffectOp["op"]>([
+    "counters",
+    "dealDamage",
+    "gainControl",
+    "grantAbility",
+    "loseAbility",
+    "loseAllAbilities",
+    "pump",
+    "restrictCombat",
+    "setBasePT",
+    "setColor",
+    "setSubtype",
+    "skipNextUntap",
+    "tapUntap",
+]);
+
+/**
+ * CR 608.2c — the set the sentence just lowered acted on, or `null` when it
+ * acted on none, on more than one, or moved it. `announced` is the number of
+ * target groups announced before the sentence.
+ */
+function groupActedOn(
+    ops: readonly EffectOp[],
+    walk: SentenceWalk,
+    announced: number
+): GroupReferent | null {
+    const only = ops.length === 1 ? ops[0]! : null;
+    if (only?.op === "forEach") {
+        if (!memberVerbs(only).every((op) => KEEPS_MEMBERS.has(op.op)))
+            return null;
+        if (only.select.set === "permanents") {
+            const type = only.select.filter?.type;
+            return {
+                kind: "swept",
+                op: only,
+                types: type === undefined ? [] : [type].flat(),
+            };
+        }
+        const requirement = walk.targets.requirements()[0];
+        return only.select.set === "targets" && requirement !== undefined
+            ? { kind: "targets", types: announcedTypes(requirement) }
+            : null;
+    }
+    // CR 601.2c — the group this sentence announced, acted on slot by slot.
+    if (
+        walk.targets.requirements().length === announced ||
+        !ops.every((op) => KEEPS_MEMBERS.has(op.op))
+    )
+        return null;
+    return announcedGroup(walk);
+}
+
+/** The Ops a sweep runs on each member, behind the X bound `sweepOps` writes
+ *  as a guard. */
+function memberVerbs(sweep: ForEachOp): readonly EffectOp[] {
+    return xBoundBody(sweep) ?? sweep.effects;
+}
+
+/** CR 202.3 + CR 107.3 — the body behind `sweepOps`' "mana value X or less"
+ *  guard, or `null` when the sweep carries none. */
+function xBoundBody(sweep: ForEachOp): readonly EffectOp[] | null {
+    const guard = sweep.effects.length === 1 ? sweep.effects[0]! : null;
+    return guard?.op === "if" &&
+        JSON.stringify(guard.predicate) ===
+            JSON.stringify({
+                left: { manaValue: { of: { ref: "$each" } } },
+                op: "le",
+                right: { X: true },
+            })
+        ? guard.then
+        : null;
+}
+
+/** CR 608.2c — the ONE group of two or more permanents the script announced,
+ *  while its slots still name it; else `null`. */
+function announcedGroup(walk: SentenceWalk): GroupReferent | null {
+    const group = soleObjectGroup(walk.targets);
+    if (group === null || walk.groupMoved || walk.gatedRemoval) return null;
+    const { requirement } = group;
+    const width = announcedSlots(requirement.count);
+    const types = announcedTypes(requirement);
+    return width === null ||
+        width < 2 ||
+        slotReachRefusal(requirement, "battlefield") !== null ||
+        types.some((t) => t === "spell" || t === "spell-or-permanent")
+        ? null
+        : { kind: "slots", slot: group.slot, width, types };
+}
+
+/** CR 608.2c — the sentences a set named back is read on: one instruction
+ *  carried out on each member, with nothing in it that is done once. */
+const GROUP_KINDS: ReadonlySet<EffectSentenceIR["kind"]> = new Set<
+    EffectSentenceIR["kind"]
+>([
+    "combat-restriction",
+    "counters",
+    "destroy",
+    "grant-ability",
+    "pump",
+    "skip-next-untap",
+    "tap-untap",
+]);
+
+/** The subject of a sentence that acts on each member of its group. */
+function subjectPerMember(sentence: EffectSentenceIR): SubjectIR | undefined {
+    if ("frames" in sentence) {
+        const [only, ...more] = sentence.frames;
+        return more.length === 0 && only?.frame === "loseAllAbilities"
+            ? only.subject
+            : undefined;
+    }
+    return GROUP_KINDS.has(sentence.kind)
+        ? (sentence as { subject?: SubjectIR }).subject
+        : undefined;
+}
+
+type ThatGroupIR = Extract<SubjectIR, { kind: "that-group" }>;
+
+/** The phrase naming a set back anywhere in the sentence's IR, or `null`. */
+function groupNamed(node: unknown): ThatGroupIR | null {
+    if (typeof node !== "object" || node === null) return null;
+    if ((node as { kind?: unknown }).kind === "that-group")
+        return node as ThatGroupIR;
+    for (const value of Object.values(node)) {
+        const named = groupNamed(value);
+        if (named !== null) return named;
+    }
+    return null;
+}
+
+/**
+ * CR 608.2c + CR 611.2c — a sentence on the set an earlier one acted on
+ * ("Destroy those creatures.", "Untap them."): the one lowering every verb of
+ * `GROUP_KINDS` shares. The sentence is lowered with one member as its object
+ * and run over the set: a swept set through the `bindAll` its own `forEach`
+ * froze, never the sweep read again, so a permanent that matches only now is
+ * no member; an announced group once per slot, or over the announced list. Any
+ * other verb takes only an announced group, all its slots at once.
+ */
+function lowerOverGroup(
+    sentence: EffectSentenceIR,
+    named: ThatGroupIR,
+    walk: SentenceWalk,
+    site: SiteOptions,
+    before: GroupReferent | null
+): Lowered<EffectOp[]> {
+    const perMember = subjectPerMember(sentence) === named;
+    // "They" names the set of the sentence right before; a noun may reach
+    // back to the one group announced, unless a sweep came after it.
+    const group =
+        before ??
+        (named.pronoun === true || walk.namedNearerSet
+            ? null
+            : announcedGroup(walk));
+    if (group === null)
+        return unlowerable(
+            named.pronoun === true
+                ? '"them" names no set the sentence before acted on (CR 608.2c)'
+                : `"those ${(named.noun ?? "permanent").toLowerCase()}s" names no one set acted on before it (CR 608.2c)`
+        );
+    if (headNamesSeveral(site) && group.kind === "slots" && before === null)
+        return unlowerable(
+            "a set named back may be the trigger head's (CR 608.2c)"
+        );
+    const creatures = group.types.join() === "Creature";
+    if (
+        (named.noun !== null && group.types.join() !== named.noun) ||
+        (sentence.kind === "combat-restriction" && !creatures)
+    )
+        return unlowerable(
+            "a set named back was not acted on as that type (CR 608.2c)"
+        );
+    if (
+        (sentence.kind === "counters" && sentence.count.kind !== "fixed") ||
+        (sentence.kind === "destroy" &&
+            sentence.manaValueAtMost !== undefined) ||
+        (sentence.kind === "tap-untap" && sentence.thenDrainsManaPool === true)
+    )
+        return unlowerable(
+            "a set named back takes a fixed instruction, the same for each member"
+        );
+    const announced = walk.targets.requirements().length;
+    const forMember = (member: EffectObjectSelector) =>
+        lowerSentenceBody(sentence, walk, { ...site, groupMember: member });
+    const ops: EffectOp[] = [];
+    if (!perMember) {
+        if (group.kind !== "slots")
+            return unlowerable(
+                "a set named back is read on a verb that acts on each member (CR 608.2c)"
+            );
+        const all = lowerSentenceBody(sentence, walk, {
+            ...site,
+            groupSlots: Array.from({ length: group.width }, (_, i) => ({
+                target: group.slot + i,
+            })),
+        });
+        if (!all.ok) return all;
+        ops.push(...all.value);
+    } else if (group.kind === "slots") {
+        for (let i = 0; i < group.width; i += 1) {
+            const one = forMember({ target: group.slot + i });
+            if (!one.ok) return one;
+            ops.push(...one.value);
+        }
+    } else {
+        const body = forMember({ ref: "$each" });
+        if (!body.ok) return body;
+        ops.push({
+            op: "forEach",
+            select:
+                group.kind === "targets"
+                    ? { set: "targets" }
+                    : { set: "bound", ref: nameSweptSet(group.op, walk) },
+            effects: body.value,
+        });
+    }
+    if (walk.targets.requirements().length !== announced)
+        return unlowerable("a set named back beside a new target (CR 608.2c)");
+    walk.lastActedOn = null;
+    walk.actedOn = null;
+    walk.introduced = null;
+    walk.distributed = null;
+    walk.sweptDestroy = null;
+    walk.anyLowered = true;
+    walk.handledAnother = true;
+    if (group.kind === "swept" && actsOnSource(group.op))
+        walk.sourceModified = true;
+    if (sentence.kind === "destroy" || !perMember) walk.groupMoved = true;
+    else walk.group = group;
+    return lowered(ops);
+}
+
+/** CR 603.2 — a head that names an object of its own is a second candidate for
+ *  a set named back at a distance. */
+function headNamesSeveral(site: SiteOptions): boolean {
+    return (
+        headNamesAnotherObject(site) ||
+        site.antecedents?.headSubjectIsObject === true
+    );
+}
+
+/**
+ * CR 608.2c — the name of the set a sweep froze, given to its `forEach` the
+ * first time a later sentence reads it. An X bound `sweepOps` wrote as a guard
+ * on each member moves onto the sweep's own filter first: the name must cover
+ * the permanents acted on, not every one the sweep looked at.
+ */
+function nameSweptSet(sweep: ForEachOp, walk: SentenceWalk): string {
+    if (sweep.bindAll !== undefined) return sweep.bindAll;
+    const body = xBoundBody(sweep);
+    if (body !== null && sweep.select.set === "permanents") {
+        sweep.select = {
+            ...sweep.select,
+            filter: { ...sweep.select.filter, manaValueAtMost: { X: true } },
+        };
+        sweep.effects = [...body];
+    }
+    sweep.bindAll = walk.nextBind("group");
+    return sweep.bindAll;
 }
 
 /**
@@ -10043,6 +10359,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "loseAllAbilities": {
+                const read = lowerLoseAllAbilities(frame, walk.targets, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             case "becomeCardType": {
                 const read = lowerBecomeCardType(frame, site);
                 if (!read.ok) return read;
@@ -11444,6 +11766,59 @@ export function laterAntecedents(
     delete (later as { object?: unknown }).object;
     delete (later as { landController?: unknown }).landController;
     return later;
+}
+
+/**
+ * CR 613.1f — the Ops of a `loseAllAbilities` frame: the strip until end of
+ * turn, then what the same sentence sets for the same duration, in the order it
+ * prints them.
+ */
+function lowerLoseAllAbilities(
+    frame: Extract<FrameIR, { frame: "loseAllAbilities" }>,
+    slots: SentenceWalk["targets"],
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const duration: DurationSpec = { phase: "end-of-turn" };
+    const { basePT, subtype, colors = [] } = frame;
+    const strip = (target: EffectObjectSelector): EffectOp[] => [
+        { op: "loseAllAbilities", target, duration },
+        ...(colors.length > 0
+            ? [
+                  {
+                      op: "setColor" as const,
+                      target,
+                      colors: [...colors],
+                      duration,
+                  },
+              ]
+            : []),
+        // CR 205.1a — only the creature types are replaced: the sentence names
+        // no card type.
+        ...(subtype !== undefined
+            ? [
+                  {
+                      op: "setSubtype" as const,
+                      target,
+                      subtypes: [subtype],
+                      family: "creature" as const,
+                      duration,
+                  },
+              ]
+            : []),
+        ...(basePT !== undefined
+            ? [{ op: "setBasePT" as const, target, ...basePT, duration }]
+            : []),
+    ];
+    if (isSwept(frame.subject))
+        return sweepOps(frame.subject, site, slots, strip);
+    const targets = selectorsFor(
+        frame.subject,
+        slots,
+        false,
+        "battlefield",
+        site
+    );
+    return targets.ok ? lowered(targets.value.flatMap(strip)) : targets;
 }
 
 /**

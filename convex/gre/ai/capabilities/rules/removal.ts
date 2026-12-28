@@ -46,6 +46,7 @@ import type {
     TargetRequirement,
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
+import { namedSweepsOf, readAsSweep } from "../../namedSweep";
 import type { CapabilityRule, FamilyMeetsReading } from "../types";
 import {
     anyPlayerOf,
@@ -591,9 +592,10 @@ export function sweepReachesOf(def: ExpandedCardDefinition): RemovalReach[] {
     const sites = effectSitesOf(def);
     for (let s = 0; s < sites.length; s++) {
         const ops = sites[s].ops;
+        const named = namedSweepsOf(ops);
         for (let i = 0; i < ops.length; i++) {
             const reach =
-                sweepReachOf(ops[i]) ??
+                sweepReachOf(readAsSweep(ops[i], named)) ??
                 reachOfPiles(ops[i]) ??
                 reachOfKeep(ops[i]);
             if (reach !== null) reaches.push(reach);

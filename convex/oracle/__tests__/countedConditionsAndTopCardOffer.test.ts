@@ -232,16 +232,6 @@ describe("tapping a group of targets (CR 601.2c)", () => {
             }))
         );
     });
-
-    it("refuses the untap lock over the whole group", () => {
-        expect(
-            refused(
-                spell(
-                    "Tap up to two target creatures. Those creatures don't untap during their controller's next untap step."
-                )
-            )
-        ).toBe(true);
-    });
 });
 
 describe("'return this card … tapped and attacking' (CR 113.6m, CR 508.4)", () => {
