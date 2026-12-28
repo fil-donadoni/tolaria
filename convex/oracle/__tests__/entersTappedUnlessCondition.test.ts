@@ -200,7 +200,7 @@ describe("enters tapped unless you control <any singular descriptor> (CR 614.1d)
         );
     });
 
-    it("reads a supertyped creature (CR 205.4c), under the card's own name", () => {
+    it("reads a supertyped creature, under the card's own name", () => {
         const outcome = compileCard(
             land(
                 "Mines of Moria",

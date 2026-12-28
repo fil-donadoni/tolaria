@@ -291,7 +291,7 @@ export const mistriseVillage = defineCard(() => ({
     types: ["Land"],
     entersTappedUnlessControls: {
         kind: "controls",
-        filter: { types: ["Land"], subtypes: ["Mountain", "Forest"] },
+        filter: { subtypes: ["Mountain", "Forest"] },
         atLeast: 1,
     },
     activatedAbilities: [
@@ -326,7 +326,6 @@ export const mistriseVillage = defineCard(() => ({
 // `exileTopOfLibrary` binds the exiled card and `grantCastFromExile` reads it
 // back. The exile is face up (CR 406.3 default), the permission reaches lands too ("play",
 // CR 305.9 / 116.2a), and it lapses as the controller's next turn ends.
-// hand-tail: This land enters tapped unless you control a Plains or an Island. (#14359)
 export const coriMountainMonastery = defineCard(() => ({
     id: "9312821a-2059-4f44-9b20-c9522b827e38",
     name: "Cori Mountain Monastery",
@@ -336,7 +335,7 @@ export const coriMountainMonastery = defineCard(() => ({
     types: ["Land"],
     entersTappedUnlessControls: {
         kind: "controls",
-        filter: { types: ["Land"], subtypes: ["Plains", "Island"] },
+        filter: { subtypes: ["Plains", "Island"] },
         atLeast: 1,
     },
     activatedAbilities: [

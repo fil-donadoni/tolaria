@@ -12,7 +12,6 @@ import { defineCard } from "../../types";
 // entering land is not yet on the battlefield while the condition is read
 // (CR 614.12), so only OTHER lands count. The land is typeless, so the mana
 // ability is the Birds-of-Paradise choice shape (`manaChoices`, CR 605.1a).
-// hand-tail: This land enters tapped unless you control a Plains or an Island. (#11584)
 export const glacialFortress = defineCard(() => ({
     id: "ee834e27-595d-4d12-8e69-e94e84ef337a",
     name: "Glacial Fortress",
