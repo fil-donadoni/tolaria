@@ -196,7 +196,6 @@ describe("refusals", () => {
         "Creature your opponents control get -1/-0.",
         "Creatures with flying your opponents control get -1/-0.",
         "Creatures of the chosen type your opponents control get -1/-1.",
-        "Creatures your opponents control enter tapped.",
     ])("static: %s", (oracleText) => {
         expect(
             compileCard(

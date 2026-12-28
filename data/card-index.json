@@ -5338,6 +5338,16 @@
         "firstPrintSet": "mh2"
     },
     {
+        "name": "Archon of Emeria",
+        "scryfallId": "228c1650-da3c-4099-91b6-18e3873c9cdb",
+        "oracleId": "ceef2d5a-77ea-4e56-9806-fd1a2d5be400",
+        "firstSet": "znr",
+        "firstPrintId": "228c1650-da3c-4099-91b6-18e3873c9cdb",
+        "firstPrintSet": "znr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Archon of Falling Stars",
         "scryfallId": "d0dd1e40-a514-42df-8cc1-364998c7700c",
         "oracleId": "38e0a1d0-2a4c-4510-9610-abea7fa1de7c",
@@ -7205,6 +7215,16 @@
         "firstPrintId": "5180c85c-6add-4066-83c4-27fb1fd4de16",
         "firstPrintSet": "mkm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Authority of the Consuls",
+        "scryfallId": "324b2f55-1e09-490e-8f7e-bfde85a91ac4",
+        "oracleId": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+        "firstSet": "kld",
+        "firstPrintId": "324b2f55-1e09-490e-8f7e-bfde85a91ac4",
+        "firstPrintSet": "kld",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -12221,6 +12241,16 @@
         "firstPrintId": "86d5440a-7460-4b4f-a167-a6c4fb2d855e",
         "firstPrintSet": "5dn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Blind Obedience",
+        "scryfallId": "07c3e78d-d917-4552-842f-feff99c059e0",
+        "oracleId": "5d998c09-7d89-4265-ada4-6d80cbf56dae",
+        "firstSet": "gtc",
+        "firstPrintId": "07c3e78d-d917-4552-842f-feff99c059e0",
+        "firstPrintSet": "gtc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -45686,6 +45716,16 @@
         "source": "compiled"
     },
     {
+        "name": "Frozen Aether",
+        "scryfallId": "e727bb9e-3510-4c8e-ac49-6d7217667a18",
+        "oracleId": "32452ccf-88c7-41d6-93e5-15d31f29726d",
+        "firstSet": "plc",
+        "firstPrintId": "e727bb9e-3510-4c8e-ac49-6d7217667a18",
+        "firstPrintSet": "plc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Frozen Shade",
         "scryfallId": "d0bd76c8-4cff-4c15-9686-7a299b589814",
         "oracleId": "f75f9006-217d-4ec8-9c35-ceefe1c5ae4e",
@@ -60060,6 +60100,16 @@
         "source": "compiled"
     },
     {
+        "name": "Imposing Sovereign",
+        "scryfallId": "0f672328-3361-498e-a9f4-2d8e69a8b072",
+        "oracleId": "4bba3663-7f3c-4589-88aa-cf0bfe36b171",
+        "firstSet": "m14",
+        "firstPrintId": "0f672328-3361-498e-a9f4-2d8e69a8b072",
+        "firstPrintSet": "m14",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Imposing Vantasaur",
         "scryfallId": "b6fa5feb-f5e9-4079-acc9-84e458044769",
         "oracleId": "a0d5fce0-a439-496a-9fcf-9271503f3ce8",
@@ -65323,6 +65373,16 @@
         "firstPrintId": "fc4c527c-6963-47f4-bcad-841d06bb2211",
         "firstPrintSet": "lci",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Kinjalli's Sunwing",
+        "scryfallId": "2b9e0b0f-651a-44e6-8fb0-e46bfda0ada9",
+        "oracleId": "b9243163-b726-432e-830f-86132aa7f34a",
+        "firstSet": "xln",
+        "firstPrintId": "2b9e0b0f-651a-44e6-8fb0-e46bfda0ada9",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -70657,6 +70717,16 @@
         "source": "compiled"
     },
     {
+        "name": "Loxodon Gatekeeper",
+        "scryfallId": "781476a1-73a9-4f43-9f71-d29c97ecc69a",
+        "oracleId": "861f0b1c-3b37-4d38-9232-e42565247076",
+        "firstSet": "rav",
+        "firstPrintId": "781476a1-73a9-4f43-9f71-d29c97ecc69a",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Loxodon Line Breaker",
         "scryfallId": "928d4250-c379-4134-a263-7811c80a8760",
         "oracleId": "57f0f55d-4cf9-4a35-96dd-05c24c2a9a4f",
@@ -72636,6 +72706,16 @@
         "firstPrintId": "5ac51e35-e2c5-4457-981c-e59894584288",
         "firstPrintSet": "iko",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Manglehorn",
+        "scryfallId": "0aa3a844-97e6-4f5d-a36f-56fea4e06932",
+        "oracleId": "b67db32b-30a9-49d2-b4c2-90a9f80c36eb",
+        "firstSet": "akh",
+        "firstPrintId": "0aa3a844-97e6-4f5d-a36f-56fea4e06932",
+        "firstPrintSet": "akh",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -123093,12 +123173,32 @@
         "source": "compiled"
     },
     {
+        "name": "Thalia and The Gitrog Monster",
+        "scryfallId": "8d7ff937-de92-445f-976c-726fef5c91cc",
+        "oracleId": "422a76e1-97a2-4a90-b07d-f487a2d8c236",
+        "firstSet": "mom",
+        "firstPrintId": "8d7ff937-de92-445f-976c-726fef5c91cc",
+        "firstPrintSet": "mom",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Thalia, Guardian of Thraben",
         "scryfallId": "824423ff-6441-4be6-b754-810adf9ca6a2",
         "oracleId": "9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee",
         "firstSet": "dka",
         "firstPrintId": "824423ff-6441-4be6-b754-810adf9ca6a2",
         "firstPrintSet": "dka",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Thalia, Heretic Cathar",
+        "scryfallId": "ab0cee38-5e24-49d0-870c-22843ed4e101",
+        "oracleId": "13be47e4-9da2-4f9e-baf0-db96f7777ccb",
+        "firstSet": "emn",
+        "firstPrintId": "ab0cee38-5e24-49d0-870c-22843ed4e101",
+        "firstPrintSet": "emn",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -131217,6 +131317,16 @@
         "firstPrintId": "00cd61eb-a526-46db-8675-334663e0d63a",
         "firstPrintSet": "dst",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Urabrask the Hidden",
+        "scryfallId": "b06fcab2-891e-4fa3-8583-068ba56c2e27",
+        "oracleId": "5b2ffb53-86b7-4665-a5c7-b85b035b6c81",
+        "firstSet": "nph",
+        "firstPrintId": "b06fcab2-891e-4fa3-8583-068ba56c2e27",
+        "firstPrintSet": "nph",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -142371,6 +142481,16 @@
         "firstSet": "ptk",
         "firstPrintId": "2d16cf1d-a7c3-4038-a648-299c1bedae99",
         "firstPrintSet": "ptk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Zhao, the Moon Slayer",
+        "scryfallId": "f1015bf5-de98-41f3-b6b1-ed95f7465944",
+        "oracleId": "94c64d41-d756-42b6-b0e7-0a351d64a68c",
+        "firstSet": "tla",
+        "firstPrintId": "f1015bf5-de98-41f3-b6b1-ed95f7465944",
+        "firstPrintSet": "tla",
         "rarity": "rare",
         "source": "compiled"
     },

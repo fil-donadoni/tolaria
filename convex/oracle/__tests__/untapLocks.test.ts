@@ -260,9 +260,8 @@ describe("untap locks and enters-tapped lock — refusals (fail-closed neighbour
         "Players skip their draw steps.",
         "Each player skips their untap step.",
         "Players skip their next untap steps.",
-        // Enters tapped: no controller clause (Kismet), no unlisted noun list.
-        "Artifacts, creatures, and lands your opponents control enter tapped.",
-        "Creatures your opponents control enter tapped.",
+        // Enters tapped: no "you control" group, no unlisted noun list
+        // (the opponents' groups: landGroupStatics.test.ts).
         "Artifacts and lands you control enter tapped.",
         "Artifacts and nonland permanents enter tapped.",
         "Artifacts and Goblins enter tapped.",

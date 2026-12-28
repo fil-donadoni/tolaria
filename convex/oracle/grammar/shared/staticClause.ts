@@ -1406,6 +1406,10 @@ function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
     );
 }
 
+/** CR 122.1 — "<self> has a[n] <kind> counter on it|him|her": a named kind
+ *  only (a "+1/+1" or bare "a counter" is another reading). */
+const SOURCE_HAS_COUNTER = /^(.+) has an? ([a-z]+) counter on (?:it|him|her)$/;
+
 /**
  * CR 611.3a — the condition an "as long as" names, in front of its static or
  * behind it: a controls count (`staticControlsRule`) or a life-this-turn
@@ -1417,6 +1421,13 @@ function readStaticCondition(
     span: string,
     ctx: RuleContext
 ): RuleResult<StaticConditionIR> {
+    const counter = span.match(SOURCE_HAS_COUNTER);
+    if (counter !== null && isSelfPhrase(counter[1]!)) {
+        return ok({
+            kind: "source-has-counter" as const,
+            counterType: counter[2]!,
+        });
+    }
     if (
         span.startsWith("you control ") ||
         span.startsWith("an opponent controls ")
@@ -3892,13 +3903,12 @@ const selfCantBeBlockedRule: Rule<StaticClauseIR> = pattern(
 // ── Frames: untap-step locks over a set (CR 502.3) ─────────────────────────
 
 /**
- * The only `PermanentFilter` fields the untap and enter-tapped locks read: the
- * card types and subtypes of the permanents they name. Anything else a subject
- * can carry ("you control", "tapped", a colour, an exclusion) changes WHOSE
- * permanents or WHICH ones the lock binds, and neither engine surface reads it
- * — `untapStep` binds the active player's own permanents, and the
- * enters-tapped scan reads the filter against the entering permanent alone — so
- * a subject carrying one is refused rather than silently widened.
+ * The only `PermanentFilter` fields the untap locks read: the card types and
+ * subtypes of the permanents they name. Anything else a subject can carry
+ * ("you control", "tapped", a colour, an exclusion) changes WHOSE permanents
+ * or WHICH ones the lock binds, and `untapStep` reads none of it — it binds
+ * the active player's own permanents — so a subject carrying one is refused
+ * rather than silently widened.
  */
 const LOCK_SUBJECT_FIELDS: ReadonlySet<string> = new Set(["types", "subtypes"]);
 
@@ -3909,35 +3919,8 @@ function readLockSubject(span: string): RuleResult<PermanentFilter> {
         (field) => !LOCK_SUBJECT_FIELDS.has(field)
     );
     if (extra !== undefined)
-        return fail(
-            `"${extra}" is not a field an untap or enters-tapped lock reads`,
-            span
-        );
+        return fail(`"${extra}" is not a field an untap lock reads`, span);
     return filter;
-}
-
-/**
- * "Artifacts and lands" — two plural card-type nouns joined by "and", read as
- * the UNION of their types (CR 205.2a: a permanent matches if it has either).
- * The descriptor grammar reads one noun phrase, so the list is split here, and
- * each side must be a bare type (a subtype or a qualifier on one side would
- * leave the other side's meaning for the reader to guess). A span with no
- * " and " is the plain {@link readLockSubject}.
- */
-function readLockSubjectUnion(span: string): RuleResult<PermanentFilter> {
-    const at = span.indexOf(" and ");
-    if (at === -1) return readLockSubject(span);
-    const sides = [span.slice(0, at), span.slice(at + " and ".length)];
-    const types: string[] = [];
-    for (const side of sides) {
-        const part = readLockSubject(side);
-        if (!part.ok) return part;
-        const keys = Object.keys(part.value);
-        if (keys.length !== 1 || keys[0] !== "types")
-            return fail(`"${side}" is not a bare card-type noun`, side);
-        types.push(...([part.value.types ?? []].flat() as string[]));
-    }
-    return ok({ types } as PermanentFilter);
 }
 
 const SET_DOES_NOT_UNTAP =
@@ -4028,17 +4011,95 @@ const skipUntapStepsRule: Rule<StaticClauseIR> = pattern(
 const SET_ENTER_TAPPED = /^(.+) enter tapped$/;
 
 /**
- * "Artifacts and lands enter tapped" (Root Maze). CR 614.1d: a replacement
- * effect on the matching permanents as they enter, whoever controls them. The
- * plural verb is what tells it from the self rider "<self> enters tapped"
- * (`entersTappedPlain`); a subject naming a controller ("… your opponents
- * control", Kismet) is refused by {@link readLockSubject}.
+ * The fields one member of an enters-tapped group may carry: its card types,
+ * subtypes and supertypes, kept or excluded ("nonbasic lands", "snow lands",
+ * "non-Phyrexian creatures"). The scan reads each of them off the entering
+ * permanent itself (`filterMatches` in `entersTappedByReplacement`); a field
+ * about the permanent's place on the battlefield ("tapped", "attacking") has
+ * no answer before it enters, so it is refused.
+ */
+const ENTERS_TAPPED_MEMBER_FIELDS: ReadonlySet<string> = new Set([
+    "types",
+    "subtypes",
+    "excludeSubtypes",
+    "supertypes",
+    "excludeSupertypes",
+]);
+
+const LIST_OF_THREE = /^(.+), (.+), and (.+)$/;
+
+/**
+ * The group an enters-tapped replacement names: one plural descriptor or a
+ * printed list of them ("Artifacts and lands", "Artifacts, creatures, and
+ * lands", "Creatures and nonbasic lands"), then an optional "your opponents
+ * control" that binds the WHOLE list (CR 109.5: the entering permanent's
+ * controller, an opponent of the source's). A list of bare card types is the
+ * union of its types (CR 205.2a); a list in which any member carries a
+ * qualifier is the disjunction of its members (`any`), so "nonbasic" stays on
+ * the lands it was printed beside.
+ */
+function readEntersTappedGroup(span: string): RuleResult<PermanentFilter> {
+    const opponents = span.endsWith(YOUR_OPPONENTS_CONTROL);
+    const list = opponents
+        ? span.slice(0, -YOUR_OPPONENTS_CONTROL.length)
+        : span;
+    const three = list.match(LIST_OF_THREE);
+    const at = list.indexOf(" and ");
+    const sides =
+        three !== null
+            ? [three[1]!, three[2]!, three[3]!]
+            : at === -1
+              ? [list]
+              : [list.slice(0, at), list.slice(at + " and ".length)];
+    const members: PermanentFilter[] = [];
+    for (const side of sides) {
+        const member = readSubject(capitalise(side), "recomputed");
+        if (!member.ok) return member;
+        const extra = Object.keys(member.value).find(
+            (field) => !ENTERS_TAPPED_MEMBER_FIELDS.has(field)
+        );
+        if (extra !== undefined)
+            return fail(
+                `"${extra}" is not a field an enters-tapped group reads`,
+                side
+            );
+        // No printed list names a subtype beside a card type ("Artifacts
+        // and Goblins"): such a member is a shape no fixture pins.
+        if (sides.length > 1 && member.value.subtypes !== undefined)
+            return fail("a subtype in an enters-tapped list", side);
+        members.push(member.value);
+    }
+    const bare = members.every(
+        (m) => Object.keys(m).length === 1 && m.types !== undefined
+    );
+    const group: PermanentFilter =
+        members.length === 1
+            ? members[0]!
+            : bare
+              ? {
+                    types: members.flatMap(
+                        (m) => [m.types ?? []].flat() as CardType[]
+                    ),
+                }
+              : { any: members };
+    return ok(
+        opponents ? { ...group, controllerRelation: "opponents" } : group
+    );
+}
+
+/**
+ * "Artifacts and lands enter tapped" (Root Maze), "Nonbasic lands enter
+ * tapped" (Zhao, the Moon Slayer), "Artifacts, creatures, and lands your
+ * opponents control enter tapped" (Kismet). CR 614.1d: a replacement effect
+ * on the matching permanents as they enter. The plural verb is what tells it
+ * from the self rider "<self> enters tapped" (`entersTappedPlain`); the group
+ * is {@link readEntersTappedGroup}'s.
  */
 const setEntersTappedRule: Rule<StaticClauseIR> = pattern(
     "set enters tapped",
     SET_ENTER_TAPPED,
     (match): RuleResult<StaticClauseIR> => {
-        const filter = readLockSubjectUnion(match[1]!);
+        const filter = readEntersTappedGroup(match[1]!);
         if (!filter.ok) return filter;
         return ok({
             kind: "enters-tapped-lock" as const,
@@ -5428,6 +5489,58 @@ const setCharacteristicsRule: Rule<StaticClauseIR> = rule(
     }
 );
 
+/** The plural of each basic land type (CR 305.6), as a set sentence prints it. */
+const BASIC_LAND_TYPE_PLURALS: ReadonlyMap<string, string> = new Map([
+    ["Plains", "Plains"],
+    ["Islands", "Island"],
+    ["Swamps", "Swamp"],
+    ["Mountains", "Mountain"],
+    ["Forests", "Forest"],
+]);
+const SET_LAND_TYPE = /^(.+) are (\S+)$/;
+
+/**
+ * "Nonbasic lands are Mountains" (Blood Moon), "Nonbasic lands are Islands"
+ * (Harbinger of the Seas), "Lands you control are Plains". CR 305.7: the
+ * lands' land types are SET to that basic land type, and every ability their
+ * rules text generated goes with them; the host frame's `land-type-set`
+ * effect, over a group. The group is a plural LAND descriptor
+ * whose only other words are supertypes or a controller: a group named by a
+ * land type ("All Mountains are Plains") is described by what the sentence
+ * itself replaces (CR 613.6) and is refused, as is any non-land group.
+ */
+const setLandTypeRule: Rule<StaticClauseIR> = rule(
+    "set land type",
+    (span): RuleResult<StaticClauseIR> => {
+        const match = span.match(SET_LAND_TYPE);
+        if (match === null) return fail('not "<lands> are <type>"', span);
+        const subtype = BASIC_LAND_TYPE_PLURALS.get(match[2]!);
+        if (subtype === undefined)
+            return fail(
+                `"${match[2]}" is not a basic land type (CR 305.6)`,
+                match[2]!
+            );
+        const filter = readSubject(match[1]!, "recomputed");
+        if (!filter.ok) return filter;
+        const { types, ...rest } = filter.value;
+        if (types === undefined || [types].flat().join() !== "Land")
+            return fail("a land type set on a group that is not lands", span);
+        const extra = Object.keys(rest).find(
+            (field) =>
+                field !== "supertypes" &&
+                field !== "excludeSupertypes" &&
+                field !== "controllerRelation"
+        );
+        if (extra !== undefined)
+            return fail(`"${extra}" on a land type set (CR 613.6)`, span);
+        return ok({
+            kind: "set-characteristics" as const,
+            filter: filter.value,
+            effects: [{ kind: "land-type-set" as const, subtype }],
+        });
+    }
+);
+
 const PUMP_AND_LOSES = /^gets ([+-]\d+)\/([+-]\d+) and loses (.+)$/;
 /** CR 509.1b — the equipped creature's buff and "can't be blocked", whole. */
 const PUMP_AND_UNBLOCKABLE = /^gets ([+-]\d+)\/([+-]\d+) and can't be blocked$/;
@@ -6243,6 +6356,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         youControlHostRule,
         equippedHostRule,
         hostCharacteristicsRule,
+        setLandTypeRule,
         setCharacteristicsRule,
         maxSpeedStaticRule,
     ])
