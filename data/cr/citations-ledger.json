@@ -27767,7 +27767,7 @@
         {"id":"305.9","line":"// played as a land (CR 305.2), a spell is cast. CR 305.9 (issue","sites":1,"status":"baseline"},
         {"id":"603.6a","line":"// CR 603.6a — entering permanents, by controller relation.","sites":1,"status":"baseline"},
         {"id":"702.33c","line":"// CR 702.33c / 702.175a (ADR 0085) — repeatability is a property of the","sites":1,"status":"baseline"},
-        {"id":"608.2b","line":"* (CR 608.2b).","sites":3,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
+        {"id":"608.2b","line":"* (CR 608.2b).","sites":4,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
         {"id":"723.3c","line":"describe(\"instanceIdsForName — a prepare spell's exiled copy resolves by the copied card's name (CR 723.3c, issue #8954)\", () => {","sites":1,"status":"confirmed","ruleHash":"f8d0a37624847da4"},
         {"id":"603.3b","line":"/** CR 603.3b — simultaneous triggers parked off-stack while their","sites":1,"status":"baseline"},
         {"id":"601.2f","line":"// CR 601.2f — `CompiledSpellFilter` ANDs its fields and has no clause","sites":1,"status":"baseline"},
