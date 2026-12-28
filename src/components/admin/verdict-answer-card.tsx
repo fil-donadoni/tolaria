@@ -94,7 +94,7 @@ export default function VerdictAnswerCard({
             </div>
             {botPick && (
                 <p className="break-words text-xs text-text-disabled">
-                    The Bot played: {botPick}
+                    The Bot played: {withSymbols(botPick)}
                 </p>
             )}
             <code className="break-all text-[10px] text-text-disabled">

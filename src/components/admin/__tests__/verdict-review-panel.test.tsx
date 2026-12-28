@@ -168,6 +168,36 @@ describe("VerdictReviewPanel", () => {
         expect(cards[1].textContent).toContain("other-dep:u-bob");
     });
 
+    it("draws mana symbols wherever it names a move, never the braces", async () => {
+        const candidates = [
+            JUDGEMENT.candidates[0],
+            { key: "float", description: "float {R}{G} from Gruul Turf" },
+        ];
+        review.mockResolvedValue({
+            ...REVIEW,
+            positions: [
+                {
+                    ...POSITION,
+                    verdicts: POSITION.verdicts.map((v) => ({
+                        ...v,
+                        judgement: { ...v.judgement, candidates },
+                        attestations: [
+                            { ...v.attestations[0], botPickIndex: 1 },
+                        ],
+                    })),
+                },
+            ],
+        });
+        const detail = await openPosition();
+        expect(
+            screen
+                .getByTestId("verdict-candidates")
+                .querySelectorAll("img[data-symbol]")
+        ).toHaveLength(2);
+        expect(detail.textContent).toContain("The Bot played: float");
+        expect(detail.textContent).not.toContain("{");
+    });
+
     it("will not send a resolution until the rejected answer has a reason, then sends the decision", async () => {
         await openPosition();
         const submit = screen.getByRole("button", {

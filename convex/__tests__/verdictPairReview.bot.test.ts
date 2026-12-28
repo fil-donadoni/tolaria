@@ -335,6 +335,34 @@ describe("the pair filter reads the contested positions", () => {
         answer: { kind: "forbidden", forbiddenIndexes: [1] },
     };
 
+    it("lists a half a resolution rejected as incomplete, and says so", () => {
+        const sources = reviewSourcesOf({
+            stored: null,
+            verdictRows: [
+                row(ANCHOR, "alice"),
+                row(HALF, "bob"),
+                row(DISAGREEMENT, "carol"),
+            ],
+            resolutionRows: [
+                {
+                    _id: "r1",
+                    resolutionId: "unused-by-the-read",
+                    resolverAuthor: "local-3210:admin",
+                    createdAt: 200,
+                    deployment: HERE.name,
+                    deploymentKind: "local",
+                    positionKey: positionKeyOf(HALF),
+                    acceptedVerdictId: verdictIdOf(DISAGREEMENT),
+                    rejected: [{ verdictId: HALF_ID, reason: "bluffing" }],
+                },
+            ],
+            here: HERE,
+        });
+        const half = pairListOf(sources).find((e) => e.verdictId === HALF_ID)!;
+        expect(half.kind).toBe("incomplete");
+        expect(half.why).toBe("rejected by a Verdict Resolution");
+    });
+
     it("does not list a contested pair as complete: Promotion would not fit it", () => {
         const sources = sourcesOf(
             row(ANCHOR, "alice"),

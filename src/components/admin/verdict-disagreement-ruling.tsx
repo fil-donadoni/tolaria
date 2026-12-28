@@ -149,7 +149,9 @@ export default function VerdictDisagreementRuling({
                                 disabled={saving !== null}
                                 onCheckedChange={(on) => toggle(index, on)}
                             />
-                            {withSymbols(m.move)} (run {m.pass})
+                            <span className="min-w-0 break-words">
+                                {withSymbols(m.move)} (run {m.pass})
+                            </span>
                         </label>
                     ))}
                 </fieldset>

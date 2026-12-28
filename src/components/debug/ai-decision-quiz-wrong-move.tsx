@@ -8,7 +8,7 @@
 // up, or defers it. A Conditional Verdict alone would teach "never", so the
 // fit reads it only beside its half — but a judge in the middle of a game must
 // not be blocked on writing one, so the anchor is submitted on its own and
-// waits in the Verdict Store for whoever completes it.
+// stays in the Verdict Store, incomplete and out of the fit.
 //
 // TWO SUBMISSIONS, EACH A JUDGEMENT OF ITS OWN. The anchor is stored first and
 // its id — the one `submit` will stamp, computed here from the same fields — is

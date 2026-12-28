@@ -7,7 +7,6 @@ import { answerLetter, draftState } from "./verdict-review-model";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
-import { withSymbols } from "~/lib/oracle-text";
 
 /**
  * Settle a contested position (issue #3582, ADR 0128 §6): one answer is right,
@@ -95,7 +94,7 @@ export default function VerdictResolutionForm({
                             className="flex items-center gap-2 text-sm text-text"
                         >
                             <RadioGroupItem value={index} />
-                            {withSymbols(choice.label)}
+                            {choice.label}
                         </label>
                     ))}
                 </RadioGroup>
