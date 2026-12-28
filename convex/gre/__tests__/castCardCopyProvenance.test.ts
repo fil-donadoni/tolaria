@@ -90,6 +90,38 @@ registerTokenDefinition({
     },
 });
 
+/** "If a creature would enter and it wasn't cast, exile it instead": the
+ *  entry replacement's own question (CR 614.1c), with no token clause. */
+const EXILE_UNCAST = "test:14999-exile-uncast";
+registerTokenDefinition({
+    id: EXILE_UNCAST,
+    rarity: "common",
+    name: "Test Exile Uncast",
+    manaCost: {},
+    types: ["Enchantment"],
+    replacementEffects: [
+        {
+            id: "test-14999-exile-uncast",
+            oracleText:
+                "If a creature would enter and it wasn't cast, exile it instead.",
+            eventKind: "enters-battlefield",
+            appliesTo: (event) =>
+                event.kind === "enters-battlefield" &&
+                !event.wasCast &&
+                event.types.includes("Creature"),
+            replace: (event) => {
+                if (event.kind !== "enters-battlefield") {
+                    throw new Error("unexpected event kind");
+                }
+                return {
+                    kind: "modified",
+                    event: { ...event, destination: "exile" },
+                };
+            },
+        },
+    ],
+});
+
 function library(owner: string): CardInstanceState[] {
     return Array.from({ length: 10 }, (_, i) =>
         makeInstance(DOOMSDAY, {
@@ -146,6 +178,23 @@ describe("a copy of a card that was cast (CR 707.12)", () => {
         const p1 = getPlayer(state, "p1");
         expect(p1.battlefield.map((c) => c.card.id)).toEqual([DOOMSDAY]);
         expect(libraries(state)).toEqual([6, 6]);
+    });
+
+    it("an entry replacement reads the cast copy as cast (CR 614.1c)", () => {
+        const state = board();
+        getPlayer(state, "p2").battlefield.push(
+            makeInstance(EXILE_UNCAST, {
+                id: "lock",
+                controllerId: "p2",
+                ownerId: "p2",
+                zone: "battlefield",
+            })
+        );
+        pushSpell(state, CAST_COPY, "p1");
+        drain(state);
+        expect(
+            getPlayer(state, "p1").battlefield.map((c) => c.card.id)
+        ).toEqual([DOOMSDAY]);
     });
 
     it("its copy enters as cast after a save with the copy on the stack", () => {
