@@ -86,29 +86,14 @@ export default function AiDecisionQuizDiscriminant({
             <ul className={cn("flex flex-col", review ? "gap-2" : "gap-0.5")}>
                 {DISCRIMINANT_KINDS.map((option) => (
                     <li key={option}>
-                        {review ? (
-                            <ReviewMoveButton
-                                selected={option === kind}
-                                disabled={disabled}
-                                onClick={() => pick(option)}
-                            >
-                                {DISCRIMINANT_KIND_LABELS[option]}
-                            </ReviewMoveButton>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => pick(option)}
-                                disabled={disabled}
-                                aria-pressed={option === kind}
-                                className={`w-full rounded-sm border px-1.5 py-1 text-left text-[11px] transition-colors disabled:opacity-50 ${
-                                    option === kind
-                                        ? "border-accent text-accent-strong"
-                                        : "border-border-subtle text-text-muted hover:border-accent hover:text-parchment"
-                                }`}
-                            >
-                                {DISCRIMINANT_KIND_LABELS[option]}
-                            </button>
-                        )}
+                        <ReviewMoveButton
+                            size={review ? "large" : "small"}
+                            selected={option === kind}
+                            disabled={disabled}
+                            onClick={() => pick(option)}
+                        >
+                            {DISCRIMINANT_KIND_LABELS[option]}
+                        </ReviewMoveButton>
                     </li>
                 ))}
             </ul>

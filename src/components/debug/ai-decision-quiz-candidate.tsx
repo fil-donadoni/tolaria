@@ -4,14 +4,13 @@
 // to work at 390px with a thumb, and a 13px radio dot beside a sentence-long
 // move description is the control nobody hits.
 //
-// The post-game review draws it as the admin Playbook review does (issue
-// #15020); the debug panel keeps its compact row.
+// Drawn as the admin Playbook review draws it (issue #15020), one size down in
+// the debug panel.
 
 import ReviewMoveButton, {
     type ReviewMoveMark,
 } from "@/components/admin/review-move-button";
 import { useQuizReview } from "./quiz-review-context";
-import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiDecisionQuizCandidate({
     description,
@@ -34,45 +33,25 @@ export default function AiDecisionQuizCandidate({
     disabled: boolean;
     onSelect: () => void;
 }) {
-    if (useQuizReview()) {
-        const marks: ReviewMoveMark[] = [];
-        if (isBotPick) marks.push({ by: "bot", text: "Bot's pick" });
-        if (isPlayerPick) marks.push({ by: "player", text: "you" });
-        return (
-            <li>
-                <ReviewMoveButton
-                    marks={marks}
-                    selected={selected}
-                    disabled={disabled}
-                    onClick={onSelect}
-                >
-                    {description}
-                </ReviewMoveButton>
-            </li>
-        );
-    }
+    const review = useQuizReview();
+    const marks: ReviewMoveMark[] = [];
+    if (isBotPick)
+        marks.push({
+            by: "bot",
+            text: review ? "Bot's pick" : "Bot played this",
+        });
+    if (review && isPlayerPick) marks.push({ by: "player", text: "you" });
     return (
         <li>
-            <button
-                type="button"
-                onClick={onSelect}
+            <ReviewMoveButton
+                size={review ? "large" : "small"}
+                marks={marks}
+                selected={selected}
                 disabled={disabled}
-                aria-pressed={selected}
-                className={`flex w-full items-baseline gap-1.5 rounded-sm border px-1.5 py-1 text-left text-[11px] leading-snug transition-colors disabled:opacity-50 ${
-                    selected
-                        ? "border-accent text-accent-strong"
-                        : "border-border-subtle text-text-muted hover:border-accent hover:text-parchment"
-                }`}
+                onClick={onSelect}
             >
-                <span className="min-w-0 break-words">
-                    {withSymbols(description)}
-                </span>
-                {isBotPick && (
-                    <span className="ml-auto shrink-0 text-[10px] text-signal-self">
-                        Bot played this
-                    </span>
-                )}
-            </button>
+                {description}
+            </ReviewMoveButton>
         </li>
     );
 }

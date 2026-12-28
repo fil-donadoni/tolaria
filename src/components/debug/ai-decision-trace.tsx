@@ -10,6 +10,7 @@
 // once.
 
 import { useState } from "react";
+import { Button } from "~/components/ui/button";
 import { useAiTraces } from "~/hooks/useAiTraces";
 import { clearAiTraces } from "~/lib/ai/trace-store";
 import AiDecisionDetail from "./ai-decision-detail";
@@ -35,25 +36,27 @@ export default function AiDecisionTrace() {
 
     return (
         <div className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
                 <span className="text-label">
                     Bot · last decisions
                     {records.length > 0 ? ` (${records.length})` : ""}
                 </span>
                 {records.length > 0 && (
-                    <span className="flex items-baseline gap-2">
-                        <button
+                    <span className="flex items-center gap-1">
+                        <Button
+                            variant="secondary"
+                            size="small"
                             onClick={copyTraces}
-                            className="rounded-sm border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent hover:text-parchment"
                         >
                             {copied ? "Copied!" : "Copy all"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            size="small"
                             onClick={clearAiTraces}
-                            className="rounded-sm border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent hover:text-parchment"
                         >
                             Clear
-                        </button>
+                        </Button>
                     </span>
                 )}
             </div>

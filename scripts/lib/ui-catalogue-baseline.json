@@ -492,52 +492,7 @@
         },
         {
             "entity": "rawButton",
-            "file": "src/components/debug/ai-decision-log.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/ai-decision-quiz-candidate.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/ai-decision-quiz-discriminant.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/ai-decision-trace-box.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/ai-decision-trace.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/ai-escalation-log.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
             "file": "src/components/debug/debug-card-name-field.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/debug-save-scenario.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/debug-scenario-card-fields.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
-        },
-        {
-            "entity": "rawButton",
-            "file": "src/components/debug/debug-scenario-spec-fields.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing; a row or chip that is itself the hit target"
         },
         {
@@ -662,16 +617,6 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-candidate.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-discriminant.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-quiz-hand-reveal.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
@@ -697,37 +642,12 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/debug-scenario-card-fields.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/debug-scenario-preview.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
             "entity": "arbitraryTextSize",
             "file": "src/components/debug/debug-sheet.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/missing-half-row.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/missing-half-writer.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/missing-halves-queue.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/pair-half-row.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {

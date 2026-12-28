@@ -6,6 +6,11 @@ accepted — grilled 2026-09-28. Builds on ADR 0124 (Verdicts → fit → report
 ADR 0128 (store, lock, promotion) and ADR 0138 (held-out split, Admission);
 amends 0138's split rule for paired Verdicts only.
 
+Amended 2026-12-28 (owner): the queue of missing halves is removed from the
+app. In three months one Conditional Verdict of 478 had waited in it. A judge
+writes the half at judgement time; a deferred one stays in the store,
+incomplete and out of the fit.
+
 ## Context
 
 A Verdict says which move is right, or — as a `forbidden` answer — which move

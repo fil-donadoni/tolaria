@@ -1,12 +1,12 @@
-import { cn } from "@/lib/utils";
 import { Button } from "~/components/ui/button";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
-/** The debug API's three tones, onto the design system's (ADR 0007). */
+/** The debug API's four tones, onto the design system's (ADR 0007). */
 const DEBUG_TONE = {
     default: "secondary",
     primary: "primary",
     danger: "destructive",
+    ghost: "ghost",
 } as const;
 
 /**
@@ -27,7 +27,7 @@ const DEBUG_TONE = {
  * button shrink and truncate. `btn-base` is `shrink-0 whitespace-nowrap`, which
  * is right for a verb ("Load", "×") and wrong for a scenario label — inside the
  * 293px-wide debug sheet a long label rendered a 523px button and pushed its own
- * ✎/× controls out of the row. Merged through `cn` so the override actually
+ * ✎/× controls out of the row. The shared `Button` merges it, so the override
  * wins instead of racing the base class.
  */
 export default function DebugButton({
@@ -42,7 +42,7 @@ export default function DebugButton({
 }: {
     onClick: () => void;
     children: React.ReactNode;
-    variant?: "default" | "primary" | "danger";
+    variant?: "default" | "primary" | "danger" | "ghost";
     /** `regular` for a real CTA, `small` (the default) for a glyph toggle. */
     size?: "small" | "regular";
     disabled?: boolean;
@@ -61,7 +61,7 @@ export default function DebugButton({
                     aria-expanded={ariaExpanded}
                     onClick={onClick}
                     disabled={disabled}
-                    className={cn("font-sans tracking-normal", className)}
+                    className={className}
                 >
                     {children}
                 </Button>

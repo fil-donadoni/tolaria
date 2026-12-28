@@ -31,7 +31,9 @@ describe("DebugButton className passthrough (issue #3403)", () => {
         );
         const button = container.querySelector("button")!;
         expect(tokens(button)).toContain("shrink-0");
-        expect(tokens(button)).toContain("font-sans");
+        // The shared Button's face, with no override of its own.
+        expect(tokens(button)).toContain("btn-base");
+        expect(tokens(button)).not.toContain("font-sans");
     });
 
     it("lets a caller override the base's shrink-0 so a label can truncate", () => {
@@ -53,6 +55,6 @@ describe("DebugButton className passthrough (issue #3403)", () => {
         // The svg variant is a different class and must survive.
         expect(tokens(button)).toContain("[&_svg]:shrink-0");
         // Unrelated base classes survive.
-        expect(tokens(button)).toContain("font-sans");
+        expect(tokens(button)).toContain("btn-base");
     });
 });
