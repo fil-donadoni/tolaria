@@ -173,7 +173,7 @@ import { durationRule, type DurationIR } from "./duration";
 import {
     announcedTargetPronounRule,
     capitalise,
-    elidesDamageRecipient,
+    readsDamageAgainstBase,
     type CoinFlipBranchIR,
     groupSubject,
     hostSubject,
@@ -5695,9 +5695,10 @@ export function thatCreatureGateRule(
             const reader = announcedTargetPronounRule(inner);
             if (replacement === null)
                 return gatedBody(condition, body, reader, span, ctx);
-            // CR 608.2c — "… deals 6 damage instead" elides the recipient the
-            // sentence before announced: read against that sentence.
-            if (elidesDamageRecipient(replacement))
+            // CR 608.2c — "… deals 6 damage instead" elides the recipient, and
+            // "… twice that much damage to itself instead" restates the amount,
+            // of the sentence before: read against that sentence.
+            if (readsDamageAgainstBase(replacement))
                 return ok({
                     role: "object-instead" as const,
                     condition,
