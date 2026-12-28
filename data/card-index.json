@@ -43980,6 +43980,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fomori Vault",
+        "scryfallId": "a5433b98-4657-4bbe-9e72-d3c94c6aa8ef",
+        "oracleId": "622a53bd-d894-422c-a606-7126041afa02",
+        "firstSet": "big",
+        "firstPrintId": "a5433b98-4657-4bbe-9e72-d3c94c6aa8ef",
+        "firstPrintSet": "big",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Font of Fertility",
         "scryfallId": "ac8d1ecb-de7c-4641-81da-13117820195c",
         "oracleId": "7fb6f960-38f6-45fa-bfec-d43fc174daa7",
@@ -79985,6 +79995,16 @@
         "source": "compiled"
     },
     {
+        "name": "Nessian Game Warden",
+        "scryfallId": "5099d18d-c8b5-4706-bc93-40d1bb12988d",
+        "oracleId": "b03397e5-56af-47c0-ab9a-746a0c99c568",
+        "firstSet": "jou",
+        "firstPrintId": "5099d18d-c8b5-4706-bc93-40d1bb12988d",
+        "firstPrintSet": "jou",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Nessian Hornbeetle",
         "scryfallId": "8200fcda-e30c-460f-9964-47e657b7c758",
         "oracleId": "ab097f46-a7bf-4cf1-a96c-36b681fe79da",
@@ -115638,6 +115658,16 @@
         "firstPrintId": "2de3e3b0-6ecf-4bf6-9595-0e5e59ef1d6a",
         "firstPrintSet": "mh1",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stirring Honormancer",
+        "scryfallId": "ee84b04d-78fc-416f-9166-72e5417c3e17",
+        "oracleId": "3bcf54f8-fcd7-4ec0-b011-92b367411cdb",
+        "firstSet": "sos",
+        "firstPrintId": "ee84b04d-78fc-416f-9166-72e5417c3e17",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
