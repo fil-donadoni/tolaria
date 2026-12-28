@@ -314,7 +314,9 @@ describe("one reader behind two positions (CR 107.3)", () => {
                 "You gain 2 life. Target creature gets +X/+X until end of turn, where X is the amount of life you gained this turn."
             )
         );
-        expect(pump.state).not.toBe("unparsed");
+        // `ready`: the pump validates the amount (CR 119.3) and its golden
+        // fixture clears the smoke skip.
+        expect(pump.state, JSON.stringify(pump)).toBe("ready");
         if (pump.state === "unparsed") return;
         expect(pump.definition.effects?.[1]).toEqual({
             op: "pump",
