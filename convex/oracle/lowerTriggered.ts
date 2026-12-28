@@ -53,6 +53,8 @@ import {
     type SiteOptions,
 } from "./lowerEffects";
 
+import { registerTriggeredAbilityLowerer } from "./triggeredAbilityLowering";
+
 export type LowerTriggerResult =
     | { readonly ok: true; readonly ability: TriggerDescriptor }
     | { readonly ok: false; readonly reason: string };
@@ -1013,7 +1015,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                     ? { ref: "$event.damageSource" }
                     : referent === "sole-attacker"
                       ? { ref: "$event.soleAttacker" }
-                      : { ref: "$event.combatant" },
+                      : referent === "entering-creature"
+                        ? { ref: "$event.instanceId" }
+                        : { ref: "$event.combatant" },
     };
 }
 
@@ -1630,9 +1634,16 @@ export function lowerTriggeredAbility(input: {
     const headRead = headAntecedents(input.head);
     // CR 608.2h — a source-subject intervening-if gives "it" its referent when
     // the head names none.
-    const headAntecedentsRead: SiteAntecedents =
-        headRead.object === undefined && conditionNamesSource(input.condition)
-            ? { ...headRead, object: { ref: "$source" } }
+    const headAntecedentsRead: SiteAntecedents = !conditionNamesSource(
+        input.condition
+    )
+        ? headRead
+        : headRead.object === undefined
+          ? { ...headRead, object: { ref: "$source" } }
+          : // "Whenever another creature enters, if this creature didn't attack
+            // this turn, untap it" names two creatures before "it": unbound.
+            enteredObject(input.head) !== null
+            ? { ...headRead, object: undefined }
             : headRead;
     // CR 608.2c — a head whose subject is not the source names a creature a
     // later "that creature" may mean, beside any target the body announces.
@@ -1865,3 +1876,5 @@ export function lowerTriggeredAbility(input: {
         },
     };
 }
+
+registerTriggeredAbilityLowerer(lowerTriggeredAbility);

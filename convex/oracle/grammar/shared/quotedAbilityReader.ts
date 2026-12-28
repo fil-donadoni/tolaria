@@ -18,7 +18,7 @@
 import { fail, ok, type RuleResult } from "../../rule";
 import type { CardType } from "../../../cards/types";
 import type { ParseContext } from "../../types";
-import type { SlotIR } from "../ir";
+import type { SlotIR, TriggeredAbilityIR } from "../ir";
 import type { QuotedAbilityIR } from "./staticClause";
 
 /** What a quoted ability is granted to. */
@@ -53,6 +53,9 @@ interface QuotedReaders {
     readonly abilities: SlotReader<QuotedAbilityIR>;
     /** Every slot a quote may belong to. */
     readonly any: SlotReader<HostAbilityIR>;
+    /** The triggered slot alone, for a sentence that creates such an ability
+     *  without quoting it (CR 603.7a). */
+    readonly triggered: SlotReader<TriggeredAbilityIR>;
 }
 
 let readers: QuotedReaders | null = null;
@@ -108,6 +111,16 @@ function namesAnotherObject(
             return `a granted ability naming "this ${noun}", not its recipient`;
     }
     return null;
+}
+
+/** Reads `text`, full stop included, as a triggered ability under `ctx`. */
+export function readTriggeredAbility(
+    text: string,
+    ctx: ParseContext
+): RuleResult<TriggeredAbilityIR> {
+    return readers === null
+        ? fail(UNREGISTERED, text)
+        : readers.triggered(text, ctx);
 }
 
 /** Reads `text` as an ability of `host` (CR 113.1a). */

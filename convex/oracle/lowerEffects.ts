@@ -114,6 +114,8 @@ import type {
     AmongPickSentenceIR,
 } from "./grammar/shared/fromAmong";
 import { SELF_MARKER } from "./normalize";
+import type { ThisTurnTriggerIR } from "./grammar/shared/thisTurnTrigger";
+import { lowerCreatedTrigger } from "./triggeredAbilityLowering";
 import type { ImpulseWindowIR } from "./grammar/shared/impulsePlay";
 import type { PlayerRefIR } from "./grammar/shared/playerRef";
 import type { CountedSetIR } from "./grammar/shared/quantity";
@@ -3613,8 +3615,9 @@ function soleAnnouncedPermanent(walk: SentenceWalk): AnnouncedGroup | null {
  *  artifact"), sits anywhere in the sentence's IR. */
 function mentionsPronoun(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    const { kind } = node as { kind?: unknown };
+    const { kind, frame } = node as { kind?: unknown; frame?: unknown };
     if (kind === "pronoun" || kind === "announced-by-type") return true;
+    if (frame === "createThisTurnTrigger") return false;
     return Object.values(node).some(mentionsPronoun);
 }
 
@@ -3799,8 +3802,120 @@ function lowerPlayerFanOut(
 /** True when a `that-creature` subject sits anywhere in the sentence's IR. */
 function mentionsThatCreature(node: unknown): boolean {
     if (typeof node !== "object" || node === null) return false;
-    if ((node as { kind?: unknown }).kind === "that-creature") return true;
+    const { kind, frame } = node as { kind?: unknown; frame?: unknown };
+    if (kind === "that-creature") return true;
+    // CR 603.7a — a created trigger's own body names what ITS event named;
+    // only the creature it watches is read off this script.
+    if (frame === "createThisTurnTrigger")
+        return mentionsThatCreature((node as ThisTurnTriggerIR).watched);
     return Object.values(node).some(mentionsThatCreature);
+}
+
+/** What a created ability's script and target may not read: it is no
+ *  permanent's, so it has no host, and the permanent that created it is not
+ *  carried across, not even to be "other" than. */
+const CREATED_TRIGGER_UNREADABLE =
+    /"ref":"\$(?:source|host)\b|"excludeSource":true/;
+
+/**
+ * CR 603.7a — "Whenever <event> this turn, …" and "When <creature> dies this
+ * turn, …". The ability is lowered as a printed one would be, then created
+ * instead of printed: its head becomes the watch, its targets are announced at
+ * each firing (CR 603.3d), and everything a printed ability may carry beyond
+ * head, one target group and script is refused, the watch having no field for
+ * it.
+ */
+function lowerThisTurnTrigger(
+    sentence: ThisTurnTriggerIR,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { ability } = sentence;
+    const { kind: _kind, head, effects, ...qualifiers } = ability;
+    if (Object.values(qualifiers).some((value) => value !== undefined))
+        return unlowerable(
+            "a trigger created for the turn carries no intervening-if and no per-turn limit"
+        );
+    if (head.kind === "phase" || head.kind === "state")
+        return unlowerable(
+            "a trigger created for the turn watches an event, not a step or a state"
+        );
+    // CR 605.1b — a triggered mana ability resolves without the stack, which
+    // the watch does not do.
+    if (head.kind === "tapped-for-mana")
+        return unlowerable(
+            "a trigger created for the turn is no mana ability (CR 605.1b)"
+        );
+    // `scope`, `source` or whichever field the head names its own permanent by.
+    if (/:"(?:self|host)"/.test(JSON.stringify(head)))
+        return unlowerable(
+            "a trigger created for the turn watches no event of its own source"
+        );
+    const oracleText = `${sentence.text.split(SELF_MARKER).join(site.selfName)}.`;
+    const created = lowerCreatedTrigger({
+        id: "this-turn",
+        oracleText,
+        cardName: site.selfName,
+        head,
+        effects,
+    });
+    if (!created.ok) return created;
+    const {
+        id: _id,
+        oracleText: _text,
+        head: watchedHead,
+        effects: compiled,
+        targetRequirement,
+        ...rest
+    } = created.ability;
+    const script = [...compiled];
+    const extra = Object.keys(rest);
+    if (extra.length > 0)
+        return unlowerable(
+            `a trigger created for the turn carries no "${extra[0]}"`
+        );
+    const printed = JSON.stringify([script, targetRequirement ?? null]);
+    if (CREATED_TRIGGER_UNREADABLE.test(printed))
+        return unlowerable(
+            "a trigger created for the turn does not read the permanent that created it"
+        );
+    // CR 603.7d — the source is the object that created the ability, whose
+    // damage no form here has a fixture for.
+    if (printed.includes('"op":"dealDamage'))
+        return unlowerable(
+            "damage by a trigger created for the turn has no fixture (CR 603.7d)"
+        );
+    if (sentence.watched === undefined)
+        return lowered([
+            {
+                op: "delayedTrigger",
+                timing: "this-turn-whenever",
+                head: watchedHead,
+                oracleText,
+                ...(targetRequirement !== undefined
+                    ? { targetRequirement }
+                    : {}),
+                effects: script,
+            },
+        ]);
+    // CR 603.3d — the dies watch announces no target of its own.
+    if (targetRequirement !== undefined)
+        return unlowerable("a dies watch announces no target when it fires");
+    const watched = objectSelector(sentence.watched, slots, site);
+    if (!watched.ok) return watched;
+    if (!("target" in watched.value) && !("ref" in watched.value))
+        return unlowerable(
+            "the watched creature is neither a target nor a binding"
+        );
+    return lowered([
+        {
+            op: "delayedTrigger",
+            timing: "dies",
+            oracleText,
+            watch: watched.value,
+            effects: script,
+        },
+    ]);
 }
 
 function lowerSentenceBody(
@@ -9904,6 +10019,12 @@ function lowerFrameChain(
                     targetRequirement: requirements[0]!,
                     effects: body.value,
                 });
+                break;
+            }
+            case "createThisTurnTrigger": {
+                const created = lowerThisTurnTrigger(frame, walk.targets, site);
+                if (!created.ok) return created;
+                ops.push(...created.value);
                 break;
             }
             case "chooseNewTargetsForCopy":

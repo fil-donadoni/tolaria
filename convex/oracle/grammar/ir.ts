@@ -643,3 +643,6 @@ export interface SelfActivationReductionIR {
     readonly generic: number;
     readonly census: DescriptorIR;
 }
+
+/** CR 113.3c — a triggered ability, apart from the line it is printed on. */
+export type TriggeredAbilityIR = Extract<SlotIR, { kind: "triggered" }>;

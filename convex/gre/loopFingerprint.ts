@@ -147,6 +147,7 @@ const DELAYED_TIMING_IS_STEP: Record<DelayedTriggerTiming, boolean> = {
     "this-turn-watched-creature-deals-combat-damage": false,
     "this-turn-watched-creature-attacks-monarch": false,
     "this-turn-you-attack": false,
+    "this-turn-whenever": false,
     "this-turn-next-instant-sorcery-cast": false,
     "until-end-of-your-next-turn-spell-cast": false,
     "this-turn-damage-prevented-this-way": false,

@@ -324,13 +324,10 @@ export const armorOfFaith = defineCard(() => ({
 //  • "Untap all white creatures you control." — a forEach over your
 //    battlefield creatures filtered to white (CR 701.26b untap).
 //  • "Whenever a creature blocks this turn, it gets +0/+1 until end of turn."
-//    — CR 603.7d: a REPEATING delayed triggered ability, not the usual
-//    single-shot kind (`timing: "this-turn-creature-blocks"`, issue #884).
-//    Unlike a one-shot delayedTrigger, this one re-fires once per
-//    BLOCKERS_CONFIRMED event for the rest of the turn; because the firing
-//    event is still live at fire time (triggers.ts threads it onto the
-//    delayed StackItem exactly like a normal trigger), the body reads
-//    `$event.blockerId` directly — no `capture` map needed.
+//    — CR 603.7b: a REPEATING delayed triggered ability
+//    (`timing: "this-turn-whenever"`), its event the same `blocks` Trigger
+//    Head a printed ability would carry, so it fires once per blocking
+//    creature and the body reads that creature off the live event.
 export const battleCry = defineCard(() => ({
     id: "c558a8c4-035c-464e-9ff8-c188c1bb619e",
     name: "Battle Cry",
@@ -354,13 +351,14 @@ export const battleCry = defineCard(() => ({
         },
         {
             op: "delayedTrigger",
-            timing: "this-turn-creature-blocks",
+            timing: "this-turn-whenever",
+            head: { kind: "blocks", scope: "any" },
             oracleText:
                 "Whenever a creature blocks this turn, it gets +0/+1 until end of turn.",
             effects: [
                 {
                     op: "pump",
-                    target: { ref: "$event.blockerId" },
+                    target: { ref: "$event.combatant" },
                     power: 0,
                     toughness: 1,
                     duration: { phase: "end-of-turn" },

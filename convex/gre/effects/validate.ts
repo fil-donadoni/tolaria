@@ -53,6 +53,7 @@ import type {
 } from "../../cards/mechanicsRegistry";
 import type { EventFieldRow } from "../../cards/eventFields";
 import { UNTIL_NEXT_TURN_ATTACK_WATCHES } from "../attackWatch";
+import { delayedHeadEvents } from "../delayedTriggerHead";
 import type { ManaRestriction } from "../types";
 import { activationConditionErrors } from "../activationPrecondition";
 import {
@@ -4947,6 +4948,11 @@ const DELAYED_TIMINGS = new Set([
     // / 603.7b) — "Whenever you attack this turn, …" (Dalkovan Encampment).
     // Rejects `targetPlayer` and `watch`, purged at CLEANUP.
     "this-turn-you-attack",
+    // Repeating watch on any Trigger Head (CR 603.7b) — "Whenever <event> this
+    // turn, …". Requires `head`, rejects `targetPlayer` and `watch`, accepts
+    // `targetRequirement`; its body reads the live `$event` of the head's own
+    // events. Purged at CLEANUP.
+    "this-turn-whenever",
     // One-shot cast watch (CR 603.7b) — "when you next cast an instant or
     // sorcery spell this turn". Rejects `targetPlayer` and `watch`; its body
     // reads the live `$event` (the cast).
@@ -8487,20 +8493,28 @@ const OP_SCHEMAS: OpSchemaTable = {
                         c === "G"
                 ),
             targetRequirement: isInlineTargetRequirement,
+            // CR 603.7b — a head the trigger expansion knows (ADR 0182).
+            head: (v) => delayedHeadEvents(v) !== null,
         },
         check: (entry) => {
             const errors: string[] = [];
             if (Array.isArray(entry.effects) && entry.effects.length === 0) {
                 errors.push('field "effects" must be a non-empty Op list');
             }
+            if ((entry.timing === "this-turn-whenever") !== "head" in entry) {
+                errors.push(
+                    'field "head" is required with timing "this-turn-whenever" and valid with no other'
+                );
+            }
             // CR 603.3d — a phase-boundary firing is pushed onto the stack
             // with no target announcement, so its requirement would be inert.
             if (
                 "targetRequirement" in entry &&
-                entry.timing !== "until-end-of-your-next-turn-spell-cast"
+                entry.timing !== "until-end-of-your-next-turn-spell-cast" &&
+                entry.timing !== "this-turn-whenever"
             ) {
                 errors.push(
-                    'field "targetRequirement" is only valid with timing "until-end-of-your-next-turn-spell-cast"'
+                    'field "targetRequirement" is only valid with timing "until-end-of-your-next-turn-spell-cast" or "this-turn-whenever"'
                 );
             }
             // CR 504 / 505 — the player-scoped timings fire on ONE player's
@@ -11046,12 +11060,20 @@ function checkOpListRefs(
             // is the fourth: it fires per combat DAMAGE_DEALT event. The two
             // cast watches ("this-turn-next-instant-sorcery-cast",
             // "until-end-of-your-next-turn-spell-cast") thread their
-            // SPELL_CAST.
+            // SPELL_CAST, "dies" its CREATURE_DIED, and "this-turn-whenever"
+            // whichever events its head listens to.
             const isAttackWatchBody =
                 UNTIL_NEXT_TURN_ATTACK_WATCHES[
                     entry.timing as DelayedTriggerTiming
                 ] !== undefined;
+            const headEvents =
+                entry.timing === "dies"
+                    ? ["CREATURE_DIED"]
+                    : entry.timing === "this-turn-whenever"
+                      ? delayedHeadEvents(entry.head)
+                      : null;
             const eventBody =
+                headEvents !== null ||
                 entry.timing === "this-turn-creature-blocks" ||
                 entry.timing === "becomes-blocked-by" ||
                 isAttackWatchBody ||
@@ -11074,7 +11096,10 @@ function checkOpListRefs(
                 errors,
                 bodyScope,
                 eventBody
-                    ? { eventTypes: [liveEventType], inDelayedBody: false }
+                    ? {
+                          eventTypes: headEvents ?? [liveEventType],
+                          inDelayedBody: false,
+                      }
                     : {
                           eventTypes: eventScope.eventTypes,
                           inDelayedBody: true,
@@ -11761,7 +11786,9 @@ function validateOpSchema(
     if (entry.op === "delayedTrigger" && Array.isArray(entry.effects)) {
         const nested =
             inDelayed === false &&
-            (entry.timing === "this-turn-you-attack" || entry.timing === "dies")
+            (entry.timing === "this-turn-you-attack" ||
+                entry.timing === "this-turn-whenever" ||
+                entry.timing === "dies")
                 ? "may-schedule-one"
                 : true;
         entry.effects.forEach((op, j) => {
