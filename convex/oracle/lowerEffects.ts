@@ -3197,8 +3197,7 @@ function lowerDamageByPower(
         namesAtMostOneObject(announced[0]!.count);
     if (
         !(announcedCreatureDealer || oneCreatureTarget(sentence.dealer)) ||
-        (sentence.toDealer !== true &&
-            !creatureOrPlaneswalkerTarget(sentence.to))
+        !creatureOrPlaneswalkerTarget(sentence.to)
     )
         return unlowerable(
             "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
