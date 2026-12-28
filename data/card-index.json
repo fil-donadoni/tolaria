@@ -17462,6 +17462,16 @@
         "source": "compiled"
     },
     {
+        "name": "Canopy Vista",
+        "scryfallId": "a3262c7f-4fdf-4648-ba59-9279c75d222d",
+        "oracleId": "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+        "firstSet": "bfz",
+        "firstPrintId": "a3262c7f-4fdf-4648-ba59-9279c75d222d",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cantivore",
         "scryfallId": "b5243fc3-176b-44a3-9f1a-ab069a08757a",
         "oracleId": "2ed5083e-1c58-48c0-8413-390971021d94",
@@ -20536,6 +20546,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cinder Glade",
+        "scryfallId": "cfabc340-0391-4019-8e96-f010177b1d68",
+        "oracleId": "dfac0258-e148-4d7d-8ded-fc2466d9caa6",
+        "firstSet": "bfz",
+        "firstPrintId": "cfabc340-0391-4019-8e96-f010177b1d68",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cinder Pyromancer",
         "scryfallId": "b6125689-0098-4e52-bed8-24840d22cdc1",
         "oracleId": "47bfee3e-34b4-4b89-aaf8-f74e0c3d3c62",
@@ -21316,6 +21336,16 @@
         "firstSet": "blb",
         "firstPrintId": "662d3bcc-65f3-4c69-8ea1-446870a1193d",
         "firstPrintSet": "blb"
+    },
+    {
+        "name": "Clifftop Retreat",
+        "scryfallId": "fd7e1bf9-bd6a-48e3-9331-178e5142c06a",
+        "oracleId": "d7faa3c8-46cf-46b2-bfa4-89000307cf18",
+        "firstSet": "isd",
+        "firstPrintId": "fd7e1bf9-bd6a-48e3-9331-178e5142c06a",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Clinging Anemones",
@@ -24030,6 +24060,16 @@
         "firstSet": "lea",
         "firstPrintId": "0df55e3f-14de-46ef-b6b1-616618724d9e",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Country Roads",
+        "scryfallId": "897acd91-12ba-4fa8-a26e-c09f009167a8",
+        "oracleId": "c5a39f76-dd1b-442c-9f52-08561ecb91ad",
+        "firstSet": "dft",
+        "firstPrintId": "897acd91-12ba-4fa8-a26e-c09f009167a8",
+        "firstPrintSet": "dft",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Courage in Crisis",
@@ -28548,6 +28588,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Dedicated Commons",
+        "scryfallId": "3223e5db-5cc4-42f9-ae9e-ff58abc7c390",
+        "oracleId": "d4e0749a-e179-4c19-8536-bf8f1a198549",
+        "firstSet": "fra",
+        "firstPrintId": "3223e5db-5cc4-42f9-ae9e-ff58abc7c390",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Dedicated Martyr",
         "scryfallId": "d1f95b64-858b-4344-84a2-3afa5c7b9ee9",
         "oracleId": "ca39af65-985d-4ab1-874b-9e8d3455c349",
@@ -32554,6 +32604,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dragonskull Summit",
+        "scryfallId": "2d4998db-13c0-412f-b02c-9f041cc45c7e",
+        "oracleId": "63398c02-6fb1-481d-9d9f-81063532fbc0",
+        "firstSet": "m10",
+        "firstPrintId": "2d4998db-13c0-412f-b02c-9f041cc45c7e",
+        "firstPrintSet": "m10",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dragonspeaker Shaman",
         "scryfallId": "49f5fa96-dcfb-4d29-bea9-7dd99e8c43d8",
         "oracleId": "6a29f36b-7911-4d84-a3ae-546b131d5159",
@@ -33546,6 +33606,16 @@
         "firstSet": "drk",
         "firstPrintId": "951b6c10-cbba-44b6-aae2-2c386b7ebacb",
         "firstPrintSet": "drk"
+    },
+    {
+        "name": "Drowned Catacomb",
+        "scryfallId": "bdc6e950-38dd-46da-a1c3-58dc7495a9f9",
+        "oracleId": "819fc966-434e-470f-91e9-a38df974ad17",
+        "firstSet": "m10",
+        "firstPrintId": "bdc6e950-38dd-46da-a1c3-58dc7495a9f9",
+        "firstPrintSet": "m10",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Drowned Rusalka",
@@ -35153,6 +35223,16 @@
         "firstPrintId": "2352750d-404d-4928-9bdb-1b0db599b70f",
         "firstPrintSet": "ecl",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Eclipsed Steppe",
+        "scryfallId": "d890999a-dcc7-479e-b0f0-60388c737043",
+        "oracleId": "6216635f-8e6e-40a3-9659-ef6352ab92ce",
+        "firstSet": "soc",
+        "firstPrintId": "d890999a-dcc7-479e-b0f0-60388c737043",
+        "firstPrintSet": "soc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -40662,6 +40742,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fatehold Annex",
+        "scryfallId": "5140f962-62f3-40fd-a322-44896c7e2613",
+        "oracleId": "d35876a3-e891-43d3-a50c-69e8469497e0",
+        "firstSet": "fra",
+        "firstPrintId": "5140f962-62f3-40fd-a322-44896c7e2613",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Fateshaper Aspirant",
         "scryfallId": "f0c8400d-824f-4d79-84bc-7615a0deb831",
         "oracleId": "bb3996b6-b68d-4ea1-b3dd-1600f8da2f1c",
@@ -44832,6 +44922,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Formidable Commons",
+        "scryfallId": "e6ca6c3e-f145-42d6-8a17-90770c15afaf",
+        "oracleId": "3e51c060-1e86-4a0e-8fee-8b7273161468",
+        "firstSet": "fra",
+        "firstPrintId": "e6ca6c3e-f145-42d6-8a17-90770c15afaf",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Formidable Speaker",
         "scryfallId": "265522eb-4f6a-40e7-b374-3833fa63c80b",
         "oracleId": "5bd06f9e-9a42-455d-ad26-24bc04e51c7c",
@@ -45030,6 +45130,16 @@
         "firstSet": "apc",
         "firstPrintId": "7c5a6fa8-d422-4e56-9e7b-2ff2fc8aecfe",
         "firstPrintSet": "apc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Foul Roads",
+        "scryfallId": "a37c026a-c89f-41f3-8812-424124dd3760",
+        "oracleId": "d4e4c8a5-e97b-4295-a403-d17834f73502",
+        "firstSet": "dft",
+        "firstPrintId": "a37c026a-c89f-41f3-8812-424124dd3760",
+        "firstPrintSet": "dft",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -52316,6 +52426,16 @@
         "source": "compiled"
     },
     {
+        "name": "Great Arashin City",
+        "scryfallId": "ecba23b6-9f3a-431e-bc22-f1fb04d27b68",
+        "oracleId": "f40f374b-acaf-459d-9ccd-b0b22d1a3f28",
+        "firstSet": "tdm",
+        "firstPrintId": "ecba23b6-9f3a-431e-bc22-f1fb04d27b68",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Great Defender",
         "scryfallId": "879a8653-1538-4f78-a3d3-a900a4d9499b",
         "oracleId": "c84496bc-6421-4930-a118-b0f9ee7e13f6",
@@ -57164,6 +57284,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hinterland Harbor",
+        "scryfallId": "72f15306-56fe-4643-bb4c-4c7c12378d01",
+        "oracleId": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+        "firstSet": "isd",
+        "firstPrintId": "72f15306-56fe-4643-bb4c-4c7c12378d01",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hinterland Sanctifier",
         "scryfallId": "632df69e-6377-43d0-bba5-65518a320aa5",
         "oracleId": "d812fc6d-b96d-4986-b171-9f3feee603dc",
@@ -61054,6 +61184,16 @@
         "source": "compiled"
     },
     {
+        "name": "Innovative Commons",
+        "scryfallId": "84ea799a-faa2-4ff1-a933-432d4ee31a3b",
+        "oracleId": "6812e4d3-0034-4fc8-9ee9-520f76a0ea94",
+        "firstSet": "fra",
+        "firstPrintId": "84ea799a-faa2-4ff1-a933-432d4ee31a3b",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Inordinate Rage",
         "scryfallId": "d0f62bdc-50a0-41a0-ac37-9b0eeb21b6aa",
         "oracleId": "50402103-14ea-49b0-8e66-d2b7f7a69a41",
@@ -62262,6 +62402,16 @@
         "firstSet": "lea",
         "firstPrintId": "c15e8a42-89de-42bc-8d5f-33426d207c3a",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Isolated Chapel",
+        "scryfallId": "b3c1a371-5ded-4a3a-bf96-503c4f1a665d",
+        "oracleId": "7e5d9efe-48a9-434b-bb09-056e0e09cc9a",
+        "firstSet": "isd",
+        "firstPrintId": "b3c1a371-5ded-4a3a-bf96-503c4f1a665d",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Isolation Zone",
@@ -65576,6 +65726,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kishla Village",
+        "scryfallId": "9f0ff90d-7312-44df-afc5-29c768fa7758",
+        "oracleId": "4eb428ab-f5b0-46ca-98dd-b3466a91ef97",
+        "firstSet": "tdm",
+        "firstPrintId": "9f0ff90d-7312-44df-afc5-29c768fa7758",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Kismet",
         "scryfallId": "7e0651ad-6901-4f9b-8807-d66e53a4ada8",
         "oracleId": "81fdd1c4-d43b-4f8b-8712-7c2bf45a3e0b",
@@ -66403,6 +66563,16 @@
         "firstPrintId": "f4ae0a05-1870-4f4a-b8a2-bfb5381acacb",
         "firstPrintSet": "ptk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Konstrari Annex",
+        "scryfallId": "39c805e3-82cd-42a9-80fe-8d81712a94ea",
+        "oracleId": "31ea4f3f-392a-4319-a95b-eb28790a80e6",
+        "firstSet": "fra",
+        "firstPrintId": "39c805e3-82cd-42a9-80fe-8d81712a94ea",
+        "firstPrintSet": "fra",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -75349,6 +75519,16 @@
         "source": "compiled"
     },
     {
+        "name": "Meticulous Commons",
+        "scryfallId": "93ac525e-1919-43dd-aba4-073b7e4c1768",
+        "oracleId": "7fdd471f-ec95-4aa7-8f8a-ad8946de5ab4",
+        "firstSet": "fra",
+        "firstPrintId": "93ac525e-1919-43dd-aba4-073b7e4c1768",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Metropolis Sprite",
         "scryfallId": "5f349013-0846-4bec-bdf9-47a3706d9989",
         "oracleId": "924c7c4e-9c4b-496a-ba49-7fb3918a8d07",
@@ -76128,6 +76308,16 @@
         "firstPrintId": "9048cd9d-df3f-4705-a5f4-e5b09760c631",
         "firstPrintSet": "lci",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mines of Moria",
+        "scryfallId": "0be723d6-4ada-4c3f-b87b-8ab83a4bbb8f",
+        "oracleId": "583cdebe-0195-45be-bd2e-5765f07cb902",
+        "firstSet": "ltr",
+        "firstPrintId": "0be723d6-4ada-4c3f-b87b-8ab83a4bbb8f",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -89569,6 +89759,16 @@
         "source": "compiled"
     },
     {
+        "name": "Prairie Stream",
+        "scryfallId": "9625911f-1dd3-4044-ac06-3c0c3198b6fd",
+        "oracleId": "5330e24a-8568-446e-840a-594cd08bd1bc",
+        "firstSet": "bfz",
+        "firstPrintId": "9625911f-1dd3-4044-ac06-3c0c3198b6fd",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Prakhata Club Security",
         "scryfallId": "c32b73ce-cb25-4104-bccd-6b6a131790a9",
         "oracleId": "9c5f130d-5972-449e-83db-41fb8cf76004",
@@ -92377,6 +92577,16 @@
         "firstPrintSet": "pls"
     },
     {
+        "name": "Radiant Summit",
+        "scryfallId": "1595f80a-b566-49ce-a64f-4289443b1b8d",
+        "oracleId": "5dd0cc44-4647-4857-ad3b-22494099d08a",
+        "firstSet": "eoc",
+        "firstPrintId": "1595f80a-b566-49ce-a64f-4289443b1b8d",
+        "firstPrintSet": "eoc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Radiant's Dragoons",
         "scryfallId": "8a0f39de-6ad2-410c-bc6c-75fd3c8d159b",
         "oracleId": "a0fe91a8-633c-4902-bc75-da0a5aa76992",
@@ -95142,6 +95352,16 @@
         "firstPrintId": "5b742d75-860d-4b90-89cb-4292f18aed39",
         "firstPrintSet": "hml",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Reef Roads",
+        "scryfallId": "73a8171a-2629-4356-ae86-b4d03aa14bd3",
+        "oracleId": "32438050-5ae7-4c19-bcaf-5a07a673e0e0",
+        "firstSet": "dft",
+        "firstPrintId": "73a8171a-2629-4356-ae86-b4d03aa14bd3",
+        "firstPrintSet": "dft",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -98451,6 +98671,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rocky Roads",
+        "scryfallId": "6f0d4e8a-aab5-458e-bc0e-2b6b0054646a",
+        "oracleId": "a659c29f-aaca-44c5-8426-cdafcb195f86",
+        "firstSet": "dft",
+        "firstPrintId": "6f0d4e8a-aab5-458e-bc0e-2b6b0054646a",
+        "firstPrintSet": "dft",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rocky Tar Pit",
         "scryfallId": "1e21c347-7aaf-42ae-abf3-f1283c5b54e6",
         "oracleId": "8709b5b1-ef9e-45b2-bf4f-ef4c4d613dcd",
@@ -98800,6 +99030,16 @@
         "firstPrintId": "407d67b0-d496-401b-8844-8e3ea2fd2046",
         "firstPrintSet": "hml",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Rootbound Crag",
+        "scryfallId": "5433b11b-efe9-4d94-8f71-6bf7c403494d",
+        "oracleId": "9516c4c1-d72d-434f-97e1-6a862434a169",
+        "firstSet": "m10",
+        "firstPrintId": "5433b11b-efe9-4d94-8f71-6bf7c403494d",
+        "firstPrintSet": "m10",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -102680,6 +102920,16 @@
         "firstPrintId": "9ec9d3eb-4729-49a9-8146-7388ff2629df",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Scorched Geyser",
+        "scryfallId": "5abdcad7-3b7a-43f6-a0ad-3aa99ee55c91",
+        "oracleId": "f808b510-907a-4c3c-aea1-efb825c8e13e",
+        "firstSet": "soc",
+        "firstPrintId": "5abdcad7-3b7a-43f6-a0ad-3aa99ee55c91",
+        "firstPrintSet": "soc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -110935,6 +111185,16 @@
         "source": "compiled"
     },
     {
+        "name": "Smoldering Marsh",
+        "scryfallId": "359b189d-aa51-4e90-820a-e79884562e34",
+        "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+        "firstSet": "bfz",
+        "firstPrintId": "359b189d-aa51-4e90-820a-e79884562e34",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Smoldering Spires",
         "scryfallId": "ad1b05db-4475-49cd-99a3-5e5640c6da9b",
         "oracleId": "cfa3288d-e521-4a13-bcb3-7950a94e1746",
@@ -111444,6 +111704,16 @@
         "firstPrintId": "a9fb74fd-767f-4dd4-822a-828d59f633ad",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sodden Verdure",
+        "scryfallId": "fd5e526a-2507-4c3c-ad6f-98d4253962df",
+        "oracleId": "0070db93-142b-4d04-afd3-836792dc134b",
+        "firstSet": "ecc",
+        "firstPrintId": "fd5e526a-2507-4c3c-ad6f-98d4253962df",
+        "firstPrintSet": "ecc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -116549,6 +116819,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stingerquill Annex",
+        "scryfallId": "6ede3143-69ac-4cbe-922a-d25b07c26da7",
+        "oracleId": "26e20ae5-4059-4d63-9db5-6e12421d1aba",
+        "firstSet": "fra",
+        "firstPrintId": "6ede3143-69ac-4cbe-922a-d25b07c26da7",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Stinging Barrier",
         "scryfallId": "ca7f7cd5-4e91-474a-9f60-a66f3f462b1c",
         "oracleId": "b56f375f-35b3-4d96-9749-c059c2d29c8b",
@@ -118483,6 +118763,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sulfur Falls",
+        "scryfallId": "4968b65d-50e5-4d7e-b78b-cdada1cbf7a7",
+        "oracleId": "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522",
+        "firstSet": "isd",
+        "firstPrintId": "4968b65d-50e5-4d7e-b78b-cdada1cbf7a7",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sulfur Vent",
         "scryfallId": "22c66ed6-55fb-4c65-aac4-26d9cc3053b8",
         "oracleId": "bc2906cd-9e0c-4aa8-b656-fb1045d810ac",
@@ -119111,6 +119401,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sunken Hollow",
+        "scryfallId": "0dd1726f-b899-491a-8b0e-8e3d25f17d3d",
+        "oracleId": "cd2c90ac-2b04-461c-92f3-939871b6b6a3",
+        "firstSet": "bfz",
+        "firstPrintId": "0dd1726f-b899-491a-8b0e-8e3d25f17d3d",
+        "firstPrintSet": "bfz",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sunken Hope",
         "scryfallId": "5f12ac0c-cfe6-4f08-b6df-20be4ce83e8c",
         "oracleId": "1820b6e9-83fd-40b9-953e-ba1a8ae69614",
@@ -119156,6 +119456,16 @@
         "firstPrintId": "52e28f5a-55ee-4fcc-bc16-e59944592fcd",
         "firstPrintSet": "thb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sunpetal Grove",
+        "scryfallId": "9f4e8ead-8c82-4258-bc59-551f7a74e042",
+        "oracleId": "402ec768-76fb-474e-ae74-babc90d833c4",
+        "firstSet": "m10",
+        "firstPrintId": "9f4e8ead-8c82-4258-bc59-551f7a74e042",
+        "firstPrintSet": "m10",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -123973,6 +124283,16 @@
         "source": "compiled"
     },
     {
+        "name": "The Shire",
+        "scryfallId": "d5178a1b-588b-4414-a370-ac6eed51187a",
+        "oracleId": "9abf9a0e-8e7d-406b-a01d-d4870b30134e",
+        "firstSet": "ltr",
+        "firstPrintId": "d5178a1b-588b-4414-a370-ac6eed51187a",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "The Sibsig Ceremony",
         "scryfallId": "5a9f2a62-1c61-4d2e-86d9-18cd84c31748",
         "oracleId": "bbdb731d-c533-48ef-b82a-cf1a8ba36208",
@@ -124234,6 +124554,16 @@
         "firstPrintId": "22db5bba-46c9-4a26-821d-303ddb386ea4",
         "firstPrintSet": "fra",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Theorix Annex",
+        "scryfallId": "97bbbd23-ecb1-4407-ac14-dede08532a1e",
+        "oracleId": "00ad5200-5179-4d1b-8bb3-a09e1b31be58",
+        "firstSet": "fra",
+        "firstPrintId": "97bbbd23-ecb1-4407-ac14-dede08532a1e",
+        "firstPrintSet": "fra",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -128034,6 +128364,16 @@
         "firstPrintId": "3261c7e6-45be-44d1-8855-026359ba0ae7",
         "firstPrintSet": "mom",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Transformative Commons",
+        "scryfallId": "b57d5be7-3157-4b49-aeb8-d7368ca7e9dd",
+        "oracleId": "8ec56e2a-380f-4de7-9fb7-52de803008fc",
+        "firstSet": "fra",
+        "firstPrintId": "b57d5be7-3157-4b49-aeb8-d7368ca7e9dd",
+        "firstPrintSet": "fra",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -133497,6 +133837,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vernal Fen",
+        "scryfallId": "bac98f27-ef3e-45e0-87cb-0fb4325ae734",
+        "oracleId": "40544d12-0391-4a61-af95-9b8ec01ed8fc",
+        "firstSet": "eoc",
+        "firstPrintId": "bac98f27-ef3e-45e0-87cb-0fb4325ae734",
+        "firstPrintSet": "eoc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Vertigo",
         "scryfallId": "3067e7af-7bbd-48c1-9f1d-df2a91a0ec54",
         "oracleId": "1dabfade-79e5-44e2-afa6-b20498c6bb8b",
@@ -134168,6 +134518,16 @@
         "firstPrintId": "a9db329b-6248-4082-bfc8-5d2c0db43338",
         "firstPrintSet": "avr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Vigorbloom Annex",
+        "scryfallId": "db8c7bdd-76cd-4be0-ae0d-d430e9a5fe7a",
+        "oracleId": "fcb35d42-bcd2-427c-9640-ff3602b79912",
+        "firstSet": "fra",
+        "firstPrintId": "db8c7bdd-76cd-4be0-ae0d-d430e9a5fe7a",
+        "firstPrintSet": "fra",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -139355,6 +139715,16 @@
         "source": "compiled"
     },
     {
+        "name": "Wild Roads",
+        "scryfallId": "4d3d48d1-a98e-40af-b04c-c40b9d52e9ee",
+        "oracleId": "36fbc8ba-bb4c-4e5e-9031-78c36e376851",
+        "firstSet": "dft",
+        "firstPrintId": "4d3d48d1-a98e-40af-b04c-c40b9d52e9ee",
+        "firstPrintSet": "dft",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Wild Wanderer",
         "scryfallId": "0d20e020-30e1-4deb-8dfc-4c5fe056193d",
         "oracleId": "ff16f889-9203-4874-919b-42e540cadcbc",
@@ -140786,6 +141156,16 @@
         "firstPrintId": "b9f10623-4783-4773-b9c8-a5a2bcfdb5d9",
         "firstPrintSet": "woe",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Woodland Cemetery",
+        "scryfallId": "67139101-ec5e-434b-be3a-21338cc33840",
+        "oracleId": "c9fe1383-1331-4a58-a45a-3320250221a9",
+        "firstSet": "isd",
+        "firstPrintId": "67139101-ec5e-434b-be3a-21338cc33840",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

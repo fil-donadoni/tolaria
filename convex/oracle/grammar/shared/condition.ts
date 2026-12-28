@@ -1429,6 +1429,7 @@ export function singularControlledFilter(
      *  — the site reads effective power (see {@link triggerControlsRule}). */
     allow: { readonly supertypes?: true; readonly power?: true } = {}
 ): RuleResult<PermanentFilter> {
+    if (SUBTYPE_PAIR.test(rest)) return subtypePairFilter(rest, span, ctx);
     const article = ARTICLES.find((a) => rest.startsWith(a));
     if (article === undefined)
         return fail(
@@ -1440,6 +1441,39 @@ export function singularControlledFilter(
     if (descriptor.value.plural === true)
         return fail('"a" introduces a singular descriptor', span);
     return controlledFilter(descriptor.value, span, allow);
+}
+
+const SUBTYPE_PAIR = /^(an?) (\S+) or (an?) (\S+)$/;
+
+/**
+ * `"a Forest or a Plains"` — two singular subtypes (CR 205.3), each with its
+ * own article: a permanent with either one counts, so the pair lowers to the
+ * filter's any-of subtype list, the reading the descriptor gives "a Mount or
+ * Vehicle". Each side is exactly one subtype; a card type, a supertype or a
+ * third member is another object and refuses, as does an article English
+ * would not give the word.
+ */
+function subtypePairFilter(
+    rest: string,
+    span: string,
+    ctx: RuleContext
+): RuleResult<PermanentFilter> {
+    const match = SUBTYPE_PAIR.exec(rest)!;
+    const subtypes: string[] = [];
+    for (const [article, word] of [
+        [match[1]!, match[2]!],
+        [match[3]!, match[4]!],
+    ] as const) {
+        if ((article === "an") !== /^[AEIOU]/.test(word))
+            return fail(`"${article} ${word}" is not an English article`, span);
+        const descriptor = descriptorRule.run(word, ctx);
+        if (!descriptor.ok) return descriptor;
+        const { subtypes: one, ...others } = descriptor.value;
+        if (one?.length !== 1 || Object.keys(others).length > 0)
+            return fail(`"${word}" is not one subtype`, span);
+        subtypes.push(one[0]!);
+    }
+    return controlledFilter({ subtypes }, span);
 }
 
 /**

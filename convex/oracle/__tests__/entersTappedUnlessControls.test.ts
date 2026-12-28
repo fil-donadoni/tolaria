@@ -5,7 +5,10 @@
 // Forest" (the Eldraine castles) names one basic land type (CR 305.6), the
 // filter's subtype. Its fast-land sibling,
 // "… unless you control two or fewer other lands", is the same count read
-// from above (`atMost`), "other" kept as the filter's `excludeSource`.
+// from above (`atMost`), "other" kept as the filter's `excludeSource`. The
+// object is the shared static controls clause: its wider readings (the check
+// lands, a planeswalker, a count without "other") are
+// `entersTappedUnlessCondition.test.ts`.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -136,10 +139,6 @@ describe("enters tapped unless you control a basic land (CR 614.1d)", () => {
 
     it.each([
         [
-            "a count",
-            "This land enters tapped unless you control two or more basic lands.",
-        ],
-        [
             "a compound object",
             "This land enters tapped unless you control a basic land or a Forest.",
         ],
@@ -232,22 +231,6 @@ describe("enters tapped unless you control a basic land TYPE (CR 614.1d / 305.6)
     });
 
     it.each([
-        [
-            "a non-basic subtype",
-            "This land enters tapped unless you control an Equipment.",
-        ],
-        [
-            "an article mismatch",
-            "This land enters tapped unless you control an Plains.",
-        ],
-        [
-            "two basic land types (the check lands)",
-            "This land enters tapped unless you control a Plains or an Island.",
-        ],
-        [
-            "a count of a land type",
-            "This land enters tapped unless you control two or more Forests.",
-        ],
         [
             "another controller",
             "This land enters tapped unless an opponent controls a Forest.",
@@ -393,18 +376,6 @@ describe("enters tapped unless you control N or more other <lands> (CR 614.1d)",
     });
 
     it.each([
-        [
-            'the count without "other"',
-            "This land enters tapped unless you control three or more Mountains.",
-        ],
-        [
-            "a non-basic subtype",
-            "This land enters tapped unless you control three or more other Deserts.",
-        ],
-        [
-            "another object",
-            "This land enters tapped unless you control two or more other creatures.",
-        ],
         [
             "a numeral count",
             "This land enters tapped unless you control 3 or more other Mountains.",
