@@ -274,10 +274,12 @@ Written by issue #14996. The shipped weight is 0, so the Bot asks and does not
 listen. A development build can be told to listen; a production build cannot.
 
 1. **A Policy that names the store**: `python -m policy.export` in the private
-   repository (`experiments/policy` README) over the entries file the service
+   repository (its fingerprints, `--suite` and `--out-dir`:
+   `experiments/policy` README) over the entries file the service
    will load, the one with no `must` originals. An export made with
    `--unserved` writes `unserved-policy-model.json` and
-   `unserved-policy-curve.json`: for a local trial only, copy them to
+   `unserved-policy-curve.json`, never to be served to a player: for a local
+   trial only, an exception to that README, copy them to
    `policy-model.json` and `policy-curve.json`.
 2. **Load and serve**, against a database of its own:
 
@@ -301,7 +303,9 @@ listen. A development build can be told to listen; a production build cannot.
    arm is refused in the console.
 
 The console says `[AI] Playbook trial: <arm>`, and the Debug panel's
-DecisionTrace names the proposal and its pull. To go back, remove the variable.
+DecisionTrace names the proposal and its pull. A trace that says "read, not
+weighed (weight 0)" is a search that ran with no Brain Worker, where the trial
+is not installed: reload the page. To go back, remove the variable.
 
 ## The census of holes
 

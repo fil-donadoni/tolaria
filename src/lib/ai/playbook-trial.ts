@@ -19,10 +19,12 @@ import {
  *  mistaken for a Bot that listens). */
 export function playbookTrialOf(env: {
     DEV: boolean;
+    MODE?: string;
     VITE_PLAYBOOK_TRIAL?: string;
 }): SearchVariant | null {
     const name = env.VITE_PLAYBOOK_TRIAL;
-    if (!env.DEV || !name) return null;
+    // A test run is a development build too, and reads the same `.env.local`.
+    if (!env.DEV || env.MODE === "test" || !name) return null;
     if (name.startsWith("playbook-") && Object.hasOwn(LADDER_VARIANTS, name)) {
         return LADDER_VARIANTS[name];
     }

@@ -23,6 +23,16 @@ describe("the local Playbook trial (issue #14996)", () => {
         ).toBeNull();
     });
 
+    it("a test run ignores the variable a developer left in .env.local", () => {
+        expect(
+            playbookTrialOf({
+                DEV: true,
+                MODE: "test",
+                VITE_PLAYBOOK_TRIAL: SCORED,
+            })
+        ).toBeNull();
+    });
+
     it("unset or empty, the Bot plays as shipped and asks nothing at the opening hand", () => {
         expect(playbookTrialOf({ DEV: true })).toBeNull();
         expect(
