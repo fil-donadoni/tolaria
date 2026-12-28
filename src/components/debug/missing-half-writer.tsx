@@ -31,6 +31,7 @@ import AiDecisionQuizRightHalf, {
     type RightHalfStatus,
 } from "./ai-decision-quiz-right-half";
 import AiDecisionQuizTouchUp from "./ai-decision-quiz-touch-up";
+import { withSymbols } from "~/lib/oracle-text";
 
 type Stage =
     | { name: "change" }
@@ -185,7 +186,8 @@ export default function MissingHalfWriter({
     return (
         <div className="flex flex-col gap-1.5">
             <span className="text-label">
-                Wrong now: {quiz.candidates[wrongIndex].description}
+                Wrong now:{" "}
+                {withSymbols(quiz.candidates[wrongIndex].description)}
             </span>
             <p
                 className="break-words text-[10px] text-text-muted"

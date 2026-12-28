@@ -11,6 +11,7 @@ import ReviewMoveButton, {
     type ReviewMoveMark,
 } from "@/components/admin/review-move-button";
 import { useQuizReview } from "./quiz-review-context";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function AiDecisionQuizCandidate({
     description,
@@ -63,7 +64,9 @@ export default function AiDecisionQuizCandidate({
                         : "border-border-subtle text-text-muted hover:border-accent hover:text-parchment"
                 }`}
             >
-                <span className="min-w-0 break-words">{description}</span>
+                <span className="min-w-0 break-words">
+                    {withSymbols(description)}
+                </span>
                 {isBotPick && (
                     <span className="ml-auto shrink-0 text-[10px] text-signal-self">
                         Bot played this

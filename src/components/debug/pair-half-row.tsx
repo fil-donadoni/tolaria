@@ -15,6 +15,7 @@ import { halfDisagreementSubmission } from "~/lib/ai/verdict-pair";
 import DebugButton from "./debug-button";
 import ScenarioSpecBoard from "./scenario-spec-board";
 import { quizSeatLabels } from "./ai-decision-quiz-copy";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function PairHalfRow({ half }: { half: HalfToReview }) {
     const submitVerdict = useMutation(api.verdicts.submit);
@@ -54,8 +55,9 @@ export default function PairHalfRow({ half }: { half: HalfToReview }) {
             className="flex flex-col gap-1 rounded-sm border border-border-subtle p-1.5"
         >
             <span className="break-words text-[11px] text-text">
-                Right here: {rightMove ?? "a move"}
-                {half.anchorMove !== null && ` (wrong now: ${half.anchorMove})`}
+                Right here: {withSymbols(rightMove ?? "a move")}
+                {half.anchorMove !== null &&
+                    withSymbols(` (wrong now: ${half.anchorMove})`)}
             </span>
             {discriminant && (
                 <span className="break-words text-[10px] text-text-muted">

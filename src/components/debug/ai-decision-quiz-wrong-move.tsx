@@ -52,6 +52,7 @@ import {
     candidateSentence,
     type QuizPerspective,
 } from "./ai-decision-quiz-copy";
+import { withSymbols } from "~/lib/oracle-text";
 
 type Stage =
     | { name: "classify" }
@@ -238,9 +239,11 @@ export default function AiDecisionQuizWrongMove({
             <div className="flex flex-col gap-1.5">
                 <span className="text-label">
                     Is “
-                    {candidateSentence(
-                        quiz.candidates[wrongIndex].description,
-                        perspective
+                    {withSymbols(
+                        candidateSentence(
+                            quiz.candidates[wrongIndex].description,
+                            perspective
+                        )
                     )}
                     ” wrong always, or wrong now?
                 </span>

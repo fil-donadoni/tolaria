@@ -5,6 +5,7 @@ import {
     authorLabel,
     dateLabel,
 } from "./verdict-review-model";
+import { withSymbols } from "~/lib/oracle-text";
 
 /**
  * One answer about a position, with every person who gave it (issue #3582).
@@ -57,7 +58,7 @@ export default function VerdictAnswerCard({
                 <ul className="ml-4 list-disc text-text">
                     {reading.moves.map((move, i) => (
                         <li key={i} className="break-words">
-                            {move}
+                            {withSymbols(move)}
                         </li>
                     ))}
                 </ul>

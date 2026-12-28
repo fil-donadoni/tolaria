@@ -11,6 +11,7 @@ import {
 } from "./verdict-review-model";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Textarea } from "~/components/ui/textarea";
+import { withSymbols } from "~/lib/oracle-text";
 
 type Ruling = JudgeRuling["ruling"];
 
@@ -148,7 +149,7 @@ export default function VerdictDisagreementRuling({
                                 disabled={saving !== null}
                                 onCheckedChange={(on) => toggle(index, on)}
                             />
-                            {m.move} (run {m.pass})
+                            {withSymbols(m.move)} (run {m.pass})
                         </label>
                     ))}
                 </fieldset>

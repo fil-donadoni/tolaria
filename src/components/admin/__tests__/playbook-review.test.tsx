@@ -290,6 +290,19 @@ describe("Playbook review (issue #11779)", () => {
         expect(moves()).toHaveLength(2);
     });
 
+    it("marks a ruled position green in the numbers, as the prototype did", async () => {
+        await upload(TEXT);
+        const green = (name: RegExp) =>
+            screen
+                .getByRole("radio", { name })
+                .className.split(" ")
+                .includes("border-signal-self");
+        expect(green(/Position 1/)).toBe(false);
+        fireEvent.click(moves()[0]);
+        expect(green(/Position 1, ruled/)).toBe(true);
+        expect(green(/Position 2/)).toBe(false);
+    });
+
     it("asks for the board after the position's setup steps (issue #13988)", async () => {
         const setup: ReviewPosition["setup"] = [
             {

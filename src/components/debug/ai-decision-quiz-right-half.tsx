@@ -21,6 +21,7 @@ import {
     quizSeatLabelsFor,
     type QuizPerspective,
 } from "./ai-decision-quiz-copy";
+import { withSymbols } from "~/lib/oracle-text";
 
 export type RightHalfStatus =
     | { status: "checking" }
@@ -111,7 +112,7 @@ export default function AiDecisionQuizRightHalf({
             )}
             {status.status === "checked" && status.check.ok && (
                 <p className={cn("break-words text-text-muted", text.line)}>
-                    Is “{judgedMove}” right here?
+                    Is “{withSymbols(judgedMove)}” right here?
                 </p>
             )}
 

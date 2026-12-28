@@ -4,6 +4,7 @@
 
 import type { MissingHalf } from "@convex/verdictReview";
 import DebugButton from "./debug-button";
+import { withSymbols } from "~/lib/oracle-text";
 
 export default function MissingHalfRow({
     half,
@@ -30,7 +31,7 @@ export default function MissingHalfRow({
             className="flex flex-col gap-1 rounded-sm border border-border-subtle p-1.5"
         >
             <span className="break-words text-[11px] text-text">
-                Wrong now: {ruledOut || "a move"}
+                Wrong now: {withSymbols(ruledOut || "a move")}
             </span>
             {discriminant && (
                 <span className="break-words text-[10px] text-text-muted">
