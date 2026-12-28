@@ -10093,6 +10093,11 @@ const ABILITY_WORDS: ReadonlySet<string> = new Set(
     ).split(", ")
 );
 
+/** CR 207.2c — whether `head` is one of the ability words the CR lists. */
+export function isAbilityWord(head: string): boolean {
+    return ABILITY_WORDS.has(head.toLowerCase().replace(/\u2019/g, "'"));
+}
+
 /** How the Oracle separates an ability word from the ability it heads. */
 const ABILITY_WORD_SEPARATOR = " \u2014 ";
 
@@ -10107,11 +10112,7 @@ const ABILITY_WORD_SEPARATOR = " \u2014 ";
 export function withoutAbilityWord(span: string): string {
     const at = span.indexOf(ABILITY_WORD_SEPARATOR);
     if (at === -1) return span;
-    const head = span
-        .slice(0, at)
-        .toLowerCase()
-        .replace(/\u2019/g, "'");
-    return ABILITY_WORDS.has(head)
+    return isAbilityWord(span.slice(0, at))
         ? span.slice(at + ABILITY_WORD_SEPARATOR.length)
         : span;
 }

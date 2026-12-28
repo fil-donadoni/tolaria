@@ -66,6 +66,7 @@ import {
     sourcePronounListRule,
     type EffectSentenceIR,
     type SentenceIR,
+    withoutAbilityWord,
 } from "../shared/effectClause";
 import {
     headNamesMovedPermanent,
@@ -386,7 +387,10 @@ const modalTriggeredBody: Rule<SlotIR> = rule(
         const parts = span.split(GROUP_SEPARATOR);
         if (parts.length < 2 || !parts[1]!.startsWith(`${BULLET} `))
             return fail("not a modal triggered ability", span);
-        const match = parts[0]!.match(MODAL_TRIGGER_HEAD);
+        // CR 207.2c — an ability word heading the modal trigger ("Landfall —
+        // Whenever a land you control enters, choose one —") has no rules
+        // meaning; the head it decorates is spelled out behind it.
+        const match = withoutAbilityWord(parts[0]!).match(MODAL_TRIGGER_HEAD);
         if (match === null)
             return fail(
                 `"${parts[0]}" is not a modal trigger head this grammar reads`,

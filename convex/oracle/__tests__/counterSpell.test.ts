@@ -299,13 +299,16 @@ describe("CR 207.2c — an ability word is decoration", () => {
 
     // The head must be the WHOLE span before the separator AND a member of
     // the CR census — an em dash elsewhere is not a licence to drop words.
-    it("keeps a head that is not one of the CR's ability words", () => {
+    // CR 207.2d — a title-cased head outside the census is a flavor word,
+    // dropped by the router's retry (`flavorWordHead.test.ts`); a head that
+    // opens with a registry keyword is neither and keeps the line refused.
+    it("keeps a head that is neither an ability word nor a flavor word", () => {
         expect(
             refusal(
                 instant(
                     "Not A Word",
                     "{1}{U}",
-                    "Counterspelling — Counter target spell."
+                    "Flash Counter — Counter target spell."
                 )
             )
         ).not.toEqual([]);
