@@ -9,8 +9,9 @@
  * grammar a full stop would introduce and folds them into one `inOrder` frame.
  *
  * Fail-closed: only a draw of "a card" or a counted number of cards opens
- * the connector, and only such a draw closes the one a life change opens; a half that is not an effect, or a tail that points back at
- * the cards drawn ("it", "them"), is a line we misread.
+ * the connector, and only such a draw closes the one a life change opens; a
+ * half that is not an effect, or a tail that points back at the cards drawn
+ * ("it", "them"), is a line we misread.
  */
 
 import { fail, ok, type RuleResult } from "../../rule";

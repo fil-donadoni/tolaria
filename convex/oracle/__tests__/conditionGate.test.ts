@@ -383,6 +383,18 @@ describe("refusals — the neighbours stay unread", () => {
             ),
         ],
         [
+            "a chain of two instructions: the condition gates the last (CR 608.2c)",
+            sorcery(
+                "Draw two cards, then discard a card if you have seven or more cards in hand."
+            ),
+        ],
+        [
+            "the same chain in front of a controls clause",
+            sorcery(
+                "Draw two cards, then discard a card if you control an artifact."
+            ),
+        ],
+        [
             "every way of losing at once, not the one for 0 life",
             creature("You can't lose the game."),
         ],

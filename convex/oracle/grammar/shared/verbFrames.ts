@@ -5094,9 +5094,10 @@ export const TRAILING_GATE = "trailing gate";
 const OPPONENT_CAST_SPELL_THIS_TURN =
     /^(.+) if an opponent has cast an? (white|blue|black|red|green)(?: or (white|blue|black|red|green))? spell this turn$/;
 
-/** CR 608.2c + CR 109.5 — "<effect> if you control <a descriptor>". */
+/** CR 608.2c + CR 109.5 — "<effect> if you control <a descriptor>"; behind a
+ *  chain (", then …") it would gate the last instruction alone. */
 const TRAILING_IF_YOU_CONTROL =
-    /^(?!If |You may )(.+)(?<! instead) if (you (?:don(?:'|’)t )?control an? [^,]+)$/;
+    /^(?!If |You may |.*, then )(.+)(?<! instead) if (you (?:don(?:'|’)t )?control an? [^,]+)$/;
 
 /**
  * CR 608.2c — the trailing-gate Composition Rule: "Draw a card if an opponent

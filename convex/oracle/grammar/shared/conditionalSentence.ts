@@ -336,9 +336,11 @@ const THEN_IF = /^Then if ([^,]+), (.+)$/;
 
 /** Greedy on the instruction: the last "if" is the condition's. An option
  *  ("You may … if …"), a restriction ("Activate only if …") and a replacement
- *  ("… instead if …") are other sentences. */
+ *  ("… instead if …") are other sentences; behind a chain ("Draw two cards,
+ *  then discard a card if …") the condition is the last instruction's alone,
+ *  so the chain is refused. */
 const IF_BEHIND =
-    /^(?!If |(?:Then y|Y)ou may |Activate )(.+)(?<! instead) if ([^,]+)$/;
+    /^(?!If |(?:Then y|Y)ou may |Activate |.*, then )(.+)(?<! instead) if ([^,]+)$/;
 
 /** The condition as one printed behind its instruction: a pronoun in it may
  *  name an object that instruction brings in. */
