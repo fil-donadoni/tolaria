@@ -39,7 +39,17 @@ vi.mock("@convex/_generated/api", () => ({
 }));
 
 import type { CandidateTrace, DecisionTrace, EvalTerms } from "@convex/gre";
-import { pushAiTrace, clearAiTraces } from "~/lib/ai/trace-store";
+import {
+    clearAiTraces,
+    getAiTraces,
+    pushAiTrace,
+    type AiTraceSource,
+} from "~/lib/ai/trace-store";
+import { decisionDebugText } from "~/lib/ai/decision-copy";
+import {
+    collectDiagnosticPayload,
+    describeDiagnosticPayload,
+} from "~/components/bug-report/diagnostic-payload";
 import { clearAnomalyReport } from "~/lib/ai/anomaly-report";
 import { collectAiDiagnostics } from "~/lib/ai/diagnostics";
 import { describeClientDiagnostics } from "~/lib/diagnostics/client-diagnostics";
@@ -147,6 +157,27 @@ describe("Report anomaly, from the decision box (issue #3405)", () => {
             ai: collectAiDiagnostics()!,
         });
         expect(described).toContain("the Bot decision you are reporting");
+    });
+
+    it("sends the whole log and the position the decision was taken on (issue #15034)", () => {
+        const source = {
+            state: { seq: 41, players: [] },
+            botId: "p1",
+        } as unknown as AiTraceSource;
+        pushAiTrace(TRACE, "worker", source);
+        render(<AiDecisionTrace />);
+        expect(collectDiagnosticPayload().botDecision).toBeUndefined();
+
+        fireEvent.click(screen.getByRole("button", { name: "Report anomaly" }));
+
+        const payload = collectDiagnosticPayload();
+        const { log, seq, position } = payload.botDecision!;
+        expect(log).toBe(decisionDebugText(getAiTraces()[0]));
+        expect(seq).toBe(41);
+        expect(JSON.parse(position!)).toEqual(source);
+        expect(describeDiagnosticPayload(payload, true)).toContain(
+            "the Bot's full log of that decision with everything it saw"
+        );
     });
 
     it("opens the bug-report dialog, which is mounted in another subtree", () => {

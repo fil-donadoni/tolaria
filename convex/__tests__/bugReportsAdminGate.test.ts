@@ -49,9 +49,8 @@ type Row = Record<string, unknown>;
  *  id the same way `@convex-dev/auth`'s `getUserId` decodes it, `id|
  *  session`), `db.get`/`db.query(...).order().collect()` over an in-memory
  *  table, and `storage.getUrl`. Scoped to exactly what `listBugReportsHandler`
- *  / `getBugReportHandler` read — `bugReports` has no by-index query, so this
- *  intentionally does NOT support `.withIndex(...)` the way the shared
- *  `gameMutationHarness` stub does. */
+ *  / `getBugReportHandler` read — `bugReports` has no by-index query, so
+ *  `.withIndex(...)` serves only the decision row. */
 function makeCtx(userId: string | null, docs: Row[]): QueryCtx {
     const byId = new Map(docs.map((d) => [d._id as string, d]));
     const ctx = {
@@ -66,6 +65,8 @@ function makeCtx(userId: string | null, docs: Row[]): QueryCtx {
                 return {
                     order: () => ({ collect: async () => rows }),
                     collect: async () => rows,
+                    // The report's Bot decision, by `reportId` (issue #15034).
+                    withIndex: () => ({ first: async () => rows[0] ?? null }),
                 };
             },
         },

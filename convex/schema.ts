@@ -1671,6 +1671,17 @@ export default defineSchema({
         .index("by_gameId", ["gameId"])
         .index("by_source", ["source"]),
 
+    // The Bot decision a report was opened from ("Report anomaly", issue
+    // #15034): the whole log and the position it was taken on, as JSON text.
+    // A row of its own because the admin list and the rate limit read whole
+    // `bugReports` rows; only the report's detail reads this one.
+    bugReportDecisions: defineTable({
+        reportId: v.id("bugReports"),
+        log: v.string(),
+        seq: v.optional(v.number()),
+        position: v.optional(v.string()),
+    }).index("by_reportId", ["reportId"]),
+
     // Cursor of the GitHub issue-state sync for `bugReports` (issue #9013): a
     // single row. `since` is the ISO time the last FULLY successful read began;
     // absent === no sync yet, so the next run is the full backfill.

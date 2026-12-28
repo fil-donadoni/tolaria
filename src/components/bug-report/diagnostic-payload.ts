@@ -1,5 +1,6 @@
 import type { ConnectionState } from "convex/browser";
 import type { BugReportDiagnostics } from "@convex/bugReportConsent";
+import { getReportedEvidence } from "~/lib/ai/anomaly-report";
 import { getStoredSession } from "~/lib/session";
 import {
     collectClientDiagnostics,
@@ -25,6 +26,7 @@ export function collectDiagnosticPayload(input?: {
     connection?: ConnectionState;
 }): BugReportDiagnostics {
     const { gameId } = getStoredSession();
+    const botDecision = getReportedEvidence();
     return {
         route: window.location.pathname,
         userAgent: navigator.userAgent,
@@ -32,6 +34,7 @@ export function collectDiagnosticPayload(input?: {
         clientDiagnostics: collectClientDiagnostics({
             connection: input?.connection,
         }),
+        ...(botDecision ? { botDecision } : {}),
     };
 }
 
@@ -59,6 +62,12 @@ export function describeDiagnosticPayload(
         | undefined;
     if (diagnostics?.build)
         parts.push(...describeClientDiagnostics(diagnostics));
+    if (payload.botDecision)
+        parts.push(
+            payload.botDecision.position
+                ? "the Bot's full log of that decision with everything it saw (the board, its hand, your decklist if it knew it)"
+                : "the Bot's full log of that decision"
+        );
     if (payload.gameId) parts.push("the full board of the game you are in");
     if (parts.length === 0) {
         return "Sending: your description, your name and your email — nothing else.";

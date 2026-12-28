@@ -23,6 +23,7 @@ import {
     PULL_USAGE,
     type PulledBugReportRow,
 } from "../lib/bug-report-pull";
+import { projectPublicState } from "../../convex/gameProjections";
 import { specFromState } from "../../convex/gre/scenarioBuilder";
 import {
     makeInstance,
@@ -168,6 +169,65 @@ describe("lowerBugReportRow — the lowering", () => {
     });
 });
 
+describe("--decision (issue #15034)", () => {
+    // The row's own state is the board at FILING time; the decision's position
+    // is an earlier one, with the giant alone on the table.
+    const taken = frozenState();
+    for (const p of taken.players) if (p.id === HUMAN) p.battlefield = [];
+    const botDecision = {
+        log: "Bot decision: pass",
+        seq: 3,
+        // The wire projection the search is handed: hidden zones and all.
+        position: JSON.stringify({
+            state: projectPublicState(taken, 3, BOT),
+            botId: BOT,
+        }),
+    };
+
+    it("lowers the position the decision was taken on, and prints its log", () => {
+        const result = lowerBugReportRow("r", row({ botDecision }), {
+            decision: true,
+        });
+        if (!result.ok) throw new Error(result.message);
+        expect(cardsOf(result.spec)).toEqual([`opp:${hillGiant().name}`]);
+        expect(result.seq).toBe(3);
+        expect(result.decisionLog).toBe("Bot decision: pass");
+    });
+
+    it("without the flag lowers the filed board and prints no log", () => {
+        const result = lowerBugReportRow("r", row({ botDecision }));
+        if (!result.ok) throw new Error(result.message);
+        expect(cardsOf(result.spec)).toHaveLength(2);
+        expect(result).not.toHaveProperty("decisionLog");
+    });
+
+    it("refuses a report with no decision, and still gives the log of one stored without its position", () => {
+        const none = lowerBugReportRow("r", row(), { decision: true });
+        expect(none).toEqual({
+            ok: false,
+            message: expect.stringContaining("carries no Bot decision"),
+        });
+        const logOnly = lowerBugReportRow(
+            "r",
+            row({ botDecision: { log: "Bot decision: pass" } }),
+            { decision: true }
+        );
+        expect(logOnly).toEqual({
+            ok: false,
+            message: expect.stringContaining("Bot decision: pass"),
+        });
+        const broken = lowerBugReportRow(
+            "r",
+            row({ botDecision: { ...botDecision, position: "{" } }),
+            { decision: true }
+        );
+        expect(broken).toEqual({
+            ok: false,
+            message: expect.stringContaining("Bot decision: pass"),
+        });
+    });
+});
+
 describe("summarizeClientDiagnostics", () => {
     it("names the build, ring depths and every unnamed key", () => {
         expect(summarizeClientDiagnostics(row().clientDiagnostics)).toEqual([
@@ -187,7 +247,14 @@ describe("CLI args", () => {
     it("parses the id and flags; refuses anything else with the usage line", () => {
         expect(
             parsePullArgs(["abc", "--out", "f.json", "--prod", "--seat", "x"])
-        ).toEqual({ reportId: "abc", out: "f.json", seat: "x", prod: true });
+        ).toEqual({
+            reportId: "abc",
+            out: "f.json",
+            seat: "x",
+            prod: true,
+            decision: false,
+        });
+        expect(parsePullArgs(["abc", "--decision"]).decision).toBe(true);
         expect(() => parsePullArgs([])).toThrow(PULL_USAGE);
         expect(() => parsePullArgs(["a", "--out"])).toThrow(PULL_USAGE);
         expect(() => parsePullArgs(["a", "--bogus"])).toThrow(PULL_USAGE);

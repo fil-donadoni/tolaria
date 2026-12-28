@@ -32,7 +32,7 @@ import {
     DIFFICULTY_KNOWS_OPPONENT,
     DIFFICULTY_OFFERED,
 } from "@convex/gre/difficulty";
-import type { Difficulty } from "@convex/gre";
+import type { DecisionTrace, Difficulty } from "@convex/gre";
 
 const MOUNTAIN = getCardByName("Mountain").id;
 const BEARS = getCardByName("Grizzly Bears").id;
@@ -391,8 +391,15 @@ vi.mock("@convex/gre", async (importOriginal) => {
 const { useVsAiDriver, BOT_WATCHDOG_MS } = await import("../useVsAiDriver");
 // The client-only AI rings the driver writes (issue #2470). Not mocked — the
 // store IS the subject here.
-const { getAiDecisions, clearAiDecisions } =
-    await import("~/lib/ai/trace-store");
+const {
+    getAiDecisions,
+    clearAiDecisions,
+    clearAiTraces,
+    getAiTraces,
+    pushAiTrace,
+} = await import("~/lib/ai/trace-store");
+const { keepAiTraces, TRACE_STORAGE_KEY } =
+    await import("~/lib/ai/trace-persistence");
 // Resets the Brain's per-game Worker respawn budget between the issue #3040
 // cases below, which deliberately spend it.
 import { sequenceDurationMs } from "~/lib/random-reveal-pacing";
@@ -1012,6 +1019,33 @@ describe("useVsAiDriver (issue #110)", () => {
             playerId: BOT,
             decision: "mull",
         });
+    });
+
+    it("brings the game's Bot trace back after a refresh and drops it at game over (issue #15034)", async () => {
+        localStorage.removeItem(TRACE_STORAGE_KEY);
+        clearAiTraces();
+        keepAiTraces(GAME);
+        pushAiTrace(
+            { chosen: "pass", candidates: [] } as unknown as DecisionTrace,
+            "worker"
+        );
+        const stored = localStorage.getItem(TRACE_STORAGE_KEY)!;
+        clearAiTraces();
+        localStorage.setItem(TRACE_STORAGE_KEY, stored);
+
+        currentState = botState({ priorityPlayerId: HUMAN });
+        const { rerender } = renderHook(() => useVsAiDriver(GAME, BOT));
+        await settleDriver();
+        expect(getAiTraces().map((r) => r.trace.chosen)).toEqual(["pass"]);
+        expect(localStorage.getItem(TRACE_STORAGE_KEY)).not.toBeNull();
+
+        currentState = botState({
+            priorityPlayerId: HUMAN,
+            gameOver: { winnerId: HUMAN, loserId: BOT, reason: "life" },
+        });
+        rerender();
+        await settleDriver();
+        expect(localStorage.getItem(TRACE_STORAGE_KEY)).toBeNull();
     });
 
     it("re-fires the opening mulligan after the game id swaps under a reused hook", async () => {

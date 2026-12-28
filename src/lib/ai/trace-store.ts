@@ -4,7 +4,8 @@
 // component subtrees, so the trace is handed between them through this tiny
 // external store instead of prop-drilling GameState-adjacent data. The driver
 // pushes each trace; the Debug panel reads them via `useAiTraces` (a
-// `useSyncExternalStore` hook). Never persisted.
+// `useSyncExternalStore` hook). `trace-persistence.ts` mirrors it across a
+// refresh.
 //
 // It used to keep ONLY the latest decision, by design ("ultima decisione,
 // sempre visibile"). Issue #3404 made it a short ring, because the question a
@@ -24,7 +25,8 @@ import type { QuizSubject } from "./verdict-quiz";
 
 /** One traced decision, as the Debug panel shows it. */
 export type AiTraceRecord = {
-    /** Stable identity for the render key, monotonic within the tab.
+    /** Stable identity for the render key, monotonic within the ring,
+     *  the decisions a refresh brought back included.
      *
      *  NOT `at`, and not `at` plus a list index: the panel renders the ring
      *  NEWEST FIRST, so every existing row's index shifts on each push. Keyed
@@ -53,8 +55,8 @@ export type AiTraceRecord = {
      *  `useAiTraces` is a `useSyncExternalStore` over this array: a judgement
      *  filed anywhere else would not change the snapshot, so the box would go
      *  on offering "Judge this move" for a decision already judged until some
-     *  unrelated push happened to re-render it. Session-scoped like the ring
-     *  itself — the durable record is the row the mutation wrote. */
+     *  unrelated push happened to re-render it. It lasts as long as the
+     *  ring — the durable record is the row the mutation wrote. */
     judged?: {
         /** Who gave it, as the account's nickname. The box shows it to an
          *  admin; a tester only ever sees their own judgements, so the name
@@ -96,8 +98,8 @@ export type AiTraceSource = {
 /** The source of each traced decision, BESIDE the ring rather than inside its
  *  records: `AiTraceRecord` is COPIED WHOLE — the box's "Copy" button
  *  stringifies the ring into a bug report — and a projected board per entry
- *  would turn a readable paste into a megabyte of instance ids. Nothing
- *  serialises this map. */
+ *  would turn a readable paste into a megabyte of instance ids. Only the
+ *  refresh copy and an anomaly report read it (issue #15034). */
 const sources = new Map<number, AiTraceSource>();
 
 /** Record one traced decision. A null trace is DROPPED rather than pushed: a
@@ -133,6 +135,21 @@ export function pushAiTrace(
     const live = new Set(traces.map((t) => t.id));
     for (const key of sources.keys()) {
         if (!live.has(key)) sources.delete(key);
+    }
+    for (const l of listeners) l();
+}
+
+/** One decision with the position it was taken on, as a refresh keeps it. */
+export type AiTraceEntry = { record: AiTraceRecord; source?: AiTraceSource };
+
+/** Put a stored ring back in place of the current one. The ids are kept, so
+ *  the next decision's must land above them. */
+export function restoreAiTraces(entries: readonly AiTraceEntry[]): void {
+    traces = entries.map((e) => e.record);
+    sources.clear();
+    for (const { record, source } of entries) {
+        if (source) sources.set(record.id, source);
+        nextTraceId = Math.max(nextTraceId, record.id + 1);
     }
     for (const l of listeners) l();
 }

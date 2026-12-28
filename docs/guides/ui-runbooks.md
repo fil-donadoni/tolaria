@@ -813,12 +813,13 @@ numbers mean, are in [Browser verification](browser-verification.md#the-probe).
 
 ## Where client state is kept
 
-`src/lib/session.ts` owns every key. Clearing `tolaria:gameId` +
+`src/lib/session.ts` owns the session's keys. Clearing `tolaria:gameId` +
 `tolaria:playerId` is what forces a return to the lobby.
 
 | Key                        | Holds                                                           |
 | -------------------------- | --------------------------------------------------------------- |
 | `tolaria:gameId`           | active game id                                                  |
+| `tolaria:botTrace:v1`      | the Bot's last decisions, for a refresh of the same game        |
 | `tolaria:playerId`         | session player handle                                           |
 | `tolaria:matchSetup`       | the Constructed setup flow's last setup (Last Match replays it) |
 | `tolaria:selectedDeckId`   | deck-detail's `Play` selection (a DB id)                        |

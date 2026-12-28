@@ -249,6 +249,15 @@ export const deleteOwnedRows = internalMutation({
                         : undefined;
                 // The blob is not a row: deleting the report alone strands it.
                 if (attachmentId) await ctx.storage.delete(attachmentId);
+                if (args.table === "bugReports") {
+                    const decisions = await ctx.db
+                        .query("bugReportDecisions")
+                        .withIndex("by_reportId", (q) =>
+                            q.eq("reportId", id as Id<"bugReports">)
+                        )
+                        .collect();
+                    for (const d of decisions) await ctx.db.delete(d._id);
+                }
                 await ctx.db.delete(id);
             }
             deleted++;
