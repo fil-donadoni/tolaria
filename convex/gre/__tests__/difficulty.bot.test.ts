@@ -1,12 +1,11 @@
 // vs-AI difficulty presets (issue #114). Two things to prove: the presets are
-// one knob (just budgets — no separate logic), and a higher preset measurably
-// plays better than a lower one on a fixed seeded scenario. See
+// one knob (just budgets — no separate logic), and the ceiling they share
+// solves a forced tactic on a fixed seeded scenario. See
 // `convex/gre/difficulty.ts`.
 //
 // `expert` (issue #2790, PRD #2787) amends the first claim: a preset now
 // carries a budget AND an opponent-knowledge mode. The budget gradient is
-// still asserted the same way (strictly increasing, expert now the top of
-// it); the knowledge axis gets its own describe block below.
+// asserted on the time cap (strictly increasing, expert the top of it); the knowledge axis gets its own describe block below.
 import { afterEach, describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
 import { search } from "../search";
@@ -38,19 +37,20 @@ describe("difficulty presets — one knob (issue #114)", () => {
         }
     });
 
-    it("presets differ only by search effort, strictly increasing", () => {
+    it("presets differ only by the time cap, strictly increasing", () => {
         const iters = DIFFICULTIES.map(
             (d) => DIFFICULTY_BUDGETS[d].iterations ?? 0
         );
         const times = DIFFICULTIES.map(
             (d) => DIFFICULTY_BUDGETS[d].timeMs ?? 0
         );
-        // Monotonic: each step up searches more (and no other effort field is
-        // set on a preset — `SearchBudget.minIterations` (issue #2685) is left
-        // unset here so every preset inherits the same default early-stop
-        // behaviour).
+        // Monotonic: each step up may search for longer (and no other effort
+        // field is set on a preset — `SearchBudget.minIterations` (issue #2685)
+        // is left unset here so every preset inherits the same default
+        // early-stop behaviour). The iteration ceiling is one for all of them:
+        // agreement with the owner is flat past it (issue #14988).
         for (let i = 1; i < iters.length; i++) {
-            expect(iters[i]).toBeGreaterThan(iters[i - 1]);
+            expect(iters[i]).toBe(iters[0]);
             expect(times[i]).toBeGreaterThan(times[i - 1]);
         }
     });
@@ -128,7 +128,7 @@ describe("levels switched off play expert (issue #10113)", () => {
     });
 });
 
-describe("difficulty — a higher preset plays measurably better (issue #114)", () => {
+describe("difficulty — the presets' ceiling solves a forced tactic (issue #114)", () => {
     // Survive-lethal: p1 attacks with a lethal 3/3 and p2 (the bot) sits at 3
     // life with a Bolt + an untapped Mountain and no blocker. The ONLY survival
     // is to Bolt the attacker; passing is death (a huge negative for the bot, so
@@ -184,7 +184,6 @@ describe("difficulty — a higher preset plays measurably better (issue #114)", 
     // Iteration-only budgets (drop the preset's wall-clock bound so the test is
     // deterministic regardless of CI speed); the relative effort is the preset's.
     const itersOnly = (n: number) => ({ iterations: n });
-    const HARD = itersOnly(DIFFICULTY_BUDGETS.hard.iterations ?? 1);
     const EXPERT = itersOnly(DIFFICULTY_BUDGETS.expert.iterations ?? 1);
 
     const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -194,38 +193,13 @@ describe("difficulty — a higher preset plays measurably better (issue #114)", 
         return move?.kind === "cast-spell" && move.targets[0]?.id === "ogre";
     };
 
-    // Hard reads the forced response every time. Split per seed (issue #5477)
+    // Expert, the level that is played, reads the forced response every time
+    // (the presets share its iteration ceiling, issue #14988). Split per seed (issue #5477)
     // so no single case carries the whole seed loop.
     it.each(SEEDS)(
-        "the hard preset survives the lethal attack (seed %i)",
+        "the expert preset survives the lethal attack (seed %i)",
         (seed) => {
-            expect(survives(HARD, seed)).toBe(true);
-        }
-    );
-
-    // issue #2790, PRD #2787's explicit risk: `expert`'s per-iteration cost is
-    // higher (an opponent with real cards to enumerate), so under a wall-clock
-    // cap a naively-scaled preset could complete FEWER iterations and end up
-    // weaker than `hard` despite a nominally deeper search. Iteration-only
-    // budgets isolate the raw-strength claim from that wall-clock risk: on
-    // pure iteration count, `expert` must never be weaker than `hard` on this
-    // same forced-tactic position — the gradient the other levels already
-    // assert, extended to the new top of the ladder.
-    //
-    // One case per seed (issue #5477): the whole seed loop in one `it` cost
-    // ~24s idle and timed out at 73s under a contended health gate. Per seed,
-    // "hard survives ⇒ expert survives" is the old `expertHits >= hardHits`
-    // made pointwise — and since hard survives every seed (asserted above),
-    // the two claims coincide.
-    it.each(SEEDS)(
-        "the expert preset is not weaker than hard on the same forced tactic (seed %i)",
-        (seed) => {
-            const hard = survives(HARD, seed);
-            const expert = survives(EXPERT, seed);
-            expect(
-                expert || !hard,
-                `seed ${seed}: hard survives, expert does not`
-            ).toBe(true);
+            expect(survives(EXPERT, seed)).toBe(true);
         }
     );
 });

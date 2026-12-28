@@ -2,7 +2,7 @@
 //
 // Difficulty is ONE KNOB: each preset is just a `SearchBudget` handed to the
 // same `search(state, playerId, budget, seed)`. There is no separate "dumb bot"
-// code path — a weaker bot simply searches fewer iterations / less time, so it
+// code path — a weaker bot simply searches for less time, so on a slow machine it
 // explores a shallower slice of the same tree and more often misses the line a
 // deeper search finds. This keeps the engine single-sourced (criterion: presets
 // differ only by budget, not by logic) and the server move path untouched (the
@@ -26,18 +26,21 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     "expert",
 ] as const;
 
-/** Search budget per difficulty. Strictly increasing search effort — and
- *  nothing else — separates the presets. `medium` matches the historical
- *  `DEFAULT_BUDGET` (`{ iterations: 400, timeMs: 1500 }`, ADR 0015's ~1.5s
- *  ceiling for a full-round rollout), so its iterations complete against
- *  the wall clock in a real game.
+/** Search budget per difficulty. A strictly increasing time cap — and
+ *  nothing else — separates the presets.
  *
- *  `hard.timeMs` is twice `medium.timeMs`, so `hard` stays proportionally the
- *  deeper search: `1500 * 2 = 3000`. Monotonicity (1500 < 3000 < 8300) is asserted in
+ *  ITERATION CEILING: 400 for every preset (issue #14988, owner's ruling of
+ *  2026-12-28). `hard` asked for 1200 and `expert` for 1320; agreement with
+ *  the owner is flat from 400 to 1320 while a decision's wait is nearly all
+ *  search (`docs/research/search-iterations-worth.md`). A machine that
+ *  reaches the ceiling before its cap plays sooner; on a slower one the cap
+ *  still ends the search.
+ *  `medium` matches the historical `DEFAULT_BUDGET`
+ *  (`{ iterations: 400, timeMs: 1500 }`, ADR 0015's ~1.5s ceiling for a
+ *  full-round rollout).
+ *
+ *  `hard.timeMs` is twice `medium.timeMs`: `1500 * 2 = 3000`. Monotonicity (1500 < 3000 < 8300) is asserted in
  *  `difficulty.bot.test.ts`.
- *
- *  `medium` and `hard` both read clean tactics perfectly; `hard`'s extra budget
- *  tells in deeper midgame positions.
  *
  *  EARLY STOP: no preset needs a `minIterations` field — the
  *  settle rule defaults to active (`minIterations` unset ⇒ 0) and stops a
@@ -45,9 +48,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  `timeMs` the iterations it counts as still to come are the smaller of the
  *  `iterations` remainder and what the clock still allows at the search's
  *  measured rate (`clockAwareRemaining`): a preset whose clock
- *  ends the search long before its `iterations` (every `expert` search in the
- *  field) still lets a settled decision close before the cap. That is what
- *  makes an obvious decision close early while a contested one still runs to
+ *  ends the search before its `iterations` still lets a settled decision
+ *  close before the cap. That is what makes an obvious decision close early while a contested one still runs to
  *  the ceiling, without any preset change. `medium.timeMs` STAYS 1500: raising it
  *  (e.g. to 3000) is licensed only by a ladder verdict showing the extra
  *  iterations pay on rich decisions at the same iteration budget, which does
@@ -63,19 +65,13 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  PRD's explicit risk: a simulated opponent holding real cards has real
  *  moves to enumerate, so each informed iteration costs more, and under a
  *  wall-clock cap a more expensive iteration means fewer completed — the
- *  level must not end up weaker than `hard` despite nominally deeper search).
+ *  level must not end up weaker than `hard`).
  *  Measured in `docs/research/expert-informed-iteration-cost.md`: forcing the
  *  full iteration count via `minIterations` on a representative branching
  *  mid-game decision, across three 8-seed runs, the informed/blind
  *  per-iteration ratio landed within ±3% of 1.0 — the added
  *  `unseenRemainder` bookkeeping is within noise, not a measurable per-node
- *  cost. `expert.timeMs` still carries a +10% margin over `hard.timeMs`
- *  (3000 → 3300) rather than trusting the null result exactly, since a real
- *  browser's per-iteration cost can differ from this dev-machine benchmark;
- *  `iterations` gets the same +10% (1200 → 1320) so the preset stays the
- *  strictly deepest of them all when time is not the binding constraint,
- *  preserving the monotonic-budget pattern the other presets already
- *  assert.
+ *  cost.
  *
  *  `expert.timeMs` 8300 is sized to the owner's quality target, 400
  *  iterations per search on every engine family
@@ -85,8 +81,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  iterations/s, iPhone 94, desktop WebKit 48, Gecko 28. 400 on Gecko would
  *  take ~14 s; the owner ruled the compromise at the cap that brings desktop
  *  WebKit to 400 (400 / 48.5 per s ≈ 8.25 s), leaving Gecko at ~235 for the
- *  engine work to close. `iterations` stays 1320 (≥ 400): a fast machine
- *  stops on the count, not the clock.
+ *  engine work to close. A machine that completes the 400 sooner stops on
+ *  the count, not the clock.
  *
  *  TIME BANK: a cap is what one decision is granted on its own. The time a
  *  search leaves unused under it is banked for the same game's later
@@ -98,8 +94,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *  timeout chain with it. */
 export const DIFFICULTY_BUDGETS: Record<Difficulty, SearchBudget> = {
     medium: { iterations: 400, timeMs: 1500 },
-    hard: { iterations: 1200, timeMs: 3000 },
-    expert: { iterations: 1320, timeMs: 8300 },
+    hard: { iterations: 400, timeMs: 3000 },
+    expert: { iterations: 400, timeMs: 8300 },
 };
 
 /** The longest wall-clock cap any preset grants one search on its own

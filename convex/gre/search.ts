@@ -10791,8 +10791,8 @@ function runSearchWithTrace(
         i++;
         // The iterations the search can still run, for the early stop below.
         // Under a time cap the clock bounds them too (`clockAwareRemaining`):
-        // a search that will complete a few hundred iterations of the 1320 it
-        // declares must not count a thousand still to come. The clock is read
+        // a search that will complete a part of the iterations it declares
+        // must not count the rest as still to come. The clock is read
         // once, here, for both the cap and the estimate. An untimed search
         // never reaches the clock, so it replays bit-identically.
         // Past `timeMs` a search with a loan (issue #11994) is contested by
