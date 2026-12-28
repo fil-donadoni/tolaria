@@ -44,7 +44,7 @@ function source(condition: TriggerCondition): ExpandedCardDefinition {
                 effects: [{ op: "loseLife", player: "opponent", amount: 1 }],
             },
         ],
-    } as ExpandedCardDefinition;
+    } as unknown as ExpandedCardDefinition;
 }
 
 function board(): GameState {
@@ -160,6 +160,20 @@ const FAMILIES: {
         } as TriggerCondition,
         arrange: (state) => {
             state.players[1]!.battlefield.push(...lands(2, "p2"));
+        },
+    },
+    {
+        // The count reads every player; "an opponent" is the filter's own
+        // relation to "you", decided inside the count.
+        name: "a filter relative to you (an opponent controls a land)",
+        condition: {
+            kind: "controls",
+            player: "any-player",
+            filter: { types: ["Land"], controllerRelation: "opponents" },
+            atLeast: 1,
+        } as TriggerCondition,
+        arrange: (state) => {
+            state.players[1]!.battlefield.push(...lands(1, "p2"));
         },
     },
 ];
