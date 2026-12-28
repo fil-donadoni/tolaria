@@ -27129,4 +27129,611 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c + CR 611.2c — a second instruction on the set the first
+    // sentence swept, read through the name its `forEach` froze, over a strip
+    // (CR 613.1f) that ends with the turn.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "dc857129-533c-41d1-8e8b-1c0443030d69",
+            name: "Day of Black Sun",
+            manaCost: "{X}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Day of Black Sun",
+            types: ["Sorcery"],
+            manaCost: { X: "X", B: 2 },
+            oracleText:
+                "Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: {
+                            type: "Creature",
+                            manaValueAtMost: { X: true },
+                        },
+                    },
+                    effects: [
+                        {
+                            op: "loseAllAbilities",
+                            target: { ref: "$each" },
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                    bindAll: "$group1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$group1" },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+            ],
+        },
+    },
+    // CR 613.1f + CR 205.1a — the timed strip with a colour, a creature type
+    // and base power and toughness on each swept creature.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "5bc66b2d-a93c-449d-a090-b61e1613aa15",
+            name: "Polymorphist's Jest",
+            manaCost: "{1}{U}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Polymorphist's Jest",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 2 },
+            oracleText:
+                "Until end of turn, each creature target player controls loses all abilities and becomes a blue Frog with base power and toughness 1/1.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                        controller: { target: 0 },
+                    },
+                    effects: [
+                        {
+                            op: "loseAllAbilities",
+                            target: { ref: "$each" },
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "setColor",
+                            target: { ref: "$each" },
+                            colors: ["U"],
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "setSubtype",
+                            target: { ref: "$each" },
+                            subtypes: ["Frog"],
+                            family: "creature",
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "setBasePT",
+                            target: { ref: "$each" },
+                            power: 1,
+                            toughness: 1,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
+    // CR 613.1f — a keyword grant to each member of a set named back.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "44cf99b0-8a5e-4df9-abc5-552f8b838c56",
+            name: "Flying Crane Technique",
+            manaCost: "{3}{U}{R}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Untap all creatures you control. They gain flying and double strike until end of turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Flying Crane Technique",
+            types: ["Instant"],
+            manaCost: { X: 3, W: 1, U: 1, R: 1 },
+            oracleText:
+                "Untap all creatures you control. They gain flying and double strike until end of turn.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                    bindAll: "$group1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$group1" },
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$each" },
+                            ability: "flying",
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$each" },
+                            ability: "double strike",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 509.1b — a combat restriction on each announced target named back.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "b46efd59-eda7-4fe6-ace7-67ca8f6c088d",
+            name: "Wrap in Flames",
+            manaCost: "{3}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Wrap in Flames deals 1 damage to each of up to three target creatures. Those creatures can't block this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Wrap in Flames",
+            types: ["Sorcery"],
+            manaCost: { X: 3, R: 1 },
+            oracleText:
+                "Wrap in Flames deals 1 damage to each of up to three target creatures. Those creatures can't block this turn.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "targets" },
+                    effects: [
+                        { op: "dealDamage", amount: 1, to: { ref: "$each" } },
+                    ],
+                },
+                {
+                    op: "forEach",
+                    select: { set: "targets" },
+                    effects: [
+                        {
+                            op: "restrictCombat",
+                            restriction: "cant-block",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: { min: 0, max: 3 } },
+        },
+    },
+    // CR 502.3 — the one-shot untap lock on each member of a set named back.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "7d249b16-33ef-463e-9e5d-0b84d434f093",
+            name: "Breaching Leviathan",
+            manaCost: "{7}{U}{U}",
+            typeLine: "Creature — Leviathan",
+            oracleText:
+                "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+            power: "9",
+            toughness: "9",
+            layout: "normal",
+        },
+        expected: {
+            name: "Breaching Leviathan",
+            types: ["Creature"],
+            subtypes: ["Leviathan"],
+            manaCost: { X: 7, U: 2 },
+            power: 9,
+            toughness: 9,
+            oracleText:
+                "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+            triggerDescriptors: [
+                {
+                    id: "breaching-leviathan-trigger",
+                    oracleText:
+                        "When this creature enters, if you cast it from your hand, tap all nonblue creatures. Those creatures don't untap during their controllers' next untap steps.",
+                    head: { kind: "entered", scope: "self" },
+                    condition: {
+                        kind: "was-cast",
+                        by: "you",
+                        from: "your-hand",
+                    },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                filter: { type: "Creature", excludeColor: "U" },
+                            },
+                            effects: [
+                                {
+                                    op: "tapUntap",
+                                    action: "tap",
+                                    target: { ref: "$each" },
+                                },
+                            ],
+                            bindAll: "$group1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$group1" },
+                            effects: [
+                                {
+                                    op: "skipNextUntap",
+                                    target: { ref: "$each" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 613.1f — hexproof and indestructible granted to each member.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "1102524d-7287-496f-a18a-5fdae6d4c271",
+            name: "Join Shields",
+            manaCost: "{3}{G}{W}",
+            typeLine: "Instant",
+            oracleText:
+                "Untap all creatures you control. They gain hexproof and indestructible until end of turn. (They can't be the targets of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy them.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Join Shields",
+            types: ["Instant"],
+            manaCost: { X: 3, W: 1, G: 1 },
+            oracleText:
+                "Untap all creatures you control. They gain hexproof and indestructible until end of turn. (They can't be the targets of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy them.)",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                    bindAll: "$group1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$group1" },
+                    effects: [
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$each" },
+                            ability: "hexproof",
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$each" },
+                            ability: "indestructible",
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 613.1f — a grant to each announced target named back.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c792229b-4a0f-48d5-93e5-60bd4cae9c42",
+            name: "Bretagard Stronghold",
+            manaCost: "",
+            typeLine: "Land",
+            oracleText:
+                "This land enters tapped.\n{T}: Add {G}.\n{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Bretagard Stronghold",
+            types: ["Land"],
+            oracleText:
+                "This land enters tapped.\n{T}: Add {G}.\n{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
+            activatedAbilities: [
+                {
+                    id: "bretagard-stronghold-mana",
+                    oracleText: "{T}: Add {G}.",
+                    cost: { tap: true },
+                    useStack: false,
+                    manaProduced: { G: 1 },
+                },
+                {
+                    id: "bretagard-stronghold-ability-2",
+                    oracleText:
+                        "{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
+                    cost: { mana: { W: 2, G: 1 }, tap: true, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "targets" },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "targets" },
+                            effects: [
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "vigilance",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "lifelink",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 2 },
+                        controller: "you",
+                    },
+                    sorcerySpeedOnly: true,
+                },
+            ],
+            entersTapped: true,
+        },
+    },
+    // CR 611.2a — the same grant until its controller's next turn.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "f78af825-023a-42e9-8374-5c52303a1417",
+            name: "Elspeth, Storm Slayer",
+            manaCost: "{3}{W}{W}",
+            typeLine: "Legendary Planeswalker — Elspeth",
+            oracleText:
+                "If one or more tokens would be created under your control, twice that many of those tokens are created instead.\n+1: Create a 1/1 white Soldier creature token.\n0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.\n−3: Destroy target creature an opponent controls with mana value 3 or greater.",
+            loyalty: "5",
+            layout: "normal",
+        },
+        expected: {
+            name: "Elspeth, Storm Slayer",
+            types: ["Planeswalker"],
+            supertypes: ["Legendary"],
+            subtypes: ["Elspeth"],
+            manaCost: { X: 3, W: 2 },
+            loyalty: 5,
+            oracleText:
+                "If one or more tokens would be created under your control, twice that many of those tokens are created instead.\n+1: Create a 1/1 white Soldier creature token.\n0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.\n−3: Destroy target creature an opponent controls with mana value 3 or greater.",
+            activatedAbilities: [
+                {
+                    id: "elspeth-storm-slayer-ability",
+                    oracleText:
+                        "+1: Create a 1/1 white Soldier creature token.",
+                    cost: { loyalty: 1 },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Soldier",
+                                types: ["Creature"],
+                                subtypes: ["Soldier"],
+                                power: 1,
+                                toughness: 1,
+                                colors: ["W"],
+                            },
+                            controller: "controller",
+                        },
+                    ],
+                },
+                {
+                    id: "elspeth-storm-slayer-ability-2",
+                    oracleText:
+                        "0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.",
+                    cost: { loyalty: 0 },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                            ],
+                            bindAll: "$group1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$group1" },
+                            effects: [
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "flying",
+                                    duration: {
+                                        phase: "untap",
+                                        player: "controller",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "elspeth-storm-slayer-ability-3",
+                    oracleText:
+                        "-3: Destroy target creature an opponent controls with mana value 3 or greater.",
+                    cost: { loyalty: -3 },
+                    useStack: true,
+                    effects: [{ op: "destroy", target: { target: 0 } }],
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        mvFilter: { min: 3 },
+                        controller: "opponent",
+                    },
+                },
+            ],
+            compiledReplacements: [
+                {
+                    kind: "token-count",
+                    id: "elspeth-storm-slayer-token-count",
+                    oracleText:
+                        "If one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+                    controller: "you",
+                    outcome: { kind: "multiply-count", factor: 2 },
+                },
+            ],
+        },
+    },
+    // CR 111.1 — a set of creature tokens named back.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "ec19a9bc-6fc1-4150-976b-37a47b165016",
+            name: "Sandstorm Salvager",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Human Artificer",
+            oracleText:
+                "When this creature enters, create a 3/3 colorless Golem artifact creature token.\n{2}, {T}: Put a +1/+1 counter on each creature token you control. They gain trample until end of turn.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Sandstorm Salvager",
+            types: ["Creature"],
+            subtypes: ["Human", "Artificer"],
+            manaCost: { X: 2, G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "When this creature enters, create a 3/3 colorless Golem artifact creature token.\n{2}, {T}: Put a +1/+1 counter on each creature token you control. They gain trample until end of turn.",
+            activatedAbilities: [
+                {
+                    id: "sandstorm-salvager-ability",
+                    oracleText:
+                        "{2}, {T}: Put a +1/+1 counter on each creature token you control. They gain trample until end of turn.",
+                    cost: { mana: { X: 2 }, tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature", isToken: true },
+                            },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                            ],
+                            bindAll: "$group1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$group1" },
+                            effects: [
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "trample",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "sandstorm-salvager-trigger",
+                    oracleText:
+                        "When this creature enters, create a 3/3 colorless Golem artifact creature token.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Golem",
+                                types: ["Artifact", "Creature"],
+                                subtypes: ["Golem"],
+                                power: 3,
+                                toughness: 3,
+                                colors: [],
+                            },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

@@ -75,11 +75,10 @@ export const sageOfTheSkies = defineCard(() => ({
 // replacement finds itself. CR 614.5 caps it at one application per event, so
 // two Elspeths give four Soldiers, not infinitely many.
 //
-// THE 0 IS ONE `forEach` OVER "each creature you control", not two passes.
-// "Those creatures" is the set the counters went on, so the flying grant must
-// iterate the SAME snapshot — a second `forEach` would re-select the board
-// after the counters landed and could differ (a creature that died to an SBA
-// mid-resolution, a token that stopped being a creature). `duration: { phase:
+// THE 0 IS TWO INSTRUCTIONS ON ONE SET (CR 608.2c). "Those creatures" is the
+// set the counters went on, so the flying grant iterates the set the first
+// `forEach` froze under its `bindAll` — a sweep read again could differ.
+// `duration: { phase:
 // "untap", player: "controller" }` is "until your next turn", the mapping
 // Azure Beastbinder and Orcish Farmer already use (CR 502 — the grant ends as
 // the controller's next untap step begins; loyalty abilities are sorcery-speed,
@@ -89,7 +88,6 @@ export const sageOfTheSkies = defineCard(() => ({
 // value is the total amount of mana in the object's mana cost, colour
 // disregarded).
 
-// compiler-gap: "0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn." (#8501)
 export const elspethStormSlayer = defineCard(() => ({
     id: "73a065e3-b530-4e62-ab3c-4f6f908184ec",
     name: "Elspeth, Storm Slayer",
@@ -158,6 +156,13 @@ export const elspethStormSlayer = defineCard(() => ({
                             target: { ref: "$each" },
                             count: 1,
                         },
+                    ],
+                    bindAll: "$group1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$group1" },
+                    effects: [
                         {
                             op: "grantAbility",
                             target: { ref: "$each" },

@@ -218,6 +218,10 @@ import {
     type TimedCardTypeIR,
 } from "./becomeCardTypeFrame";
 import {
+    LOSES_ALL_ABILITIES,
+    readLoseAllAbilitiesFrame,
+} from "./loseAllAbilitiesFrame";
+import {
     abilityControlsRule,
     controlsRule,
     isCounterKind,
@@ -1382,6 +1386,22 @@ export type FrameIR =
           readonly timed?: TimedCardTypeIR;
       }
     | {
+          /**
+           * CR 613.1f + CR 611.2a — "<subject> loses all abilities until end
+           * of turn", with the base power and toughness (layer 7b) and the
+           * colour and creature type (layers 5 and 4) the same sentence may
+           * set for the same duration (Humble, Turn to Frog).
+           */
+          readonly frame: "loseAllAbilities";
+          readonly subject: SubjectIR;
+          readonly basePT?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
+          readonly subtype?: string;
+          readonly colors?: readonly Color[];
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -2044,6 +2064,7 @@ export const VERB_FRAMES: readonly {
         opens: /^(?:\{self\}|[Tt]his creature) becomes an? [A-Z]/,
     },
     { name: "becomeCardType", opens: BECOMES_CARD_TYPE },
+    { name: "loseAllAbilities", opens: LOSES_ALL_ABILITIES },
     {
         name: "gainControlOfSpell",
         opens: /^gain control of target (?:noncreature )?spell$/i,
@@ -2819,8 +2840,7 @@ function admits(
             object.kind === "subject" &&
             (object.subject.kind === "mass" ||
                 object.subject.kind === "target-group" ||
-                (object.subject.kind === "announced-by-type" &&
-                    object.subject.plural === true) ||
+                object.subject.kind === "that-group" ||
                 (object.subject.kind === "target" &&
                     announcesMany(object.subject.requirement.count)))
         )
@@ -4859,6 +4879,10 @@ function readMember(
         const read = readBecomeSubtypesFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("loseAllAbilities", member)) {
+        const read = readLoseAllAbilitiesFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("becomeCardType", lower)) {
         const read = readBecomeCardTypeFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
@@ -4974,6 +4998,9 @@ function splitMembers(body: string): string[] {
     // commas and "and"s join nothing of this sentence.
     if (frameOf(body) === "becomeSubtypes") return [body];
     if (frameOf(body) === "becomeCardType") return [body];
+    // CR 611.2a — the comma behind a leading "until end of turn" is the
+    // duration's own.
+    if (frameOf(body) === "loseAllAbilities") return [body];
     // CR 701.23a — the three-zone search reads its own "and exile them"
     // (the zone list's commas and "and" join nothing either).
     if (frameOf(body) === "searchZonesForName") return [body];

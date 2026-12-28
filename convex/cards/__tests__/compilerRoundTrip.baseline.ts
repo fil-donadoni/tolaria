@@ -699,7 +699,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Samite Pilgrim",
     "Sand Silos",
     "Sandstorm",
-    "Sandstorm Salvager",
     "Sapphire Leech",
     "Saproling Infestation",
     "Saproling Symbiosis",

@@ -6051,8 +6051,15 @@ export interface SpellContext {
      *  printed ruling: "If the affected creature gains an ability after Oko's
      *  second ability resolves, it will keep that ability." No-op for a
      *  non-permanent target or one that has left the battlefield
-     *  (CR 608.2b). */
-    loseAllAbilities: (target: TargetSelection) => void;
+     *  (CR 608.2b).
+     *
+     *  With a `duration` (CR 611.2a, "until end of turn") the strip is a
+     *  layer-6 `ability-loss` registry entry instead, ended by the registry's
+     *  boundary tick; same timestamp rule, same derived output. */
+    loseAllAbilities: (
+        target: TargetSelection,
+        duration?: DurationSpec
+    ) => void;
     /** Makes a target permanent LOSE ALL ABILITIES (CR 613.1f layer 6) for as
      *  long as the CURRENTLY-RESOLVING permanent remains on the battlefield
      *  (CR 611.2b "for as long as . . ." duration) — the SOURCE-KEYED sibling
@@ -22395,11 +22402,16 @@ export type EffectOp =
      *
      *  `target` is an announced target slot, the resolving source
      *  (`$source`), or a `forEach` `$each` member. Skipped when the referenced
-     *  permanent is gone (CR 608.2b). Deliberately has NO `duration`: an
-     *  until-end-of-turn ability strip (Turn to Frog) needs a revert path this
-     *  storage has no room for — the `abilitiesSuppressedBy` markers are
-     *  source-keyed, not duration-keyed — and no card in scope wants one. */
-    | { op: "loseAllAbilities"; target: EffectObjectSelector }
+     *  permanent is gone (CR 608.2b).
+     *
+     *  `duration` (CR 611.2a) makes it "loses all abilities until end of
+     *  turn": the strip is then a layer-6 Continuous Effects Registry entry
+     *  the registry's own boundary tick ends. Omitted = indefinite. */
+    | {
+          op: "loseAllAbilities";
+          target: EffectObjectSelector;
+          duration?: DurationSpec;
+      }
     /** CR 613.1f layer 6 (issue #1562) — a target permanent LOSES ALL
      *  ABILITIES for as long as the CURRENTLY-RESOLVING permanent remains on
      *  the battlefield (CR 611.2b "for as long as . . ." duration) — the
@@ -25549,6 +25561,12 @@ export type EffectOp =
           select: EffectForEachSelector;
           effects: EffectOp[];
           simultaneous?: boolean;
+          /** CR 608.2c + CR 611.2c — names the FROZEN member set as a picks
+           *  binding, so a later `{ set: "bound", ref }` acts on the same
+           *  permanents ("… Destroy those creatures."): a permanent that would
+           *  match the selector only afterwards is not in it, one that left is
+           *  skipped. Over `{ set: "permanents" }` only. */
+          bindAll?: string;
       }
     /** CR 104.2a — set the DESIGNATED player as the winner, through the SAME
      *  `state.gameOver` seam State-Based Actions use (issue #1066, Coalition

@@ -53,7 +53,7 @@ export const sandstormSalvager = defineCard(() => ({
             id: "sandstorm-salvager-token-buff",
             oracleText:
                 "{2}, {T}: Put a +1/+1 counter on each creature token you control. They gain trample until end of turn.",
-            cost: { mana: { generic: 2 }, tap: true },
+            cost: { mana: { X: 2 }, tap: true },
             useStack: true,
             effects: [
                 {
@@ -72,6 +72,13 @@ export const sandstormSalvager = defineCard(() => ({
                             target: { ref: "$each" },
                             count: 1,
                         },
+                    ],
+                    bindAll: "$group1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$group1" },
+                    effects: [
                         {
                             op: "grantAbility",
                             ability: "trample",

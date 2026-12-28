@@ -7164,12 +7164,12 @@ const OP_SCHEMAS: OpSchemaTable = {
     },
     // CR 613.1f layer 6 (issue #2361) — a permanent LOSES ALL ABILITIES,
     // indefinitely (Oko, Thief of Crowns' "+1: Target artifact or creature
-    // loses all abilities …"). `target` is an object selector; deliberately no
-    // other field — no `duration` (the storage is source-keyed, not
-    // duration-keyed) and no ability filter (a selective strip is
+    // loses all abilities …") or for a `duration` (CR 611.2a). `target` is an
+    // object selector; deliberately no ability filter (a selective strip is
     // `keyword-remove`'s job, not this Op's).
     loseAllAbilities: {
         required: { target: isObjectSelector },
+        optional: { duration: isDurationSpec },
     },
     // CR 613.1f layer 6 (issue #1562) — a permanent LOSES ALL ABILITIES for
     // as long as the resolving permanent remains on the battlefield
@@ -8396,9 +8396,22 @@ const OP_SCHEMAS: OpSchemaTable = {
     // issue #1872) — checked below.
     forEach: {
         required: { select: isForEachSelector, effects: isOpList },
-        optional: { simultaneous: isBoolean },
+        optional: {
+            simultaneous: isBoolean,
+            bindAll: bindingDeclaration("picks"),
+        },
         check: (entry) => {
             const errors: string[] = [];
+            // CR 608.2c — `bindAll` names a set of PERMANENTS for a later
+            // bound-set sweep; no other selector's members are read that way.
+            if (
+                entry.bindAll !== undefined &&
+                (entry.select as { set?: unknown } | undefined)?.set !==
+                    "permanents"
+            )
+                errors.push(
+                    'field "bindAll" is only valid over { set: "permanents" } — it names the frozen permanents a later { set: "bound" } acts on'
+                );
             if (Array.isArray(entry.effects) && entry.effects.length === 0) {
                 errors.push('field "effects" must be a non-empty Op list');
             }

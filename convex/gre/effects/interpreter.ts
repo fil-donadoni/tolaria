@@ -6686,7 +6686,8 @@ export const OP_EXECUTORS: {
         ctx.addCardType(target, op.cardType, op.duration);
     },
     // CR 613.1f layer 6 (issue #2361) — the target permanent LOSES ALL
-    // ABILITIES indefinitely (CR 611.2c — Oko, Thief of Crowns' `+1`). A thin
+    // ABILITIES, indefinitely (CR 611.2c — Oko, Thief of Crowns' `+1`) or for
+    // a stated `duration` (CR 611.2a). A thin
     // declarative skin over `loseAllAbilities`, ONE execution path (ADR 0045):
     // the same applier the continuous `ability-loss` static effect (Titania's
     // Song) writes through, so keyword, activated, triggered and intrinsic
@@ -6696,7 +6697,7 @@ export const OP_EXECUTORS: {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
-        ctx.loseAllAbilities(target);
+        ctx.loseAllAbilities(target, op.duration);
     },
     // CR 613.1f layer 6 / CR 611.2b (issue #1562) — the target permanent
     // LOSES ALL ABILITIES for as long as the CURRENTLY-RESOLVING permanent
@@ -11164,6 +11165,9 @@ function execForEach(
             members = attachmentsLast(members, ctx.getAttachedTo);
         }
         ctx.noteChoice(setKey, members);
+        // CR 608.2c — the same frozen set under the name a later "those
+        // creatures" iterates it by.
+        if (op.bindAll !== undefined) ctx.noteChoice(op.bindAll, members);
     }
 
     // Simultaneous batch reanimation (CR 400.7 / 614-batch, issue #1094):

@@ -49,6 +49,7 @@ const DECLARATIONS = [
     "exile.bind:snapshot",
     "exileTopOfLibrary.bindAll:picks",
     "exileWithAttachments.bind:snapshot",
+    "forEach.bindAll:picks",
     "forage.bind:boolean",
     "libraryLook.bind:picks",
     "lookDistribute.bind:snapshot",
