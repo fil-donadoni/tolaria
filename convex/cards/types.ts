@@ -953,7 +953,8 @@ export type ManaValueBound =
     | number
     | "X"
     | "sourcePower"
-    | { sourceCounters: string };
+    | { sourceCounters: string }
+    | { lifeGainedThisTurn: "controller" };
 
 /** CR 508.4 / 110.5 — how the effect putting a permanent onto the battlefield
  *  says it enters: "tapped and attacking". Read as it enters, ahead of the entry
@@ -1123,7 +1124,14 @@ export interface TargetRequirement {
      *  artifact". Bound into the requirement by `applySourceDirectives` as the
      *  target is chosen (CR 603.3d / 601.2c) and RE-READ at resolution (CR
      *  608.2b), from last known information if the source has left (CR
-     *  608.2h). An unbound one matches nothing. */
+     *  608.2h). An unbound one matches nothing.
+     *
+     *  `{ lifeGainedThisTurn: "controller" }` (issue #14352) resolves to the
+     *  life the ability's controller has gained this turn (CR 119.3): Moseo's
+     *  "mana value X or less …, where X is the amount of life you gained this
+     *  turn". Bound by `triggerTargetLegality` as a triggered ability's target
+     *  is chosen and RE-READ at resolution (CR 608.2b). Only a triggered
+     *  ability binds it; anywhere else it stays unbound and matches nothing. */
     mvFilter?: {
         min?: ManaValueBound;
         max?: ManaValueBound;

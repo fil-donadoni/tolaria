@@ -216,6 +216,7 @@ import {
     lowerPlayerFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindLifeGainedBounds,
     bindSourceCounterBounds,
     siblingControllerIdFor,
     pickedControllerIdsFor,
@@ -5606,6 +5607,13 @@ export function triggerTargetLegality(
                 : getTriggerSourceCounters(state, item.triggerSourceId)
         );
     }
+    // CR 119.3 + CR 603.3d — "mana value X or less, where X is the amount of
+    // life you gained this turn": the controller's tally as the target is
+    // chosen; resolution reads it again (`manaValueRecheck`, `gre/state.ts`).
+    effectiveReq = bindLifeGainedBounds(
+        effectiveReq,
+        state.lifeGainedThisTurn?.[item.controllerId] ?? 0
+    );
     // CR 601.2c — "other than that creature" / "another target": the object
     // the firing event is about is no candidate either.
     const eventObject = req.excludeEventObject

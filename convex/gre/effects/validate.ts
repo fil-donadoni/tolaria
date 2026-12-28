@@ -3426,7 +3426,9 @@ function isNegatedValue(value: unknown): boolean {
  *  `setSize` of a bound set (Myr Battlesphere's "+X/+0" where X
  *  is how many Myr were tapped), or the `sum` over a bound set (a randomly
  *  revealed hand card's mana value as "+X/+X"), or the opponents attacked
- *  this combat (melee's "+1/+1 for each", CR 702.121a). */
+ *  this combat (melee's "+1/+1 for each", CR 702.121a), or the life a player
+ *  gained this turn (CR 119.3, "+X/+X, where X is the amount of life you
+ *  gained this turn"). */
 function isSignedEffectValue(value: unknown): boolean {
     if (typeof value === "number") return Number.isInteger(value);
     return (
@@ -3435,6 +3437,7 @@ function isSignedEffectValue(value: unknown): boolean {
         isXValue(value) ||
         isCountersValue(value) ||
         isDomainValue(value) ||
+        isLifeGainedThisTurnValue(value) ||
         isSetSizeValue(value) ||
         isSumValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||

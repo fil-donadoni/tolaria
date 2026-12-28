@@ -130,7 +130,39 @@ export function resolveMvFilter(
 export function hasSourceCounterBound(req: TargetRequirement): boolean {
     const f = req.mvFilter;
     if (f === undefined) return false;
-    return [f.min, f.max, f.equals].some((v) => typeof v === "object");
+    return [f.min, f.max, f.equals].some(
+        (v) => typeof v === "object" && "sourceCounters" in v
+    );
+}
+
+/** Does `req` bound a mana value by the life its controller gained this turn? */
+export function hasLifeGainedBound(req: TargetRequirement): boolean {
+    const f = req.mvFilter;
+    if (f === undefined) return false;
+    return [f.min, f.max, f.equals].some(
+        (v) => typeof v === "object" && "lifeGainedThisTurn" in v
+    );
+}
+
+/** CR 119.3 — replaces every `{ lifeGainedThisTurn }` bound of `req.mvFilter`
+ *  with `gained`, the life the ability's controller has gained this turn, so
+ *  every consumer reads a plain number. */
+export function bindLifeGainedBounds(
+    req: TargetRequirement,
+    gained: number
+): TargetRequirement {
+    if (req.mvFilter === undefined || !hasLifeGainedBound(req)) return req;
+    const bind = (v: ManaValueBound | undefined): ManaValueBound | undefined =>
+        typeof v === "object" && "lifeGainedThisTurn" in v ? gained : v;
+    const { min, max, equals } = req.mvFilter;
+    return {
+        ...req,
+        mvFilter: {
+            ...(min !== undefined ? { min: bind(min)! } : {}),
+            ...(max !== undefined ? { max: bind(max)! } : {}),
+            ...(equals !== undefined ? { equals: bind(equals)! } : {}),
+        },
+    };
 }
 
 /** CR 122.1 — replaces every `{ sourceCounters }` bound of `req.mvFilter` with
@@ -143,7 +175,9 @@ export function bindSourceCounterBounds(
 ): TargetRequirement {
     if (req.mvFilter === undefined || !hasSourceCounterBound(req)) return req;
     const bind = (v: ManaValueBound | undefined): ManaValueBound | undefined =>
-        typeof v === "object" ? (counters[v.sourceCounters] ?? 0) : v;
+        typeof v === "object" && "sourceCounters" in v
+            ? (counters[v.sourceCounters] ?? 0)
+            : v;
     const { min, max, equals } = req.mvFilter;
     return {
         ...req,

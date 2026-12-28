@@ -258,7 +258,7 @@ describe("where-X pump — refused neighbours (fail-closed)", () => {
         ],
         [
             "an amount no fixture reads for a pump",
-            "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is the amount of life you gained this turn.",
+            "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is the amount of life you lost this turn.",
         ],
     ])("%s stays unparsed", (_form, text) => {
         expect(compileCard(probe(text)).state).toBe("unparsed");

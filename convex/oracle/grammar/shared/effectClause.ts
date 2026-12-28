@@ -391,7 +391,13 @@ export type AmountIR =
      * own graveyard, read as the effect resolves (CR 608.2h). Defined by a
      * "where X is …" tail; only a pump's X binds it.
      */
-    | { readonly kind: "greatest-graveyard-mana-value" };
+    | { readonly kind: "greatest-graveyard-mana-value" }
+    /**
+     * CR 119.3 — "the amount of life you gained this turn": the total life the
+     * controller has gained so far this turn, 0 when none, read where it is
+     * used. Defined by a "where X is …" tail.
+     */
+    | { readonly kind: "life-gained-this-turn" };
 
 /**
  * CR 202.3 — the head noun of "<phrase> mana value": the pronoun, a card, or a
@@ -8667,11 +8673,13 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard)$/;
+    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard|the amount of life you gained this turn)$/;
 /** CR 202.3 + CR 404.1 — the largest mana value in the controller's graveyard. */
 const GREATEST_GRAVEYARD_MANA_VALUE =
     "the greatest mana value among cards in your graveyard";
 const SOURCE_POWER = /^this creature(?:'|’)s power$/;
+/** CR 119.3 — the controller's life-gain tally this turn. */
+export const LIFE_GAINED_THIS_TURN = "the amount of life you gained this turn";
 /** CR 400.7d — the pronoun is the card itself, the object that entered. */
 const MANA_SPENT_ON_SOURCE = "the amount of mana spent to cast her";
 const EXILED_CARD_MANA_VALUE = /^the exiled card(?:'|’)s mana value$/;
@@ -10870,6 +10878,9 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         const countedExile = readCountedLibraryExile(span, ctx);
         if (countedExile !== null) return countedExile;
 
+        const targetBound = readWhereXTargetBound(span, ctx);
+        if (targetBound !== null) return targetBound;
+
         const recoloured = readPumpThenColor(span, (half) =>
             sentenceRule.run(half, ctx)
         );
@@ -12348,6 +12359,9 @@ export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
         });
     // CR 208.1 — the source's power, read as the effect resolves.
     if (SOURCE_POWER.test(tail)) return ok({ kind: "source-power" as const });
+    // CR 119.3 — the controller's life gained this turn.
+    if (tail === LIFE_GAINED_THIS_TURN)
+        return ok({ kind: "life-gained-this-turn" as const });
     // CR 400.7d — the mana spent on the source's own spell.
     if (tail === MANA_SPENT_ON_SOURCE)
         return ok({ kind: "mana-spent-on-source" as const });
@@ -12482,6 +12496,76 @@ function readCountedLibraryExile(
                 {
                     ...frame,
                     object: { ...frame.object, count: amount.value },
+                },
+            ],
+        },
+    });
+}
+
+/** "<zone change of a target with mana value X or less>, where X is <amount>". */
+const WHERE_X_IS_ANY = /^(.+), where X is (.+)$/;
+
+/**
+ * CR 107.3 + CR 119.3 — a zone change of ONE announced card whose mana-value
+ * bound prints X, the X a "where X is the amount of life you gained this turn"
+ * tail defines: "return up to one target creature card with mana value X or
+ * less from your graveyard to the battlefield, where X is …". The bound becomes
+ * the controller's tally (`TargetRequirement.mvFilter`'s
+ * `{ lifeGainedThisTurn }`), read as the target is chosen and again on
+ * resolution (CR 608.2b). Only that amount has a target-bound encoding; every
+ * other tail, and a head with no X bound, is `null` so the line's own refusal
+ * stands.
+ */
+function readWhereXTargetBound(
+    span: string,
+    ctx: unknown
+): RuleResult<SentenceIR> | null {
+    const m = span.match(WHERE_X_IS_ANY);
+    if (m === null) return null;
+    const amount = whereXAmount(m[2]!, ctx);
+    if (!amount.ok || amount.value.kind !== "life-gained-this-turn")
+        return null;
+    const head = readFrameChain(m[1]!, ctx);
+    if (head === null || !head.ok || head.value.frames.length !== 1)
+        return null;
+    const frame = head.value.frames[0]!;
+    if (
+        frame.frame !== "moveZone" ||
+        frame.object.kind !== "subject" ||
+        frame.object.subject.kind !== "target"
+    )
+        return null;
+    const { subject } = frame.object;
+    const mv = subject.requirement.mvFilter;
+    // CR 107.3 — only the bound prints X here: an X anywhere else (the count,
+    // a min) is another X this tail does not define.
+    if (
+        mv === undefined ||
+        mv.max !== "X" ||
+        mv.min !== undefined ||
+        mv.equals !== undefined ||
+        subject.requirement.count === "X"
+    )
+        return null;
+    return ok({
+        role: "effect" as const,
+        effect: {
+            ...head.value,
+            frames: [
+                {
+                    ...frame,
+                    object: {
+                        ...frame.object,
+                        subject: {
+                            ...subject,
+                            requirement: {
+                                ...subject.requirement,
+                                mvFilter: {
+                                    max: { lifeGainedThisTurn: "controller" },
+                                },
+                            },
+                        },
+                    },
                 },
             ],
         },
