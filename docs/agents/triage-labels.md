@@ -70,16 +70,18 @@ retroactively.
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `area:*`  | **Always** — exactly one of `area:admin`, `area:cards`, `area:docs`, `area:game-bot`, `area:infra`, `area:limited-bot`, `area:mechanics`, `area:monitoring`, `area:ui-ux`, `area:workflow`. |
 | type      | **Always** — one of `bug` / `enhancement` / `prd` / `user-report`. A filer who cannot decide applies `needs-triage` instead, which is itself the declaration "a human must type this".      |
-| Priority  | **Never from the filer** — see below.                                                                                                                                                       |
+| Priority  | **A child: its parent's, at filing. Top-level: never from the filer** — see below.                                                                                                                     |
 | `model:*` | **By exception only**, per § Model-routing labels escalate by exception. There is no `model:sonnet` label and none is ever created: absence IS the default.                                 |
 
 **Priority is the owner's, on top-level issues only** (issue #13737). The
 owner sets the board `Priority` (P0–P3) by hand on an issue with no parent;
 `gaps:sync` (or `bun run priority:mirror [--dry-run]`) copies it onto ALL its
 open descendants, recursively, and a root with no Priority CLEARS its
-children's. A filer therefore writes none: a child of a PRD or umbrella gets
-its parent's via the mirror, a top-level issue waits for the owner, and no issue
-body states one. A filer who may not rule the issue applies
+children's. A filer never chooses one, and never asks (owner ruling,
+2026-12-29): whoever files a child of a PRD or umbrella wires the parent edge
+and runs `bun run priority:mirror` once for the batch, so the child has its
+parent's Priority at once instead of at the next `gaps:sync`. A top-level issue
+waits for the owner, and no issue body states one. A filer who may not rule the issue applies
 `needs-triage` instead. `queue:plan` still reads the board `Priority` first, lets
 an open parent's govern a child at pick time, and lifts a blocker to the priority
 of what it blocks.
