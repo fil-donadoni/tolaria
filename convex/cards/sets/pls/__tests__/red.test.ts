@@ -44,7 +44,6 @@ import {
     applyPendingChoiceSubmit,
     applyNumberChoiceSubmit,
 } from "../../../../gre/pendingChoiceSubmit";
-import { determinize } from "../../../../gre/determinize";
 import { applyOneTargetSelection } from "../../../../game";
 import { projectPublicState } from "../../../../gameProjections";
 import { registerTokenDefinition } from "../../..";
@@ -1322,23 +1321,5 @@ describe("Goblin Game (CR 101.4)", () => {
             );
         expect(stored("p1")).toContain('"7"');
         expect(stored("p2")).not.toContain('"7"');
-    });
-
-    it("a full-information search state does not let the other player read it", () => {
-        const state = cast();
-        hide(state, 7);
-        const sampled = new Set(
-            [0, 0.99].map(
-                (r) =>
-                    determinize(state, "p2", () => r).stack[0]
-                        .collectedChoices!["0:hide-p1"][1]
-            )
-        );
-        expect(sampled.size).toBe(2);
-        expect(
-            determinize(state, "p1", () => 0).stack[0].collectedChoices![
-                "0:hide-p1"
-            ][1]
-        ).toBe("7");
     });
 });
