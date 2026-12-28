@@ -18,7 +18,10 @@ import {
 } from "~/lib/ai/verdict-pair";
 import type { DiscriminantChange } from "@convex/gre/ai/verdicts/pairDerivation";
 import type { Discriminant } from "@convex/gre/ai/verdicts/types";
-import DebugButton from "./debug-button";
+import { cn } from "@/lib/utils";
+import ReviewMoveButton from "@/components/admin/review-move-button";
+import QuizButton from "./quiz-button";
+import { useQuizReview, useQuizText } from "./quiz-review-context";
 import { DEBUG_INPUT_CLASS } from "./debug-form-styles";
 import AiDecisionQuizChangeFields from "./ai-decision-quiz-change-fields";
 import { Input } from "~/components/ui/input";
@@ -41,6 +44,8 @@ export default function AiDecisionQuizDiscriminant({
     onDefer: (discriminant: Discriminant) => void;
     onBack: () => void;
 }) {
+    const review = useQuizReview();
+    const text = useQuizText();
     const [kind, setKind] = useState<DiscriminantKind | null>(null);
     const [fields, setFields] = useState<Record<string, string>>({});
     const [detail, setDetail] = useState("");
@@ -76,24 +81,34 @@ export default function AiDecisionQuizDiscriminant({
     };
 
     return (
-        <div className="flex flex-col gap-1.5">
+        <div className={cn("flex flex-col", review ? "gap-3" : "gap-1.5")}>
             <span className="text-label">What changes to make it right?</span>
-            <ul className="flex flex-col gap-0.5">
+            <ul className={cn("flex flex-col", review ? "gap-2" : "gap-0.5")}>
                 {DISCRIMINANT_KINDS.map((option) => (
                     <li key={option}>
-                        <button
-                            type="button"
-                            onClick={() => pick(option)}
-                            disabled={disabled}
-                            aria-pressed={option === kind}
-                            className={`w-full rounded-sm border px-1.5 py-1 text-left text-[11px] transition-colors disabled:opacity-50 ${
-                                option === kind
-                                    ? "border-accent text-accent-strong"
-                                    : "border-border-subtle text-text-muted hover:border-accent hover:text-parchment"
-                            }`}
-                        >
-                            {DISCRIMINANT_KIND_LABELS[option]}
-                        </button>
+                        {review ? (
+                            <ReviewMoveButton
+                                selected={option === kind}
+                                disabled={disabled}
+                                onClick={() => pick(option)}
+                            >
+                                {DISCRIMINANT_KIND_LABELS[option]}
+                            </ReviewMoveButton>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => pick(option)}
+                                disabled={disabled}
+                                aria-pressed={option === kind}
+                                className={`w-full rounded-sm border px-1.5 py-1 text-left text-[11px] transition-colors disabled:opacity-50 ${
+                                    option === kind
+                                        ? "border-accent text-accent-strong"
+                                        : "border-border-subtle text-text-muted hover:border-accent hover:text-parchment"
+                                }`}
+                            >
+                                {DISCRIMINANT_KIND_LABELS[option]}
+                            </button>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -108,7 +123,12 @@ export default function AiDecisionQuizDiscriminant({
                             setFields((prev) => ({ ...prev, [key]: value }))
                         }
                     />
-                    <label className="flex flex-col gap-0.5 text-[10px] text-text-muted">
+                    <label
+                        className={cn(
+                            "flex flex-col gap-0.5 text-text-muted",
+                            text.note
+                        )}
+                    >
                         {kind === "other"
                             ? "In your words: what changes?"
                             : "Detail (optional — read off the change)"}
@@ -121,11 +141,16 @@ export default function AiDecisionQuizDiscriminant({
                         />
                     </label>
                     {problem && (
-                        <p className="break-words text-[10px] text-danger-strong">
+                        <p
+                            className={cn(
+                                "break-words text-danger-strong",
+                                text.note
+                            )}
+                        >
                             {problem}
                         </p>
                     )}
-                    <DebugButton
+                    <QuizButton
                         onClick={() => {
                             const choice = resolve(false);
                             if (choice) onChosen(choice);
@@ -133,8 +158,8 @@ export default function AiDecisionQuizDiscriminant({
                         disabled={disabled}
                     >
                         Show the right-hand position
-                    </DebugButton>
-                    <DebugButton
+                    </QuizButton>
+                    <QuizButton
                         onClick={() => {
                             const choice = resolve(true);
                             if (choice) onDefer(choice.discriminant);
@@ -142,12 +167,12 @@ export default function AiDecisionQuizDiscriminant({
                         disabled={disabled}
                     >
                         Defer the right-hand half
-                    </DebugButton>
+                    </QuizButton>
                 </>
             )}
-            <DebugButton onClick={onBack} disabled={disabled}>
+            <QuizButton onClick={onBack} disabled={disabled}>
                 Back
-            </DebugButton>
+            </QuizButton>
         </div>
     );
 }

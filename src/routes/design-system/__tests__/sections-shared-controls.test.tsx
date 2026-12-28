@@ -54,10 +54,14 @@ describe("MenusLoadingSection (issue #11623)", () => {
             container.querySelectorAll('[data-slot="skeleton"]')
         ).toHaveLength(3);
         expect(screen.getAllByRole("progressbar")).toHaveLength(2);
-        // One spinner announces itself; the one beside visible text is hidden.
+        // Two spinners announce themselves; the one beside visible text is
+        // hidden.
         expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
         expect(
+            screen.getByRole("status", { name: "Building the board" })
+        ).toBeTruthy();
+        expect(
             container.querySelectorAll('[data-slot="spinner"]')
-        ).toHaveLength(2);
+        ).toHaveLength(3);
     });
 });

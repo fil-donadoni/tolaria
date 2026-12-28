@@ -27,7 +27,9 @@ import {
     type VerdictQuizRefusal,
 } from "~/lib/ai/verdict-quiz";
 import { copyText } from "~/lib/clipboard";
-import DebugButton from "./debug-button";
+import { cn } from "@/lib/utils";
+import QuizButton from "./quiz-button";
+import { useQuizReview, useQuizText } from "./quiz-review-context";
 import AiDecisionDroppedNotes from "./ai-decision-dropped-notes";
 
 export default function AiDecisionQuizRefusal({
@@ -43,6 +45,8 @@ export default function AiDecisionQuizRefusal({
     game?: RefusalGame;
     onClose: () => void;
 }) {
+    const review = useQuizReview();
+    const text = useQuizText();
     const [copied, setCopied] = useState(false);
     const resetAt = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -68,32 +72,41 @@ export default function AiDecisionQuizRefusal({
     const { title, trackedBy } = QUIZ_REFUSALS[refusal.kind];
 
     return (
-        <div className="flex flex-col gap-1">
+        <div
+            className={cn(
+                "flex flex-col gap-1",
+                // No board beside it: a readable column, not the whole sheet.
+                review && "mx-auto w-full max-w-md gap-3"
+            )}
+        >
             <div className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto">
                 <span
-                    className="break-words text-[11px] font-semibold text-danger-strong"
+                    className={cn(
+                        "break-words font-semibold text-danger-strong",
+                        text.line
+                    )}
                     data-testid="quiz-refusal-title"
                     data-refusal-kind={refusal.kind}
                 >
                     {title}
                 </span>
-                <p className="break-words text-[10px] text-text-muted">
+                <p className={cn("break-words text-text-muted", text.note)}>
                     {refusal.detail}
                 </p>
                 {trackedBy !== null && (
                     // A refusal whose cause is ONE known spec gap says which,
                     // so a tester's report arrives already triaged.
-                    <span className="text-[10px] text-text-disabled">
+                    <span className={cn("text-text-disabled", text.note)}>
                         tracked by issue #{trackedBy}
                     </span>
                 )}
                 <AiDecisionDroppedNotes notes={refusal.dropped} />
             </div>
 
-            <DebugButton onClick={handleCopy}>
+            <QuizButton onClick={handleCopy}>
                 {copied ? "Copied!" : "Copy refusal"}
-            </DebugButton>
-            <DebugButton onClick={onClose}>Close</DebugButton>
+            </QuizButton>
+            <QuizButton onClick={onClose}>Close</QuizButton>
         </div>
     );
 }

@@ -662,17 +662,7 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-dropped-notes.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-quiz-candidate.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-change-fields.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
@@ -687,27 +677,7 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-refusal.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-right-half.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-quiz-wrong-move.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
             "file": "src/components/debug/ai-decision-trace.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
-        },
-        {
-            "entity": "arbitraryTextSize",
-            "file": "src/components/debug/ai-decision-verdict-quiz.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {
@@ -762,12 +732,12 @@
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/scenario-spec-board.tsx",
-            "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
+            "file": "src/components/debug/quiz-review-context.ts",
+            "reason": "the one place the verdict quiz's two debug-panel text sizes are written (a 293px staff-only sheet); the post-game review takes the named steps from the same hook"
         },
         {
             "entity": "arbitraryTextSize",
-            "file": "src/components/debug/verdict-proposal-queue.tsx",
+            "file": "src/components/debug/scenario-spec-board.tsx",
             "reason": "a staff-only diagnostic surface (admin, debug, draft lab, editing), outside the player page models; its dense readouts are not player-facing"
         },
         {

@@ -13,7 +13,9 @@ import type { RightHalfCheck } from "~/lib/ai/verdict-pair-build";
 import type { Discriminant } from "@convex/gre/ai/verdicts/types";
 import type { PairPosition } from "@convex/gre/ai/verdicts/pairDerivation";
 import { QUIZ_SEAT } from "~/lib/ai/verdict-quiz";
-import DebugButton from "./debug-button";
+import { cn } from "@/lib/utils";
+import QuizButton from "./quiz-button";
+import { useQuizText } from "./quiz-review-context";
 import ScenarioSpecBoard from "./scenario-spec-board";
 import {
     quizSeatLabelsFor,
@@ -54,6 +56,7 @@ export default function AiDecisionQuizRightHalf({
     /** Whose decision is judged (issue #3986) — names the board's seats. */
     perspective?: QuizPerspective;
 }) {
+    const text = useQuizText();
     const refused =
         status.status === "checked" && !status.check.ok ? status.check : null;
     return (
@@ -62,7 +65,7 @@ export default function AiDecisionQuizRightHalf({
                 The same position, with one thing changed
             </span>
             <p
-                className="break-words text-[10px] text-text-muted"
+                className={cn("break-words text-text-muted", text.note)}
                 data-testid="pair-discriminant"
             >
                 {discriminant.kind}: {discriminant.detail}
@@ -74,7 +77,10 @@ export default function AiDecisionQuizRightHalf({
             />
             {position.setup !== undefined && position.setup.length > 0 && (
                 <p
-                    className="break-words font-mono text-[10px] text-text-muted"
+                    className={cn(
+                        "break-words font-mono text-text-muted",
+                        text.note
+                    )}
                     data-testid="pair-setup"
                 >
                     Earlier move: {JSON.stringify(position.setup)}
@@ -82,49 +88,52 @@ export default function AiDecisionQuizRightHalf({
             )}
 
             {status.status === "checking" && (
-                <p className="text-[11px] text-text-disabled">
+                <p className={cn("text-text-disabled", text.line)}>
                     Building the right-hand position…
                 </p>
             )}
             {refused !== null && !refused.ok && (
                 <div className="flex flex-col gap-0.5" role="alert">
                     <span
-                        className="break-words text-[11px] font-semibold text-danger-strong"
+                        className={cn(
+                            "break-words font-semibold text-danger-strong",
+                            text.line
+                        )}
                         data-testid="pair-refusal"
                         data-refusal-reason={refused.reason}
                     >
                         This pair cannot be formed
                     </span>
-                    <p className="break-words text-[10px] text-text-muted">
+                    <p className={cn("break-words text-text-muted", text.note)}>
                         {refused.detail}
                     </p>
                 </div>
             )}
             {status.status === "checked" && status.check.ok && (
-                <p className="break-words text-[11px] text-text-muted">
+                <p className={cn("break-words text-text-muted", text.line)}>
                     Is “{judgedMove}” right here?
                 </p>
             )}
 
-            <DebugButton
-                variant="primary"
+            <QuizButton
+                primary
                 onClick={onConfirm}
                 disabled={
                     disabled || status.status !== "checked" || !status.check.ok
                 }
             >
                 The move is right here
-            </DebugButton>
-            <DebugButton onClick={onTouchUp} disabled={disabled}>
+            </QuizButton>
+            <QuizButton onClick={onTouchUp} disabled={disabled}>
                 Touch up the position
-            </DebugButton>
-            <DebugButton onClick={onDefer} disabled={disabled}>
+            </QuizButton>
+            <QuizButton onClick={onDefer} disabled={disabled}>
                 {deferLabel}
-            </DebugButton>
+            </QuizButton>
             {onBack && (
-                <DebugButton onClick={onBack} disabled={disabled}>
+                <QuizButton onClick={onBack} disabled={disabled}>
                     Back
-                </DebugButton>
+                </QuizButton>
             )}
         </div>
     );

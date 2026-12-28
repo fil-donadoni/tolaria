@@ -3,31 +3,53 @@
 // A button, not a radio: the whole row is the target, because the surface has
 // to work at 390px with a thumb, and a 13px radio dot beside a sentence-long
 // move description is the control nobody hits.
+//
+// The post-game review draws it as the admin Playbook review does (issue
+// #15020); the debug panel keeps its compact row.
+
+import ReviewMoveButton, {
+    type ReviewMoveMark,
+} from "@/components/admin/review-move-button";
+import { useQuizReview } from "./quiz-review-context";
 
 export default function AiDecisionQuizCandidate({
     description,
     isBotPick,
     isPlayerPick = false,
-    botPickLabel = "Bot played this",
     selected,
     disabled,
     onSelect,
 }: {
     description: string;
-    /** The move the Bot actually played — marked, never pre-selected: a quiz
-     *  that opens with the Bot's own answer already filled in is a quiz whose
-     *  easiest gesture agrees with it. */
+    /** The Bot's move — marked, never pre-selected: a quiz that opens with the
+     *  Bot's own answer already filled in is a quiz whose easiest gesture
+     *  agrees with it. In the post-game review the Bot never played it: it is
+     *  what the Brain would have played. */
     isBotPick: boolean;
     /** The move the player made, when the decision was theirs (a Verdict
      *  Proposal, issue #3986). Marked the same way, never pre-selected. */
     isPlayerPick?: boolean;
-    /** How the Bot's pick is named: on a proposal the Bot never played it,
-     *  it is what the Brain would have played. */
-    botPickLabel?: string;
     selected: boolean;
     disabled: boolean;
     onSelect: () => void;
 }) {
+    if (useQuizReview()) {
+        const marks: ReviewMoveMark[] = [];
+        if (isBotPick) marks.push({ by: "bot", text: "Bot's pick" });
+        if (isPlayerPick) marks.push({ by: "you", text: "You played this" });
+        return (
+            <li>
+                <ReviewMoveButton
+                    marks={marks}
+                    selected={selected}
+                    disabled={disabled}
+                    onClick={onSelect}
+                >
+                    {description}
+                </ReviewMoveButton>
+            </li>
+        );
+    }
     return (
         <li>
             <button
@@ -42,13 +64,9 @@ export default function AiDecisionQuizCandidate({
                 }`}
             >
                 <span className="min-w-0 break-words">{description}</span>
-                {(isBotPick || isPlayerPick) && (
+                {isBotPick && (
                     <span className="ml-auto shrink-0 text-[10px] text-signal-self">
-                        {isBotPick && isPlayerPick
-                            ? "You and the Bot"
-                            : isPlayerPick
-                              ? "You played this"
-                              : botPickLabel}
+                        Bot played this
                     </span>
                 )}
             </button>
