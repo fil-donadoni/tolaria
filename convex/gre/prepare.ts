@@ -203,6 +203,8 @@ export function onPreparedCopyCast(state: GameState, item: StackItem): void {
     if (permanentId === undefined) return;
     delete item.preparedCopyOf;
     item.isCopy = true;
+    // CR 707.12 — a copy of a card that was cast, not a copy of a spell.
+    item.castCopyOfCard = true;
     // `unprepare`, not a bare delete: any other copy still linked to the
     // permanent goes with the designation.
     const permanent = findPermanent(state, permanentId);

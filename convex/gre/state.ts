@@ -5324,7 +5324,7 @@ function finalizeSpellResolution(
             },
             item.castById,
             isCopyOfSpell,
-            !isCopyOfSpell,
+            cast !== undefined,
             { asEntersResolved: entryOpts?.asEntersResolved }
         );
         if (enterDestination === "exile") {
@@ -5452,6 +5452,7 @@ function finalizeSpellResolution(
         if (isCopyOfSpell) {
             item.isToken = true;
             delete item.isCopy;
+            delete item.castCopyOfCard;
         }
         // CR 709.5d — a permanent split card enters with the unlocked
         // designation of the half that was cast, carried in the presented id
@@ -6089,9 +6090,10 @@ export function typeLineKey(row: {
 }
 
 /** CR 400.7d — the cast of a resolving permanent spell, or `undefined` for a
- *  copy, which was never cast (CR 707.10). */
+ *  copy of a spell put on the stack, which "isn't cast" (CR 707.10). A copy of
+ *  a card a player cast (`castCopyOfCard`) was cast (CR 707.12). */
 function castRecordOf(item: StackItem): CastRecord | undefined {
-    if (item.isCopy === true) return undefined;
+    if (item.isCopy === true && item.castCopyOfCard !== true) return undefined;
     return {
         casterId: item.originalCasterId ?? item.castById,
         fromZone: item.castFromZone ?? "hand",
