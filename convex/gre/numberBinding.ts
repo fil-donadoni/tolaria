@@ -41,8 +41,9 @@ export function writeTaggedNumber(amount: number): string[] {
 export function readTaggedNumber(
     stored: readonly string[] | undefined
 ): number | undefined {
-    if (!stored || stored.length !== 2) return undefined;
-    if (stored[0] !== NUMBER_BINDING_TAG) return undefined;
+    if (!stored) return undefined;
+    const isOpen = stored.length === 2 && stored[0] === NUMBER_BINDING_TAG;
+    if (!isOpen && !isSecretNumber(stored)) return undefined;
     // `Number("")` is 0 and `Number("  ")` is 0, so an EMPTY tail would read as
     // a legitimate decline rather than as a malformed payload. Reject it
     // explicitly: fail-closed is an uncaptured binding (CR 608.2b) and the
@@ -51,4 +52,70 @@ export function readTaggedNumber(
     if (tail.trim().length === 0) return undefined;
     const value = Number(tail);
     return Number.isInteger(value) ? value : undefined;
+}
+
+// A SECRET number (a choice made hidden and revealed together with the others,
+// CR 101.1 over CR 101.4b) is `[SECRET_NUMBER_TAG, "<n>", <ownerId>]`. It
+// reads like any numeric binding; what differs is who may see it — the wire
+// projection blanks the digits for everyone but the owner, and a searched world
+// samples them again.
+
+/** First element of a secret numeric binding's persisted payload. */
+export const SECRET_NUMBER_TAG = "#secret-n";
+
+/** Ceiling of the numbers a searched world samples for another player's
+ *  hidden choice. A modelling constant, not a rule. */
+export const SECRET_NUMBER_SAMPLE_MAX = 5;
+
+function isSecretNumber(stored: readonly string[]): boolean {
+    return stored.length === 3 && stored[0] === SECRET_NUMBER_TAG;
+}
+
+/** The persisted payload for `amount`, secret to `ownerId`. */
+export function writeSecretNumber(amount: number, ownerId: string): string[] {
+    return [SECRET_NUMBER_TAG, String(amount), ownerId];
+}
+
+/** `choices` with every secret number owned by none of `viewers` rewritten by
+ *  `replace`. Returns the input itself when nothing is hidden from them. */
+function mapHiddenNumbers(
+    choices: Record<string, string[]>,
+    viewers: readonly string[],
+    replace: (ownerId: string) => string[]
+): Record<string, string[]> {
+    let out = choices;
+    const keys = Object.keys(choices);
+    for (let i = 0; i < keys.length; i++) {
+        const stored = choices[keys[i]];
+        if (!isSecretNumber(stored) || viewers.includes(stored[2])) continue;
+        out = { ...out, [keys[i]]: replace(stored[2]) };
+    }
+    return out;
+}
+
+/** The wire form of `choices` for `viewers`: the digits of another player's
+ *  secret number never leave the server. They read back as 0, so a client that
+ *  resolves the redacted state still moves on. */
+export function redactSecretNumbers(
+    choices: Record<string, string[]>,
+    viewers: readonly string[]
+): Record<string, string[]> {
+    return mapHiddenNumbers(choices, viewers, (ownerId) =>
+        writeSecretNumber(0, ownerId)
+    );
+}
+
+/** One searched world's guess for every number hidden from `observerId`,
+ *  uniform on 1..{@link SECRET_NUMBER_SAMPLE_MAX}. */
+export function sampleSecretNumbers(
+    choices: Record<string, string[]>,
+    observerId: string,
+    rng: () => number
+): Record<string, string[]> {
+    return mapHiddenNumbers(choices, [observerId], (ownerId) =>
+        writeSecretNumber(
+            1 + Math.floor(rng() * SECRET_NUMBER_SAMPLE_MAX),
+            ownerId
+        )
+    );
 }

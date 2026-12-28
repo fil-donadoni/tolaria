@@ -1,3 +1,4 @@
+import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
     CardInstanceState,
     GameState,
@@ -893,8 +894,15 @@ function projectStackItem(
     /** CR 724.4 (ADR 0181) — see `projectBattlefieldCard`. */
     knowers: readonly string[] = [viewerId]
 ): SlimStackItem {
-    if (!item.faceDown) return slimCard(item);
     const slimmed = slimCard(item);
+    if (slimmed.collectedChoices) {
+        // CR 101.1 over 101.4b — another player's hidden number stays hidden.
+        slimmed.collectedChoices = redactSecretNumbers(
+            slimmed.collectedChoices,
+            knowers
+        );
+    }
+    if (!item.faceDown) return slimmed;
     if (knowers.includes(item.castById) && item.faceDownOf) {
         // The caster knows what they cast — `faceDownOf` keeps carrying the
         // real id (pre-existing wire shape, unchanged) and `knownCardId` is

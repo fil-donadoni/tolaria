@@ -85,6 +85,7 @@
 // play gets its blindness for free from the wire projection and never sets
 // this.
 
+import { sampleSecretNumbers } from "./numberBinding";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
 import { cloneGameState } from "./clone";
 import { PLACEHOLDER_CARD_ID } from "./constants";
@@ -177,6 +178,17 @@ export function determinize(
         opponentModel && opponentModel !== "blind"
             ? suppliedTrueHands(opponentModel)
             : null;
+
+    // A number another player chose hidden is as unknown as their Hand.
+    for (let i = 0; i < next.stack.length; i++) {
+        const item = next.stack[i];
+        if (!item.collectedChoices) continue;
+        item.collectedChoices = sampleSecretNumbers(
+            item.collectedChoices,
+            observerId,
+            rng
+        );
+    }
 
     const playerList = next.players;
     for (let i = 0; i < playerList.length; i++) {
