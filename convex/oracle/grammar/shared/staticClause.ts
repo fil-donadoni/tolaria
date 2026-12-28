@@ -3035,38 +3035,22 @@ const entersTappedUnlessBehold: Rule<StaticClauseIR> = rule(
     }
 );
 
-/** CR 305.6 — "a Plains", "an Island", …: one basic land type, with the
- *  article English gives it. Built from the grammar's own five-type list, so
- *  no other subtype ("an Equipment", "a Dimension") and no article mismatch
- *  ("an Plains") reads as this object. */
-const A_BASIC_LAND_TYPE = BASIC_LAND_SUBTYPE_ORDER.map(
-    (type) => `${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`
-).join("|");
-
-/** "Plains", "Islands", …: the English plural of each of CR 305.6's basic
- *  land types; the word "Plains" takes no extra "s". */
-const BASIC_LAND_TYPES_PLURAL = BASIC_LAND_SUBTYPE_ORDER.map((type) =>
-    type.endsWith("s") ? type : `${type}s`
-).join("|");
-
-const ENTERS_TAPPED_UNLESS_CONTROLS = new RegExp(
-    `^(.+) enters tapped unless you control (a basic land|${A_BASIC_LAND_TYPE}|\\S+ or fewer other lands|\\S+ or more other (?:lands|${BASIC_LAND_TYPES_PLURAL}))$`
-);
+const ENTERS_TAPPED_UNLESS_CONTROLS =
+    /^(.+) enters tapped unless you control (.+)$/;
 
 /**
- * CR 614.1d — "<self> enters tapped unless you control a basic land", "…
- * unless you control a Forest" (one basic land type, CR 305.6: the Eldraine
- * castles), "… unless you control two or fewer other lands" (the fast
- * lands) and its lower bound "… unless you control three or more other
- * Mountains" / "… two or more other lands" (the Eldraine and Star Trek
- * untapped-payoff lands). The object is read through the shared controls-clause readers, with
- * live supertypes (CR 205.4c: "basic" is the supertype, never a basic land
- * type), but the pattern names only the three objects this rule has fixtures
- * for. Every other tail is a different form and refuses — "a Plains or an
- * Island", "an Equipment", "two or more basic lands", "two or fewer lands".
- * The entering land is not on the battlefield while the replacement is
- * checked (CR 614.12); "other" is kept
- * as the filter's `excludeSource` all the same, so the data says what the
+ * CR 614.1d — "<self> enters tapped unless you control <an object>": the
+ * entry replacement gated on the controller's board. The object is the shared
+ * controls clause of a static (`staticControlsRule`, with live supertypes:
+ * CR 205.4c), so every object it reads gates entry too: "a basic land", one basic
+ * land type ("a Forest", CR 305.6, the Eldraine castles), the check lands' "a
+ * Forest or a Plains" (either subtype counts), "a planeswalker", "a legendary
+ * creature", "a Mount or Vehicle", the counts "two or more basic lands" and
+ * "three or more other Mountains". Its upper bound "two or fewer other lands"
+ * (the fast lands) is read here, as no "as long as" prints one. "Another" is
+ * refused: the entering permanent is not on the battlefield while the
+ * replacement is checked (CR 614.12), so no corpus card names it. "Other" is
+ * kept as the filter's `excludeSource` all the same, so the data says what the
  * card prints.
  */
 const entersTappedUnlessControls: Rule<StaticClauseIR> = rule(
@@ -3080,8 +3064,13 @@ const entersTappedUnlessControls: Rule<StaticClauseIR> = rule(
                 `"${match[1]}" is not this permanent (CR 109.2)`,
                 match[1]!
             );
-        if (/^\S+ or more other /.test(match[2]!)) {
-            const counted = atLeastOtherControlledFilter(match[2]!, span, ctx, {
+        const object = match[2]!;
+        if (object.startsWith("another "))
+            return fail('"another" excludes a permanent not yet here', span);
+        if (/ or fewer /.test(object)) {
+            if (!/^\S+ or fewer other lands$/.test(object))
+                return fail('the upper bound counts "other lands"', span);
+            const counted = atMostControlledFilter(object, span, ctx, {
                 supertypes: true,
             });
             if (!counted.ok) return counted;
@@ -3090,27 +3079,13 @@ const entersTappedUnlessControls: Rule<StaticClauseIR> = rule(
                 condition: counted.value,
             });
         }
-        if (match[2]!.endsWith(" or fewer other lands")) {
-            const counted = atMostControlledFilter(match[2]!, span, ctx, {
-                supertypes: true,
-            });
-            if (!counted.ok) return counted;
-            return ok({
-                kind: "enters-tapped-unless-controls" as const,
-                condition: counted.value,
-            });
-        }
-        const filter = singularControlledFilter(match[2]!, span, ctx, {
-            supertypes: true,
-        });
-        if (!filter.ok) return filter;
+        const condition = staticControlsRule.run(`you control ${object}`, ctx);
+        if (!condition.ok) return condition;
+        if (condition.value.kind !== "controls")
+            return fail("not a count of your own permanents", span);
         return ok({
             kind: "enters-tapped-unless-controls" as const,
-            condition: {
-                kind: "controls" as const,
-                filter: filter.value,
-                atLeast: 1,
-            },
+            condition: condition.value,
         });
     }
 );
