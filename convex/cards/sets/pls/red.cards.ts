@@ -591,6 +591,13 @@ export const goblinGame = defineCard(() => ({
         "Each player hides at least one item, then all players reveal them simultaneously. Each player loses life equal to the number of items they revealed. The player who revealed the fewest items then loses half their life, rounded up. If two or more players are tied for fewest, each loses half their life, rounded up.",
     manaCost: { X: 5, R: 2 },
     types: ["Sorcery"],
+    // What the body does, as the sketch the Bot reads; never executed.
+    // Each player hides the one-item minimum and loses that life. Which
+    // player then loses half rests on two secret numbers, so it is left out.
+    aiEffects: [
+        { op: "loseLife", player: "opponent", amount: 1 },
+        { op: "loseLife", player: "controller", amount: 1 },
+    ],
     // protocol card: two hidden nominations, compared with each other
     resolve: (ctx: SpellContext) => {
         const players = ctx.apNapOrder();
