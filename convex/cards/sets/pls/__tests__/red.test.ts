@@ -40,7 +40,11 @@ import {
     getEffectiveToughness,
 } from "../../../../gre/layers";
 import { collectTriggers } from "../../../../gre/triggers";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyPendingChoiceSubmit,
+    applyNumberChoiceSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
+import { determinize } from "../../../../gre/determinize";
 import { applyOneTargetSelection } from "../../../../game";
 import { projectPublicState } from "../../../../gameProjections";
 import { registerTokenDefinition } from "../../..";
@@ -1251,5 +1255,90 @@ describe("Caldera Kavu (self-pump activated ability + optionChoice color change,
             (c) => c.id === "kavu2"
         )!;
         expect(getEffectiveColors(slim)).toEqual(["G"]);
+    });
+});
+
+// Goblin Game — a SECRET, simultaneous numeric choice (CR 101.4; the card's
+// "hides" overrides CR 101.4b's open choices, CR 101.1).
+describe("Goblin Game (CR 101.4)", () => {
+    const goblinGame = () =>
+        getDefinition("cbe6e7e5-ffea-4c6c-8a42-28e695029f24");
+
+    function cast(lives: [number, number] = [20, 20]): GameState {
+        const state = makeState({
+            players: [
+                makePlayer("p1", { life: lives[0] }),
+                makePlayer("p2", { life: lives[1] }),
+            ],
+        });
+        pushSpell(state, goblinGame().id, "p1");
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    function hide(state: GameState, amount: number): void {
+        const head = state.pendingChoices![0];
+        applyNumberChoiceSubmit(state, {
+            playerId: head.playerId,
+            amount,
+        });
+    }
+
+    const lives = (s: GameState) => s.players.map((p) => p.life);
+
+    it("each loses the number they hid, then the fewest loses half, rounded up (CR 107.1a, 119.3)", () => {
+        const state = cast();
+        hide(state, 5);
+        hide(state, 3);
+        // p1: 20-5 = 15. p2: 20-3 = 17, then half of 17 rounded up = 9.
+        expect(lives(state)).toEqual([15, 8]);
+    });
+
+    it("the mirror case halves the caster", () => {
+        const state = cast();
+        hide(state, 2);
+        hide(state, 4);
+        expect(lives(state)).toEqual([9, 16]);
+    });
+
+    it("a tie for fewest halves both", () => {
+        const state = cast();
+        hide(state, 4);
+        hide(state, 4);
+        expect(lives(state)).toEqual([8, 8]);
+    });
+
+    it("at least one item must be hidden", () => {
+        const state = cast();
+        expect(() => hide(state, 0)).toThrow(/at least 1/);
+    });
+
+    it("the first number never reaches the other player's client", () => {
+        const state = cast();
+        hide(state, 7);
+        const stored = (viewer: string) =>
+            JSON.stringify(
+                projectPublicState(state, 1, viewer).stack[0].collectedChoices
+            );
+        expect(stored("p1")).toContain('"7"');
+        expect(stored("p2")).not.toContain('"7"');
+    });
+
+    it("a full-information search state does not let the other player read it", () => {
+        const state = cast();
+        hide(state, 7);
+        const sampled = new Set(
+            [0, 0.99].map(
+                (r) =>
+                    determinize(state, "p2", () => r).stack[0]
+                        .collectedChoices!["0:hide-p1"][1]
+            )
+        );
+        expect(sampled.size).toBe(2);
+        expect(
+            determinize(state, "p1", () => 0).stack[0].collectedChoices![
+                "0:hide-p1"
+            ][1]
+        ).toBe("7");
     });
 });

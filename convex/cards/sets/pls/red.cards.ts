@@ -575,3 +575,44 @@ export const thunderscapeFamiliar = defineCard(() => ({
         },
     ],
 }));
+
+// Goblin Game — {5}{R}{R} Sorcery. The hidden items are a SECRET number per
+// player: the card overrides CR 101.4b's open choices (CR 101.1), and a
+// player's number never crosses the wire to the other. Choices are made in
+// APNAP order (CR 101.4); nothing happens until both are in. Then each loses
+// that much life (CR 119.3); the fewest — both, on a tie — loses half of what
+// is left, rounded up (CR 107.1a).
+// hand-tail: Each player hides at least one item (#14068)
+export const goblinGame = defineCard(() => ({
+    id: "cbe6e7e5-ffea-4c6c-8a42-28e695029f24", // PLS
+    rarity: "rare",
+    name: "Goblin Game",
+    oracleText:
+        "Each player hides at least one item, then all players reveal them simultaneously. Each player loses life equal to the number of items they revealed. The player who revealed the fewest items then loses half their life, rounded up. If two or more players are tied for fewest, each loses half their life, rounded up.",
+    manaCost: { X: 5, R: 2 },
+    types: ["Sorcery"],
+    // protocol card: two hidden nominations, compared with each other
+    resolve: (ctx: SpellContext) => {
+        const players = ctx.apNapOrder();
+        const hidden: number[] = [];
+        for (const playerId of players) {
+            const items = ctx.requestNumberChoice({
+                playerId,
+                choiceId: `hide-${playerId}`,
+                prompt: "Goblin Game: how many items do you hide?",
+                min: 1,
+                secret: true,
+            });
+            if (items === undefined) return; // suspended on this player
+            hidden.push(items);
+        }
+        players.forEach((playerId, i) => ctx.loseLife(playerId, hidden[i]));
+        const fewest = Math.min(...hidden);
+        players.forEach((playerId, i) => {
+            const half = Math.ceil(ctx.getLife(playerId) / 2);
+            if (hidden[i] === fewest && half > 0) {
+                ctx.loseLife(playerId, half);
+            }
+        });
+    },
+}));

@@ -4723,6 +4723,9 @@ export type PendingChoice = {
      *  always through {@link numberChoiceRange}, which is the one place that
      *  decides between an authored cap and the live pool. */
     numberMax?: number;
+    /** `number-pick` — the answer is hidden from the other players until it is
+     *  used: stored as a secret number (`gre/numberBinding.ts`). */
+    secretAnswer?: true;
     /** For `kind: "number-pick"` only — the nominated amount is also PAID, as
      *  generic mana out of the payer's pool (CR 107.3f "you may pay {X}" /
      *  "may pay any amount of mana", issue #1701). The payment rides the
