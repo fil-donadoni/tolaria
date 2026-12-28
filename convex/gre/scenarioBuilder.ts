@@ -6804,7 +6804,16 @@ function lowerParkedLandPlay(
             break;
         }
     }
-    if (spec.markLastDrawn && seat === "me" && zone === "hand") at -= 1;
+    if (spec.markLastDrawn && seat === "me" && zone === "hand") {
+        at -= 1;
+        // Ahead of a same-named last-drawn card, the land would take its
+        // `nth` and shift every reference already naming it.
+        if (spec.cards[at]?.name === lowered.name) {
+            return refuse(
+                "a played land beside a same-named card marked last drawn"
+            );
+        }
+    }
     spec.cards.splice(at, 0, lowered);
     const nth = spec.cards
         .slice(0, at)

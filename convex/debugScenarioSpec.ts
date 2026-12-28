@@ -7226,7 +7226,6 @@ function normalizeCapturedValue(
     }
 }
 
-/** A stored reference that names a card in a zone, never a stack index. */
 /** CR 305.1 / 614.12a — a declared land entry, kept or dropped whole: a
  *  malformed reference or stage leaves no entry rather than a different one. */
 function normalizeLandEntry(raw: unknown): ScenarioLandEntry | undefined {
@@ -7269,6 +7268,7 @@ function normalizeLandEntry(raw: unknown): ScenarioLandEntry | undefined {
     return entry;
 }
 
+/** A stored reference that names a card in a zone, never a stack index. */
 function normalizeZoneRef(raw: unknown): ScenarioZoneObjectRef | undefined {
     const ref = normalizeObjectRef(raw);
     return ref && ref.zone !== "stack" ? ref : undefined;
