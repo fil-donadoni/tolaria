@@ -17,7 +17,11 @@ import { tryGetDefinition } from "../cards";
 import { copyExceptName } from "../cards/cardNames";
 import { playLandFaceDefinition } from "./modalLandPlay";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
-import { manaGateBattlefields, permanentGiveUpCostLegs } from "./constants";
+import {
+    getManaTapOptionsDetailed,
+    manaGateBattlefields,
+    permanentGiveUpCostLegs,
+} from "./constants";
 import { MANA_COLORS } from "./manaColors";
 import { getProducibleManaSourceView } from "./rules";
 import { getAlternativeCost } from "./alternativeCost";
@@ -340,6 +344,33 @@ function floatManaText(
     return text || "mana";
 }
 
+/** The mana a standalone activation's option makes, as `{G}{G}{G}`: the
+ *  option at `manaChoiceIndex` of the unified MANUAL list the tap mutations
+ *  resolve it against (`getManaTapOptionsDetailed`), which also holds the
+ *  options no payment plan reads. `mana` when the source or option is gone. */
+function manualOptionManaText(
+    state: GameState,
+    move: Extract<Move, { kind: "activate-mana-ability" }>
+): string {
+    const owner = state.players.find((p) =>
+        p.battlefield.some((c) => c.id === move.cardInstanceId)
+    );
+    const card = owner?.battlefield.find((c) => c.id === move.cardInstanceId);
+    if (!owner || !card) return "mana";
+    const option = getManaTapOptionsDetailed(
+        card,
+        owner.id,
+        manaGateBattlefields(state),
+        undefined,
+        state.continuousEffects,
+        state
+    )[move.manaChoiceIndex ?? 0];
+    const text = option
+        ? MANA_COLORS.map((c) => `{${c}}`.repeat(option.mana[c] ?? 0)).join("")
+        : "";
+    return text || "mana";
+}
+
 /** The labels of the options an "as it enters" answer picks, joined — or
  *  undefined when `move` answers no such choice, or picks something that is
  *  not one of its options (a card) or is a player. */
@@ -547,8 +578,13 @@ export function describeMove(
                 ...(move.costPicks?.sacrificeIds ?? []),
                 ...(move.costPicks?.discardIds ?? []),
             ].map((id) => nameOf(state, id));
-            return given.length > 0
-                ? `mana from ${source} (giving up ${given.join(", ")})`
+            if (given.length > 0) {
+                return `mana from ${source} (giving up ${given.join(", ")})`;
+            }
+            // A color option of an ability that needs priority (issue
+            // #15134) is told apart by the mana it makes.
+            return move.manaChoiceIndex !== undefined
+                ? `${manualOptionManaText(state, move)} from ${source}`
                 : `mana from ${source}`;
         }
         case "repeat-loop": {

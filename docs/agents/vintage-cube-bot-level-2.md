@@ -24,7 +24,7 @@ Such a row still owes its missing half. Everything else is new.
 | Mana Crypt         | in the opening hand: cast it first                         | hold it while a slower play goes first               |     |
 | Sol Ring           | two 1-mana plays available: Sol Ring first                 | play the other one first                             |     |
 | Mana Vault         | a big play it pays for this turn: cast and tap it          | tap it with nothing to spend on, and take the damage |     |
-| Lion's Eye Diamond | hand empty or the discard pays off: crack it for the spell | crack it with a full hand of live cards              |     |
+| Lion's Eye Diamond | hand empty or the discard pays off: crack it for the spell | crack it with a full hand of live cards              | yes |
 | Mox Diamond        | a spare land in hand: discard it for the Mox               | discard the only land                                |     |
 | Fastbond           | extra lands in hand and life to spare: play them all       | play extra lands at lethal life, for no use          |     |
 | Time Walk          | attackers that close in two swings: take the extra turn    | cast it with no board and no use for the turn        |     |
