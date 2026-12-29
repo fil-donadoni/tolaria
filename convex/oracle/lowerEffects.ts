@@ -89,12 +89,14 @@ import {
     type AmountIR,
     type CoinFlipBranchIR,
     type EffectSentenceIR,
+    type ReflexiveThisWayIR,
     type LibraryRestIR,
     type LibraryRouteIR,
     type SubjectIR,
 } from "./grammar/shared/effectClause";
 import {
     announcedSlots,
+    isUpToOneTarget,
     targetRequirementFromDescriptor,
     type DescriptorIR,
 } from "./grammar/shared/targetFilter";
@@ -317,6 +319,14 @@ export interface SiteOptions {
      * refused.
      */
     readonly costSacrificedCreature?: true;
+    /**
+     * CR 603.12 + CR 608.2h — the site is the body of a reflexive ability, and
+     * these bindings, captured into it, name what its triggering action was
+     * done to: the snapshot of the one creature sacrificed ("that creature's
+     * power"), the mana value of the one card discarded. Set by
+     * `lowerReflexive` only.
+     */
+    readonly reflexiveObject?: ReflexiveObject;
     /**
      * CR 601.2f + CR 608.2h — the site is a spell whose additional cost
      * sacrifices one permanent matching this filter, so the stack item
@@ -618,6 +628,13 @@ function lowerAmount(
             : unlowerable(
                   '"its power" names a source its own cost did not sacrifice (CR 608.2h)'
               );
+    if (
+        amount.kind === "cost-victim-characteristic" &&
+        site.reflexiveObject?.sacrificedCreature !== undefined
+    )
+        return lowered({
+            ref: `${site.reflexiveObject.sacrificedCreature}.${amount.characteristic}`,
+        });
     if (amount.kind === "cost-victim-characteristic")
         return site.costSacrificedCreature === true
             ? lowered({ sacrificed: { read: amount.characteristic } })
@@ -1048,6 +1065,16 @@ function lowerLifeAmount(
             difference: { from: amount.from, minus: { count: spec.value } },
         });
     }
+    // CR 603.12 + CR 202.3 — "that card" in a reflexive body is the card whose
+    // discard triggered it, until the body acts on an object of its own.
+    if (
+        amount.kind === "acted-on-characteristic" &&
+        amount.noun === "card" &&
+        amount.characteristic === "manaValue" &&
+        site.reflexiveObject?.discardedManaValue !== undefined &&
+        walk.actedOn === null
+    )
+        return lowered({ ref: site.reflexiveObject.discardedManaValue });
     if (amount.kind === "acted-on-characteristic")
         return lowerActedOnCharacteristic(
             amount.noun,
@@ -2543,8 +2570,7 @@ function soleObjectGroup(slots: TargetSlots): AnnouncedGroup | null {
  * the instruction does nothing, CR 101.3).
  */
 function namesAtMostOneObject(count: TargetRequirement["count"]): boolean {
-    if (count === 1) return true;
-    return typeof count === "object" && count.min === 0 && count.max === 1;
+    return count === 1 || isUpToOneTarget(count);
 }
 
 /**
@@ -3456,11 +3482,22 @@ function announcedGroup(walk: SentenceWalk): GroupReferent | null {
     const width = announcedSlots(requirement.count);
     const types = announcedTypes(requirement);
     return width === null ||
-        width < 2 ||
+        (width < 2 && !isOneOptionalOpponentTarget(requirement)) ||
         slotReachRefusal(requirement, "battlefield") !== null ||
         types.some((t) => t === "spell" || t === "spell-or-permanent")
         ? null
         : { kind: "slots", slot: group.slot, width, types };
+}
+
+/** CR 102.2 + CR 608.2c — "For each opponent, tap up to one target creature
+ *  that player controls. Put a stun counter on each of those creatures.": the
+ *  set is one target per opponent, so one slot with one opponent. No other
+ *  printed text names a single optional target in the plural. */
+function isOneOptionalOpponentTarget(requirement: TargetRequirement): boolean {
+    return (
+        requirement.controller === "opponent" &&
+        isUpToOneTarget(requirement.count)
+    );
 }
 
 /** CR 608.2c — the sentences a set named back is read on: one instruction
@@ -5935,7 +5972,9 @@ function lowerSentenceBody(
                 sentence.reflexiveFollowers,
                 walk,
                 site,
-                sentence.reflexiveIf
+                sentence.reflexiveIf === undefined
+                    ? {}
+                    : { intervening: sentence.reflexiveIf }
             );
             if (!reflexive.ok) return reflexive;
             const placed = walk.nextBind("placed");
@@ -6202,6 +6241,45 @@ function lowerSentenceBody(
                 ];
             } else if (sentence.then !== undefined) {
                 const evidence = paidEvidence(inner.value, walk);
+                const returned =
+                    evidence === null ? ownReturnPick(inner.value) : null;
+                if (returned !== null) {
+                    // CR 118.12 — "you may return a land you control to its
+                    // owner's hand": paid when one was picked and returned.
+                    const gated =
+                        sentence.reflexive === undefined
+                            ? gatedSentence(sentence.then, walk, site)
+                            : lowerReflexive(
+                                  sentence.reflexive,
+                                  sentence.then,
+                                  sentence.reflexiveFollowers,
+                                  walk,
+                                  site
+                              );
+                    if (!gated.ok) return gated;
+                    return lowered([
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: `${capitalise(sentence.clause.split(SELF_MARKER).join(site.selfName))}?`,
+                            bind,
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: bind },
+                            then: [
+                                ...inner.value,
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: returned },
+                                    },
+                                    then: gated.value,
+                                },
+                            ],
+                        },
+                    ]);
+                }
                 if (evidence === null)
                     return unlowerable(
                         '"If you do" reads an optional action that leaves no evidence it was paid (CR 118.12)'
@@ -6214,7 +6292,8 @@ function lowerSentenceBody(
                               sentence.then,
                               sentence.reflexiveFollowers,
                               walk,
-                              site
+                              site,
+                              sacrificedObject(evidence.ops, evidence.bind)
                           );
                 if (!gated.ok) return gated;
                 paid = evidence.ops;
@@ -6249,7 +6328,41 @@ function lowerSentenceBody(
             // CR 608.2c + CR 701.13a — the hand exile / discard is a `mayPay` HAND cost
             // leg (ADR 0079), so declining it, or an empty hand, leaves the
             // REQUIRED bind false and the gated effect undone.
-            const inner = gatedSentence(sentence.effect, walk, site);
+            const cards = sentence.cards ?? { count: 1, filter: {} };
+            if (
+                sentence.reflexiveThisWay !== undefined &&
+                sentence.reflexive !== undefined
+            ) {
+                if (sentence.action !== "discard" || cards.count !== 1)
+                    return unlowerable(
+                        '"When you discard a card this way" follows no one discard of one card you picked'
+                    );
+                return lowerDiscardedThisWay(
+                    discardPick(
+                        cards.filter,
+                        `${sentence.clause}?`,
+                        walk.nextBind("discard")
+                    ),
+                    {
+                        then: sentence.effect,
+                        reflexive: sentence.reflexive,
+                        followers: sentence.reflexiveFollowers,
+                        thisWay: sentence.reflexiveThisWay,
+                    },
+                    walk,
+                    site
+                );
+            }
+            const inner =
+                sentence.reflexive === undefined
+                    ? gatedSentence(sentence.effect, walk, site)
+                    : lowerReflexive(
+                          sentence.reflexive,
+                          sentence.effect,
+                          sentence.reflexiveFollowers,
+                          walk,
+                          site
+                      );
             if (!inner.ok) return inner;
             const bind = walk.nextBind("paid");
             return lowered([
@@ -6259,7 +6372,9 @@ function lowerSentenceBody(
                     cost: {
                         hand: {
                             action: sentence.action,
-                            requirements: [{ filter: {}, count: 1 }],
+                            requirements: [
+                                { filter: cards.filter, count: cards.count },
+                            ],
                         },
                     },
                     prompt: `${sentence.clause}?`,
@@ -10478,10 +10593,29 @@ function lowerFrameChain(
         ops.push(...offer.value);
     }
     if (sentence.then === undefined) return lowered(ops);
+    if (
+        sentence.reflexiveThisWay !== undefined &&
+        sentence.reflexive !== undefined
+    )
+        return lowerDiscardedThisWay(
+            ops,
+            {
+                then: sentence.then,
+                reflexive: sentence.reflexive,
+                followers: sentence.reflexiveFollowers,
+                thisWay: sentence.reflexiveThisWay,
+            },
+            walk,
+            site
+        );
     // CR 118.12 — "If you do" behind the chain: the gated effect runs on the
     // EVIDENCE the sacrifice left (the bind of the Op that moved something;
     // an empty bind — the source already gone, nothing picked — fails the
     // gate, CR 118.3), never on the instruction alone.
+    const sacrificed =
+        sentence.reflexive === undefined
+            ? null
+            : paidEvidence(ops, walk, "sacrificed");
     const inner =
         sentence.reflexive === undefined
             ? gatedSentence(sentence.then, walk, site)
@@ -10490,9 +10624,14 @@ function lowerFrameChain(
                   sentence.then,
                   sentence.reflexiveFollowers,
                   walk,
-                  site
+                  site,
+                  sacrificed === null
+                      ? {}
+                      : sacrificedObject(sacrificed.ops, sacrificed.bind)
               );
     if (!inner.ok) return inner;
+    if (sentence.reflexive !== undefined && alwaysCarriedOut(ops, walk))
+        return lowered([...ops, ...inner.value]);
     // CR 118.12 — "Otherwise, <effect>": the cost was not paid (nothing could
     // be picked, or the source was already gone), so the other branch runs.
     const otherwise =
@@ -10513,7 +10652,18 @@ function lowerFrameChain(
                 ...elseBranch,
             },
         ]);
-    const evidence = paidEvidence(ops, walk, "sacrificed");
+    const evidence = sacrificed ?? paidEvidence(ops, walk, "sacrificed");
+    // CR 603.12 — "When you do" names the LAST instruction, so an earlier
+    // move is no evidence of it.
+    if (
+        sentence.reflexive !== undefined &&
+        evidence !== null &&
+        (evidence.ops[evidence.ops.length - 1] as { bind?: string }).bind !==
+            evidence.bind
+    )
+        return unlowerable(
+            '"When you do" follows an instruction that leaves no evidence it was done (CR 603.12)'
+        );
     if (evidence === null) {
         const returned = ownReturnPick(ops);
         if (returned === null)
@@ -11718,6 +11868,8 @@ function collectBindings(
         return;
     }
     if (typeof node !== "object" || node === null) return;
+    // A `forEach` names its own member.
+    if ((node as { op?: unknown }).op === "forEach") defines.add("$each");
     for (const [key, value] of Object.entries(node)) {
         if (typeof value === "string" && value.startsWith("$")) {
             if (key === "bind") defines.add(value);
@@ -11740,13 +11892,228 @@ function selfCountersPredicate(
     };
 }
 
+/** CR 603.12 + CR 608.2h — see `SiteOptions.reflexiveObject`. */
+interface ReflexiveObject {
+    readonly sacrificedCreature?: string;
+    readonly discardedManaValue?: string;
+}
+
+/** What the action before "When you do" hands its reflexive ability. */
+interface ReflexiveOptions {
+    /** CR 603.4 — the ability's intervening "if". */
+    readonly intervening?: SelfCounterThresholdIR;
+    readonly object?: ReflexiveObject;
+    /** The bindings the body may read, each with what is captured under it. */
+    readonly captured?: Readonly<Record<string, EffectCaptureSource>>;
+    /** CR 202.3 — the cap on the announced target's mana value. */
+    readonly targetManaValueAtMost?: EffectValue;
+}
+
+/** Whether an Op reads a characteristic off the source (`$source.power`). */
+function readsSourceCharacteristic(ops: readonly EffectOp[]): boolean {
+    return JSON.stringify(ops).includes('"$source.');
+}
+
+/**
+ * CR 603.12 + CR 608.2h — the sacrifice that left `bind` as its evidence, as
+ * what a reflexive body may read: "that creature" names it when the pick was
+ * one creature, and nothing otherwise.
+ */
+function sacrificedObject(
+    ops: readonly EffectOp[],
+    bind: string
+): ReflexiveOptions {
+    const pick = ops.find(
+        (op) => op.op === "choice" && op.kind === "sacrifice-permanents"
+    ) as Extract<EffectOp, { op: "choice" }> | undefined;
+    const last = ops[ops.length - 1];
+    return last?.op === "sacrifice" &&
+        last.bind === bind &&
+        pick?.count === 1 &&
+        pick.filter?.type === "Creature"
+        ? {
+              object: { sacrificedCreature: bind },
+              captured: { [bind]: { ref: bind } },
+          }
+        : {};
+}
+
+/** CR 701.9a — a card picked from the controller's hand and discarded:
+ *  "you may discard a card" is the pick that may take none. */
+function discardPick(
+    filter: EffectCardFilter,
+    prompt: string,
+    bind: string
+): EffectOp[] {
+    return [
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "controller",
+            zone: "hand",
+            ...(Object.keys(filter).length === 0 ? {} : { filter }),
+            count: { min: 0, max: 1 },
+            prompt,
+            bind,
+        },
+        { op: "discard", player: "controller", cards: { ref: bind } },
+    ];
+}
+
+/**
+ * CR 118.12a + CR 701.9a — "<effect> unless you discard a card", as the pick
+ * that may take none: a `mayPay` pays the same discard but does not say WHICH
+ * card, and the reflexive ability asks. `declined` is what happens when no card
+ * was. Other shapes pass through unchanged.
+ */
+function namedDiscardPayment(
+    ops: readonly EffectOp[],
+    walk: SentenceWalk
+): { readonly ops: readonly EffectOp[]; readonly declined?: EffectOp[] } {
+    const [pay, gate, ...rest] = ops;
+    if (
+        rest.length > 0 ||
+        pay?.op !== "mayPay" ||
+        gate?.op !== "if" ||
+        gate.else !== undefined ||
+        JSON.stringify(gate.predicate) !==
+            JSON.stringify({ not: { binding: pay.bind } })
+    )
+        return { ops };
+    const hand = (pay.cost as CostLegs | undefined)?.hand;
+    const [only, ...more] = hand?.requirements ?? [];
+    if (
+        hand?.action !== "discard" ||
+        only?.count !== 1 ||
+        more.length > 0 ||
+        Object.keys(pay.cost!).length !== 1
+    )
+        return { ops };
+    const bind = walk.nextBind("discard");
+    return {
+        ops: discardPick(only.filter, pay.prompt, bind),
+        declined: gate.then,
+    };
+}
+
+/**
+ * CR 603.12 — "<instructions>. When you discard a <class> card this way,
+ * <effect>.": the ONE discard of one card the controller picked among those
+ * instructions triggers the reflexive ability, if the card was of that class.
+ * Zero or several discards leave "a card this way" naming no one card.
+ */
+function lowerDiscardedThisWay(
+    before: readonly EffectOp[],
+    sentence: {
+        readonly then: EffectSentenceIR;
+        readonly reflexive: string;
+        readonly followers: readonly EffectSentenceIR[] | undefined;
+        readonly thisWay: ReflexiveThisWayIR;
+    },
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { ops, declined } = namedDiscardPayment(before, walk);
+    const discards = ops.filter((op) => op.op === "discard");
+    const [discard] = discards;
+    const picks =
+        discards.length === 1 &&
+        discard?.op === "discard" &&
+        discard.player === "controller" &&
+        "cards" in discard &&
+        discard.cards !== undefined &&
+        "ref" in discard.cards
+            ? discard.cards.ref
+            : null;
+    const pick = ops.find((op) => op.op === "choice" && op.bind === picks) as
+        | Extract<EffectOp, { op: "choice" }>
+        | undefined;
+    const most =
+        typeof pick?.count === "object" && "max" in pick.count
+            ? pick.count.max
+            : pick?.count;
+    if (picks === null || most !== 1)
+        return unlowerable(
+            '"When you discard a card this way" follows no one discard of one card you picked'
+        );
+    const { filter } = sentence.thisWay;
+    const manaValue: EffectValue = {
+        sum: {
+            of: { ref: picks },
+            read: "manaValue",
+            zone: "discarded",
+            player: "controller",
+        },
+    };
+    const name = walk.nextBind("manaValue");
+    const reflexive = lowerReflexive(
+        sentence.reflexive,
+        sentence.then,
+        sentence.followers,
+        walk,
+        site,
+        {
+            object: { discardedManaValue: name },
+            captured: { [name]: { value: manaValue } },
+            ...(sentence.thisWay.targetAtMostItsManaValue === true
+                ? { targetManaValueAtMost: manaValue }
+                : {}),
+        }
+    );
+    if (!reflexive.ok) return reflexive;
+    const any: EffectPredicate = { picksNonEmpty: { ref: picks } };
+    const ofClass: EffectPredicate = {
+        picksMatchFilter: { ref: picks },
+        player: "controller",
+        filter,
+        zone: "discarded",
+    };
+    const unfiltered = Object.keys(filter).length === 0;
+    const triggered: EffectOp[] = unfiltered
+        ? reflexive.value
+        : [{ op: "if", predicate: ofClass, then: reflexive.value }];
+    if (declined === undefined && !unfiltered)
+        return lowered([...ops, ...triggered]);
+    return lowered([
+        ...ops,
+        {
+            op: "if",
+            predicate: any,
+            then: triggered,
+            ...(declined === undefined ? {} : { else: declined }),
+        },
+    ]);
+}
+
+/**
+ * CR 603.12 — the instructions that need no evidence behind "When you do": the
+ * last one creates a printed number of tokens, which nothing the controller
+ * lacks can stop, or exiles the one target, without which the whole ability
+ * does not resolve (CR 608.2b).
+ */
+function alwaysCarriedOut(ops: readonly EffectOp[], walk: SentenceWalk) {
+    const last = ops[ops.length - 1];
+    if (last?.op === "createToken")
+        return last.count === undefined || typeof last.count === "number";
+    const announced = walk.targets.requirements();
+    return (
+        (last?.op === "exile" || last?.op === "moveZone") &&
+        "target" in last &&
+        last.target !== undefined &&
+        "target" in last.target &&
+        announced.length === 1 &&
+        announced[0]!.count === 1
+    );
+}
+
 /**
  * CR 603.12 — "[action]. When you do, <effect>.": the effect becomes a
  * REFLEXIVE triggered ability, a separate stack object that announces its own
  * targets (CR 603.3d) once the action has been performed. `capture` is the only
- * data crossing into the body (`validateEffectScript`), so a body reading a
- * binding of the resolving ability ("that creature's power") has no antecedent
- * here and is refused rather than lowered with a dangling ref (CR 608.2h).
+ * data crossing into the body (`validateEffectScript`): the caller names the
+ * bindings its action left (`captured`), and a body reading any other binding
+ * of the resolving ability is refused rather than lowered with a dangling ref
+ * (CR 608.2h).
  */
 function lowerReflexive(
     text: string,
@@ -11754,10 +12121,16 @@ function lowerReflexive(
     followers: readonly EffectSentenceIR[] | undefined,
     walk: SentenceWalk,
     site: SiteOptions,
-    intervening?: SelfCounterThresholdIR
+    options: ReflexiveOptions = {}
 ): Lowered<EffectOp[]> {
+    const { intervening, object, captured } = options;
     const inner = walk.reflexive();
-    const body = lowerReflexiveBody(then, followers ?? [], inner, site);
+    const body = lowerReflexiveBody(
+        then,
+        followers ?? [],
+        inner,
+        object === undefined ? site : { ...site, reflexiveObject: object }
+    );
     if (!body.ok) return body;
     const requirements = inner.targets.requirements();
     if (requirements.length > 1)
@@ -11767,19 +12140,40 @@ function lowerReflexive(
     const reads = new Set<string>();
     const defines = new Set<string>();
     collectBindings(body.value, reads, defines);
-    for (const name of reads)
-        if (!defines.has(name))
+    const capture: Record<string, EffectCaptureSource> = {};
+    for (const name of reads) {
+        if (defines.has(name)) continue;
+        // CR 603.12 — the reflexive ability has the source of the ability
+        // that created it; the engine binds `$source` afresh in its body. A
+        // characteristic is another matter: the source may be gone by then.
+        if (name === "$source" && !readsSourceCharacteristic(body.value))
+            continue;
+        const source = captured?.[name];
+        if (source === undefined)
             return unlowerable(
                 `a reflexive ability reads "${name}", which crosses no capture (CR 608.2h)`
             );
+        capture[name] = source;
+    }
+    if (
+        options.targetManaValueAtMost !== undefined &&
+        (requirements.length !== 1 || requirements[0]!.mvFilter !== undefined)
+    )
+        return unlowerable(
+            "a mana value cap needs one target group with no cap of its own (CR 202.3)"
+        );
     const predicate =
         intervening === undefined ? null : selfCountersPredicate(intervening);
     const trigger: EffectOp = {
         op: "reflexiveTrigger",
         oracleText: text.endsWith(".") ? text : `${text}.`,
+        ...(Object.keys(capture).length === 0 ? {} : { capture }),
         ...(requirements.length === 1
             ? { targetRequirement: requirements[0]! }
             : {}),
+        ...(options.targetManaValueAtMost === undefined
+            ? {}
+            : { targetManaValueAtMost: options.targetManaValueAtMost }),
         effects:
             predicate === null
                 ? body.value

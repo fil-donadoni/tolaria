@@ -274,4 +274,17 @@ export interface ParseContext {
      * value" in its body compares with that permanent.
      */
     readonly headNamesMovedPermanent?: true;
+    /**
+     * CR 607.2h — set by the exert-offer slot, and ONLY for the sentences
+     * printed behind "You may exert this creature as it attacks": there "When
+     * you do" is the head of the ability linked to that offer.
+     */
+    readonly linkedToExertOffer?: true;
+    /**
+     * CR 603.12 — set for the sentence behind "When you do," / "When you
+     * discard a card this way,", and ONLY there: "that creature's power" and
+     * "the discarded card's mana value" name the object the triggering action
+     * was performed on.
+     */
+    readonly reflexiveBody?: true;
 }

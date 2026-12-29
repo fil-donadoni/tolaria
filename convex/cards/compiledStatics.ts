@@ -79,6 +79,7 @@ import type {
     StaticCastPermission,
     StaticDamageUnpreventable,
     StaticLegendRuleExemption,
+    StaticMayExertAsAttacks,
     StaticEffect,
     StaticEffectContext,
     StaticEffectStateView,
@@ -881,6 +882,11 @@ export type CompiledStaticEffect =
      * verbatim.
      */
     | StaticLegendRuleExemption
+    /**
+     * CR 701.43d — "You may exert this creature as it attacks": the engine's
+     * own effect verbatim, self-scoped and with no predicate to rebuild.
+     */
+    | StaticMayExertAsAttacks
     /**
      * CR 602.5 / 605.1a — "Activated abilities of <permanents> can't be
      * activated": the fourth member that is the engine's own effect verbatim.
@@ -1834,6 +1840,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             return descriptor;
         // CR 704.5j — verbatim, by the same argument.
         case "legend-rule-exemption":
+            return descriptor;
+        // CR 701.43d — verbatim, by the same argument.
+        case "may-exert-as-attacks":
             return descriptor;
         // CR 602.5 — verbatim, by the same argument.
         case "activation-restriction":

@@ -42,6 +42,7 @@ import type { PlayerRelationScope } from "../../../cards/abilities/triggers/shar
 import type { PermanentFilter, SpellFilter } from "../../../cards/filters";
 import type { CardType, Color } from "../../../cards/types";
 import type { Phase } from "../../../gre/types";
+import type { ParseContext } from "../../types";
 import {
     fail,
     ok,
@@ -2370,13 +2371,23 @@ function readStateHead(
     return ok({ kind: "state" as const, condition: count.value });
 }
 
+/** The head of the triggered ability linked to an exert offer. */
+const LINKED_EXERT_HEAD = "When you do";
+
 /**
  * The head of a triggered ability, consumed whole: one trigger condition, or
  * two joined by "and" (CR 603.1b).
  */
 export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
     TRIGGER_HEAD,
-    rule(TRIGGER_HEAD, (span, ctx) => {
+    rule<TriggerHeadIR>(TRIGGER_HEAD, (span, ctx) => {
+        // CR 701.43d + CR 607.2h — "When you do" behind the offer to exert the
+        // source as it attacks: that one exert, and no other action.
+        if (
+            span === LINKED_EXERT_HEAD &&
+            (ctx as ParseContext).linkedToExertOffer === true
+        )
+            return ok({ kind: "exerted" as const, scope: "self" as const });
         const head = readHead(span) ?? readHeadConjunction(span);
         if (head !== null) return ok(head);
         const stateHead = STATE_HEAD.exec(span);

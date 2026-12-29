@@ -29388,4 +29388,555 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.12 + CR 701.9a — "When you discard a nonland card this way": the
+    // gate and the reflexive ability read the discarded card, which the canned
+    // scenario never discards.
+    {
+        rule: "sentence",
+        card: {
+            oracleId: "921e7f6b-bf49-46f1-9fdd-b0e5fde5a5a1",
+            name: "Fiery Encore",
+            manaCost: "{4}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Discard a card, then draw a card. When you discard a nonland card this way, Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fiery Encore",
+            types: ["Sorcery"],
+            manaCost: { X: 4, R: 1 },
+            oracleText:
+                "Discard a card, then draw a card. When you discard a nonland card this way, Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
+            staticAbilities: ["storm"],
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Discard a card.",
+                    bind: "$discard1",
+                },
+                {
+                    op: "discard",
+                    player: "controller",
+                    cards: { ref: "$discard1" },
+                },
+                { op: "draw", player: "controller", count: 1 },
+                {
+                    op: "if",
+                    predicate: {
+                        picksMatchFilter: { ref: "$discard1" },
+                        player: "controller",
+                        filter: { excludeType: "Land" },
+                        zone: "discarded",
+                    },
+                    then: [
+                        {
+                            op: "reflexiveTrigger",
+                            oracleText:
+                                "When you discard a nonland card this way, Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker.",
+                            capture: {
+                                $manaValue2: {
+                                    value: {
+                                        sum: {
+                                            of: { ref: "$discard1" },
+                                            read: "manaValue",
+                                            zone: "discarded",
+                                            player: "controller",
+                                        },
+                                    },
+                                },
+                            },
+                            targetRequirement: {
+                                type: ["Creature", "Planeswalker"],
+                                count: 1,
+                            },
+                            effects: [
+                                {
+                                    op: "dealDamage",
+                                    amount: { ref: "$manaValue2" },
+                                    to: { target: 0 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.12 — "you may return a land you control to its owner's hand. When
+    // you do": the gate reads the pick the return moved.
+    {
+        rule: "sentence",
+        card: {
+            oracleId: "91f410c5-4313-462f-8d21-da63988d919f",
+            name: "Sutina, Speaker of the Tajuru",
+            manaCost: "{2}{G}",
+            typeLine: "Legendary Creature — Elf Scout",
+            oracleText:
+                "When Sutina enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nWhenever Sutina attacks, you may return a land you control to its owner's hand. When you do, put a +1/+1 counter on target creature.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Sutina, Speaker of the Tajuru",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Elf", "Scout"],
+            manaCost: { X: 2, G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "When Sutina enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nWhenever Sutina attacks, you may return a land you control to its owner's hand. When you do, put a +1/+1 counter on target creature.",
+            triggerDescriptors: [
+                {
+                    id: "sutina-speaker-of-the-tajuru-trigger",
+                    oracleText:
+                        "When Sutina enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+                {
+                    id: "sutina-speaker-of-the-tajuru-trigger-2",
+                    oracleText:
+                        "Whenever Sutina attacks, you may return a land you control to its owner's hand. When you do, put a +1/+1 counter on target creature.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Return a land you control to its owner's hand?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: { type: "Land" },
+                                    count: 1,
+                                    prompt: "Return a land you control to its owner's hand.",
+                                    bind: "$bounce1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$bounce1" },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$each" },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$bounce1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "reflexiveTrigger",
+                                            oracleText:
+                                                "When you do, put a +1/+1 counter on target creature.",
+                                            targetRequirement: {
+                                                type: "Creature",
+                                                count: 1,
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "counters",
+                                                    action: "add",
+                                                    counter: "+1/+1",
+                                                    target: { target: 0 },
+                                                    count: 1,
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.12 — "When you discard a card this way", of any class: the gate asks
+    // only whether a card was picked.
+    {
+        rule: "sentence",
+        card: {
+            oracleId: "3a721a4c-696b-44d1-858d-20040bd01909",
+            name: "Talion's Messenger",
+            manaCost: "{2}{U}",
+            typeLine: "Creature — Faerie Noble",
+            oracleText:
+                "Flying\nWhenever you attack with one or more Faeries, draw a card, then discard a card. When you discard a card this way, put a +1/+1 counter on target Faerie you control.",
+            power: "1",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Talion's Messenger",
+            types: ["Creature"],
+            subtypes: ["Faerie", "Noble"],
+            manaCost: { X: 2, U: 1 },
+            power: 1,
+            toughness: 3,
+            oracleText:
+                "Flying\nWhenever you attack with one or more Faeries, draw a card, then discard a card. When you discard a card this way, put a +1/+1 counter on target Faerie you control.",
+            staticAbilities: ["flying"],
+            triggerDescriptors: [
+                {
+                    id: "talion-s-messenger-trigger",
+                    oracleText:
+                        "Whenever you attack with one or more Faeries, draw a card, then discard a card. When you discard a card this way, put a +1/+1 counter on target Faerie you control.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        filter: { subtypes: ["Faerie"] },
+                        oncePerEventBatch: true,
+                    },
+                    effects: [
+                        { op: "draw", player: "controller", count: 1 },
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Discard a card.",
+                            bind: "$discard1",
+                        },
+                        {
+                            op: "discard",
+                            player: "controller",
+                            cards: { ref: "$discard1" },
+                        },
+                        {
+                            op: "if",
+                            predicate: { picksNonEmpty: { ref: "$discard1" } },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you discard a card this way, put a +1/+1 counter on target Faerie you control.",
+                                    targetRequirement: {
+                                        type: "Creature",
+                                        count: 1,
+                                        subtypeFilter: ["Faerie"],
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "+1/+1",
+                                            target: { target: 0 },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.12 — the same return behind a reflexive ability with no target.
+    {
+        rule: "sentence",
+        card: {
+            oracleId: "b2151d51-39f6-49cc-a5cc-8202dd028336",
+            name: "Pyroclastic Hellion",
+            manaCost: "{4}{R}",
+            typeLine: "Creature — Hellion",
+            oracleText:
+                "When this creature enters, you may return a land you control to its owner's hand. When you do, this creature deals 2 damage to each opponent.",
+            power: "4",
+            toughness: "5",
+            layout: "normal",
+        },
+        expected: {
+            name: "Pyroclastic Hellion",
+            types: ["Creature"],
+            subtypes: ["Hellion"],
+            manaCost: { X: 4, R: 1 },
+            power: 4,
+            toughness: 5,
+            oracleText:
+                "When this creature enters, you may return a land you control to its owner's hand. When you do, this creature deals 2 damage to each opponent.",
+            triggerDescriptors: [
+                {
+                    id: "pyroclastic-hellion-trigger",
+                    oracleText:
+                        "When this creature enters, you may return a land you control to its owner's hand. When you do, this creature deals 2 damage to each opponent.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Return a land you control to its owner's hand?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: { type: "Land" },
+                                    count: 1,
+                                    prompt: "Return a land you control to its owner's hand.",
+                                    bind: "$bounce1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$bounce1" },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$each" },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$bounce1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "reflexiveTrigger",
+                                            oracleText:
+                                                "When you do, this creature deals 2 damage to each opponent.",
+                                            effects: [
+                                                {
+                                                    op: "dealDamage",
+                                                    amount: 2,
+                                                    to: { player: "opponent" },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.12 + CR 603.3d — "you may discard a card. When you do, return target
+    // permanent card … to the battlefield tapped", at a Saga chapter.
+    {
+        rule: "sentence",
+        card: {
+            oracleId: "9d9b52b2-2edc-4f7f-a8d9-e024b1398847",
+            name: "The Restoration of Eiganjo // Architect of Restoration",
+            manaCost: "",
+            typeLine: "Enchantment — Saga // Enchantment Creature — Fox Monk",
+            oracleText: "",
+            layout: "transform",
+            faces: [
+                {
+                    name: "The Restoration of Eiganjo",
+                    manaCost: "{2}{W}",
+                    typeLine: "Enchantment — Saga",
+                    oracleText:
+                        "(As this Saga enters and after your draw step, add a lore counter.)\nI — Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.\nII — You may discard a card. When you do, return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped.\nIII — Exile this Saga, then return it to the battlefield transformed under your control.",
+                    colors: ["W"],
+                },
+                {
+                    name: "Architect of Restoration",
+                    manaCost: "",
+                    typeLine: "Enchantment Creature — Fox Monk",
+                    oracleText:
+                        "Vigilance\nWhenever this creature attacks or blocks, create a 1/1 colorless Spirit creature token.",
+                    power: "3",
+                    toughness: "4",
+                    colors: ["W"],
+                },
+            ],
+        },
+        expected: {
+            name: "The Restoration of Eiganjo",
+            types: ["Enchantment"],
+            subtypes: ["Saga"],
+            manaCost: { X: 2, W: 1 },
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter.)\nI — Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.\nII — You may discard a card. When you do, return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped.\nIII — Exile this Saga, then return it to the battlefield transformed under your control.",
+            chapterAbilities: [
+                {
+                    chapters: [1],
+                    oracleText:
+                        "I — Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.",
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { subtype: "Plains", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic Plains card.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$found1" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+                {
+                    chapters: [2],
+                    oracleText:
+                        "II — You may discard a card. When you do, return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped.",
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: {
+                                hand: {
+                                    action: "discard",
+                                    requirements: [{ count: 1, filter: {} }],
+                                },
+                            },
+                            prompt: "Discard a card?",
+                            bind: "$paid1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$paid1" },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped.",
+                                    targetRequirement: {
+                                        type: [
+                                            "Artifact",
+                                            "Battle",
+                                            "Creature",
+                                            "Enchantment",
+                                            "Land",
+                                            "Planeswalker",
+                                        ],
+                                        count: 1,
+                                        mvFilter: { max: 2 },
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { target: 0 },
+                                            to: "battlefield",
+                                            tapped: true,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    chapters: [3],
+                    oracleText:
+                        "III — Exile this Saga, then return it to the battlefield transformed under your control.",
+                    effects: [
+                        {
+                            op: "exileAndReturnTransformed",
+                            target: { ref: "$source" },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+            backFace: {
+                name: "Architect of Restoration",
+                types: ["Enchantment", "Creature"],
+                subtypes: ["Fox", "Monk"],
+                power: 3,
+                toughness: 4,
+                colors: ["W"],
+                staticAbilities: ["vigilance"],
+                triggerDescriptors: [
+                    {
+                        id: "architect-of-restoration-trigger",
+                        oracleText:
+                            "Whenever this creature attacks or blocks, create a 1/1 colorless Spirit creature token.",
+                        head: { kind: "attacks-or-blocks", scope: "self" },
+                        effects: [
+                            {
+                                op: "createToken",
+                                token: {
+                                    name: "Spirit",
+                                    types: ["Creature"],
+                                    subtypes: ["Spirit"],
+                                    power: 1,
+                                    toughness: 1,
+                                    colors: [],
+                                },
+                                controller: "controller",
+                            },
+                        ],
+                    },
+                ],
+                oracleText:
+                    "Vigilance\nWhenever this creature attacks or blocks, create a 1/1 colorless Spirit creature token.",
+            },
+        },
+    },
 ]);
