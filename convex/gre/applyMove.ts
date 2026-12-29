@@ -435,8 +435,13 @@ function forcedFuelForSearch(
  *  the real path uses (`assignMayPayHandCards`, shared with the picker, the
  *  submit boundary and `paymentPicks.ts`'s bot realisation), fed the sandbox's
  *  own hand-order preference — so the search charges a legal payment rather
- *  than a summed count. No-op for a card with no `oneOf`; the leg's own
- *  sacrifice/exile shapes are applied by `applyCastCostPicksForSearch`. */
+ *  than a summed count. A MANDATORY fixed-count discard (Tormenting Voice)
+ *  is charged too, with no leg chosen. The leg's own sacrifice/exile shapes
+ *  are applied by `applyCastCostPicksForSearch`.
+ *
+ *  Returns the snapshot of the ONE card a single-card discard gave up (CR
+ *  608.2h — "the discarded card"), as `commitCast` stamps it; `false` when
+ *  the hand can no longer pay the discard, a stale Move the caller drops. */
 export function applyAdditionalCostLegForSearch(
     state: GameState,
     playerId: string,
@@ -448,7 +453,7 @@ export function applyAdditionalCostLegForSearch(
     // CR 601.3e — how the cast is announced: which graveyard permission, and
     // so which leg, it pays.
     alternativeCostId?: string
-): void {
+): StackItem["additionalSacrificeSnapshot"] | false {
     const player = getPlayer(state, playerId);
     // The graveyard too: a graveyard play permission can charge a leg.
     const card =
@@ -463,18 +468,20 @@ export function applyAdditionalCostLegForSearch(
         { alternativeCostId }
     );
     const spec = resolveAdditionalCosts(def?.additionalCosts, legId);
-    if (!spec) return;
-    // CR 601.2b (issue #2714) — an ANNOUNCED-X discard is charged even with no
-    // `oneOf` leg chosen, because X is the Bot's own decision: leave it unpaid
-    // and every X prices identically, so the search always announces the
-    // largest one (Sickening Dreams for the whole hand, every time). Every
-    // OTHER non-chosen additional cost stays this file's pre-existing and
-    // separately tracked omission — widening that is not this issue's scope.
+    if (!spec) return undefined;
+    // CR 601.2f / 601.2h — a discard is charged even with no `oneOf` leg: an
+    // ANNOUNCED X (Sickening Dreams), or a mandatory fixed count ("discard a
+    // card"). Unpaid, every X prices identically and the fixed discard counts
+    // a card the caster will not have. A spec with `oneOf` and no chosen leg
+    // pays nothing here: `announceCast` refuses that cast.
     const announcedXDiscard = spec.discard?.count === "X";
-    if (!legId && !announcedXDiscard) return;
+    const mandatoryDiscard =
+        !spec.oneOf && typeof spec.discard?.count === "number";
+    if (!legId && !announcedXDiscard && !mandatoryDiscard) return undefined;
     // CR 701.61a — a forage leg is a forage; its sacrifice or exile is paid by
     // `applyCastCostPicksForSearch`.
-    if (spec.forage) queueForaged(state, playerId);
+    if (spec.forage && (legId || announcedXDiscard))
+        queueForaged(state, playerId);
     // CR 119.4 — the life leg. SBAs run at the end of the cast-spell case.
     if (legId && spec.payLife && spec.payLife > 0)
         payLifeCost(state, player, spec.payLife);
@@ -482,18 +489,23 @@ export function applyAdditionalCostLegForSearch(
     // (CR 601.2a): it is excluded by name here because it has not left hand yet
     // on this sandbox path.
     const handLeg = additionalCostHandLeg(spec, chosenX)?.hand;
-    if (!handLeg) return;
+    if (!handLeg) return undefined;
     const eligible = player.hand.filter((c) => c.id !== cardInstanceId);
     const picks = assignMayPayHandCards(
         eligible,
         handLeg,
         eligible.map((c) => c.id)
     );
-    if (!picks) return;
+    if (!picks) return false;
+    // CR 608.2h — snapshot the single discarded card BEFORE it moves, as
+    // `commitCast` does; above one card "the discarded card" has no referent.
+    const snapshot =
+        picks.length === 1 ? costCardSnapshot(picks[0]) : undefined;
     for (let i = 0; i < picks.length; i++) {
         const c = picks[i];
         discardToGraveyard(state, playerId, c.id, { kind: "cost" });
     }
+    return snapshot;
 }
 
 /** CR 118.9 / 601.2h (issue #4900) — pay the HAND leg of the alternative
@@ -1744,7 +1756,9 @@ export function commitCastInSearch(
     // hand and the cast card itself is never eligible (CR 601.2a). The two legs
     // differ only in their cost, so an uncharged leg makes the choice between
     // them pure rollout noise.
-    applyAdditionalCostLegForSearch(
+    // A hand that can no longer pay the discard is a STALE Move: dropped
+    // rather than cast for free.
+    const handLegSnapshot = applyAdditionalCostLegForSearch(
         state,
         playerId,
         move.cardInstanceId,
@@ -1752,6 +1766,7 @@ export function commitCastInSearch(
         move.chosenX,
         move.alternativeCostId
     );
+    if (handLegSnapshot === false) return null;
     // CR 118.9 / 601.2h (issue #4900) — the chosen alternative cost's HAND
     // leg (a pitch: Force of Will, Solitude's evoke), before the spell leaves
     // its zone. Uncharged, a pitch cast is a free spell and the search would
@@ -2028,10 +2043,13 @@ export function commitCastInSearch(
         // it, so a spell reading the victim back at resolve
         // (`getAdditionalSacrificeMv` — Metamorphosis, Sacrifice, Burnt
         // Offering) produces its real effect instead of a blank.
-        ...(castCostOut.additionalSacrificeSnapshot
+        // A sacrifice / exile snapshot wins the slot over the discarded card,
+        // as in `commitCast`.
+        ...(castCostOut.additionalSacrificeSnapshot || handLegSnapshot
             ? {
                   additionalSacrificeSnapshot:
-                      castCostOut.additionalSacrificeSnapshot,
+                      castCostOut.additionalSacrificeSnapshot ??
+                      handLegSnapshot,
               }
             : {}),
         // CR 607.2q — the delve exiles above, stamped as `commitCast` stamps
