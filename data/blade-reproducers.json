@@ -7140,15 +7140,24 @@
                 "name": "Dark Ritual",
                 "owner": "me",
                 "zone": "library"
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "battlefield"
             }
         ],
-        "phase": "PRECOMBAT_MAIN",
+        "phase": "POSTCOMBAT_MAIN",
         "turn": 5,
         "landsPlayed": {
             "me": 1
         },
         "landCount": 0,
-        "libraryCount": 30
+        "libraryCount": 30,
+        "life": {
+            "me": 5,
+            "opp": 20
+        }
     },
     "removal: Disenchant takes the artifact whose per-turn trigger outranks its floor (issue #5151)": {
         "cards": [
