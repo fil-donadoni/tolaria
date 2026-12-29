@@ -88,6 +88,14 @@ export function readThenChain(
     }
     const tail = readTail(tailSpan);
     if (!tail.ok) return tail;
+    // CR 608.2c — "Scry 3, then reveal the top card of your library": the
+    // chain ends on a window; the sentence behind the full stop reads it.
+    if (tail.value.role === "top-card-window")
+        return ok({
+            role: "then-chain" as const,
+            effects: [head],
+            topCard: tail.value.window,
+        });
     const effects: EffectSentenceIR[] =
         tail.value.role === "then-chain"
             ? [...tail.value.effects]
@@ -119,5 +127,8 @@ export function readThenChain(
     return ok({
         role: "then-chain" as const,
         effects: [head, ...effects],
+        ...(tail.value.role === "then-chain" && tail.value.topCard !== undefined
+            ? { topCard: tail.value.topCard }
+            : {}),
     });
 }

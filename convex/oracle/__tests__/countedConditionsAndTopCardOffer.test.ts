@@ -366,8 +366,6 @@ describe("the offer of a looked-at top card (CR 701.20e)", () => {
     it.each([
         "Look at the top card of your library.",
         "If it's a land card, you may put it onto the battlefield.",
-        "Look at the top card of your library. If it's a creature card, you may put it onto the battlefield.",
-        "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your graveyard.",
         "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Draw a card. Otherwise, put it into your hand.",
         "Draw a card. If you don't put the card onto the battlefield, put it into your hand.",
     ])("refuses %j", (text) => {

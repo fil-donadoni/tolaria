@@ -18719,9 +18719,10 @@ export type EffectSpellKickerCountValue = {
  *  STRUCTURAL construct. `of` is an object selector resolved through the SAME
  *  `resolveObjectRef` path every object-acting Op uses — an announced target
  *  slot (`{ target: N }`), the resolving source (`{ ref: "$source" }`), or the
- *  current `forEach` member (`{ ref: "$each" }`). Reads the LIVE printed mana
- *  value of the battlefield permanent (0 when the object has left play,
- *  CR 608.2b). Unblocks the "destroy target … if its mana value is N or less"
+ *  current `forEach` member (`{ ref: "$each" }`) — or the spell a cast trigger
+ *  names (`{ ref: "$event.spell" }`), read on the stack with its chosen X
+ *  (CR 202.3e). Reads the LIVE printed mana value of the battlefield permanent
+ *  (0 when the object has left play, CR 608.2b). Unblocks the "destroy target … if its mana value is N or less"
  *  class (Overload). Still no arithmetic: it reads back one number, nothing
  *  composes it. */
 export type EffectManaValueValue = {
@@ -19564,14 +19565,19 @@ export type EffectSumValue = {
     sum: {
         of: EffectRef;
         read: "manaValue";
-        /** `"discarded"` — where the card a `discard` Op took actually went:
-         *  the graveyard, or the exile zone a replacement sent it to instead
-         *  (CR 614.6 — madness, Rest in Peace). It was discarded either way
-         *  (CR 702.35a). */
-        zone: "graveyard" | "hand" | "discarded";
+        zone: EffectPicksZone;
         player: EffectPlayerRef;
     };
 };
+
+/** Where a player still holds the cards a picks binding names when a later
+ *  instruction reads them: the graveyard a discard or mill put them in, or the
+ *  hand / library a reveal showed them in (CR 701.20b — revealing a card does
+ *  not cause it to leave its zone). `"discarded"` is where the card a `discard`
+ *  Op took actually went: the graveyard, or the exile zone a replacement sent it
+ *  to instead (CR 614.6 — madness, Rest in Peace). It was discarded either way
+ *  (CR 702.35a). */
+export type EffectPicksZone = "graveyard" | "hand" | "library" | "discarded";
 
 /** CR 702.138b — resolves to 1 if the referenced permanent ESCAPED (was cast
  *  from a graveyard via Escape, `CardInstanceState.escaped`), else 0. Powers the
@@ -24513,6 +24519,11 @@ export type EffectOp =
           op: "reveal";
           player: EffectPlayerRef;
           zone: "library";
+          /** Only the top `count` cards ("reveal the top card of your
+           *  library"); absent = every card. The cards stay where they are,
+           *  and `bind` names them for the instruction that reads or moves
+           *  them. */
+          count?: number;
           bind?: string;
       }
     | { op: "reveal"; player: EffectPlayerRef; cards: EffectRef }
@@ -26408,11 +26419,12 @@ export interface EffectPicksMatchFilterPredicate {
     player: EffectPlayerRef;
     filter: EffectCardFilter;
     /** Where `player` holds the picked cards: the graveyard (default — a
-     *  discard's destination) or the hand (issue #4550, Cursed Scroll: a card
+     *  discard's destination), the hand (issue #4550, Cursed Scroll: a card
      *  revealed at random from hand is still IN hand when "if that card has
-     *  the chosen name" is asked, CR 701.20a reveals without moving), or
-     *  `"discarded"` — `EffectSumValue`'s: wherever the discard put them. */
-    zone?: "graveyard" | "hand" | "discarded";
+     *  the chosen name" is asked, CR 701.20a reveals without moving), the
+     *  library, for a card revealed or looked at on top of it, or
+     *  `"discarded"` — `EffectPicksZone`'s: wherever the discard put them. */
+    zone?: EffectPicksZone;
 }
 
 /** Bound-object-matches-filter predicate (Minsc & Boo): true iff the SNAPSHOT

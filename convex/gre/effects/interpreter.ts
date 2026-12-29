@@ -95,6 +95,7 @@ import type {
     EachDamagePlayerRef,
     EachDamagePlayerScope,
     EffectPileObjectSelector,
+    EffectPicksZone,
     EffectPlayerRef,
     EntryAdditions,
     EffectPredicate,
@@ -910,9 +911,11 @@ function readNumberBinding(
 function boundCardZone(
     ctx: SpellContext,
     playerId: string,
-    zone: "graveyard" | "hand" | "discarded" | undefined
+    zone: EffectPicksZone | undefined
 ) {
     if (zone === "hand") return ctx.getHandCards(playerId);
+    // CR 701.20b — a card revealed on top of a library is still in it.
+    if (zone === "library") return ctx.getLibraryCards(playerId);
     const graveyard = ctx.getGraveyardCards(playerId);
     return zone === "discarded"
         ? [...graveyard, ...ctx.getExileCards(playerId)]
@@ -1463,15 +1466,20 @@ function resolveValue(
     // left play, CR 608.2b) makes the value unresolvable so the caller skips
     // (Overload's "destroy target artifact if its mana value is N or less").
     if ("manaValue" in value) {
-        const target = resolveObjectRef(ctx, value.manaValue.of);
+        const of = value.manaValue.of;
+        // CR 202.3e — a cast trigger's `$event.spell` is read on the stack,
+        // where the X chosen for it counts.
+        const target =
+            resolveObjectRef(ctx, of) ??
+            ("ref" in of ? resolveStackObjectRef(ctx, of) : undefined);
         return target ? ctx.getManaValue(target) : undefined;
     }
     // sum (CR 122 counting / CR 404, issue #3243) — the TOTAL of one
     // characteristic across the SET of cards a preceding Op bound, the
     // aggregate sibling of the single-object `manaValue` above. `of` is a bare
     // picks ref read through the SAME `resolvePicks` every other picks consumer
-    // uses; the ids are looked up in `player`'s `zone` (graveyard or hand)
-    // through the SAME readers `picksMatchFilter` uses (CR 404 / CR 402), and
+    // uses; the ids are looked up in `player`'s `zone` through the SAME
+    // `boundCardZone` reader `picksMatchFilter` uses, and
     // `read` names the characteristic (CR 202.3 mana value, with {X} folded to
     // 0 outside the stack per CR 202.3e — the registry read already does that).
     //
@@ -8898,7 +8906,12 @@ export const OP_EXECUTORS: {
         // exactly what was shown and nothing else — the invariant the
         // validator checks rather than trusting.
         if (op.zone === "library") {
-            const libraryIds = ctx.getLibraryCards(playerId).map((c) => c.id);
+            // `count` stops the reveal at the top cards, the same stamp and
+            // dialog over a shorter list.
+            const libraryIds =
+                op.count === undefined
+                    ? ctx.getLibraryCards(playerId).map((c) => c.id)
+                    : ctx.peekLibraryTop(playerId, op.count);
             if (libraryIds.length === 0) return; // CR 608.2b — empty library
             revealToAllPlayers(ctx, playerId, libraryIds);
             if (op.bind) ctx.noteChoice(op.bind, libraryIds);
@@ -9727,15 +9740,24 @@ export const OP_EXECUTORS: {
     // predefined predicate and runs the matching branch through `runOpList`,
     // passing the SHARED cursor so each branch Op gets its own pre-order
     // position and per-Op checkpoint. A suspending Op inside the branch
-    // propagates "suspend" up; on resume the whole tree is re-walked, the
-    // predicate re-evaluates identically (its binding is a stored answer), the
-    // same branch is descended, and every Op BEFORE the suspending one is
-    // skipped by its position — so a side-effecting Op that precedes the
-    // suspending Op fires EXACTLY ONCE (CR 608.3 — completed steps never
-    // replay). The `if` Op itself holds no position: it is a pure structural
-    // dispatch, so it always re-evaluates on a re-walk.
+    // propagates "suspend" up. The branch taken is recorded before it runs; on
+    // resume the whole tree is re-walked, that same branch is descended, and every Op
+    // BEFORE the suspending one is skipped by its position — so a
+    // side-effecting Op that precedes the suspending Op fires EXACTLY ONCE
+    // (completed steps never replay). The predicate is not asked
+    // again: the branch may have moved the very card it is about (issue
+    // #14401 — a creature revealed off the library, waiting on its as-enters
+    // choice).
     if(ctx, op, cursor) {
-        const branch = evalPredicate(ctx, op.predicate) ? op.then : op.else;
+        const takenKey = `#if:${ctx.getScriptCheckpoint() ?? 0}`;
+        const taken = ctx.recallChoice(takenKey)?.[0];
+        const holds =
+            taken === undefined
+                ? evalPredicate(ctx, op.predicate)
+                : taken === "then";
+        if (taken === undefined)
+            ctx.noteChoice(takenKey, [holds ? "then" : "else"]);
+        const branch = holds ? op.then : op.else;
         // no-op (CR 608.2c): a step the text makes conditional is not taken.
         if (!branch) return; // predicate false, no else — nothing to do
         return runOpList(ctx, branch, cursor);

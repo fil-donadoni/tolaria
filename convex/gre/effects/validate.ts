@@ -2310,6 +2310,7 @@ function isPlayerCountersValue(value: unknown): boolean {
 const BOUND_CARD_ZONES: ReadonlySet<unknown> = new Set([
     "graveyard",
     "hand",
+    "library",
     "discarded",
 ]);
 
@@ -4355,7 +4356,7 @@ function isPredicate(value: unknown): boolean {
     // graveyard to resolve the picks against) and `filter` (the card shape
     // to test). Binding EXISTENCE and family are checked by the ordered ref
     // pass, like every other predicate form.
-    // `zone` (optional, issue #4550) — "hand" reads the picks from the hand.
+    // `zone` (optional) — where the picks are read; the graveyard by default.
     if (
         keys.includes("picksMatchFilter") &&
         keys.includes("player") &&
@@ -7848,10 +7849,14 @@ const OP_SCHEMAS: OpSchemaTable = {
             zone: (v) => v === "hand" || v === "library",
             // issue #4550 — "reveal a card at random from your hand".
             random: (v) => v === true,
+            // CR 701.20a — the top N cards of the library alone.
+            count: (v) => typeof v === "number" && Number.isInteger(v) && v > 0,
             cards: isBarePicksRef,
             bind: bindingDeclaration("picks"),
         },
         check: (entry) => {
+            if ("count" in entry && entry.zone !== "library")
+                return ['"count" is valid only with zone: "library"'];
             const hasZone = "zone" in entry;
             const hasCards = "cards" in entry;
             if (hasZone === hasCards) {
@@ -9138,6 +9143,10 @@ interface RefUse {
      *  announced slot, a snapshot, `$source`) is an ordinary object ref and
      *  must keep every object-position check. */
     graveyardCardPosition?: true;
+    /** CR 202.3e — set on the ref under `manaValue.of`: a mana value is read
+     *  off a spell on the stack as well as off a permanent, so the position
+     *  also takes a `stack-object` `$event` field. */
+    stackObjectPosition?: true;
 }
 
 /** Walks an Op's parameters collecting every `{ ref }` use, tagged by
@@ -9506,6 +9515,15 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
         keys.every((k) => k === "of" || k === "type")
     ) {
         collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // manaValue — { manaValue: { of } } (CR 202.3): the OBJECT position the
+    // generic recursion gives it, open to a spell on the stack besides.
+    if (keyHint === "manaValue" && keys.length === 1 && keys[0] === "of") {
+        const uses: RefUse[] = [];
+        collectRefUses(obj.of, "of", uses);
+        for (let i = 0; i < uses.length; i++)
+            out.push({ ...uses[i]!, stackObjectPosition: true as const });
         return;
     }
     // sum — { sum: { of, read, zone, player } } (CR 122 / 404, issue #3243):
@@ -9924,6 +9942,8 @@ function checkEventRef(
             );
         return;
     }
+    if (row.family === "stack-object" && use.stackObjectPosition === true)
+        return;
     if (row.family !== positionFamily) {
         errors.push(
             `${at}: "$event" ref "${use.ref}" is a ${row.family} field in a ${positionFamily} position — the EVENT_FIELD_REGISTRY family must match the ref position`

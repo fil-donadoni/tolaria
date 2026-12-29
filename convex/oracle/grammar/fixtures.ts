@@ -30130,4 +30130,1269 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.20e + CR 701.20a — a look, the offer to reveal the card, and an effect
+    // asked of what was revealed: the pick of the looked-at card, and the `if` over it.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Delver of Secrets // Insectile Aberration",
+            manaCost: "",
+            typeLine: "Creature — Human Wizard // Creature — Human Insect",
+            oracleText: "",
+            oracleId: "edd531b9-f615-4399-8c8c-1c5e18c4acbf",
+            layout: "transform",
+            legalIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            poolIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            faces: [
+                {
+                    name: "Delver of Secrets",
+                    manaCost: "{U}",
+                    typeLine: "Creature — Human Wizard",
+                    oracleText:
+                        "At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform this creature.",
+                    power: "1",
+                    toughness: "1",
+                    colors: ["U"],
+                },
+                {
+                    name: "Insectile Aberration",
+                    manaCost: "",
+                    typeLine: "Creature — Human Insect",
+                    oracleText: "Flying",
+                    power: "3",
+                    toughness: "2",
+                    colors: ["U"],
+                },
+            ],
+        },
+        expected: {
+            name: "Delver of Secrets",
+            types: ["Creature"],
+            subtypes: ["Human", "Wizard"],
+            manaCost: { U: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform this creature.",
+            triggerDescriptors: [
+                {
+                    id: "delver-of-secrets-trigger",
+                    oracleText:
+                        "At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform this creature.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            count: { min: 0, max: 1 },
+                            prompt: "You may reveal that card.",
+                            bind: "$revealed2",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$revealed2" },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$revealed2" },
+                                player: "controller",
+                                zone: "library",
+                                filter: { type: ["Instant", "Sorcery"] },
+                            },
+                            then: [
+                                { op: "transform", target: { ref: "$source" } },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            backFace: {
+                name: "Insectile Aberration",
+                types: ["Creature"],
+                subtypes: ["Human", "Insect"],
+                power: 3,
+                toughness: 2,
+                colors: ["U"],
+                staticAbilities: ["flying"],
+                oracleText: "Flying",
+            },
+        },
+    },
+    // CR 202.3e — an optional reveal at a cast trigger, and the triggering spell's mana
+    // value (its X counted on the stack) compared with the card's, read in the library.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Counterbalance",
+            manaCost: "{U}{U}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, counter that spell if it has the same mana value as the revealed card.",
+            oracleId: "088dfd02-c0e0-41d1-9923-efe023fb2ad1",
+            layout: "normal",
+            legalIn: ["modern", "legacy", "vintage", "commander"],
+            poolIn: ["modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Counterbalance",
+            types: ["Enchantment"],
+            manaCost: { U: 2 },
+            oracleText:
+                "Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, counter that spell if it has the same mana value as the revealed card.",
+            triggerDescriptors: [
+                {
+                    id: "counterbalance-trigger",
+                    oracleText:
+                        "Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, counter that spell if it has the same mana value as the revealed card.",
+                    head: { kind: "spell-cast", scope: "opponent" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Reveal the top card of your library?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "reveal",
+                                    player: "controller",
+                                    zone: "library",
+                                    count: 1,
+                                    bind: "$window1",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$window1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "if",
+                                            predicate: {
+                                                left: {
+                                                    manaValue: {
+                                                        of: {
+                                                            ref: "$event.spell",
+                                                        },
+                                                    },
+                                                },
+                                                op: "eq",
+                                                right: {
+                                                    sum: {
+                                                        of: { ref: "$window1" },
+                                                        read: "manaValue",
+                                                        zone: "library",
+                                                        player: "controller",
+                                                    },
+                                                },
+                                            },
+                                            then: [
+                                                {
+                                                    op: "counter",
+                                                    target: {
+                                                        ref: "$event.spell",
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — a chain that ends on the optional reveal, on a spell.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Elven Farsight",
+            manaCost: "{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Scry 3, then you may reveal the top card of your library. If a creature card is revealed this way, draw a card.",
+            oracleId: "04b35e95-2963-4a0a-bd1c-d516cda2dd37",
+            layout: "normal",
+            legalIn: ["pauper", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pauper", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Elven Farsight",
+            types: ["Sorcery"],
+            manaCost: { G: 1 },
+            oracleText:
+                "Scry 3, then you may reveal the top card of your library. If a creature card is revealed this way, draw a card.",
+            effects: [
+                {
+                    op: "scryReorder",
+                    player: "controller",
+                    count: 3,
+                    destination: "library-bottom",
+                },
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Reveal the top card of your library?",
+                    bind: "$may2",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$may2" },
+                    then: [
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            zone: "library",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$window1" },
+                                player: "controller",
+                                zone: "library",
+                                filter: { type: "Creature" },
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 202.3 — a mandatory reveal whose card's mana value the next sentence reads.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Sifter Wurm",
+            manaCost: "{5}{G}{G}",
+            typeLine: "Creature — Wurm",
+            oracleText:
+                "Trample\nWhen this creature enters, scry 3, then reveal the top card of your library. You gain life equal to that card's mana value.",
+            power: "7",
+            toughness: "7",
+            oracleId: "ed36b1f6-2922-46a9-b48d-b9ebedb9a142",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Sifter Wurm",
+            types: ["Creature"],
+            subtypes: ["Wurm"],
+            manaCost: { X: 5, G: 2 },
+            power: 7,
+            toughness: 7,
+            oracleText:
+                "Trample\nWhen this creature enters, scry 3, then reveal the top card of your library. You gain life equal to that card's mana value.",
+            staticAbilities: ["trample"],
+            triggerDescriptors: [
+                {
+                    id: "sifter-wurm-trigger",
+                    oracleText:
+                        "When this creature enters, scry 3, then reveal the top card of your library. You gain life equal to that card's mana value.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 3,
+                            destination: "library-bottom",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            zone: "library",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "gainLife",
+                            player: "controller",
+                            amount: {
+                                sum: {
+                                    of: { ref: "$window1" },
+                                    read: "manaValue",
+                                    zone: "library",
+                                    player: "controller",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 205.3m — an optional look, and a reveal offered only of a card that shares a
+    // creature type with the source.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Winnower Patrol",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Elf Warrior",
+            oracleText:
+                "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature.",
+            power: "3",
+            toughness: "2",
+            oracleId: "41618227-a1c9-41e2-b567-7dfb493974c4",
+            layout: "normal",
+            legalIn: ["pauper", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pauper", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Winnower Patrol",
+            types: ["Creature"],
+            subtypes: ["Elf", "Warrior"],
+            manaCost: { X: 2, G: 1 },
+            power: 3,
+            toughness: 2,
+            oracleText:
+                "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "winnower-patrol-trigger",
+                    oracleText:
+                        "Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, put a +1/+1 counter on this creature.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Look at the top card of your library?",
+                            bind: "$may3",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may3" },
+                            then: [
+                                {
+                                    op: "libraryLook",
+                                    action: "look",
+                                    player: "controller",
+                                    count: 1,
+                                    bind: "$window1",
+                                },
+                                {
+                                    op: "choice",
+                                    kind: "choose-library-card",
+                                    player: "controller",
+                                    zone: "library",
+                                    candidates: [{ ref: "$window1" }],
+                                    filter: {
+                                        sharesCreatureTypeWith: {
+                                            ref: "$source",
+                                        },
+                                    },
+                                    count: { min: 0, max: 1 },
+                                    prompt: "You may reveal that card.",
+                                    bind: "$revealed2",
+                                },
+                                {
+                                    op: "reveal",
+                                    player: "controller",
+                                    cards: { ref: "$revealed2" },
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$revealed2" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "+1/+1",
+                                            target: { ref: "$source" },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — a revealed card put by what it is, its "Otherwise" optional.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Lurking Predators",
+            manaCost: "{4}{G}{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library.",
+            oracleId: "15fbb7b1-c62d-4f82-9f35-2c10299779f4",
+            layout: "normal",
+            legalIn: ["modern", "legacy", "vintage", "commander"],
+            poolIn: ["modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Lurking Predators",
+            types: ["Enchantment"],
+            manaCost: { X: 4, G: 2 },
+            oracleText:
+                "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library.",
+            triggerDescriptors: [
+                {
+                    id: "lurking-predators-trigger",
+                    oracleText:
+                        "Whenever an opponent casts a spell, reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library.",
+                    head: { kind: "spell-cast", scope: "opponent" },
+                    effects: [
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            zone: "library",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { picksNonEmpty: { ref: "$window1" } },
+                            then: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksMatchFilter: { ref: "$window1" },
+                                        player: "controller",
+                                        zone: "library",
+                                        filter: { type: "Creature" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$window1" },
+                                            player: "controller",
+                                            from: "library",
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                    else: [
+                                        {
+                                            op: "mayPay",
+                                            player: "controller",
+                                            prompt: "Put the card on the bottom of your library?",
+                                            bind: "$may2",
+                                        },
+                                        {
+                                            op: "if",
+                                            predicate: { binding: "$may2" },
+                                            then: [
+                                                {
+                                                    op: "moveZone",
+                                                    cards: { ref: "$window1" },
+                                                    player: "controller",
+                                                    from: "library",
+                                                    to: "library-bottom-random",
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.20e — an offer to the battlefield, declined into an optional bottom.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Lantern of Revealing",
+            manaCost: "{3}",
+            typeLine: "Artifact",
+            oracleText:
+                "{T}: Add one mana of any color.\n{4}, {T}: Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, you may put it on the bottom of your library.",
+            oracleId: "00e25126-b807-4753-ba63-9a533755e5ce",
+            layout: "normal",
+            legalIn: ["pauper", "legacy", "vintage", "commander"],
+            poolIn: ["pauper", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Lantern of Revealing",
+            types: ["Artifact"],
+            manaCost: { X: 3 },
+            oracleText:
+                "{T}: Add one mana of any color.\n{4}, {T}: Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, you may put it on the bottom of your library.",
+            activatedAbilities: [
+                {
+                    id: "lantern-of-revealing-mana",
+                    oracleText: "{T}: Add one mana of any color.",
+                    cost: { tap: true },
+                    useStack: false,
+                    manaChoices: [
+                        { W: 1 },
+                        { U: 1 },
+                        { B: 1 },
+                        { R: 1 },
+                        { G: 1 },
+                    ],
+                },
+                {
+                    id: "lantern-of-revealing-ability-2",
+                    oracleText:
+                        "{4}, {T}: Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, you may put it on the bottom of your library.",
+                    cost: { mana: { X: 4 }, tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { type: "Land" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may put the land card onto the battlefield tapped.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$window1" },
+                                player: "controller",
+                                zone: "library",
+                                filter: {},
+                            },
+                            then: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Put the card on the bottom of your library?",
+                                    bind: "$may3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may3" },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$window1" },
+                                            player: "controller",
+                                            from: "library",
+                                            to: "library-bottom-random",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.20a — a looked-at card revealed on its way to hand, its fallback optional.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Territory Culler",
+            manaCost: "{4}{G}",
+            typeLine: "Creature — Eldrazi",
+            oracleText:
+                "Devoid (This card has no color.)\nReach\nLandfall — Whenever a land you control enters, look at the top card of your library. If it's a creature card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+            power: "7",
+            toughness: "5",
+            oracleId: "a075a37b-beb6-409d-b5b6-d291921cdef0",
+            layout: "normal",
+            legalIn: ["modern", "legacy", "vintage", "commander"],
+            poolIn: ["modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Territory Culler",
+            types: ["Creature"],
+            subtypes: ["Eldrazi"],
+            manaCost: { X: 4, G: 1 },
+            power: 7,
+            toughness: 5,
+            oracleText:
+                "Devoid (This card has no color.)\nReach\nLandfall — Whenever a land you control enters, look at the top card of your library. If it's a creature card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+            staticAbilities: ["devoid", "reach"],
+            triggerDescriptors: [
+                {
+                    id: "territory-culler-trigger",
+                    oracleText:
+                        "Landfall — Whenever a land you control enters, look at the top card of your library. If it's a creature card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Land"] },
+                    },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { type: "Creature" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may reveal the creature card and put it into your hand.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$put2" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$window1" },
+                                player: "controller",
+                                zone: "library",
+                                filter: {},
+                            },
+                            then: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Put the card into your graveyard?",
+                                    bind: "$may3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may3" },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$window1" },
+                                            player: "controller",
+                                            from: "library",
+                                            to: "graveyard",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — the same offer with a mandatory fallback to the bottom.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Vivien's Grizzly",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Bear Spirit",
+            oracleText:
+                "{3}{G}: Look at the top card of your library. If it's a creature or planeswalker card, you may reveal it and put it into your hand. If you don't put the card into your hand, put it on the bottom of your library.",
+            power: "2",
+            toughness: "3",
+            oracleId: "6dbd0764-4bfe-4a58-905d-aeee70ceb798",
+            layout: "normal",
+            legalIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            poolIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+        },
+        expected: {
+            name: "Vivien's Grizzly",
+            types: ["Creature"],
+            subtypes: ["Bear", "Spirit"],
+            manaCost: { X: 2, G: 1 },
+            power: 2,
+            toughness: 3,
+            oracleText:
+                "{3}{G}: Look at the top card of your library. If it's a creature or planeswalker card, you may reveal it and put it into your hand. If you don't put the card into your hand, put it on the bottom of your library.",
+            activatedAbilities: [
+                {
+                    id: "vivien-s-grizzly-ability",
+                    oracleText:
+                        "{3}{G}: Look at the top card of your library. If it's a creature or planeswalker card, you may reveal it and put it into your hand. If you don't put the card into your hand, put it on the bottom of your library.",
+                    cost: { mana: { X: 3, G: 1 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { type: ["Creature", "Planeswalker"] },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may reveal the creature or planeswalker card and put it into your hand.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$put2" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$window1" },
+                            player: "controller",
+                            from: "library",
+                            to: "library-bottom-random",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 119.3 — the card revealed into the hand, its mana value gained as life.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Augury Adept",
+            manaCost: "{1}{W/U}{W/U}",
+            typeLine: "Creature — Kithkin Wizard",
+            oracleText:
+                "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+            power: "2",
+            toughness: "2",
+            oracleId: "be5a65fd-0d06-4771-bee7-0e42cc9871da",
+            layout: "normal",
+            legalIn: ["modern", "legacy", "vintage", "commander"],
+            poolIn: ["modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Augury Adept",
+            types: ["Creature"],
+            subtypes: ["Kithkin", "Wizard"],
+            manaCost: {
+                X: 1,
+                hybrid: [
+                    ["W", "U"],
+                    ["W", "U"],
+                ],
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+            triggerDescriptors: [
+                {
+                    id: "augury-adept-trigger",
+                    oracleText:
+                        "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "digMatchingToHand",
+                            player: "controller",
+                            look: 1,
+                            filter: {},
+                            destination: "graveyard",
+                            bind: "$revealed",
+                        },
+                        {
+                            op: "gainLife",
+                            player: "controller",
+                            amount: { manaValue: { of: { ref: "$revealed" } } },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.20a — a mandatory reveal, and an effect asked of the card's one type.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Iron Lad, Diverging Destiny",
+            manaCost: "{2}{U}",
+            typeLine: "Legendary Artifact Creature — Human Hero",
+            oracleText:
+                "Flying, vigilance\nYou may look at the top card of your library any time.\n{T}: Reveal the top card of your library. If it's an artifact card, draw a card.",
+            power: "2",
+            toughness: "2",
+            oracleId: "3e715032-0d21-441b-b2d4-c91084728718",
+            layout: "normal",
+            legalIn: [
+                "standard",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            poolIn: [
+                "standard",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+        },
+        expected: {
+            name: "Iron Lad, Diverging Destiny",
+            types: ["Artifact", "Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Hero"],
+            manaCost: { X: 2, U: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Flying, vigilance\nYou may look at the top card of your library any time.\n{T}: Reveal the top card of your library. If it's an artifact card, draw a card.",
+            staticAbilities: ["flying", "vigilance"],
+            activatedAbilities: [
+                {
+                    id: "iron-lad-diverging-destiny-ability",
+                    oracleText:
+                        "{T}: Reveal the top card of your library. If it's an artifact card, draw a card.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            zone: "library",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$window1" },
+                                player: "controller",
+                                zone: "library",
+                                filter: { type: "Artifact" },
+                            },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            looksAtLibraryTop: "controller",
+        },
+    },
+    // CR 608.2c — the same question over two types, at the end of a chain.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Track Down",
+            manaCost: "{1}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Scry 3, then reveal the top card of your library. If it's a creature or land card, draw a card. (To scry 3, look at the top three cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+            oracleId: "8f28b65b-4b73-4080-9cdc-d236ad99f39c",
+            layout: "normal",
+            legalIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            poolIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+        },
+        expected: {
+            name: "Track Down",
+            types: ["Sorcery"],
+            manaCost: { X: 1, G: 1 },
+            oracleText:
+                "Scry 3, then reveal the top card of your library. If it's a creature or land card, draw a card. (To scry 3, look at the top three cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+            effects: [
+                {
+                    op: "scryReorder",
+                    player: "controller",
+                    count: 3,
+                    destination: "library-bottom",
+                },
+                {
+                    op: "reveal",
+                    player: "controller",
+                    zone: "library",
+                    count: 1,
+                    bind: "$window1",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        picksMatchFilter: { ref: "$window1" },
+                        player: "controller",
+                        zone: "library",
+                        filter: { type: ["Creature", "Land"] },
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+        },
+    },
+    // CR 202.3 — "If you do" over an optional reveal, reading the card's mana value.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Baneful Omen",
+            manaCost: "{4}{B}{B}{B}",
+            typeLine: "Enchantment",
+            oracleText:
+                "At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.",
+            oracleId: "dc1711cf-c62b-436b-ba35-56bef8ef14d0",
+            layout: "normal",
+            legalIn: ["modern", "legacy", "vintage", "commander"],
+            poolIn: ["modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Baneful Omen",
+            types: ["Enchantment"],
+            manaCost: { X: 4, B: 3 },
+            oracleText:
+                "At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.",
+            triggerDescriptors: [
+                {
+                    id: "baneful-omen-trigger",
+                    oracleText:
+                        "At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.",
+                    head: { kind: "phase", phase: "END_STEP", scope: "your" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Reveal the top card of your library?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "reveal",
+                                    player: "controller",
+                                    zone: "library",
+                                    count: 1,
+                                    bind: "$window1",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$window1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "loseLife",
+                                            player: "opponent",
+                                            amount: {
+                                                sum: {
+                                                    of: { ref: "$window1" },
+                                                    read: "manaValue",
+                                                    zone: "library",
+                                                    player: "controller",
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 110.4a — any permanent card, offered to the battlefield, else to the hand.
+    {
+        rule: "effect clause",
+        card: {
+            name: "N'Yami-Class Mother Ship",
+            manaCost: "{6}",
+            typeLine: "Artifact — Vehicle",
+            oracleText:
+                "Flying, vigilance, haste\nWhenever this Vehicle deals combat damage to a player, look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand.\nCrew 3",
+            power: "5",
+            toughness: "7",
+            oracleId: "5dec1b09-4df0-4e9b-9dca-b80134be3343",
+            layout: "normal",
+            legalIn: ["legacy", "vintage", "commander"],
+            poolIn: ["legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "N'Yami-Class Mother Ship",
+            types: ["Artifact"],
+            subtypes: ["Vehicle"],
+            manaCost: { X: 6 },
+            oracleText:
+                "Flying, vigilance, haste\nWhenever this Vehicle deals combat damage to a player, look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand.\nCrew 3",
+            staticAbilities: ["flying", "vigilance", "haste", "crew 3"],
+            activatedAbilities: [
+                {
+                    id: "nyami-class-mother-ship-crew",
+                    oracleText:
+                        "Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)",
+                    cost: {
+                        tapOtherFilter: {
+                            filter: {
+                                types: "Creature",
+                                controllerRelation: "you",
+                            },
+                            totalPower: 3,
+                        },
+                    },
+                    useStack: true,
+                    animatesSelf: true,
+                    effects: [
+                        {
+                            op: "animate",
+                            target: { ref: "$source" },
+                            power: 5,
+                            toughness: 7,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "n-yami-class-mother-ship-trigger",
+                    oracleText:
+                        "Whenever this Vehicle deals combat damage to a player, look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: {
+                                type: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                            },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may put the permanent card onto the battlefield.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$window1" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                    ],
+                },
+            ],
+            power: 5,
+            toughness: 7,
+        },
+    },
+    // CR 205.3m — a creature type asked of a looked-at card.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Archghoul of Thraben",
+            manaCost: "{2}{B}",
+            typeLine: "Creature — Zombie Cleric",
+            oracleText:
+                "Whenever this creature or another Zombie you control dies, look at the top card of your library. If it's a Zombie card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+            power: "3",
+            toughness: "2",
+            oracleId: "575ffeb4-6d12-4f69-bcc9-15db325daac1",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Archghoul of Thraben",
+            types: ["Creature"],
+            subtypes: ["Zombie", "Cleric"],
+            manaCost: { X: 2, B: 1 },
+            power: 3,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature or another Zombie you control dies, look at the top card of your library. If it's a Zombie card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+            triggerDescriptors: [
+                {
+                    id: "archghoul-of-thraben-trigger",
+                    oracleText:
+                        "Whenever this creature or another Zombie you control dies, look at the top card of your library. If it's a Zombie card, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.",
+                    head: {
+                        kind: "died",
+                        scope: "yours",
+                        filter: { subtypes: ["Zombie"] },
+                    },
+                    effects: [
+                        {
+                            op: "libraryLook",
+                            action: "look",
+                            player: "controller",
+                            count: 1,
+                            bind: "$window1",
+                        },
+                        {
+                            op: "choice",
+                            kind: "choose-library-card",
+                            player: "controller",
+                            zone: "library",
+                            candidates: [{ ref: "$window1" }],
+                            filter: { subtype: "Zombie" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may reveal the Zombie card and put it into your hand.",
+                            bind: "$put2",
+                        },
+                        {
+                            op: "reveal",
+                            player: "controller",
+                            cards: { ref: "$put2" },
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$put2" },
+                            player: "controller",
+                            from: "library",
+                            to: "hand",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksMatchFilter: { ref: "$window1" },
+                                player: "controller",
+                                zone: "library",
+                                filter: {},
+                            },
+                            then: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Put the card into your graveyard?",
+                                    bind: "$may3",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may3" },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$window1" },
+                                            player: "controller",
+                                            from: "library",
+                                            to: "graveyard",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
