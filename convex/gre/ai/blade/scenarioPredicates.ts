@@ -1224,6 +1224,28 @@ export function namesCardAbsentFromLibrary(
     );
 }
 
+/** Issue #14452 — a search answered with a set that holds every card named. */
+export function keepsCardsNamed(
+    move: Move | null,
+    state: GameState,
+    names: readonly string[]
+): boolean {
+    const kept = submittedNames(move, state);
+    return names.every((name) => kept.includes(name));
+}
+
+/** Issue #14452 — a library order with `draw` on top and `card` among the
+ *  `reach` cards under it, the ones that draw finds. */
+export function ordersWithinReach(
+    move: Move | null,
+    state: GameState,
+    want: { draw: string; reach: number; card: string }
+): boolean {
+    const order = submittedNames(move, state);
+    const depth = order.indexOf(want.card);
+    return order[0] === want.draw && depth >= 1 && depth <= want.reach;
+}
+
 /** Issue #9118 — a look-and-keep answered with EVERY keep-eligible card: the
  *  chosen move is a `resolution-choice` whose submission is exactly the
  *  pending choice's `eligibleIds`, and that set holds `count` cards (so an
@@ -1265,11 +1287,14 @@ export const FORCED_SACRIFICE_BOARD = [
     summoningSick: false,
 }));
 
-/** The card NAMES a `resolution-choice` move submits, one per instance. */
+/** The card NAMES a `resolution-choice` move submits, one per instance, in
+ *  submitted order: permanents, or cards of a library or graveyard. */
 function submittedNames(move: Move | null, state: GameState): string[] {
     if (move === null || move.kind !== "resolution-choice") return [];
     const byId = new Map(
-        state.players.flatMap((p) => p.battlefield).map((c) => [c.id, c])
+        state.players
+            .flatMap((p) => p.battlefield.concat(p.library, p.graveyard))
+            .map((c) => [c.id, c])
     );
     return (move.cardInstanceIds ?? []).map((id) => {
         const defId = (byId.get(id)?.card as { id?: string } | undefined)?.id;

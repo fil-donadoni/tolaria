@@ -7050,6 +7050,106 @@
     "regeneration shield: Nightscape Familiar regenerates against lethal burn": null,
     "regeneration shield: regenerates against a destroy spell on the stack": null,
     "regeneration shield: sacrifices to regenerate against a destroy-artifact spell": null,
+    "remade library: casts Doomsday when the pile wins next turn": {
+        "cards": [
+            {
+                "name": "Doomsday",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Underground Sea",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Thassa's Oracle",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ancestral Recall",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ponder",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Preordain",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Dark Ritual",
+                "owner": "me",
+                "zone": "library"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 30
+    },
+    "remade library: casts Doomsday when the pile wins this turn": {
+        "cards": [
+            {
+                "name": "Doomsday",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Ancestral Recall",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Thassa's Oracle",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ponder",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Preordain",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Dark Ritual",
+                "owner": "me",
+                "zone": "library"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 30
+    },
     "removal: Disenchant takes the artifact whose per-turn trigger outranks its floor (issue #5151)": {
         "cards": [
             {

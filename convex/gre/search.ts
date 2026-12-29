@@ -71,6 +71,7 @@ import {
     resolveTopOfStack,
     processPendingActionTriggers,
     getOpponentId,
+    getPlayer,
     tapPermanent,
 } from "./state";
 import type {
@@ -259,6 +260,7 @@ import { abilityIsDiscardExchange } from "./ai/discardExchange";
 import { abilityIsDenialExchange } from "./ai/denialExchange";
 import { abilityIsDrainExchange } from "./ai/drainExchange";
 import { abilityIsDrawExchange } from "./ai/drawExchange";
+import { ownsLibraryWin } from "./ai/libraryPile";
 import { abilityIsLifeGainExchange } from "./ai/lifeGainExchange";
 import { abilityIsRemovalExchange } from "./ai/removalExchange";
 import { assertNever } from "./assertNever";
@@ -1982,6 +1984,9 @@ export type RolloutDeadline = {
 export type RootHorizonTracker = {
     readonly rootTurn: number;
     firstBotTurn: number | null;
+    /** Set on the continuation of `horizonLeaf` alone: it runs through this
+     *  turn and stops as it ends, whatever the root's clock says. */
+    readonly throughTurn?: number;
 };
 
 /** A fresh tracker for one iteration from the root at `rootTurn`. */
@@ -2001,6 +2006,8 @@ export function pastRootHorizon(
     state: GameState,
     botId: string
 ): boolean {
+    if (tracker.throughTurn !== undefined)
+        return state.turn > tracker.throughTurn;
     if (
         tracker.firstBotTurn === null &&
         state.turn > tracker.rootTurn &&
@@ -2234,7 +2241,62 @@ export function rollout(
         }
         applyMoveInSearch(state, pid, chosen, true);
     }
-    return scoreLeaf(state, botId, weights, since);
+    return horizonLeaf(state, botId, rng, weights, since, deadline, horizon);
+}
+
+/** Playouts `horizonLeaf` gives the Bot's turn before it calls the win out of
+ *  reach. The turn is the Bot's own, so the question is whether a winning line
+ *  EXISTS, while one playout asks whether the default policy stumbles on it: it
+ *  found a three-land win off an Ancestral Recall on 29 of 40 seeds. */
+const LIBRARY_WIN_TRIES = 4;
+
+/** The leaf of a line that stopped at `state`: `scoreLeaf`, unless the line
+ *  stands at the root-clock boundary with a win off its own library to play.
+ *
+ *  The boundary is the Bot's next precombat main phase, before it acts: a
+ *  deliberate cut, symmetric for every candidate. An effect that leaves its
+ *  controller a five-card library built to win on the turn after (Doomsday)
+ *  sits exactly behind it, so every such line was scored as the library and the
+ *  life it had paid, and never as the game it wins. Material cannot stand in for
+ *  that: two libraries of five read alike, and one of them wins.
+ *
+ *  So where the library is close enough to its end for the evaluator to price
+ *  it (`deckingHorizon`) and the Bot owns a card that wins off it
+ *  (`ownsLibraryWin`), the default policy plays that ONE turn on a clone. A win
+ *  it reaches is the leaf, paying the game time it took; anything else leaves
+ *  the boundary's own score standing, so no other line gains a turn of
+ *  development over its rivals. Draws nothing from `rng` anywhere else. */
+function horizonLeaf(
+    state: GameState,
+    botId: string,
+    rng: () => number,
+    weights: EvalWeights,
+    since: GameClock | undefined,
+    deadline: RolloutDeadline | undefined,
+    horizon: RootHorizonTracker
+): Leaf {
+    const leaf = scoreLeaf(state, botId, weights, since);
+    if (
+        state.gameOver ||
+        horizon.throughTurn !== undefined ||
+        state.activePlayerId !== botId ||
+        !pastRootHorizon(horizon, state, botId)
+    )
+        return leaf;
+    const bot = getPlayer(state, botId);
+    if (bot.library.length >= weights.deckingHorizon || !ownsLibraryWin(bot))
+        return leaf;
+    for (let i = 0; i < LIBRARY_WIN_TRIES; i++) {
+        const played = cloneGameState(state);
+        const after = rollout(played, botId, rng, weights, since, deadline, {
+            rootTurn: state.turn,
+            firstBotTurn: state.turn,
+            throughTurn: state.turn,
+        });
+        if (played.gameOver && after.reward > leaf.reward) return after;
+        if (deadline?.cut) break;
+    }
+    return leaf;
 }
 
 /** `state` after `move`, settled as the rollout policy reads it
@@ -5548,7 +5610,11 @@ export function iterate(
     }
 
     // Reached a terminal/at-depth leaf without expanding: score it as-is.
-    backpropagate(path, scoreLeaf(world, botId, weights, since), botId);
+    backpropagate(
+        path,
+        horizonLeaf(world, botId, rng, weights, since, deadline, horizon),
+        botId
+    );
 }
 
 /** True when every target `move` announces is MISDIRECTED for its mover

@@ -8578,6 +8578,9 @@ export interface SpellContext {
          *  for the full rationale. Every genuine search `resolve()` site must
          *  set it; a look-pick site must NOT. */
         isSearch?: true;
+        /** Bot POLICY hint: the picks become the chooser's whole library. See
+         *  {@link PendingChoice.remadeLibrarySize}. */
+        remadeLibrarySize?: number;
     }) => string[] | undefined;
 
     /** Requests an optional yes/no decision with an optional mana cost

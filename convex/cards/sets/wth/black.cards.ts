@@ -58,11 +58,12 @@ export const doomsday = defineCard(() => ({
         "Search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order. You lose half your life, rounded up.",
     // AI valuation override (ADR 0018 / PRD #1423) — a scalar rather than an
     // `aiEffects` shadow script, because no Op sequence models what makes this
-    // card good: its worth is entirely in the DECK it stacks, and the bot has
-    // no combo-pile model to build one. Walked as a script it reads as pure
-    // self-harm (library and graveyard exiled, half the life gone), which is
-    // exactly what it IS for a player who cannot use the pile — so 0, the
-    // floor: never worth casting, and first out on a discard.
+    // card good: its worth is entirely in the DECK it stacks. Walked as a
+    // script it reads as pure self-harm (library and graveyard exiled, half the
+    // life gone), which is exactly what it IS for a player who cannot use the
+    // pile — so 0, the floor, and first out on a discard. Whether a pile wins
+    // is the search's to find: `remadeLibrarySize` on the choices below tells
+    // it the picks are the whole library (`gre/ai/libraryPile.ts`).
     aiValue: 0,
     resolveSteps: [
         // Step 1 — search both zones for five cards (CR 701.23), then exile
@@ -94,6 +95,7 @@ export const doomsday = defineCard(() => ({
                 zone: "library",
                 isSearch: true,
                 count: { min: libMin, max: libMax },
+                remadeLibrarySize: total,
                 ...(libIds.length === 0 ? { candidateIds: [] } : {}),
                 prompt:
                     libMax === 0
@@ -115,6 +117,7 @@ export const doomsday = defineCard(() => ({
                     zone: "graveyard",
                     candidateIds: gyIds,
                     count: gyCount,
+                    remadeLibrarySize: total,
                     prompt: `Doomsday: choose ${gyCount} card(s) to keep from your graveyard.`,
                 });
                 if (picked === undefined) return; // suspended on the pick
@@ -157,6 +160,7 @@ export const doomsday = defineCard(() => ({
                     zone: "library",
                     candidateIds: remaining,
                     count: remaining.length,
+                    remadeLibrarySize: remaining.length,
                     prompt: "Doomsday: put the chosen cards on top of your library in any order.",
                 });
                 if (ordered === undefined) return; // suspended on the order

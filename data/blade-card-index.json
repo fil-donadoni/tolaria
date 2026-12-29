@@ -440,6 +440,18 @@
             "needsSetup": false
         }
     ],
+    "Doomsday": [
+        {
+            "label": "remade library: casts Doomsday when the pile wins next turn",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
+            "label": "remade library: casts Doomsday when the pile wins this turn",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Emperor of Bones": [
         {
             "label": "linked exile: Emperor of Bones adapts in the beginning-of-combat step once Atraxa is exiled with it",

@@ -4,7 +4,8 @@ _Maintenance 2026-11-08 (issue #8723): citations of the client-side ISMCTS decis
 
 **Status:** Accepted (2026-06-16); amended 2026-11-28 (Amendment I, issue
 #9934: the horizon is measured on the search root's clock, at the Bot's next
-precombat main phase, and bounds the tree too)
+precombat main phase, and bounds the tree too) and 2026-12-29 (Amendment II,
+issue #14452: a win off the Bot's own library is read one turn past it)
 
 **Refines:** [ADR 0000](0000-ai-opponent-client-side-ismcts.md) (the rollout
 truncation parameter of the client-side ISMCTS opponent).
@@ -143,6 +144,27 @@ of further bot turns cannot be read off a state measured from the root, and
 nothing ever set it. `MAX_ROLLOUT_TURNS` stays a stall cap counted from the
 rollout's own start. A rollout called on its own (a test, a probe) treats the
 state it starts from as its root.
+
+## Amendment II (issue #14452) — a win off the Bot's own library is read one turn past the boundary
+
+The boundary is the bot's precombat main phase BEFORE it acts, so an effect that
+leaves its controller a library of a few cards built to win on the turn after
+(Doomsday) sat exactly behind it: every such line was scored as the cards and
+the life it had paid. No evaluation term can stand in for the payoff, because
+two libraries of the same size read alike and only one of them wins.
+
+A leaf at the boundary is still scored there. When the bot's library is inside
+the evaluator's own decking range (`deckingHorizon`) and it owns a card that
+wins off a small library, `horizonLeaf` (`search.ts`) also plays that one turn
+on a clone with the rollout policy, up to `LIBRARY_WIN_TRIES` times. A **win**
+it reaches is the leaf, paying the game time it took (`scoreLeaf`); any other
+result is thrown away and the boundary's score stands, so no line gains a turn
+of development over its rivals and the invariant of Amendment I holds for every
+line that does not win. Everywhere else the search draws and scores exactly as
+before.
+
+Known optimism: the tries keep the best of several playouts, so an opponent who
+answers in only some of them is read as not answering.
 
 ## Alternatives rejected
 

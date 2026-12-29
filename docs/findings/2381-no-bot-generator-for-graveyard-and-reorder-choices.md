@@ -34,3 +34,7 @@ rather than a new ticket. It also degrades gracefully: no game freezes, only
 weak play on a handful of cards. Against that: the affected card list keeps
 growing (six-plus cards now), and `choose-graveyard-card` is the cheapest
 generator left unwritten.
+
+**Since then (issue #14452).** Both kinds have a generator for a library the
+chooser REMAKES (`remadeLibrarySize`, Doomsday). A Recall-style graveyard pick
+and an ordinary reorder of a looked-at top still have none.
