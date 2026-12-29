@@ -3360,7 +3360,7 @@ function resolveMayPayCost(
  *  `excludeSource` there would match nothing (`PermanentFilter`'s fail-closed
  *  reading), leaving the cost unpayable. */
 function withSourceExcluded(ctx: SpellContext, cost: MayPayCost): MayPayCost {
-    // CR 109.2 — the graveyard leg's "other than this card", baked the same way.
+    // The graveyard leg's "other than this card", baked the same way.
     if (
         "graveyard" in cost &&
         cost.graveyard !== undefined &&

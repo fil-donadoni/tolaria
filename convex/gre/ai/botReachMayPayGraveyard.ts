@@ -75,7 +75,7 @@ export function mayPayGraveyardPose(def: CardDefinition): ScenarioCard[] {
     // `triggeredAbilities`, and the leg is the same either way.
     const legs = graveyardLegs(def);
     return legs.flatMap((printed) => {
-        // CR 109.2 — "other than this card" rules out the source, which the
+        // "other than this card" rules out the source, which the
         // position holds elsewhere: every posed body is another card.
         const leg = withoutSourceExclusion(printed);
         const name = GRAVEYARD_BODIES.find((body) => {

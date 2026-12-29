@@ -18,7 +18,7 @@ describe("mayPayGraveyardPose", () => {
         ]);
     });
 
-    it("poses another card for a leg that rules out its own source (CR 109.2)", () => {
+    it("poses another card for a leg that rules out its own source", () => {
         const recursive = {
             ...graveyardLegProbe,
             triggeredAbilities: [],

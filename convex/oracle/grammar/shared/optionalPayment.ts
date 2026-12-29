@@ -31,7 +31,7 @@ export interface PaymentLegIR {
     readonly clause: string;
     readonly cost: MayPayCost;
     /** The leg acts on an object of its own, a nearer antecedent for "it" than
-     *  the one the trigger head named (CR 608.2h). */
+     *  the one the trigger head named. */
     readonly actsOnObject: boolean;
 }
 

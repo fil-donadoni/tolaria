@@ -32285,7 +32285,7 @@ export function mayPayGraveyardCandidates<T extends MayPayHandCard>(
     graveyard: readonly T[],
     leg: NonNullable<CostLegs["graveyard"]>
 ): T[] {
-    // CR 109.2 — an exclusion not yet baked into instance ids names a source
+    // An exclusion not yet baked into instance ids names a source
     // this reader does not know: no candidate, never the source itself.
     if (leg.action !== "exile" && leg.excludeSource === true) return [];
     const excluded =

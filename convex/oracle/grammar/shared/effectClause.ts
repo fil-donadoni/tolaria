@@ -7271,7 +7271,7 @@ function ownUntappedChoiceSubject(
         kind: "own-permanent-choice" as const,
         filter: {
             ...filter.value,
-            // CR 205.3 — "non-Human creature".
+            // CR 205.3m — "non-Human creature".
             ...(excludeSubtypes === undefined
                 ? {}
                 : { excludeSubtype: excludeSubtypes[0]! }),

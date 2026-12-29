@@ -313,7 +313,7 @@ export type MoveObjectIR =
            *  less from your graveyard": a cap on the picks' summed mana value.
            *  A graveyard pick of several cards, onto the battlefield only. */
           readonly maxTotalManaValue?: number;
-          /** CR 109.2 — "a creature card other than this card": the ability's
+          /** CR 109.2a — "a creature card other than this card": the ability's
            *  own source is no candidate. A graveyard pick only, and only as
            *  the exile payment that has a leg for it (CR 118.12). */
           readonly excludeSource?: true;
@@ -345,7 +345,7 @@ export type MoveObjectIR =
           readonly filter: EffectCardFilter;
       }
     /**
-     * CR 406.1 + CR 115.1 — "a card an opponent owns from exile": nothing is
+     * CR 115.1 — "a card an opponent owns from exile": nothing is
      * announced; the controller picks ONE exiled card the opponent owns as the
      * effect resolves (two-player, ADR 0010). Into its owner's graveyard only.
      */

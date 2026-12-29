@@ -11671,7 +11671,7 @@ function lowerMoveFrame(
             return lowered([move]);
         }
         case "chosen":
-            // CR 109.2 — a pick names no instance outside the battlefield.
+            // A pick names no instance outside the battlefield.
             if (object.excludeSource === true)
                 return unlowerable(
                     '"other than this card" is read on the exile an "If you do" gates (CR 118.12)'
@@ -14138,7 +14138,7 @@ function lowerOptionalChosenMoveThen(
 }
 
 /** The sentence behind an action on an object of its own, which is a nearer
- *  antecedent for "it" than what the trigger head named (CR 608.2h). */
+ *  antecedent for "it" than what the trigger head named. */
 function lowerThen(
     sentence: {
         readonly reflexive?: string;
