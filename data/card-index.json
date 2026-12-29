@@ -29472,6 +29472,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deathgorge Scavenger",
+        "scryfallId": "a0e9d8a4-dfc2-4451-a15f-98592b817155",
+        "oracleId": "17da3654-7517-473b-89e7-0303f6f030cb",
+        "firstSet": "xln",
+        "firstPrintId": "a0e9d8a4-dfc2-4451-a15f-98592b817155",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Deathgrip",
         "scryfallId": "2371c126-f19a-472a-ba5f-3b1366274ea0",
         "oracleId": "20ae75a7-14ca-4366-af0a-3f3f02159f3f",
@@ -49472,6 +49482,16 @@
         "firstSet": "tmt",
         "firstPrintId": "e02e971f-6008-4c82-acd2-2aed13009ccb",
         "firstPrintSet": "tmt",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "General's Enforcer",
+        "scryfallId": "f6a45d0e-582a-4ec1-b83b-71b6a0ff6249",
+        "oracleId": "8e953251-aa5c-4aa3-8e69-1ff1f609f3ff",
+        "firstSet": "iko",
+        "firstPrintId": "f6a45d0e-582a-4ec1-b83b-71b6a0ff6249",
+        "firstPrintSet": "iko",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -107201,6 +107221,16 @@
         "firstSet": "lea",
         "firstPrintId": "426984e0-88e1-4a2d-9a1c-798b95864df3",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Scavenging Ooze",
+        "scryfallId": "371ceb58-f498-4616-a7f0-eb118fe2e4ff",
+        "oracleId": "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+        "firstSet": "cmd",
+        "firstPrintId": "371ceb58-f498-4616-a7f0-eb118fe2e4ff",
+        "firstPrintSet": "cmd",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Scavenging Scarab",
