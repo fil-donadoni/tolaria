@@ -20,6 +20,7 @@ import type {
     StaticBlockRequirement,
 } from "../cards/types";
 import { blockRestrictionAllows } from "../cards/abilities/static/blockRestriction";
+import { ringBearerBlockRestrictions } from "./ring";
 import { unleashForbidsBlock } from "../cards/abilities/unleash";
 import { isProtectedFromSource } from "./protection";
 import { getEffectivePower, STATIC_EFFECT_CTX } from "./layers";
@@ -918,6 +919,11 @@ export function collectBlockRestrictions(
         }
     };
     collect(card);
+    // CR 701.54c — the Ring's "can't be blocked by creatures with greater
+    // power" names the Ring-bearer, not the emblem.
+    if (state && side === "attacker") {
+        restrictions.push(...ringBearerBlockRestrictions(state, card));
+    }
     if (state) {
         const playerList = state.players;
         for (let i = 0; i < playerList.length; i++) {

@@ -365,3 +365,98 @@ describe("offered set == accepted set (ADR 0068, issue #7209)", () => {
         ]);
     });
 });
+
+describe('CR 700.4 — "put there from the battlefield this turn" keeps the origin', () => {
+    const FROM_BATTLEFIELD: TargetRequirement = {
+        ...REQUIREMENT,
+        putIntoGraveyardThisTurn: "battlefield",
+    };
+    function offeredFromBattlefield(state: GameState): string[] {
+        return getLegalTargets(
+            state,
+            FROM_BATTLEFIELD,
+            NO_TARGETING_SOURCE,
+            "p1"
+        ).map((t) => t.id);
+    }
+
+    it("offers a permanent that left the battlefield, never a discard or a mill", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [bear("discarded", "hand")],
+                    library: [bear("milled", "library")],
+                    battlefield: [
+                        bear("died", "battlefield"),
+                        bear("moved", "battlefield"),
+                    ],
+                    graveyard: [bear("old", "graveyard")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        discardToGraveyard(state, "p1", "discarded", { kind: "cost" });
+        contextOf(state).millCards("p1", 1);
+        removePermanentTo(state, "died", "graveyard");
+        moveCard(state.players[0], "moved", "battlefield", "graveyard", state);
+        expect(offeredFromBattlefield(state).sort()).toEqual(["died", "moved"]);
+        // The plain filter still reads every arrival this turn.
+        expect(offeredIds(state).sort()).toEqual([
+            "died",
+            "discarded",
+            "milled",
+            "moved",
+        ]);
+    });
+
+    it("the next turn ends it", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [bear("c", "battlefield")] }),
+                makePlayer("p2"),
+            ],
+        });
+        removePermanentTo(state, "c", "graveyard");
+        expect(offeredFromBattlefield(state)).toEqual(["c"]);
+        advanceToNextTurn(state);
+        expect(offeredFromBattlefield(state)).toEqual([]);
+    });
+
+    it("the origin survives the persistence round trip", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [bear("c", "battlefield")] }),
+                makePlayer("p2"),
+            ],
+        });
+        removePermanentTo(state, "c", "graveyard");
+        expect(
+            offeredFromBattlefield(expandState(compactState(state)))
+        ).toEqual(["c"]);
+    });
+
+    it("selectTarget refuses a discarded card under the battlefield filter", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", { hand: [bear("discarded", "hand")] }),
+                makePlayer("p2"),
+            ],
+        });
+        discardToGraveyard(state, "p1", "discarded", { kind: "cost" });
+        state.pendingTarget = {
+            playerId: "p1",
+            cardInstanceId: "src",
+            targetType: "card",
+            count: 2,
+            selected: [],
+            ...pendingTargetFiltersFromRequirement(FROM_BATTLEFIELD, undefined),
+        };
+        expect(() =>
+            applyOneTargetSelection(state, "p1", {
+                targetType: "graveyard-card",
+                targetId: "discarded",
+                targetPlayerId: "p1",
+            })
+        ).toThrow("from the battlefield this turn");
+    });
+});

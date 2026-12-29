@@ -7523,6 +7523,35 @@ export const OP_EXECUTORS: {
             "library-bottom"
         );
     },
+    // CR 701.54 — the Ring tempts a player (`gre/ring.ts`): the emblem first
+    // (CR 701.54c), then the Ring-bearer pick — a pick that waits, among
+    // several creatures, forced for one, none for none — then the temptation
+    // completes, which counts even when there was no creature (CR 701.54d).
+    // The re-run after a suspension finds the emblem already got.
+    ringTempts(ctx, op) {
+        const playerId = resolvePlayerRef(ctx, op.player);
+        if (playerId === undefined) return; // CR 608.2b — player gone, skip
+        ctx.getTheRing(playerId);
+        const candidates = ctx.ringBearerCandidates(playerId);
+        let chosen: string | undefined = candidates[0];
+        if (candidates.length > 1) {
+            const picks = ctx.requestChoice({
+                playerId,
+                // Unique per Op position: the pipeline keys on `step:choiceId`.
+                choiceId: "ring-bearer",
+                kind: "choose-permanents",
+                zone: "battlefield",
+                candidateIds: candidates,
+                count: 1,
+                prompt:
+                    op.prompt ??
+                    "The Ring tempts you: choose a creature you control as your Ring-bearer.",
+            });
+            if (picks === undefined) return "suspend"; // enqueued — wait
+            chosen = picks[0];
+        }
+        ctx.completeRingTemptation(playerId, chosen);
+    },
     // CR 701.62a (issue #2072) — MANIFEST DREAD: look at the top two cards,
     // manifest one of them (CR 701.40a — face down onto the battlefield as a
     // 2/2, through the canonical entry chokepoint), THEN put the other into the

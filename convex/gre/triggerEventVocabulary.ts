@@ -459,6 +459,11 @@ export const EVENT_FIELD_KINDS: {
         host: "target",
         hostTypes: "scalar",
     },
+    // CR 701.54d — the Ring tempted a player; the creature chosen.
+    RING_TEMPTED: {
+        playerId: "player",
+        ringBearerId: "object",
+    },
 };
 
 /** What the lowering needs from its caller to name the ids in an event: the

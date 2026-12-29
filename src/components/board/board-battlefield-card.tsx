@@ -27,6 +27,7 @@ import {
     landscapeCombatLiftDirection,
 } from "~/lib/landscape-board-bands";
 import ClassLevelBadge from "./class-level-badge";
+import RingBearerBadge from "./ring-bearer-badge";
 import SaddledBadge from "./saddled-badge";
 import SolvedBadge from "./solved-badge";
 import CounterBadges from "./counter-badges";
@@ -467,6 +468,7 @@ export default function BoardBattlefieldCard({
                     {!phased && <BlockedBadge card={card} />}
                     {!phased && <PreparedBadge card={card} />}
                     {!phased && <SaddledBadge card={card} />}
+                    {!phased && <RingBearerBadge card={card} />}
                     {!phased && <SolvedBadge card={card} />}
                     <NotedManaBadge card={card} />
                     <TokenBadge card={card} />

@@ -718,7 +718,10 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "The Ring Tempts You",
         kind: "keyword-action",
         cr: "701.54",
-        status: "planned",
+        status: "implemented",
+        binding:
+            "`ringTempts` Op + gre/ring.ts (getTheRing / completeRingTemptation / ringBearerBlockRestrictions) + The Ring emblem (THE_RING_EMBLEM_ID, cards/emblems.ts)",
+        note: "CR 701.54a/b: the Ring-bearer is the instance designation `ringBearerOf` (not copiable), moved by a new choice, ended by a control change (setControlRelocation) and by the zone ladder. CR 701.54c: The Ring emblem is got before the choice; its `temptations` count gates the four cumulative abilities — legendary (a supertype-set static) and the greater-power block restriction (collectBlockRestrictions) from the first, then the attack loot, the end-of-combat blocker sacrifice and the combat-damage drain. CR 701.54d: RING_TEMPTED fires on completion even with no creature to choose. CR 701.54e: `isYourRingBearer` requires the designating player's control. Shipped on Samwise the Stouthearted (ltr/white.cards.ts).",
     },
     // 701.55 Face a Villainous Choice
     {
@@ -4378,6 +4381,15 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         binding:
             "SpellContext.requestOptionChoice / requestChoice / moveCardsById / sacrifice / noteForaged",
         note: 'Effect Script Op for the CR 701.61a FORAGE keyword action: `player` (default the controller) exiles three cards from their graveyard or sacrifices a Food. Its own Op, not a `mayPay` over a cost leg: the forager CHOOSES the half (an option-pick over the halves they can perform in full, CR 118.3), and the action is an event ("Whenever you forage", FORAGED). The graveyard half is ONE batched exile of three picked cards; the Food half sacrifices one picked Food; a pick with no freedom is made without a prompt. `optional` ("you may forage") adds a decline option. `bind` is the boolean "If you do" / "When you do" evidence — false when declined or impossible. Emitted by the optional-forage sentence (convex/oracle/grammar/shared/effectClause.ts).',
+    },
+    {
+        op: "ringTempts",
+        status: "implemented",
+        cr: "701.54",
+        mechanicId: "the-ring-tempts-you",
+        binding:
+            "SpellContext.getTheRing / ringBearerCandidates / requestChoice / completeRingTemptation (gre/ring.ts)",
+        note: 'Effect Script Op for the CR 701.54 keyword action "the Ring tempts you": `player` (the grammar emits the controller) gets The Ring emblem if they have none (CR 701.54c, `THE_RING_EMBLEM_ID`, cards/emblems.ts), chooses a creature they control as Ring-bearer (a `choose-permanents` pick among several, forced for one), then the temptation completes — the emblem\'s `temptations` count rises and RING_TEMPTED fires even with no creature to choose (CR 701.54d).',
     },
     {
         op: "manifestDread",

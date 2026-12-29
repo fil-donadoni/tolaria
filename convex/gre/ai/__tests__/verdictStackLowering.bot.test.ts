@@ -2048,7 +2048,8 @@ describe("clone-key drift a resolution cannot read is not refused (CR 608.2h, is
             "tarpan-trigger",
         ]);
         expect(state.stack[0].triggerSourceId).toBe(tarpan.id);
-        expect(state.stack[0].putIntoGraveyardThisTurn).toBe(true);
+        // It died: the stamp names the battlefield as its origin (CR 700.4).
+        expect(state.stack[0].putIntoGraveyardThisTurn).toBe("battlefield");
         expect(tarpan.putIntoGraveyardThisTurn).toBeUndefined();
         expectJudgeable(state, botId);
         const rebuilt = expectSameCandidates(state, botId);

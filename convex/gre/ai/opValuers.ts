@@ -192,6 +192,9 @@ const DISCARD_VALUE = 40; // a single discarded card — a hair under a drawn ca
 const WHOLE_HAND_DISCARD_VALUE = 110; // representative whole-hand discard (~3 cards)
 const CARD_SELECTION_VALUE = 30; // lookDistribute/digMatchingToHand — an impulse-drawn card
 const SCRY_PER_CARD_VALUE = 10; // one card of scry-style selection
+// CR 701.54 — one temptation: a lasting evasion-and-legendary rider and one
+// more level of the Ring, about a scry plus a small pump.
+const RING_TEMPTS_VALUE = 40;
 const MILL_PER_CARD_VALUE = 6; // one milled card — a small library-resource shift
 const GRANT_GRAVEYARD_PLAY_VALUE = 80; // broad graveyard-replay permission (board-scaling)
 const RESTRICT_CASTING_VALUE = 20; // a turn-scoped "can't cast" denial
@@ -2927,6 +2930,15 @@ const becomeMonarch: Valuer<"becomeMonarch"> = () => ({
     tags: ["cardAdvantage"],
 });
 
+// CR 701.54 — the Ring tempts you: the emblem's evasion and legendary on a
+// creature now, and one more level of its cumulative abilities. Priced like a
+// small permanent pump plus card selection, never board-scaling: the Op takes
+// no `EffectValue`.
+const ringTempts: Valuer<"ringTempts"> = () => ({
+    points: RING_TEMPTS_VALUE,
+    tags: ["pump", "cardAdvantage"],
+});
+
 const choiceOp: Valuer<"choice"> = () => {
     // A mid-resolution pick carries no intrinsic material of its own — its
     // consequence is read back by a LATER Op (`sacrifice`, `discard`,
@@ -4356,6 +4368,7 @@ export const OP_VALUERS: {
     armGraveyardRedirect,
     attach,
     becomeMonarch,
+    ringTempts,
     castDuringResolution,
     cascade,
     choice: choiceOp,
@@ -4687,6 +4700,7 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // is consulted; this row is what the census reads.
     redirectDamage: "neutral",
     becomeMonarch: "beneficial",
+    ringTempts: "beneficial",
     grantCastFromExile: "beneficial",
     grantCastFromGraveyard: "beneficial",
     grantFlashback: "beneficial",

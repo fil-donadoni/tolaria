@@ -462,6 +462,7 @@
           ],
           "castFromGraveyardWithoutPayingManaCost": true,
           "castSpellInGraveyard": true,
+          "ringBearerOf": "p2",
           "putIntoGraveyardThisTurn": true,
           "discardedOnTurn": 3,
           "grantedFlashback": {
@@ -977,6 +978,7 @@
       ],
       "castFromGraveyardWithoutPayingManaCost": true,
       "castSpellInGraveyard": true,
+      "ringBearerOf": "p2",
       "putIntoGraveyardThisTurn": true,
       "discardedOnTurn": 3,
       "grantedFlashback": {

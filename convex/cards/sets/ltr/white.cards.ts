@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard } from "../../types";
+import { defineCard, PERMANENT_TYPES } from "../../types";
 import { typecyclingAbility } from "../../abilities/cycling";
 
 // Eagles of the North — "Flying. When this creature enters, creatures you
@@ -100,5 +100,51 @@ export const reprieve = defineCard(() => ({
             destination: "hand",
         },
         { op: "draw", player: "controller", count: 1 },
+    ],
+}));
+
+// Samwise the Stouthearted — {1}{W} Legendary Creature — Halfling Peasant,
+// 2/1. "Flash / When Samwise enters, choose up to one target permanent card
+// in your graveyard that was put there from the battlefield this turn.
+// Return it to your hand. Then the Ring tempts you." (CR 702.8 flash, CR
+// 603.6a ETB, CR 701.54 the Ring tempts you.) "Permanent card" = the six
+// permanent card types (`PERMANENT_TYPES`); `putIntoGraveyardThisTurn:
+// "battlefield"` keeps only a card whose graveyard stamp names the
+// battlefield as its origin (CR 400.7). "Up to one" admits zero targets
+// (CR 601.2c), and with none chosen the temptation still happens. A chosen
+// target that has become illegal stops the whole ability (CR 608.2b).
+//
+// hand-tail: choose up to one target permanent card in your graveyard that was put there from the battlefield this turn (#2609)
+export const samwiseTheStouthearted = defineCard(() => ({
+    id: "214c270e-29ca-4d69-bea6-9252ae7707ad",
+    name: "Samwise the Stouthearted",
+    rarity: "uncommon",
+    manaCost: { X: 1, W: 1 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Halfling", "Peasant"],
+    power: 2,
+    toughness: 1,
+    oracleText:
+        "Flash\nWhen Samwise enters, choose up to one target permanent card in your graveyard that was put there from the battlefield this turn. Return it to your hand. Then the Ring tempts you.",
+    staticAbilities: ["flash"],
+    triggerDescriptors: [
+        {
+            id: "samwise-the-stouthearted-etb",
+            oracleText:
+                "When Samwise enters, choose up to one target permanent card in your graveyard that was put there from the battlefield this turn. Return it to your hand. Then the Ring tempts you.",
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: [...PERMANENT_TYPES],
+                count: { min: 0, max: 1 },
+                zone: "graveyard",
+                controller: "you",
+                putIntoGraveyardThisTurn: "battlefield",
+            },
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "hand" },
+                { op: "ringTempts", player: "controller" },
+            ],
+        },
     ],
 }));

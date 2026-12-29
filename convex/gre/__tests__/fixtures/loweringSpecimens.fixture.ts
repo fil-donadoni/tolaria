@@ -135,7 +135,10 @@ const STANDING_EFFECTS: ScenarioSpec = {
             duration: END_OF_TURN,
         },
     ],
-    emblems: [{ owner: "me", emblem: "sorin-lord-of-innistrad-emblem" }],
+    emblems: [
+        { owner: "me", emblem: "sorin-lord-of-innistrad-emblem" },
+        { owner: "opp", emblem: "the-ring", temptations: 2 },
+    ],
     monarch: "me",
     monarchCrownings: 1,
     monarchReturnWatch: [{ source: onMine(BEARS), controller: "me" }],
@@ -314,6 +317,7 @@ const PERMANENTS: ScenarioSpec = {
             overlays: {
                 subtypeAdds: ["Zombie"],
                 monstrous: true,
+                ringBearer: true,
                 saddled: true,
                 solved: true,
                 classLevel: 2,

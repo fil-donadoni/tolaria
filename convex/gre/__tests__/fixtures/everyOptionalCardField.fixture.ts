@@ -253,6 +253,9 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         castSpellInGraveyard: true,
         putIntoGraveyardThisTurn: true,
         discardedOnTurn: 3,
+        // The controller its `controlChanges` row installs (CR 701.54a ends
+        // the designation of any other player).
+        ringBearerOf: "p2",
         exiledBySourceId: "src-12",
         grantedFlashback: { R: 1 },
         escaped: true,

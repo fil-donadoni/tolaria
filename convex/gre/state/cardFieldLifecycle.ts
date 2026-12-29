@@ -316,9 +316,12 @@ export const CARD_FIELD_LIFECYCLE = {
     castFromGraveyardWithoutPayingManaCost: { codec: "flag", reset: ["custom:turn"] },
     // Issue #4931: stamped as the spell lands in the graveyard, ended on recast.
     castSpellInGraveyard:       { codec: "flag",    reset: STACK },
+    // CR 701.54a — also ended by a new Ring-bearer or a control change.
+    ringBearerOf:               { codec: "scalar",  reset: ZONE },
     // Issue #7209: `noteGraveyardArrival` stamps it, `noteGraveyardDeparture`
     // ends it, `advanceTurn` (`gre/phases.ts`) sweeps every graveyard.
-    putIntoGraveyardThisTurn:   { codec: "flag",    reset: ["custom:turn"] },
+    // `true` or `"battlefield"` (the origin), so a truthy scalar.
+    putIntoGraveyardThisTurn:   { codec: "scalar",  reset: ["custom:turn"] },
     // Ended by `noteGraveyardDeparture`; a turn stamp, so no ladder clears it.
     discardedOnTurn:            { codec: "defined", reset: NONE },
     // Swept off every graveyard card at cleanup (`gre/phases.ts`).
