@@ -13113,6 +13113,39 @@ export type CastCountCapSpellFilter =
     | { types: CardType; excludeTypes?: never }
     | { excludeTypes: CardType; types?: never };
 
+/** Battlefield-scanned, PLAYER-scoped mana-value lock (CR 601.3): "Noncreature
+ *  spells with mana value 4 or greater can't be cast", "Each opponent can't
+ *  cast noncreature spells with mana value greater than the number of lands
+ *  that player controls". Data, like `cast-count-cap`, read by the same shared
+ *  cast gate (`castProhibitionReason`, `./castRestrictions.ts`).
+ *
+ *  The spell is judged at its mana value on the stack (CR 202.3e): an `{X}`
+ *  counts as 0 until X is announced, so the spell may begin to be cast
+ *  whenever its smallest X is legal (CR 601.3a), and the announced X is judged
+ *  again at announcement (CR 601.2e). Both bounds are upper ones, which is
+ *  what makes X = 0 the most permissive announcement. */
+export interface StaticCastManaValueLock {
+    kind: "cast-mana-value-lock";
+    id: string;
+    /** Who is locked, relative to the source's controller (CR 109.5). */
+    players: { relation: CastCountCapRelation };
+    /** The locked class, by card type. Omitted = every spell. */
+    spells?: Pick<SpellFilter, "types" | "excludeTypes">;
+    bound: CastManaValueBound;
+    /** Oracle text displayed as the rejection reason. */
+    oracleText: string;
+}
+
+/** The mana values a `cast-mana-value-lock` forbids: a printed number and
+ *  above, or anything above the number of lands the CASTER controls, counted
+ *  live. */
+export type CastManaValueBound =
+    | { readonly atLeast: number; readonly greaterThan?: never }
+    | {
+          readonly greaterThan: "lands-caster-controls";
+          readonly atLeast?: never;
+      };
+
 /** Battlefield-scanned, PLAYER-scoped casting-TIMING lock (CR 601.3a —
  *  "a player can cast spells only any time they could cast a sorcery"). The
  *  timing analogue of `StaticCastRestriction`: rather than forbidding a CLASS
@@ -13663,6 +13696,7 @@ export type StaticEffect =
         | StaticCombatDamageUnpreventable
         | StaticCastRestriction
         | StaticCastCountCap
+        | StaticCastManaValueLock
         | StaticCastTimingLock
         | StaticCastPermission
         | StaticActivationRestriction
