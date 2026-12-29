@@ -145,8 +145,8 @@ describe("Stronghold Gambit (CR 101.4, 701.20a, 202.3)", () => {
         expect(before.players[0].hand).toEqual([null]);
         expect(JSON.stringify(before.stack)).not.toContain('["a"]');
         submit(state, "p2", "b");
-        // Both stay in hand (the Seal is no creature, the Bears entered);
-        // the noncreature pick was revealed to the opponent.
+        // The Bears entered; the Seal, no creature, stays in hand and was
+        // revealed to the opponent.
         const after = projectPublicState(state, 1, "p1");
         expect(after.players[1].hand[0]).not.toBeNull();
     });

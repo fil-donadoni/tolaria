@@ -935,7 +935,7 @@ function projectStackItem(
     const slimmed = slimCard(item);
     if (slimmed.collectedChoices) {
         // CR 101.1 over 101.4b — another player's hidden number stays hidden.
-        // CR 101.4a — so does a card another player picked in a hidden zone.
+        // CR 101.4a — so does a picked card the viewer cannot see now.
         slimmed.collectedChoices = redactHiddenPicks(
             item,
             redactSecretNumbers(slimmed.collectedChoices, knowers),

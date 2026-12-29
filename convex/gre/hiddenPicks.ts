@@ -6,8 +6,9 @@
 //
 // Ids are plain numerals, like the powers and counts stored beside them, so a
 // value is never classified by its look: only the answers a `choice` Op of the
-// object's own script declares are read. An imperative body or a granted
-// ability declares none, and its answers pass through.
+// object's own script declares are read. An imperative body, a granted ability,
+// a chosen mode's script and an Op that asks under a fixed id of its own
+// declare none, and their answers pass through.
 
 import type { EffectOp } from "../cards/types";
 import { childOpArrays } from "./ai/effectOpChildren";

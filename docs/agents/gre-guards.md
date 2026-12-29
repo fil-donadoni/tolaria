@@ -444,8 +444,9 @@ Safety is per-site instead:
   resolving stack item keeps each pick by instance id (`collectedChoices`),
   and ids are minted in decklist order. `redactHiddenPicks`
   (`gre/hiddenPicks.ts`) replaces the id of a hand or library card the viewer
-  may not see with `HIDDEN_PICK`, for the picks a `choice` Op declares. An
-  imperative `resolve()` body declares none, so its picks still ship.
+  may not see with `HIDDEN_PICK`, for the picks a `choice` Op declares. The
+  picks of an imperative `resolve()` body, or of an Op that asks under a fixed
+  id, still ship.
 
 **What this does NOT close.** Issue #1982 also names the PRESENCE channel — a
 hidden LAND raises no prompt at all on the opponent's turn (CR 305.3 silent
