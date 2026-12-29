@@ -194,10 +194,21 @@ describe("an opponent searches only the top four cards (CR 701.23f)", () => {
 });
 
 describe("Doomsday under a narrowed search (CR 701.23d, CR 701.13a)", () => {
-    it("keeps at most the four cards it could look at", () => {
-        const head = cast(board(), DOOMSDAY, "p2");
-        expect(head?.candidateIds).toEqual(top("p2", 4));
-        expect(head?.count).toEqual({ min: 4, max: 4 });
+    it("finds the four it looked at, exiles the rest, and asks for no fifth card", () => {
+        const state = board();
+        const head = cast(state, DOOMSDAY, "p2")!;
+        expect(head.count).toEqual({ min: 4, max: 4 });
+        applyPendingChoiceSubmit(state, {
+            playerId: "p2",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: top("p2", 4),
+        });
+        // The graveyard is empty: a fifth pick would have no legal answer.
+        expect(state.pendingChoices?.[0]?.kind).toBe("reorder-library");
+        expect(state.players[1].library.map((c) => c.id)).toEqual(top("p2", 4));
+        expect(state.players[1].exile).toHaveLength(3);
     });
 });
 
