@@ -125,7 +125,9 @@ function eachMemberOnly(
                           "ref" in e.target &&
                           e.target.ref === "$each" &&
                           e.to === "battlefield" &&
-                          (e.from === undefined || e.from === "exile")
+                          (!("from" in e) ||
+                              e.from === undefined ||
+                              e.from === "exile")
                 )
         )
     );
