@@ -3,7 +3,6 @@
 // grammar reads.
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 import {
     OPTIONAL_ACTION_CARDS,
@@ -33,6 +32,8 @@ const probe = (oracleText: string, typeLine = "Creature — Horror") =>
         })
     );
 
+// The forms with no golden here are `GOLDEN_FIXTURES` rows, which
+// `goldenFixtures.test.ts` compares whole.
 describe("the accepted actions", () => {
     it.each(names)("%s is ready", (name) => {
         expect(compiled(name)).toMatchObject({ state: "ready" });
@@ -43,17 +44,6 @@ describe("the accepted actions", () => {
         expect((compiled(name) as { definition: unknown }).definition).toEqual(
             OPTIONAL_ACTION_GOLDENS[name]
         );
-    });
-
-    it.each([
-        "Temur Sabertooth",
-        "Redcap Raiders",
-        "Raff, Weatherlight Stalwart",
-        "Ruin Processor",
-        "Sourbread Auntie",
-        "Manhole Missile",
-    ])("%s has its golden in the fixture registry", (name) => {
-        expect(GOLDEN_FIXTURES.some((f) => f.card.name === name)).toBe(true);
     });
 });
 
