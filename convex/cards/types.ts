@@ -10999,6 +10999,10 @@ export type StaticGrantTemplate = { id: string; effect: StaticPTBuff };
  *  `power: 0` / `toughness: 0`. */
 export interface StaticPTCDA {
     kind: "pt-cda";
+    /** The one side the ability defines ("its toughness is equal to …"), for a
+     *  reader that asks without a board. Absent = power and toughness, or a
+     *  hand-written ability that does not say. */
+    defines?: "power" | "toughness";
     applies: (
         target: PermanentView,
         source: PermanentView,
@@ -11018,6 +11022,12 @@ export interface StaticPTCDA {
         ctx: StaticEffectContext,
         target: PermanentView
     ) => { power?: number; toughness?: number };
+}
+
+/** CR 208.2a — whether `effect` is a characteristic-defining ability that sets
+ *  the POWER: one that defines the toughness alone leaves the printed power. */
+export function definesPower(effect: StaticEffect): boolean {
+    return effect.kind === "pt-cda" && effect.defines !== "toughness";
 }
 
 /** Base-P/T-setting static ability (CR 613.4b, sublayer 7b) — "All creatures

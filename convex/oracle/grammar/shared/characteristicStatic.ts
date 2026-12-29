@@ -21,7 +21,8 @@
  *    toughness is equal to their total toughness"
  *                                            → CR 604.3 `pt-cda`, exiled pile
  *
- * Every filter is read MATERIALISED: `type-add` and `ability-loss` are applied
+ * A size's count is re-read at every stat read; every other filter is read
+ * MATERIALISED: `type-add` and `ability-loss` are applied
  * imperatively when a permanent enters (`compiledStatics.ts`), so a clause
  * over mutable combat or tap state would be inert on a card that reads
  * `ready`. Each frame is anchored on its whole sentence; a neighbour with a
@@ -315,6 +316,14 @@ function readCdaTerm(term: string, ctx: unknown): RuleResult<CompiledCdaTerm> {
         return fail(`"${term}" names no battlefield`, term);
     const read = staticFilterFromDescriptor(descriptor, "recomputed");
     if (!read.ok) return read;
+    // CR 109.2 / 308.2 — "Elves on the battlefield" is any permanent with the
+    // subtype, a Kindred enchantment included, so the creature type the filter
+    // implies for an anthem's subject is not part of a count.
+    const { types, ...anyType } = read.value;
+    const filter =
+        descriptor.types === undefined && [types].flat().join() === "Creature"
+            ? anyType
+            : read.value;
     return ok({
         kind:
             descriptor.controller === "you"
@@ -322,8 +331,8 @@ function readCdaTerm(term: string, ctx: unknown): RuleResult<CompiledCdaTerm> {
                 : ("battlefield-permanents" as const),
         filter:
             excludeSource === true
-                ? { ...read.value, excludeSource: true }
-                : read.value,
+                ? { ...filter, excludeSource: true }
+                : filter,
     });
 }
 

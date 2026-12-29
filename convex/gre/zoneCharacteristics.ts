@@ -95,7 +95,11 @@
 // under CR 113.6c, NOT a characteristic-defining ability under CR 604.3. The
 // difference is behavioural: a CDA would apply on the battlefield too.
 
-import type { CardDefinition, CardType } from "../cards/types";
+import {
+    definesPower,
+    type CardDefinition,
+    type CardType,
+} from "../cards/types";
 import {
     declaresOffBattlefieldCharacteristics,
     tryGetDefinition,
@@ -151,8 +155,7 @@ export function offBattlefieldPower(
     zc: { power: number | undefined } | null
 ): number | undefined {
     if (!def) return undefined;
-    if ((def.staticEffects ?? []).some((e) => e.kind === "pt-cda"))
-        return undefined;
+    if ((def.staticEffects ?? []).some(definesPower)) return undefined;
     return zc?.power ?? def.power;
 }
 

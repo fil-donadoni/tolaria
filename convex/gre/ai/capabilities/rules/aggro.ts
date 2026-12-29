@@ -57,11 +57,12 @@ import {
     AGGRO_ONE_DROP_MANA_VALUE,
     AGGRO_SCORE_MANA_VALUE,
 } from "../../../../cards/capabilityRegistry";
-import type {
-    EffectOp,
-    ExpandedCardDefinition,
-    PermanentView,
-    TriggeredAbility,
+import {
+    definesPower,
+    type EffectOp,
+    type ExpandedCardDefinition,
+    type PermanentView,
+    type TriggeredAbility,
 } from "../../../../cards/types";
 import { isManaAbilityDefinition } from "../../../constants";
 import { STATIC_EFFECT_CTX } from "../../../layers";
@@ -450,10 +451,7 @@ function growsBySite(def: ExpandedCardDefinition): boolean {
  *  there (CR 604.3), a script raising it — prowess among them, a trigger
  *  that pumps the creature itself (CR 702.108a). */
 function grows(def: ExpandedCardDefinition): boolean {
-    return (
-        (def.staticEffects ?? []).some(({ kind }) => kind === "pt-cda") ||
-        growsBySite(def)
-    );
+    return (def.staticEffects ?? []).some(definesPower) || growsBySite(def);
 }
 
 /** Whether the creature has a mana ability (CR 605.1a): a mana creature

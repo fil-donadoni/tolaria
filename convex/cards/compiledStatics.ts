@@ -1588,6 +1588,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             } = descriptor;
             return {
                 kind: "pt-cda",
+                ...(defines !== undefined ? { defines } : {}),
                 applies: scopePredicate(descriptor),
                 compute: (source, state, ctx, target) => {
                     if (count.kind === "exiled-with-source-totals") {

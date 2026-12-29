@@ -1853,8 +1853,7 @@ function starOffset(value: string): number | null {
  * One side of the printed box. CR 604.3 — a star is read as the base 0 the
  * card's own defining ability adds to, the convention `StaticPTCDA` documents,
  * and box and text check each other: the star carries the number the ability
- * adds ("1+*" beside "1 plus"), a side no ability defines prints a number, and
- * a side one defines never does.
+ * adds ("1+*" beside "1 plus"), and a side no ability defines prints a number.
  */
 function readSide(
     card: OracleCard,

@@ -7,7 +7,7 @@
 //     real board and off the projection the client reads.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../cards";
+import { getCardByName, getDefinition } from "../../cards";
 import {
     makeInstance,
     makePlayer,
@@ -16,6 +16,7 @@ import {
 import { withTemporaryDefinition } from "../../cards/registry";
 import { projectPublicState } from "../../gameProjections";
 import { getEffectivePower, getEffectiveToughness } from "../../gre/layers";
+import { offBattlefieldPower } from "../../gre/zoneCharacteristics";
 import { compileCard } from "../compile";
 import type { OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
@@ -183,7 +184,6 @@ describe("power and/or toughness equal to a count — goldens", () => {
                 count: {
                     kind: "battlefield-permanents",
                     filter: {
-                        types: ["Creature"],
                         subtypes: ["Rat"],
                         excludeSource: true,
                     },
@@ -248,7 +248,6 @@ describe("power and/or toughness equal to a count — goldens", () => {
                 count: {
                     kind: "controlled-permanents",
                     filter: {
-                        types: ["Creature"],
                         subtypes: ["Soldier", "Warrior"],
                         controllerRelation: "you",
                     },
@@ -291,7 +290,6 @@ describe("power and/or toughness equal to a count — goldens", () => {
                         {
                             kind: "controlled-permanents",
                             filter: {
-                                types: ["Creature"],
                                 subtypes: ["Elf"],
                                 controllerRelation: "you",
                             },
@@ -327,7 +325,6 @@ describe("power and/or toughness equal to a count — goldens", () => {
                         {
                             kind: "controlled-permanents",
                             filter: {
-                                types: ["Creature"],
                                 subtypes: ["Treefolk"],
                                 controllerRelation: "you",
                             },
@@ -520,7 +517,12 @@ describe("sized by the engine (CR 604.3, 613.4a)", () => {
     };
 
     /** The P/T of `card` under p1, on the server's board and on the client's. */
-    function size(card: OracleCard, mine: Side, theirs: Side = {}): string {
+    function size(
+        card: OracleCard,
+        mine: Side,
+        theirs: Side = {},
+        owner: "p1" | "p2" = "p1"
+    ): string {
         const cards = (
             owner: string,
             zone: "battlefield" | "graveyard" | "hand",
@@ -542,7 +544,11 @@ describe("sized by the engine (CR 604.3, 613.4a)", () => {
         withTemporaryDefinition(
             { ...definitionOf(card), id: ID, rarity: "rare" },
             () => {
-                const subject = makeInstance(ID, { id: "subject" });
+                const subject = makeInstance(ID, {
+                    id: "subject",
+                    controllerId: "p1",
+                    ownerId: owner,
+                });
                 const state = makeState({
                     players: [
                         makePlayer("p1", {
@@ -666,5 +672,56 @@ describe("sized by the engine (CR 604.3, 613.4a)", () => {
             { typeLine: "Creature — Rat" }
         );
         expect(size(rats, {}, { battlefield: ["Plague Rats"] })).toBe("1/3");
+    });
+
+    it("a stolen permanent reads its controller, not its owner (CR 109.5)", () => {
+        const mine = { hand: ["Forest"], graveyard: ["Forest", "Forest"] };
+        const theirs = { hand: ["Island", "Island", "Island"] };
+        expect(size(MARO, mine, theirs, "p2")).toBe("1/1");
+        const counted = creature(
+            "Test Star",
+            "*/*",
+            both(
+                "Test Star",
+                "the number of cards in your opponents' graveyards"
+            )
+        );
+        expect(size(counted, mine, theirs, "p2")).toBe("0/0");
+    });
+
+    it("a creature type counts a Kindred permanent that is no creature (CR 109.2, 308.2)", () => {
+        const dourbark = creature(
+            "Dauntless Dourbark",
+            "*/*",
+            both("Dauntless Dourbark", "the number of Treefolk you control"),
+            { typeLine: "Creature — Treefolk Warrior" }
+        );
+        expect(size(dourbark, { battlefield: ["Lignify"] })).toBe("2/2");
+    });
+
+    it("outside the battlefield only a counted POWER is unknown (CR 208.2a)", () => {
+        const powerOf = (card: OracleCard) => {
+            let read: number | undefined;
+            withTemporaryDefinition(
+                { ...definitionOf(card), id: ID, rarity: "rare" },
+                () => {
+                    read = offBattlefieldPower(getDefinition(ID), null);
+                }
+            );
+            return read;
+        };
+        expect(powerOf(BRONZE_GUARDIAN)).toBeUndefined();
+        expect(
+            powerOf(
+                creature(
+                    "Wintermoor Commander",
+                    "2/*",
+                    toughness(
+                        "Wintermoor Commander",
+                        "the number of Knights you control"
+                    )
+                )
+            )
+        ).toBe(2);
     });
 });
