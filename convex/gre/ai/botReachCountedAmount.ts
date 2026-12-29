@@ -116,7 +116,7 @@ function countKey(spec: EffectCountSpec): string {
 }
 
 /** The matching cards a holder count must reach for a comparison against a
- *  literal to hold (CR 608.2c — the condition is checked as the spell
+ *  literal to hold (CR 608.2h — the count is read as the spell
  *  resolves): `count >= N` and `N <= count` ask N, `count > N` and
  *  `N < count` ask N + 1. Every such comparison under `node`, the largest per
  *  key. An `eq`/`ne`/upper bound asks no surplus and stays at the handful. */

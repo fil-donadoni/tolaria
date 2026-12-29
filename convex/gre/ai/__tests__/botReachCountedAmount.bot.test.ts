@@ -212,7 +212,7 @@ describe("countedAmountPose (CR 608.2h)", () => {
         });
     });
 
-    it("fills the holder's graveyard up to a condition's threshold (CR 608.2c)", () => {
+    it("fills the holder's graveyard up to a condition's threshold (CR 608.2h)", () => {
         for (const n of [7, 12]) {
             const pose = countedAmountPose(thresholdSweep(n));
             expect(pose).toHaveLength(1);
