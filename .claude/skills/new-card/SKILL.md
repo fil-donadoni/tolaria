@@ -350,6 +350,7 @@ discipline, unchanged:
 
 ```bash
 bun scripts/backfill-card-index.ts   # incremental; --prune only for pollution
+bun run bot:reach:hand               # plays the new card: until then /coverage counts it "not tried yet"
 bun run catalogue:pack
 bun run check:index && bun run catalogue:check && bun run check:oracle && bun run cr:lint
 bunx vitest run convex/cards/__tests__/compilerRoundTrip.test.ts convex/cards/__tests__/effectScripts.test.ts

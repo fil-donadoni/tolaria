@@ -206,6 +206,10 @@ import { runBounded } from "./lib/process-tree";
 import { commitOnScratchIndex } from "./lib/commit-tree";
 import { SEARCH_INDEX_PATH } from "./lib/search-index";
 import {
+    CORPUS_BOT_GAPS_PATH,
+    CORPUS_COVERAGE_PATH,
+} from "./lib/corpus-coverage";
+import {
     pinnedSha,
     realCorpusSeedDeps,
     seedPinnedCorpus,
@@ -345,6 +349,8 @@ function catalogueEntries(): CatalogueEntry[] {
             [PACKED_CORPUS_PATH, build.packedBytes],
             [DEFINITION_INDEX_PATH, build.definitionIndexBytes],
             [SEARCH_INDEX_PATH, build.searchIndexBytes],
+            [CORPUS_COVERAGE_PATH, build.coverageBytes],
+            [CORPUS_BOT_GAPS_PATH, build.botGapsBytes],
         ] as const
     ).map(([path, expected]) => ({ path, committed: onDisk(path), expected }));
 }

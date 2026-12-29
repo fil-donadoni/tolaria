@@ -102,6 +102,10 @@ import {
 } from "../lib/definition-index";
 import { SEARCH_INDEX_PATH } from "../lib/search-index";
 import {
+    CORPUS_BOT_GAPS_PATH,
+    CORPUS_COVERAGE_PATH,
+} from "../lib/corpus-coverage";
+import {
     buildSearchIndex,
     fromSearchIndexWire,
     serializeSearchIndex,
@@ -178,6 +182,14 @@ describe("catalogue artifact — freshness (ADR 0114 §2)", () => {
             ).toBe(BUILD.definitionIndexBytes);
         }
     );
+
+    baseOnly("the Corpus page's files are current (issue #15240)", () => {
+        for (const [path, bytes] of [
+            [CORPUS_COVERAGE_PATH, BUILD.coverageBytes],
+            [CORPUS_BOT_GAPS_PATH, BUILD.botGapsBytes],
+        ] as const)
+            expect(readFileSync(join(REPO_ROOT, path), "utf-8")).toBe(bytes);
+    });
 
     baseOnly(
         "the search index is current, and IS the runtime derivation (issue #4861)",

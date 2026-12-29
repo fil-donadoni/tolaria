@@ -811,6 +811,11 @@ const ROUTE_ROOTS: Record<
         routePath: "/settings",
         files: [pageContainerRoot("routes/settings.route.tsx")],
     },
+    CoverageRoute: {
+        // issue #15240: the Card coverage page, through the page model.
+        routePath: "/coverage",
+        files: [pageContainerRoot("routes/coverage.route.tsx")],
+    },
     MatchSetupRoute: {
         // PRD #5334 / issue #5340: the Constructed setup flow, through the
         // page model (issue #11636).

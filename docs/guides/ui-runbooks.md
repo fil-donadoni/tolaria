@@ -469,6 +469,20 @@ are addressed by `data-menu-row`, never by a name a mana symbol sits in.
 `useHandCardCommit` mounts it), so its closed→open reset never runs and X opens
 empty; `pick-cast-cost` promises the plate `visible`, not `reachable`.
 
+## /coverage (2026-12-29)
+
+Card coverage (issue #15240): one navigation, no click sequence. A
+general-user route: the header's `Coverage` link, or `Me` → `Card coverage` on
+a portrait phone. It shows the share of the Card Corpus that is complete
+(playable, and the Bot was seen using it), in total and per Format. An admin
+also gets the list of playable cards the Bot does not use, served by
+`corpusCoverage.listBotGaps`.
+
+The numbers are `data/corpus-coverage.json`, written by `catalogue:pack` and
+kept current on the base by `derive:sync`. A hand-written card counts only once
+`bun run bot:reach:hand` has a verdict on the definition that ships: the command
+plays only the cards with none, so it takes seconds.
+
 ## /settings (2026-09-23)
 
 Walked since issue #4418: one navigation, no click sequence in front of it — a

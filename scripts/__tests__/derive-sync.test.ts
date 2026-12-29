@@ -44,6 +44,7 @@ import {
     CARD_INDEX_PATH,
     DERIVED_LATE_LABELS,
     DERIVED_LATE_TITLE_PREFIX,
+    CATALOGUE_PATHS,
     DERIVED_PATHS,
     DERIVE_SYNC_COMMIT_SUBJECT,
     DERIVE_SYNC_PATHS,
@@ -76,6 +77,10 @@ import {
 import { POOL_PROJECTION_SOURCE } from "../lib/oracle-lockfile";
 import { PACKED_CORPUS_PATH } from "../lib/packed-corpus";
 import { SEARCH_INDEX_PATH } from "../lib/search-index";
+import {
+    CORPUS_BOT_GAPS_PATH,
+    CORPUS_COVERAGE_PATH,
+} from "../lib/corpus-coverage";
 
 describe("derive:sync --replay-bot — the one Bot-play replay per Bot change (issue #6463)", () => {
     it("header == tree: current — nothing to sweep, nothing to push", () => {
@@ -782,7 +787,12 @@ describe("derive-sync.ts — the derived paths are their owners' (ADR 0157, issu
             SEARCH_INDEX_PATH,
             ...REFIT_ARTIFACT_PATHS,
             CAPABILITIES_PATH,
+            CORPUS_COVERAGE_PATH,
+            CORPUS_BOT_GAPS_PATH,
         ]);
+        // A verdict moves these two; the refit must not re-run for it.
+        expect(CATALOGUE_PATHS).not.toContain(CORPUS_COVERAGE_PATH);
+        expect(CATALOGUE_PATHS).not.toContain(CORPUS_BOT_GAPS_PATH);
     });
 
     it("the Bot refit artefacts are derived paths the refit writes, named apart in a refusal", () => {

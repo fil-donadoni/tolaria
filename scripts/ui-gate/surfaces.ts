@@ -4058,6 +4058,34 @@ export const SURFACES: readonly Surface[] = [
         },
     },
     {
+        id: "coverage",
+        entries: ["src/routes/coverage.route.tsx"],
+        label: "Card coverage (/coverage)",
+        asserts: [
+            {
+                label: "page heading",
+                locator: { role: "heading", name: "Card coverage" },
+                check: "visible",
+            },
+            {
+                label: "total panel",
+                locator: { selector: "[data-coverage-total]" },
+                check: "visible",
+            },
+            {
+                label: "Legacy row",
+                locator: { selector: '[data-coverage-format="Legacy"]' },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await goto(page, ctx, "/coverage");
+            if (!(await visible(page, "[data-coverage-total]", 10_000))) {
+                throw new Unreachable("/coverage did not render its total");
+            }
+        },
+    },
+    {
         id: "match-setup",
         entries: ["src/routes/match-setup.route.tsx"],
         label: "Constructed setup (/play/constructed, Bot deck step)",
