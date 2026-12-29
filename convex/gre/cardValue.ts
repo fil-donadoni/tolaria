@@ -607,12 +607,26 @@ function isLandOnlyFilter(filter: PermanentFilter): boolean {
  *  other ability reading stays context-free — its targets are chosen on a
  *  future board — and `etbGrounding` hands the reading to the ETB walk
  *  alone. */
+/** `ctx` reading a held card's `if` predicates off `predicateHolds` (the
+ *  board lens's, `ai/heldPredicate.ts`): the one board reading a creature's
+ *  context-free ability walk takes. `ctx` itself when there is none. */
+function withHeldPredicates(
+    ctx: GroundingContext,
+    predicateHolds: LatentLens["predicateHolds"]
+): GroundingContext {
+    if (predicateHolds === undefined) return ctx;
+    const lens = contextFreeLatentLens(ctx.latent.weights);
+    lens.predicateHolds = predicateHolds;
+    return withLatentLens(ctx, lens);
+}
+
 function withEnteredSacrifice(
     ctx: GroundingContext,
     entered: NonNullable<LatentLens["enteredSacrificeUnits"]>,
     onRead: () => void
 ): GroundingContext {
     const lens = contextFreeLatentLens(ctx.latent.weights);
+    lens.predicateHolds = ctx.latent.predicateHolds;
     lens.enteredSacrificeUnits = (filter, count) => {
         const units = entered(filter, count);
         if (units !== undefined) onRead();
@@ -672,7 +686,10 @@ export function dslLatentPieces(
     // the representative victim's price. Creatures only: the non-creature
     // branch never reads `dslAbilityValue`, and the lens's `measured` flag
     // must stay its spell script's own.
-    const abilityCtx = contextFreeGrounding(latent);
+    const abilityCtx = withHeldPredicates(
+        contextFreeGrounding(latent),
+        board?.predicateHolds
+    );
     const isCreatureCard = def.types.includes("Creature");
     let etbSacrificeMeasured = false;
     const dslAbilityValue = dslAbilityScriptValue(

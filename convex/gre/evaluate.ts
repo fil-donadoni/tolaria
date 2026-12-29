@@ -216,6 +216,7 @@ import {
     makeLatentBoardLens,
     type SweepZoneChange,
 } from "./ai/latentBoard";
+import { heldPredicateReader } from "./ai/heldPredicate";
 import { isEtbAbility } from "./ai/triggerHead";
 
 /** A won position. Large enough to dominate every reachable material margin so
@@ -544,7 +545,7 @@ function latentBoardFor(
 ): LatentLens | undefined {
     const def = tryGetDefinition(String(card.card.id ?? ""));
     if (!def) return undefined;
-    return makeLatentBoardLens(
+    const lens = makeLatentBoardLens(
         {
             state,
             casterId: player.id,
@@ -592,6 +593,12 @@ function latentBoardFor(
         },
         contextFreeLatentLens(weights.latent)
     );
+    // CR 608.2c — a held card's `if` is read on the board it is held
+    // against (`ai/heldPredicate.ts`).
+    if (card.zone === "hand") {
+        lens.predicateHolds = heldPredicateReader(state, player.id, card, def);
+    }
+    return lens;
 }
 
 /** Issue #5162 — the lens `evaluate`'s hand term values `card` in
