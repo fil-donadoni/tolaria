@@ -17982,6 +17982,16 @@
         "source": "compiled"
     },
     {
+        "name": "Calmwater Mentor",
+        "scryfallId": "beda376e-c0d4-47ba-b097-b05bc406d862",
+        "oracleId": "eebefab5-1a8f-40d1-989f-0267a101d39d",
+        "firstSet": "nau",
+        "firstPrintId": "beda376e-c0d4-47ba-b097-b05bc406d862",
+        "firstPrintSet": "nau",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Caltrops",
         "scryfallId": "a9cf74e4-31d2-4cd2-8f3a-b2141301f686",
         "oracleId": "b13f97b3-56ae-4131-a93b-b162c8ff7cca",
@@ -62884,6 +62894,16 @@
         "source": "compiled"
     },
     {
+        "name": "Imperial Recruiter",
+        "scryfallId": "1c473253-3992-4cc1-8b46-5d1da308c537",
+        "oracleId": "4d6a1391-817a-4ddc-840d-886b138eeb3f",
+        "firstSet": "ptk",
+        "firstPrintId": "1c473253-3992-4cc1-8b46-5d1da308c537",
+        "firstPrintSet": "ptk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Imperial Seal",
         "scryfallId": "822e30db-40c5-4099-868b-185ad9b7c7dc",
         "oracleId": "16cd0b90-f70c-4efa-b252-8de8784ef9a3",
@@ -99373,6 +99393,16 @@
         "firstSet": "inv",
         "firstPrintId": "771e695b-24e1-4c65-81e0-1624bda646e7",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Recruiter of the Guard",
+        "scryfallId": "bb9ad57f-cca2-4717-a951-cbe3c7782efe",
+        "oracleId": "d521a329-a53a-4962-810a-2abed80df260",
+        "firstSet": "cn2",
+        "firstPrintId": "bb9ad57f-cca2-4717-a951-cbe3c7782efe",
+        "firstPrintSet": "cn2",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Recruitment Officer",
