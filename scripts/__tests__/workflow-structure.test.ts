@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse, stringify } from "yaml";
+import { DERIVED_COMMAND } from "../lib/gate-plan";
 import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
 import {
     checkStructure,
@@ -1034,4 +1036,40 @@ describe("Scheduled Health's blade jobs split the blade files by name (issue #12
         );
         expect(check(text)).toContain("health-blade-split");
     });
+});
+
+describe("Scheduled Health judges fresh derived state, never the committed one (issue #15185)", () => {
+    const path = ".github/workflows/scheduled-health.yml";
+    const real = readFileSync(join(REPO, path), "utf8");
+    const stale = (text: string) =>
+        checkStructure({ ...fixture(), workflows: [{ path, text }] })
+            .filter((v) => v.rule === "health-derived-fresh")
+            .map((v) => v.job);
+    type Step = { run?: string };
+    /** The shipped workflow with one job's steps rewritten. */
+    const withSteps = (job: string, change: (steps: Step[]) => Step[]) => {
+        const doc = parse(real) as { jobs: Record<string, { steps: Step[] }> };
+        doc.jobs[job].steps = change(doc.jobs[job].steps);
+        return stringify(doc);
+    };
+    const regenerates = (s: Step) => s.run?.includes(DERIVED_COMMAND) ?? false;
+
+    it("admits the shipped workflow", () => {
+        expect(stale(real)).toEqual([]);
+    });
+
+    it.each(["refit", "suite", "blade", "guards"])(
+        "refuses a `%s` job that does not regenerate first",
+        (job) => {
+            const without = withSteps(job, (steps) =>
+                steps.filter((s) => !regenerates(s))
+            );
+            expect(stale(without)).toEqual([job]);
+            const after = withSteps(job, (steps) => [
+                ...steps.filter((s) => !regenerates(s)),
+                ...steps.filter(regenerates),
+            ]);
+            expect(stale(after)).toEqual([job]);
+        }
+    );
 });

@@ -96,7 +96,8 @@ the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for
 `draft:audit:` lines, and nothing else.
 
 **Derived state.** The lockfile header and `data/catalogue/*` never ride a PR
-(ADR 0157). The gate regenerates them in its own tree without committing;
+(ADR 0157). The gate and Scheduled Health regenerate them in their own tree
+without committing;
 `post-merge`'s `housekeeping`, on a hosted runner, commits them once on the
 base after each batch.
 
