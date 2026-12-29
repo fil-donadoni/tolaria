@@ -254,7 +254,7 @@ describe("Graveyard-zone phase trigger (CR 113.6b)", () => {
         }
     });
 
-    it("lowers to the ability's zone, with no board predicate left over", () => {
+    it("lowers to the ability's zone and to the condition checked again on resolution", () => {
         const def = compiled(
             creature(
                 "Probe",
@@ -266,11 +266,11 @@ describe("Graveyard-zone phase trigger (CR 113.6b)", () => {
         expect(def.triggerDescriptors).toEqual([
             expect.objectContaining({
                 head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                condition: { kind: "self-in-graveyard" },
                 zone: "graveyard",
                 effects: [{ op: "gainLife", player: "controller", amount: 1 }],
             }),
         ]);
-        expect(def.triggerDescriptors?.[0]).not.toHaveProperty("condition");
     });
 
     it.each([
