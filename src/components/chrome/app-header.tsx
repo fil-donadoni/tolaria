@@ -59,6 +59,7 @@ export default function AppHeader({
                 <AppNavLink to="/limited" badge={limitedBadge}>
                     Limited
                 </AppNavLink>
+                <AppNavLink to="/coverage">Coverage</AppNavLink>
                 <AppHeaderAdminMenu />
                 <AppHeaderSearchButton />
             </nav>

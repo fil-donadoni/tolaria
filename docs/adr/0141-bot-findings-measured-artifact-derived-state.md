@@ -118,6 +118,16 @@ Four forces shape the design:
 - Extending the measurement to the whole catalogue is a config change, not a
   redesign — at the cost of ~10.6 m per `health` batch that touches the Bot.
 
+## Amendment I — the hand-written cards outside the Targets (issue #15240)
+
+`bun run bot:reach:hand` plays the hand-written cards no measured Target holds
+and writes `data/hand-written-bot-reach.json`, a file of its own. The Bot
+Findings page and `gaps:sync` do not read it: their scope stays the measured
+Targets, so this measurement files no issue and adds no row. Its one reader is
+`catalogue:pack`, for the Card coverage page. It has no header: a row carries
+its own `defHash` and `botHash`, is kept while its definition is unchanged, and
+`--replay` measures them all again.
+
 ## Alternatives rejected
 
 - **A human `reviewed` flag to close a row** (the `cardProfiles` precedent):

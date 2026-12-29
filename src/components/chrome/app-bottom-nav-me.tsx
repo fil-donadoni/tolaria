@@ -26,6 +26,7 @@ import { canViewAdminSection } from "@/lib/adminGating";
 import { ADMIN_NAV } from "@/lib/adminNav";
 import { cn } from "~/lib/utils";
 import { BOTTOM_NAV_ITEM_CLASS } from "./bottom-nav-item-class";
+import OverflowNavLink from "./overflow-nav-link";
 import AppHeaderProfile from "./app-header-profile";
 import BugReportMenuItem from "~/components/bug-report/bug-report-menu-item";
 
@@ -53,7 +54,14 @@ export default function AppBottomNavMe() {
                 className="flex max-w-[calc(100vw-1rem)] flex-col gap-2 p-2"
             >
                 <AppHeaderProfile />
-                <div className="border-t border-border-subtle pt-2">
+                <div className="flex flex-col border-t border-border-subtle pt-2">
+                    <OverflowNavLink
+                        to="/coverage"
+                        onClick={() => setOpen(false)}
+                        activeClassName="text-accent-strong"
+                    >
+                        Card coverage
+                    </OverflowNavLink>
                     <BugReportMenuItem onSelect={() => setOpen(false)} />
                 </div>
                 {canViewAdminSection(user) && (

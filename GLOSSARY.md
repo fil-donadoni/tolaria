@@ -1153,6 +1153,10 @@ _Avoid_: Mechanics doc, keyword list, capability matrix
 Every card the engine knows _of_ — the full printed universe, whether or not it can be played. Distinct from the set of playable cards: a corpus entry may have no **Card Definition** at all. The corpus is the denominator every coverage claim is measured against, which is why it is named rather than left implicit.
 _Avoid_: Catalogue (that's the playable subset), database, card pool (reserved for **Deck Pool**)
 
+**Complete Card**:
+A **Card Corpus** entry that ships a **Card Definition**, compiled or hand-written, AND that the **Bot** was seen playing in that very definition. What the Card coverage page counts, over the whole corpus and per **Format**. A playable card the Bot did not use, or was never tried on, is playable and not complete; the second is counted apart, because an absent measurement is not a finding.
+_Avoid_: Supported card, playable card (the weaker claim), covered card
+
 **Compiled Definition**:
 A **Card Definition** produced by the **Oracle Compiler** from a card's Oracle text, rather than authored by hand. It is the same thing a hand-written definition is — consumers resolve both through one lookup and cannot tell them apart, by design. What differs is provenance, and provenance decides authority: where both exist for one card, the hand-written one wins.
 _Avoid_: Generated card, parsed card, auto-card

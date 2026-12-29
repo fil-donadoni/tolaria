@@ -56,6 +56,10 @@
  * ── The merged artifact is NOT a file (issue #5124) ─────────────────────────
  *
  * Until issue #5124 the merge was also committed whole, as
+ * Beside them, outside `data/catalogue/` because no engine reads them (a
+ * change there re-runs the Bot's refit, `runRegeneration`): the Corpus page's
+ * `data/corpus-coverage.json` and `data/corpus-bot-gaps.json` (issue #15240).
+ *
  * `data/catalogue/catalogue-<hash>.json` (2.8 MB, every merged row, named by
  * its own content hash). It was the client asset until issue #4861 moved the
  * client onto the packed corpus; after that nothing fetched it, and it
@@ -122,6 +126,20 @@ import {
 } from "./lib/definition-index";
 import { SEARCH_INDEX_PATH, buildSearchIndexBytes } from "./lib/search-index";
 import {
+    CORPUS_BOT_GAPS_PATH,
+    CORPUS_COVERAGE_PATH,
+    buildCorpusCoverage,
+    serializeCorpusBotGaps,
+    serializeCoverage,
+    type BotVerdict,
+    type CoverageCard,
+    type CoverageInputs,
+} from "./lib/corpus-coverage";
+import {
+    HAND_WRITTEN_REACH_PATH,
+    parseHandWrittenReach,
+} from "./lib/hand-written-reach";
+import {
     BASELINE_KEYS,
     baselineKey,
 } from "./lib/catalogue-divergence-baseline";
@@ -139,9 +157,7 @@ interface CardIndexEntry {
     source?: "compiled";
 }
 
-interface ReadyRow {
-    oracleId: string;
-    name: string;
+interface ReadyRow extends CoverageCard {
     state: string;
     // oxlint-disable-next-line typescript/no-explicit-any -- opaque JSON passthrough, shaped like CompiledDefinition
     definition?: Record<string, any>;
@@ -160,6 +176,10 @@ export interface CatalogueBuild {
     readonly definitionIndexBytes: string;
     /** The deck-builder search index's bytes — {@link SEARCH_INDEX_PATH}. */
     readonly searchIndexBytes: string;
+    /** The Corpus page's counts — {@link CORPUS_COVERAGE_PATH}. */
+    readonly coverageBytes: string;
+    /** The playable cards the Bot does not use — {@link CORPUS_BOT_GAPS_PATH}. */
+    readonly botGapsBytes: string;
     readonly hash: string;
     /** `ready` rows the join could not resolve an `id`/`rarity`/`setCode` for. */
     readonly unjoinable: number;
@@ -170,11 +190,32 @@ export function isDigitalOnlyRebalance(name: string): boolean {
     return name.startsWith("A-");
 }
 
+/** Every verdict measured on a hand-written definition: `bot:reach`'s Target
+ *  Lists, and `bot:reach:hand`'s cards outside them. */
+function handWrittenVerdicts(repoRoot: string): Map<string, BotVerdict> {
+    const read = (path: string): string =>
+        readFileSync(resolve(repoRoot, path), "utf-8");
+    // The path is `oracle-bot-reach.ts`'s FINDINGS_PATH, restated: that module
+    // drags the compiler's driver into every reader of this one.
+    const findings = JSON.parse(read("data/bot-reach-findings.json")) as {
+        findings: (BotVerdict & { oracleId: string; source?: string })[];
+    };
+    return new Map(
+        [
+            ...parseHandWrittenReach(read(HAND_WRITTEN_REACH_PATH)),
+            ...findings.findings.filter((f) => f.source === "hand-written"),
+        ].map((row) => [row.oracleId, row])
+    );
+}
+
 /** Build the artifact from the tree. Every input is committed and offline. */
 export function buildCatalogue(repoRoot: string): CatalogueBuild {
     const lockfile = JSON.parse(
         readFileSync(resolve(repoRoot, "data/oracle-compiled.json"), "utf-8")
-    ) as { cards: ReadyRow[] };
+    ) as {
+        header: { corpus: { updatedAt: string } };
+        cards: ReadyRow[];
+    };
     const cardIndex = JSON.parse(
         readFileSync(resolve(repoRoot, "data/card-index.json"), "utf-8")
     ) as CardIndexEntry[];
@@ -249,6 +290,21 @@ export function buildCatalogue(repoRoot: string): CatalogueBuild {
 
     const merge = mergeCatalogue(handWritten, compiled);
     const walk = walkHandWrittenDefinitions();
+    const { coverage, botGaps } = buildCorpusCoverage({
+        corpusUpdatedAt: lockfile.header.corpus.updatedAt,
+        cards: lockfile.cards,
+        handWritten: new Set(
+            handWritten.flatMap((c) => (c.oracleId ? [c.oracleId] : []))
+        ),
+        compiled: new Set(compiled.map((c) => c.oracleId)),
+        handWrittenVerdicts: handWrittenVerdicts(repoRoot),
+        legality: JSON.parse(
+            readFileSync(
+                resolve(repoRoot, "data/oracle-legality.json"),
+                "utf-8"
+            )
+        ) as CoverageInputs["legality"],
+    });
     const bytes = serializeCatalogue(merge.rows);
     const hash = contentHash(bytes);
     // The hash of the merged rows' bytes is the source hash for every
@@ -265,6 +321,8 @@ export function buildCatalogue(repoRoot: string): CatalogueBuild {
             buildHandWrittenIndex(walk)
         ),
         searchIndexBytes: buildSearchIndexBytes(walk, merge.serverRows),
+        coverageBytes: serializeCoverage(coverage),
+        botGapsBytes: serializeCorpusBotGaps(botGaps),
         hash,
         unjoinable,
     };
@@ -440,6 +498,8 @@ function main() {
             [PACKED_CORPUS_PATH, build.packedBytes],
             [DEFINITION_INDEX_PATH, build.definitionIndexBytes],
             [SEARCH_INDEX_PATH, build.searchIndexBytes],
+            [CORPUS_COVERAGE_PATH, build.coverageBytes],
+            [CORPUS_BOT_GAPS_PATH, build.botGapsBytes],
         ] as const) {
             if (readCommitted(repoRoot, path) === expected) continue;
             console.error(
@@ -473,6 +533,16 @@ function main() {
         build.searchIndexBytes,
         "utf-8"
     );
+    writeFileSync(
+        resolve(repoRoot, CORPUS_COVERAGE_PATH),
+        build.coverageBytes,
+        "utf-8"
+    );
+    writeFileSync(
+        resolve(repoRoot, CORPUS_BOT_GAPS_PATH),
+        build.botGapsBytes,
+        "utf-8"
+    );
     console.log(
         `${GREEN}✓${RESET} catalogue merged — ${summary}\n` +
             `${GREEN}✓${RESET} ${PACKED_CORPUS_PATH} ` +
@@ -482,6 +552,7 @@ function main() {
             `(${(build.definitionIndexBytes.length / 1024).toFixed(0)} KB) — the hand-written Definition Index (issue #4856)\n` +
             `${GREEN}✓${RESET} ${SEARCH_INDEX_PATH} ` +
             `(${(build.searchIndexBytes.length / 1024).toFixed(0)} KB) — the deck-builder search index (issue #4861)\n` +
+            `${GREEN}✓${RESET} ${CORPUS_COVERAGE_PATH} + ${CORPUS_BOT_GAPS_PATH} — the Corpus page (issue #15240)\n` +
             `${GREEN}✓${RESET} ${sourceHashPath} — ${build.hash}\n` +
             `${DIM}  provenance stays on the lockfile (ADR 0114 §2); the source hash is the merged rows' content hash${RESET}`
     );

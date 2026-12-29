@@ -97,6 +97,10 @@ describe("which real routes opt out of the gate", () => {
         expect(lightSurface("/play/constructed")).toBe(true);
     });
 
+    it("the Card coverage page is a light surface (issue #15240)", () => {
+        expect(lightSurface("/coverage")).toBe(true);
+    });
+
     it("the game route loads its own Sets; the join antechamber the whole catalogue (issue #5615)", () => {
         const catalogue = (path: string) =>
             router
