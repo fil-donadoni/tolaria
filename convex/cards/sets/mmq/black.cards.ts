@@ -75,12 +75,13 @@ export const snuffOut = defineCard(() => ({
 // null leaves a target untouched: before the choice is answered, for every
 // noncreature, and for every creature its controller does not control.
 //
-// Two clauses this card ships without and one marker covers them: the CR 205.1b
-// creature-type family narrowing is not modelled (tracked-by: #3162), so a LAND
-// creature (Dryad Arbor) routes through the shipped CR 305.7 land branch and
-// keeps its creature type while losing its land type; and the third sentence —
-// creature spells and creature cards outside the battlefield — is inert,
-// because the layer 2-5 derivation walks battlefields and the command zone only.
+// CR 205.1a — the set replaces subtypes "from the appropriate set", so it
+// declares `family: "creature"`: a land creature (Dryad Arbor) keeps its land
+// type and loses only its creature type.
+//
+// The third sentence — creature spells and creature cards outside the
+// battlefield — is not implemented: the layer 2-5 derivation walks
+// battlefields and the command zone only (tracked-by: #15128).
 //
 // CR 613.8b (issue #2068) — this card's layer-4 effect and Life and Limb's are
 // mutually dependent (each changes what the other applies to), so they form the
@@ -104,6 +105,7 @@ export const conspiracy = defineCard(() => ({
     staticEffects: [
         {
             kind: "subtype-set",
+            family: "creature",
             // CR 613.8a clause (b) — reads whether the target is a CREATURE,
             // a card type, and never its subtypes. Life and Limb's `type-add`
             // writes card types, so this effect waits for it; this effect

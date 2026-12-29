@@ -11,12 +11,24 @@ import {
     resolveTopOfStack,
 } from "../../../../gre/state";
 import { projectPublicState } from "../../../../gameProjections";
-import { getDefinition } from "../../../index";
+import { getDefinition, registerTokenDefinition } from "../../../index";
 
 const snuffOut = getDefinition("18a3cca1-e50e-49b6-9e1a-f86640e3b177");
 const conspiracy = getDefinition("411c9f22-2df0-4a63-b2be-fa02612a6ef8");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
+/** A land creature (Dryad Arbor's shape): its land type is not a creature
+ *  type, so a creature-type set must leave it standing (CR 205.1a). */
+const LAND_CREATURE = "conspiracy-test-land-creature";
+registerTokenDefinition({
+    id: LAND_CREATURE,
+    name: LAND_CREATURE,
+    rarity: "common",
+    types: ["Land", "Creature"],
+    subtypes: ["Forest", "Dryad"],
+    power: 1,
+    toughness: 1,
+});
 
 // Snuff Out — {3}{B} Instant. "If you control a Swamp, you may pay 4 life rather
 // than pay this spell's mana cost. Destroy target nonblack creature. It can't be
@@ -204,6 +216,36 @@ describe("Conspiracy (CR 614.12a as-enters creature type + CR 205.1b layer-4 sub
         });
         beginApplyingStaticEffects(state, omen);
         expect(mine.subtypes).toEqual(["Bear"]);
+    });
+
+    // CR 205.1a — the set replaces subtypes "from the appropriate set": the
+    // creature types. A land creature keeps its land type and loses its
+    // creature type; the land-type narrowing (CR 305.7) would do the reverse.
+    it("replaces only the creature types of a land creature — Forest Dryad becomes Forest Goblin", () => {
+        const arbor = makeInstance(LAND_CREATURE, {
+            id: "arbor",
+            controllerId: "p1",
+            zone: "battlefield",
+        });
+        const omen = makeInstance(conspiracy.id, {
+            id: "consp-1",
+            controllerId: "p1",
+            zone: "battlefield",
+        });
+        omen.chosenSubtypes = ["Goblin"];
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [omen, arbor] }),
+                makePlayer("p2"),
+            ],
+        });
+        beginApplyingStaticEffects(state, omen);
+
+        const projected = projectPublicState(state, 1, "p1");
+        const slimArbor = projected.players[0].battlefield.find(
+            (c) => c.id === "arbor"
+        )!;
+        expect(slimArbor.subtypes).toEqual(["Forest", "Goblin"]);
     });
 
     it("survives the wire projection — the client sees the chosen type too", () => {
