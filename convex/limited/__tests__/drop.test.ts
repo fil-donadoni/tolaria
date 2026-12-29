@@ -145,6 +145,53 @@ describe("runBotAutoPicks — a dropped Seat is drafted for", () => {
         expect(afterHuman.seats[1].pool).toHaveLength(2);
         expect(afterHuman.seats[1].currentPack ?? []).toHaveLength(0);
     });
+
+    it("split into bounded runs, drafts exactly what one run does (issue #15273)", () => {
+        const slots = ["tst1", "tst1"];
+        const dealt = startDraft(
+            [0, 1, 2].map((seatIndex) => ({ seatIndex, droppedAt: NOW })),
+            slots,
+            42,
+            getConfig,
+            resolveCardMeta
+        );
+        const runFrom = (
+            from: Pick<
+                typeof dealt,
+                "seats" | "draftRound" | "draftPacksRemaining"
+            >,
+            maxPicks?: number
+        ) =>
+            runBotAutoPicks(
+                from.seats,
+                from.draftRound,
+                from.draftPacksRemaining,
+                slots,
+                42,
+                getConfig,
+                resolveCardMeta,
+                firstCard,
+                false,
+                undefined,
+                undefined,
+                undefined,
+                maxPicks
+            );
+        const whole = runFrom(dealt);
+        expect(whole.completed).toBe(true);
+        expect(whole.picksPending).toBe(false);
+
+        // 3 Seats x 2 rounds x 3 cards = 18 picks: 4 runs of 4, one of 2.
+        let split = runFrom(dealt, 4);
+        let runs = 1;
+        while (split.picksPending) {
+            split = runFrom(split, 4);
+            runs++;
+        }
+        expect(runs).toBe(5);
+        expect(split.completed).toBe(true);
+        expect(split.seats).toEqual(whole.seats);
+    });
 });
 
 describe("Round concessions", () => {
