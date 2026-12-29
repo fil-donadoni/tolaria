@@ -1,3 +1,4 @@
+import { useDeckCardEdit } from "~/components/lobby/deck-builder/deck-editor-prototype/deck-card-edit";
 import FeaturedDeckArt from "~/components/lobby/featured-deck-art";
 import { Button } from "~/components/ui/button";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
@@ -16,10 +17,12 @@ export default function DeckListRow({
     /** Out of the spotlight. */
     dimmed?: boolean;
 }) {
+    const edit = useDeckCardEdit(row, "row");
     return (
-        <li>
+        <li className="group/edit relative">
             <Button
                 {...reader.cardProps(row)}
+                {...edit?.drag}
                 variant="ghost"
                 size="regular"
                 aria-label={`${row.count} ${row.name}`}
@@ -51,6 +54,7 @@ export default function DeckListRow({
                     {formatOracleText(row.cost)}
                 </span>
             </Button>
+            {edit?.controls}
         </li>
     );
 }

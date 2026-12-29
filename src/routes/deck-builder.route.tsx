@@ -4,7 +4,7 @@ import type { FormatId } from "@convex/formats";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import DeckBuilder from "~/components/lobby/deck-builder/deck-builder";
+import DeckBuilder from "~/components/lobby/deck-builder/deck-editor-prototype/deck-editor-prototype"; // PROTOTYPE
 import DetachedPoolDeckBuilder from "~/components/deckbuilder/detached-pool-deck-builder";
 import { Button } from "~/components/ui/button";
 import LoadingScreen from "~/components/ui/loading-screen";

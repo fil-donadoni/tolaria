@@ -1,0 +1,68 @@
+// PROTOTYPE — throwaway. Question: what should the deck editor with card search
+// look like, now that /decks/$slug has its new design? Reference: Archidekt.
+// ?variant=A Workbench, B Quick add, C Gallery, 0 today's editor.
+// Nothing saves: every edit lives in memory until the page reloads.
+import { useCallback, useState, type ComponentProps } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import DeckBuilder from "../deck-builder";
+import { DeckEditContext } from "./deck-card-edit";
+import DropTargets from "./drop-targets";
+import ProtoSwitcher from "./proto-switcher";
+import { useProtoEditor } from "./use-proto-editor";
+import VariantA from "./variant-a";
+import VariantB from "./variant-b";
+import VariantC from "./variant-c";
+
+const ITEMS = [
+    { key: "A", name: "Workbench" },
+    { key: "B", name: "Quick add" },
+    { key: "C", name: "Gallery" },
+    { key: "0", name: "Today" },
+] as const;
+const VARIANTS = { A: VariantA, B: VariantB, C: VariantC };
+
+// Today's editor autosaves: here its sinks go nowhere.
+const SINK = {
+    create: () => Promise.resolve("prototype"),
+    update: () => Promise.resolve(),
+};
+const NO_SAVE = { user: SINK, preset: SINK };
+
+export default function DeckEditorPrototype(
+    props: ComponentProps<typeof DeckBuilder>
+) {
+    const { variant } = useSearch({ strict: false }) as { variant?: unknown };
+    // Held here too: today's editor rewrites the query string and drops it.
+    const [picked, setPicked] = useState(variant);
+    const asked = String(picked ?? "A").toUpperCase();
+    const key = ITEMS.find((i) => i.key === asked)?.key ?? "A";
+    const navigate = useNavigate();
+    const change = useCallback(
+        (next: string) => {
+            setPicked(next);
+            void navigate({
+                to: ".",
+                search: { variant: next } as never,
+                replace: true,
+            });
+        },
+        [navigate]
+    );
+    const editor = useProtoEditor(props);
+    const Variant = key === "0" ? null : VARIANTS[key];
+    return (
+        <DeckEditContext.Provider value={Variant ? editor : null}>
+            {Variant ? (
+                <Variant
+                    key={key}
+                    editor={editor}
+                    onClose={() => props.onClose(props.initialIdentity)}
+                />
+            ) : (
+                <DeckBuilder {...props} sinks={NO_SAVE} onDelete={undefined} />
+            )}
+            <DropTargets editor={editor} />
+            <ProtoSwitcher items={ITEMS} current={key} onChange={change} />
+        </DeckEditContext.Provider>
+    );
+}

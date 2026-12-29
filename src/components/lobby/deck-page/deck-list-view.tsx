@@ -2,6 +2,7 @@ import { UNGROUPED_COLUMN_ID } from "@convex/deckLayout";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
 import type { DeckBand, DeckFocus } from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
+import { DeckZoneContext } from "~/components/lobby/deck-builder/deck-editor-prototype/deck-card-edit";
 import DeckBands from "./deck-bands";
 import DeckGroupHeader from "./deck-group-header";
 import DeckListRow from "./deck-list-row";
@@ -36,19 +37,25 @@ export default function DeckListView({
                                 <div className="mb-1 border-b border-border-subtle">
                                     <DeckGroupHeader group={group} />
                                 </div>
-                                <ul>
-                                    {group.rows.map((row) => (
-                                        <DeckListRow
-                                            key={row.cardId}
-                                            row={row}
-                                            reader={reader}
-                                            dimmed={
-                                                !!focus &&
-                                                !focus.ids.has(row.cardId)
-                                            }
-                                        />
-                                    ))}
-                                </ul>
+                                <DeckZoneContext.Provider
+                                    value={
+                                        group.key === "side" ? "side" : "main"
+                                    }
+                                >
+                                    <ul>
+                                        {group.rows.map((row) => (
+                                            <DeckListRow
+                                                key={row.cardId}
+                                                row={row}
+                                                reader={reader}
+                                                dimmed={
+                                                    !!focus &&
+                                                    !focus.ids.has(row.cardId)
+                                                }
+                                            />
+                                        ))}
+                                    </ul>
+                                </DeckZoneContext.Provider>
                             </section>
                         ))}
                 </div>

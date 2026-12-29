@@ -3,6 +3,7 @@ import { PILE_PEEK_PX } from "~/components/cards/pile-card-button";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
 import type { DeckFocus, DeckGroup } from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
+import { DeckZoneContext } from "~/components/lobby/deck-builder/deck-editor-prototype/deck-card-edit";
 import DeckCardTile from "./deck-card-tile";
 import DeckGroupHeader from "./deck-group-header";
 
@@ -39,18 +40,24 @@ export default function DeckPileGroup({
                 )}
                 style={{ "--peek": `${PILE_PEEK_PX}px` } as CSSProperties}
             >
-                {group.rows.map((row) => (
-                    <li
-                        key={row.cardId}
-                        className={flat ? undefined : "md:not-last:h-(--peek)"}
-                    >
-                        <DeckCardTile
-                            row={row}
-                            reader={reader}
-                            dimmed={!!focus && !focus.ids.has(row.cardId)}
-                        />
-                    </li>
-                ))}
+                <DeckZoneContext.Provider
+                    value={group.key === "side" ? "side" : "main"}
+                >
+                    {group.rows.map((row) => (
+                        <li
+                            key={row.cardId}
+                            className={
+                                flat ? undefined : "md:not-last:h-(--peek)"
+                            }
+                        >
+                            <DeckCardTile
+                                row={row}
+                                reader={reader}
+                                dimmed={!!focus && !focus.ids.has(row.cardId)}
+                            />
+                        </li>
+                    ))}
+                </DeckZoneContext.Provider>
             </ol>
         </section>
     );
