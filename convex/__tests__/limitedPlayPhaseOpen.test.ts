@@ -14,6 +14,7 @@ import { describe, it, expect } from "vitest";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { startLimitedEvent } from "../limitedEvents";
+import { makeLimitedScheduler } from "./fixtures/limitedScheduler.fixture";
 import { resolveDeckCardMeta, tryGetDefinition } from "../cards";
 import { getCardColorIdentity, getPipCountsFromCost } from "../cards/colors";
 import { getDefinitionProducibleColors, manaValue } from "../gre/constants";
@@ -464,12 +465,15 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
     // user row), `db.query` (`loadHumanDecksBySeat` on `userDecks`,
     // `loadEventPickRating` on `cardRatings` — both empty here, which is the
     // real state of an all-bot table with no rating overrides), and
-    // `scheduler.runAfter` (a no-op: these events have no pick timer).
+    // `scheduler.runAfter` (the Bot deck builds, which `drainBuilds` runs: these
+    // events have no pick timer).
 
     interface StubCtxHandle {
         ctx: MutationCtx;
         /** The stored event row, as the mutation's own `db.patch` left it. */
         row: () => Record<string, unknown>;
+        /** Runs the Bot deck builds the mutation scheduled, to the end. */
+        drainBuilds: () => Promise<number>;
     }
 
     function makeStubCtx(event: Record<string, unknown>): StubCtxHandle {
@@ -477,6 +481,7 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
             [event._id as string, { ...event }],
             ["user1", { _id: "user1", nickname: "Alice" }],
         ]);
+        const jobs = makeLimitedScheduler();
         const ctx = {
             // `getCurrentUser` -> `auth.getUserId` -> `ctx.auth
             // .getUserIdentity()`, whose `subject` is `<userId>|<sessionId>`.
@@ -539,11 +544,12 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
                     },
                 }),
             },
-            scheduler: { runAfter: async () => undefined },
+            scheduler: jobs.scheduler,
         };
         return {
             ctx: ctx as unknown as MutationCtx,
             row: () => docs.get(event._id as string)!,
+            drainBuilds: () => jobs.drainBuilds(ctx as unknown as MutationCtx),
         };
     }
 
@@ -581,7 +587,7 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
     // An all-bot table has no human pairing to ever wait on, so
     // `openPlayPhaseIfReady`'s own cascade (issue #1646,
     // `cascadeEventRounds`) carries it all the way from round 1 to
-    // `"finished"` in this SAME transaction — never stuck at "round 1 done,
+    // `"finished"` in the last step of the deck builds — never stuck at "round 1 done,
     // nobody around to advance it".
     function expectCascadedToFinished(row: Record<string, unknown>) {
         expect(row.status).toBe("finished");
@@ -600,18 +606,20 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
     }
 
     it("startLimitedEvent cascades an all-bot SEALED table straight to finished", async () => {
-        const { ctx, row } = makeStubCtx(
+        const { ctx, row, drainBuilds } = makeStubCtx(
             unstartedAllBotEvent("event-run-sealed", "sealed")
         );
         await runStartLimitedEvent(ctx, "event-run-sealed");
+        await drainBuilds();
         expectCascadedToFinished(row());
     });
 
     it("startLimitedEvent cascades an all-bot DRAFT table straight to finished", async () => {
-        const { ctx, row } = makeStubCtx(
+        const { ctx, row, drainBuilds } = makeStubCtx(
             unstartedAllBotEvent("event-run-draft", "draft")
         );
         await runStartLimitedEvent(ctx, "event-run-draft");
+        await drainBuilds();
         // `runBotAutoPicks` drives the whole draft inside this one mutation.
         expect(row().draftCompletedAt).toEqual(expect.any(Number));
         expectCascadedToFinished(row());
@@ -623,8 +631,9 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
         // seat that still owes a deck must not be paired.
         const event = unstartedAllBotEvent("event-run-human", "sealed");
         event.seats = assignFreeSeat(buildEmptySeats(8), "user1", "Alice");
-        const { ctx, row } = makeStubCtx(event);
+        const { ctx, row, drainBuilds } = makeStubCtx(event);
         await runStartLimitedEvent(ctx, "event-run-human");
+        await drainBuilds();
 
         expect(row().status).toBe("started");
         expect(row().currentRound).toBeUndefined();

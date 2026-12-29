@@ -157,6 +157,23 @@ describe("computeEventCompletion — hasDeckBySeat (issue #1580)", () => {
         expect(result.hasDeckBySeat.has(0)).toBe(true);
     });
 
+    it("a bot seat whose deck is still being built is not a member, and holds the event back (issue #15050)", () => {
+        const seats: CompletionSeatLookup[] = [
+            { seatIndex: 0 },
+            { seatIndex: 1, isBot: true },
+            { seatIndex: 2, isBot: true },
+        ];
+        const result = computeEventCompletion(
+            seats,
+            sealedStarted,
+            () => true,
+            (seatIndex) => seatIndex === 2
+        );
+        expect([...result.hasDeckBySeat]).toEqual([0, 1]);
+        expect(result.seatsWithDeck).toBe(2);
+        expect(result.completed).toBe(false);
+    });
+
     it("a human seat is a member only once hasHumanDeck reports true — identifies the exact blocking seat", () => {
         const seats: CompletionSeatLookup[] = [
             { seatIndex: 0 },

@@ -16,6 +16,7 @@ import {
     resolveSeatAutoBuiltDeck,
 } from "../limitedEvents";
 import { makeRng } from "../gre/rng";
+import { makeLimitedScheduler } from "./fixtures/limitedScheduler.fixture";
 import { resolveDeckCardMeta } from "../cards";
 import {
     assignFreeSeat,
@@ -36,6 +37,8 @@ interface Stub {
     patch: (id: string, patch: Row) => void;
     get: (id: string) => Row;
     clear: (table: string) => void;
+    /** A Pool-final write, then the deck builds it schedules, to the end. */
+    settle: (now: number) => Promise<void>;
 }
 
 /** An in-memory `MutationCtx`: `withIndex` applies every `eq` the range
@@ -44,6 +47,7 @@ function makeCtx(userId: string, seeds: Row[]): Stub {
     const docs = new Map<string, Row>();
     for (const seed of seeds) docs.set(seed._id as string, { ...seed });
     let counter = 0;
+    const jobs = makeLimitedScheduler();
     const tableRows = (table: string) =>
         [...docs.values()].filter((d) => d.__table === table);
     const insert = (table: string, doc: Row) => {
@@ -100,7 +104,7 @@ function makeCtx(userId: string, seeds: Row[]): Stub {
                 },
             }),
         },
-        scheduler: { runAfter: async () => undefined },
+        scheduler: jobs.scheduler,
     };
     return {
         ctx: ctx as unknown as MutationCtx,
@@ -110,6 +114,15 @@ function makeCtx(userId: string, seeds: Row[]): Stub {
         get: (id) => docs.get(id)!,
         clear: (table) => {
             for (const row of tableRows(table)) docs.delete(row._id as string);
+        },
+        settle: async (now) => {
+            const mutationCtx = ctx as unknown as MutationCtx;
+            await openPlayPhaseIfReady(
+                mutationCtx,
+                EVENT_ID as Id<"limitedEvents">,
+                now
+            );
+            await jobs.drainBuilds(mutationCtx);
         },
     };
 }
@@ -177,11 +190,7 @@ const maindeckIds = (deck: AutoBuiltDeck | null) =>
 describe("Auto-Built deck is fixed at Pool-final (issue #8896)", () => {
     it("stores the Bot seat's deck when the Pool is final, and none for a human seat", async () => {
         const stub = makeCtx("alice", seeds());
-        await openPlayPhaseIfReady(
-            stub.ctx,
-            EVENT_ID as Id<"limitedEvents">,
-            1
-        );
+        await stub.settle(1);
         const stored = stub.rows("limitedAutoBuiltDecks");
         expect(stored.map((r) => r.seatIndex)).toEqual([BOT_SEAT]);
         expect((stored[0].cards as unknown[]).length).toBeGreaterThan(0);
@@ -198,11 +207,7 @@ describe("Auto-Built deck is fixed at Pool-final (issue #8896)", () => {
         );
         // A review in force at Pool-final: the deck is decided under it.
         reviewSideboardProfiles(stub, unprofiled!);
-        await openPlayPhaseIfReady(
-            stub.ctx,
-            EVENT_ID as Id<"limitedEvents">,
-            1
-        );
+        await stub.settle(1);
         const frozen = await resolveSeatAutoBuiltDeck(
             stub.ctx,
             await eventDoc(stub),
@@ -216,11 +221,7 @@ describe("Auto-Built deck is fixed at Pool-final (issue #8896)", () => {
         // Pool-final/Drop write runs the freeze again: the first decision
         // stands, nothing is rebuilt.
         stub.clear("cardCapabilities");
-        await openPlayPhaseIfReady(
-            stub.ctx,
-            EVENT_ID as Id<"limitedEvents">,
-            2
-        );
+        await stub.settle(2);
 
         // The pairing-Match reader (`convex/game.ts`'s `startPairingMatch`).
         expect(
@@ -251,22 +252,14 @@ describe("Auto-Built deck is fixed at Pool-final (issue #8896)", () => {
 
     it("a seat that drops after Pool-final with no submitted deck gets its deck stored at the Drop", async () => {
         const stub = makeCtx("alice", seeds());
-        await openPlayPhaseIfReady(
-            stub.ctx,
-            EVENT_ID as Id<"limitedEvents">,
-            1
-        );
+        await stub.settle(1);
         const event = await eventDoc(stub);
         stub.patch(EVENT_ID, {
             seats: event.seats.map((s) =>
                 s.seatIndex === 0 ? { ...s, droppedAt: 5 } : s
             ),
         });
-        await openPlayPhaseIfReady(
-            stub.ctx,
-            EVENT_ID as Id<"limitedEvents">,
-            5
-        );
+        await stub.settle(5);
         expect(
             stub
                 .rows("limitedAutoBuiltDecks")

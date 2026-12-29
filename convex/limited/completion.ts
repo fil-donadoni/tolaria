@@ -30,6 +30,10 @@ export interface CompletionSeatLookup {
  *  seat — see `computeEventCompletion` below. */
 export type HasHumanDeck = (seatIndex: number) => boolean;
 
+/** Is this auto-driven seat's Auto-Built deck requested but not stored yet?
+ *  Injected for the same reason. Never consulted for a human seat. */
+export type IsAutoBuiltDeckPending = (seatIndex: number) => boolean;
+
 export interface EventCompletionResult {
     /** True iff the Pool is final AND every seat (bot or human) has a deck. */
     completed: boolean;
@@ -41,27 +45,26 @@ export interface EventCompletionResult {
      *  caller threads into `projectLimitedEvent`'s `hasDeckBySeat` param so
      *  each seat row can show a ready indicator WITHOUT leaking WHICH deck
      *  (contents stay gated on `completed`, same as `pool`/`humanDeck`). A
-     *  bot seat is a member as soon as the Pool is final (mirrors
-     *  `seatsWithDeck`'s "bots free" rule above); a human seat is a member
+     *  bot seat is a member once the Pool is final and its deck is built; a
+     *  human seat is a member
      *  once `hasHumanDeck(seatIndex)` reports a real submitted deck. */
     hasDeckBySeat: ReadonlySet<number>;
 }
 
 /** Computes whether `seats` have all reached "has a deck" (issue #1116 AC:
  *  "Event reaches a completed state exactly when every seat has a deck —
- *  humans submitted, bots auto-built"). A bot seat counts as soon as the
- *  event's Pool is final (`isEventPoolFinal` — the exact gate
- *  `computeBotAutoBuiltDeck` already uses, issue #1115): its deck is decided
- *  (and stored, `limitedAutoBuiltDeckStore.ts`) at that point, never a separately-submitted
- *  artifact. A human
- *  seat counts only once `hasHumanDeck(seatIndex)` reports a real submitted
+ *  humans submitted, bots auto-built"). A bot seat counts once the event's
+ *  Pool is final (`isEventPoolFinal` — the exact gate
+ *  `computeBotAutoBuiltDeck` already uses, issue #1115) and its deck is not
+ *  still being built (`isAutoBuiltDeckPending`). A human seat counts only once `hasHumanDeck(seatIndex)` reports a real submitted
  *  `userDecks` row. An event with zero seats is never "completed" (nothing
  *  to study, and `seats.every(...)` on an empty array would otherwise
  *  vacuously report `true`). */
 export function computeEventCompletion(
     seats: readonly CompletionSeatLookup[],
     eventContext: AutoBuildEventContext,
-    hasHumanDeck: HasHumanDeck
+    hasHumanDeck: HasHumanDeck,
+    isAutoBuiltDeckPending: IsAutoBuiltDeckPending = () => false
 ): EventCompletionResult {
     const seatsTotal = seats.length;
     if (seatsTotal === 0) {
@@ -78,7 +81,9 @@ export function computeEventCompletion(
     for (const seat of seats) {
         const hasDeck =
             poolFinal &&
-            (isAutoDrivenSeat(seat) ? true : hasHumanDeck(seat.seatIndex));
+            (isAutoDrivenSeat(seat)
+                ? !isAutoBuiltDeckPending(seat.seatIndex)
+                : hasHumanDeck(seat.seatIndex));
         if (hasDeck) {
             seatsWithDeck++;
             hasDeckBySeat.add(seat.seatIndex);

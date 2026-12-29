@@ -1051,6 +1051,11 @@ export default defineSchema({
         // empties — every seat's Pool is final and deckbuilding can start.
         // Absent while the draft is still in progress (or for Sealed).
         draftCompletedAt: v.optional(v.number()),
+        // Epoch ms the auto-driven seats' decks were first requested, stamped
+        // once by the write that makes the Pool final (or by a later Drop).
+        // Present = a deck missing from `limitedAutoBuiltDecks` is still being
+        // built; absent = a legacy event, whose readers build on demand.
+        autoBuildRequestedAt: v.optional(v.number()),
         // Draft only: epoch ms the table-intro countdown ends and round 0 is
         // dealt (Bots pick, pick deadlines stamp from here). "Start now" moves
         // it to the click; set with no `draftRound` = the intro is running.
@@ -1395,9 +1400,9 @@ export default defineSchema({
     // so a Card Profile or Pick Rating edit after Pool-final must never reach
     // a Bot's deck, and every reader (pairing strength, the pairing Match, the
     // event view, the archive) reads this row instead of re-building.
-    // Written once, never overwritten. Absent for events whose Pools were
-    // final before this table existed — readers fall back to on-demand
-    // computation. `convex/limitedAutoBuiltDeckStore.ts` is the ONLY module
+    // Written once, never overwritten. A missing row is a deck still being
+    // built when the event carries `autoBuildRequestedAt`, else a legacy
+    // event's — readers fall back to on-demand computation. `convex/limitedAutoBuiltDeckStore.ts` is the ONLY module
     // that reads or writes it.
     limitedAutoBuiltDecks: defineTable({
         eventId: v.id("limitedEvents"),
