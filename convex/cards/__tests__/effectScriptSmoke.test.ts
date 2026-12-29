@@ -153,6 +153,7 @@ const NOT_AN_OP_TEST = new Set([
     "scenarioZonePick.test.ts",
     "scenarioRuntimeForms.test.ts",
     "scenarioAuraReturn.test.ts",
+    "scenarioHandPickReads.test.ts",
 ]);
 
 /** Every Op name some test under `convex/` authors a script with
@@ -511,5 +512,98 @@ describe("a self leaves-the-battlefield trigger in the sweep — Modular (CR 702
             "smoke-modular-departure",
             site.label
         );
+    });
+});
+
+describe("a hand pick read by later Ops in the sweep — each player reveals a chosen card (CR 701.20a, CR 202.3)", () => {
+    // "Each player chooses a card in their hand. Then each player reveals
+    // their chosen card. The owner of the creature card revealed with the
+    // lower mana value puts it onto the battlefield": both picks answered,
+    // the reveals, the creature reads and the mana-value comparison run over
+    // the seeded hands (`scenarioHandPickReads.ts`).
+    const seat = (player: "controller" | "opponent") =>
+        player === "controller" ? "$mine" : "$theirs";
+    const pick = (player: "controller" | "opponent"): EffectOp =>
+        ({
+            op: "choice",
+            kind: "choose-hand-card",
+            player,
+            zone: "hand",
+            count: 1,
+            prompt: "Choose a card in your hand.",
+            bind: seat(player),
+        }) as EffectOp;
+    const enters = (player: "controller" | "opponent"): EffectOp =>
+        ({
+            op: "moveZone",
+            cards: { ref: seat(player) },
+            player,
+            from: "hand",
+            to: "battlefield",
+        }) as EffectOp;
+    const manaValue = (player: "controller" | "opponent") => ({
+        sum: {
+            of: { ref: seat(player) },
+            read: "manaValue",
+            zone: "hand",
+            player,
+        },
+    });
+    const effects = [
+        pick("controller"),
+        pick("opponent"),
+        { op: "reveal", player: "controller", cards: { ref: "$mine" } },
+        { op: "reveal", player: "opponent", cards: { ref: "$theirs" } },
+        {
+            op: "if",
+            predicate: {
+                picksMatchFilter: { ref: "$mine" },
+                player: "controller",
+                zone: "hand",
+                filter: { type: "Creature" },
+            },
+            then: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: manaValue("controller"),
+                        op: "lt",
+                        right: manaValue("opponent"),
+                    },
+                    then: [enters("controller")],
+                    else: [enters("opponent")],
+                },
+            ],
+        },
+    ] as EffectOp[];
+    const site = collectDslSites([
+        {
+            id: "smoke-hand-pick-host",
+            name: "Smoke Hand Pick Host",
+            rarity: "common",
+            manaCost: { generic: 1, R: 1 },
+            types: ["Sorcery"],
+            effects,
+        },
+    ])[0]!;
+
+    it("runs every outcome and asserts it — no unguarded site", () => {
+        const verdict = verdictOf(site);
+        expect(isUnguarded(verdict, opsExercisedByTests())).toBe(false);
+        expect(verdict.plans.map((plan) => plan.kind)).toEqual([
+            "run",
+            "run",
+            "run",
+        ]);
+        verdict.plans.forEach((plan, p) => {
+            if (plan.kind !== "run") return;
+            runAndAssert(
+                site,
+                plan,
+                site.effects,
+                `smoke-hand-pick-${p}`,
+                `${site.label} ${plan.branch}`
+            );
+        });
     });
 });
