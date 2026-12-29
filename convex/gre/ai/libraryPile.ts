@@ -185,19 +185,22 @@ export type PileCard = {
  *
  * Only ONE winning card is ranked as the win; a second copy is a card like any
  * other. `pool` is read in order, so a caller spanning two zones decides which
- * zone's copy that is.
+ * zone's copy that is. `winKeptElsewhere` says the rest of the pile holds the
+ * win, so a pool without one is still ranked by its draws.
  */
 export function rankPile(
     state: GameState,
     playerId: string,
-    pool: readonly CardInstanceState[]
+    pool: readonly CardInstanceState[],
+    winKeptElsewhere = false
 ): PileCard[] | null {
     const player = getPlayer(state, playerId);
     const held = holdsLibraryWin(player);
+    const covered = held || winKeptElsewhere;
     const win = held
         ? undefined
         : pool.find((card) => factsOf(card).winsOffLibrary);
-    if (!held && win === undefined) return null;
+    if (!covered && win === undefined) return null;
     const sources = manaUnitsFor(state, player, {
         ignoreTapState: true,
     }).length;

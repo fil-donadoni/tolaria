@@ -458,6 +458,23 @@ export function overlayKnownCards(
     return out;
 }
 
+/** The whole library of a player ordering the one they have just remade
+ *  (`PendingChoice.remadeLibrarySize`): the peek shows every card of it, so it
+ *  is taken as the library itself, with the real instance ids the submitted
+ *  order must name. `undefined` for any other peek, which shows only part. */
+function remadeLibraryPeek(
+    player: PublicPlayer,
+    headChoice: PendingChoice | undefined
+): CardInstanceState[] | undefined {
+    if (
+        headChoice?.kind !== "reorder-library" ||
+        headChoice.remadeLibrarySize === undefined ||
+        player.libraryPeek?.length !== player.library.count
+    )
+        return undefined;
+    return player.libraryPeek;
+}
+
 /** Rehydrate a bot-viewpoint `PublicGameState` into a `GameState` for
  *  enumeration and ISMCTS search. Each seat named in `deckKnowledge` has its
  *  library rebuilt with real card identities (issue #1509, generalised to
@@ -520,6 +537,10 @@ export function projectedToGameState(
                 (state.pendingChoices?.[0]?.searchTopCount === undefined
                     ? p.librarySearch
                     : undefined) ??
+                remadeLibraryPeek(
+                    p,
+                    state.pendingChoices?.[0] as PendingChoice | undefined
+                ) ??
                 overlayKnownLibraryCards(
                     (() => {
                         const cardIds = knowledgeFor(deckKnowledge, p.id);

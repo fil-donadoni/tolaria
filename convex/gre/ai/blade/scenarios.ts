@@ -41838,7 +41838,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 ]),
             describe: "keeps Thassa's Oracle and Ancestral Recall",
         },
-        note: "Issue #14452. The five cards kept are every card the Bot will draw again: the pile holds the card that wins off a small library and the draw the lands can pay for, never the five of highest worth (an Air Elemental and a Serra Angel sit in the library). Proof of failure: returning null from `rankPile` turns it red.",
+        note: "Issue #14452. The five cards kept are every card the Bot will draw again: the pile holds the card that wins off a small library and the draw the lands can pay for, never the five of highest worth (an Air Elemental and a Serra Angel sit in the library). Every candidate pile holds both, so the entry pins what the generator offers. Proof of failure: returning null from `rankPile` turns it red.",
     },
     {
         label: "remade library: Doomsday orders the draw over the winning card",

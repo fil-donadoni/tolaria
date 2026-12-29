@@ -172,6 +172,23 @@ describe("the cards of a remade library (issue #14452)", () => {
         expect(answers(state, second)).toEqual([["Thassa's Oracle"]]);
     });
 
+    it("keeps the graveyard's draw when the win is in the library", () => {
+        const state = board({
+            library: LIBRARY.filter((name) => name !== "Ancestral Recall"),
+            graveyard: ["Shivan Dragon", "Ancestral Recall"],
+        });
+        const [pile] = answers(state, libraryPick(state));
+        expect(pile).toHaveLength(4);
+        expect(pile).toContain("Thassa's Oracle");
+        const second = libraryPick(state, {
+            kind: "choose-graveyard-card",
+            zone: "graveyard",
+            candidateIds: state.players[0].graveyard.map((c) => c.id),
+            count: 1,
+        });
+        expect(answers(state, second)).toEqual([["Ancestral Recall"]]);
+    });
+
     it("ranks an undeclared search by worth, as before", () => {
         const state = board({ library: LIBRARY });
         const plain = libraryPick(state, { remadeLibrarySize: undefined });
@@ -193,6 +210,17 @@ describe("the order of a remade library (CR 401.4, issue #14452)", () => {
                 order.map(nameOf).filter((n) => n !== "Thassa's Oracle")
             ).toEqual(["Ancestral Recall", "Ponder", "Craw Wurm"]);
         }
+    });
+
+    it("offers no order over cards the library does not show", () => {
+        const state = board({ library: PILE });
+        const order = libraryPick(state, {
+            kind: "reorder-library",
+            candidateIds: ["unseen-1", "unseen-2"],
+            count: 2,
+            remadeLibrarySize: 2,
+        });
+        expect(choiceCandidates(state, order)).toEqual([]);
     });
 
     it("is a search node only for a remade library", () => {
