@@ -135,16 +135,22 @@ describe("EffectCardFilter.toughnessAtMost — a battlefield count (CR 613.4)", 
                 },
             } as unknown as EffectOp,
         ]);
+        // A counter moves a creature across the ceiling both ways: the
+        // printed 2 with a +1/+1 counter is out, the printed 3 with a -1/-1
+        // counter is in (CR 613.4c).
         const battlefield = [
-            ["b1", TOUGHNESS_1],
-            ["b2", TOUGHNESS_2],
-            ["b3", TOUGHNESS_3],
-        ].map(([cid, def]) =>
-            makeInstance(def!, {
-                id: cid!,
+            ["b1", TOUGHNESS_1, {}],
+            ["b2", TOUGHNESS_2, {}],
+            ["b3", TOUGHNESS_3, {}],
+            ["b2up", TOUGHNESS_2, { "+1/+1": 1 }],
+            ["b3down", TOUGHNESS_3, { "-1/-1": 1 }],
+        ].map(([cid, def, counters]) =>
+            makeInstance(def as string, {
+                id: cid as string,
                 controllerId: "p1",
                 ownerId: "p1",
                 zone: "battlefield",
+                counters: counters as Record<string, number>,
             })
         );
         const state = makeState({
@@ -153,7 +159,7 @@ describe("EffectCardFilter.toughnessAtMost — a battlefield count (CR 613.4)", 
         const before = state.players[0]!.life;
         pushSpell(state, id, "p1");
         resolveTopOfStack(state);
-        expect(state.players[0]!.life - before).toBe(2);
+        expect(state.players[0]!.life - before).toBe(3);
     });
 });
 

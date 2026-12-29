@@ -341,6 +341,7 @@ import {
     matchesPermanentFilter,
     matchesSpellFilter,
     permanentFilterReadsPower,
+    permanentFilterReadsToughness,
 } from "../cards/filters";
 import { getEffectiveColors } from "../cards/effectiveColors";
 import type {
@@ -23719,6 +23720,7 @@ export function buildSpellContext(
             const bf = getPlayer(state, playerId).battlefield;
             if (!filter) return bf.map((c) => c.id);
             const readsPower = permanentFilterReadsPower(filter);
+            const readsToughness = permanentFilterReadsToughness(filter);
             // CR 202.2 — populate effective colors so color-scoped filters
             // (Magnetic Mountain's "blue creatures") match on the battlefield.
             // CR 205.4a — `supertypesOf` resolves live snow status for
@@ -23749,6 +23751,15 @@ export function buildSpellContext(
                                 ? {
                                       power: isCreature(c)
                                           ? getEffectivePower(state, c)
+                                          : undefined,
+                                  }
+                                : {}),
+                            // CR 613.4 — EFFECTIVE toughness the same way,
+                            // for `toughnessAtMost`.
+                            ...(readsToughness
+                                ? {
+                                      toughness: isCreature(c)
+                                          ? getEffectiveToughness(state, c)
                                           : undefined,
                                   }
                                 : {}),
