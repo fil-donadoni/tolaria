@@ -59,7 +59,6 @@ import {
     PERMANENT_TYPES,
     type Color,
     type ManaCost,
-    type ModeSelection,
     type PermanentFilter,
 } from "../../../cards/types";
 import {
@@ -77,9 +76,9 @@ import { readManaCost } from "../../manaCost";
 import { readNumberWord } from "../shared/quantity";
 import type { ParseContext } from "../../types";
 import type { Phase } from "../../../gre/types";
-import { controlsRule } from "../shared/condition";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import { activationCostRule, type CostAtomIR } from "../shared/cost";
+import { modeCountUpgradeRule } from "../shared/modeCount";
 import {
     announcedTargetPronounRule,
     assembleSentences,
@@ -89,6 +88,7 @@ import {
     kickedSentenceRule,
     optionalHandDropSentenceRule,
     sentenceRule,
+    withoutAbilityWord,
     type SentenceIR,
 } from "../shared/effectClause";
 import {
@@ -103,7 +103,12 @@ import {
     SPREE_MODE_LINE,
 } from "../lineGroups";
 import { kickerMana } from "./keywordLine";
-import type { FlashbackCostIR, SlotIR, SpellModeIR } from "../ir";
+import type {
+    FlashbackCostIR,
+    ModeSelectionIR,
+    SlotIR,
+    SpellModeIR,
+} from "../ir";
 
 export const SPELL_SLOT = "spell";
 
@@ -206,15 +211,6 @@ const CHOOSE_THREE_REPEATS_HEAD =
     "Choose three. You may choose the same mode more than once.";
 
 /**
- * "Choose one. If you control a Wizard as you cast this spell, you may choose
- * two instead." The "may" makes the holding count a RANGE of one to two, and
- * "as you cast" reads the board at announcement (CR 601.2b), which is where
- * `ModeSelection.when` is evaluated.
- */
-const CONTROLS_MAY_CHOOSE_TWO_HEAD =
-    /^Choose one\. If (you control .+) as you cast this spell, you may choose two instead\.$/;
-
-/**
  * CR 700.2i / 107.18 — "Choose up to five {P} worth of modes. You may choose
  * the same mode more than once." The number is a {P} BUDGET, not a count: the
  * chosen modes' summed pawprints may not exceed it (`pawprintBudget`), and the
@@ -267,7 +263,7 @@ function readModalHead(
     span: string,
     ctx: RuleContext
 ): RuleResult<{
-    readonly selection?: ModeSelection;
+    readonly selection?: ModeSelectionIR;
     readonly marker?: ModeMarker;
 }> {
     if (head === CHOOSE_ONE_HEAD) return ok({});
@@ -299,22 +295,15 @@ function readModalHead(
     }
     if (head === CHOOSE_THREE_REPEATS_HEAD)
         return ok({ selection: { min: 3, max: 3, repeats: true } });
-    const conditional = head.match(CONTROLS_MAY_CHOOSE_TWO_HEAD);
-    if (conditional === null)
-        return fail(`"${head}" is not a modal head this grammar reads`, span);
-    const controls = controlsRule.run(conditional[1]!, ctx);
-    if (!controls.ok) return controls;
-    return ok({
-        selection: {
-            min: 1,
-            max: 1,
-            when: {
-                condition: { controls: controls.value.filter },
-                min: 1,
-                max: 2,
-            },
-        },
-    });
+    // CR 207.2c — an ability word in front of the condition ("Descend 8 —")
+    // has no rules meaning.
+    const when = modeCountUpgradeRule("spell", modeCount).run(
+        withoutAbilityWord(head),
+        ctx
+    );
+    return when.ok
+        ? ok({ selection: { min: 1, max: 1, when: when.value } })
+        : when;
 }
 
 /**

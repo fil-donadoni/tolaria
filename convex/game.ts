@@ -445,7 +445,6 @@ import {
     castAnnouncedTargetGroups,
     firstUnfillableCastGroup,
     foldKickerCosts,
-    kickedCountOfPayments,
     targetGatePaid,
     kickerLifeCost,
     paidKickersAnnounceX,
@@ -7613,10 +7612,10 @@ export const announceCast = mutation({
                   modes: cardDef.modes!,
                   selection: cardDef.modeSelection,
                   ids: args.chosenModeIds,
-                  facts: announcementModeFacts(
-                      player,
-                      kickedCountOfPayments(cardDef, kickerPayments) >= 1
-                  ),
+                  facts: announcementModeFacts(state, player, {
+                      def: cardDef,
+                      kickerPayments,
+                  }),
                   isModeLegal: (modeId) =>
                       modeHasLegalTargets(
                           state,

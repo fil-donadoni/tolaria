@@ -146,3 +146,24 @@ catalogue guard refuses either one alone. CR 700.2i also allows choosing no mode
 at all. The announcement still requires one (`min: 1`), because a modal
 announcement with no mode is rejected everywhere else. That is the one
 simplification.
+
+## Amendment (issue #14379): what a conditional count can ask
+
+"Choose one. If <condition>, choose both instead" prints conditions the first
+two readings (controls, kicked) could not say. `ModeCountCondition` now also
+reads one additional cost by its entry id (CR 607.2i), a hand or graveyard tally
+through the comparison grammar of `activationCondition`, "you control a
+commander", and an `allOf` of these. Every one stays JSON the server, the picker
+and the Bot evaluate alike (`conditionHolds` over `ModeSelectionFacts`), and the
+facts are built in one place, `announcementModeFacts`.
+
+- **A cost is read off the announcement**, so the caller passes the cast's
+  payments. A triggered ability has none to pass, and the grammar refuses a cost
+  condition there.
+- **A spell never asks about a hand size or a tally of card types.** The card
+  is on the stack before its modes are chosen (CR 601.2a), while the engine
+  announces with it still in the zone it is cast from and would count it. The
+  grammar refuses those forms on a spell. "Permanent cards in your graveyard"
+  is read because an instant or sorcery is none.
+- **`controlsCommander` is always false.** Only the Commander variant designates
+  one (CR 903.3), and no game here is played in it.

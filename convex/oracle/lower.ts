@@ -60,6 +60,7 @@ import {
     lowerSpellModes,
     lowerModeCosts,
 } from "./lowerSpell";
+import { lowerModeSelection } from "./lowerModeCount";
 import {
     isDefinitionLevelKeyword,
     lowerStaticClause,
@@ -914,7 +915,21 @@ function lowerLine(
                     effects: [...body.ability.effects],
                 });
             }
-            acc.triggerDescriptors.push({ ...lowered.ability, modes });
+            // CR 700.2b — an ability is put on the stack, not cast: no cost
+            // of the card's is its own to have paid.
+            const selection =
+                ir.selection === undefined
+                    ? undefined
+                    : lowerModeSelection(ir.selection, []);
+            if (selection !== undefined && !selection.ok)
+                return selection.reason;
+            acc.triggerDescriptors.push({
+                ...lowered.ability,
+                modes,
+                ...(selection !== undefined
+                    ? { modeSelection: selection.value }
+                    : {}),
+            });
             return null;
         }
         case "chapter": {
@@ -1262,8 +1277,14 @@ function lowerLine(
             acc.spellModes = modes.value;
             const modeCosts = lowerModeCosts(ir.modes, modes.value);
             if (modeCosts.length > 0) acc.modeCosts = modeCosts;
-            if (ir.selection !== undefined)
-                acc.spellModeSelection = ir.selection;
+            if (ir.selection !== undefined) {
+                const selection = lowerModeSelection(
+                    ir.selection,
+                    acc.kickers ?? []
+                );
+                if (!selection.ok) return selection.reason;
+                acc.spellModeSelection = selection.value;
+            }
             return null;
         }
         case "additional-cost": {

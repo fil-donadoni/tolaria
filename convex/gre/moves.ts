@@ -130,7 +130,6 @@ import {
     foldBuybackCost,
     foldKickerCosts,
     kickedTargetRequirement,
-    kickedCountOfPayments,
     targetGatePaid,
     kickerLifeCost,
     paidKickersAnnounceX,
@@ -4653,10 +4652,10 @@ function enumerateCastMovesFromZone(
         return announceableModeCombinations({
             modes,
             selection: def.modeSelection,
-            facts: announcementModeFacts(
-                player,
-                kickedCountOfPayments(def, kickerPayments) >= 1
-            ),
+            facts: announcementModeFacts(state, player, {
+                def,
+                kickerPayments,
+            }),
             isModeLegal: (modeId) =>
                 modeHasLegalTargets(
                     state,
@@ -6634,7 +6633,7 @@ function enumerateAbilityMoves(
                       modes: abilityModes,
                       selection: ability.modeSelection,
                       // An activation has no kicker (CR 601.4 is a casting rule).
-                      facts: announcementModeFacts(player, false),
+                      facts: announcementModeFacts(state, player),
                       isModeLegal: (modeId) =>
                           modeHasLegalTargets(
                               state,

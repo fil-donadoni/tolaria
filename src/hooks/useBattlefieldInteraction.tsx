@@ -432,7 +432,7 @@ export function useBattlefieldInteraction(player: Player) {
             constraint: modePickerConstraint({
                 modes: s.modes,
                 selection: s.modeSelection,
-                facts: viewerModeSelectionFacts(viewer, false),
+                facts: viewerModeSelectionFacts(abilityStateView, viewer),
                 isModeLegal: source
                     ? modeLegalityHint(source, abilityStateView)
                     : () => true,

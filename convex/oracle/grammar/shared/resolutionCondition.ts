@@ -78,12 +78,14 @@ const moreLifeRule: Rule<GateConditionIR> = pattern(
         })
 );
 
+type HandSizeIR = Extract<GateConditionIR, { kind: "hand-size" }>;
+
 /** CR 402.1 — "you have no cards in hand", "you have nine or more cards in
  *  hand", "you have two or fewer cards in hand". */
-const handSizeRule: Rule<GateConditionIR> = pattern(
+export const handSizeRule: Rule<HandSizeIR> = pattern(
     "hand size bound",
     /^you have (?:no|(\S+) or (more|fewer)) cards in (?:your )?hand$/,
-    (match, span): RuleResult<GateConditionIR> => {
+    (match, span): RuleResult<HandSizeIR> => {
         const count = match[1] === undefined ? 0 : readCount(match[1]);
         if (count === null)
             return fail(`"${match[1]}" is not a number of cards`, span);

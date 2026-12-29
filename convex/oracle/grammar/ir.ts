@@ -25,6 +25,7 @@ import type { Phase } from "../../gre/types";
 import type { ActivationCostIR } from "./shared/cost";
 import type { DescriptorIR } from "./shared/targetFilter";
 import type { TriggerConditionIR } from "./shared/condition";
+import type { ModeCountUpgradeIR } from "./shared/modeCount";
 import type { EffectSentenceIR, RestrictionIR } from "./shared/effectClause";
 import type { StaticClauseIR } from "./shared/staticClause";
 import type { TriggerHeadIR } from "./shared/triggerHead";
@@ -38,6 +39,12 @@ export interface KeywordIR {
     /** Registry status; `planned` is a quarantine reason, never a silent pass. */
     readonly status: "implemented" | "planned" | "out-of-scope";
 }
+
+/** CR 700.2 — the cardinality a modal head prints, its condition in the
+ *  sentence's own words until lowering names the cost it reads. */
+export type ModeSelectionIR = Omit<ModeSelection, "when"> & {
+    readonly when?: ModeCountUpgradeIR;
+};
 
 /**
  * CR 700.2 — one bullet of a modal spell.
@@ -346,13 +353,15 @@ export type SlotIR =
       }
     /**
      * CR 700.2b — a triggered ability whose body is a mode list: the head, then
-     * "choose one —" and its bullets. The modes are the body, so no `effects`
+     * "choose one —" or "choose one. If …", and its bullets. The modes are the body, so no `effects`
      * ride beside them (`TriggeredAbility.modes` excludes a body).
      */
     | {
           readonly kind: "triggered-modal";
           readonly head: TriggerHeadIR;
           readonly modes: readonly SpellModeIR[];
+          /** CR 700.2 — how many modes the head prints; absent = exactly one. */
+          readonly selection?: ModeSelectionIR;
       }
     /**
      * CR 715.2b / 715.2c — a Saga's chapter line: the chapter numbers its
@@ -390,7 +399,7 @@ export type SlotIR =
           readonly kind: "spell-modal";
           readonly modes: readonly SpellModeIR[];
           /** CR 700.2 — how many modes the head prints; absent = exactly one. */
-          readonly selection?: ModeSelection;
+          readonly selection?: ModeSelectionIR;
       }
     /**
      * CR 601.2f / 118.8 — "As an additional cost to cast this spell, …". Its

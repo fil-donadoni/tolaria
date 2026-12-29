@@ -733,7 +733,11 @@ export function requirementShapes(
     if (def.alternativeCosts?.some((alt) => alt.condition !== undefined)) {
         shapes.add("unread.alternativeCostCondition");
     }
-    const modeSites = [def, ...(def.activatedAbilities ?? [])];
+    const modeSites = [
+        def,
+        ...(def.activatedAbilities ?? []),
+        ...(def.triggeredAbilities ?? []),
+    ];
     if (modeSites.some((site) => site.modeSelection?.when !== undefined)) {
         shapes.add("unread.modeCountCondition");
     }

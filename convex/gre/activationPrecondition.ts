@@ -154,6 +154,28 @@ export function activationConditionHolds(
     return comparisonHolds(state, source, condition);
 }
 
+/**
+ * CR 109.5 — the same grammar asked about a PLAYER, with no source object: a
+ * mode count read as `playerId` announces (CR 700.2a / 700.2b). "controller"
+ * is that player; `sourcePower` has no source to read and fails closed.
+ */
+export function playerConditionHolds(
+    state: TriggerStateView,
+    playerId: string,
+    condition: ActivationCondition
+): boolean {
+    const noSource: PermanentView = {
+        id: "",
+        card: { id: "" },
+        controllerId: playerId,
+        ownerId: playerId,
+        types: [],
+        subtypes: [],
+        isTapped: false,
+    };
+    return activationConditionHolds(state, noSource, condition);
+}
+
 /** One validated comparison, `left <op> right`. */
 function comparisonHolds(
     state: TriggerStateView,
@@ -217,6 +239,8 @@ function activationConditionValue(
     if (!("count" in value)) return undefined;
     const spec = (value as { count: Record<string, unknown> }).count;
     const filter = battlefieldFilterOf(spec.filter);
+    // CR 205.2a — a filtered graveyard count reads printed card types alone.
+    const matchesTypes = typeLineMatcher({ filter: spec.filter });
     // CR 404.2 / 402.3 — a graveyard's contents and a hand's SIZE are what
     // every player can see (a hand's cards are hidden, not how many there are).
     // CR 400.2 — the battlefield is public: the permanents a player controls
@@ -225,7 +249,9 @@ function activationConditionValue(
         spec.zone === "battlefield"
             ? countControlledMatching(p, filter, source)
             : spec.zone === "graveyard"
-              ? (p.graveyard?.length ?? 0)
+              ? (p.graveyard ?? []).filter((c) =>
+                    matchesTypes({ types: c.types, subtypes: [] })
+                ).length
               : p.hand.length;
     const players = scopedPlayers(state, source, spec);
     if (players === undefined) return undefined;
@@ -359,6 +385,10 @@ const COUNT_KEYS: ReadonlySet<string> = new Set([
  *  name ref needs a binding, and the rest have no activation-time reading. */
 const BATTLEFIELD_FILTER_KEYS: ReadonlySet<string> = new Set(["type", "color"]);
 
+/** The `filter` keys a graveyard count may carry: `types` is on every view of
+ *  a graveyard's cards, nothing else a filter asks about is. */
+const GRAVEYARD_FILTER_KEYS: ReadonlySet<string> = new Set(["type"]);
+
 const TYPE_WORDS: ReadonlySet<string> = new Set(CARD_TYPES);
 const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
 
@@ -369,9 +399,11 @@ const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
  * `right`) whose operands are each an integer literal or a `count` over the
  * controller's (`controller: "controller"`), the opponent's
  * (`controller: "opponent"`) or every player's (`acrossAllPlayers: true`)
- * graveyard, hand or battlefield, optionally scaled by `times`. Only a
- * battlefield count carries a `filter`, of literal `type` / `color` only
- * (issue #5258 — "Activate only if you control five or more lands"). Only a
+ * graveyard, hand or battlefield, optionally scaled by `times`. A
+ * battlefield count carries a `filter` of literal `type` / `color` only
+ * (issue #5258 — "Activate only if you control five or more lands"), a
+ * graveyard count one of literal `type` only ("eight or more permanent cards
+ * in your graveyard"). Only a
  * graveyard count carries `countTypes: true` (Delirium's "four or more card
  * types among cards in your graveyard"): a graveyard's contents are public and
  * `types` is on every view of them. An operand may also be a per-turn player
@@ -507,6 +539,9 @@ function operandErrors(value: unknown): string[] {
         if (s.countTypes !== true) {
             errors.push("count.countTypes must be the literal true");
         }
+        if (s.filter !== undefined) {
+            errors.push("count.countTypes tallies every card, with no filter");
+        }
         if (s.zone !== "graveyard") {
             errors.push(
                 `count.countTypes on ${JSON.stringify(s.zone)} — only a graveyard count tallies card types at activation time`
@@ -609,14 +644,19 @@ function typeLineFilterErrors(kind: string, filter: unknown): string[] {
     return errors;
 }
 
-/** A battlefield count's `filter`: literal card types and colours, nothing
- *  else (`BATTLEFIELD_FILTER_KEYS`). */
+/** A count's `filter`: literal card types and colours on the battlefield
+ *  (`BATTLEFIELD_FILTER_KEYS`), literal card types in a graveyard
+ *  (`GRAVEYARD_FILTER_KEYS`), nothing else. */
 function filterErrors(zone: unknown, filter: unknown): string[] {
-    if (zone !== "battlefield") {
+    if (zone !== "battlefield" && zone !== "graveyard") {
         return [
-            `count.filter on ${JSON.stringify(zone)} — only a battlefield count is filtered at activation time`,
+            `count.filter on ${JSON.stringify(zone)} — only a battlefield or graveyard count is filtered at activation time`,
         ];
     }
+    const allowed =
+        zone === "battlefield"
+            ? BATTLEFIELD_FILTER_KEYS
+            : GRAVEYARD_FILTER_KEYS;
     if (typeof filter !== "object" || filter === null) {
         return ["count.filter must be an EffectCardFilter object"];
     }
@@ -624,9 +664,9 @@ function filterErrors(zone: unknown, filter: unknown): string[] {
     const entries2 = Object.entries(filter);
     for (let i = 0; i < entries2.length; i++) {
         const [key, value] = entries2[i];
-        if (!BATTLEFIELD_FILTER_KEYS.has(key)) {
+        if (!allowed.has(key)) {
             errors.push(
-                `count.filter.${key} is not readable at activation time (accepted: ${[...BATTLEFIELD_FILTER_KEYS].join(", ")})`
+                `count.filter.${key} is not readable at activation time (accepted: ${[...allowed].join(", ")})`
             );
             continue;
         }
