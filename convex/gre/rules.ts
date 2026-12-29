@@ -157,6 +157,7 @@ import {
     hasEscape,
 } from "./escape";
 import { canPayRetraceDiscard, hasRetrace } from "./retrace";
+import { liveMayhemForMember, mayhemLandPlayPermitted } from "./mayhem";
 import { canPayJumpStartDiscard, hasJumpStart } from "./jumpStart";
 import {
     getHarmonizeCost,
@@ -604,8 +605,9 @@ export function hasGraveyardLandPlayGrant(
 
 /** Whether `player` may play `card`, a land in their own graveyard, as a
  *  land right now as far as the ZONE permission goes (CR 305.1): a per-card
- *  play grant on it ({@link hasGraveyardLandPlayGrant}) or a player-wide
- *  graveyard play permission ({@link canPlayLandsFromGraveyard}). The land
+ *  play grant on it ({@link hasGraveyardLandPlayGrant}), its own costless
+ *  mayhem (CR 702.187c) or a player-wide graveyard play permission
+ *  ({@link canPlayLandsFromGraveyard}). The land
  *  drop and the sorcery window are the caller's (`getLegalActions`). */
 export function graveyardLandPlayPermitted(
     state: GameState,
@@ -614,6 +616,9 @@ export function graveyardLandPlayPermitted(
 ): boolean {
     return (
         hasGraveyardLandPlayGrant(card, player.id) ||
+        // CR 702.187c — costless mayhem: "play this card from your graveyard
+        // if you discarded it this turn".
+        mayhemLandPlayPermitted(state, player, card) ||
         canPlayLandsFromGraveyard(state, player)
     );
 }
@@ -2051,6 +2056,38 @@ export function getLegalActions(
                 // cost" — is read where CR 709.4 combines the two halves. The
                 // same cost whichever half is announced.
                 cost: () => getEscapeManaCost(state, card) ?? {},
+            })
+        ) {
+            actions.push("cast");
+        }
+        return actions;
+    }
+
+    // CR 702.187b/c — a nonland card in the player's OWN graveyard that they
+    // discarded this turn, with mayhem: castable for its mayhem cost, or for
+    // its mana cost under costless mayhem. "Timing rules still apply": the
+    // same timing gates as a hand cast. After escape (`graveyardCastMechanism`'s
+    // order: Underworld Breach's escape claims the card first).
+    const mayhem =
+        !types.includes("Land") &&
+        card.castUnderGraveyardPermission !== true &&
+        player.graveyard.some((c) => c.id === card.id)
+            ? liveMayhemForMember(state, player, card, casterId)
+            : undefined;
+    if (mayhem) {
+        const mayhemCost = mayhem.cost;
+        if (
+            passesCastPhaseRestriction(state, card) &&
+            anyCastAnnouncementLegal(state, caster, card, {
+                timingZone: "graveyard",
+                // CR 118.9a — "Mayhem [cost]" is an alternative cost, so the
+                // card's own alternative costs close; costless mayhem pays
+                // "its mana cost" and leaves them open.
+                ...(mayhemCost === undefined
+                    ? { ownAlternativeCosts: true }
+                    : {}),
+                cost: (subject) =>
+                    mayhemCost ?? getInstanceManaCost(subject) ?? {},
             })
         ) {
             actions.push("cast");

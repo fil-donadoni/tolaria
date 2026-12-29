@@ -1819,6 +1819,13 @@ export type CardInstanceState = {
      *  size still happened this turn for a trigger of that same cleanup step.
      *  Read by the `putIntoGraveyardThisTurn` target filter. */
     putIntoGraveyardThisTurn?: true;
+    /** CR 702.187b/c — the turn this card was discarded into its owner's
+     *  graveyard, stamped by `discardToGraveyard` only when the discard lands
+     *  it there (a madness exile or a redirect stamps nothing). "Discarded
+     *  this turn" is `discardedOnTurn === state.turn`, so no sweep ends it;
+     *  CR 400.7 — `noteGraveyardDeparture` deletes it as the card leaves. Read
+     *  by Mayhem (`gre/mayhem.ts`). */
+    discardedOnTurn?: number;
     /** CR 111 / 400.7 provenance link (issue #791) — the battlefield permanent
      *  instance id that exiled this card "with it", set when a card is exiled
      *  by a specific source that later refers back to "the cards exiled with

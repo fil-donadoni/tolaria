@@ -70,6 +70,7 @@ import {
 } from "./constants";
 import { findEscapeCastable } from "./escape";
 import { findHarmonizeCastable } from "./harmonize";
+import { findMayhemCastable } from "./mayhem";
 import { payExertActivationCost } from "./exert";
 import {
     FORAGE_FOOD_FILTER,
@@ -534,6 +535,9 @@ export function locateCastSource(
     // graveyard; `graveyardCastStackFlags` reads the keyword for its exile.
     const harmonize = findHarmonizeCastable(player, instanceId);
     if (harmonize) return { card: harmonize, zone: "graveyard" };
+    // CR 702.187b/c — a card its owner discarded this turn, with mayhem.
+    const mayhem = findMayhemCastable(state, player, instanceId);
+    if (mayhem) return { card: mayhem, zone: "graveyard" };
     // CR 601.3 / 118.9 (issue #1344) — a card castable purely under a
     // SPECIFIC-CARD graveyard-cast grant (Malcolm, Alluring Scoundrel),
     // reached only when the card has neither Flashback nor Escape (those

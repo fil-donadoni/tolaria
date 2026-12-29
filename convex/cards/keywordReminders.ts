@@ -722,6 +722,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.180a",
         text: "You may cast this card from your graveyard for its harmonize cost, tapping up to one untapped creature you control to reduce that cost by its power, and then it’s exiled.",
     },
+    mayhem: {
+        source: "702.187b",
+        text: "You may cast this card from your graveyard for its mayhem cost if you discarded it this turn. Timing rules still apply.",
+    },
     mobilize: {
         source: "702.181a",
         text: "Whenever this creature attacks, create N tapped and attacking 1/1 red Warrior creature tokens, and sacrifice them at the beginning of the next end step.",

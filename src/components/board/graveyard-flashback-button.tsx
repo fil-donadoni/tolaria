@@ -82,6 +82,9 @@ export default function GraveyardFlashbackButton({
     // dispatch.
     const isRetrace = card.castKind === "retrace";
     const isJumpStart = card.castKind === "jump-start";
+    // CR 702.187b — mayhem pays its own cost, offered only on the turn its
+    // owner discarded it.
+    const isMayhem = card.castKind === "mayhem";
     // CR 702.180a — harmonize pays its own cost, reduced by the power of up to
     // one creature tapped for it, asked before the cast is announced.
     const isHarmonize = card.castKind === "harmonize";
@@ -96,9 +99,11 @@ export default function GraveyardFlashbackButton({
             ? "Jump-start"
             : isHarmonize
               ? "Harmonize"
-              : isPermissionCast
-                ? "Cast"
-                : "Flashback";
+              : isMayhem
+                ? "Mayhem"
+                : isPermissionCast
+                  ? "Cast"
+                  : "Flashback";
     const disabledTitle = isEscape
         ? "Can't escape yet — not your main phase, or you can't pay the escape cost (mana, or exile enough other cards from your graveyard)."
         : isRetrace
@@ -107,13 +112,15 @@ export default function GraveyardFlashbackButton({
             ? "Can't jump-start yet — not your main phase, or you can't pay this card's mana cost plus discarding a card from your hand."
             : isHarmonize
               ? "Can't harmonize yet — not your main phase, or you can't pay the harmonize cost, even reduced by tapping your strongest untapped creature."
-              : card.castCostsForage
-                ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost plus a forage (exile three cards from your graveyard or sacrifice a Food)."
-                : card.castAdditionalLife !== undefined
-                  ? `Can't cast yet — not your main phase, or you can't pay this card's mana cost plus ${card.castAdditionalLife} life.`
-                  : isPermissionCast
-                    ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost."
-                    : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, sacrifice, or exile-from-hand).";
+              : isMayhem
+                ? "Can't cast for mayhem yet — the timing rules still apply, or you can't pay the mayhem cost."
+                : card.castCostsForage
+                  ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost plus a forage (exile three cards from your graveyard or sacrifice a Food)."
+                  : card.castAdditionalLife !== undefined
+                    ? `Can't cast yet — not your main phase, or you can't pay this card's mana cost plus ${card.castAdditionalLife} life.`
+                    : isPermissionCast
+                      ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost."
+                      : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, sacrifice, or exile-from-hand).";
 
     return (
         <>

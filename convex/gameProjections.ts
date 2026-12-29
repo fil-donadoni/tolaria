@@ -74,6 +74,7 @@ import { knownLibraryIndices } from "./gre/libraryKnownRuns";
 import { flashbackExileEligibleCount, hasFlashback } from "./gre/flashback";
 import { hasEscape } from "./gre/escape";
 import { hasHarmonize } from "./gre/harmonize";
+import { liveMayhemForMember, mayhemLandPlayPermitted } from "./gre/mayhem";
 import { canPayRetraceDiscard, hasRetrace } from "./gre/retrace";
 import { hasJumpStart } from "./gre/jumpStart";
 import {
@@ -244,6 +245,7 @@ export type SlimGraveyardCard = SlimCardInstance & {
         | "graveyard-intrinsic"
         | "retrace"
         | "jump-start"
+        | "mayhem"
         | "harmonize";
     /** CR 118.9a (issue #12195) — set when this graveyard cast IS an alternative
      *  cost (flashback, escape, harmonize, a free-cast waiver), so the card's
@@ -1226,6 +1228,17 @@ function projectGraveyardCardBase(
     if (isOwnGraveyard && hasEscape(state, card)) {
         return { ...slim, legalActions: legalActionsFor(), castKind: "escape" };
     }
+    // CR 702.187b/c — a nonland card the viewer discarded this turn, with
+    // mayhem: castable from the graveyard for its mayhem cost. After escape,
+    // as in `graveyardCastMechanism` (a mayhem land is PLAYED: no castKind,
+    // the graveyard land Play affordance below).
+    if (
+        isOwnGraveyard &&
+        !card.types.includes("Land") &&
+        liveMayhemForMember(state, player, card, player.id)
+    ) {
+        return { ...slim, legalActions: legalActionsFor(), castKind: "mayhem" };
+    }
     // CR 702.180a — a card with harmonize, castable from the graveyard for its
     // harmonize cost; the client asks which creature (if any) to tap.
     if (isOwnGraveyard && hasHarmonize(card)) {
@@ -1366,8 +1379,10 @@ function projectGraveyardCardBase(
     // a keyword cast.
     if (
         isOwnGraveyard &&
-        graveyardLandPlayable &&
-        card.types.includes("Land")
+        card.types.includes("Land") &&
+        (graveyardLandPlayable ||
+            // CR 702.187c — the land's own costless mayhem, this turn.
+            mayhemLandPlayPermitted(state, player, card))
     ) {
         return { ...slim, legalActions: legalActionsFor() };
     }

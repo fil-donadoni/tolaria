@@ -67,6 +67,7 @@ import {
     stampGraveyardPermissionRider,
 } from "./rules";
 import { exileGrantPermitted } from "./castCost";
+import { mayhemLandPlayPermitted } from "./mayhem";
 import { linkedExilePlayGrant } from "./linkedExilePlay";
 import { checkStaticDesignationGrants } from "./designationGrants";
 import { tryGetDefinition } from "../cards";
@@ -785,7 +786,12 @@ export function applyPlayLandFromAnyZone(
                 hasGraveyardLandPlayGrant(graveyardCard, player.id)
             ) {
                 consumeGraveyardPlayGrant(graveyardCard);
-            } else if (graveyardCard) {
+            } else if (
+                graveyardCard &&
+                // CR 702.187c — the land's own costless mayhem licenses the
+                // play and spends no player-wide permission.
+                !mayhemLandPlayPermitted(state, player, graveyardCard)
+            ) {
                 // Issue #1239 — the spent permission's rider rides
                 // the land through any CR 614.12 park to its entry.
                 stampGraveyardPermissionRider(

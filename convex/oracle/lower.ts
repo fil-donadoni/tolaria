@@ -291,6 +291,8 @@ interface Accumulator {
     miracle?: ManaCost;
     /** CR 702.180a — the alternative cost the card is cast for from its graveyard. */
     harmonize?: ManaCost;
+    /** CR 702.187b — the alternative cost a discarded card is cast for from its graveyard. */
+    mayhem?: ManaCost;
     /** CR 702.47a — the card's splice ability (quality + cost). */
     splice?: SpliceAbility;
     /** CR 702.96a — the card's overload alternative cost. */
@@ -1415,6 +1417,17 @@ function lowerLine(
             const row = keywordVocabulary().get("harmonize");
             if (row?.status !== "implemented")
                 acc.plannedMechanics.push("harmonize");
+            return null;
+        }
+        case "mayhem": {
+            if (acc.mayhem !== undefined)
+                return "a card declares mayhem twice (CR 702.187b)";
+            acc.mayhem = ir.cost;
+            // CR 702.187b — the keyword IS its rule: quarantined while its
+            // registry row is not `implemented` (the Guard A shape).
+            const row = keywordVocabulary().get("mayhem");
+            if (row?.status !== "implemented")
+                acc.plannedMechanics.push("mayhem");
             return null;
         }
         case "splice": {
@@ -2618,6 +2631,7 @@ export function lowerCard(
     if (acc.foretell !== undefined) definition.foretell = acc.foretell;
     if (acc.miracle !== undefined) definition.miracle = acc.miracle;
     if (acc.harmonize !== undefined) definition.harmonize = acc.harmonize;
+    if (acc.mayhem !== undefined) definition.mayhem = acc.mayhem;
     if (acc.morph !== undefined) definition.morph = acc.morph;
     if (acc.impending !== undefined) definition.impending = acc.impending;
     if (acc.warp !== undefined) definition.warp = acc.warp;

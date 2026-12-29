@@ -56,6 +56,7 @@ import { isExileCostEligible } from "../cards/exileCostEligibility";
 import { hasRetrace } from "./retrace";
 import { hasJumpStart } from "./jumpStart";
 import { getHarmonizeCost, hasHarmonize } from "./harmonize";
+import { getMayhem, liveMayhem, liveMayhemForMember } from "./mayhem";
 import { isAdventureCastId } from "./adventure";
 import { isCastPermissionAltCostId } from "./castPermissionAltCostId";
 import { castSubjectView, isFaceChoiceCastId } from "./castMode";
@@ -171,6 +172,9 @@ export function graveyardCastStackFlags(
     if (hasRetrace(state, card)) {
         return {};
     }
+    // CR 702.187b — a MAYHEM cast falls here too: the rule states no exile,
+    // so the spell resolves into its owner's graveyard like a hand cast.
+    //
     // CR 305.1-analog / 601 (issue #1149) / 118.9 (issue #1344) —
     // neither Escape nor Flashback: this is a plain cast under the BROAD
     // graveyard-cast permission (Yawgmoth's Will) or a per-card grant
@@ -535,6 +539,11 @@ export function castRawManaCost(
     // CR 702.180a — a harmonize cast pays the harmonize cost; the tapped
     // creature's reduction joins the total at the commit sites.
     if (hasHarmonize(card)) return getHarmonizeCost(card);
+    // CR 702.187b/c — a mayhem cast pays the mayhem cost; costless mayhem
+    // (CR 702.187c) is a cast for the card's mana cost, the fallback below.
+    // The caster is the priority holder, as for the exile routes above.
+    const mayhem = liveMayhem(state, card, state.priorityPlayerId);
+    if (mayhem?.cost !== undefined) return mayhem.cost;
     // CR 305.1-analog / 601 (issue #1149) — neither Escape nor Flashback: a
     // plain cast under the BROAD graveyard-cast permission (Yawgmoth's Will),
     // the intrinsic "you may cast this from your graveyard" (Hogaak), Lurrus's
@@ -567,6 +576,7 @@ export type GraveyardCastMechanism =
     | "escape"
     | "flashback"
     | "harmonize"
+    | "mayhem"
     | "retrace"
     | "jump-start"
     | "grant"
@@ -635,6 +645,13 @@ export function graveyardCastMechanismForMember(
     // CR 702.81 — retrace (its own enumeration loop; listed for completeness).
     if (hasRetrace(state, card)) return "retrace";
     if (card.types.includes("Land")) return undefined;
+    // CR 702.187b/c — mayhem, the card's own permission while its owner
+    // discarded it this turn. After the keyword casts above (no card carries
+    // both, and CR 118.9a allows one alternative cost per spell) and before
+    // every permission that pays the printed mana cost: a mayhem cost is the
+    // card's own and spends no once-per-turn permission (CR 601.2b's choice
+    // between them is taken as the mayhem cast).
+    if (liveMayhemForMember(state, player, card, casterId)) return "mayhem";
     // CR 601.3 (issue #1344) — the per-card grant (Malcolm, Emry), which may
     // also waive the mana cost.
     if (card.castableFromGraveyardBy === casterId) return "grant";
@@ -767,6 +784,7 @@ const GRAVEYARD_LICENCE_REACHES_BACK_FACE: Record<
     escape: false,
     flashback: false,
     harmonize: false,
+    mayhem: false,
     retrace: false,
     "jump-start": false,
     intrinsic: false,
@@ -1017,6 +1035,9 @@ const GRAVEYARD_MECHANISM_KEEPS_MANA_COST: Record<
     escape: false,
     flashback: false,
     harmonize: false,
+    // CR 702.187b — "Mayhem [cost]" is an alternative cost; the costless form
+    // (CR 702.187c) pays the mana cost and is read off the card below.
+    mayhem: false,
     retrace: true,
     "jump-start": true,
     grant: true,
@@ -1026,8 +1047,15 @@ const GRAVEYARD_MECHANISM_KEEPS_MANA_COST: Record<
 
 export function graveyardMechanismKeepsManaCost(
     mechanism: GraveyardCastMechanism,
-    card: Pick<CardInstanceState, "castFromGraveyardWithoutPayingManaCost">
+    card: Pick<
+        CardInstanceState,
+        "castFromGraveyardWithoutPayingManaCost" | "card" | "staticAbilities"
+    >
 ): boolean {
+    // CR 702.187c — costless mayhem casts for the card's mana cost.
+    if (mechanism === "mayhem" && getMayhem(card)?.cost === undefined) {
+        return true;
+    }
     // CR 118.6a — the per-card grant's waiver is an alternative cost itself.
     if (mechanism === "grant" && card.castFromGraveyardWithoutPayingManaCost) {
         return false;
