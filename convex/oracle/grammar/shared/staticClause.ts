@@ -5815,11 +5815,11 @@ const EXTRA_LAND_DROP =
 const extraLandDropRule: Rule<StaticClauseIR> = pattern(
     "additional land play",
     EXTRA_LAND_DROP,
-    (match): RuleResult<StaticClauseIR> =>
-        ok({
-            kind: "extra-land-drop" as const,
-            count: match[1] === undefined ? 1 : 2,
-        })
+    (match, span): RuleResult<StaticClauseIR> => {
+        const count = match[1] === undefined ? 1 : readNumberWord(match[1]);
+        if (count === null) return fail(`"${match[1]}" is not a count`, span);
+        return ok({ kind: "extra-land-drop" as const, count });
+    }
 );
 
 // ── Frame: the library-top reveal (CR 401.5) ──────────────────────────────

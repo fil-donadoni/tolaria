@@ -5,7 +5,8 @@
 //     The COUNTED forms (issue #15207): Azusa, Lost but Seeking ("two
 //     additional lands on each of your turns") and Summer Bloom ("up to three
 //     additional lands this turn").
-//  2. REFUSALS — the conditioned and counted neighbours stay unparsed.
+//  2. REFUSALS — the conditioned neighbours, and the counts no card
+//     prints, stay unparsed.
 //  3. BEHAVIOUR — the compiled definition, registered as-is, raises the land
 //     allowance the engine reads (`getExtraLandDrops`), and a control run
 //     without the permanent does not.
