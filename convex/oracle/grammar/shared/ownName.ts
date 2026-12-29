@@ -14,7 +14,8 @@ import { isSelfPhrase } from "./cost";
  * `normalize`'s substitution, so the name is compared here.
  */
 export function isOwnName(subject: string, ctx: unknown): boolean {
-    if (isSelfPhrase(subject)) return true;
+    // "This token's power …" opens its sentence with a capital.
+    if (isSelfPhrase(subject.replace(/^This /, "this "))) return true;
     const card = (ctx as Partial<ParseContext> | undefined)?.card;
     if (card === undefined) return false;
     return (

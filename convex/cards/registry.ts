@@ -86,6 +86,7 @@ import { fusedSplitTwinDefinition } from "./fusedSplit";
 import { parentIdOfTwin } from "./twinId";
 import { hasDevoid } from "./colors";
 import { setColorDefiningCostLookup } from "./manaCostLookup";
+import { setCardFlashbackLookup } from "./flashbackLookup";
 import { setCardSupertypeLookup } from "./supertypeLookup";
 
 // ADR 0046 — Single registry seam. `getDefinition`/`tryGetDefinition` are the
@@ -1083,6 +1084,11 @@ setColorDefiningCostLookup((cardId) => {
 // CR 205.4a — inject the printed-supertype lookup so snow-matters predicates
 // resolve live snow status off a slim `{ id }` reference (cycle-free).
 setCardSupertypeLookup((cardId) => tryGetDefinition(cardId)?.supertypes);
+// CR 702.34a — inject the printed-flashback lookup for a static that counts
+// cards with flashback (cycle-free).
+setCardFlashbackLookup(
+    (cardId) => tryGetDefinition(cardId)?.flashback !== undefined
+);
 
 /** Registers a synthetic `CardDefinition` for a token (CR 111, 707.1).
  *  Tokens have no Scryfall print — their definition is derived from the

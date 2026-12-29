@@ -14,7 +14,8 @@ import {
     isTokenActivatedAbility,
     isTokenTriggeredAbility,
 } from "../gre/effects/validate";
-import { UNBLOCKABLE_KEYWORD } from "./lowerStatic";
+import { ptCountKey } from "../cards/tokenStaticEffects";
+import { lowerStaticClause, UNBLOCKABLE_KEYWORD } from "./lowerStatic";
 import type { StaticClauseIR } from "./grammar/shared/staticClause";
 import type { AbilityOnHostIR } from "./grammar/shared/quotedAbilityReader";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
@@ -90,7 +91,27 @@ function countsArtifacts(
 
 /** CR 604.1 — the static abilities a token spec can name: by key
  *  (`cards/tokenStaticEffects.ts`), or as the keyword that says the same. */
-function lowerTokenStatic(clause: StaticClauseIR): LowerTokenAbilityResult {
+function lowerTokenStatic(
+    clause: StaticClauseIR,
+    text: string
+): LowerTokenAbilityResult {
+    // CR 604.3 — a characteristic-defining P/T: the count the printed line
+    // lowers to, under the token's own key.
+    if (
+        clause.kind === "self-pt-cda-graveyards" ||
+        clause.kind === "self-pt-cda-controlled" ||
+        clause.kind === "self-pt-cda-cards"
+    ) {
+        const lowered = lowerStaticClause(clause, text, (suffix) => suffix);
+        if (!lowered.ok) return lowered;
+        const [effect] = lowered.lowered.effects ?? [];
+        if (effect?.kind !== "pt-cda")
+            return refuse("a token's size is no count its key carries");
+        return {
+            ok: true,
+            value: { staticEffectKeys: [ptCountKey(effect.count, text)] },
+        };
+    }
     // CR 509.1b — no creature may block it.
     if (clause.kind === "self-unblockable")
         return { ok: true, value: { staticAbilities: [UNBLOCKABLE_KEYWORD] } };
@@ -126,7 +147,8 @@ function lowerTokenAbility(
     { text, ability }: AbilityOnHostIR,
     id: string
 ): LowerTokenAbilityResult {
-    if (ability.kind === "static") return lowerTokenStatic(ability.clause);
+    if (ability.kind === "static")
+        return lowerTokenStatic(ability.clause, text);
     if (ability.kind === "keywords") {
         const planned = ability.keywords.find(
             (k) => k.status !== "implemented"

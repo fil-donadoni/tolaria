@@ -18,6 +18,9 @@
  *    types"                                  → layer 4 `subtype-add`, five basics
  *   "<self>'s power and toughness are each equal to the number of <permanents>
  *    you control"                            → CR 604.3 `pt-cda`, controlled count
+ *   "<self>'s power and toughness are each equal to the number of <cards> in
+ *    your graveyard[ plus the number of cards with flashback you own in
+ *    exile]"                                → CR 604.3 `pt-cda`, card counts
  *   "<self>'s power is equal to the total power of the exiled cards and its
  *    toughness is equal to their total toughness"
  *                                            → CR 604.3 `pt-cda`, exiled pile
@@ -80,6 +83,12 @@ export type CharacteristicStaticIR =
           readonly kind: "self-pt-cda-controlled";
           readonly filter: PermanentFilter;
       }
+    /** CR 604.3 — "<self>'s power and toughness are each equal to <count>[
+     *  plus <count>]", each a count of cards in one of your zones. */
+    | {
+          readonly kind: "self-pt-cda-cards";
+          readonly counts: readonly CardCountIR[];
+      }
     /** CR 604.3 / 607.2a — "<self>'s power is equal to the total power of the
      *  exiled cards and its toughness is equal to their total toughness". */
     | { readonly kind: "self-pt-cda-exiled-totals" }
@@ -90,6 +99,16 @@ export type CharacteristicStaticIR =
           readonly filter: PermanentFilter;
       };
 
+/** A count of cards in one of your zones (CR 109.5). */
+export type CardCountIR =
+    /** "the number of [<type>[ and <type>] ]cards in your graveyard". */
+    | {
+          readonly kind: "your-graveyard";
+          readonly cardTypes?: readonly CardType[];
+      }
+    /** "the number of cards with flashback you own in exile". */
+    | { readonly kind: "your-exile-with-flashback" };
+
 /** CR 205.2a — the card-type words a graveyard count may name. */
 const CARD_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map<
     string,
@@ -98,8 +117,10 @@ const CARD_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map<
     ["artifact", "Artifact"],
     ["creature", "Creature"],
     ["enchantment", "Enchantment"],
+    ["instant", "Instant"],
     ["land", "Land"],
     ["planeswalker", "Planeswalker"],
+    ["sorcery", "Sorcery"],
 ]);
 
 const ABILITY_LOSS_PT_SET =
@@ -301,6 +322,59 @@ export const selfPtCdaControlledRule: Rule<CharacteristicStaticIR> = rule(
             kind: "self-pt-cda-controlled" as const,
             filter: filter.value,
         });
+    }
+);
+
+const SELF_CDA_CARDS =
+    /^(.+)'s power and toughness are each equal to (the number of .+)$/;
+
+const GRAVEYARD_CARD_COUNT =
+    /^the number of (?:(\w+)(?: and (\w+))? )?cards in your graveyard$/;
+
+/** One "the number of … cards …" term, or why it is not one. */
+function readCardCount(term: string): CardCountIR | string {
+    if (term === "the number of cards with flashback you own in exile")
+        return { kind: "your-exile-with-flashback" };
+    const match = term.match(GRAVEYARD_CARD_COUNT);
+    if (match === null) return `"${term}" is not a count of your cards`;
+    const cardTypes: CardType[] = [];
+    for (const word of [match[1], match[2]]) {
+        if (word === undefined) continue;
+        const cardType = CARD_TYPE_WORDS.get(word);
+        if (cardType === undefined) return `"${word}" is not a card type`;
+        cardTypes.push(cardType);
+    }
+    return {
+        kind: "your-graveyard",
+        ...(cardTypes.length > 0 ? { cardTypes } : {}),
+    };
+}
+
+/**
+ * Boneyard Wurm; Seize the Storm's token. A characteristic-defining ability
+ * (CR 604.3) over the cards in your own zones, one count or several added
+ * ("plus"). "Instant and sorcery cards" are the cards of either type. Another
+ * player's zone, a multiplier and any other quantity are other forms.
+ */
+export const selfPtCdaCardsRule: Rule<CharacteristicStaticIR> = rule(
+    "self P/T equal to cards in your zones",
+    (span, ctx): RuleResult<CharacteristicStaticIR> => {
+        const match = span.match(SELF_CDA_CARDS);
+        if (match === null)
+            return fail(
+                'not "<self>\'s power and toughness are each equal to the number of …"',
+                span
+            );
+        const subject = match[1]!;
+        if (!isOwnName(subject, ctx))
+            return fail(`"${subject}" is not the permanent itself`, subject);
+        const counts: CardCountIR[] = [];
+        for (const term of match[2]!.split(" plus ")) {
+            const read = readCardCount(term);
+            if (typeof read === "string") return fail(read, term);
+            counts.push(read);
+        }
+        return ok({ kind: "self-pt-cda-cards" as const, counts });
     }
 );
 

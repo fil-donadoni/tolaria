@@ -65,6 +65,7 @@ import {
     CONDITION_FILTER_FIELDS,
     MATERIALISED_FILTER_FIELDS,
     STATIC_FILTER_FIELDS,
+    type CompiledCdaCardCount,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -1022,6 +1023,35 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "self-pt-cda-cards": {
+            const counts = clause.counts.map(
+                (one): CompiledCdaCardCount =>
+                    one.kind === "your-exile-with-flashback"
+                        ? { kind: "owned-exile-flashback-cards" }
+                        : {
+                              kind: "controller-graveyard-cards",
+                              ...(one.cardTypes !== undefined
+                                  ? { types: one.cardTypes }
+                                  : {}),
+                          }
+            );
+            return {
+                ok: true,
+                lowered: {
+                    definesPowerToughness: true,
+                    effects: [
+                        {
+                            kind: "pt-cda",
+                            appliesTo: "self",
+                            count:
+                                counts.length === 1
+                                    ? counts[0]!
+                                    : { kind: "sum", of: counts },
+                        },
+                    ],
+                },
+            };
+        }
         case "self-pt-cda-exiled-totals":
             return {
                 ok: true,

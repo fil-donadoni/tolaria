@@ -14049,11 +14049,10 @@ function lowerEachPlayerPuts(
  * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
  * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
  * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
- * the name is the subtypes — a DEVIATION from CR 111.4, which appends the
- * word "Token", kept because it is the catalogue's convention for every
- * unnamed token and the key `token-prints.json` art is looked up by (a name
- * is never read to decide anything here: no card in this form names its own
- * token) — and the art is NOT pinned on the spec: the runtime resolves
+ * the name is the one the sentence gives, else the subtypes — a DEVIATION from
+ * CR 111.4, which appends the word "Token", kept because it is the
+ * catalogue's convention for every unnamed token and the key
+ * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
  * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
  * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
  * every compiled producer to it.
@@ -14084,13 +14083,22 @@ function lowerCreateToken(
                 `the token's keyword "${keyword.ability}" is not implemented`
             );
     const spec: EffectTokenSpec = {
-        name: token.subtypes.join(" "),
+        name: token.name ?? token.subtypes.join(" "),
         // CR 205.2a — "artifact creature token": both card types, in the
         // order `GOLEM_TOKEN` writes them.
-        types: token.artifact ? ["Artifact", "Creature"] : ["Creature"],
-        subtypes: [...token.subtypes],
-        power: token.power,
-        toughness: token.toughness,
+        types:
+            token.noncreature !== undefined
+                ? [token.noncreature]
+                : token.artifact
+                  ? ["Artifact", "Creature"]
+                  : ["Creature"],
+        ...(token.subtypes.length > 0 ? { subtypes: [...token.subtypes] } : {}),
+        ...(token.legendary === true
+            ? { supertypes: ["Legendary" as const] }
+            : {}),
+        ...(token.noncreature === undefined
+            ? { power: token.power, toughness: token.toughness }
+            : {}),
         colors: [...token.colors],
     };
     if (keywords.length > 0)
@@ -14117,6 +14125,7 @@ function lowerCreateToken(
     }
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
+    if (sentence.tapped === true) spec.entersTapped = true;
     if (sentence.tappedAndAttacking === true) {
         spec.entersTapped = true;
         spec.entersAttacking = true;
@@ -14133,7 +14142,7 @@ function lowerCreateToken(
         else
             walk.introduced = {
                 op,
-                creature: true,
+                creature: token.noncreature === undefined,
                 token: true,
                 slots: walk.targets.requirements().length,
             };

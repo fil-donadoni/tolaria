@@ -91,7 +91,6 @@ export const deepSpace9 = defineCard(() => ({
 //     (CR 111.1) is a Land — Planet (CR 205.3i), enters tapped
 //     (CR 110.5b `entersTapped`), carrying the any-colour mana ability the
 //     Treasure token uses (`manaChoices`, CR 605.1a).
-// hand-tail: {3}{G}, {T}, Sacrifice this land: Mill four cards. You may put a permanent card from among them into your hand. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color." (#11577)
 export const temporalAnomaly = defineCard(() => ({
     id: "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6", // TRK
     name: "Temporal Anomaly",
