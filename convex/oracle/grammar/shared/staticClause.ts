@@ -1457,7 +1457,8 @@ const SOURCE_HAS_COUNTER = /^(.+) has an? ([a-z]+) counter on (?:it|him|her)$/;
  * behind it: a controls count (`staticControlsRule`) or a life-this-turn
  * phrase (CR 119.3). One reader for both word orders, so a condition one of
  * them accepts is never refused by the other. The graveyard count is the
- * shared one (`graveyardCountRule`), of every card or of one kind.
+ * shared one (`graveyardCountRule`) over one kind of card; the plain count
+ * is printed behind its ability word only.
  */
 function readStaticCondition(
     span: string,
@@ -1475,8 +1476,19 @@ function readStaticCondition(
         span.startsWith("an opponent controls ")
     )
         return staticControlsRule.run(span, ctx);
-    if (/^there (?:are|is) /.test(span))
-        return graveyardCountRule.run(span, ctx);
+    if (/^there (?:are|is) /.test(span)) {
+        // The plain count is printed behind Threshold only, which its own
+        // readers take; here the count names a kind of card.
+        const count = graveyardCountRule.run(span, ctx);
+        return !count.ok ||
+            count.value.types !== undefined ||
+            count.value.subtypes !== undefined
+            ? count
+            : fail(
+                  "the plain graveyard count is printed behind Threshold",
+                  span
+              );
+    }
     return lifeChangedAsLongAsRule.run(span, ctx);
 }
 
