@@ -53,7 +53,17 @@ export default function CardActions({
                                     (p) => p.printId === row.cardId
                                 ) ?? entry.prints[0]
                             }
-                            onSelect={(p) => editor.reprint(row, p.printId)}
+                            everywhere={
+                                editor.anyPrinting
+                                    ? editor.chosen(row.name)?.printId ===
+                                      row.cardId
+                                    : undefined
+                            }
+                            onSelect={(p, everywhere) => {
+                                editor.reprint(row, p.printId);
+                                // Unticked: this deck only, an older preference stays.
+                                if (everywhere) editor.prefer(row.name, p);
+                            }}
                             renderTrigger={(open) => (
                                 <Button variant="ghost" onClick={open}>
                                     Change printing

@@ -18,22 +18,22 @@ export default function DeckColorsTable({
             className="w-full type-secondary tabular-nums"
         >
             <thead>
-                <tr className="h-7 text-text-muted">
+                <tr className="h-5 text-text-muted">
                     <th
                         className="text-left type-panel-title text-parchment"
                         colSpan={2}
                     >
                         Colours
                     </th>
-                    <th className="w-20 text-right font-normal">Symbols</th>
-                    <th className="w-20 text-right font-normal">Sources</th>
+                    <th className="w-16 text-right font-normal">Symbols</th>
+                    <th className="w-16 text-right font-normal">Sources</th>
                 </tr>
             </thead>
             <tbody>
                 {mana.map((m) => {
                     const color = m.color as DeckColorKey;
                     return (
-                        <tr key={color} className="h-8">
+                        <tr key={color} className="h-5">
                             <td>
                                 <span className="flex items-center gap-2 pr-4 text-text">
                                     <ColorMark color={color} />

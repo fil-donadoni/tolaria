@@ -8,7 +8,12 @@ import PageContainer from "~/components/ui/page-container";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import { usePageVisible } from "~/hooks/usePageVisible";
-import { useUserDecks, useUserDeckMutations } from "~/hooks/useUserDecks";
+import { useUserDeckMutations } from "~/hooks/useUserDecks";
+import {
+    deleteSavedDeck,
+    isSavedDeck,
+    useProtoUserDecks as useUserDecks,
+} from "~/components/lobby/deck-builder/deck-editor-prototype/saved-decks"; // PROTOTYPE
 import { canEditPresets } from "~/lib/adminGating";
 import { findDeckBySlug } from "~/lib/deckLookup";
 import {
@@ -72,6 +77,10 @@ export default function DeckDetailRoute() {
         deck.kind === "user"
             ? () => {
                   if (selectedPresetId === deck.presetId) clearDeckPresetId();
+                  if (isSavedDeck(deck.presetId)) {
+                      deleteSavedDeck(deck.presetId);
+                      return goHome();
+                  }
                   void remove({ id: deck.userDeckId }).then(() =>
                       navigate({ to: "/" })
                   );

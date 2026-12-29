@@ -20,6 +20,11 @@ export default function SearchStatus({ editor }: { editor: ProtoEditor }) {
                 <span className="ml-2">
                     {tags.map((t) => t.label).join(" · ")}
                 </span>
+                {editor.corrected && (
+                    <span className="ml-2 text-text">
+                        No exact match, showing “{editor.corrected}”
+                    </span>
+                )}
             </span>
             <Button
                 variant="ghost"

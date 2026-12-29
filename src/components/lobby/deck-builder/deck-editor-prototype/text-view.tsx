@@ -5,6 +5,7 @@ import { Panel } from "~/components/ui/panel";
 import { Textarea } from "~/components/ui/textarea";
 import { deckToText, parseDecklist } from "~/lib/deckImport";
 import { useSearchIndex } from "~/lib/searchIndex";
+import type { DeckCard } from "~/types/game";
 import type { ProtoEditor } from "./use-proto-editor";
 
 function distance(a: string, b: string): number {
@@ -116,9 +117,19 @@ export default function TextView({
                     className="self-start"
                     disabled={text === current}
                     onClick={() => {
+                        // The text has names only: a card the deck already has
+                        // keeps its printing, a new one takes the preferred.
+                        const print = (c: DeckCard): DeckCard => {
+                            const had = [
+                                ...editor.deck.main,
+                                ...editor.deck.side,
+                            ].find((x) => x.cardName === c.cardName);
+                            const id = editor.chosen(c.cardName ?? "")?.printId;
+                            return had ?? (id ? { ...c, cardId: id } : c);
+                        };
                         editor.change(() => ({
-                            main: parsed.cards,
-                            side: parsed.sideboard,
+                            main: parsed.cards.map(print),
+                            side: parsed.sideboard.map(print),
                         }));
                         onDone();
                     }}

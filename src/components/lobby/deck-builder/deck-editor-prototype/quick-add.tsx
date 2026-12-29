@@ -9,6 +9,7 @@ import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { formatOracleText } from "~/lib/oracle-text";
 import { useSearchIndex } from "~/lib/searchIndex";
 import { cn } from "~/lib/utils";
+import { nameRank, nearName } from "./fuzzy-name";
 import IconInput from "./icon-input";
 import type { ProtoEditor, Zone } from "./use-proto-editor";
 
@@ -35,22 +36,28 @@ export default function QuickAdd({
     const { copies, fits, colors, rowOf } = editor;
     const found = useMemo(() => {
         if (want.length < 2) return [];
-        const rank = (name: string, own: readonly string[]) => {
-            const owned = copies(name);
+        const pool = (rows ?? []).filter(fits);
+        let hits = pool.flatMap((r) => {
+            const k = nameRank(r.nameFold, want);
+            return k === null ? [] : [{ r, k }];
+        });
+        // Only when nothing answers the words as typed: they may be mistyped.
+        if (hits.length === 0)
+            hits = pool.flatMap((r) => {
+                const near = nearName(r.nameFold, want);
+                return near ? [{ r, k: near.edits }] : [];
+            });
+        const weigh = ({ r, k }: (typeof hits)[number]) => {
+            const owned = copies(r.name);
             const castable =
-                colors.length === 0 || own.every((c) => colors.includes(c));
-            const i = foldCardName(name).indexOf(want);
-            const start =
-                i === 0 ? 0 : foldCardName(name)[i - 1] === " " ? 1 : 2;
+                colors.length === 0 ||
+                r.colors.every((c) => colors.includes(c));
             return (
-                start +
-                (castable ? 0 : 3) -
-                (owned.main + owned.side > 0 ? 9 : 0)
+                k + (castable ? 0 : 6) - (owned.main + owned.side > 0 ? 18 : 0)
             );
         };
-        return (rows ?? [])
-            .filter((r) => r.nameFold.includes(want) && fits(r))
-            .map((r) => ({ r, k: rank(r.name, r.colors) }))
+        return hits
+            .map((h) => ({ r: h.r, k: weigh(h) }))
             .sort((a, b) => a.k - b.k || a.r.name.localeCompare(b.r.name))
             .slice(0, SHOWN)
             .map(({ r }) => rowOf(r));

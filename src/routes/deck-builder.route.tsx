@@ -14,10 +14,10 @@ import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import { Panel } from "~/components/ui/panel";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import {
-    useUserDecks,
-    useUserDeckMutations,
-    usePresetMutations,
-} from "~/hooks/useUserDecks";
+    isSavedDeck,
+    useProtoUserDecks as useUserDecks,
+} from "~/components/lobby/deck-builder/deck-editor-prototype/saved-decks"; // PROTOTYPE
+import { useUserDeckMutations, usePresetMutations } from "~/hooks/useUserDecks";
 import {
     type LobbyDeck,
     toPresetLobbyDeck,
@@ -99,7 +99,7 @@ export default function DeckBuilderRoute({
     // ---- User edit mode: load the user deck by id ----
     const editingUserDeck = useQuery(
         api.userDecks.get,
-        kind === "user" && slug && !deleting
+        kind === "user" && slug && !deleting && !isSavedDeck(slug)
             ? { id: slug as Id<"userDecks"> }
             : "skip"
     );
@@ -169,6 +169,20 @@ export default function DeckBuilderRoute({
             );
         }
 
+        const savedDeck =
+            isSavedDeck(slug) && userDecks?.find((d) => d.presetId === slug);
+        if (savedDeck)
+            return (
+                <DeckBuilder
+                    kind="user"
+                    initialDeck={savedDeck}
+                    initialIdentity={savedDeck.userDeckId}
+                    initialDeckList={userDecks ?? []}
+                    sinks={sinks}
+                    fullCatalogue={fullCatalogue}
+                    onClose={() => void navigate({ to: "/" })}
+                />
+            );
         if (editingUserDeck === undefined || userDecks === undefined) {
             return <LoadingScreen />;
         }

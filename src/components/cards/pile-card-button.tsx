@@ -46,8 +46,10 @@ export default function PileCardButton({
                 {...button}
                 type="button"
                 className={cn(
-                    "relative block w-full card-corner transition-[translate,scale,filter] duration-(--motion-base) ease-(--motion-ease-standard) select-none [-webkit-touch-callout:none] group-hover/tile:-translate-y-1",
-                    current && "outline-2 outline-offset-2 outline-accent",
+                    "relative isolate block w-full card-corner transition-[translate,scale,filter] duration-(--motion-base) ease-(--motion-ease-standard) select-none [-webkit-touch-callout:none] group-hover/tile:-translate-y-1",
+                    // Inside the card's own corner: the pile's edges own the button's box-shadow.
+                    current &&
+                        "card-ring [--card-ring-color:var(--color-accent)] [--card-ring-w:3px]",
                     className
                 )}
                 style={{ boxShadow: pileEdgeShadow(badge ? count : 1) }}
@@ -57,14 +59,18 @@ export default function PileCardButton({
                     <span
                         aria-hidden
                         data-illegal
-                        className="pointer-events-none absolute inset-0 card-corner border-3 border-danger bg-danger/40"
+                        className={cn(
+                            "pointer-events-none absolute inset-0 card-corner border-3 border-danger bg-danger/40",
+                            // Still seen inside the selection ring.
+                            current && "border-6"
+                        )}
                     />
                 )}
                 {badge && (
                     <span
                         data-copy-badge={badge}
                         className={cn(
-                            "absolute top-[5px] -right-2.5 transition-opacity duration-(--motion-base) pointer-fine:group-focus-within/edit:opacity-0 pointer-fine:group-hover/edit:opacity-0 min-w-[26px] rounded-full px-1.5 text-center type-secondary leading-[20px] font-bold tabular-nums shadow-resting",
+                            "absolute top-[5px] -right-2.5 z-30 transition-opacity duration-(--motion-base) pointer-fine:group-focus-within/edit:opacity-0 pointer-fine:group-hover/edit:opacity-0 min-w-[26px] rounded-full px-1.5 text-center type-secondary leading-[20px] font-bold tabular-nums shadow-resting",
                             BADGE_TONE[badge]
                         )}
                     >

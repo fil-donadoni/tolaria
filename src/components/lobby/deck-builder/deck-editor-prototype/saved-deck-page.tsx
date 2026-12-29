@@ -1,4 +1,4 @@
-// PROTOTYPE — where Done lands: the deck page, on the deck in memory.
+// PROTOTYPE — where Save lands: the deck page, on the deck in memory.
 import { useState } from "react";
 import { computeDeckColors } from "~/lib/deckColors";
 import type { LobbyDeck } from "~/lib/deckTypes";

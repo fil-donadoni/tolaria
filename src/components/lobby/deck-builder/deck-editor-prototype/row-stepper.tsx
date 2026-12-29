@@ -1,7 +1,7 @@
-// PROTOTYPE — hover turns the copy badge into − n +, as tall as the strip of
+// PROTOTYPE — hover turns the copy badge into ⇄ − n +, as tall as the strip of
 // card a pile leaves visible. The rest of the strip still selects the card.
 // "+" keeps its place from no copy to many, so it can be pressed repeatedly.
-import { Minus, Plus } from "lucide-react";
+import { ArrowRightLeft, Minus, Plus } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
@@ -23,6 +23,7 @@ export default function RowStepper({
     shape: "tile" | "row";
 }) {
     const n = editor.copies(row.name)[zone];
+    const other: Zone = zone === "main" ? "side" : "main";
     return (
         <span
             className={cn(
@@ -37,13 +38,22 @@ export default function RowStepper({
                     <Button
                         variant="ghost"
                         size="icon-large"
+                        className={cn(PRESS, PLATE, "mr-1")}
+                        aria-label={`Move one ${row.name} to the ${other === "side" ? "sideboard" : "maindeck"}`}
+                        onClick={() => editor.move(row, zone, other)}
+                    >
+                        <ArrowRightLeft />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon-large"
                         className={cn(PRESS, PLATE)}
                         aria-label={`Remove one ${row.name}`}
                         onClick={() => editor.remove(row, zone)}
                     >
                         <Minus />
                     </Button>
-                    <span className="w-7 text-center type-body font-bold tabular-nums">
+                    <span className="w-6 text-center type-body font-bold tabular-nums">
                         {n}
                     </span>
                 </>

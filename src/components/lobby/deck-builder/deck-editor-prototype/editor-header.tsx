@@ -79,7 +79,7 @@ export default function EditorHeader({
                     />
                 </span>
                 <Button size="large" onClick={onClose}>
-                    Done
+                    Save
                 </Button>
             </div>
         </header>

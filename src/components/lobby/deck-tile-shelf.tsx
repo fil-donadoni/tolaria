@@ -50,7 +50,10 @@ export default function DeckTileShelf({
             data-selected={selected}
             className={cn(
                 "lobby-tile relative w-32 shrink-0 overflow-hidden rounded-sm border bg-surface",
-                selected ? "border-accent" : "border-border-strong"
+                selected ? "border-accent" : "border-border-strong",
+                // Red as a whole, like an illegal card; the hover keeps it.
+                !deck.isLegal &&
+                    "border-danger! bg-danger/20 inset-ring inset-ring-danger"
             )}
         >
             <button
@@ -66,7 +69,13 @@ export default function DeckTileShelf({
                 className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
             >
                 <div className="overflow-hidden">
-                    <div data-tile-art>
+                    <div
+                        data-tile-art
+                        className={cn(
+                            !deck.isLegal &&
+                                "relative after:absolute after:inset-0 after:bg-danger/40"
+                        )}
+                    >
                         <FeaturedDeckArt
                             featuredCardId={deck.featuredCardId}
                             dim={selecting && !selected}
@@ -80,7 +89,10 @@ export default function DeckTileShelf({
                 <span className="block truncate px-2 pb-2 text-xs text-text-muted">
                     {meta}
                     {!deck.isLegal && !selecting && (
-                        <span className="text-danger-strong"> · Illegal</span>
+                        <span className="font-semibold text-parchment">
+                            {" "}
+                            · Illegal
+                        </span>
                     )}
                 </span>
             </button>

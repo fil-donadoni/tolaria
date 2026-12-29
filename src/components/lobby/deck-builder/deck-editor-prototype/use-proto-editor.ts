@@ -1,5 +1,5 @@
 // PROTOTYPE — the working deck. Nothing reaches the server; a new deck is kept
-// in localStorage until Done.
+// in localStorage until Save.
 import {
     useCallback,
     useEffect,
@@ -8,6 +8,7 @@ import {
     type ComponentProps,
 } from "react";
 import { tryGetCardByName } from "@convex/cards/catalogue";
+import { foldCardName } from "@convex/cards/textNormalize";
 import {
     FORMAT_RULES,
     ORACLE_LEGAL_NAMES,
@@ -18,6 +19,7 @@ import {
 import { useBanlistOverride } from "~/hooks/useBanlistOverride";
 import { useDebouncedValue } from "~/hooks/useDebouncedValue";
 import { useDeckPrintResolver } from "~/lib/useDeckPrintResolver";
+import { useSearchIndex } from "~/lib/searchIndex";
 import { buildDeckPageModel } from "~/lib/deck-page/deckPageModel";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { toDeckRows } from "~/lib/deck-page/deckRows";
@@ -27,11 +29,14 @@ import type { DeckCard } from "~/types/game";
 import type DeckBuilder from "../deck-builder";
 import {
     DEFAULT_FILTERS,
+    isTextActive,
     matchesFormatSets,
+    tokenizeQuery,
     useCardSearch,
     type CardIndexEntry,
     type CardSearchFilters,
 } from "../useCardSearch";
+import { nearName } from "./fuzzy-name";
 import {
     clearDraft,
     markLeft,
@@ -40,6 +45,7 @@ import {
     wasRefreshed,
     writeDraft,
 } from "./new-deck-draft";
+import { usePrintingPreferences } from "./printing-preferences";
 import { takeTokens } from "./search-syntax";
 
 export type Zone = "main" | "side";
@@ -219,11 +225,43 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
         [filters]
     );
     const debounced = useDebouncedValue(text, 180);
+    // Words no card says anywhere: search the closest card name instead.
+    const { rows: index } = useSearchIndex();
+    const corrected = useMemo(() => {
+        if (!index || !isTextActive(debounced)) return null;
+        const want = foldCardName(debounced);
+        const tokens = tokenizeQuery(want);
+        const said = index.some((r) =>
+            tokens.every(
+                (t) =>
+                    r.nameFold.includes(t) ||
+                    r.oracleFold.includes(t) ||
+                    [...r.types, ...r.subtypes, ...r.supertypes].some((x) =>
+                        x.toLowerCase().includes(t)
+                    )
+            )
+        );
+        if (said) return null;
+        let best: ReturnType<typeof nearName> = null;
+        for (const r of index) {
+            const near = nearName(r.nameFold, want);
+            if (near && (!best || near.edits < best.edits)) best = near;
+        }
+        return best && best.words.join(" ");
+    }, [index, debounced]);
     const asked = useMemo(
-        () => ({ ...filters, text: debounced }),
-        [filters, debounced]
+        () => ({ ...filters, text: corrected ?? debounced }),
+        [filters, corrected, debounced]
     );
     const search = useCardSearch(asked, format, fullCatalogue);
+
+    // A format with its own list of sets decides the printing by itself.
+    const anyPrinting = FORMAT_RULES[format].allowedSets === null;
+    const { preferred, prefer } = usePrintingPreferences();
+    const chosen = useCallback(
+        (n: string) => (anyPrinting ? preferred(n) : undefined),
+        [anyPrinting, preferred]
+    );
 
     const rowOf = useCallback(
         (entry: CardIndexEntry): DeckRow => {
@@ -231,6 +269,7 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
                 ? filters.sets
                 : FORMAT_RULES[format].allowedSets;
             const print =
+                (filters.sets.length ? undefined : chosen(entry.name)) ??
                 entry.prints.find((p) => !sets || sets.includes(p.setCode)) ??
                 entry.prints[0];
             const card: DeckCard = {
@@ -240,7 +279,7 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
             };
             return toDeckRows([card], deckCardLookup(resolve, [card]))[0];
         },
-        [filters.sets, format, resolve]
+        [filters.sets, format, resolve, chosen]
     );
     /** The same format gate the full search applies. */
     const fits = useCallback(
@@ -255,12 +294,19 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
             ),
         [format]
     );
-    const basic = useCallback((n: string): Card | null => {
-        const def = tryGetCardByName(n);
-        return def
-            ? { cardId: def.id, name: def.name, definitionId: def.id }
-            : null;
-    }, []);
+    const basic = useCallback(
+        (n: string): Card | null => {
+            const def = tryGetCardByName(n);
+            return def
+                ? {
+                      cardId: chosen(def.name)?.printId ?? def.id,
+                      name: def.name,
+                      definitionId: def.id,
+                  }
+                : null;
+        },
+        [chosen]
+    );
     const [drag, setDrag] = useState<{
         row: DeckRow;
         from: Zone | "search";
@@ -303,6 +349,10 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
         text,
         setText,
         search,
+        corrected,
+        anyPrinting,
+        chosen,
+        prefer,
         rowOf,
         fits,
         basic,
