@@ -102,6 +102,8 @@ const EXPECTED_CEILING: Record<string, number> = {
     // start 2, spend 7; compiled `ready` once the smoke predictor modelled a
     // count set's `times` multiplier (issue #4204)
     "Nissa Revane": 8,
+    // start 3, spends 2/7
+    "Nissa, Voice of Zendikar": 8,
     // start 4, spend 5
     "Oko, Thief of Crowns": 6,
     // start 4, spends 2/8 — compiled, ready once a choice range stopped
