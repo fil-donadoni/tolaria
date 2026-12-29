@@ -9698,6 +9698,7 @@
         {"id":"615.1a","line":"it(\"only the prevention entry says 'prevent' (CR 615.1a)\", () => {","sites":1,"status":"confirmed","ruleHash":"85f21e0fd6114de7"},
         {"id":"700.2i","line":"/** CR 700.2i / 107.18 — the {P} symbols a pawprint mode prints. */","sites":1,"status":"confirmed","ruleHash":"c417ecc26fb81d09"},
         {"id":"400.7","line":"// CR 400.7 — the engine turn an \"entered this turn\" gate compares a","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
+        {"id":"101.4a","line":"- **An answer already given is scrubbed too** (CR 101.4a, issue #14412). The","sites":1,"status":"confirmed","ruleHash":"3b60ae201a884cf4"},
         {"id":"615.1","line":"// shield on the source itself (`$source`, CR 615.1).","sites":2,"status":"baseline"},
         {"id":"406.3","line":"// CR 406.3 — exiled FACE UP: the oracle text says","sites":1,"status":"baseline"},
         {"id":"615.12","line":"// CR 615.12 — an unpreventable event skips each shield ENTIRELY rather than","sites":1,"status":"baseline"},
