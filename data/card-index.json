@@ -112921,6 +112921,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sigarda, Host of Herons",
+        "scryfallId": "feccd0e2-fae6-4ced-acdf-4252ed5c56e7",
+        "oracleId": "e55104e2-4900-48de-b288-d3e6abd5e09e",
+        "firstSet": "avr",
+        "firstPrintId": "feccd0e2-fae6-4ced-acdf-4252ed5c56e7",
+        "firstPrintSet": "avr",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Sigarda's Imprisonment",
         "scryfallId": "118995a6-8471-47ac-9404-700ce7fc46f6",
         "oracleId": "574230c7-b949-4c90-b107-c26458a6e469",
@@ -126798,6 +126808,16 @@
         "firstPrintId": "b073e75b-b432-41a5-a71e-d169fecf774f",
         "firstPrintSet": "ogw",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Tajuru Preserver",
+        "scryfallId": "c8d03346-0802-4058-b89e-1b6076963c8e",
+        "oracleId": "d12d4b54-a13a-46ba-b176-3aaa453ce3e2",
+        "firstSet": "roe",
+        "firstPrintId": "c8d03346-0802-4058-b89e-1b6076963c8e",
+        "firstPrintSet": "roe",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
