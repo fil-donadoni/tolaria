@@ -130,6 +130,7 @@ import { basicLandsForColors, getColorsFromCost } from "../cards/colors";
 import { findTokenSpec, listTokenCatalogue } from "../cards/tokenCatalogue";
 import { currentAbilityId } from "../cards/retiredAbilityIds";
 import { isRegisteredEmblem } from "../cards/emblems";
+import { theRingText } from "../cards/theRing";
 import type {
     AnimateSpec,
     AnimateSpecWithPT,
@@ -461,7 +462,12 @@ function applyDepartureRecord(
     if (counters && Object.keys(counters).length > 0) {
         card.countersAtLeave = { ...counters };
     }
-    if (entry.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
+    if (entry.putIntoGraveyardThisTurn) {
+        card.putIntoGraveyardThisTurn =
+            entry.putIntoGraveyardThisTurn === "battlefield"
+                ? "battlefield"
+                : true;
+    }
     if (entry.castSpellInGraveyard) card.castSpellInGraveyard = true;
 }
 
@@ -869,6 +875,8 @@ function applyOverlayDesignations(
     const overlays = entry.overlays;
     if (!overlays) return;
     if (overlays.monstrous) card.monstrous = true;
+    // CR 701.54b — the Ring-bearer of the player who controls it.
+    if (overlays.ringBearer) card.ringBearerOf = card.controllerId;
     if (overlays.saddled) card.saddled = true;
     if (overlays.solved) card.solved = true;
     if (overlays.classLevel !== undefined)
@@ -1249,6 +1257,13 @@ function lowerOverlays(
     );
     if (subtypeSets) out.subtypeSets = subtypeSets;
     if (card.monstrous) out.monstrous = true;
+    // CR 701.54e — a designation another player's control has ended is none.
+    if (
+        card.ringBearerOf !== undefined &&
+        card.ringBearerOf === card.controllerId
+    ) {
+        out.ringBearer = true;
+    }
     if (card.saddled) out.saddled = true;
     if (card.solved) out.solved = true;
     if (card.classLevel !== undefined) out.classLevel = card.classLevel;
@@ -8029,7 +8044,9 @@ function lowerCard(
     if (card.countersAtLeave && Object.keys(card.countersAtLeave).length > 0) {
         entry.countersAtLeave = { ...card.countersAtLeave };
     }
-    if (card.putIntoGraveyardThisTurn) entry.putIntoGraveyardThisTurn = true;
+    if (card.putIntoGraveyardThisTurn) {
+        entry.putIntoGraveyardThisTurn = card.putIntoGraveyardThisTurn;
+    }
     // CR 608.2n / 701.6a — a CAST spell that came off the stack into its
     // graveyard, resolved or countered: the evaluator's mana-development term
     // keeps it on its caster's curve, where a milled or discarded card lowers
@@ -11615,6 +11632,9 @@ function lowerPlayerDesignations(
         loweredEmblems.push({
             owner: seatOf(emblem.ownerId),
             emblem: emblem.emblemId,
+            ...(emblem.temptations !== undefined
+                ? { temptations: emblem.temptations }
+                : {}),
         });
     }
     if (unknownEmblems > 0) {
@@ -11683,7 +11703,17 @@ function seedPlayerDesignations(
                 `Scenario emblems[${i}]: "${entry.emblem}" is not a key of the emblem registry (convex/cards/emblems.ts).`
             );
         }
-        putEmblemIntoCommandZone(state, entry.emblem, seat(entry.owner));
+        const id = putEmblemIntoCommandZone(
+            state,
+            entry.emblem,
+            seat(entry.owner)
+        );
+        // CR 701.54c — The Ring's count, and the text it unlocks.
+        if (entry.temptations !== undefined) {
+            const emblem = state.emblems!.find((e) => e.id === id)!;
+            emblem.temptations = entry.temptations;
+            emblem.text = theRingText(entry.temptations);
+        }
     }
     if (spec.monarch) state.monarchId = seat(spec.monarch);
     if (spec.dayNight) state.dayNight = spec.dayNight;

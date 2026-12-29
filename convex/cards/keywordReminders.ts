@@ -192,6 +192,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "701.61a",
         text: "To forage, exile three cards from your graveyard or sacrifice a Food.",
     },
+    "the-ring-tempts-you": {
+        source: "701.54a",
+        text: "Each time the Ring tempts you, choose a creature you control; it becomes your Ring-bearer until another creature becomes your Ring-bearer or another player gains control of it.",
+    },
     "manifest-dread": {
         source: "701.62a",
         text: "To manifest dread, look at the top two cards of your library, put one onto the battlefield face down as a 2/2 creature, and put the other into your graveyard.",

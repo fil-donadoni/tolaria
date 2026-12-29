@@ -247,6 +247,10 @@ _Avoid_: Unlock counter, door flag, room state, "opened"
 The two designations the GAME itself can have (CR 732.1): neither at the start, then exactly one of the two for the rest of the game. Unlike the **Monarch**, no player holds it. **Daybound** and nightbound (CR 702.145) set it and turn their permanents with it; a turn-based check at the start of each turn (CR 502.2) changes it from how many spells the previous turn's active player cast.
 _Avoid_: Day phase, time of day, "a player's night"
 
+**Ring-bearer**:
+The designation "the Ring tempts you" gives one creature its player controls (CR 701.54a). Like an **Unlocked Designation** a permanent holds it, but it is not a **Copiable Value** (CR 701.54b), and it counts only while that player controls the creature (CR 701.54e): a new Ring-bearer, another player gaining control of it, or its leaving the battlefield ends it. The player's emblem named The Ring grants it its abilities, one more each time the Ring tempts that player, up to four (CR 701.54c).
+_Avoid_: Ring holder, ring counter, "the Ring" for the creature (the Ring is the emblem)
+
 **Modal Double-Faced Card (MDFC)**:
 A card with a Magic card face on each side whose faces are independent of one another (CR 712.3), unlike a transforming card, whose back face is reached by an ability. Outside the **Battlefield** and the **Stack** it has ONLY its front face's characteristics (CR 712.6a), so in a **Hand**, **Graveyard** or **Library** it is simply its front face — Sink into Stupor is a blue instant card with mana value 3, and no **Land** tutor can find its back face. Which face is up is decided by the player before the object exists: at announcement when casting (CR 712.8b) or before the permanent enters when playing it as a land (CR 712.9). Modelled as the flat front-face definition plus a registered **Back Face** twin (ADR 0122).
 _Avoid_: Transforming card, **Split Card** (that is one object with combined characteristics in every zone, CR 709.4), flip card, "double-sided card"
