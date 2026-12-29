@@ -15667,7 +15667,7 @@
         {"id":"614.1c","line":"// CR 614.1c / 603.2b — the upkeep of the opponent chosen as this","sites":1,"status":"confirmed","ruleHash":"e0973850575b6f0c"},
         {"id":"614.9","line":"it(\"still applies to damage that can't be redirected (not a redirection effect, CR 614.9)\", () =>","sites":1,"status":"confirmed","ruleHash":"4cab8e383b51ec69"},
         {"id":"707.2","line":"// abilities (CR 111 / 707.2, issue #1345 — \"whenever you create one or more","sites":1,"status":"baseline"},
-        {"id":"205.3m","line":"return { refused: `\"${subtype}\" is not a creature type (CR 205.3m)` };","sites":1,"status":"confirmed","ruleHash":"830d5a9168354cdd"},
+        {"id":"205.3m","line":"return { refused: `\"${subtype}\" is not a creature type (CR 205.3m)` };","sites":2,"status":"confirmed","ruleHash":"830d5a9168354cdd"},
         {"id":"614.12a","line":"`${cardDef.name} chooses its mode as it enters the battlefield (CR 614.12a) — chosenModeIds must not be supplied at announcement`","sites":1,"status":"confirmed","ruleHash":"ee3dc0335cbf9edc"},
         {"id":"702.88a","line":"// - CR 702.88a: the exile recast (no `reboundFromHand`) resolves to the","sites":1,"status":"baseline"},
         {"id":"202.2","line":"// by colour identity (CR 202.2), so it lives here despite the triage stub","sites":1,"status":"baseline"},

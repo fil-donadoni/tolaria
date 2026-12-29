@@ -198,7 +198,7 @@ describe("set base P/T frame — refused neighbours", () => {
         ],
         [
             "a type that is no creature type",
-            "Until end of turn, target creature has base power and toughness 4/4 and becomes an Equipment in addition to its other types.",
+            "Until end of turn, target creature has base power and toughness 4/4 and becomes an Equipment in addition to its other creature types.",
         ],
         [
             "the plural verb behind one object",

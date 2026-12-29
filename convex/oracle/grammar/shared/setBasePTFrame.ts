@@ -32,7 +32,7 @@ import type { FrameIR } from "./verbFrames";
 
 type SetBasePTFrame = Extract<FrameIR, { frame: "setBasePT" }>;
 
-const SET = String.raw`((?:(?! loses? ).)+?) (has|have) base power and toughness (\d+)\/(\d+)(?: and (gains?) ([a-z ,]+?)| and (becomes?) an? ([A-Z][A-Za-z'-]*) in addition to (its|their) other (?:creature )?types)?`;
+const SET = String.raw`((?:(?! loses? ).)+?) (has|have) base power and toughness (\d+)\/(\d+)(?: and (gains?) ([a-z ,]+?)| and (becomes?) an? ([A-Z][A-Za-z'-]*) in addition to (its|their) other creature types)?`;
 const TAIL_FORM = new RegExp(`^${SET} until end of turn$`);
 const LED_FORM = new RegExp(`^[Uu]ntil end of turn, ${SET}$`);
 
