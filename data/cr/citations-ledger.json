@@ -20147,6 +20147,7 @@
         {"id":"605.1a","line":"// 1 damage to you.\" A painland-style mana creature (CR 605.1a mana ability —","sites":1,"status":"baseline"},
         {"id":"616.1","line":"// CR 119.4 / 616.1 (ADR 0190) — a paid answer pays life, so the answer,","sites":1,"status":"confirmed","ruleHash":"c6477859ea8240a2"},
         {"id":"115.4","line":"// TAPPED: it is a legal target either way (CR 115.4 — tap","sites":1,"status":"baseline"},
+        {"id":"603.7a","line":"// CR 603.7a — \"When this creature enters, exile any number of other","sites":1,"status":"confirmed","ruleHash":"403031757c3b747b"},
         {"id":"205.1b","line":"/** CR 205.1b — \"artifact creature\": Artifact beside Creature. */","sites":1,"status":"confirmed","ruleHash":"e045e97a9ee3e4ee"},
         {"id":"702.40a","line":"// Storm (CR 702.40a, ADR 0052) — the per-turn spell tally must survive a","sites":1,"status":"baseline"},
         {"id":"610.3","line":"* CR 610.3's sense. That is tested against the CURRENTLY-RESOLVING item","sites":1,"status":"confirmed","ruleHash":"e034773fcf6beb0d"},
