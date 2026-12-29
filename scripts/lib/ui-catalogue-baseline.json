@@ -467,8 +467,8 @@
         },
         {
             "entity": "rawButton",
-            "file": "src/components/board/sideboarding/sideboard-card-tile.tsx",
-            "reason": "a card-art tile: the button is the card face, moved between sideboard and deck"
+            "file": "src/components/cards/pile-card-button.tsx",
+            "reason": "a card-art tile: the button is the card face, in Sideboarding's cascades and the deck page's piles"
         },
         {
             "entity": "rawButton",

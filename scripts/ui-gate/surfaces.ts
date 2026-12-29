@@ -2518,6 +2518,22 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
  */
 const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
     {
+        slug: "deck-focus-sheet",
+        module: "lobby/deck-page/deck-focus-sheet.tsx",
+        label: "Deck page: picked cards",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "sheet: the picked cards",
+            locator: { role: "dialog", name: "Spells" },
+            check: "visible",
+        },
+        entry: {
+            label: "sheet text contrast",
+            locator: { role: "dialog", name: "Spells" },
+            check: "contrast",
+        },
+    },
+    {
         slug: "opening-hand",
         cards: true,
         module: "board/mulligan-prompt.tsx",
@@ -4003,7 +4019,7 @@ export const SURFACES: readonly Surface[] = [
             // writes into `presetDecks` on every deployment it seeds — the
             // nightly walk's fresh one included (issue #12435) — so the walk
             // needs no prior create step (issue #2591: curve + legality +
-            // Edit/Play). `findDeckBySlug` (`src/lib/deckLookup.ts`) matches
+            // Edit/Play; issue #15161: Piles, the view it opens on). `findDeckBySlug` (`src/lib/deckLookup.ts`) matches
             // `presetId === slug` exactly: the code-only `mono-red-burn` lived
             // on long-lived deployments alone, and the nightly walk could not
             // reach it.

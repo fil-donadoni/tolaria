@@ -57,8 +57,7 @@ export default function DeckBanlistPanel({ format }: DeckBanlistPanelProps) {
                     // A scroll port with no focusable child needs its own
                     // tab stop (axe `scrollable-region-focusable`, WCAG
                     // 2.1.1) — measured on `deck-builder-banlist` at all five
-                    // viewports (issue #4421). `role="region"` + a name, the
-                    // shape `mana-pile-view.tsx` uses for the same rule — on
+                    // viewports (issue #4421). `role="region"` + a name, on
                     // a WRAPPER, because a `role` on the `<ul>` itself strips
                     // its list semantics and orphans every `<li>` (axe
                     // `listitem`).

@@ -34,7 +34,10 @@ import ScenarioActiveGameDialog from "~/components/admin/scenario-active-game-di
 import LimitedStartUnseatedDialog from "~/components/limited/limited-start-unseated-dialog";
 import MulliganPrompt from "~/components/board/mulligan-prompt";
 import CardSearchOverlay from "~/components/cards/card-search-overlay";
+import DeckFocusSheet from "~/components/lobby/deck-page/deck-focus-sheet";
+import { focusOn } from "~/lib/deck-page/deckFocus";
 import { Section } from "./lib";
+import DeckReaderSpecimen from "./deck-reader-specimen";
 import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import { GAME_ID, ME, OPP, PRINT, card } from "./specimen-fixtures";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
@@ -206,6 +209,23 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
             />
         ),
     },
+    {
+        slug: "deck-focus-sheet",
+        label: "Deck page: picked cards",
+        file: "lobby/deck-page/deck-focus-sheet.tsx",
+        render: (close) => (
+            <DeckReaderSpecimen>
+                {(rows, reader) => (
+                    <DeckFocusSheet
+                        focus={focusOn("Spells", rows)}
+                        rows={rows}
+                        reader={reader}
+                        onClose={close}
+                    />
+                )}
+            </DeckReaderSpecimen>
+        ),
+    },
 ];
 
 export function OverlaysSection() {
@@ -219,9 +239,9 @@ export function OverlaysSection() {
                     The overlays that belong to no one page — the legal
                     disclaimer, the bug-report form, the Inspect overlay, the
                     Scenarios page&apos;s active-game confirm, the Limited
-                    unseated-Start confirm, the opening-hand scene and the card
-                    search — mounted from fixture props (issue #4423). One at a
-                    time, as § 16:
+                    unseated-Start confirm, the opening-hand scene, the card
+                    search and the deck page&apos;s picked cards — mounted from
+                    fixture props (issue #4423). One at a time, as § 16:
                     <code>check:ui</code> walks one <code>dlg-*</code> surface
                     per opener.
                 </>

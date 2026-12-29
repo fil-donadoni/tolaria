@@ -19,6 +19,7 @@ import AppShell from "./components/chrome/app-shell";
 import UserPreferencesEffect from "./components/settings/user-preferences-effect";
 import NotFoundPage from "./components/ui/not-found-page";
 import OfflineBanner from "./components/ui/offline-banner";
+import { isDeckPageView, type DeckPageView } from "./lib/deckViewPrefs";
 import { verdictsSearch } from "./lib/verdictsTab";
 import { buildUiSeamRoutes } from "./lib/uiSeam/ui-seam-routes";
 
@@ -81,6 +82,10 @@ const decksCreateRoute = createRoute({
 const deckDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/decks/$slug",
+    // Piles or List (issue #15161). Absent or unknown, the page opens on the
+    // view the viewer used last.
+    validateSearch: (search): { view?: DeckPageView } =>
+        isDeckPageView(search.view) ? { view: search.view } : {},
     component: lazyRouteComponent(() => import("./routes/deck-detail.route")),
 });
 

@@ -20,7 +20,7 @@ export function PageModelSection() {
             id="page-model"
             index="22"
             title="Page model — container, header, states"
-            blurb="Every non-admin page renders through the page container: the ambient ground, one of two widths (narrow for a column of forms, wide for grids), the one padding, and exactly one header with four slots — title, subtitle, back, actions. The body shows content or one of three states: empty (centred in its container: a line, a hint, at most one action), loading (placeholders in the shape of what will arrive, no text), error (what failed and a retry)."
+            blurb="Every non-admin page renders through the page container: the ambient ground, one of three widths (narrow for a column of forms, wide for grids, full for a deck beside its preview column), the one padding, and exactly one header with four slots — title, subtitle, back, actions. The body shows content or one of three states: empty (centred in its container: a line, a hint, at most one action), loading (placeholders in the shape of what will arrive, no text), error (what failed and a retry)."
         >
             <Specimen
                 tone="next"

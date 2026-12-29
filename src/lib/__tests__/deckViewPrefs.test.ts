@@ -11,6 +11,10 @@ import {
     loadBasicLandPrintId,
     saveBasicLandPrintId,
     clearBasicLandPrintId,
+    loadDeckPageGrouping,
+    loadDeckPageView,
+    saveDeckPageGrouping,
+    saveDeckPageView,
 } from "../deckViewPrefs";
 
 /** Manual in-memory `Storage` mock — mirrors the pattern already established
@@ -319,5 +323,30 @@ describe("the draft-Pool zone (issue #1632)", () => {
         expect(storage.getItem("tolaria:deckViewPrefs:ordering:draft")).toBe(
             '"color"'
         );
+    });
+});
+
+describe("the deck page's view and Grouping (issue #15161)", () => {
+    it("opens on Piles with no Grouping picked, then remembers both", () => {
+        const storage = makeStorage();
+        expect(loadDeckPageView(storage)).toBe("piles");
+        expect(loadDeckPageGrouping(storage)).toBeNull();
+        saveDeckPageView("list", storage);
+        saveDeckPageGrouping("color", storage);
+        expect(loadDeckPageView(storage)).toBe("list");
+        expect(loadDeckPageGrouping(storage)).toBe("color");
+    });
+
+    it("never moves the deckbuilder's own Grouping", () => {
+        const storage = makeStorage();
+        saveDeckPageGrouping("type", storage);
+        expect(loadGrouping("main", storage)).toBe(DEFAULT_GROUPING);
+    });
+
+    it("survives a storage that throws", () => {
+        const storage = makeThrowingStorage();
+        expect(loadDeckPageView(storage)).toBe("piles");
+        expect(loadDeckPageGrouping(storage)).toBeNull();
+        expect(() => saveDeckPageView("list", storage)).not.toThrow();
     });
 });

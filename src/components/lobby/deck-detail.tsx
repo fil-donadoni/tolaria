@@ -1,26 +1,16 @@
 // surface-form: dialog
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { limitedOriginLabel } from "@convex/limited/limitedOrigin";
 import type { LobbyDeck } from "~/lib/deckTypes";
-import { cardBase } from "~/lib/cardSizing";
-import { computeDeckStats } from "~/lib/deckStats";
+import type { DeckPageView } from "~/lib/deckViewPrefs";
 import DeckDetailMeta from "./deck-detail-meta";
 import { Button } from "~/components/ui/button";
 import { Banner } from "../ui/banner";
 import GameDialog from "../ui/game-dialog";
 import PageContainer from "../ui/page-container";
-import DeckStatsCurveChart from "../deckbuilder/deck-stats-curve-chart";
-import ManaPileView from "./mana-pile-view";
+import DeckExportButton from "./deck-builder/deck-export-button";
+import DeckPageBody from "./deck-page/deck-page-body";
 import SurfaceReadyMarker from "../ui/surface-ready-marker";
-
-// Issue #2056 defect 1: this was a bare, un-floored three-way CSS clamp —
-// the same shape that collapsed the deckbuilder's tiles below legibility on
-// a short-and-wide viewport, just with a plain viewport-height unit instead
-// of the dynamic one (which is why the original four-site sweep's
-// dvh-specific guard missed it; the widened guard now catches every
-// viewport-height unit). Routes through the shared floor like every other
-// card-size clamp.
-const CARD_BASE = cardBase("8rem", "20vw", "19vh");
 
 interface DeckDetailProps {
     deck: LobbyDeck;
@@ -33,6 +23,9 @@ interface DeckDetailProps {
      *  for a preset when the viewer isn't an admin — same gate the "My
      *  Decks"/"Preset Decks" panels apply (`lobby.tsx`'s `renderPresetActions`). */
     onEdit?: () => void;
+    /** Piles or List: the route's, which keeps it in the URL. */
+    view: DeckPageView;
+    onViewChange: (view: DeckPageView) => void;
 }
 
 export default function DeckDetail({
@@ -42,21 +35,10 @@ export default function DeckDetail({
     onSelect,
     onDelete,
     onEdit,
+    view,
+    onViewChange,
 }: DeckDetailProps) {
     const [confirmDelete, setConfirmDelete] = useState(false);
-
-    // Mana curve (PRD #2405 D15, issue #2591): the same pure stat the
-    // deckbuilder's Stats dialog computes, reused rather than re-derived. A
-    // Manual (Cockatrice) deck's catalogue-only cards aren't in the card
-    // registry `computeDeckStats` reads (ADR 0080 — no `CardDefinition` is
-    // ever hydrated for one), so only its implemented cards chart, by the same
-    // "unresolvable contributes nothing" rule the Stats dialog already
-    // follows — not a bug, just all there is to chart for a format the engine
-    // never validates.
-    const curve = useMemo(
-        () => computeDeckStats(deck.cards).curve,
-        [deck.cards]
-    );
 
     // Provenance (issue #2818): where a Limited deck came from, readable
     // without the event. A deck with no recorded origin says so plainly.
@@ -66,11 +48,18 @@ export default function DeckDetail({
 
     return (
         <PageContainer
+            width="full"
             title={deck.name}
             back={{ label: "Back", onBack }}
             subtitle={<DeckDetailMeta deck={deck} provenance={provenance} />}
             actions={
                 <>
+                    <DeckExportButton
+                        deck={{
+                            cards: deck.cards,
+                            sideboard: deck.sideboard ?? [],
+                        }}
+                    />
                     {onEdit && (
                         <Button
                             size="large"
@@ -132,26 +121,12 @@ export default function DeckDetail({
                 </Banner>
             )}
 
-            <div className="flex flex-col gap-1">
-                <h2 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
-                    Mana Curve
-                </h2>
-                <DeckStatsCurveChart curve={curve} />
-            </div>
-
-            <div
-                style={
-                    {
-                        "--card-w": CARD_BASE,
-                        "--card-h": `calc(${CARD_BASE} * 7 / 5)`,
-                    } as React.CSSProperties
-                }
-            >
-                <ManaPileView
-                    cards={deck.cards}
-                    catalogueBacked={deck.format === "manual"}
-                />
-            </div>
+            <DeckPageBody
+                key={deck.presetId}
+                deck={deck}
+                view={view}
+                onViewChange={onViewChange}
+            />
 
             <GameDialog
                 open={confirmDelete}

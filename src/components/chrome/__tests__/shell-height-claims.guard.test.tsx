@@ -18,7 +18,9 @@
 //     a portaled overlay), never against the app-level scroller `<main>` — the
 //     one that MOVED in #2056. A sticky header pinned to a scroller that is no
 //     longer the one its content scrolls in is the classic symptom of exactly
-//     this kind of relocation.
+//     this kind of relocation. A page whose own content scrolls in `<main>` may
+//     pin there ON PURPOSE (issue #15161): it says so with `pinsToPage`, and
+//     the guard checks that no scroller stands between the two.
 //  3. Every ROUTE ROOT — the element `<main>` renders as its direct flex child —
 //     can be scrolled to its own bottom at every desktop height. This is the
 //     guard the first cut of this PR did not have, and its absence is how `/`
@@ -347,7 +349,28 @@ const STICKY_SITES: Record<
     string,
     | { ownedBy: StickyScrollerOwner; why: string }
     | { portaledBy: { rel: string; portalIn: string }; why: string }
+    | { pinsToPage: { through: string[] }; why: string }
 > = {
+    "components/lobby/deck-page/deck-curve-panel.tsx": {
+        pinsToPage: {
+            through: [
+                "components/lobby/deck-page/deck-page-body.tsx",
+                "components/lobby/deck-detail.tsx",
+                "components/ui/page-container.tsx",
+            ],
+        },
+        why: "On a phone the curve is the index of the piles under it: both scroll in `<main>`, so it pins to `<main>`'s top edge.",
+    },
+    "components/lobby/deck-page/deck-rail.tsx": {
+        pinsToPage: {
+            through: [
+                "components/lobby/deck-page/deck-page-body.tsx",
+                "components/lobby/deck-detail.tsx",
+                "components/ui/page-container.tsx",
+            ],
+        },
+        why: "The preview column stays beside the deck while `<main>` scrolls it.",
+    },
     "components/lobby/deck-builder/results-grid.tsx": {
         ownedBy: {
             rel: "components/deckbuilder/deck-builder-shell.tsx",
@@ -390,6 +413,17 @@ const STICKY_SITES: Record<
     },
 };
 
+/** `ui/game-dialog.tsx` → `GameDialog`. */
+function componentName(rel: string): string {
+    return rel
+        .split("/")
+        .pop()!
+        .replace(/\.tsx?$/, "")
+        .split("-")
+        .map((p) => p[0].toUpperCase() + p.slice(1))
+        .join("");
+}
+
 describe("every sticky header sits inside its own nested scroller, not the shell's (issue #2274)", () => {
     it("the sticky census matches the registry — a new sticky element must be classified", () => {
         const found = [...new Set(stickySites().map((s) => s.rel))].sort();
@@ -408,6 +442,39 @@ describe("every sticky header sits inside its own nested scroller, not the shell
                 `${site.rel}:${site.line} pins directly against <main>`
             ).toBe(false);
 
+            if ("pinsToPage" in entry) {
+                // The scroller it pins to must be the one its page scrolls in:
+                // no file from here up to `<main>` holds a scroller around the
+                // component below it.
+                let child = site.rel;
+                let line = site.line;
+                for (const rel of [site.rel, ...entry.pinsToPage.through]) {
+                    const holder = SOURCE_FILES.find((f) => f.rel === rel)!;
+                    if (rel !== site.rel) {
+                        const usage =
+                            rel === "components/ui/page-container.tsx"
+                                ? "{children}"
+                                : `<${componentName(child)}`;
+                        line =
+                            holder.code
+                                .split("\n")
+                                .findIndex((l) => l.includes(usage)) + 1;
+                        expect(
+                            line,
+                            `${rel} does not render ${usage}`
+                        ).toBeGreaterThan(0);
+                    }
+                    expect(
+                        jsxAncestorsOf(holder.code, line).some((a) =>
+                            isScroller(a.text)
+                        ),
+                        `${rel} puts a scroller between ${site.rel} and <main>`
+                    ).toBe(false);
+                    child = rel;
+                }
+                continue;
+            }
+
             if ("portaledBy" in entry) {
                 // The nearest ancestor is the overlay named in the registry,
                 // and that overlay really is portaled out of the tree.
@@ -417,13 +484,7 @@ describe("every sticky header sits inside its own nested scroller, not the shell
                 const portalHost = SOURCE_FILES.find(
                     (f) => f.rel === entry.portaledBy.portalIn
                 )!;
-                const overlayName = entry.portaledBy.rel
-                    .split("/")
-                    .pop()!
-                    .replace(/\.tsx?$/, "")
-                    .split("-")
-                    .map((p) => p[0].toUpperCase() + p.slice(1))
-                    .join("");
+                const overlayName = componentName(entry.portaledBy.rel);
                 expect(
                     ownAncestors.some((a) => a.tag === overlayName),
                     `${site.rel}:${site.line} is not inside <${overlayName}>`
