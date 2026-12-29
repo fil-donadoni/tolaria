@@ -613,7 +613,7 @@ export interface RunBotAutoPicksResult {
 const MAX_AUTO_PICK_ITERATIONS = 10_000;
 
 /** An auto-driven Seat holding a pack: a pick no player will make. */
-function owesAutoPick(seat: LimitedEventSeat): boolean {
+export function owesAutoPick(seat: LimitedEventSeat): boolean {
     return isAutoDrivenSeat(seat) && (seat.currentPack?.length ?? 0) > 0;
 }
 

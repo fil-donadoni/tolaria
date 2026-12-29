@@ -13,6 +13,7 @@ import {
     beginDraft,
     cancelLimitedEvent,
     leaveLimitedEvent,
+    runAutoDrivenPicks,
     startLimitedEvent,
     submitPick,
 } from "../limitedEvents";
@@ -26,6 +27,7 @@ import {
 const EVENT_ID = "event-15273" as Id<"limitedEvents">;
 const SEATS = 8;
 const CARDS_PER_SEAT = 45;
+const TIMEOUT_JOB = "limitedEvents:autoPickSeatTimeout";
 
 interface SeatRow {
     seatIndex: number;
@@ -41,7 +43,10 @@ function run(fn: unknown, ctx: MutationCtx, args: unknown): Promise<unknown> {
     )._handler(ctx, args);
 }
 
-function openTable(humans: string[]) {
+function openTable(
+    humans: string[],
+    { seats = SEATS, packs = 3, timerEnabled = false } = {}
+) {
     const base = makeInMemoryDb(
         {
             users: ["u1", "u2"].map((id) => ({ _id: id, nickname: id })),
@@ -52,11 +57,11 @@ function openTable(humans: string[]) {
                     createdBy: "u1",
                     type: "draft",
                     status: "open",
-                    seatCount: SEATS,
-                    packSlots: ["lea", "lea", "lea"],
-                    timerEnabled: false,
+                    seatCount: seats,
+                    packSlots: Array.from({ length: packs }, () => "lea"),
+                    timerEnabled,
                     gamesFormat: "bo1",
-                    seats: Array.from({ length: SEATS }, (_, seatIndex) => ({
+                    seats: Array.from({ length: seats }, (_, seatIndex) => ({
                         seatIndex,
                         ...(humans[seatIndex] && {
                             userId: humans[seatIndex],
@@ -108,11 +113,17 @@ function openTable(humans: string[]) {
     };
 }
 
-async function startedDraft(humans: string[]) {
-    const t = openTable(humans);
+async function startedDraft(
+    humans: string[],
+    options?: Parameters<typeof openTable>[1]
+) {
+    const t = openTable(humans, options);
     await run(startLimitedEvent, t.ctx, { eventId: EVENT_ID });
     return t;
 }
+
+const runPicksStep = (t: ReturnType<typeof openTable>) =>
+    run(runAutoDrivenPicks, t.ctx, { eventId: EVENT_ID });
 
 const leave = (t: ReturnType<typeof openTable>) =>
     run(leaveLimitedEvent, t.ctx, { eventId: EVENT_ID });
@@ -189,6 +200,42 @@ describe("leaving a running Draft (issue #15273)", () => {
         expect(t.rowOf("u1").pool!.length).toBeGreaterThan(0);
         expect(t.rowOf("u2").pool ?? []).toHaveLength(0);
         expect(t.rowOf("u2").currentPack!.length).toBeGreaterThan(0);
+    });
+
+    it("a step with nothing to pick writes nothing", async () => {
+        const t = await startedDraft(["u1", "u2"]);
+        await leave(t);
+        await t.drainPicks();
+        const settled = structuredClone(t.event());
+        t.event().updatedAt = -1;
+
+        await runPicksStep(t);
+        expect(t.event()).toEqual({ ...settled, updatedAt: -1 });
+        expect(t.queued(PICKS_JOB)).toHaveLength(0);
+    });
+
+    it("a pack that a step passes to a human starts their clock", async () => {
+        // Two Seats: every pack the dropped one releases goes to the other.
+        const t = await startedDraft(["u1", "u2"], {
+            seats: 2,
+            timerEnabled: true,
+        });
+        const other = t.rowOf("u2");
+        // The other human has already picked and waits for the next pack.
+        delete other.currentPack;
+        const before = t.queued(TIMEOUT_JOB).length;
+        await leave(t);
+        await t.runNext(t.ctx, PICKS_JOB);
+
+        const timers = t.queued(TIMEOUT_JOB).slice(before);
+        expect(timers.map((j) => j.args.seatIndex)).toContain(other.seatIndex);
+    });
+
+    it("a Draft short enough to finish at the deal still requests its decks", async () => {
+        const t = await startedDraft([], { seats: 2, packs: 1 });
+        expect(t.event().draftCompletedAt).toEqual(expect.any(Number));
+        expect(t.queued(PICKS_JOB)).toHaveLength(0);
+        expect(t.queued(BUILD_JOB)[0].args.seatIndexes).toHaveLength(2);
     });
 
     it("a table left empty during the intro is dealt within the same bound", async () => {

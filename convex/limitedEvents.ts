@@ -100,6 +100,7 @@ import {
     markUnattendedPick,
     passDirection,
     resolveAutoPickTimeout,
+    owesAutoPick,
     runBotAutoPicks,
     startDraft,
     type ChooseBotPick,
@@ -1638,13 +1639,12 @@ async function buildSeatStrengthResolver(
  *    which flip it when the final pick lands a Pool for humans who had already
  *    built (the continuous draft→build surface, ADR 0060, lets a seat submit a
  *    deck before the draft ends).
- *  - `startLimitedEvent` (BOTH branches) — an ALL-BOT table is complete the
- *    instant it starts, so completion flips INSIDE that mutation and none of
- *    the three above will ever run: Sealed deals every bot seat a Pool (each
- *    immediately Auto-Build-ready), and a draft's `runBotAutoPicks` drives the
- *    whole draft to `draftCompletedAt` in the same transaction. Without this
- *    call site such an event sticks in `started` with `completed: true`
- *    forever.
+ *  - `startLimitedEvent` (BOTH branches) and `runAutoDrivenPicks` — with no
+ *    human at the table none of the three above will ever run: Sealed deals
+ *    every bot seat a Pool (each immediately Auto-Build-ready), and a Draft
+ *    completes in the scheduled step that makes its last pick, or at the deal
+ *    when it is short enough. Without these call sites such an event sticks
+ *    in `started` with `completed: true` forever.
  *
  *  Before any of that it runs `requestAutoBuiltDecks` — the same call sites
  *  are exactly the writes that make a Pool final or drop a Seat
@@ -2426,6 +2426,9 @@ export const runAutoDrivenPicks = internalMutation({
         }
         const now = Date.now();
         const hydratedSeats = await hydrateSeats(ctx, event);
+        // The spare chain usually finds nothing left: a write would re-run
+        // every subscription on the event for no change.
+        if (!hydratedSeats.some(owesAutoPick)) return null;
         const cubePool = await loadCubePool(ctx, event);
         const { getPickRating, getCardProfile } = await loadEventPickLookups(
             ctx,
@@ -2706,8 +2709,10 @@ async function dealDraftRound0(
         ...afterBots.timerUpdates,
     ]);
     // Only a table with no human left has more: the rest of its whole Draft,
-    // whose last step requests the decks.
+    // whose last step requests the decks. One short enough to end right here
+    // requests them now; self-gating, so a no-op for any other table.
     if (afterBots.picksPending) await scheduleAutoDrivenPicks(ctx, eventId);
+    else await openPlayPhaseIfReady(ctx, eventId, now);
 }
 
 /** An event whose table-intro countdown has not yet dealt round 0 (issue
