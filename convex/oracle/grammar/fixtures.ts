@@ -19748,6 +19748,173 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 608.2c / 608.2h — "If it was a creature card, …" reads the bind the
+    // exile before it left, and acts on the source (`exiledThisWay.test.ts`
+    // resolves the gate).
+    {
+        rule: "effect clause",
+        card: {
+            name: "Scavenging Ooze",
+            manaCost: "{1}{G}",
+            typeLine: "Creature — Ooze",
+            oracleText:
+                "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+            power: "2",
+            toughness: "2",
+            oracleId: "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+            layout: "normal",
+        },
+        expected: {
+            name: "Scavenging Ooze",
+            types: ["Creature"],
+            subtypes: ["Ooze"],
+            manaCost: { X: 1, G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+            activatedAbilities: [
+                {
+                    id: "scavenging-ooze-ability",
+                    oracleText:
+                        "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+                    cost: { mana: { G: 1 } },
+                    useStack: true,
+                    targetRequirement: {
+                        type: "card",
+                        count: 1,
+                        zone: "graveyard",
+                        controller: "any",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "exile",
+                            bind: "$exiled1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                boundMatchesFilter: { ref: "$exiled1" },
+                                filter: { type: "Creature" },
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c / 608.2h — two gates over one optional exile: both read the
+    // card the accepted "you may" exiled, a creature card or a noncreature one.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Deathgorge Scavenger",
+            manaCost: "{2}{G}",
+            typeLine: "Creature — Dinosaur",
+            oracleText:
+                "Whenever this creature enters or attacks, you may exile target card from a graveyard. If a creature card is exiled this way, you gain 2 life. If a noncreature card is exiled this way, this creature gets +1/+1 until end of turn.",
+            power: "3",
+            toughness: "2",
+            oracleId: "17da3654-7517-473b-89e7-0303f6f030cb",
+            layout: "normal",
+        },
+        expected: {
+            name: "Deathgorge Scavenger",
+            types: ["Creature"],
+            subtypes: ["Dinosaur"],
+            manaCost: { X: 2, G: 1 },
+            power: 3,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature enters or attacks, you may exile target card from a graveyard. If a creature card is exiled this way, you gain 2 life. If a noncreature card is exiled this way, this creature gets +1/+1 until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "deathgorge-scavenger-trigger",
+                    oracleText:
+                        "Whenever this creature enters or attacks, you may exile target card from a graveyard. If a creature card is exiled this way, you gain 2 life. If a noncreature card is exiled this way, this creature gets +1/+1 until end of turn.",
+                    head: { kind: "enters-or-attacks" },
+                    targetRequirement: {
+                        type: "card",
+                        count: 1,
+                        zone: "graveyard",
+                        controller: "any",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Exile target card from a graveyard?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    target: { target: 0 },
+                                    to: "exile",
+                                    bind: "$exiled2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        boundMatchesFilter: {
+                                            ref: "$exiled2",
+                                        },
+                                        filter: { type: "Creature" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "gainLife",
+                                            player: "controller",
+                                            amount: 2,
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        boundMatchesFilter: {
+                                            ref: "$exiled2",
+                                        },
+                                        filter: { excludeType: "Creature" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "pump",
+                                            target: { ref: "$source" },
+                                            power: 1,
+                                            toughness: 1,
+                                            duration: {
+                                                phase: "end-of-turn",
+                                            },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 707.2 — "create a token that's a copy of <this creature>" behind a
     // phase head: the canned smoke scenario copies `$source` only for an enters
     // trigger or an activated ability. The copy and its original share a name

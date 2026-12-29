@@ -388,6 +388,15 @@ export type PairFateIR =
           readonly count: number;
       };
 
+/**
+ * CR 608.2c — one sentence reading a card just exiled: what happens when it was
+ * a creature card, or (`creature: false`, "a noncreature card") when it was not.
+ */
+export interface ExiledCardGateIR {
+    readonly creature: boolean;
+    readonly effect: EffectSentenceIR;
+}
+
 export type FrameIR =
     | {
           readonly frame: "search";
@@ -667,16 +676,16 @@ export type FrameIR =
     | {
           /**
            * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>."
-           * and the sentence reading what it exiled: "If a creature card was
-           * exiled this way, <effect>" (`each: false`, over one target) or
-           * "For each creature card exiled this way, <effect>" (`each:
-           * true`). Folded by `assembleSentences` from the two sentences; the
-           * second alone names no exiled card.
+           * and the sentences reading what it exiled: "If a creature card was
+           * exiled this way, <effect>" / "If it was a creature card, <effect>"
+           * (`each: false`, over one target) or "For each creature card exiled
+           * this way, <effect>" (`each: true`, one gate). Folded by
+           * `assembleSentences`; a reading sentence alone names no exiled card.
            */
           readonly frame: "exiledCreatureCards";
           readonly exile: EffectSentenceIR;
           readonly each: boolean;
-          readonly effect: EffectSentenceIR;
+          readonly gates: readonly ExiledCardGateIR[];
       }
     | {
           /**
