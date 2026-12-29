@@ -14086,6 +14086,15 @@ export interface DamageDealtEvent {
     sourceSubtypes?: ReadonlyArray<string>;
     /** Static keyword abilities the source had at emit time (CR 702). */
     sourceStaticAbilities?: ReadonlyArray<string>;
+    /** CR 603.10 — a PERMANENT recipient as it was when the damage was dealt:
+     *  its card types, subtypes and controller. A creature dealt lethal
+     *  damage is still on the battlefield then (CR 704.5g runs later), but
+     *  may be in a graveyard by the time the trigger scan reads the board, so
+     *  a "whenever a creature you control is dealt damage" filter reads
+     *  these. Absent on damage to a player. */
+    targetTypes?: ReadonlyArray<CardType>;
+    targetSubtypes?: ReadonlyArray<string>;
+    targetControllerId?: string;
     /** CR 702.99a — on combat damage to a player, the cards encoded on the
      *  source whose granted ability it still had at emit time; each fires one
      *  trigger (`encodedCardsGrantingAbility`, `gre/cipher.ts`). */

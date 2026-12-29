@@ -512,15 +512,33 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 head.damage !== undefined
                     ? { combat: head.damage === "combat" }
                     : {};
-            return head.scope === "player"
-                ? {
-                      kind: "damage-taken",
-                      scope: "player",
-                      player: { relation: head.player },
-                      ...combat,
-                      ...batched(head),
-                  }
-                : { kind: "damage-taken", scope: head.scope, ...combat };
+            if (head.scope === "player")
+                return {
+                    kind: "damage-taken",
+                    scope: "player",
+                    player: { relation: head.player },
+                    ...combat,
+                    ...batched(head),
+                };
+            if (head.scope === "self" || head.scope === "host")
+                return { kind: "damage-taken", scope: head.scope, ...combat };
+            // CR 109.4 — a group's controller relation rides the recipient
+            // filter, matched against the event's snapshot of the recipient
+            // (CR 603.10).
+            const filter: PermanentFilter = {
+                ...subjectFilter(head.filter ?? {}),
+                ...(head.scope === "yours"
+                    ? { controllerRelation: "you" as const }
+                    : head.scope === "opponents"
+                      ? { controllerRelation: "opponents" as const }
+                      : {}),
+            };
+            return {
+                kind: "damage-taken",
+                scope: "permanent",
+                ...(Object.keys(filter).length > 0 ? { filter } : {}),
+                ...combat,
+            };
         }
         case "attacks-unblocked":
             return {

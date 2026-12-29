@@ -252,12 +252,14 @@ describe("combat and damage trigger heads — refusals (issue #4544)", () => {
         ).toBe(true);
     });
 
-    it("refuses 'is dealt damage' on a subject other than the source", () => {
+    // A group recipient ("a creature you control") is the shared subject's
+    // verb (`triggerSubjectHeads.ts`); "another" is a scope it does not take.
+    it("refuses 'is dealt damage' on an 'another' subject", () => {
         expect(
             refused(
                 creature(
                     "Test Captain",
-                    "Whenever a creature you control is dealt damage, you gain 1 life."
+                    "Whenever another creature you control is dealt damage, you gain 1 life."
                 )
             )
         ).toBe(true);
