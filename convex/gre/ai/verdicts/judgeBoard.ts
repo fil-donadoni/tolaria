@@ -29,7 +29,10 @@ import {
 import { printManaCost } from "../../../oracle/manaCost";
 import { getEffectivePT } from "../../layers";
 import { PLAYER_COUNTER_FIELD } from "../../playerCounters";
-import { blockedAttackersWithoutBlocker } from "../../combat";
+import {
+    blockedAttackersWithoutBlocker,
+    unblockedAttackerIds,
+} from "../../combat";
 import {
     departedCombatantOriginalId,
     isDepartedCombatantId,
@@ -322,7 +325,8 @@ function departedName(
 
 /** The combat record as text: the attackers, the live blocks, and every
  *  attacker that stays blocked with no blocker left in combat (CR 509.1h,
- *  issue #13826) — a reader of the blocks alone would take it for unblocked. */
+ *  issue #13826) — a reader of the blocks alone would take it for unblocked —
+ *  and, once blockers are declared, every attacker that is unblocked. */
 function combatLines(
     view: ReturnType<typeof projectPublicState>,
     names: NamedCards,
@@ -354,6 +358,14 @@ function combatLines(
                   : `its ${departed.length === 1 ? "blocker" : "blockers"} left the battlefield`;
         out.push(`${label(attackerId)} is blocked (${why})`);
     });
+    // CR 509.1h — neither blocked nor unblocked until blockers are declared.
+    if (combat.blockersConfirmed) {
+        view.players.forEach((player) =>
+            unblockedAttackerIds(view, player.id).forEach((id) =>
+                out.push(`${label(id)} is unblocked`)
+            )
+        );
+    }
     return out;
 }
 
