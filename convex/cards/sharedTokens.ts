@@ -259,7 +259,7 @@ export const KNIGHT_TOKEN: EffectTokenSpec = {
     staticAbilities: ["vigilance"],
 };
 
-/** Soldier token (CR 111 / 707.2). "1/1 white Soldier creature token" — a
+/** Soldier token. "1/1 white Soldier creature token" — a
  *  vanilla `EffectTokenSpec` (JSON-pure, ADR 0046), created today by Elspeth,
  *  Sun's Champion's +1 (`sets/ths/white.cards.ts`).
  *

@@ -64,7 +64,7 @@ function activate(state: GameState, abilityId: string): void {
     resolveTopOfStack(state);
 }
 
-describe("Elspeth, Sun's Champion (CR 306, 114, issue #15233)", () => {
+describe("Elspeth, Sun's Champion (issue #15233)", () => {
     it("+1: creates three 1/1 white Soldier tokens", () => {
         const state = makeState({
             players: [
@@ -117,7 +117,7 @@ describe("Elspeth, Sun's Champion (CR 306, 114, issue #15233)", () => {
             ],
         });
         activate(state, MINUS7);
-        // Elspeth leaves with 0 loyalty (CR 704.5i); the emblem stays (CR 114.4).
+        // Elspeth leaves the battlefield; an emblem is never removed.
         state.players[0].battlefield = state.players[0].battlefield.filter(
             (c) => c.id !== "elspeth1"
         );
