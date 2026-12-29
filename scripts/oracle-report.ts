@@ -93,6 +93,7 @@ import {
     MODERN_METAGAME_DECKS_PATH,
     PIONEER_METAGAME_DECKS_PATH,
     STANDARD_METAGAME_DECKS_PATH,
+    LEGACY_METAGAME_DECKS_PATH,
     readTier1Decks,
     summaryLine,
     tier1Reports,
@@ -106,6 +107,7 @@ import {
     readModernMetagameDecks,
     readPioneerMetagameDecks,
     readStandardMetagameDecks,
+    readLegacyMetagameDecks,
     type MetagameDeckFile,
 } from "./premodern-metagame-import";
 import {
@@ -891,6 +893,12 @@ async function main(): Promise<void> {
             "Standard",
             readStandardMetagameDecks(ROOT),
             STANDARD_METAGAME_DECKS_PATH
+        );
+        reportOwnerMetagame(
+            lock,
+            "Legacy",
+            readLegacyMetagameDecks(ROOT),
+            LEGACY_METAGAME_DECKS_PATH
         );
         return;
     }

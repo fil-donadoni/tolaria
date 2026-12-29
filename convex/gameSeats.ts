@@ -133,6 +133,7 @@ export const matchFormatValidator = v.optional(
         v.literal("modern"),
         v.literal("pioneer"),
         v.literal("standard"),
+        v.literal("legacy"),
         v.literal("limited"),
         v.literal("manual")
     )

@@ -183,6 +183,7 @@ const pools = (
     modern: [],
     pioneer: [],
     standard: [],
+    legacy: [],
     ...over,
 });
 
@@ -208,11 +209,13 @@ describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism
             modern: ["Test Bear"],
             pioneer: ["Test Faerie"],
             standard: ["Test Goblin"],
+            legacy: ["Test Faerie"],
         }),
         premodern: ["Test Bear"],
         modern: ["Test Bear"],
         pioneer: ["Test Faerie"],
         standard: ["Test Goblin"],
+        legacy: ["Test Faerie"],
     };
 
     it("builds the documented shape: generator, corpus pin, contentHash, one array per Format", () => {

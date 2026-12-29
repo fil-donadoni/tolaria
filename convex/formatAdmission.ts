@@ -20,6 +20,7 @@ export type FormatId =
     | "modern"
     | "pioneer"
     | "standard"
+    | "legacy"
     | "limited"
     | "manual";
 
@@ -33,6 +34,7 @@ export const FORMAT_IDS: readonly FormatId[] = [
     "modern",
     "pioneer",
     "standard",
+    "legacy",
     "limited",
     "manual",
 ] as const;
@@ -53,6 +55,7 @@ export const FORMAT_LABELS: Record<FormatId, string> = {
     modern: "Modern",
     pioneer: "Pioneer",
     standard: "Standard",
+    legacy: "Legacy",
     limited: "Limited",
     manual: "Tabletop",
 };
