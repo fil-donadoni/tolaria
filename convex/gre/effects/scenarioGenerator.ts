@@ -6152,8 +6152,9 @@ function pickSparesSource({ choice }: ChoicePermanentPick): boolean {
 
 /** Whether another part of the script seeds or moves a permanent the
  *  chooser's battlefield holds: a sweep, a permanent target slot, a seeded
- *  source the pick could take (`pickSparesSource`) or `$event` subject, a battlefield count set. The pick's candidates
- *  would then not be the seeded ones alone. */
+ *  source the pick could take (`pickSparesSource`) or `$event` subject, a
+ *  battlefield count set. The pick's candidates would then not be the seeded
+ *  ones alone. */
 function chooserBoardTouchedElsewhere(
     pick: ChoicePermanentPick,
     req: Requirements
