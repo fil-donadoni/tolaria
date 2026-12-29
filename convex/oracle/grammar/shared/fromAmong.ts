@@ -38,7 +38,7 @@ import {
 
 export const FROM_AMONG = "from among";
 
-/** A pick of ONE card out of the antecedent's set, as the phrase prints it. */
+/** The card a pick takes out of the antecedent's set, as the phrase prints it. */
 export interface AmongPickIR {
     /** The card the pick may take — what the phrase's descriptor names. */
     readonly filter: EffectCardFilter;
@@ -47,8 +47,8 @@ export interface AmongPickIR {
 }
 
 /**
- * The pick SENTENCE. Always a "You may": the controller may take nothing,
- * which is also what a filter matching no card in the set leaves them. It
+ * The pick SENTENCE. A "You may" or an "up to two" lets the controller take
+ * nothing (`mandatory` is the exception), which is also what a filter matching no card in the set leaves them. It
  * puts the card into the hand, or onto the battlefield.
  */
 export interface AmongPickSentenceIR {
@@ -106,8 +106,8 @@ const PICK_ONTO_BATTLEFIELD = new RegExp(
 /**
  * "[You may] put up to two <kind> cards [with mana value N or less] from among
  * them onto the battlefield [tapped]". "Up to" already lets the player take
- * none, so the two openings are one instruction. "Two" is the only count a
- * corpus card prints.
+ * none, so the two openings are one instruction. "Two" is the only
+ * number a corpus card prints here ("up to X" is refused).
  */
 const PICKS_ONTO_BATTLEFIELD = new RegExp(
     `^(?:You may p|P)ut up to two (.+) cards( with mana value \\d+ or less)? ${BACK_REFERENCE} onto the battlefield( tapped)?$`

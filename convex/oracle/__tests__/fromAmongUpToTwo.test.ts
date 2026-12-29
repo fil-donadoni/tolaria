@@ -232,7 +232,10 @@ describe("what enters (CR 608.2c)", () => {
     );
 
     it("a third card, or one the text does not name, is refused", () => {
-        expect(() => submitChoice(looking(), ["l0", "l3", "l4"])).toThrow();
-        expect(() => submitChoice(looking(), ["l1"])).toThrow();
+        const state = looking();
+        expect(() => submitChoice(state, ["l0", "l3", "l4"])).toThrow(
+            /Select at most 2/
+        );
+        expect(() => submitChoice(state, ["l1"])).toThrow(/not an eligible/);
     });
 });
