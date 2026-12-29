@@ -41,6 +41,7 @@
  * `TargetSlots` walk and no one-target ceiling to pay.
  */
 
+import type { GraveyardCountIR } from "./grammar/shared/characteristicStatic";
 import type { CastProvenanceTest } from "../cards/castProvenance";
 import { expandAnnihilator } from "../cards/abilities/annihilator";
 import { expandChangeling } from "../cards/abilities/changeling";
@@ -66,6 +67,7 @@ import {
     MATERIALISED_FILTER_FIELDS,
     STATIC_FILTER_FIELDS,
     type CompiledCdaCardCount,
+    type CompiledCdaCount,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -440,6 +442,24 @@ function catalogueSpelling(filter: PermanentFilter): PermanentFilter {
 function hostSelfName(filter: PermanentFilter): string {
     const types = [filter.types ?? []].flat();
     return `this ${types.length === 1 ? types[0]!.toLowerCase() : "permanent"}`;
+}
+
+/** CR 604.3 — the engine's count for "the number of card types among cards" or
+ *  "the number of <type> cards" in every graveyard or the controller's. */
+function graveyardCount({
+    whose,
+    cardType,
+}: GraveyardCountIR): CompiledCdaCount {
+    if (cardType === undefined)
+        return {
+            kind: "graveyard-card-types",
+            whose: whose === "all" ? "all" : "controller",
+        };
+    return {
+        kind:
+            whose === "all" ? "graveyard-cards" : "controller-graveyard-cards",
+        types: [cardType],
+    };
 }
 
 /**
@@ -1052,6 +1072,21 @@ export function lowerStaticClause(
                 },
             };
         }
+        case "self-pt-cda-toughness-plus-one":
+            return {
+                ok: true,
+                lowered: {
+                    definesPowerToughness: true,
+                    effects: [
+                        {
+                            kind: "pt-cda",
+                            appliesTo: "self",
+                            count: graveyardCount(clause.count),
+                            toughnessPlus: 1,
+                        },
+                    ],
+                },
+            };
         case "self-pt-cda-exiled-totals":
             return {
                 ok: true,

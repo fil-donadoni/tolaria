@@ -1828,20 +1828,24 @@ const OPTIONAL_DRAW_SKIP_WORDING = {
 /** CR 702.155a — the keyword, as the keyword slot reports it. */
 const READ_AHEAD = "read ahead";
 
+const STAR = /^\*$/;
+const STAR_PLUS_ONE = /^(?:1\+\*|\*\+1)$/;
+
 /**
  * CR 208.1 — power/toughness are printed numbers; `*` is a CDA (#2700).
  * CR 604.3 — a `*` is read as the base 0 the card's own defining ability
  * (`definedByCda`) adds to, the convention `StaticPTCDA` documents; a `*` with
- * no such ability on the card stays refused.
+ * no such ability on the card stays refused. `star` is the box that ability
+ * defines: a printed "1+*" is read only beside a "that number plus 1".
  */
 function readPt(
     value: string | undefined,
     what: string,
-    definedByCda = false
+    star?: RegExp
 ): number | { error: string } {
     if (value === undefined)
         return { error: `creature has no printed ${what}` };
-    if (value === "*" && definedByCda) return 0;
+    if (star?.test(value) === true) return 0;
     if (!/^-?\d+$/.test(value))
         return { error: `non-numeric ${what} "${value}"` };
     return Number(value);
@@ -2095,10 +2099,21 @@ export function lowerCard(
 
     if (typeLine.types.includes("Creature")) {
         const definedByCda = acc.definesPowerToughnessLines.length > 0;
-        const power = readPt(card.power, "power", definedByCda);
+        const plusOne = acc.compiledStaticEffects.some(
+            (e) => e.kind === "pt-cda" && e.toughnessPlus === 1
+        );
+        const power = readPt(
+            card.power,
+            "power",
+            definedByCda ? STAR : undefined
+        );
         if (typeof power !== "number")
             return { ok: false, reason: power.error, fragment: card.typeLine };
-        const toughness = readPt(card.toughness, "toughness", definedByCda);
+        const toughness = readPt(
+            card.toughness,
+            "toughness",
+            !definedByCda ? undefined : plusOne ? STAR_PLUS_ONE : STAR
+        );
         if (typeof toughness !== "number")
             return {
                 ok: false,

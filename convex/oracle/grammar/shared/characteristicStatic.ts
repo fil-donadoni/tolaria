@@ -21,6 +21,8 @@
  *   "<self>'s power and toughness are each equal to the number of <cards> in
  *    your graveyard[ plus the number of cards with flashback you own in
  *    exile]"                                → CR 604.3 `pt-cda`, card counts
+ *   "<self>'s power is equal to <a graveyard count> and its toughness is equal
+ *    to that number plus 1"                  → CR 604.3 `pt-cda`, toughness + 1
  *   "<self>'s power is equal to the total power of the exiled cards and its
  *    toughness is equal to their total toughness"
  *                                            → CR 604.3 `pt-cda`, exiled pile
@@ -89,6 +91,12 @@ export type CharacteristicStaticIR =
           readonly kind: "self-pt-cda-cards";
           readonly counts: readonly CardCountIR[];
       }
+    /** CR 604.3 — "<self>'s power is equal to <count> and its toughness is
+     *  equal to that number plus 1". */
+    | {
+          readonly kind: "self-pt-cda-toughness-plus-one";
+          readonly count: GraveyardCountIR;
+      }
     /** CR 604.3 / 607.2a — "<self>'s power is equal to the total power of the
      *  exiled cards and its toughness is equal to their total toughness". */
     | { readonly kind: "self-pt-cda-exiled-totals" }
@@ -98,6 +106,13 @@ export type CharacteristicStaticIR =
           readonly kind: "basic-land-types-add";
           readonly filter: PermanentFilter;
       };
+
+/** "the number of card types among cards" (`cardType` absent, CR 205.2a) or
+ *  "the number of <type> cards", in every graveyard or in yours (CR 109.5). */
+export type GraveyardCountIR = {
+    readonly whose: "all" | "your";
+    readonly cardType?: CardType;
+};
 
 /** A count of cards in one of your zones (CR 109.5). */
 export type CardCountIR =
@@ -375,6 +390,39 @@ export const selfPtCdaCardsRule: Rule<CharacteristicStaticIR> = rule(
             counts.push(read);
         }
         return ok({ kind: "self-pt-cda-cards" as const, counts });
+    }
+);
+
+const SELF_CDA_TOUGHNESS_PLUS_ONE =
+    /^(.+)'s power is equal to the number of (?:card types among|(\w+)) cards in (all graveyards|your graveyard) and its toughness is equal to that number plus 1$/;
+
+/**
+ * Tarmogoyf, Lhurgoyf. A characteristic-defining ability (CR 604.3) whose power
+ * is a graveyard count and whose toughness is one more: the DISTINCT card types
+ * among the cards (CR 205.2a), or the cards of one type. "Permanent cards", an
+ * opponent's graveyard, another zone, a count with its own "plus" and any other
+ * tail are other forms and refuse.
+ */
+export const selfPtCdaToughnessPlusOneRule: Rule<CharacteristicStaticIR> = rule(
+    "self power equal to a graveyard count, toughness plus 1",
+    (span, ctx): RuleResult<CharacteristicStaticIR> => {
+        const match = span.match(SELF_CDA_TOUGHNESS_PLUS_ONE);
+        if (match === null)
+            return fail(
+                'not "<self>\'s power is equal to <a graveyard count> and its toughness is equal to that number plus 1"',
+                span
+            );
+        const subject = match[1]!;
+        if (!isOwnName(subject, ctx))
+            return fail(`"${subject}" is not the permanent itself`, subject);
+        const whose = match[3] === "all graveyards" ? "all" : "your";
+        const kind = "self-pt-cda-toughness-plus-one" as const;
+        const word = match[2];
+        if (word === undefined) return ok({ kind, count: { whose } });
+        const cardType = CARD_TYPE_WORDS.get(word);
+        if (cardType === undefined)
+            return fail(`"${word}" is not a card type`, word);
+        return ok({ kind, count: { whose, cardType } });
     }
 );
 
