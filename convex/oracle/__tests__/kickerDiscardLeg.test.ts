@@ -139,7 +139,7 @@ describe("kicked entry rider counting the discarded card's mana value (CR 614.1c
                 KICKER_LINE,
                 RIDER,
             ])
-        ).toMatch(/another cost/);
+        ).toMatch(/another additional or alternative cost/);
     });
 
     it.each([

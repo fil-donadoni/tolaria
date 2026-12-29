@@ -2196,7 +2196,7 @@ export function lowerCard(
     )
         return {
             ok: false,
-            reason: '"the discarded card" beside another cost that gives a card up (CR 608.2h)',
+            reason: '"the discarded card" beside another additional or alternative cost (CR 608.2h)',
             fragment: rider?.line ?? card.name,
         };
     // CR 702.175a — the offspring cost rides the same `kickers[]` the cast
