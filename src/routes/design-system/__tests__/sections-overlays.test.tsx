@@ -45,6 +45,7 @@ describe("the /admin/design-system cross-cutting overlay specimens", () => {
             "limited-start-unseated",
             "opening-hand",
             "card-search",
+            "deck-focus-sheet",
         ]);
         expect(document.body.querySelector(LAYER)).toBeNull();
     });

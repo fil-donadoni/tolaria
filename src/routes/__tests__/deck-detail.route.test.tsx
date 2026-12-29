@@ -29,6 +29,11 @@ vi.mock("convex/react", () => ({
     useMutation: () => vi.fn(),
 }));
 
+vi.mock("convex/server", async (original) => ({
+    ...(await original<object>()),
+    getFunctionName: () => "cardPrints:tokenPrintsForGame",
+}));
+
 vi.mock("@convex/_generated/api", () => {
     const apiProxy: unknown = new Proxy({}, { get: () => apiProxy });
     return { api: apiProxy };
