@@ -223,6 +223,7 @@ import {
     LOSES_ALL_ABILITIES,
     readLoseAllAbilitiesFrame,
 } from "./loseAllAbilitiesFrame";
+import { readSetBasePTFrame, SETS_BASE_PT } from "./setBasePTFrame";
 import {
     abilityControlsRule,
     controlsRule,
@@ -1422,6 +1423,19 @@ export type FrameIR =
           readonly colors?: readonly Color[];
       }
     | {
+          /**
+           * CR 613.4b + CR 611.2a — "<subject> has base power and toughness
+           * N/N until end of turn", with the keywords gained (layer 6) or the
+           * creature type added (layer 4, CR 205.1b) for the same duration.
+           */
+          readonly frame: "setBasePT";
+          readonly subject: SubjectIR;
+          readonly power: number;
+          readonly toughness: number;
+          readonly grants?: readonly KeywordIR[];
+          readonly addedSubtype?: string;
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -2174,6 +2188,7 @@ export const VERB_FRAMES: readonly {
     },
     { name: "becomeCardType", opens: BECOMES_CARD_TYPE },
     { name: "loseAllAbilities", opens: LOSES_ALL_ABILITIES },
+    { name: "setBasePT", opens: SETS_BASE_PT },
     {
         name: "gainControlOfSpell",
         opens: /^gain control of target (?:noncreature )?spell$/i,
@@ -5000,6 +5015,10 @@ function readMember(
         const read = readLoseAllAbilitiesFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("setBasePT", member)) {
+        const read = readSetBasePTFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("becomeCardType", lower)) {
         const read = readBecomeCardTypeFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
@@ -5126,6 +5145,7 @@ function splitMembers(body: string): string[] {
     // CR 611.2a — the comma behind a leading "until end of turn" is the
     // duration's own.
     if (frameOf(body) === "loseAllAbilities") return [body];
+    if (frameOf(body) === "setBasePT") return [body];
     // CR 701.23a — the three-zone search reads its own "and exile them"
     // (the zone list's commas and "and" join nothing either).
     if (frameOf(body) === "searchZonesForName") return [body];

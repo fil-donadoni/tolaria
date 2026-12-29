@@ -10587,6 +10587,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "setBasePT": {
+                const read = lowerSetBasePT(frame, walk.targets, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             case "becomeCardType": {
                 const read = lowerBecomeCardType(frame, site);
                 if (!read.ok) return read;
@@ -12402,6 +12408,47 @@ function lowerLoseAllAbilities(
         site
     );
     return targets.ok ? lowered(targets.value.flatMap(strip)) : targets;
+}
+
+/** CR 613.4b — the Ops of a `setBasePT` frame, each lasting until end of turn,
+ *  in the order the sentence prints them. CR 611.2c: a group is the permanents
+ *  matching as the effect resolves, which is the `forEach`'s own reading. */
+function lowerSetBasePT(
+    frame: Extract<FrameIR, { frame: "setBasePT" }>,
+    slots: SentenceWalk["targets"],
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const duration: DurationSpec = { phase: "end-of-turn" };
+    const { power, toughness, grants = [], addedSubtype } = frame;
+    const set = (target: EffectObjectSelector): EffectOp[] => [
+        { op: "setBasePT", target, power, toughness, duration },
+        ...grants.map(({ ability }) => ({
+            op: "grantAbility" as const,
+            target,
+            ability,
+            duration,
+        })),
+        ...(addedSubtype !== undefined
+            ? [
+                  {
+                      op: "addSubtype" as const,
+                      target,
+                      subtype: addedSubtype,
+                      duration,
+                  },
+              ]
+            : []),
+    ];
+    if (isSwept(frame.subject))
+        return sweepOps(frame.subject, site, slots, set);
+    const targets = selectorsFor(
+        frame.subject,
+        slots,
+        false,
+        "battlefield",
+        site
+    );
+    return targets.ok ? lowered(targets.value.flatMap(set)) : targets;
 }
 
 /**

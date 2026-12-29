@@ -676,7 +676,7 @@ export type CompiledStaticEffect =
           readonly kind: "spell-counter-immunity";
           readonly id: string;
           readonly oracleText: string;
-          readonly spells?: Pick<CompiledSpellFilter, "types" | "subtypes">;
+          readonly spells?: Omit<CompiledSpellFilter, "controller">;
           readonly controlledBy: "any-player" | "controller";
       }
     /**
@@ -1116,12 +1116,16 @@ function spellMatches(
 /** The engine's `SpellFilter` of a compiled class of spells: same fields, its
  *  own arrays. */
 function engineSpellFilter(
-    spells: Pick<CompiledSpellFilter, "types" | "subtypes">
+    spells: Omit<CompiledSpellFilter, "controller">
 ): SpellFilter {
     return {
         ...(spells.types !== undefined ? { types: [...spells.types] } : {}),
         ...(spells.subtypes !== undefined
             ? { subtypes: [...spells.subtypes] }
+            : {}),
+        ...(spells.colors !== undefined ? { colors: [...spells.colors] } : {}),
+        ...(spells.excludeTypes !== undefined
+            ? { excludeTypes: [...spells.excludeTypes] }
             : {}),
     };
 }

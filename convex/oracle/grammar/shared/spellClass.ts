@@ -8,6 +8,7 @@
 import { fail, ok, type RuleResult } from "../../rule";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
 import type { CardType } from "../../../cards/types";
+import { ENCHANTMENT_SUBTYPES, SPELL_SUBTYPES } from "./subtypes";
 import { descriptorRule, type DescriptorIR } from "./targetFilter";
 
 const SPELL_NOUN = " spells";
@@ -36,6 +37,10 @@ const SPELL_NOUN = " spells";
  * A UNION is read as several alternatives ("creature and enchantment spells",
  * "Dragon spells and artifact spells"). Whether a union is expressible at all
  * is the consumer's question, not this one's.
+ *
+ * An enchantment or spell type on its own ("Aura spells", "Arcane spells", CR
+ * 205.3h / 205.3k) is read HERE: the descriptor refuses it as the noun of a
+ * permanent, but a spell carries it like any other subtype.
  */
 export function readSpellClasses(
     span: string
@@ -52,6 +57,15 @@ export function readSpellClasses(
     const classes: DescriptorIR[] = [];
     for (const part of parts) {
         const at = part.indexOf(SPELL_NOUN);
+        const word = at === -1 ? part : part.slice(0, at);
+        const whole = at === -1 || at + SPELL_NOUN.length === part.length;
+        if (
+            whole &&
+            (ENCHANTMENT_SUBTYPES.has(word) || SPELL_SUBTYPES.has(word))
+        ) {
+            classes.push({ subtypes: [word], card: true, plural: true });
+            continue;
+        }
         const asCards =
             at === -1
                 ? `${part} cards`
@@ -76,9 +90,15 @@ export function readSpellClasses(
  * modifier that taxes every spell is a real card ("Spells cost {1} more to
  * cast"), which is why the "matches everything" refusal below applies only to
  * a phrase that NAMED a class and then projected to nothing.
+ *
+ * "Each spell you cast that's red or green" is the same class with its two
+ * colours behind the noun (CR 105.2: a spell of both is one spell, matched
+ * once). Its verb is singular, which is the caller's to check
+ * ({@link isEachSpell}).
  */
 export function readSpellFilter(span: string): RuleResult<CompiledSpellFilter> {
-    let head = span;
+    const each = span.match(EACH_SPELL_OF_TWO_COLORS);
+    let head = each === null ? span : `${each[1]!} spells you cast`;
     let controller: "you" | "opponents" | undefined;
     if (head.endsWith(" you cast")) {
         controller = "you";
@@ -93,40 +113,55 @@ export function readSpellFilter(span: string): RuleResult<CompiledSpellFilter> {
     const classes = readSpellClasses(head);
     if (!classes.ok) return classes;
     if (classes.value.length === 0) return ok(withController({}));
-    // CR 601.2f — `CompiledSpellFilter` ANDs its fields and has no clause
-    // list, so a UNION of two classes has no general encoding here. The one
-    // union it CAN say is a union of bare card types ("Artifact and
-    // enchantment spells"), because `types` is itself read as any-of
-    // (`spellMatches`). Every other union is refused by name rather than
-    // mis-lowered to whichever half came first.
-    if (classes.value.length > 1) {
-        const types = classes.value.map(bareCardType);
-        if (types.some((t) => t === undefined))
-            return fail(
-                `a cost modifier over a UNION of spell classes is not expressible (CR 601.2f)`,
-                span
-            );
-        return ok(withController({ types: types as CardType[] }));
+    const filters: CompiledSpellFilter[] = [];
+    for (const value of classes.value) {
+        const filter = classFilter(value, span);
+        if (!filter.ok) return filter;
+        filters.push(filter.value);
     }
-    const value = classes.value[0]!;
+    const union = unionOnOneField(filters);
+    if (union === null)
+        return fail(
+            "a UNION of spell classes that differ on two axes is not expressible (CR 601.2f)",
+            span
+        );
+    return ok(withController(union));
+}
+
+/** "Each spell you cast that's red or green": two colour words, "or" only —
+ *  "red and green" would be the spells of BOTH colours. */
+const EACH_SPELL_OF_TWO_COLORS =
+    /^Each spell you cast that's ((?:white|blue|black|red|green) or (?:white|blue|black|red|green))$/;
+
+/** Whether the class phrase takes a singular verb ("each spell … costs"). */
+export function isEachSpell(span: string): boolean {
+    return span.startsWith("Each spell ");
+}
+
+/** The fields {@link CompiledSpellFilter} can say about one class. */
+const FILTER_FIELDS = ["types", "subtypes", "colors", "excludeTypes"] as const;
+
+/** One class as a filter, or the reason it has none. */
+function classFilter(
+    value: DescriptorIR,
+    span: string
+): RuleResult<CompiledSpellFilter> {
     for (const [field, present] of Object.entries(value)) {
         if (present === undefined) continue;
-        if (
-            [
-                "types",
-                "subtypes",
-                "colors",
-                "excludeTypes",
-                "card",
-                "plural",
-            ].includes(field)
-        )
+        if ([...FILTER_FIELDS, "card", "plural"].some((read) => read === field))
             continue;
         return fail(
             `"${field}" is not expressible as a spell filter (CR 601.2f)`,
             field
         );
     }
+    // `spellMatches` reads each list as any-of, so two types stacked on one
+    // noun ("artifact creature spells") have no encoding: they are BOTH.
+    if ((value.types?.length ?? 0) > 1 || (value.subtypes?.length ?? 0) > 1)
+        return fail(
+            "stacked spell types are an intersection the filter cannot express",
+            span
+        );
     const filter: CompiledSpellFilter = {
         ...(value.types !== undefined ? { types: [...value.types] } : {}),
         ...(value.subtypes !== undefined
@@ -137,9 +172,34 @@ export function readSpellFilter(span: string): RuleResult<CompiledSpellFilter> {
             ? { excludeTypes: [...value.excludeTypes] }
             : {}),
     };
-    if (Object.keys(filter).length === 0)
-        return fail("spell filter matches everything", span);
-    return ok(withController(filter));
+    return Object.keys(filter).length === 0
+        ? fail("spell filter matches everything", span)
+        : ok(filter);
+}
+
+/**
+ * The union of several classes as ONE filter, or `null`. The filter ANDs its
+ * fields and reads each list as any-of, so a union is expressible exactly when
+ * the classes agree on every field but one ("red creature spells and green
+ * creature spells"): that field's lists are joined. `excludeTypes` is none-of,
+ * so a union never joins it.
+ */
+function unionOnOneField(
+    filters: readonly CompiledSpellFilter[]
+): CompiledSpellFilter | null {
+    const [first, ...rest] = filters;
+    if (first === undefined) return null;
+    if (rest.length === 0) return first;
+    const differing = FILTER_FIELDS.filter((field) =>
+        rest.some(
+            (f) => JSON.stringify(f[field]) !== JSON.stringify(first[field])
+        )
+    );
+    const [field, ...others] = differing;
+    if (field === undefined || others.length > 0) return null;
+    if (field === "excludeTypes" || filters.some((f) => f[field] === undefined))
+        return null;
+    return { ...first, [field]: filters.flatMap((f) => [...f[field]!]) };
 }
 
 /** The ONE card type a class names when it names nothing else ("artifact"). */
