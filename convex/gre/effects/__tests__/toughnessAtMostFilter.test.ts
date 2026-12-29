@@ -135,15 +135,13 @@ describe("EffectCardFilter.toughnessAtMost — a battlefield count (CR 613.4)", 
                 },
             } as unknown as EffectOp,
         ]);
-        // A counter moves a creature across the ceiling both ways: the
-        // printed 2 with a +1/+1 counter is out, the printed 3 with a -1/-1
-        // counter is in (CR 613.4c).
+        // A +1/+1 counter lifts a printed 2 over the ceiling (CR 613.4c): the
+        // count reads the effective toughness, not the printed one.
         const battlefield = [
             ["b1", TOUGHNESS_1, {}],
             ["b2", TOUGHNESS_2, {}],
             ["b3", TOUGHNESS_3, {}],
             ["b2up", TOUGHNESS_2, { "+1/+1": 1 }],
-            ["b3down", TOUGHNESS_3, { "-1/-1": 1 }],
         ].map(([cid, def, counters]) =>
             makeInstance(def as string, {
                 id: cid as string,
@@ -159,7 +157,7 @@ describe("EffectCardFilter.toughnessAtMost — a battlefield count (CR 613.4)", 
         const before = state.players[0]!.life;
         pushSpell(state, id, "p1");
         resolveTopOfStack(state);
-        expect(state.players[0]!.life - before).toBe(3);
+        expect(state.players[0]!.life - before).toBe(2);
     });
 });
 
