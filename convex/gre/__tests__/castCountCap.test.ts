@@ -302,4 +302,22 @@ describe("cast-count-cap: the client reaches the server's verdict", () => {
             )
         ).toBeUndefined();
     });
+
+    it("a type-filtered cap reads the per-type tally off the projection", () => {
+        const state = board(CAP_NONARTIFACT);
+        const projectedGate = () => {
+            const projected = projectPublicState(state, 1, "p1");
+            return castProhibitionReason(
+                "p1",
+                projected.players[0].hand[0] as never,
+                projected
+            );
+        };
+        cast(state, ARTIFACT, "p1");
+        state.stack = [];
+        expect(projectedGate()).toBeUndefined();
+        cast(state, INSTANT, "p1");
+        state.stack = [];
+        expect(projectedGate()).toBe(CAP_TEXT);
+    });
 });
