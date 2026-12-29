@@ -21931,7 +21931,9 @@
         "oracleId": "f1266a1b-bae6-4ded-b4d5-7586a5b6c5d0",
         "firstSet": "tdm",
         "firstPrintId": "f892d156-371c-4391-8ae6-25513c5032b0",
-        "firstPrintSet": "tdm"
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Clarion Spirit",
@@ -27743,6 +27745,16 @@
         "firstPrintId": "4a4393f6-54d7-4963-a3c0-b3a083c2440c",
         "firstPrintSet": "bfz",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Damping Matrix",
+        "scryfallId": "e2214e75-e469-41ae-8412-df725c097d08",
+        "oracleId": "10403a8c-2534-421e-8809-5fc019623452",
+        "firstSet": "mrd",
+        "firstPrintId": "e2214e75-e469-41ae-8412-df725c097d08",
+        "firstPrintSet": "mrd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -73198,6 +73210,16 @@
         "firstPrintId": "f5165880-9727-4f52-9633-fd5cecce7f01",
         "firstPrintSet": "eve",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Linvala, Keeper of Silence",
+        "scryfallId": "82b80a09-7e75-4091-a60e-04aff79339a3",
+        "oracleId": "88dadc31-dfac-41b3-bf2a-65fa89e3c16d",
+        "firstSet": "roe",
+        "firstPrintId": "82b80a09-7e75-4091-a60e-04aff79339a3",
+        "firstPrintSet": "roe",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {

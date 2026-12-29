@@ -240,6 +240,9 @@ import {
 
 export const STATIC_CLAUSE = "static clause";
 
+/** The permanent types an activation lock's sentence can name. */
+type ActivationLockType = "Artifact" | "Creature" | "Land" | "Planeswalker";
+
 /**
  * What one static line means.
  *
@@ -364,13 +367,16 @@ export type StaticClauseIR =
           readonly kind: "attack-prohibition";
           readonly attackers: PermanentFilter;
       }
-    /** CR 602.5 / 605.1a — "Activated abilities of creatures [artifacts]
-     *  can't be activated": every matching permanent's activated abilities,
-     *  mana abilities included, are locked while the source is on the
-     *  battlefield. */
+    /** CR 602.5 / 605.1a — "Activated abilities of <permanent types> [your
+     *  opponents control] can't be activated[ unless they're mana
+     *  abilities]": every matching permanent's activated abilities are locked
+     *  while the source is on the battlefield, mana abilities included unless
+     *  the tail exempts them. */
     | {
           readonly kind: "activation-lock";
-          readonly permanentType: "Creature" | "Artifact";
+          readonly permanentTypes: readonly ActivationLockType[];
+          readonly opponentsOnly: boolean;
+          readonly exemptManaAbilities: boolean;
       }
     /** CR 603.2 — "<objects> entering [or dying] don't cause abilities to
      *  trigger": the matching objects' entering (and dying) events trigger
@@ -2722,23 +2728,52 @@ export const attackProhibitionRule: Rule<StaticClauseIR> = pattern(
 
 // ── Frame: activation lock (CR 602.5 / 605.1a) ─────────────────────────────
 
+/** The plural permanent types an activation lock prints. */
+const ACTIVATION_LOCK_TYPES: ReadonlyMap<string, ActivationLockType> = new Map([
+    ["artifacts", "Artifact"],
+    ["creatures", "Creature"],
+    ["lands", "Land"],
+    ["planeswalkers", "Planeswalker"],
+]);
+
+/** "A", "A and B" or "A, B, and C": the printed list, each type once. */
+function readActivationLockTypes(
+    span: string
+): RuleResult<readonly ActivationLockType[]> {
+    const refusal = fail(`"${span}" is not a list of permanent types`, span);
+    if (!/^\w+(?: and \w+|(?:, \w+)+, and \w+)?$/.test(span)) return refusal;
+    const types: ActivationLockType[] = [];
+    for (const word of span.split(/, and |, | and /)) {
+        const type = ACTIVATION_LOCK_TYPES.get(word);
+        if (type === undefined || types.includes(type)) return refusal;
+        types.push(type);
+    }
+    return ok(types);
+}
+
 /**
  * CR 602.5 — "Activated abilities of creatures can't be activated" (Cursed
- * Totem), "Activated abilities of artifacts can't be activated" (Null Rod,
- * Collector Ouphe, Stony Silence): a player can't begin to activate a
- * prohibited ability. Anchored on the whole sentence: only the two printed
- * nouns, no "unless they're mana abilities" exemption (CR 605.1a — a mana
- * ability is an activated ability), no controller relation and no qualifier
- * is read, so those neighbours refuse.
+ * Totem), "… of creatures your opponents control …" (Linvala, Keeper of
+ * Silence), "… of artifacts and creatures … unless they're mana abilities"
+ * (Damping Matrix): a player can't begin to activate a prohibited ability. A
+ * mana ability is an activated ability, locked unless the tail exempts it.
+ * Anchored on the whole sentence: only a list of the printed permanent types,
+ * that one controller relation and that one tail, so a qualified noun
+ * ("nontoken creatures"), "the chosen permanent" and a duration refuse.
  */
 export const activationLockRule: Rule<StaticClauseIR> = pattern(
     "activation lock",
-    /^Activated abilities of (creatures|artifacts) can't be activated$/,
-    (match): RuleResult<StaticClauseIR> =>
-        ok({
+    /^Activated abilities of (.+?)( your opponents control)? can't be activated( unless they're mana abilities)?$/,
+    (match): RuleResult<StaticClauseIR> => {
+        const permanentTypes = readActivationLockTypes(match[1]!);
+        if (!permanentTypes.ok) return permanentTypes;
+        return ok({
             kind: "activation-lock" as const,
-            permanentType: match[1] === "artifacts" ? "Artifact" : "Creature",
-        })
+            permanentTypes: permanentTypes.value,
+            opponentsOnly: match[2] !== undefined,
+            exemptManaAbilities: match[3] !== undefined,
+        });
+    }
 );
 
 // ── Frame: trigger suppression (CR 603.2) ──────────────────────────────────
