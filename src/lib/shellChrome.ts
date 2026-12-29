@@ -285,6 +285,11 @@ export const SHELL_ROUTE_RULES: readonly ShellRouteRule[] = [
         mode: "browse",
         why: "The per-user preferences page (density, motion, phase stops, preview default) — edited in place like the admin editors above, not a multi-step editing surface. Reached from AppHeaderProfile's Settings button (desktop header / bottom nav Me popover, issue #2595).",
     },
+    {
+        pattern: "/coverage",
+        mode: "browse",
+        why: "Card coverage (issue #15240) — a read page for every user, reached from the header's Coverage link or the bottom nav's Me popover.",
+    },
 ] as const;
 
 /** `/foo/bar/` and `/foo/bar` are the same route; `/` stays `/`. */

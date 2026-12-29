@@ -207,6 +207,19 @@ export const REGENERATED_ARTIFACTS: readonly RegeneratedArtifact[] = [
         // offline join, written by the same run.
         requiresCorpus: false,
     },
+    // Issue #15240 — the Corpus page's counts and admin list, from the same run.
+    {
+        path: "data/corpus-coverage.json",
+        script: "catalogue:pack",
+        wholeFileState: "total, formats",
+        requiresCorpus: false,
+    },
+    {
+        path: "data/corpus-bot-gaps.json",
+        script: "catalogue:pack",
+        wholeFileState: "rows (derived whole)",
+        requiresCorpus: false,
+    },
     // Issue #12851 — the derived Capabilities (ADR 0192 Decision 2), a function
     // of the packed catalogue; the base owns it, a PR never carries it.
     {
@@ -446,6 +459,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         pattern: "data/bot-reach-findings.json",
         kind: "not-offline",
         why: "written by a full Bot sweep (`bot:reach`), never inside a rebase",
+    },
+    {
+        pattern: "data/hand-written-bot-reach.json",
+        kind: "immune-by-shape",
+        why: "one row per line sorted by oracle id, provenance on the row; `bot:reach:hand` plays only the missing cards (issue #15240)",
     },
     {
         pattern: "data/bot-test-costs.json",
@@ -749,6 +767,8 @@ export const BASE_OWNED_PATHS: readonly string[] = [
     "data/catalogue/search-index.json",
     ...REFIT_ARTIFACT_PATHS,
     "data/derived-capabilities.json",
+    "data/corpus-coverage.json",
+    "data/corpus-bot-gaps.json",
 ];
 
 function dedupe(paths: readonly string[]): string[] {

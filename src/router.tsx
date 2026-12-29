@@ -284,6 +284,15 @@ const settingsRoute = createRoute({
     component: lazyRouteComponent(() => import("./routes/settings.route")),
 });
 
+// Card coverage (issue #15240): how much of the corpus is complete, for every
+// logged-in user. Light: it reads generated counts, never a card definition.
+const coverageRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/coverage",
+    staticData: { lightSurface: true },
+    component: lazyRouteComponent(() => import("./routes/coverage.route")),
+});
+
 // ─────────────────────────────────────────────────────────────────────────
 // Admin section. ONE layout route gates the whole subtree (`AdminRouteGate`
 // inside `AdminLayoutRoute`): a non-admin gets the same 404 an unknown path
@@ -448,6 +457,7 @@ const routeTree = rootRoute.addChildren([
     limitedDraftRoomRoute,
     limitedDeckBuilderRoute,
     settingsRoute,
+    coverageRoute,
     adminRoute.addChildren([
         adminIndexRoute,
         adminScenariosRoute,

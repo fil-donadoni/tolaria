@@ -40,6 +40,14 @@ export const LOCKFILE_PATH = "data/oracle-compiled.json";
  */
 export const CAPABILITIES_PATH = "data/derived-capabilities.json";
 
+/** The Corpus page's two files (issue #15240), written by `catalogue:pack`
+ *  like the catalogue but NOT under `data/catalogue/`: they move with every
+ *  Bot verdict, and {@link CATALOGUE_PATHS} moving re-runs the refit. */
+export const CORPUS_COVERAGE_PATHS: readonly string[] = [
+    "data/corpus-coverage.json",
+    "data/corpus-bot-gaps.json",
+];
+
 export const DERIVED_PATHS: readonly string[] = [
     LOCKFILE_PATH,
     "data/catalogue/source-hash.json",
@@ -48,6 +56,7 @@ export const DERIVED_PATHS: readonly string[] = [
     "data/catalogue/search-index.json",
     ...REFIT_ARTIFACT_PATHS,
     CAPABILITIES_PATH,
+    ...CORPUS_COVERAGE_PATHS,
 ];
 
 /** The four catalogue files `catalogue:pack` writes — the card pool the
