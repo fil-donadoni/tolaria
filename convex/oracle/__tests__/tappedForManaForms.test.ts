@@ -111,7 +111,7 @@ describe("tapped-for-mana forms — goldens", () => {
         );
     });
 
-    it("Elvish Guidance: a pip per member of a counted set (CR 107.1)", () => {
+    it("Elvish Guidance: a pip per member of a counted set", () => {
         const text = `Enchant land\n${GUIDANCE}`;
         expect(
             sortKeys(

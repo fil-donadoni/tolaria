@@ -1973,7 +1973,7 @@ export function headPronounReferent(
                 : head.scope === undefined
                   ? "source"
                   : null;
-        // CR 201.5 — "you tap this creature for mana, it …" is the source.
+        // "you tap this creature for mana, it …" is the source.
         // Behind any other subject "its controller" is the tapped permanent's
         // (CR 303.4b) and no sentence-leading "it" is printed.
         case "tapped-for-mana":

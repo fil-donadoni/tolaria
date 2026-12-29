@@ -130,7 +130,7 @@ export function matchTappedForManaHead(
     }
     const yours = YOU_TAP.exec(span);
     if (yours === null) return null;
-    // CR 201.5 — "this land", "this creature": the source.
+    // "this land", "this creature": the source.
     if (isSelfPhrase(yours[1]!))
         return { kind: "tapped-for-mana", scope: "self" };
     const article = ARTICLE.exec(yours[1]!);

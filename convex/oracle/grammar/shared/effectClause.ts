@@ -8998,7 +8998,7 @@ const ADD_MANA = /^(That player adds|Add) ((?:\{[WUBRGC]\})+)$/;
 /** CR 605.1b — "Its controller adds an additional <mana>" / "Add an additional
  *  <mana>": the recipient, then the mana `readAdditionalMana` reads. */
 const ADD_ADDITIONAL_MANA = /^(Its controller adds|Add) an additional (.+)$/;
-/** CR 106.1 + CR 107.1 — "{G}{G}" or "{G} for each Elf on the battlefield". */
+/** "{G}{G}" or "{G} for each Elf on the battlefield". */
 const ADDITIONAL_PIPS = /^((?:\{[WUBRGC]\})+)(?: (for each .+))?$/;
 /** CR 608.2c — "That player adds one mana of any type that land produced, and
  *  this enchantment deals 1 damage to the player": two halves in printed

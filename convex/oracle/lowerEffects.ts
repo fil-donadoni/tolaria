@@ -8611,7 +8611,7 @@ function lowerAdditionalMana(
     return lowered([{ op: "addMana", mana: mana.value, ...recipient }]);
 }
 
-/** CR 106.1 + CR 107.1 — every pip produced once per member of the counted
+/** Every pip produced once per member of the counted
  *  set (a pip written n times: n per member). */
 function manaPerMember(
     pips: EffectManaPool,
