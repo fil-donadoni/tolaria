@@ -4017,9 +4017,9 @@ export const SURFACES: readonly Surface[] = [
             // `burn` is a canonical Premodern list
             // (`data/premodern-metagame-decks.json`) that `seed:preset --all`
             // writes into `presetDecks` on every deployment it seeds — the
-            // nightly walk's fresh one included (issue #12435) — so the walk
-            // needs no prior create step (issue #2591: curve + legality +
-            // Edit/Play; issue #15161: Piles, the view it opens on). `findDeckBySlug` (`src/lib/deckLookup.ts`) matches
+            // nightly walk's fresh one included — so the walk needs no prior
+            // create step (issue #12435). It opens on the Piles view.
+            // `findDeckBySlug` (`src/lib/deckLookup.ts`) matches
             // `presetId === slug` exactly: the code-only `mono-red-burn` lived
             // on long-lived deployments alone, and the nightly walk could not
             // reach it.
