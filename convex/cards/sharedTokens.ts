@@ -259,6 +259,22 @@ export const KNIGHT_TOKEN: EffectTokenSpec = {
     staticAbilities: ["vigilance"],
 };
 
+/** Soldier token. "1/1 white Soldier creature token" — a
+ *  vanilla `EffectTokenSpec` (JSON-pure, ADR 0046), created today by Elspeth,
+ *  Sun's Champion's +1 (`sets/ths/white.cards.ts`).
+ *
+ *  No pinned `imagePrintId`, the `KNIGHT_TOKEN` treatment: the art-match rule
+ *  is "the token associated with the PRODUCING card's own printing", resolved
+ *  per producer by the client's Token Print resolver. */
+export const SOLDIER_TOKEN: EffectTokenSpec = {
+    name: "Soldier",
+    types: ["Creature"],
+    subtypes: ["Soldier"],
+    power: 1,
+    toughness: 1,
+    colors: ["W"],
+};
+
 /** Otter token (CR 111 / 707.2, issue #3234). "1/1 blue and red Otter creature
  *  token with prowess" — created today by Stormchaser's Talent's entry trigger
  *  and by its level-3 cast trigger (`sets/blb/blue.cards.ts`). Vanilla apart from the
