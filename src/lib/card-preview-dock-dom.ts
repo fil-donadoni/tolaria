@@ -3,9 +3,13 @@
 import type { DockAnchor } from "~/lib/card-preview-placement";
 
 /** The hovered card's element as a {@link chooseDockSide} anchor: its live
- *  rect (issue #10463 — no static board tagging). */
-export function dockAnchorOf(el: Element): DockAnchor {
-    return { rect: el.getBoundingClientRect() };
+ *  rect (issue #10463), and whether it is a land on the battlefield. */
+export function dockAnchorOf(el: Element, isLandCard = false): DockAnchor {
+    return {
+        rect: el.getBoundingClientRect(),
+        landInPlay:
+            isLandCard && el.closest("[data-arrow-anchor-permanent]") !== null,
+    };
 }
 
 /** The on-screen rects of the board nodes a hover highlight lit (issue

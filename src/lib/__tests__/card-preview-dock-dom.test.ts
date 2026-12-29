@@ -22,7 +22,20 @@ describe("dockAnchorOf (issue #10463)", () => {
         const el = mount(
             '<div data-arrow-anchor-permanent="pw" data-preview-dock-side="left"><div data-hovered></div></div>'
         );
-        expect(dockAnchorOf(el)).toEqual({ rect: el.getBoundingClientRect() });
+        expect(dockAnchorOf(el)).toEqual({
+            rect: el.getBoundingClientRect(),
+            landInPlay: false,
+        });
+    });
+
+    it("flags a land only on the battlefield", () => {
+        const inPlay = mount(
+            '<div data-arrow-anchor-permanent="l"><i data-hovered></i></div>'
+        );
+        expect(dockAnchorOf(inPlay, true).landInPlay).toBe(true);
+        expect(dockAnchorOf(inPlay, false).landInPlay).toBe(false);
+        const inHand = mount("<i data-hovered></i>");
+        expect(dockAnchorOf(inHand, true).landInPlay).toBe(false);
     });
 });
 

@@ -50,11 +50,13 @@ export function clampAnchoredPreviewPosition(
 }
 
 // Hover preview dock side (issues #8955, #9500, #10463). The dock is a fixed
-// panel on a viewport edge. It defaults to the LEFT; it moves to the right
-// only when, measured live at dwell time, the left-side dock rect would
-// overlap the hovered card or a card its hover highlight lit (the planeswalker
-// an attacker attacks, the attackers of a hovered target) while the right-side
-// rect would not. Both sides overlapping keeps left.
+// panel on a viewport edge, and its side is measured live at dwell time:
+//  1. It never covers the hovered card when the other side is clear of it: a
+//     covered card cannot be clicked, so nothing else outranks this. While a
+//     target is chosen every legal target is lit, usually on both sides.
+//  2. A land in play docks it RIGHT: lands sit flush left.
+//  3. Otherwise LEFT, moving right only when the left rect would overlap a lit
+//     card (the planeswalker an attacker attacks) and the right one would not.
 // Horizontal test only: the band's vertical extent depends on a CSS variable
 // (`--preview-bottom-safe`) that pure layout code cannot read.
 
@@ -93,8 +95,12 @@ export function previewFaceCount(
 
 type Span = Pick<DOMRect, "left" | "right">;
 
-/** Where the hovered card sits, as far as the dock cares: its rect. */
-export type DockAnchor = { rect: Span };
+/** The hovered card, as far as the dock cares. */
+export type DockAnchor = {
+    rect: Span;
+    /** A land on the battlefield (rule 2 of the block comment). */
+    landInPlay?: boolean;
+};
 
 function intersects(r: Span, band: Span): boolean {
     return r.right > band.left && r.left < band.right;
@@ -112,9 +118,17 @@ export function chooseDockSide(
         left: viewport.width - DOCK_EDGE_INSET - width,
         right: viewport.width,
     };
-    const watched = [anchor.rect, ...keepClear];
-    const overlapsLeft = watched.some((r) => intersects(r, leftBand));
-    if (!overlapsLeft) return "left";
-    const overlapsRight = watched.some((r) => intersects(r, rightBand));
-    return overlapsRight ? "left" : "right";
+    const coversLeft = intersects(anchor.rect, leftBand);
+    const coversRight = intersects(anchor.rect, rightBand);
+    if (coversLeft !== coversRight) return coversLeft ? "right" : "left";
+    if (coversLeft) {
+        // Both sides reach the card (wide dock, narrow viewport): the far one
+        // covers less of it.
+        const center = (anchor.rect.left + anchor.rect.right) / 2;
+        return center < viewport.width / 2 ? "right" : "left";
+    }
+    if (anchor.landInPlay) return "right";
+    const litLeft = keepClear.some((r) => intersects(r, leftBand));
+    const litRight = keepClear.some((r) => intersects(r, rightBand));
+    return litLeft && !litRight ? "right" : "left";
 }

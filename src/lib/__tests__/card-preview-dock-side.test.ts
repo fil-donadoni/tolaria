@@ -1,6 +1,6 @@
-// Issue #10463 — the hover dock defaults LEFT; it goes RIGHT only when the
-// left dock rect would overlap the hovered card or a lit card and the right
-// one would not. Pure decision.
+// Issue #10463 — the hover dock defaults LEFT; it goes RIGHT for a land in
+// play, or when the left rect would overlap the hovered card or a lit card.
+// The hovered card outranks the lit ones. Pure decision.
 import { describe, it, expect } from "vitest";
 import {
     DOCK_WIDTH,
@@ -31,10 +31,32 @@ describe("chooseDockSide (issue #10463)", () => {
         );
     });
 
-    it("both sides overlap → left", () => {
-        expect(
-            chooseDockSide(at(LEFT_CARD), DOCK_WIDTH, VP, [card(RIGHT_CARD)])
-        ).toBe("left");
+    it("lit cards on both sides → left", () => {
+        const lit = [card(LEFT_CARD), card(RIGHT_CARD)];
+        expect(chooseDockSide(at(600), DOCK_WIDTH, VP, lit)).toBe("left");
+    });
+
+    it("never covers the hovered card, even with lit cards on both sides", () => {
+        const lit = [card(LEFT_CARD), card(RIGHT_CARD)];
+        expect(chooseDockSide(at(LEFT_CARD), DOCK_WIDTH, VP, lit)).toBe(
+            "right"
+        );
+        expect(chooseDockSide(at(RIGHT_CARD), DOCK_WIDTH, VP, lit)).toBe(
+            "left"
+        );
+    });
+
+    it("both docks reach the hovered card → the side away from it", () => {
+        const narrow = { width: 700, height: 900 };
+        expect(chooseDockSide(at(300, 90), DOCK_WIDTH, narrow)).toBe("right");
+        expect(chooseDockSide(at(320, 90), DOCK_WIDTH, narrow)).toBe("left");
+    });
+
+    it("a land in play → right, unless the right dock would cover it", () => {
+        const land = (left: number) => ({ ...at(left), landInPlay: true });
+        const lit = [card(RIGHT_CARD)];
+        expect(chooseDockSide(land(600), DOCK_WIDTH, VP, lit)).toBe("right");
+        expect(chooseDockSide(land(RIGHT_CARD), DOCK_WIDTH, VP)).toBe("left");
     });
 
     it("a card ending exactly at the left band's edge is clear → left", () => {
