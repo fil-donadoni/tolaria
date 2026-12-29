@@ -10117,13 +10117,13 @@ function lowerFrameChain(
             case "skipDrawStepThisTurn":
                 ops.push({ op: "skipDrawStepThisTurn", player: "controller" });
                 break;
-            // CR 305.2 + CR 514.2 — one more land play for the controller,
-            // until CLEANUP.
+            // CR 305.2 + CR 514.2 — `count` more land plays for the
+            // controller, until CLEANUP.
             case "grantExtraLandDrops":
                 ops.push({
                     op: "grantExtraLandDrops",
                     player: "controller",
-                    count: 1,
+                    count: frame.count,
                 });
                 break;
             // CR 615.1a — the game-wide combat shield: turn-scoped by

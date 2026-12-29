@@ -8330,6 +8330,16 @@
         "source": "compiled"
     },
     {
+        "name": "Azusa, Lost but Seeking",
+        "scryfallId": "9ed862a2-d3e2-4543-81a6-453a96399d14",
+        "oracleId": "6c2c8bf3-9bf8-4a86-89d3-3bb36260dc51",
+        "firstSet": "chk",
+        "firstPrintId": "9ed862a2-d3e2-4543-81a6-453a96399d14",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ba Sing Se",
         "scryfallId": "bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd",
         "oracleId": "de1ae205-ca5b-4d26-8194-ca85f1406e53",
@@ -124194,6 +124204,16 @@
         "firstPrintId": "8c4e427e-c061-43c5-9e8e-34bf5b447ab1",
         "firstPrintSet": "grn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Summer Bloom",
+        "scryfallId": "35d78f4e-d95d-49bc-9971-06a68a4e35fd",
+        "oracleId": "e5df4597-1647-4ac2-bdb3-a517598d1431",
+        "firstSet": "vis",
+        "firstPrintId": "35d78f4e-d95d-49bc-9971-06a68a4e35fd",
+        "firstPrintSet": "vis",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
