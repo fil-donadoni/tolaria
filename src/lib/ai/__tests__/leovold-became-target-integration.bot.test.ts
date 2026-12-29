@@ -258,7 +258,9 @@ describe("Leovold became-target may-draw — real cast + bot driver (CR 603.2b, 
             castTargetingLeovold(state, spellId, BOT, "leo");
             expect(
                 state.stack.some(
-                    (s) => s.triggeredAbilityId === "leovold-target-draw"
+                    (s) =>
+                        s.triggeredAbilityId ===
+                        "leovold-emissary-of-trest-trigger"
                 )
             ).toBe(false);
             expect(state.pendingChoices ?? []).toHaveLength(0);

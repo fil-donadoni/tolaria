@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
 import { nthDrawThisTurn } from "../../cards/abilities/triggers/drawTrigger";
-import { leovoldEmissaryOfTrest } from "../../cards/sets/cn2/multicolor.cards";
+import { makeInstance } from "../../cards/__tests__/setup.helper";
 import type { CardDrawnEvent } from "../../cards/types";
 import { applyMulliganBottomChoice, recordDeclaration } from "../mulligan";
 import { createInitialGameState, type PlayerInput } from "../setup";
@@ -22,6 +22,7 @@ import {
     drawCard,
     emitCardDrawn,
     getPlayer,
+    planDrawStep,
     type GameState,
 } from "../state";
 
@@ -89,24 +90,23 @@ describe("opening hand vs the per-turn draw tally (CR 103.5 / CR 121.1, issue #1
         expect(second(secondEvent, self)).toBe(true);
     });
 
-    it("a Leovold-style 'more than one card each turn' replacement lets the opponent's first turn-1 draw through", () => {
+    it("a cap of one card each turn (CR 121.2b) lets the opponent's first turn-1 draw through", () => {
         const state = freshGame();
         recordDeclaration(state, "p1", "keep");
         recordDeclaration(state, "p2", "keep");
+        getPlayer(state, "p1").battlefield.push(
+            makeInstance(getCardByName("Leovold, Emissary of Trest").id, {
+                controllerId: "p1",
+                ownerId: "p1",
+            })
+        );
 
-        const applies = leovoldEmissaryOfTrest().drawReplacement!.applies;
-        const leovold = { controllerId: "p1" } as Parameters<typeof applies>[1];
-        // Leovold's predicate reads only the event and its source.
-        const view = {} as Parameters<typeof applies>[2];
-
-        const firstDraw = buildDrawEvent(state, "p2", 1, false);
-        expect(firstDraw.drawIndexThisTurn).toBe(0);
-        expect(applies(firstDraw, leovold, view)).toBe(false);
+        expect(buildDrawEvent(state, "p2", 1, false).drawIndexThisTurn).toBe(0);
+        expect(planDrawStep(state, "p2", 1, false).kind).toBe("normal");
 
         drawCard(getPlayer(state, "p2"));
-        const secondDraw = buildDrawEvent(state, "p2", 1, false);
-        expect(secondDraw.drawIndexThisTurn).toBe(1);
-        expect(applies(secondDraw, leovold, view)).toBe(true);
+        expect(buildDrawEvent(state, "p2", 1, false).drawIndexThisTurn).toBe(1);
+        expect(planDrawStep(state, "p2", 1, false).kind).toBe("prevent");
     });
 
     it("after a mulligan the tally names neither the shuffled-away hand nor the redraw", () => {

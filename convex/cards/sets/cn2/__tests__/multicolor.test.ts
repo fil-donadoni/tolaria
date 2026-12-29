@@ -1,14 +1,14 @@
-// CN2 — multicolor card behavior tests. Leovold, Emissary of Trest rides the
-// unified draw-replacement seam (CR 614 / 616.1, ADR 0061) for its "can't draw
-// more than one card each turn" clause and the BECAME_TARGET trigger foundation
-// (CR 603.2b, issue #1265) for its "becomes the target" draw.
+// CN2 — multicolor card behavior tests. Leovold, Emissary of Trest carries a
+// `draw-count-cap` (CR 121.2b) for its "can't draw more than one card each
+// turn" clause and the BECAME_TARGET trigger foundation (CR 603.2c,
+// issue #1265) for its "becomes the target" draw.
 
 import { describe, it, expect } from "vitest";
 import type { EffectOp, GameEvent, TargetSelection } from "../../../types";
-import { registerTokenDefinition } from "../../../index";
+import { getCardByName, registerTokenDefinition } from "../../../index";
 import {
-    buildDrawEvent,
     emitBecameTargetEvents,
+    planDrawStep,
     processPendingActionTriggers,
     resolveTopOfStack,
 } from "../../../../gre/state";
@@ -52,43 +52,72 @@ function libCard(id: string, owner: string) {
     return makeInstance(bearsId, { id, ownerId: owner, zone: "library" });
 }
 
-describe("Leovold, Emissary of Trest (CR 614 / 603.2b, ADR 0061 — issue #1265)", () => {
+describe("Leovold, Emissary of Trest (CR 121.2b / 603.2c — issue #1265)", () => {
     // --- Clause 1: "Each opponent can't draw more than one card each turn." ---
-    describe("draw-replacement scope (CR 614 — prevent 2nd+ opponent draw)", () => {
-        const draw = leovoldEmissaryOfTrest.drawReplacement!;
-        const source = { controllerId: "p2" } as never;
+    describe("scope (CR 121.2b, 109.5)", () => {
+        const plan = (drawerId: "p1" | "p2", drawn: number, step = false) =>
+            planDrawStep(
+                makeState({
+                    players: ["p1", "p2"].map((id) =>
+                        makePlayer(id, {
+                            drawnThisTurn: Array.from(
+                                { length: drawn },
+                                (_, i) => `${id}-${i}`
+                            ),
+                            battlefield:
+                                id === "p2" ? [leovoldInstance("p2")] : [],
+                        })
+                    ),
+                }),
+                drawerId,
+                1,
+                step
+            ).kind;
 
-        it("prevents an opponent's SECOND draw this turn (drawIndex >= 1)", () => {
+        it("an opponent's SECOND draw this turn can't happen", () => {
+            expect(plan("p1", 1)).toBe("prevent");
+        });
+
+        it("an opponent's FIRST draw does, the draw step's included", () => {
+            expect(plan("p1", 0)).toBe("normal");
+            expect(plan("p1", 0, true)).toBe("normal");
+        });
+
+        it("the controller's own draws are free", () => {
+            expect(plan("p2", 2)).toBe("normal");
+        });
+    });
+
+    it("no replacement stands in for a draw Leovold forbids (CR 614.17c)", () => {
+        const id = registerDrawSpell("test-leovold-hullbreacher", 1);
+        const hullbreacher = getCardByName("Hullbreacher").id;
+        const treasuresAfterDraw = (withLeovold: boolean) => {
             const state = makeState({
                 players: [
-                    makePlayer("p1", { drawnThisTurn: ["a"] }),
-                    makePlayer("p2"),
+                    makePlayer("p1", {
+                        drawnThisTurn: ["already"],
+                        library: [libCard("p1-top", "p1")],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [
+                            makeInstance(hullbreacher, {
+                                id: "hb",
+                                controllerId: "p2",
+                                ownerId: "p2",
+                            }),
+                            ...(withLeovold ? [leovoldInstance("p2")] : []),
+                        ],
+                    }),
                 ],
             });
-            const event = buildDrawEvent(state, "p1", 1, false);
-            expect(event.drawIndexThisTurn).toBe(1);
-            expect(draw.applies(event, source, state as never)).toBe(true);
-        });
-
-        it("does NOT prevent an opponent's FIRST draw (incl. draw-step)", () => {
-            const state = makeState();
-            const first = buildDrawEvent(state, "p1", 1, false);
-            expect(first.drawIndexThisTurn).toBe(0);
-            expect(draw.applies(first, source, state as never)).toBe(false);
-            const drawStep = buildDrawEvent(state, "p1", 1, true);
-            expect(draw.applies(drawStep, source, state as never)).toBe(false);
-        });
-
-        it("does NOT prevent the controller's own draws", () => {
-            const state = makeState({
-                players: [
-                    makePlayer("p1"),
-                    makePlayer("p2", { drawnThisTurn: ["a", "b"] }),
-                ],
-            });
-            const event = buildDrawEvent(state, "p2", 1, false);
-            expect(draw.applies(event, source, state as never)).toBe(false);
-        });
+            pushSpell(state, id, "p1");
+            resolveTopOfStack(state);
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            expect(state.players[0].hand).toHaveLength(0);
+            return state.players[1].battlefield.filter((c) => c.isToken).length;
+        };
+        expect(treasuresAfterDraw(false)).toBe(1);
+        expect(treasuresAfterDraw(true)).toBe(0);
     });
 
     describe("prevent e2e — opponent's 2nd effect draw is prevented", () => {
@@ -248,7 +277,9 @@ describe("Leovold, Emissary of Trest (CR 614 / 603.2b, ADR 0061 — issue #1265)
             );
             processPendingActionTriggers(state);
             return state.stack.filter(
-                (item) => item.triggeredAbilityId === "leovold-target-draw"
+                (item) =>
+                    item.triggeredAbilityId ===
+                    "leovold-emissary-of-trest-trigger"
             ).length;
         }
 
