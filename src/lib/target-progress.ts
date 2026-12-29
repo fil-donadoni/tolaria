@@ -18,7 +18,10 @@ const TARGET_LABEL: Record<string, string> = {
 // Brown Ouphe — CR 113 / 701.5a) targets an ability on the stack, never a
 // spell. Reword the generic "a spell on the stack" so the prompt matches
 // what's actually clickable.
-const STACK_KIND_LABEL: Record<string, string> = {
+const STACK_KIND_LABEL: Record<
+    Exclude<NonNullable<PendingTarget["spellStackKind"]>, "spell">,
+    string
+> = {
     ability: "an ability on the stack",
     "activated-ability": "an activated ability on the stack",
     // CR 702.21a (Ward) — "spell or ability", the unnarrowed kind. In
@@ -28,6 +31,8 @@ const STACK_KIND_LABEL: Record<string, string> = {
     // CR 113 — "triggered ability or colorless spell": the colorless
     // narrowing (`spellColorless`) applies to the spell half only.
     "spell-or-triggered-ability": "a spell or triggered ability on the stack",
+    // CR 707.10 — "copy target triggered ability you control".
+    "triggered-ability": "a triggered ability on the stack",
 };
 
 export function formatTargetLabel(
@@ -42,7 +47,7 @@ export function formatTargetLabel(
     const types = typeOrSubtypeFilter?.types ?? targetType;
     const labels = (Array.isArray(types) ? types : [types])
         .map((t) =>
-            t === "spell" && spellStackKind && STACK_KIND_LABEL[spellStackKind]
+            t === "spell" && spellStackKind && spellStackKind !== "spell"
                 ? STACK_KIND_LABEL[spellStackKind]
                 : (TARGET_LABEL[t] ?? t.toLowerCase())
         )

@@ -1446,7 +1446,9 @@ export interface TargetRequirement {
      *  `"spell-or-triggered-ability"` keeps spells and TRIGGERED (and delayed)
      *  abilities but no activated ones — "target triggered ability or ...
      *  spell"; pair it with `spellColorless` or `spellTypeFilter` for the
-     *  spell half's narrowing.
+     *  spell half's narrowing. `"triggered-ability"` keeps ONLY triggered
+     *  (and delayed) abilities — "copy target triggered ability you control"
+     *  (CR 707.10, Strionic Resonator).
      *  Abilities are legal
      *  targets ONLY under an explicit ability-admitting kind (`"activated-
      *  ability"` / `"ability"` / `"any"`). Mana abilities never use the stack
@@ -1457,6 +1459,7 @@ export interface TargetRequirement {
         | "activated-ability"
         | "ability"
         | "spell-or-triggered-ability"
+        | "triggered-ability"
         | "any";
     /** Restricts a stack-object target (`type: "spell"`) to objects whose
      *  SOURCE card types include at least one of these (CR 113.7a). An
