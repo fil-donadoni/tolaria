@@ -239,3 +239,57 @@ export function saveSplitCreatures(
 ): void {
     writePref(storage, SPLIT_CREATURES_KEY, split);
 }
+
+/** How the deck page (`/decks/$slug`, issue #15161) lays a deck out. */
+export const DECK_PAGE_VIEWS = ["piles", "list"] as const;
+export type DeckPageView = (typeof DECK_PAGE_VIEWS)[number];
+export const DEFAULT_DECK_PAGE_VIEW: DeckPageView = "piles";
+
+const DECK_PAGE_VIEW_KEY = KEY_PREFIX + "deckPage:view";
+const DECK_PAGE_GROUPING_KEY = KEY_PREFIX + "deckPage:grouping";
+
+export function isDeckPageView(value: unknown): value is DeckPageView {
+    return (
+        typeof value === "string" &&
+        (DECK_PAGE_VIEWS as readonly string[]).includes(value)
+    );
+}
+
+export function loadDeckPageView(
+    storage: Storage = window.localStorage
+): DeckPageView {
+    return readPref(
+        storage,
+        DECK_PAGE_VIEW_KEY,
+        isDeckPageView,
+        DEFAULT_DECK_PAGE_VIEW
+    );
+}
+
+export function saveDeckPageView(
+    view: DeckPageView,
+    storage: Storage = window.localStorage
+): void {
+    writePref(storage, DECK_PAGE_VIEW_KEY, view);
+}
+
+/** The Grouping picked on the deck page, `null` until the viewer picks one:
+ *  each view then opens on its own. Apart from the deckbuilder's per-Zone
+ *  keys: reading a deck must not rearrange the builder. */
+export function loadDeckPageGrouping(
+    storage: Storage = window.localStorage
+): Grouping | null {
+    return readPref<Grouping | null>(
+        storage,
+        DECK_PAGE_GROUPING_KEY,
+        isGrouping,
+        null
+    );
+}
+
+export function saveDeckPageGrouping(
+    grouping: Grouping,
+    storage: Storage = window.localStorage
+): void {
+    writePref(storage, DECK_PAGE_GROUPING_KEY, grouping);
+}

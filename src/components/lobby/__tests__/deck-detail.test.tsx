@@ -1,18 +1,23 @@
-// Deck detail page (PRD #2405 D15 / ADR 0101 §9, issue #2591): list (already
-// shipped via `ManaPileView`) + curve + legality + Edit/Play. See
-// `../deck-detail`.
+// Deck detail page (PRD #2405 D15 / ADR 0101 §9, issue #2591): curve +
+// legality + Edit/Play. The cards, the preview and the statistics:
+// `deck-detail-cards.test.tsx` (issue #15161). See `../deck-detail`.
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/react";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import DeckDetail from "../deck-detail";
-import { getByHint } from "~/lib/__tests__/hint-queries";
 
-// `ManaPileView` (already-shipped list view, unchanged by this slice) reads
-// the full catalogue via `useFullCatalogue`/`useQuery` for a manual deck's
+// The page reads the full catalogue via `useFullCatalogue`/`useQuery` for a manual deck's
 // shape resolution — always called (hooks can't branch), so it needs a
 // Convex client in the tree even though every deck here is non-manual.
 // Mirrors `lobby.test.tsx`'s api-proxy mock.
-vi.mock("convex/react", () => ({ useQuery: () => undefined }));
+vi.mock("convex/react", () => ({
+    useQuery: () => undefined,
+    useQueries: () => ({}),
+}));
+vi.mock("convex/server", async (original) => ({
+    ...(await original<object>()),
+    getFunctionName: () => "cardPrints:tokenPrintsForGame",
+}));
 vi.mock("@convex/_generated/api", () => {
     const apiProxy: unknown = new Proxy({}, { get: () => apiProxy });
     return { api: apiProxy };
@@ -53,36 +58,27 @@ function renderDetail(overrides: Partial<Parameters<typeof DeckDetail>[0]>) {
             isSelected={false}
             onBack={vi.fn()}
             onSelect={vi.fn()}
+            view="piles"
+            onViewChange={vi.fn()}
             {...overrides}
         />
     );
 }
 
-describe("DeckDetail pile list scroller (issue #3645)", () => {
-    it("is a named, keyboard-focusable region (axe scrollable-region-focusable)", () => {
-        // The piles hold no focusable child, so at 390x844 the horizontal
-        // overflow was unreachable without a pointer — axe `serious`.
-        renderDetail({});
-        const region = screen.getByRole("region", {
-            name: "Deck by mana value (scrollable)",
-        });
-        expect(region.tabIndex).toBe(0);
-        expect(region.className.split(/\s+/)).toContain("overflow-x-auto");
-    });
-});
-
 describe("DeckDetail mana curve (issue #2591)", () => {
     it("renders the Mana Curve chart with the deck's 1-drop count", () => {
         renderDetail({});
-        expect(screen.getByText("Mana Curve")).toBeTruthy();
-        // DeckStatsCurveChart's group label + per-bucket title (two 1-mana
+        expect(screen.getByText("Mana curve")).toBeTruthy();
+        // DeckStatsCurveChart's group label + the bar's own name (two 1-mana
         // non-land cards → bucket "1" holds count 2).
         expect(
             screen.getByRole("group", {
                 name: "Mana curve by mana value, lands excluded",
             })
         ).toBeTruthy();
-        expect(getByHint(document.body, "Mana value 1: 2 cards")).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Mana value 1: 2 cards" })
+        ).toBeTruthy();
     });
 });
 

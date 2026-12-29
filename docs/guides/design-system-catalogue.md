@@ -58,7 +58,7 @@ its "Choose no target" button.
 
 ## The five page models
 
-1. **Page container** — ground, width (`narrow` or `wide`), padding, and one
+1. **Page container** — ground, width (`narrow`, `wide` or `full`), padding, and one
    header (title, subtitle, back, actions): `PageContainer`
    (`src/components/ui/page-container.tsx`), whose props are the header's
    slots (`PageHeader`), so a page has exactly one. Its tag is

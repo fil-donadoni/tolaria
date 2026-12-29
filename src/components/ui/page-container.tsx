@@ -3,13 +3,15 @@ import AmbientPageGround from "@/components/ui/ambient-page-ground";
 import PageHeader, { type PageHeaderProps } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
-/** The two declared page widths: `narrow` for a single column of forms
- *  (settings), `wide` for grids and lists (the deck archive). */
-export type PageWidth = "narrow" | "wide";
+/** The declared page widths: `narrow` for a single column of forms (settings),
+ *  `wide` for grids and lists (the deck archive), `full` for a deck laid out
+ *  beside its preview column (issue #15161). */
+export type PageWidth = "narrow" | "wide" | "full";
 
 const WIDTH_CLASS: Record<PageWidth, string> = {
     narrow: "max-w-2xl",
     wide: "max-w-6xl",
+    full: "max-w-[110rem]",
 };
 
 type PageContainerProps = PageHeaderProps & {
@@ -22,7 +24,7 @@ type PageContainerProps = PageHeaderProps & {
 
 /**
  * THE page container (PRD #11621 §E, page model 1; issue #11635): the
- * ambient ground, one of two widths, the one padding, and exactly one
+ * ambient ground, one of three widths, the one padding, and exactly one
  * `PageHeader` — the header's slots are this component's props, so a page
  * cannot have none or two. Every non-admin page renders through it; the
  * engagement guard (`PAGE_MODEL_PRIMITIVES`, `scripts/lib/ui-census.ts`)

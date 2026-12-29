@@ -27,7 +27,7 @@ const DOCK_WIDTH = 330;
 
 type CardPreviewAnchoredProps = CardPreviewBodyProps & {
     /** The hovered card's container, used as the positioning anchor. */
-    anchorRef: RefObject<HTMLDivElement | null>;
+    anchorRef: RefObject<HTMLElement | null>;
 };
 
 export default function CardPreviewAnchored({
