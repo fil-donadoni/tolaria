@@ -11024,10 +11024,16 @@ export interface StaticPTCDA {
     ) => { power?: number; toughness?: number };
 }
 
-/** CR 208.2a — whether `effect` is a characteristic-defining ability that sets
- *  the POWER: one that defines the toughness alone leaves the printed power. */
-export function definesPower(effect: StaticEffect): boolean {
-    return effect.kind === "pt-cda" && effect.defines !== "toughness";
+/** CR 208.2a — whether a characteristic-defining ability of the card sets this
+ *  SIDE: one that defines the other side alone leaves the printed number. */
+export function hasDefinedSide(
+    def: { readonly staticEffects?: readonly StaticEffect[] },
+    side: "power" | "toughness"
+): boolean {
+    return (def.staticEffects ?? []).some(
+        (effect) =>
+            effect.kind === "pt-cda" && (effect.defines ?? side) === side
+    );
 }
 
 /** Base-P/T-setting static ability (CR 613.4b, sublayer 7b) — "All creatures

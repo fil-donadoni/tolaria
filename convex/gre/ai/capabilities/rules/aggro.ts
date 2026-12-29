@@ -58,7 +58,7 @@ import {
     AGGRO_SCORE_MANA_VALUE,
 } from "../../../../cards/capabilityRegistry";
 import {
-    definesPower,
+    hasDefinedSide,
     type EffectOp,
     type ExpandedCardDefinition,
     type PermanentView,
@@ -451,7 +451,7 @@ function growsBySite(def: ExpandedCardDefinition): boolean {
  *  there (CR 604.3), a script raising it — prowess among them, a trigger
  *  that pumps the creature itself (CR 702.108a). */
 function grows(def: ExpandedCardDefinition): boolean {
-    return (def.staticEffects ?? []).some(definesPower) || growsBySite(def);
+    return hasDefinedSide(def, "power") || growsBySite(def);
 }
 
 /** Whether the creature has a mana ability (CR 605.1a): a mana creature

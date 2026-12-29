@@ -16,7 +16,10 @@ import {
 import { withTemporaryDefinition } from "../../cards/registry";
 import { projectPublicState } from "../../gameProjections";
 import { getEffectivePower, getEffectiveToughness } from "../../gre/layers";
-import { offBattlefieldPower } from "../../gre/zoneCharacteristics";
+import {
+    offBattlefieldPower,
+    offBattlefieldToughness,
+} from "../../gre/zoneCharacteristics";
 import { compileCard } from "../compile";
 import type { OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
@@ -699,29 +702,31 @@ describe("sized by the engine (CR 604.3, 613.4a)", () => {
         expect(size(dourbark, { battlefield: ["Lignify"] })).toBe("2/2");
     });
 
-    it("outside the battlefield only a counted POWER is unknown (CR 208.2a)", () => {
-        const powerOf = (card: OracleCard) => {
-            let read: number | undefined;
+    it("outside the battlefield only the counted side is unknown (CR 208.2a)", () => {
+        const sidesOf = (card: OracleCard) => {
+            let read: (number | undefined)[] = [];
             withTemporaryDefinition(
                 { ...definitionOf(card), id: ID, rarity: "rare" },
                 () => {
-                    read = offBattlefieldPower(getDefinition(ID), null);
+                    const def = getDefinition(ID);
+                    read = [
+                        offBattlefieldPower(def, null),
+                        offBattlefieldToughness(def, null),
+                    ];
                 }
             );
             return read;
         };
-        expect(powerOf(BRONZE_GUARDIAN)).toBeUndefined();
-        expect(
-            powerOf(
-                creature(
-                    "Wintermoor Commander",
-                    "2/*",
-                    toughness(
-                        "Wintermoor Commander",
-                        "the number of Knights you control"
-                    )
-                )
+        const commander = creature(
+            "Wintermoor Commander",
+            "2/*",
+            toughness(
+                "Wintermoor Commander",
+                "the number of Knights you control"
             )
-        ).toBe(2);
+        );
+        expect(sidesOf(BRONZE_GUARDIAN)).toEqual([undefined, 5]);
+        expect(sidesOf(commander)).toEqual([2, undefined]);
+        expect(sidesOf(MARO)).toEqual([undefined, undefined]);
     });
 });
