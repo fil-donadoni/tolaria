@@ -9,7 +9,7 @@ import { cn } from "~/lib/utils";
 import DeckFocusList from "./deck-focus-list";
 
 /** The preview column: Sideboarding's inspector, showing the last card
- *  pointed at, and under it the cards picked in a statistic. */
+ *  clicked, and under it the cards picked in a statistic. */
 export default function DeckRail({
     rows,
     focus,
@@ -22,7 +22,7 @@ export default function DeckRail({
     focus: DeckFocus | null;
     onClearFocus: () => void;
     reader: DeckCardReader;
-    /** Shown until a card is pointed at. */
+    /** Shown until a card is clicked. */
     fallback: DeckRow | undefined;
 }) {
     // A bar of the curve lights its cards where they are: no list.

@@ -1,6 +1,11 @@
 import { UNGROUPED_COLUMN_ID } from "@convex/deckLayout";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
-import type { DeckBand, DeckFocus } from "~/lib/deck-page/deckPageTypes";
+import { SIDEBOARD_GROUP } from "~/lib/deck-page/deckPageGroups";
+import type {
+    DeckBand,
+    DeckCardExtrasFor,
+    DeckFocus,
+} from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
 import DeckBands from "./deck-bands";
 import DeckGroupHeader from "./deck-group-header";
@@ -11,10 +16,12 @@ export default function DeckListView({
     bands,
     focus,
     reader,
+    extras,
 }: {
     bands: readonly DeckBand[];
     focus: DeckFocus | null;
     reader: DeckCardReader;
+    extras?: DeckCardExtrasFor;
 }) {
     return (
         <DeckBands bands={bands}>
@@ -46,6 +53,13 @@ export default function DeckListView({
                                                 !!focus &&
                                                 !focus.ids.has(row.cardId)
                                             }
+                                            extras={extras?.(
+                                                row,
+                                                group.key === SIDEBOARD_GROUP
+                                                    ? "side"
+                                                    : "main",
+                                                "row"
+                                            )}
                                         />
                                     ))}
                                 </ul>

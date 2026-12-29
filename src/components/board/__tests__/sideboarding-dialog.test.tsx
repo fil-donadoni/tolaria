@@ -5,7 +5,7 @@
 // See `../sideboarding-dialog` and `../sideboarding/`.
 import type { ComponentProps, ReactElement } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, within, act } from "@testing-library/react";
+import { render, fireEvent, screen, within, act } from "@testing-library/react";
 import type { PublicMatch } from "@convex/matches";
 import { GameContext } from "~/hooks/useGameContext";
 import { resetSessionPreviewViewForTests } from "~/lib/preview-view-session-store";
@@ -101,6 +101,21 @@ function tile(cardId: string, zone: "main" | "side") {
         `[data-sideboard-card="${cardId}"][data-zone="${zone}"]`
     );
 }
+/** The button hovering a card shows: one copy to the other zone. */
+const moveOne = (cardId: string, zone: "main" | "side") =>
+    within(tile(cardId, zone)!.closest("li")!).getByRole("button", {
+        name: /^Move one /,
+    });
+/** A real press: only its pointer tells a click from a tap or a key. */
+function press(
+    el: HTMLElement,
+    pointerType: "mouse" | "touch" | "key",
+    init: MouseEventInit = {}
+) {
+    if (pointerType !== "key") fireEvent.pointerDown(el, { pointerType });
+    fireEvent.click(el, { detail: pointerType === "key" ? 0 : 1, ...init });
+    if (pointerType !== "key") fireEvent.pointerUp(window, { pointerType });
+}
 const readyButton = () =>
     document.querySelector<HTMLButtonElement>("[data-ready-state]")!;
 const zoneCount = (zone: "main" | "side") =>
@@ -148,7 +163,7 @@ describe("SideboardingDialog Ready gate (issue #395)", () => {
         const { getByRole, getByText } = renderDialog(
             <SideboardingDialog match={baseMatch()} viewerId="me" />
         );
-        fireEvent.click(tile(BOLT, "main")!);
+        fireEvent.click(moveOne(BOLT, "main"));
         const cta = getByRole("button", {
             name: /Add 1 more to Maindeck/,
         }) as HTMLButtonElement;
@@ -165,10 +180,10 @@ describe("SideboardingDialog Ready gate (issue #395)", () => {
 
     it("bringing a Sideboard card in re-enables Ready, and the Maindeck may grow", async () => {
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
-        fireEvent.click(tile(BOLT, "main")!);
-        fireEvent.click(tile(SIDE, "side")!);
+        fireEvent.click(moveOne(BOLT, "main"));
+        fireEvent.click(moveOne(SIDE, "side"));
         expect(readyButton().disabled).toBe(false);
-        fireEvent.click(tile(SIDE, "side")!);
+        fireEvent.click(moveOne(SIDE, "side"));
         expect(zoneCount("main")).toBe("5");
         expect(readyButton().disabled).toBe(false);
         fireEvent.click(readyButton());
@@ -271,7 +286,8 @@ describe("SideboardingDialog opponent ready-state (issue #397)", () => {
         expect(cta.dataset.readyState).toBe("waiting");
         // The swap can't change post-ready.
         expect(tile(BOLT, "main")!.disabled).toBe(true);
-        fireEvent.click(tile(BOLT, "main")!);
+        expect(screen.queryByRole("button", { name: /^Move one / })).toBeNull();
+        press(tile(BOLT, "main")!, "touch");
         expect(zoneCount("main")).toBe("4");
     });
 
@@ -290,9 +306,9 @@ describe("SideboardingDialog opponent ready-state (issue #397)", () => {
 });
 
 describe("SideboardingDialog visual deck (issue #9820)", () => {
-    it("click moves one copy; a card whose last copy leaves disappears from its zone", () => {
+    it("the hover button moves one copy; a card whose last copy leaves disappears from its zone", () => {
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
-        fireEvent.click(tile(DISENCHANT, "main")!);
+        fireEvent.click(moveOne(DISENCHANT, "main"));
         expect(tile(DISENCHANT, "main")).toBeNull();
         expect(tile(DISENCHANT, "side")).not.toBeNull();
         expect(zoneCount("main")).toBe("3");
@@ -308,7 +324,7 @@ describe("SideboardingDialog visual deck (issue #9820)", () => {
 
     it("the ×N badge is green where copies arrived and red-ringed where some left", () => {
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
-        fireEvent.click(tile(BOLT, "main")!);
+        fireEvent.click(moveOne(BOLT, "main"));
         const badge = (zone: "main" | "side") =>
             tile(BOLT, zone)!.querySelector("[data-copy-badge]")!;
         expect(badge("main").getAttribute("data-copy-badge")).toBe("reduced");
@@ -322,11 +338,11 @@ describe("SideboardingDialog visual deck (issue #9820)", () => {
         ).toBe("same");
     });
 
-    it("the inspector's four moves act on the hovered card", () => {
+    it("the inspector's four moves act on the clicked card", () => {
         const { getByRole } = renderDialog(
             <SideboardingDialog match={baseMatch()} viewerId="me" />
         );
-        fireEvent.pointerEnter(tile(BOLT, "main")!);
+        press(tile(BOLT, "main")!, "mouse");
         fireEvent.click(
             getByRole("button", { name: "Move all 3 Alpha to the Sideboard" })
         );
@@ -346,6 +362,70 @@ describe("SideboardingDialog visual deck (issue #9820)", () => {
     });
 });
 
+describe("SideboardingDialog: only a click reads a card (issue #15196)", () => {
+    const realWidth = window.innerWidth;
+    afterEach(() => {
+        window.innerWidth = realWidth;
+    });
+    const at = (width: number) => {
+        window.innerWidth = width;
+        return renderDialog(
+            <SideboardingDialog match={baseMatch()} viewerId="me" />
+        );
+    };
+    const inspector = () =>
+        within(screen.getByTestId("sideboard-inspector")).getByTestId(
+            "sideboard-preview"
+        ).textContent;
+    const beside = () => document.querySelector("[data-card-preview-anchored]");
+    const overlay = () => document.querySelector("[data-inspect-overlay]");
+
+    it("a mouse click selects and moves nothing; pointing and focusing do neither", () => {
+        at(1440);
+        press(tile(DISENCHANT, "main")!, "mouse");
+        expect(inspector()).toContain("Disenchant");
+        fireEvent.pointerEnter(tile(BOLT, "main")!, { pointerType: "mouse" });
+        fireEvent.focus(tile(BOLT, "main")!);
+        expect(inspector()).toContain("Disenchant");
+        expect(beside()).toBeNull();
+        expect(zoneCount("main")).toBe("4");
+    });
+
+    it("Shift on the hover button moves every copy", () => {
+        at(1440);
+        fireEvent.click(moveOne(BOLT, "main"), { shiftKey: true });
+        expect(zoneCount("side")).toBe("5");
+    });
+
+    it("without the inspector a click opens the preview beside the card, until Escape or a press elsewhere", () => {
+        at(820);
+        press(tile(DISENCHANT, "main")!, "mouse");
+        expect(beside()!.textContent).toContain("Disenchant");
+        expect(overlay()).toBeNull();
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        expect(beside()).toBeNull();
+        press(tile(DISENCHANT, "main")!, "mouse");
+        fireEvent.pointerDown(document.body);
+        expect(beside()).toBeNull();
+        expect(zoneCount("main")).toBe("4");
+    });
+
+    it("a key press opens the Inspect Overlay there", () => {
+        at(820);
+        press(tile(DISENCHANT, "main")!, "key");
+        expect(overlay()).not.toBeNull();
+        expect(zoneCount("main")).toBe("4");
+    });
+
+    it("a tap still moves one copy", () => {
+        at(390);
+        press(tile(BOLT, "main")!, "touch");
+        expect(zoneCount("side")).toBe("3");
+        expect(beside()).toBeNull();
+        expect(overlay()).toBeNull();
+    });
+});
+
 describe("SideboardingDialog Changes row (issue #9820)", () => {
     it("reads 'No changes' until a card moves", () => {
         const { getByText } = renderDialog(
@@ -359,10 +439,10 @@ describe("SideboardingDialog Changes row (issue #9820)", () => {
         const { getByRole, getByText } = renderDialog(
             <SideboardingDialog match={baseMatch()} viewerId="me" />
         );
-        fireEvent.click(tile(BOLT, "main")!);
-        fireEvent.click(tile(BOLT, "main")!);
-        fireEvent.click(tile(SIDE, "side")!);
-        fireEvent.click(tile(SIDE, "side")!);
+        fireEvent.click(moveOne(BOLT, "main"));
+        fireEvent.click(moveOne(BOLT, "main"));
+        fireEvent.click(moveOne(SIDE, "side"));
+        fireEvent.click(moveOne(SIDE, "side"));
         const chip = (id: string) =>
             document.querySelector(`[data-change-chip="${id}"]`)!;
         expect(chip(BOLT).textContent).toContain("−2");
@@ -385,7 +465,7 @@ describe("SideboardingDialog Changes row (issue #9820)", () => {
             <SideboardingDialog match={baseMatch()} viewerId="me" />
         );
         fireEvent.click(tile(BOLT, "main")!, { shiftKey: true });
-        fireEvent.click(tile(SIDE, "side")!);
+        fireEvent.click(moveOne(SIDE, "side"));
         fireEvent.click(getByRole("button", { name: "Reset" }));
         expect(zoneCount("main")).toBe("4");
         expect(zoneCount("side")).toBe("2");
@@ -614,10 +694,10 @@ describe("SideboardingDialog preview mode persists (issue #9820)", () => {
         const first = renderDialog(
             <SideboardingDialog match={baseMatch()} viewerId="me" />
         );
-        fireEvent.pointerEnter(tile(BOLT, "main")!);
+        press(tile(BOLT, "main")!, "mouse");
         fireEvent.click(printedTab());
         expect(printedTab().getAttribute("aria-checked")).toBe("true");
-        fireEvent.pointerEnter(tile(SIDE, "side")!);
+        press(tile(SIDE, "side")!, "mouse");
         expect(printedTab().getAttribute("aria-checked")).toBe("true");
         first.unmount();
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
@@ -660,7 +740,7 @@ describe("SideboardingDialog preview hotkeys (issue #10456)", () => {
 
     it("←/→ cycle the inspector's views, even with a hidden dialog later in the DOM", () => {
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
-        fireEvent.pointerEnter(tile(BOLT, "main")!);
+        press(tile(BOLT, "main")!, "mouse");
         const stray = document.createElement("div");
         stray.setAttribute("role", "dialog");
         stray.setAttribute("aria-hidden", "true");

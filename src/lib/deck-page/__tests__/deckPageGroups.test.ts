@@ -192,4 +192,42 @@ describe("deckBands (issue #15161)", () => {
         expect(m.size).toBe(2);
         expect(m.spellCount).toBe(1);
     });
+
+    describe("the player's own Columns (issue #15196)", () => {
+        const elf = entries("Llanowar Elves")[0].cardId;
+        const own = {
+            manualColumns: [
+                { id: "custom:combo", label: "Combo" },
+                { id: "custom:maybe", label: "Maybe" },
+            ],
+            pins: { [elf]: { custom: "custom:combo" } },
+        };
+        const titles = (split: boolean) =>
+            deckBands(model(), "mv", split, own).map((b) => ({
+                count: b.count,
+                groups: b.groups.map(
+                    (g) => `${g.title}: ${g.rows.map((r) => r.name).join()}`
+                ),
+            }));
+
+        it("come after every generated group, pinned cards inside, and stay while empty", () => {
+            expect(titles(false)[0].groups).toEqual([
+                "MV 0: Ornithopter",
+                "MV 1: Duress",
+                "MV 3: Pernicious Deed",
+                "Lands: Forest,Treetop Village",
+                "Combo: Llanowar Elves",
+                "Maybe: ",
+                "Sideboard: Llanowar Elves,Naturalize",
+            ]);
+        });
+
+        it("are not cut by Split creatures, whose counts still see their cards", () => {
+            const [creatures, others] = titles(true);
+            expect(creatures.count).toBe(5);
+            expect(others.count).toBe(11);
+            expect(creatures.groups.join()).not.toContain("Combo");
+            expect(others.groups).toContain("Combo: Llanowar Elves");
+        });
+    });
 });

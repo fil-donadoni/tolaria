@@ -154,7 +154,12 @@ export function sideboardChangeTotals(rows: readonly SideboardPoolRow[]): {
  *  inspector, the tap / drag gestures, and the lock while Ready is in flight. */
 export type SideboardTileHandlers = {
     focusId?: string;
-    onFocus: (cardId: string) => void;
+    /** The card was picked: select it. Only a mouse or a key asks to read it. */
+    onPick: (
+        cardId: string,
+        by: "mouse" | "key" | "tap",
+        card: HTMLElement
+    ) => void;
     /** Move one copy (or every copy, `all`) of `cardId` INTO `to`. */
     onMove: (cardId: string, to: SideboardZone, all: boolean) => void;
     onDragStart: (e: PointerEvent, cardId: string, from: SideboardZone) => void;

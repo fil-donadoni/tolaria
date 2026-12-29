@@ -1,7 +1,7 @@
 import FeaturedDeckArt from "~/components/lobby/featured-deck-art";
 import { Button } from "~/components/ui/button";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
-import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
+import type { DeckCardExtras, DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { formatOracleText } from "~/lib/oracle-text";
 import { cn } from "~/lib/utils";
 
@@ -10,19 +10,23 @@ export default function DeckListRow({
     row,
     reader,
     dimmed = false,
+    extras = {},
 }: {
     row: DeckRow;
     reader: DeckCardReader;
     /** Out of the spotlight. */
     dimmed?: boolean;
+    extras?: DeckCardExtras;
 }) {
+    const { illegal = false, controls, drag } = extras;
     return (
-        <li>
+        <li className="group/edit relative">
             <Button
                 {...reader.cardProps(row)}
+                {...drag}
                 variant="ghost"
                 size="regular"
-                aria-label={`${row.count} ${row.name}`}
+                aria-label={`${row.count} ${row.name}${illegal ? ", not legal" : ""}`}
                 data-dimmed={dimmed || undefined}
                 className={cn(
                     "relative h-9 w-full justify-start gap-3 overflow-hidden px-2 max-md:h-11",
@@ -41,6 +45,13 @@ export default function DeckListRow({
                         objectPosition="object-[50%_30%]"
                     />
                 </span>
+                {illegal && (
+                    <span
+                        aria-hidden
+                        data-illegal
+                        className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-danger bg-danger/40"
+                    />
+                )}
                 <span className="relative w-5 text-right text-text-muted tabular-nums">
                     {row.count}
                 </span>
@@ -51,6 +62,7 @@ export default function DeckListRow({
                     {formatOracleText(row.cost)}
                 </span>
             </Button>
+            {controls}
         </li>
     );
 }
