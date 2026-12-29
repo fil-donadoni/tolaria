@@ -187,9 +187,10 @@ export function damageDealtTrigger(
                 // The planeswalker half does: CR 120.3c damage to a planeswalker
                 // arrives shaped exactly like damage to a creature, so the
                 // recipient's types are read off the live battlefield through
-                // the shared permanent-filter authority. Fails CLOSED — a
-                // recipient absent from the view synthesises empty `types`, so
-                // an unknown permanent never satisfies "Planeswalker".
+                // the shared permanent-filter authority, or off the event's
+                // snapshot of the recipient once it has left (CR 603.10). Fails
+                // CLOSED — an event with neither yields empty `types`, so an
+                // unknown permanent never satisfies "Planeswalker".
                 return passesTargetPermanentFilter(event, self, state, {
                     types: "Planeswalker",
                 });

@@ -8605,22 +8605,6 @@ function markDamageFromPermanentSource(
     markDeathtouchDamage(found.card, desc.staticAbilities, reduced);
 }
 
-/** Generic Fight primitive (CR 701.14-style mutual damage). Two creatures
- *  each deal damage equal to their power to the other *simultaneously*. Used
- *  by Tracker (pre-"fight" template) and reusable by any future fight card.
- *
- *  Decomposition (per the primitive-reuse rule): a fight is two ordinary
- *  damage events whose sources are the two creatures themselves. The only gap
- *  in the existing toolkit was that `dealDamage` always sources damage from
- *  the resolving stack item, so this composes `markDamageFromPermanentSource`
- *  (the new arbitrary-source damage helper) twice. Both powers are snapshotted
- *  BEFORE any damage is marked, and lethal/destroy is the SBA pass's, after
- *  both halves are marked — so a creature that dies to the fight still deals
- *  its full damage (CR 701.14, 510.4-style simultaneity; CR 704.5g lethal).
- *
- *  CR 701.14b — a no-op WHOLE (neither half) when either creature has left
- *  the battlefield or is no longer a creature. That is the keyword action's
- *  own rule; the pre-"fight" template is `resolveSourceDamageExchange`. */
 /** CR 603.10 — the permanent recipient of damage as it is when the damage is
  *  dealt, stamped on its `DAMAGE_DEALT`: a creature dealt lethal damage
  *  leaves only at the next state-based-action check (CR 704.5g), before the
@@ -8638,6 +8622,22 @@ export function damageRecipientSnapshot(card: CardInstanceState): {
     };
 }
 
+/** Generic Fight primitive (CR 701.14-style mutual damage). Two creatures
+ *  each deal damage equal to their power to the other *simultaneously*. Used
+ *  by Tracker (pre-"fight" template) and reusable by any future fight card.
+ *
+ *  Decomposition (per the primitive-reuse rule): a fight is two ordinary
+ *  damage events whose sources are the two creatures themselves. The only gap
+ *  in the existing toolkit was that `dealDamage` always sources damage from
+ *  the resolving stack item, so this composes `markDamageFromPermanentSource`
+ *  (the new arbitrary-source damage helper) twice. Both powers are snapshotted
+ *  BEFORE any damage is marked, and lethal/destroy is the SBA pass's, after
+ *  both halves are marked — so a creature that dies to the fight still deals
+ *  its full damage (CR 701.14, 510.4-style simultaneity; CR 704.5g lethal).
+ *
+ *  CR 701.14b — a no-op WHOLE (neither half) when either creature has left
+ *  the battlefield or is no longer a creature. That is the keyword action's
+ *  own rule; the pre-"fight" template is `resolveSourceDamageExchange`. */
 export function resolveFight(
     state: GameState,
     creatureAId: string,
