@@ -11523,7 +11523,8 @@ function isIndestructibleForDestroy(
  *  one of them BEFORE any is destroyed. A permanent whose indestructible
  *  depends on another victim (Guardian Beast's artifacts) keeps it however
  *  the walk is ordered. Also one exile occurrence (`withCardsExiledBatch`).
- *  Nested calls join the outermost event. A `run` that suspends closes the
+ *  A nested call joins the outermost event, whose verdicts it does not
+ *  extend: its own permanents are read live. A `run` that suspends closes the
  *  event; the resumed walk reads the board it resumes on. */
 export function withOneDestroyEvent<T>(
     state: GameState,

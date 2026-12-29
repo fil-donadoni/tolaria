@@ -11,11 +11,12 @@ import { COLOR_OPTIONS } from "../../abilities/chooseColor";
 // construct that closes the frozen grammar): the set of creatures is selected
 // ONCE at construct entry (CR 608.2i, every player's battlefield — no
 // `controller` scope) and each member is destroyed via the `$each` object
-// ref. Destroy routes through the replacement layer, so indestructible
-// creatures survive (CR 702.12) and regeneration shields apply — modern
-// oracle text carries no "can't be regenerated" rider. The sweep is one
-// destroy event (CR 603.2c): every member's indestructible is read before any
-// member is destroyed, so the walk order cannot change who survives.
+// ref. An indestructible creature survives (CR 702.12). Destroy routes
+// through the replacement layer, so a regeneration shield (CR 701.19a)
+// applies: modern oracle text carries no "can't be regenerated" rider. The
+// sweep is one destroy event (CR 603.2c): every member's indestructible is
+// read before any member is destroyed, so the walk order cannot change who
+// survives.
 //
 // Home set = earliest paper printing (ADR 0041) = Zendikar (ZEN 8); it was first
 // implemented against the M11 reprint, which filed it under the wrong home
