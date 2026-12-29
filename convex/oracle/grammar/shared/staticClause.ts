@@ -198,6 +198,7 @@ import { triggeredSlot } from "../slots/triggered";
 import type { ParseContext } from "../../types";
 import type {
     CardType,
+    CastManaValueBound,
     CombatCounterpartFilter,
     CostReductionMeasure,
     GraveyardPlayPermission,
@@ -567,6 +568,16 @@ export type StaticClauseIR =
     /** CR 601.3 + CR 101.2 — "You can't cast more than one spell each
      *  turn": the same cap, on the source's controller alone. */
     | { readonly kind: "you-one-spell-per-turn" }
+    /** CR 601.3 + CR 202.3 — "Noncreature spells with mana value 4 or greater
+     *  can't be cast" / "Each opponent can't cast noncreature spells with mana
+     *  value greater than the number of lands that player controls": a cast
+     *  prohibition on a class of spells above a mana value. */
+    | {
+          readonly kind: "mana-value-cast-lock";
+          readonly casters: "any" | "opponent";
+          readonly spells: Pick<CompiledSpellFilter, "types" | "excludeTypes">;
+          readonly bound: CastManaValueBound;
+      }
     /** CR 601.3 + CR 307.1 — "Each opponent can cast spells only any time
      *  they could cast a sorcery": every opponent of the source's controller
      *  held to sorcery timing for every spell. */
@@ -5940,6 +5951,57 @@ const eachPlayerOneSpellPerTurnRule: Rule<StaticClauseIR> = rule(
               : fail("not the per-turn spell cap template", span)
 );
 
+// ── Frame: the mana-value cast lock (CR 601.3) ─────────────────────────────
+
+const SPELLS_OF_MANA_VALUE_CANT_BE_CAST =
+    /^(.+ spells) with mana value (\d+) or greater can't be cast$/;
+const OPPONENTS_CANT_CAST_ABOVE_THEIR_LANDS =
+    /^Each opponent can't cast (.+ spells) with mana value greater than the number of lands that player controls$/;
+
+/**
+ * "Noncreature spells with mana value 4 or greater can't be cast." (Gaddock
+ * Teeg) and "Each opponent can't cast noncreature spells with mana value
+ * greater than the number of lands that player controls." (Lavinia, Azorius
+ * Renegade.) CR 601.3: a prohibition on beginning to cast a class of spells,
+ * bounded by mana value (CR 202.3). The class is the shared spell-class
+ * reader's, kept only when it is ONE card type or its exclusion. A lower range
+ * ("3 or less"), a parity ("even mana values"), a chosen number or another
+ * count ("the number of turns they have begun") matches neither sentence and
+ * stays refused, as does an unnamed class.
+ */
+const manaValueCastLockRule: Rule<StaticClauseIR> = rule(
+    "mana-value cast lock",
+    (span): RuleResult<StaticClauseIR> => {
+        const atLeast = SPELLS_OF_MANA_VALUE_CANT_BE_CAST.exec(span);
+        const aboveLands = OPPONENTS_CANT_CAST_ABOVE_THEIR_LANDS.exec(span);
+        const named = atLeast?.[1] ?? aboveLands?.[1];
+        if (named === undefined)
+            return fail("not the mana-value cast lock template", span);
+        const filter = readSpellFilter(named);
+        if (!filter.ok) return filter;
+        const { types, excludeTypes, ...rest } = filter.value;
+        if (
+            Object.keys(rest).length > 0 ||
+            (types?.length ?? 0) + (excludeTypes?.length ?? 0) !== 1
+        )
+            return fail(
+                "a class of spells named by more than one card type has no fixture",
+                named
+            );
+        return ok({
+            kind: "mana-value-cast-lock" as const,
+            casters: atLeast ? ("any" as const) : ("opponent" as const),
+            spells: {
+                ...(types !== undefined ? { types } : {}),
+                ...(excludeTypes !== undefined ? { excludeTypes } : {}),
+            },
+            bound: atLeast
+                ? { atLeast: Number(atLeast[2]) }
+                : { greaterThan: "lands-caster-controls" as const },
+        });
+    }
+);
+
 // ── Frame: the opponent sorcery-timing lock (CR 601.3) ─────────────────────
 
 /**
@@ -6540,6 +6602,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         castSelfFromGraveyardRule,
         opponentsCantCastDuringYourTurnRule,
         eachPlayerOneSpellPerTurnRule,
+        manaValueCastLockRule,
         opponentsSorceryTimingLockRule,
         asEntersDiscardRule,
         asEntersSacrificeRule,

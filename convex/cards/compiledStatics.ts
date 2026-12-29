@@ -65,6 +65,7 @@ import type {
     CardDefinition,
     CardSupertype,
     CardType,
+    CastManaValueBound,
     Color,
     SubtypeSetFamily,
     CombatCounterpartFilter,
@@ -642,6 +643,11 @@ export type CompiledStaticEffect =
      * `PlayerState.spellsCastThisTurn` already reached N, whoever controls the
      * source. `controllerOnly` narrows that cap to the source's controller
      * ("You can't cast more than one spell each turn", CR 109.5).
+     *
+     * CR 601.3 — `manaValueLock` replaces it with "<casters> can't cast
+     * <class> spells with mana value <bound>": whose spells, the class by card
+     * type, and a bound that is a printed number or the caster's own live land
+     * count. Rebuilds into the engine's `cast-mana-value-lock`.
      */
     | {
           readonly kind: "cast-restriction";
@@ -650,6 +656,14 @@ export type CompiledStaticEffect =
           readonly opponentsDuringControllersTurn?: true;
           readonly maxSpellsEachTurn?: number;
           readonly controllerOnly?: true;
+          readonly manaValueLock?: {
+              readonly casters: "any" | "opponent";
+              readonly spells: Pick<
+                  CompiledSpellFilter,
+                  "types" | "excludeTypes"
+              >;
+              readonly bound: CastManaValueBound;
+          };
       }
     /**
      * CR 701.6a + CR 101.2 — "[<class>] spells [you control] can't be
@@ -1607,6 +1621,24 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                     oracleText: descriptor.oracleText,
                     max: cap,
                     players: { relation: controllerOnly ? "you" : "any" },
+                };
+            }
+            if (descriptor.manaValueLock !== undefined) {
+                const { casters, spells, bound } = descriptor.manaValueLock;
+                return {
+                    kind: "cast-mana-value-lock",
+                    id: descriptor.id,
+                    oracleText: descriptor.oracleText,
+                    players: { relation: casters },
+                    spells: {
+                        ...(spells.types !== undefined
+                            ? { types: [...spells.types] }
+                            : {}),
+                        ...(spells.excludeTypes !== undefined
+                            ? { excludeTypes: [...spells.excludeTypes] }
+                            : {}),
+                    },
+                    bound,
                 };
             }
             return {

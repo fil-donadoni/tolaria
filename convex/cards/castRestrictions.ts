@@ -19,19 +19,22 @@ import { getInstanceManaCost, tryGetDefinition } from ".";
 import { countDevotion } from "./devotion";
 import { playerHasRestriction } from "../gre/playerRestrictions";
 import type { PlayerRestriction } from "../gre/state/declarations";
+import { stackManaValue } from "../gre/constants";
 import { splitSecondSpellOnStack } from "./abilities/splitSecond";
 import type { SplitSecondStackView } from "./abilities/splitSecond";
 import { objectHasChosenName } from "./cardNames";
 import { getEffectiveColors } from "./effectiveColors";
-import { matchesPermanentFilter } from "./filters";
+import { matchesPermanentFilter, matchesSpellFilter } from "./filters";
 import type { MatchablePermanent } from "./filters";
 import { copyExceptSupertypes, liveSupertypesOf } from "./snowReads";
 import type { SupertypeView } from "./snowReads";
 import type {
     CardType,
     CastCondition,
+    CastCountCapRelation,
     PermanentView,
     StaticCastCountCap,
+    StaticCastManaValueLock,
     StaticEffectContext,
 } from "./types";
 
@@ -382,6 +385,10 @@ export function castConditionUnmetReason(
  *  card's OWN `castCondition`, the per-player turn lock, and a battlefield scan
  *  for `cast-restriction` statics into one answer.
  *
+ *  `chosenX` is the X announced for the spell (CR 601.2b), given by the callers
+ *  that know it; absent, an `{X}` counts as 0 (CR 202.3e), the most permissive
+ *  announcement (CR 601.3a). Only a mana-value lock reads it.
+ *
  *  It is the single EVALUATOR, but it is NOT reached through a single call
  *  site. Two chokepoints call it, and a cast-legality change must keep both
  *  wired:
@@ -404,7 +411,8 @@ export function castConditionUnmetReason(
 export function castProhibitionReason(
     casterId: string,
     spell: PermanentView,
-    state: CastRestrictionStateView
+    state: CastRestrictionStateView,
+    chosenX?: number
 ): string | undefined {
     // CR 601.3a (issue #2102) — the card's OWN "Cast this spell only if
     // <board predicate>" clause (Blizzard). Checked FIRST and inside this
@@ -485,6 +493,21 @@ export function castProhibitionReason(
                     }
                     continue;
                 }
+                if (effect.kind === "cast-mana-value-lock") {
+                    if (
+                        castManaValueLocked(
+                            effect,
+                            casterId,
+                            spell,
+                            source,
+                            state,
+                            chosenX
+                        )
+                    ) {
+                        return effect.oracleText;
+                    }
+                    continue;
+                }
                 if (effect.kind !== "cast-restriction") continue;
                 if (
                     effect.forbids(
@@ -503,6 +526,70 @@ export function castProhibitionReason(
     return undefined;
 }
 
+/** CR 109.5 — whether a player-scoped cast static on `source` names
+ *  `casterId`, relative to the source's controller. */
+function relationNamesCaster(
+    relation: CastCountCapRelation,
+    casterId: string,
+    source: PermanentView
+): boolean {
+    if (relation === "you") return casterId === source.controllerId;
+    if (relation === "opponent") return casterId !== source.controllerId;
+    return true;
+}
+
+/** CR 109.4 — the lands `playerId` controls right now, by live type and live
+ *  controller, whichever battlefield array holds them. */
+function countLandsControlledBy(
+    playerId: string,
+    state: CastRestrictionStateView
+): number {
+    return state.players.reduce(
+        (sum, player) =>
+            sum +
+            player.battlefield.filter(
+                (perm) =>
+                    perm.controllerId === playerId &&
+                    perm.types.includes("Land")
+            ).length,
+        0
+    );
+}
+
+/** CR 601.3 — whether `lock` (a `cast-mana-value-lock` static on `source`)
+ *  forbids `casterId` from casting `spell` with `chosenX` announced: the caster
+ *  is one the lock names, the spell is of the locked class, and its mana value
+ *  on the stack (CR 202.3e) is one the bound forbids. */
+export function castManaValueLocked(
+    lock: StaticCastManaValueLock,
+    casterId: string,
+    spell: PermanentView,
+    source: PermanentView,
+    state: CastRestrictionStateView,
+    chosenX?: number
+): boolean {
+    if (!relationNamesCaster(lock.players.relation, casterId, source)) {
+        return false;
+    }
+    if (
+        lock.spells !== undefined &&
+        !matchesSpellFilter(
+            {
+                types: spell.types,
+                subtypes: spell.subtypes,
+                colors: CAST_RESTRICTION_CTX.getColors(spell),
+            },
+            lock.spells
+        )
+    ) {
+        return false;
+    }
+    const spellManaValue = stackManaValue(getInstanceManaCost(spell), chosenX);
+    return lock.bound.atLeast !== undefined
+        ? spellManaValue >= lock.bound.atLeast
+        : spellManaValue > countLandsControlledBy(casterId, state);
+}
+
 /** CR 601.3 — whether `cap` (a `cast-count-cap` static on `source`) forbids
  *  `casterId` from casting `spell` now: the caster is one the cap names
  *  (CR 109.5, relative to the source's controller), the spell is of the capped
@@ -517,9 +604,7 @@ export function castCountCapReached(
     source: PermanentView,
     state: CastRestrictionStateView
 ): boolean {
-    const relation = cap.players.relation;
-    if (relation === "you" && casterId !== source.controllerId) return false;
-    if (relation === "opponent" && casterId === source.controllerId) {
+    if (!relationNamesCaster(cap.players.relation, casterId, source)) {
         return false;
     }
     // CR 205.2b — the spell's live card types, the same read the per-type

@@ -47,6 +47,7 @@ import type {
     TargetRequirement,
     TargetSelection,
 } from "../cards/types";
+import { castProhibitionReason } from "../cards/castRestrictions";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
 import {
     searchTapSacrificingAbility,
@@ -5149,7 +5150,16 @@ function enumerateCastMovesFromZone(
                       kickerPayments
                   )
                 : xValues;
-        const pricedVariants = variantXValues.flatMap((x) =>
+        // CR 601.2e / 202.3e — the castability gate judged the spell at X = 0;
+        // `announceCast` refuses an X whose mana value a lock forbids, so it is
+        // never enumerated.
+        const castableXValues = variantXValues.filter(
+            (x) =>
+                x === undefined ||
+                x === 0 ||
+                castProhibitionReason(player.id, card, state, x) === undefined
+        );
+        const pricedVariants = castableXValues.flatMap((x) =>
             costPricings.flatMap((pricing) =>
                 hoistedCostPickList.map((hoistedCostPicks) => ({
                     x,

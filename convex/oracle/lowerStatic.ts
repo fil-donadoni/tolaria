@@ -1142,6 +1142,26 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 601.3 + CR 202.3 — the same gate, on a class of spells above a
+        // mana value.
+        case "mana-value-cast-lock":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "cast-restriction",
+                            id: nextId("mana-value-lock"),
+                            oracleText,
+                            manaValueLock: {
+                                casters: clause.casters,
+                                spells: clause.spells,
+                                bound: clause.bound,
+                            },
+                        },
+                    ],
+                },
+            };
         // CR 601.3 + CR 307.1 — the read-time timing gate on every opponent
         // of the source's controller.
         case "opponents-sorcery-timing-lock":

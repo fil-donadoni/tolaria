@@ -7525,6 +7525,19 @@ export const announceCast = mutation({
                 ? args.chosenX
                 : derivedGraveyardX;
 
+        // CR 601.2e / 202.3e — the cast gate asked before X was known judged
+        // this spell at X = 0 (CR 601.3a); the announced X is what its mana
+        // value is, so the prohibitions are asked again with it.
+        if (chosenX !== undefined && chosenX > 0) {
+            const prohibition = castProhibitionReason(
+                args.playerId,
+                castSubjectView(cardInHand, args.alternativeCostId),
+                state,
+                chosenX
+            );
+            if (prohibition !== undefined) throw new Error(prohibition);
+        }
+
         // CR 107.3a / 601.2h (issue #4506) — "Spend only colored mana on X.
         // No more than one mana of each color may be spent this way."
         // (Emblazoned Golem). Unlike `xSpendColors` (a card-declared FIXED
