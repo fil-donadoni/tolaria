@@ -13,6 +13,10 @@ import { cn } from "~/lib/utils";
 import SideboardZoneLabel from "~/components/board/sideboarding/sideboard-zone-label";
 import DeckExportButton from "~/components/lobby/deck-builder/deck-export-button";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
+import type { GroupingKind } from "@convex/deckLayout";
+import ZoneGroupingSelect from "~/components/deckbuilder/zone-grouping-select";
+import ZoneSplitCreaturesToggle from "~/components/deckbuilder/zone-split-creatures-toggle";
+import { deckBands } from "./deck-groups";
 import { useDeckModel, type Focus } from "./deck-model";
 import DeckRail from "./deck-rail";
 import ManaCurve, { type CurveKind } from "./mana-curve";
@@ -67,12 +71,17 @@ export default function DeckPage({
     const width = useViewportWidth();
     const railed = width >= 1024;
     const phone = width < 768;
+    // One choice for both views; until it is made each opens on its natural
+    // one. The real page would remember both, "Split creatures" in the
+    // deckbuilder's own preference.
+    const [picked, setPicked] = useState<GroupingKind | null>(null);
+    const [split, setSplit] = useState(false);
+    const grouping = picked ?? (view === "piles" ? "mv" : "type");
+    const bands = deckBands(model, grouping, split);
     const reader = useCardReader({
         order: focus
             ? model.main.filter((r) => focus.ids.has(r.cardId))
-            : view === "piles"
-              ? [...model.lands, ...model.spells, ...model.side]
-              : [...model.byType.flatMap((g) => g.rows), ...model.side],
+            : bands.flatMap((b) => b.groups.flatMap((g) => g.rows)),
         floating: !railed,
     });
     const shared = { model, focus, setFocus, reader };
@@ -123,11 +132,16 @@ export default function DeckPage({
                                 onChange={onView}
                                 ariaLabel="Show the deck as"
                             />
-                            <div className="flex items-baseline max-md:hidden [&>*]:mb-0">
-                                <SideboardZoneLabel count={model.size}>
-                                    Maindeck
-                                </SideboardZoneLabel>
-                            </div>
+                            <ZoneGroupingSelect
+                                value={grouping}
+                                onChange={setPicked}
+                                zoneLabel="Maindeck"
+                            />
+                            <ZoneSplitCreaturesToggle
+                                on={split}
+                                onChange={setSplit}
+                                zoneLabel="Maindeck"
+                            />
                             {focus && (focus.inPlace || !railed) && (
                                 <Button
                                     variant="secondary"
@@ -139,6 +153,12 @@ export default function DeckPage({
                                 </Button>
                             )}
                             <span className="ml-auto flex items-center gap-3 type-secondary text-text-muted max-md:hidden">
+                                <div className="flex items-baseline [&>*]:mb-0">
+                                    <SideboardZoneLabel count={model.size}>
+                                        Maindeck
+                                    </SideboardZoneLabel>
+                                </div>
+
                                 <Button
                                     variant="ghost"
                                     size="regular"
@@ -161,15 +181,18 @@ export default function DeckPage({
                             lit={litBucket(model, focus)}
                             phone={phone}
                             onPick={(i) =>
-                                phone && view === "piles"
+                                phone &&
+                                view === "piles" &&
+                                grouping === "mv" &&
+                                !split
                                     ? jumpTo(i)
                                     : toggleBucket(model, focus, setFocus, i)
                             }
                         />
                         {view === "piles" ? (
-                            <PilesView {...shared} />
+                            <PilesView {...shared} bands={bands} />
                         ) : (
-                            <ListView {...shared} />
+                            <ListView {...shared} bands={bands} />
                         )}
                     </div>
                     <div className={cn(tab !== "stats" && "max-md:hidden")}>

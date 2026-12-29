@@ -96,6 +96,7 @@ export interface Row {
     name: string;
     count: number;
     isLand: boolean;
+    isCreature: boolean;
     mv: number;
     /** Curve bucket 0..7 (7 = 7+). */
     bucket: number;
@@ -153,6 +154,7 @@ function toRows(
             name: c.cardName ?? def?.name ?? c.cardId,
             count: 1,
             isLand,
+            isCreature: types.includes("Creature"),
             mv,
             bucket: Math.min(mv, CURVE_LABELS.length - 1),
             color:
@@ -199,18 +201,14 @@ export function useDeckModel(deck: LobbyDeck) {
         }).filter((m) => m.pips > 0);
         const colors = COLOR_ORDER.map((key) => {
             const rows = spells.filter((r) => r.color === key);
-            const m = mana.find((x) => x.color === key);
             return {
                 key,
                 rows,
                 perBucket: buckets.map((b) =>
                     total(b.rows.filter((r) => r.color === key))
                 ),
-                /** null: not a colour of mana the deck asks for. */
-                pips: m ? m.pips : null,
-                sources: m ? m.sources : null,
             };
-        }).filter((c) => c.rows.length > 0 || c.sources !== null);
+        }).filter((c) => c.rows.length > 0);
         const byType = TYPE_ORDER.map((type) => ({
             type,
             rows: main.filter((r) => r.type === type),

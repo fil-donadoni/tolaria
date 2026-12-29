@@ -31,7 +31,13 @@ export default function ManaCurve({
             </span>
         </div>
     );
-    const colors = <CurveColors model={props.model} bars={kind === "1b"} />;
+    const colors = (
+        <CurveColors
+            model={props.model}
+            bars={kind === "1b"}
+            gold={kind !== "1b"}
+        />
+    );
     if (phone)
         return (
             <>

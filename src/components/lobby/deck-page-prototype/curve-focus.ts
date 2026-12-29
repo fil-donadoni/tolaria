@@ -6,12 +6,7 @@ import {
     type SetFocus,
 } from "./deck-model";
 
-export const LANDS = 99;
-export const SIDE = 100;
-export const pileId = (bucket: number) => `pile-${bucket}`;
-
-const titleOf = (model: DeckModel, i: number) =>
-    `Mana value ${model.buckets[i].label}`;
+const titleOf = (model: DeckModel, i: number) => `MV ${model.buckets[i].label}`;
 
 export function litBucket(model: DeckModel, focus: Focus | null) {
     return (
@@ -36,8 +31,9 @@ export function toggleBucket(
     );
 }
 
+/** Unsplit Piles by mana value: the one layout with a section per bar. */
 export function jumpTo(i: number) {
     document
-        .getElementById(pileId(i))
+        .getElementById(`all-mv-${i}`)
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
