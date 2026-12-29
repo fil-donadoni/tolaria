@@ -3901,7 +3901,10 @@ function graveyardExileIsSearchable(choice: PendingChoice): boolean {
 
 /** The graveyard half of a pile that becomes the whole library: the ONE
  *  answer that completes what `libraryPileCandidates` left to it, its cards
- *  ranked the same way. With no pile that wins, the best by worth. */
+ *  ranked the same way: the winning card if the graveyard has one, else the
+ *  draws that reach the one the library half kept. Ranked so whether or not
+ *  the win can be seen from here: a library half that found no winning pile
+ *  leaves nothing at stake in which cards fill it. */
 function pileGraveyardCandidates(
     state: GameState,
     choice: PendingChoice
@@ -3918,8 +3921,9 @@ function pileGraveyardCandidates(
                 (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0)
         )
         .map((entry) => entry.card);
-    const ranked =
-        rankPile(state, choice.playerId, pool)?.map((p) => p.card) ?? pool;
+    const ranked = (rankPile(state, choice.playerId, pool, true) ?? []).map(
+        (p) => p.card
+    );
     const picked = ranked.slice(0, getPendingChoiceMax(choice.count));
     if (picked.length < getPendingChoiceMin(choice.count)) return [];
     return [
@@ -3956,6 +3960,9 @@ const remadeLibraryOrderCandidates: ChoiceCandidateGenerator = (
     const pile = bestFirst.flatMap(
         (id) => library.find((c) => c.id === id) ?? []
     );
+    // A library that does not show every card to order (a state rebuilt without
+    // the chooser's view of them) has no legal answer to offer.
+    if (pile.length < bestFirst.length) return [];
     const orders = pileOrders(state, choice.playerId, pile) ?? [pile];
     const out: Omit<ChoiceCandidate, "prior">[] = [];
     const seen = new Set<string>();

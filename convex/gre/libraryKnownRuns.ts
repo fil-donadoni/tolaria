@@ -132,10 +132,11 @@ export function orderTopAnswerIsPublic(
  *  and `divide-piles` also expose a peek, but their candidates may sit anywhere
  *  in the library (`gameProjections.ts` says so where it builds
  *  `peekCandidateIds`), so they are not a top RUN and this function's index
- *  model cannot express them; neither is a searchable choice node, so nothing
- *  reads their peek through the search today. Pinning them needs an index-set
- *  derivation rather than a run length — deliberately not invented here for a
- *  caller that does not exist. */
+ *  model cannot express them. The one the search does read, the ordering of a
+ *  REMADE library, shows every card of it, so `projectedToGameState` takes the
+ *  peek for the whole library and needs no index. Pinning the others needs an
+ *  index-set derivation rather than a run length — deliberately not invented
+ *  here for a caller that does not exist. */
 export function openPeekTopCount(
     choice: PendingChoice | undefined,
     libraryOwnerId: string,
