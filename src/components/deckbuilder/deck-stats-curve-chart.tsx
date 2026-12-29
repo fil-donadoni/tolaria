@@ -1,5 +1,6 @@
 import { cn } from "~/lib/utils";
 import DeckStatsCurveColumn from "./deck-stats-curve-column";
+import DeckStatsCurveLine from "./deck-stats-curve-line";
 
 export interface DeckStatsCurveChartProps {
     /** `DeckStats.curve` as-is — lands already excluded, `{X}` already 0
@@ -15,9 +16,9 @@ export interface DeckStatsCurveChartProps {
 }
 
 /**
- * THE mana curve (PRD #1617 § "Stats dialog"; look: issue #15161): one ivory
- * bar per `CURVE_LABELS` bucket, standing on one unbroken line, its count on
- * top. The deckbuilder's Stats dialog reads it, the deck page also picks from
+ * THE mana curve (PRD #1617 § "Stats dialog"; look: issue #15161): one bar per
+ * `CURVE_LABELS` bucket, standing on one unbroken line, its count in the row
+ * above, and the curve itself drawn through the tops of the bars. The deckbuilder's Stats dialog reads it, the deck page also picks from
  * it. All counting already happened — the only arithmetic here is the bar
  * height as a fraction of the tallest bucket.
  */
@@ -45,7 +46,7 @@ export default function DeckStatsCurveChart({
         >
             <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 bottom-8 border-b border-border-strong"
+                className="absolute inset-x-0 top-0 bottom-6 border-b border-border-strong"
             />
             {curve.map((count, i) => (
                 <DeckStatsCurveColumn
@@ -57,6 +58,7 @@ export default function DeckStatsCurveChart({
                     onPick={onPick}
                 />
             ))}
+            <DeckStatsCurveLine curve={curve} max={max} />
         </div>
     );
 }

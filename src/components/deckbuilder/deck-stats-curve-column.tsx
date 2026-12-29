@@ -22,20 +22,24 @@ export default function DeckStatsCurveColumn({
     const hint = `Mana value ${label}: ${count} card${count === 1 ? "" : "s"}`;
     if (count === 0)
         return (
-            <span className="relative flex h-8 items-center justify-center self-end type-secondary text-text-disabled">
+            <span className="relative flex h-6 items-center justify-center self-end type-secondary text-text-disabled">
                 {label}
             </span>
         );
     const column = (
         <>
-            <span className="mb-1.5 type-body leading-none font-semibold text-parchment tabular-nums">
+            <span className="flex h-5 items-start type-secondary leading-none font-semibold text-parchment tabular-nums">
                 {count}
             </span>
-            <span
-                className="w-7 rounded-t-sm bg-accent md:w-8"
-                style={{ height: `calc(${count} / ${max} * var(--curve-h))` }}
-            />
-            <span className="flex h-8 items-center type-secondary font-semibold text-parchment">
+            <span className="flex h-(--curve-h) items-end">
+                <span
+                    className="w-7 rounded-t-sm bg-accent/40"
+                    style={{
+                        height: `calc(${count} / ${max} * var(--curve-h))`,
+                    }}
+                />
+            </span>
+            <span className="flex h-6 items-center type-secondary font-semibold text-parchment">
                 {label}
             </span>
         </>
@@ -45,7 +49,7 @@ export default function DeckStatsCurveColumn({
             <ControlTooltip
                 label={hint}
                 trigger={
-                    <div className="relative flex h-full flex-col items-center justify-end pt-2">
+                    <div className="relative flex h-full flex-col items-center justify-end">
                         {column}
                     </div>
                 }
@@ -59,7 +63,7 @@ export default function DeckStatsCurveColumn({
             aria-pressed={lit === index}
             onClick={() => onPick(index)}
             className={cn(
-                "relative h-full w-full flex-col justify-end gap-0 px-0 pt-2 pb-0 transition-opacity",
+                "relative h-full w-full flex-col justify-end gap-0 p-0 transition-opacity",
                 lit !== null && lit !== index && "opacity-35"
             )}
         >

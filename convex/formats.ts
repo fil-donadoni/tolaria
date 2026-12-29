@@ -58,6 +58,9 @@ export interface Reason {
     code: string;
     /** A human-readable, English explanation shown in the builder/lobby. */
     message: string;
+    /** The card at fault, on every reason about ONE card: what a deck view
+     *  marks. Absent on a reason about the deck (its size, a shared budget). */
+    cardName?: string;
 }
 
 /** The deck shape a validator inspects — maindeck + optional sideboard. The
@@ -238,11 +241,13 @@ export function checkPoolMembership(
         if (granted === 0) {
             reasons.push({
                 code: "pool-not-granted",
+                cardName,
                 message: `${cardName}: not in this seat's Pool.`,
             });
         } else if (count > granted) {
             reasons.push({
                 code: "pool-excess-copies",
+                cardName,
                 message: `${cardName}: ${count} copies played, Pool grants only ${granted}.`,
             });
         }
@@ -254,6 +259,7 @@ export function checkPoolMembership(
             const missing = granted - inDeck;
             reasons.push({
                 code: "pool-card-unplaced",
+                cardName,
                 message: `${cardName}: ${missing} cop${missing === 1 ? "y" : "ies"} from the Pool not placed in the Maindeck or Sideboard.`,
             });
         }
@@ -851,6 +857,7 @@ export function checkSets(
         if (cardMeta === null) {
             reasons.push({
                 code: "set-unknown",
+                cardName: card.cardName,
                 message: `${card.cardName}: card is not in the playable pool.`,
             });
             continue;
@@ -859,6 +866,7 @@ export function checkSets(
         if (!allowed.has(cardMeta.setCode)) {
             reasons.push({
                 code: "set-not-allowed",
+                cardName: card.cardName,
                 message: `${card.cardName}: set "${cardMeta.setCode}" is not allowed in this format.`,
             });
         }
@@ -1039,6 +1047,7 @@ export function checkOracleLegality(
         if (cardMeta === null) {
             reasons.push({
                 code: "set-unknown",
+                cardName: card.cardName,
                 message: `${card.cardName}: card is not in the playable pool.`,
             });
             continue;
@@ -1048,6 +1057,7 @@ export function checkOracleLegality(
         if (!legalNames.has(key)) {
             reasons.push({
                 code: `${format}-illegal`,
+                cardName: card.cardName,
                 message: `${card.cardName}: not ${FORMAT_LABELS[format]}-legal per Scryfall.`,
             });
         }
@@ -1182,6 +1192,7 @@ export function checkRestricted(
         if (restricted.has(cardId) && count > 1) {
             reasons.push({
                 code: "restricted",
+                cardName,
                 message: `${cardName}: ${count} copies, restricted to 1.`,
             });
         }
@@ -1205,6 +1216,7 @@ export function checkBanned(
         if (banned.has(cardId) && count > 0) {
             reasons.push({
                 code: "banned",
+                cardName,
                 message: `${cardName}: banned in this format.`,
             });
         }
@@ -1232,6 +1244,7 @@ export function checkCopyLimit(
         if (count > limit && !card.anyNumberOfCopies) {
             reasons.push({
                 code: "copy-limit",
+                cardName,
                 message: `${cardName}: ${count} copies, maximum is ${limit}.`,
             });
         }
@@ -1497,6 +1510,7 @@ export function checkAlpha40CopyCaps(
             const label = moderated ? "moderated to" : "maximum";
             reasons.push({
                 code: moderated ? "moderated" : "rarity-cap",
+                cardName,
                 message: `${cardName}: ${count} copies, ${label} ${cap}.`,
             });
         }

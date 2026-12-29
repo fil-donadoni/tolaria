@@ -1,127 +1,99 @@
 import {
     useCallback,
-    useEffect,
     useMemo,
     useRef,
     useState,
-    type FocusEvent,
     type MouseEvent,
     type PointerEvent as ReactPointerEvent,
     type RefObject,
 } from "react";
 import type { CardPreviewView } from "~/components/cards/card-preview-mode-toggle";
+import { useDismissFloatingPreview } from "~/hooks/useDismissFloatingPreview";
 import useSessionPreviewView from "~/hooks/useSessionPreviewView";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 
-/** How long the pointer rests on a card before its preview opens. */
-const DWELL_MS = 120;
-/** How long it may be off the card before the preview closes: long enough to
- *  cross into the preview and use its tabs. */
-const GRACE_MS = 140;
-
 export interface DeckCardHandlers {
     "data-deck-card": string;
-    onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => void;
-    onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => void;
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
-    onFocus: (e: FocusEvent<HTMLElement>) => void;
     onClick: (e: MouseEvent<HTMLElement>) => void;
 }
 
 export interface DeckCardReader {
-    /** The card being read, in the column or beside the pointer. */
+    /** The selected card: the last one clicked. */
     current: DeckRow | null;
     /** The card whose floating preview is open. */
-    hovered: DeckRow | null;
+    floating: DeckRow | null;
     anchorRef: RefObject<HTMLElement | null>;
-    /** The card open in the Inspect Overlay. */
+    /** The card open in the Inspect Overlay (the editor: in its sheet). */
     inspected: DeckRow | null;
     onStep: { previous?: () => void; next?: () => void };
     closeInspect: () => void;
     view: CardPreviewView;
     setView: (view: CardPreviewView) => void;
+    /** Move the selection to a card without a click: one that changed
+     *  printing is another row. */
+    select: (row: DeckRow) => void;
     /** Everything a card on the page needs to be read. */
     cardProps: (row: DeckRow) => DeckCardHandlers;
 }
 
 /**
- * How a card is read on the deck page (issue #15161).
+ * How a card is read on the deck page and in the deck editor (issues #15161
+ * and #15196). ONLY A CLICK changes the preview: pointing at a card never
+ * does, or the way to the preview's own controls would replace it.
  *
- * With the preview column (`column`), pointing, focusing or tapping fills it
- * and nothing opens. Without it, a resting mouse opens the preview beside the
- * card, and a tap (or the keyboard) opens the Inspect Overlay. A MOUSE CLICK
- * never opens it: the mouse already has its preview.
+ * With the preview column (`column`) a click fills it and nothing opens.
+ * Without it, a mouse click opens the preview beside the card until Escape or
+ * a press elsewhere; a tap (or a key press) opens the Inspect Overlay. A MOUSE
+ * CLICK never opens the overlay.
  *
- * `order` is what ‹ › step through: the cards as the page shows them.
+ * `order` is what ‹ › step through: the cards as the page shows them. `owned`
+ * is every card of the deck, so the selected one stays up to date.
  */
 export function useDeckCardReader({
     order,
+    owned = order,
     column,
 }: {
     order: readonly DeckRow[];
+    owned?: readonly DeckRow[];
     column: boolean;
 }): DeckCardReader {
-    const [hovered, setHovered] = useState<DeckRow | null>(null);
-    const [inspected, setInspected] = useState<DeckRow | null>(null);
-    const [pointed, setPointed] = useState<DeckRow | null>(null);
+    const [picked, setPicked] = useState<DeckRow | null>(null);
+    const [seen, setSeen] = useState<DeckRow | null>(null);
+    const [floats, setFloats] = useState(false);
     const [view, setView] = useSessionPreviewView();
     const anchorRef = useRef<HTMLElement | null>(null);
     const pointer = useRef<string | null>(null);
-    const timer = useRef<number | undefined>(undefined);
-    useEffect(() => () => window.clearTimeout(timer.current), []);
 
-    const later = useCallback((ms: number, run: () => void) => {
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(run, ms);
-    }, []);
-
-    // Entering the floating preview keeps it open, so its tabs stay usable.
-    const floats = hovered !== null && !column;
-    useEffect(() => {
-        if (!floats) return;
-        const onOver = (e: PointerEvent) => {
-            if (!(e.target instanceof Element)) return;
-            if (e.target.closest("[data-card-preview-anchored]"))
-                window.clearTimeout(timer.current);
-            else if (!e.target.closest("[data-deck-card]"))
-                later(GRACE_MS, () => setHovered(null));
-        };
-        document.addEventListener("pointerover", onOver);
-        return () => document.removeEventListener("pointerover", onOver);
-    }, [floats, later]);
+    const live = (row: DeckRow | null) =>
+        row && (owned.find((r) => r.cardId === row.cardId) ?? row);
+    const current = live(picked);
+    const inspected = live(seen);
+    const floating = floats && !column ? current : null;
+    useDismissFloatingPreview(floating !== null, () => {
+        setFloats(false);
+        setPicked(null);
+    });
 
     const cardProps = useCallback(
         (row: DeckRow): DeckCardHandlers => ({
             "data-deck-card": row.cardId,
-            onPointerEnter: (e) => {
-                if (e.pointerType !== "mouse") return;
-                const el = e.currentTarget;
-                setPointed(row);
-                later(DWELL_MS, () => {
-                    anchorRef.current = el;
-                    setHovered(row);
-                });
-            },
-            onPointerLeave: (e) => {
-                if (e.pointerType !== "mouse") return;
-                later(GRACE_MS, () => setHovered(null));
-            },
             onPointerDown: (e) => {
                 pointer.current = e.pointerType;
             },
-            onFocus: () => setPointed(row),
             onClick: (e) => {
-                setPointed(row);
                 // `detail` is 0 for a key press or an assistive click, which
                 // no pointer preceded.
                 const byMouse = e.detail !== 0 && pointer.current === "mouse";
-                if (column || byMouse) return;
-                window.clearTimeout(timer.current);
-                setHovered(null);
-                setInspected(row);
+                setPicked(row);
+                setFloats(byMouse);
+                if (column) return;
+                if (byMouse) anchorRef.current = e.currentTarget;
+                else setSeen(row);
             },
         }),
-        [column, later]
+        [column]
     );
 
     // One stop per card: one in both zones would otherwise lead back to its
@@ -132,17 +104,26 @@ export function useDeckCardReader({
     }, [order]);
     const at = stops.findIndex((r) => r.cardId === inspected?.cardId);
     const step = (i: number) =>
-        at >= 0 && stops[i] ? () => setInspected(stops[i]) : undefined;
+        at >= 0 && stops[i]
+            ? () => {
+                  setSeen(stops[i]);
+                  setPicked(stops[i]);
+              }
+            : undefined;
 
     return {
-        current: column ? pointed : hovered,
-        hovered: column ? null : hovered,
+        current,
+        floating,
         anchorRef,
         inspected,
         onStep: { previous: step(at - 1), next: step(at + 1) },
-        closeInspect: () => setInspected(null),
+        closeInspect: () => setSeen(null),
         view,
         setView,
+        select: (row) => {
+            setPicked(row);
+            if (seen) setSeen(row);
+        },
         cardProps,
     };
 }

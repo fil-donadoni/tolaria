@@ -1,7 +1,6 @@
-// `computeDeckColors` — shared between the catalogue-wide `DeckBuilder` and
+// `computeDeckColors` — shared between the Constructed deck editor and
 // the Limited pool-scoped builder (`src/components/deckbuilder/pool-deck-builder-form.tsx`,
-// issue #1111). Extracted on its second use (project convention) from
-// `deck-builder.tsx`'s original inline helper. Uses real LEA registry ids
+// issue #1111). Extracted on its second use (project convention). Uses real LEA registry ids
 // (mirrors `src/lib/__tests__/deckTypes.test.ts`'s pattern).
 import { describe, it, expect } from "vitest";
 import { computeDeckColors } from "../deckColors";

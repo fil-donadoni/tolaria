@@ -4,7 +4,8 @@
 
 Accepted (2026-07-26). **Amends ADR 0060** (which fixed the draft-time Pool as a set of
 _fixed Mana-Value columns_ and the Pool Arrangement as a per-card `column`
-override).
+override). **Amended by ADR 0193** (2026-12-29): Constructed left the shared shell;
+the Column Layout stays its state model.
 
 ## Context
 

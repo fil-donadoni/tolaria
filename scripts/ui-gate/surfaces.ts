@@ -127,14 +127,6 @@ export interface WalkContext {
      *  same position skip rebuilding it. The server checks the guard against
      *  the live game, so a stale one costs a reload, never a wrong board. */
     loadedPosition?: LoadedPosition;
-    /** Issue #2671 review H2. The `deck-builder` walk's fixture import trips
-     *  `useDeckWorkspace`'s autosave, so a real `userDecks` row exists by the
-     *  time `walk()` returns. `walk()` records the auto-assigned name here;
-     *  `cleanup()` reads it (on the SAME page, right after the probe has
-     *  measured this exact state) to delete that one row by name from the
-     *  lobby's My Decks list, then clears the field. `undefined` means
-     *  nothing to clean up. */
-    lastCreatedDeckName?: string;
     log(message: string): void;
 }
 
@@ -3089,6 +3081,127 @@ async function settleOnLayer(
     await settle(page, [layer]);
 }
 
+/** `/decks/create` with nothing on it: an unsaved deck an earlier walk left in
+ *  this context would come back, or ask about itself (issue #15196). */
+async function openNewDeck(
+    page: Page,
+    ctx: WalkContext,
+    query = ""
+): Promise<void> {
+    await goto(page, ctx, `/decks/create${query}`);
+    const left = await page.evaluate(() => {
+        const keys = Object.keys(localStorage).filter((k) =>
+            k.startsWith("tolaria:newDeckDraft:")
+        );
+        for (const key of keys) localStorage.removeItem(key);
+        return keys.length;
+    });
+    if (left > 0) await goto(page, ctx, `/decks/create${query}`);
+}
+
+/** Fill an empty new deck from the Text view, the way a player pastes a list.
+ *  Five names in five mana values, so no pile buries a card and the occlusion
+ *  check has nothing of this walk's own to report (issue #2671). */
+async function pasteDecklist(page: Page): Promise<void> {
+    const way = page.getByRole("button", { name: /^Paste a list/ });
+    const text = page.getByRole("textbox", { name: "Decklist" });
+    try {
+        await way.click({ timeout: STEP_TIMEOUT });
+        await text.fill(
+            "Deck\n1 Forest\n1 Llanowar Elves\n1 Grizzly Bears\n\nSideboard\n1 Shivan Dragon\n1 Circle of Protection: Red",
+            { timeout: STEP_TIMEOUT }
+        );
+    } catch {
+        throw new Unreachable(
+            "a new deck offered no `Paste a list` with a `Decklist` field"
+        );
+    }
+    await pressNamed(page, "Add these cards", "the pasted decklist");
+    // The LAST line of the list: a dropped card is a failure, not a smaller
+    // deck.
+    const last = page.getByRole("button", {
+        name: /Circle of Protection: Red/,
+    });
+    try {
+        await last.first().waitFor({ state: "visible", timeout: STEP_TIMEOUT });
+    } catch {
+        throw new Unreachable(
+            "the pasted sideboard never reached the deck: the fixture's card names may no longer resolve"
+        );
+    }
+    await page.mouse.move(2, 2);
+    await settle(page);
+}
+
+/** The deck editor's card search with its filters on screen: in the drawer,
+ *  or behind `Filters` on a phone. */
+async function openCardSearchFilters(page: Page): Promise<void> {
+    await pressNamed(page, "Card search", "the deck editor");
+    const colour = '[role=dialog] button[aria-label="Red"]';
+    await settleOnLayer(page, "[role=dialog]", "`Card search`", "Card search");
+    if (!(await visible(page, colour, 2000))) {
+        await pressNamed(page, "Filters", "the card search", "[role=dialog]");
+    }
+    await settleOnLayer(page, colour, "the card search's filters");
+}
+
+/** Press the lane deck's Lightning Bolt in the deck editor and wait for what
+ *  it offers: the preview column's controls, or the bottom sheet's. */
+async function selectLaneCard(page: Page): Promise<void> {
+    const card = page
+        .getByRole("button", { name: /^\d+ Lightning Bolt/ })
+        .filter({ visible: true })
+        .first();
+    try {
+        // The strip a cascade leaves in view: the next card covers the centre.
+        const at = {
+            position: { x: 24, y: 10 },
+            timeout: STEP_TIMEOUT,
+        };
+        // A mouse and a finger open different things, by the event's own
+        // `pointerType`.
+        if (
+            await page.evaluate(() => matchMedia("(pointer: coarse)").matches)
+        ) {
+            await card.tap(at);
+        } else {
+            await card.click(at);
+        }
+    } catch {
+        throw new Unreachable(
+            `the deck editor showed no Lightning Bolt of \`${LANE_DECK_NAME}\` to press within 8s`
+        );
+    }
+    await page.mouse.move(2, 2);
+    try {
+        await page
+            .getByRole("button", { name: "Change printing" })
+            .filter({ visible: true })
+            .first()
+            .waitFor({ state: "visible", timeout: STEP_TIMEOUT });
+    } catch {
+        throw new Unreachable(
+            "the selected card offered no `Change printing` within 8s"
+        );
+    }
+    await settle(page);
+}
+
+/** The pool builder of the fixture draft's seat, with its pool dealt. */
+async function openLimitedBuilder(page: Page, ctx: WalkContext): Promise<void> {
+    await openFixtureScreenThroughSeam(
+        page,
+        ctx,
+        ctx.fixtureLabels.draft,
+        "build"
+    );
+    if (!(await visible(page, "[data-card-tile]", 10_000))) {
+        throw new Unreachable(
+            `/limited/${currentEventId(page)}/build rendered no card tile. ${FIXTURE_SEED_HINT}`
+        );
+    }
+}
+
 export const SURFACES: readonly Surface[] = [
     {
         id: "auth-sign-in",
@@ -3326,240 +3439,97 @@ export const SURFACES: readonly Surface[] = [
         id: "deck-builder",
         cards: true,
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Constructed deck builder (/decks/create)",
+        label: "Constructed deck editor (/decks/create \u2192 paste a list)",
         /**
-         * EVERY ENTRY POINT THE BUILDER'S RUNBOOK NAMES (`docs/guides/ui-runbooks.md`
-         * § Lobby, deck builder and the Limited list): the way cards get IN
-         * (Import), the two zones they land in, the source they are dragged
-         * from, and the save surface — the name field and Done.
+         * The entry points `docs/guides/ui-runbooks.md` § Lobby, deck builder
+         * and the Limited list names: the two ways cards get in (Quick add,
+         * Card search), the views, and the save surface.
          *
-         * Import is pressed by the WALK, not promised below: a phone folds it
-         * into the contextual bar's `More` (issue #11655), so what every
-         * viewport renders on the settled screen is `More`, and a viewport
-         * that cannot get to Import prints UNWALKED.
-         *
-         * A PROMISE HOLDS AT ALL FIVE VIEWPORTS OR IT IS NOT ONE. That is the
-         * constraint shaping every list below, because an assertion carries no
-         * viewport condition: it is evaluated at each of the five and any cell
-         * can red the run. The builder's save surface is two different
-         * components — `SaveDeckBar` off a phone, `DeckBottomBar` in portrait
-         * (`deck-builder-shell.tsx` swaps them, it does not stack them) — so
-         * the promises here name what BOTH render: a "Deck name" field and a
-         * Done plate. Issue #3650 gave `SaveDeckBar`'s field the explicit
-         * `aria-label` its portrait twin already had, so the two are addressed
-         * by one rule rather than by an accname fallback on one side.
-         *
-         * The `contrast` promise points at Done: enabled, with text, in the
-         * state this walk measures — axe's `color-contrast` rule skips a
-         * disabled control, and a promise that cannot fail is the thing this
-         * mechanism exists to replace.
+         * A PROMISE HOLDS AT ALL FIVE VIEWPORTS OR IT IS NOT ONE: an
+         * assertion carries no viewport condition. The `contrast` promise
+         * points at Save, enabled in the state this walk measures: axe's
+         * `color-contrast` rule skips a disabled control.
          */
         asserts: [
-            {
-                label: "overflow menu",
-                locator: { role: "button", name: "More" },
-                check: "reachable",
-            },
             {
                 label: "deck name field",
                 locator: { role: "textbox", name: "Deck name" },
                 check: "reachable",
             },
             {
-                label: "primary action: Done",
-                locator: { role: "button", name: "Done" },
+                label: "primary action: Save",
+                locator: { role: "button", name: "Save" },
                 check: "reachable",
             },
             {
-                label: "Maindeck pane",
-                locator: { selector: '[data-deck-pane="maindeck"]' },
+                label: "quick add",
+                locator: { role: "combobox", name: "Quick add" },
+                check: "reachable",
+            },
+            {
+                label: "card search",
+                locator: { role: "button", name: "Card search" },
+                check: "reachable",
+            },
+            {
+                label: "deck views",
+                locator: { role: "radiogroup", name: "Show the deck as" },
                 check: "visible",
             },
             {
-                label: "Sideboard pane",
-                locator: { selector: '[data-deck-pane="sideboard"]' },
-                check: "visible",
-            },
-            // The constructed builder's third pane — the card search results
-            // the other two are filled FROM. The Limited builder has no source
-            // panel (its cards come from a dealt Pool), which is why its own
-            // list below promises only two panes.
-            {
-                label: "Card source pane",
-                locator: { selector: '[data-deck-pane="source"]' },
-                check: "visible",
-            },
-            {
-                label: "Done contrast",
-                locator: { role: "button", name: "Done" },
+                label: "Save contrast",
+                locator: { role: "button", name: "Save" },
                 check: "contrast",
             },
         ],
+        // Never saved, so the walk writes no `userDecks` row: the unsaved deck
+        // lives in the context's `localStorage` (issue #15196).
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
-            if (!(await visible(page, "input, button", 10_000))) {
-                throw new Unreachable("the deck builder rendered no controls");
-            }
-            // Issue #2671: this walk used to leave both zones empty, which hid
-            // a regression class from the probe entirely — `starved` can only
-            // fire once a real card TILE exists to compare a shrunk port
-            // against (`scripts/ui-gate/probe.js`), and an empty zone has no
-            // tile. Importing a tiny decklist seeds both zones without a drag
-            // simulation (the same `Import` entry point a player uses).
-            const DIALOG_TEXTAREA = '[role="dialog"] textarea';
-            const DIALOG_PREVIEW =
-                "[role=\"dialog\"] button:has-text('Preview')";
-            const DIALOG_CONFIRM = "[role=\"dialog\"] button:has-text('Add ')";
-            await pressBarAction(page, "Import", "the deck builder");
-            if (!(await visible(page, DIALOG_TEXTAREA, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the Import decklist dialog did not open"
-                );
-            }
-            // Every card in this builder renders as a member of an OVERLAID
-            // Column pile (ADR 0075, `deck-column-pile.tsx`), stacked
-            // whenever 2+ cards share a grouping bucket — by design, not a
-            // defect, and orthogonal to this issue. A decklist with any
-            // duplicate name or two cards of the same mana value would stack
-            // a pile and paint the probe's centre-point occlusion check on
-            // ITS OWN buried tiles, noise this fixture has no reason to
-            // carry. Every line below is both a UNIQUE name and its own
-            // distinct mana value (one basic land total, so the "Lands" pile
-            // never gets a second member either) — no two cards this walk
-            // adds can ever land in the same pile.
-            await page
-                .locator(DIALOG_TEXTAREA)
-                .fill(
-                    "Deck\n1 Forest\n1 Llanowar Elves\n1 Grizzly Bears\n\nSideboard\n1 Shivan Dragon\n1 Circle of Protection: Red"
-                );
-            if (!(await clickIfVisible(page, DIALOG_PREVIEW, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the Import dialog's Preview button never enabled"
-                );
-            }
-            if (!(await visible(page, DIALOG_CONFIRM, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the pasted decklist resolved no cards to import"
-                );
-            }
-            await page.locator(DIALOG_CONFIRM).first().click({
-                timeout: STEP_TIMEOUT,
-            });
-            await settle(page);
-            // Issue #2671 review round 2 MUST-FIX: this capture used to sit
-            // AFTER the "2/15" assertion below, so the one remaining throw
-            // site in this walk (the sideboard check) left
-            // `ctx.lastCreatedDeckName` unset — the one thing `cleanup()`
-            // needs to find and delete the row — and `index.ts`'s cleanup
-            // call (now always invoked, happy path or not — see the
-            // `measure()` fix) had nothing to act on. The name is unrelated
-            // to whether the import verifies: it is `nextDeckName()`'s
-            // sequential "Deck N", computed client-side from the deck list at
-            // MOUNT (`deck-builder.tsx:268`, `src/lib/userDecks.ts`), before
-            // this walk ever opens the Import dialog — reading it here, right
-            // after the confirm click, is no less accurate than reading it
-            // after the sideboard check, and it moves the capture ahead of
-            // every throw site that follows the import.
-            //
-            // The import above just tripped `useDeckWorkspace`'s autosave
-            // (`useDeckWorkspace.ts`), which means a real `userDecks` row now
-            // exists (or will, once `cleanup()` navigates away and the
-            // flush-on-unmount fires).
-            ctx.lastCreatedDeckName = await page
-                .locator('input[placeholder="Deck name"]')
-                .first()
-                .inputValue()
-                .catch(() => undefined);
-            // "2/15" is this walk's own fixed decklist (Shivan Dragon +
-            // Circle of Protection: Red) — a specific count, not just any
-            // digit, so this fails loudly if the import silently dropped a
-            // card instead of leaving the Sideboard genuinely empty.
-            if (!(await visible(page, "text=/2\\/15/", STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the Sideboard still reads empty after importing — the fixture card names may no longer resolve"
-                );
-            }
-        },
-        async cleanup(page, ctx) {
-            const name = ctx.lastCreatedDeckName;
-            if (!name) return;
-            ctx.lastCreatedDeckName = undefined;
-            // Navigating away unmounts the builder, which is what flushes a
-            // still-pending autosave (`useDeckWorkspace`'s flush-on-unmount)
-            // — the same mechanism that created the row, now guaranteed to
-            // have run before the delete below looks for it.
-            await goto(page, ctx, "/");
-            const menuSelector = `button[aria-label="More actions for ${name}"]`;
-            if (!(await visible(page, menuSelector, STEP_TIMEOUT))) {
-                // Nothing to clean up — the row never landed (e.g. the
-                // autosave lost a race with something else entirely).
-                return;
-            }
-            await page.locator(menuSelector).first().click();
-            const deleteItem = '[role="menuitem"]:has-text("Delete")';
-            if (!(await clickIfVisible(page, deleteItem, STEP_TIMEOUT))) return;
-            const confirmDelete = '[role="dialog"] button:has-text("Delete")';
-            if (!(await clickIfVisible(page, confirmDelete, STEP_TIMEOUT))) {
-                return;
-            }
-            await settle(page);
+            await openNewDeck(page, ctx);
+            await pasteDecklist(page);
         },
     },
     {
-        id: "deck-builder-import",
-        // The import dialog, open with a PREVIEW at measurement (issue #4421).
-        // The `deck-builder` row opens the same dialog and confirms through it
-        // — this one stops on it, after the preview has filled the body.
-        mounts: ["src/components/lobby/deck-builder/deck-import-dialog.tsx"],
+        id: "deck-builder-resume",
+        // Back on New Deck with an unsaved one (issue #15196).
+        mounts: [
+            "src/components/lobby/deck-builder/editor/resume-draft-dialog.tsx",
+        ],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 Import decklist, previewed (/decks/create \u2192 Import \u2192 Preview)",
-        // The dialog, the confirm plate the preview arms (its count is this
-        // walk's own five-line decklist), and the exit.
+        label: "Deck editor \u2014 unsaved deck found (/decks/create, left and re-entered)",
         asserts: [
             {
-                label: "dialog: Import decklist",
-                locator: { role: "dialog", name: "Import decklist" },
+                label: "dialog: Continue your unsaved deck?",
+                locator: {
+                    role: "dialog",
+                    name: "Continue your unsaved deck?",
+                },
                 check: "visible",
             },
             {
-                label: "confirm: Add 5 cards",
-                locator: { role: "button", name: "Add 5 cards" },
+                label: "Start over",
+                locator: { role: "button", name: "Start over" },
                 check: "reachable",
             },
             {
-                label: "dialog Cancel",
-                locator: { role: "button", name: "Cancel" },
+                label: "Continue",
+                locator: { role: "button", name: "Continue" },
                 check: "reachable",
             },
         ],
         async walk(page, ctx) {
+            await openNewDeck(page, ctx);
+            await pasteDecklist(page);
+            // Coming back by an address reads as a refresh, which restores
+            // the deck without asking: dropping the tab's marker is what
+            // leaving by a link does.
+            await page.evaluate(() => sessionStorage.clear());
             await goto(page, ctx, "/decks/create");
-            await pressBarAction(page, "Import", "the deck builder");
-            const textarea = '[role="dialog"] textarea';
-            if (!(await visible(page, textarea, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the Import decklist dialog did not open"
-                );
-            }
-            // The `deck-builder` row's own fixture, for the reason it gives:
-            // five unique names, five distinct mana values. Never confirmed —
-            // an import would trip the builder's autosave and write a deck.
-            await page
-                .locator(textarea)
-                .fill(
-                    "Deck\n1 Forest\n1 Llanowar Elves\n1 Grizzly Bears\n\nSideboard\n1 Shivan Dragon\n1 Circle of Protection: Red"
-                );
-            await pressNamed(
-                page,
-                "Preview",
-                "the Import dialog",
-                "[role=dialog]"
-            );
             await settleOnLayer(
                 page,
                 "[role=dialog]",
-                "the Import dialog's Preview",
-                "Import decklist"
+                "New Deck with an unsaved deck",
+                "Continue your unsaved deck?"
             );
         },
     },
@@ -3568,7 +3538,7 @@ export const SURFACES: readonly Surface[] = [
         // The Format's official banlist, open at measurement (issue #4421).
         mounts: ["src/components/lobby/deck-builder/deck-banlist-panel.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 Official banlist (/decks/create?format=premodern \u2192 Banlist)",
+        label: "Deck editor \u2014 Official banlist (/decks/create?format=premodern \u2192 Card search \u2192 Banlist)",
         // Premodern because `DeckBanlistPanel` renders nothing for a Format
         // with no DB-backed banlist (`isBanlistFormatId`), and a new deck's
         // Format is whatever `?format=` seeds. The list is deployment data,
@@ -3586,8 +3556,9 @@ export const SURFACES: readonly Surface[] = [
             },
         ],
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create?format=premodern");
-            await pressNamed(page, "Banlist", "the Premodern deck builder");
+            await openNewDeck(page, ctx, "?format=premodern");
+            await openCardSearchFilters(page);
+            await pressNamed(page, "Banlist", "the Premodern card search");
             await settleOnLayer(
                 page,
                 "[role=dialog]",
@@ -3600,14 +3571,13 @@ export const SURFACES: readonly Surface[] = [
         id: "deck-builder-printing-picker",
         cards: true,
         // The visual printing picker, open at measurement (issue #4122): a
-        // result cell's footer opens a GameDialog grid of the card's printing
-        // images, with the Set text filter and the kind chips above it. The
-        // printings beyond the catalogue's are `cardPrints` deployment data,
-        // so the promise is the frame and its filter, not a tile count —
-        // the catalogue's own printing always renders one tile.
+        // GameDialog grid of the card's printing images, with the Set text
+        // filter and the kind chips above it. The printings beyond the
+        // catalogue's are `cardPrints` deployment data, so the promise is the
+        // frame and its filter, not a tile count.
         mounts: ["src/components/lobby/deck-builder/printing-picker.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 printing picker (/decks/create \u2192 search Lightning Bolt \u2192 its printing button)",
+        label: `Deck editor \u2014 printing picker (/decks/<${LANE_DECK_NAME}>/edit \u2192 Lightning Bolt \u2192 Change printing)`,
         asserts: [
             {
                 label: "dialog: Lightning Bolt",
@@ -3626,327 +3596,79 @@ export const SURFACES: readonly Surface[] = [
             },
         ],
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
-            const search = page
-                .getByRole("textbox", { name: "Search cards" })
-                .filter({ visible: true })
-                .first();
-            try {
-                await search.waitFor({
-                    state: "visible",
-                    timeout: STEP_TIMEOUT,
-                });
-            } catch {
-                throw new Unreachable(
-                    "the deck builder showed no `Search cards` field within 8s"
-                );
-            }
-            await search.fill("Lightning Bolt");
-            // This row measures the DIALOG — a centred portal, independent of
-            // the pane its trigger sits in; the trigger is a real click at all
-            // five viewports (issue #5316 gave the source pane a height floor).
-            const trigger = page
-                .getByRole("button", {
-                    name: "Choose printing of Lightning Bolt",
-                    exact: true,
-                })
-                .first();
-            try {
-                await trigger.waitFor({
-                    state: "attached",
-                    timeout: STEP_TIMEOUT,
-                });
-            } catch {
-                throw new Unreachable(
-                    "the deck builder's search results: no `Choose printing of Lightning Bolt` button within 8s"
-                );
-            }
-            await pressNamed(
-                page,
-                "Choose printing of Lightning Bolt",
-                "the deck builder's search results"
-            );
+            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
+            await selectLaneCard(page);
+            await pressNamed(page, "Change printing", "the selected card");
             await settleOnLayer(
                 page,
-                "[role=dialog]",
-                "the printing button",
-                "Lightning Bolt"
+                "[role=dialog]:has([data-game-dialog-close])",
+                "`Change printing`"
             );
+        },
+    },
+    {
+        id: "deck-builder-card",
+        cards: true,
+        // One card of the deck, selected (issue #15196). VIEWPORT-SPLIT: a
+        // tap opens the bottom sheet this row claims, a mouse fills the
+        // preview column instead.
+        mounts: ["src/components/lobby/deck-builder/editor/card-sheet.tsx"],
+        entries: ["src/routes/deck-builder.route.tsx"],
+        label: `Deck editor \u2014 one card (/decks/<${LANE_DECK_NAME}>/edit \u2192 Lightning Bolt)`,
+        // The same controls in the sheet and in the column.
+        asserts: [
+            {
+                label: "printing",
+                locator: { role: "button", name: "Change printing" },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
+            await selectLaneCard(page);
         },
     },
     {
         id: "deck-builder-filters",
-        // The card filters, open at measurement (issue #4421). VIEWPORT-SPLIT
-        // by design (issue #2585), like `draft-pool-peek`: on a phone
-        // `DeckFiltersButton` opens its bottom sheet — the censused layer this
-        // row claims — and on anything roomier the same controls in an
-        // anchored popover, which the census does not count. The claim is
-        // therefore "measured where it exists", the granularity `mounts`
-        // documents.
-        mounts: ["src/components/lobby/deck-builder/deck-filters-button.tsx"],
+        // The card search with its filters, open at measurement (issues #4421,
+        // #15196). VIEWPORT-SPLIT: a phone folds the filters into a second
+        // sheet, `DeckFiltersButton`'s; anything roomier lays them out in the
+        // drawer. The claim is "measured where it exists", the granularity
+        // `mounts` documents.
+        mounts: [
+            "src/components/lobby/deck-builder/editor/search-drawer.tsx",
+            "src/components/lobby/deck-builder/deck-filters-button.tsx",
+        ],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 card filters open (/decks/create \u2192 Filters)",
-        // Controls INSIDE the panel, never the panel's frame: the frame is a
-        // sheet on the phone viewports and a popover on the rest, while the
-        // colour filters are the same nodes in both — the one promise that
-        // holds at all five.
+        label: "Deck editor \u2014 card search and filters (/decks/create \u2192 Card search \u2192 Filters)",
+        // The colour filters are the same nodes in both.
         asserts: [
             {
-                label: "filter: Colorless",
-                locator: { role: "button", name: "Colorless" },
+                label: "filter: Colourless",
+                locator: { role: "button", name: "Colourless" },
                 check: "reachable",
             },
             {
-                label: "filter: Color R",
-                locator: { role: "button", name: "Color R" },
+                label: "filter: Red",
+                locator: { role: "button", name: "Red" },
                 check: "reachable",
             },
         ],
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
-            await pressNamed(page, "Filters", "the deck builder");
-            const sheet = "[data-filters-sheet]";
-            const layer = (await visible(page, sheet, 2000))
-                ? sheet
-                : "[data-filters-popover]";
-            await settleOnLayer(page, layer, "`Filters`");
-        },
-    },
-    {
-        id: "deck-builder-basics",
-        cards: true,
-        // The basic-lands sheet, open at measurement where the layout folds
-        // the bar into it (issue #4421). VIEWPORT-SPLIT, three regimes
-        // (`deck-builder-shell.tsx`): portrait opens `DeckBasicsSheet` from
-        // the bottom bar's `Lands`, the source-dock layout from its own `Add
-        // Basic`, and every other viewport paints the bar INLINE — where the
-        // bar is part of the page this row still measures.
-        mounts: ["src/components/deckbuilder/deck-basics-sheet.tsx"],
-        entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 basic lands (/decks/create \u2192 Lands)",
-        // A stepper INSIDE the bar, the same node in the sheet and inline —
-        // the one promise that holds in all three regimes.
-        asserts: [
-            {
-                label: "basics stepper: Add one Island",
-                locator: { role: "button", name: "Add one Island" },
-                check: "reachable",
-            },
-        ],
-        async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
-            const stepper = '[aria-label="Add one Island"]';
-            let opener: string | null = null;
-            // An OPENER, never the fold below: since the fold's `▾` glyph
-            // became an icon (issue #11632) its name is a bare `Add Basic`
-            // too, the source dock's trigger's own (issue #12663). The fold
-            // is a disclosure and carries `aria-expanded`; an opener does not.
-            for (const name of ["Lands", "Add Basic"]) {
-                const count = await page
-                    .getByRole("button", { name, exact: true })
-                    .and(page.locator(":not([aria-expanded])"))
-                    .filter({ visible: true })
-                    .count();
-                if (count > 0) {
-                    opener = name;
-                    break;
-                }
-            }
-            const sheet = "[data-basics-sheet]";
-            if (opener !== null) {
-                await pressNamed(page, opener, "the deck builder");
-                if (!(await visible(page, sheet, STEP_TIMEOUT))) {
-                    throw new Unreachable(
-                        `\`${opener}\` opened no basic-lands sheet within 8s`
-                    );
-                }
-            }
-            // On compact chrome the bar folds its steppers behind its own
-            // `Add Basic` disclosure (`CompactChromeDisclosure`, issue
-            // #2511) — inside the sheet as much as inline — so the steppers
-            // this row promises are one more press away there.
-            if (!(await visible(page, stepper, 2000))) {
-                await pressNamed(
-                    page,
-                    "Add Basic",
-                    "the basics bar's fold",
-                    opener === null ? undefined : sheet
-                );
-            }
-            if (!(await visible(page, stepper, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "the deck builder's basics bar showed no steppers"
-                );
-            }
-            if (opener === null) {
-                // The inline regime: nothing to open, the bar is on the page.
-                await settle(page, [stepper]);
-                return;
-            }
-            await settleOnLayer(page, sheet, `\`${opener}\``, "Basic lands");
-        },
-    },
-    {
-        id: "deck-builder-columns",
-        // The Zone's Columns sheet, open at measurement (issue #3677).
-        // VIEWPORT-SPLIT like `deck-builder-filters`: the `Columns` trigger
-        // (inside the `View` fold on a phone) exists on the coarse surfaces
-        // only; a fine pointer keeps the per-Column glyphs, so the claim is
-        // "measured where it exists".
-        //
-        // Walked over the lane's OWN deck (issue #11778): an empty Zone
-        // renders no zone controls at all (`deck-zone-surface.tsx`'s
-        // `isEmpty` branch), so `/decks/create` has no `Columns` trigger and
-        // no `Add Maindeck column` to press. Its Maindeck's tiles print card
-        // faces, hence `cards`.
-        cards: true,
-        mounts: ["src/components/deckbuilder/zone-columns-sheet.tsx"],
-        entries: ["src/routes/deck-builder.route.tsx"],
-        label: `Deck builder \u2014 Zone columns sheet (/decks/<${LANE_DECK_NAME}>/edit \u2192 Columns)`,
-        // The new-column input, the same accessible name in the sheet's
-        // footer and in the inline control a fine pointer opens.
-        asserts: [
-            {
-                label: "columns: new column name",
-                locator: { role: "textbox", name: "New Maindeck column name" },
-                check: "reachable",
-            },
-        ],
-        async walk(page, ctx) {
-            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
-            const sheet = "[data-columns-sheet]";
-            const trigger = page
-                .getByRole("button", { name: /^Manage .* columns$/ })
-                .filter({ visible: true })
-                .first();
-            if (!(await trigger.isVisible())) {
-                const fold = page
-                    .getByRole("button", { name: /^View/ })
-                    .filter({ visible: true })
-                    .first();
-                if (await fold.isVisible()) {
-                    await fold.click({ timeout: STEP_TIMEOUT });
-                }
-            }
-            if (!(await trigger.isVisible())) {
-                // A fine pointer renders no trigger: open the inline add.
-                await pressNamed(
-                    page,
-                    "Add Maindeck column",
-                    "the Maindeck zone header"
-                );
-                await settle(page, ['[aria-label="New Maindeck column name"]']);
-                return;
-            }
-            await trigger.click({ timeout: STEP_TIMEOUT });
-            if (!(await visible(page, sheet, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "`Columns` opened no columns sheet within 8s"
-                );
-            }
-            await settleOnLayer(page, sheet, "`Columns`");
-        },
-    },
-    {
-        id: "deck-builder-zone-colors",
-        // The Zone colour filter sheet, open at measurement (issue #3678).
-        // VIEWPORT-SPLIT like `deck-builder-columns`: the `Colors` trigger
-        // (inside the `View` fold on a phone) exists on the coarse surfaces
-        // only; a fine pointer keeps the five inline toggles, so the claim is
-        // "measured where it exists".
-        //
-        // Walked over the lane's OWN deck, like `deck-builder-columns` and
-        // for its reason (issue #11778): an empty Zone has no colour toggles
-        // and no `Colors` trigger.
-        cards: true,
-        mounts: ["src/components/deckbuilder/zone-color-filter-sheet.tsx"],
-        entries: ["src/routes/deck-builder.route.tsx"],
-        label: `Deck builder \u2014 Zone colour filter sheet (/decks/<${LANE_DECK_NAME}>/edit \u2192 Colors)`,
-        // The same accessible name in the sheet and on the inline toggle.
-        asserts: [
-            {
-                label: "zone colours: Maindeck colour R",
-                locator: { role: "button", name: "Maindeck colour R" },
-                check: "reachable",
-            },
-        ],
-        async walk(page, ctx) {
-            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
-            const sheet = "[data-color-filter-sheet]";
-            const trigger = page
-                .getByRole("button", { name: /^Maindeck colour filter: / })
-                .filter({ visible: true })
-                .first();
-            if (!(await trigger.isVisible())) {
-                const fold = page
-                    .getByRole("button", { name: /^View/ })
-                    .filter({ visible: true })
-                    .first();
-                if (await fold.isVisible()) {
-                    await fold.click({ timeout: STEP_TIMEOUT });
-                }
-            }
-            if (!(await trigger.isVisible())) {
-                // A fine pointer renders no trigger: the inline toggles stand.
-                await settle(page, ['[aria-label="Maindeck colour R"]']);
-                return;
-            }
-            await trigger.click({ timeout: STEP_TIMEOUT });
-            if (!(await visible(page, sheet, STEP_TIMEOUT))) {
-                throw new Unreachable(
-                    "`Colors` opened no colour filter sheet within 8s"
-                );
-            }
-            await settleOnLayer(page, sheet, "`Colors`");
-        },
-    },
-    {
-        id: "deck-builder-stats",
-        // The Stats dialog over the lane's own deck, open at measurement
-        // (issue #4421) — a real Maindeck, so the curve, the pips and the type
-        // band all paint.
-        mounts: ["src/components/deckbuilder/deck-stats-dialog.tsx"],
-        entries: ["src/routes/deck-builder.route.tsx"],
-        label: `Deck builder \u2014 Deck Statistics (/decks/<${LANE_DECK_NAME}>/edit \u2192 Stats)`,
-        asserts: [
-            {
-                label: "dialog: Deck Statistics",
-                locator: { role: "dialog", name: "Deck Statistics" },
-                check: "visible",
-            },
-            {
-                label: "section: Mana Curve",
-                locator: { role: "heading", name: "Mana Curve" },
-                check: "visible",
-            },
-            {
-                label: "dialog close control",
-                locator: { selector: "[data-game-dialog-close]" },
-                check: "reachable",
-            },
-        ],
-        async walk(page, ctx) {
-            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
-            await pressBarAction(page, "Stats", "the deck builder");
-            await settleOnLayer(
-                page,
-                "[role=dialog]",
-                "`Stats`",
-                "Deck Statistics"
-            );
+            await openNewDeck(page, ctx);
+            await openCardSearchFilters(page);
         },
     },
     {
         id: "deck-builder-delete-confirm",
-        // `deck-builder.tsx`'s own inline confirm, open at measurement (issue
+        // The editor menu's own confirm, open at measurement (issue
         // #4421). It exists only in user-EDIT mode — the route passes
         // `onDelete` nowhere else — hence the lane's own deck.
-        mounts: ["src/components/lobby/deck-builder/deck-builder.tsx"],
+        mounts: ["src/components/lobby/deck-builder/editor/editor-menu.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: `Deck builder delete confirm (/decks/<${LANE_DECK_NAME}>/edit \u2192 Delete)`,
-        // The confirm and its safe exit; the destructive plate shares its
-        // name with the save bar's opener behind the scrim (see
-        // `deck-detail-delete-confirm`).
+        label: `Deck editor delete confirm (/decks/<${LANE_DECK_NAME}>/edit \u2192 More actions \u2192 Delete deck)`,
+        // The confirm and its safe exit; the destructive plate is never
+        // promised.
         asserts: [
             {
                 label: "dialog: delete the lane deck",
@@ -3964,11 +3686,19 @@ export const SURFACES: readonly Surface[] = [
         ],
         async walk(page, ctx) {
             await goto(page, ctx, laneDeckPath(ctx, "/edit"));
-            await pressNamed(page, "Delete", "the deck builder's save bar");
+            await pressNamed(page, "More actions", "the deck editor");
+            const item = page.getByRole("menuitem", { name: "Delete deck" });
+            try {
+                await item.click({ timeout: STEP_TIMEOUT });
+            } catch {
+                throw new Unreachable(
+                    "the deck editor's menu offered no `Delete deck` within 8s"
+                );
+            }
             await settleOnLayer(
                 page,
                 "[role=dialog]",
-                "the save bar's Delete",
+                "`Delete deck`",
                 `Delete "${LANE_DECK_NAME}"?`
             );
         },
@@ -5011,6 +4741,250 @@ export const SURFACES: readonly Surface[] = [
                     `/limited/${eventId}/build rendered no card tile — the fixture seat's pool may be empty. ${FIXTURE_SEED_HINT}`
                 );
             }
+        },
+    },
+    {
+        id: "limited-build-basics",
+        cards: true,
+        // The basic-lands sheet, open at measurement where the layout folds
+        // the bar into it (issue #4421). VIEWPORT-SPLIT, three regimes
+        // (`deck-builder-shell.tsx`): portrait opens `DeckBasicsSheet` from
+        // the bottom bar's `Lands`, the source-dock layout from its own `Add
+        // Basic`, and every other viewport paints the bar INLINE — where the
+        // bar is part of the page this row still measures.
+        mounts: ["src/components/deckbuilder/deck-basics-sheet.tsx"],
+        entries: [
+            "src/routes/limited-events.route.tsx",
+            "src/routes/limited-event-detail.route.tsx",
+            "src/routes/limited-draft-room.route.tsx",
+            "src/routes/limited-deck-builder.route.tsx",
+        ],
+        label: "Limited pool builder \u2014 basic lands (/limited/<id>/build \u2192 Lands)",
+        // A stepper INSIDE the bar, the same node in the sheet and inline —
+        // the one promise that holds in all three regimes.
+        asserts: [
+            {
+                label: "basics stepper: Add one Island",
+                locator: { role: "button", name: "Add one Island" },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await openLimitedBuilder(page, ctx);
+            const stepper = '[aria-label="Add one Island"]';
+            let opener: string | null = null;
+            // An OPENER, never the fold below: since the fold's `▾` glyph
+            // became an icon (issue #11632) its name is a bare `Add Basic`
+            // too, the source dock's trigger's own (issue #12663). The fold
+            // is a disclosure and carries `aria-expanded`; an opener does not.
+            for (const name of ["Lands", "Add Basic"]) {
+                const count = await page
+                    .getByRole("button", { name, exact: true })
+                    .and(page.locator(":not([aria-expanded])"))
+                    .filter({ visible: true })
+                    .count();
+                if (count > 0) {
+                    opener = name;
+                    break;
+                }
+            }
+            const sheet = "[data-basics-sheet]";
+            if (opener !== null) {
+                await pressNamed(page, opener, "the pool builder");
+                if (!(await visible(page, sheet, STEP_TIMEOUT))) {
+                    throw new Unreachable(
+                        `\`${opener}\` opened no basic-lands sheet within 8s`
+                    );
+                }
+            }
+            // On compact chrome the bar folds its steppers behind its own
+            // `Add Basic` disclosure (`CompactChromeDisclosure`, issue
+            // #2511) — inside the sheet as much as inline — so the steppers
+            // this row promises are one more press away there.
+            if (!(await visible(page, stepper, 2000))) {
+                await pressNamed(
+                    page,
+                    "Add Basic",
+                    "the basics bar's fold",
+                    opener === null ? undefined : sheet
+                );
+            }
+            if (!(await visible(page, stepper, STEP_TIMEOUT))) {
+                throw new Unreachable(
+                    "the pool builder's basics bar showed no steppers"
+                );
+            }
+            if (opener === null) {
+                // The inline regime: nothing to open, the bar is on the page.
+                await settle(page, [stepper]);
+                return;
+            }
+            await settleOnLayer(page, sheet, `\`${opener}\``, "Basic lands");
+        },
+    },
+    {
+        id: "limited-build-columns",
+        // The Zone's Columns sheet, open at measurement (issue #3677).
+        // VIEWPORT-SPLIT like `deck-builder-filters`: the `Columns` trigger
+        // (inside the `View` fold on a phone) exists on the coarse surfaces
+        // only; a fine pointer keeps the per-Column glyphs, so the claim is
+        // "measured where it exists".
+        //
+        // Walked over the lane's OWN deck (issue #11778): an empty Zone
+        // renders no zone controls at all (`deck-zone-surface.tsx`'s
+        // `isEmpty` branch), so `/decks/create` has no `Columns` trigger and
+        // no `Add Maindeck column` to press. Its Maindeck's tiles print card
+        // faces, hence `cards`.
+        cards: true,
+        mounts: ["src/components/deckbuilder/zone-columns-sheet.tsx"],
+        entries: [
+            "src/routes/limited-events.route.tsx",
+            "src/routes/limited-event-detail.route.tsx",
+            "src/routes/limited-draft-room.route.tsx",
+            "src/routes/limited-deck-builder.route.tsx",
+        ],
+        label: `Limited pool builder \u2014 Zone columns sheet (/limited/<id>/build \u2192 Columns)`,
+        // The new-column input, the same accessible name in the sheet's
+        // footer and in the inline control a fine pointer opens.
+        asserts: [
+            {
+                label: "columns: new column name",
+                locator: { role: "textbox", name: "New Maindeck column name" },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await openLimitedBuilder(page, ctx);
+            const sheet = "[data-columns-sheet]";
+            const trigger = page
+                .getByRole("button", { name: /^Manage .* columns$/ })
+                .filter({ visible: true })
+                .first();
+            if (!(await trigger.isVisible())) {
+                const fold = page
+                    .getByRole("button", { name: /^View/ })
+                    .filter({ visible: true })
+                    .first();
+                if (await fold.isVisible()) {
+                    await fold.click({ timeout: STEP_TIMEOUT });
+                }
+            }
+            if (!(await trigger.isVisible())) {
+                // A fine pointer renders no trigger: open the inline add.
+                await pressNamed(
+                    page,
+                    "Add Maindeck column",
+                    "the Maindeck zone header"
+                );
+                await settle(page, ['[aria-label="New Maindeck column name"]']);
+                return;
+            }
+            await trigger.click({ timeout: STEP_TIMEOUT });
+            if (!(await visible(page, sheet, STEP_TIMEOUT))) {
+                throw new Unreachable(
+                    "`Columns` opened no columns sheet within 8s"
+                );
+            }
+            await settleOnLayer(page, sheet, "`Columns`");
+        },
+    },
+    {
+        id: "limited-build-zone-colors",
+        // The Zone colour filter sheet, open at measurement (issue #3678).
+        // VIEWPORT-SPLIT like `limited-build-columns`: the `Colors` trigger
+        // (inside the `View` fold on a phone) exists on the coarse surfaces
+        // only; a fine pointer keeps the five inline toggles, so the claim is
+        // "measured where it exists".
+        //
+        // Walked over the lane's OWN deck, like `limited-build-columns` and
+        // for its reason (issue #11778): an empty Zone has no colour toggles
+        // and no `Colors` trigger.
+        cards: true,
+        mounts: ["src/components/deckbuilder/zone-color-filter-sheet.tsx"],
+        entries: [
+            "src/routes/limited-events.route.tsx",
+            "src/routes/limited-event-detail.route.tsx",
+            "src/routes/limited-draft-room.route.tsx",
+            "src/routes/limited-deck-builder.route.tsx",
+        ],
+        label: `Limited pool builder \u2014 Zone colour filter sheet (/limited/<id>/build \u2192 Colors)`,
+        // The same accessible name in the sheet and on the inline toggle.
+        asserts: [
+            {
+                label: "zone colours: Maindeck colour R",
+                locator: { role: "button", name: "Maindeck colour R" },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await openLimitedBuilder(page, ctx);
+            const sheet = "[data-color-filter-sheet]";
+            const trigger = page
+                .getByRole("button", { name: /^Maindeck colour filter: / })
+                .filter({ visible: true })
+                .first();
+            if (!(await trigger.isVisible())) {
+                const fold = page
+                    .getByRole("button", { name: /^View/ })
+                    .filter({ visible: true })
+                    .first();
+                if (await fold.isVisible()) {
+                    await fold.click({ timeout: STEP_TIMEOUT });
+                }
+            }
+            if (!(await trigger.isVisible())) {
+                // A fine pointer renders no trigger: the inline toggles stand.
+                await settle(page, ['[aria-label="Maindeck colour R"]']);
+                return;
+            }
+            await trigger.click({ timeout: STEP_TIMEOUT });
+            if (!(await visible(page, sheet, STEP_TIMEOUT))) {
+                throw new Unreachable(
+                    "`Colors` opened no colour filter sheet within 8s"
+                );
+            }
+            await settleOnLayer(page, sheet, "`Colors`");
+        },
+    },
+    {
+        id: "limited-build-stats",
+        // The Stats dialog over the lane's own deck, open at measurement
+        // (issue #4421) — a real Maindeck, so the curve, the pips and the type
+        // band all paint.
+        mounts: ["src/components/deckbuilder/deck-stats-dialog.tsx"],
+        entries: [
+            "src/routes/limited-events.route.tsx",
+            "src/routes/limited-event-detail.route.tsx",
+            "src/routes/limited-draft-room.route.tsx",
+            "src/routes/limited-deck-builder.route.tsx",
+        ],
+        label: `Limited pool builder \u2014 Deck Statistics (/limited/<id>/build \u2192 Stats)`,
+        asserts: [
+            {
+                label: "dialog: Deck Statistics",
+                locator: { role: "dialog", name: "Deck Statistics" },
+                check: "visible",
+            },
+            {
+                label: "section: Mana Curve",
+                locator: { role: "heading", name: "Mana Curve" },
+                check: "visible",
+            },
+            {
+                label: "dialog close control",
+                locator: { selector: "[data-game-dialog-close]" },
+                check: "reachable",
+            },
+        ],
+        async walk(page, ctx) {
+            await openLimitedBuilder(page, ctx);
+            await pressBarAction(page, "Stats", "the pool builder");
+            await settleOnLayer(
+                page,
+                "[role=dialog]",
+                "`Stats`",
+                "Deck Statistics"
+            );
         },
     },
     {

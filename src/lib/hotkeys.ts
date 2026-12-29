@@ -27,6 +27,9 @@ export type HotkeyKey =
     | "Escape"
     | "Mod"
     | "`"
+    | "/"
+    | "+"
+    | "-"
     | HotkeyDigit
     | HotkeyLetter;
 
@@ -73,6 +76,7 @@ export type HotkeyScope =
     | "manual"
     | "draft"
     | "review"
+    | "deck"
     | "debug"
     | "app";
 
@@ -169,6 +173,20 @@ export const HOTKEYS = {
         keys: ["B"],
         label: "Both stand",
         scopes: ["review"],
+    },
+    // Deck editor — `useEditorKeys` (issue #15196): the last three act on the
+    // selected card.
+    deckQuickAdd: {
+        keys: ["/"],
+        label: "Go to the quick add",
+        scopes: ["deck"],
+    },
+    deckAddCopy: { keys: ["+"], label: "Add a copy", scopes: ["deck"] },
+    deckRemoveCopy: { keys: ["-"], label: "Remove a copy", scopes: ["deck"] },
+    deckMoveCopy: {
+        keys: ["S"],
+        label: "Move a copy to the other zone",
+        scopes: ["deck"],
     },
     // App shell — `CardSearchProvider` (issue #12184). `Mod` + K: ⌘K on a Mac,
     // Ctrl+K elsewhere.

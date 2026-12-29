@@ -226,3 +226,17 @@ describe("userDecks.layout — round trip (issue #1626)", () => {
         expect(keys.has("format")).toBe(false);
     });
 });
+
+describe("userDecks cards: `printChosen` (issue #15196)", () => {
+    it("is optional in both zones, so no stored deck needs a migration", () => {
+        for (const zone of ["cards", "sideboard"]) {
+            const { value } = deckFields[zone].fieldType as {
+                value: ValidatorJson;
+            };
+            expect(objectFields(value).printChosen, zone).toEqual({
+                fieldType: { type: "boolean" },
+                optional: true,
+            });
+        }
+    });
+});

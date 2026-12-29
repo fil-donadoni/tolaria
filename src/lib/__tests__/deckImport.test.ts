@@ -286,3 +286,10 @@ describe("deckToText", () => {
         expect(reparsed.unresolved).toEqual([]);
     });
 });
+
+// Issue #15196: the list is read on every pause in typing.
+it("a count no deck has is a line it does not know", () => {
+    const parsed = parseDecklist(`1000 ${NAME_A}\n999 ${NAME_B}`);
+    expect(parsed.unresolved).toEqual([`1000 ${NAME_A}`]);
+    expect(parsed.cards).toHaveLength(999);
+});

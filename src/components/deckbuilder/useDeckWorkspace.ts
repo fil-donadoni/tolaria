@@ -21,6 +21,9 @@ export interface DeckWorkspaceSpec {
     /** Identity the deck already has, or `null` for a deck not yet written. */
     initialIdentity: string | null;
     save: DeckSaveSink;
+    /** `false`: nothing is written until `flush`, not even on leaving (a new
+     *  Constructed deck, kept on the device until Save, issue #15196). */
+    autosave?: boolean;
 }
 
 export interface DeckWorkspace {
@@ -63,13 +66,17 @@ export function useDeckWorkspace({
     initial,
     initialIdentity,
     save,
+    autosave = true,
 }: DeckWorkspaceSpec): DeckWorkspace {
     const [deck, setDeck] = useState<WorkingDeck>(initial);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<unknown>(null);
 
     const identityRef = useRef<string | null>(initialIdentity);
-    const pendingRef = useRef<WorkingDeck | null>(null);
+    // Without autosave a deck can be seeded with cards nobody has written yet.
+    const pendingRef = useRef<WorkingDeck | null>(
+        !autosave && deck.cards.length + deck.sideboard.length > 0 ? deck : null
+    );
     const timerRef = useRef<number | null>(null);
     const inflightRef = useRef<Promise<unknown> | null>(null);
     // Bumped by `discard`: a write already in flight cannot be cancelled, but if
@@ -153,6 +160,7 @@ export function useDeckWorkspace({
             }
             pendingRef.current = next;
             clearTimer();
+            if (!autosave && identityRef.current === null) return;
             timerRef.current = window.setTimeout(() => {
                 timerRef.current = null;
                 // A rejection is left unhandled on purpose: `saveError` tells the
@@ -160,16 +168,23 @@ export function useDeckWorkspace({
                 void flush();
             }, SAVE_DEBOUNCE_MS);
         },
-        [flush]
+        [autosave, flush]
     );
 
     useEffect(() => {
+        const leave = async () => {
+            // Without autosave the first write is the player's to ask for. One
+            // on its way counts: what was edited since follows it.
+            if (!autosave && identityRef.current === null)
+                await inflightRef.current;
+            if (autosave || identityRef.current !== null) await flush();
+        };
         return () => {
             // Nobody is left to tell: the write that failed first has already
             // reached the player and the global error handler.
-            flush().catch(() => {});
+            leave().catch(() => {});
         };
-    }, [flush]);
+    }, [autosave, flush]);
 
     const updateDeck = useCallback(
         (updater: (deck: WorkingDeck) => WorkingDeck) => {

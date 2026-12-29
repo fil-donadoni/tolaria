@@ -1,15 +1,12 @@
-import { X } from "lucide-react";
 import SideboardCardPreview from "~/components/board/sideboarding/sideboard-card-preview";
-import { Button } from "~/components/ui/button";
-import { Panel } from "~/components/ui/panel";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
 import type { DeckFocus, DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { deckRowIdentity } from "~/lib/deck-page/deckRows";
 import { cn } from "~/lib/utils";
-import DeckFocusList from "./deck-focus-list";
+import DeckFocusPanel from "./deck-focus-panel";
 
 /** The preview column: Sideboarding's inspector, showing the last card
- *  pointed at, and under it the cards picked in a statistic. */
+ *  clicked, and under it the cards picked in a statistic. */
 export default function DeckRail({
     rows,
     focus,
@@ -22,7 +19,7 @@ export default function DeckRail({
     focus: DeckFocus | null;
     onClearFocus: () => void;
     reader: DeckCardReader;
-    /** Shown until a card is pointed at. */
+    /** Shown until a card is clicked. */
     fallback: DeckRow | undefined;
 }) {
     // A bar of the curve lights its cards where they are: no list.
@@ -51,31 +48,12 @@ export default function DeckRail({
                     />
                 )}
                 {listed && (
-                    <Panel
-                        density="compact"
-                        role="region"
-                        aria-label={`${listed.title} cards`}
-                        className="min-h-0 flex-1 overflow-y-auto"
-                    >
-                        <div className="flex min-h-8 items-center justify-between gap-2 px-2">
-                            <h3 className="type-panel-title text-parchment">
-                                {listed.title}
-                            </h3>
-                            <Button
-                                variant="ghost"
-                                size="icon-regular"
-                                aria-label="Clear the selection"
-                                onClick={onClearFocus}
-                            >
-                                <X />
-                            </Button>
-                        </div>
-                        <DeckFocusList
-                            focus={listed}
-                            rows={rows}
-                            reader={reader}
-                        />
-                    </Panel>
+                    <DeckFocusPanel
+                        focus={listed}
+                        rows={rows}
+                        reader={reader}
+                        onClear={onClearFocus}
+                    />
                 )}
             </div>
         </aside>

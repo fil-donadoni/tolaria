@@ -27,6 +27,15 @@ import { usePreferredPrints } from "./usePreferredPrints";
  */
 export function useBasicLandArtPreference(
     storage: Storage = window.localStorage
+) {
+    return useBasicLandArt(usePreferredPrints(), storage);
+}
+
+/** The same over a caller's own `usePreferredPrints`, so one screen holds one
+ *  set of preferences (issue #15196). */
+export function useBasicLandArt(
+    { preferredFor, prefer, loaded }: ReturnType<typeof usePreferredPrints>,
+    storage: Storage = window.localStorage
 ): {
     basicLandArt: Partial<Record<BasicLandSubtype, string>>;
     recordBasicLandArt: (
@@ -34,7 +43,6 @@ export function useBasicLandArtPreference(
         printing: CardPrinting
     ) => void;
 } {
-    const { preferredFor, prefer, loaded } = usePreferredPrints();
     // Read once, on mount; the keys themselves are cleared by the migration.
     const [legacy] = useState(() => legacyBasicLandArt(storage));
     const migrated = useRef(false);

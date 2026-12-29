@@ -79,6 +79,15 @@ vi.mock("~/hooks/useUserDecks", () => ({
     useUserDecks: () => [],
 }));
 
+vi.mock("~/hooks/usePreferredPrints", () => ({
+    usePreferredPrints: () => ({
+        preferredFor: (name: string) =>
+            name === "Counterspell"
+                ? { printId: "my-counterspell", setCode: "sta" }
+                : undefined,
+    }),
+}));
+
 vi.mock("~/lib/session", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     storeSession: (...args: unknown[]) => storeSession(...args),
@@ -90,14 +99,12 @@ beforeEach(() => {
     useMutationMock.mockReturnValue(joinGame);
 });
 
-function renderJoin(info: unknown) {
+function renderJoin(info: unknown, presets: unknown = PRESET_DECKS) {
     // Two useQuery calls per render, in order: getJoinInfo, then decks.list
     // (useUserDecks is mocked). Route by call index MODULO 2 so the mapping
     // stays correct across re-renders (a persistent counter would drift).
     let call = 0;
-    useQueryMock.mockImplementation(() =>
-        call++ % 2 === 0 ? info : PRESET_DECKS
-    );
+    useQueryMock.mockImplementation(() => (call++ % 2 === 0 ? info : presets));
     return render(<JoinGame gameId={"game-1" as never} />);
 }
 
@@ -155,6 +162,19 @@ describe("JoinGame antechamber", () => {
         await waitFor(() =>
             expect(navigate).toHaveBeenCalledWith({ to: "/game" })
         );
+    });
+
+    it("brings a preset to the game in the user's own printing (issue #15196)", async () => {
+        const { getByText, getAllByText } = renderJoin(
+            { ...JOINABLE_INFO, matchFormat: "freeform" },
+            [{ ...PRESET_DECKS[1], format: "freeform" }]
+        );
+        fireEvent.click(getByText("Select"));
+        fireEvent.click(getAllByText("Join game").at(-1)!);
+        await waitFor(() => expect(joinGame).toHaveBeenCalledTimes(1));
+        expect(joinGame.mock.calls[0][0].deck.cards).toEqual([
+            expect.objectContaining({ cardId: "my-counterspell" }),
+        ]);
     });
 
     it("shows a fallback for the caller's own game (no deck picker)", () => {

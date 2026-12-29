@@ -253,6 +253,21 @@ describe("Column Layout on the save path (issue #1626)", () => {
 // was the route's inline `useMemo`, and deleting either call there is a
 // runtime `ArgumentValidationError` (Convex rejects an argument its validator
 // doesn't declare) with a fully green suite.
+describe("the per-deck printing mark (issue #15196)", () => {
+    it("is saved with a user's deck and never reaches a preset", () => {
+        const marked = {
+            ...payload,
+            cards: [
+                { cardId: "p1", cardName: "Lightning Bolt", printChosen: true },
+            ],
+        };
+        expect(toUpdatePatch(marked).cards).toEqual(marked.cards);
+        expect(toPresetPayload(marked).cards).toEqual([
+            { cardId: "p1", cardName: "Lightning Bolt" },
+        ]);
+    });
+});
+
 describe("buildDeckBuilderSinks (issue #1626, review NB2)", () => {
     const layout = {
         maindeck: { manualColumns: [{ id: "custom:x", label: "X" }] },

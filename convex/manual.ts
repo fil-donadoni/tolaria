@@ -22,8 +22,8 @@ export type ManualCardInstance = {
      * so ADR 0080's fourth invariant holds.
      *
      * It exists because a print id is NOT a reliable name key here: a manual
-     * deck may carry any Scryfall printing (the builder's edition dropdown
-     * lists every one of them, `result-card.tsx`), while the Full Catalogue
+     * deck may carry any Scryfall printing (the editor's printing picker
+     * lists every one of them), while the Full Catalogue
      * asset keeps ONE representative printing per card. Roughly a third of
      * the ids the app already produces are absent from it, and those rendered
      * in the action log as a raw UUID. Carrying the name the decklist already

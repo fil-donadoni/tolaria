@@ -19,6 +19,9 @@ export interface ParsedDecklist {
     unresolved: string[];
 }
 
+/** More on one line is a slip, and would fill the memory. */
+const MOST_COPIES = 999;
+
 // `<count> <name>` — e.g. "4 Counterspell", "1 Circle of Protection: Red".
 // Leading/trailing whitespace is trimmed before matching.
 const CARD_LINE = /^(\d+)x?\s+(.+)$/i;
@@ -115,8 +118,8 @@ export function decklistCardNames(text: string): string[] {
  * - A `<count> <name>` line adds `count` copies to the current section.
  * - Card names resolve case-insensitively against the card registry, then —
  *   when a `resolveCatalogueName` is supplied — against the Full Catalogue.
- *   Names neither knows, and any non-blank line that is neither a header nor a
- *   card line, go to `unresolved`.
+ *   Names neither knows, any non-blank line that is neither a header nor a
+ *   card line, and a count past `MOST_COPIES` go to `unresolved`.
  * - Blank lines are ignored.
  * - `format` picks the printing per resolved name: the earliest one legal in the
  *   format (see `pickPrintingForFormat`), so the import is legal by construction
@@ -151,7 +154,7 @@ export function parseDecklist(
         }
 
         const match = CARD_LINE.exec(line);
-        if (!match) {
+        if (!match || Number(match[1]) > MOST_COPIES) {
             unresolved.push(line);
             continue;
         }

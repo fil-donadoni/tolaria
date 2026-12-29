@@ -186,13 +186,12 @@ describe("check:ui surface table — Named Assertions", () => {
     it("the deck, Limited and draft surfaces promise their entry points", () => {
         expectPromised({
             "deck-builder": [
-                "reachable role=button name=More",
                 "reachable role=textbox name=Deck name",
-                "reachable role=button name=Done",
-                'visible [data-deck-pane="maindeck"]',
-                'visible [data-deck-pane="sideboard"]',
-                'visible [data-deck-pane="source"]',
-                "contrast role=button name=Done",
+                "reachable role=button name=Save",
+                "reachable role=combobox name=Quick add",
+                "reachable role=button name=Card search",
+                "visible role=radiogroup name=Show the deck as",
+                "contrast role=button name=Save",
             ],
             "deck-detail": [
                 "reachable role=button name=Back",
@@ -514,7 +513,7 @@ describe("check:ui surface table — Named Assertions", () => {
      *    destructive `Delete` plate — that name also belongs to the opener
      *    behind the scrim, so `.first()` could answer with either;
      *  - the two viewport-SPLIT rows (`deck-builder-filters`,
-     *    `deck-builder-basics`) promise a control INSIDE the panel, the same
+     *    `limited-build-basics`) promise a control INSIDE the panel, the same
      *    node whether it sits in a bottom sheet, a popover or inline.
      */
     it("the lobby, deck and banlist layers promise their entry points", () => {
@@ -528,11 +527,12 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable role=textbox name=Join code",
                 "reachable role=button name=Cancel",
             ],
-            "deck-builder-import": [
-                "visible role=dialog name=Import decklist",
-                "reachable role=button name=Add 5 cards",
-                "reachable role=button name=Cancel",
+            "deck-builder-resume": [
+                "visible role=dialog name=Continue your unsaved deck?",
+                "reachable role=button name=Start over",
+                "reachable role=button name=Continue",
             ],
+            "deck-builder-card": ["reachable role=button name=Change printing"],
             "deck-builder-banlist": [
                 "visible role=dialog name=Official banlist",
                 "reachable [data-game-dialog-close]",
@@ -543,16 +543,16 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable [data-game-dialog-close]",
             ],
             "deck-builder-filters": [
-                "reachable role=button name=Colorless",
-                "reachable role=button name=Color R",
+                "reachable role=button name=Colourless",
+                "reachable role=button name=Red",
             ],
-            "deck-builder-basics": [
+            "limited-build-basics": [
                 "reachable role=button name=Add one Island",
             ],
-            "deck-builder-columns": [
+            "limited-build-columns": [
                 "reachable role=textbox name=New Maindeck column name",
             ],
-            "deck-builder-stats": [
+            "limited-build-stats": [
                 "visible role=dialog name=Deck Statistics",
                 "visible role=heading name=Mana Curve",
                 "reachable [data-game-dialog-close]",

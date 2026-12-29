@@ -349,11 +349,17 @@ export default defineSchema({
         // through `withDefinitionId`, so a caller that sends none is still
         // served and the row never lacks one. Only the mutation ARGS
         // validators stay optional.
+        //
+        // `printChosen` (issue #15196): this printing was picked FOR THIS
+        // DECK. Without it the printing is a default, and the owner's own
+        // printing of the card (`userCardPrints`) is shown in its place
+        // (`src/lib/deckPrints.ts`).
         cards: v.array(
             v.object({
                 cardId: v.string(),
                 cardName: v.string(),
                 definitionId: v.string(),
+                printChosen: v.optional(v.boolean()),
             })
         ),
         // Sideboard: 0–15 cards held aside (PRD #387, issue #391). Optional so
@@ -364,6 +370,7 @@ export default defineSchema({
                     cardId: v.string(),
                     cardName: v.string(),
                     definitionId: v.string(),
+                    printChosen: v.optional(v.boolean()),
                 })
             )
         ),
