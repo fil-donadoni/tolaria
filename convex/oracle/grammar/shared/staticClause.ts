@@ -2754,6 +2754,7 @@ export const triggerSuppressionRule: Rule<StaticClauseIR> = pattern(
 const CAST_PERMISSION = /^(You|Any player) may cast (.+)$/;
 const FREE_TAIL = " without paying their mana costs";
 const FLASH_TAIL = " as though they had flash";
+const HAND_FREE_TAIL = ` from your hand${FREE_TAIL}`;
 
 /**
  * `DescriptorIR` fields a cast permission can honour.
@@ -2901,9 +2902,11 @@ function readCastPermissionFilter(span: string): RuleResult<EffectCardFilter> {
  * is the whole of what keeps an INSTANT out of a slot that means "true while
  * this permanent is on the battlefield" (CR 604.1).
  *
- * ZONE phrases — "spells from your hand" (Omniscience), "from the top of your
- * library", "from among cards exiled with …". `collectCastPermissions` is
- * hand-only by contract, so the phrase is not wrong, merely unread — and a
+ * ZONE phrases — "from the top of your library", "from among cards exiled
+ * with …", and "from your hand" anywhere but directly before the free tail of
+ * the controller's grant. `collectCastPermissions` is hand-only by contract,
+ * so Omniscience's "spells from your hand without paying their mana costs" is
+ * read (it restates that scope); every other placement is unread — and a
  * permission the compiler did not finish reading is one it must not emit.
  *
  * PREDICATES the filter cannot express — "historic spells", "colorless
@@ -2916,7 +2919,7 @@ export const castPermissionRule: Rule<StaticClauseIR> = pattern(
     CAST_PERMISSION,
     (match): RuleResult<StaticClauseIR> => {
         const grantee = match[1] === "You" ? "controller" : "any-player";
-        const body = match[2]!;
+        let body = match[2]!;
 
         if (/ by paying | rather than paying /.test(body))
             return fail(
@@ -2928,12 +2931,20 @@ export const castPermissionRule: Rule<StaticClauseIR> = pattern(
                 "a SINGULAR cast permission is a one-shot, not a standing class permission (CR 601.3)",
                 body
             );
-        // Every zone/source spelling, not an enumerated few: "from your hand"
-        // (Omniscience), "from the top of your library", "from among cards
-        // exiled with …", "from an opponent's graveyard". No sentence this
-        // frame accepts contains the word at all, so the bare preposition is
-        // the fail-closed test — an enumeration would leave the next spelling
-        // to be refused by accident somewhere downstream.
+        // The one zone phrase read: "You may cast spells from your hand
+        // without paying their mana costs" (Omniscience). A board permission
+        // reaches the hand and nothing else (`collectCastPermissions`), so
+        // the phrase restates the engine's own scope — read only in front of
+        // the free tail and only on the controller's grant, where it is
+        // printed; every other placement falls to the refusal below.
+        if (grantee === "controller" && body.endsWith(HAND_FREE_TAIL))
+            body = body.slice(0, -HAND_FREE_TAIL.length) + FREE_TAIL;
+        // Every other zone/source spelling, not an enumerated few: "from the
+        // top of your library", "from among cards exiled with …", "from an
+        // opponent's graveyard", "from your hand" anywhere else. No other
+        // sentence this frame accepts contains the word at all, so the bare
+        // preposition is the fail-closed test — an enumeration would leave
+        // the next spelling to be refused by accident somewhere downstream.
         if (/ from /.test(body))
             return fail(
                 "a cast permission naming a zone or source is not read by this frame (CR 601.3)",

@@ -407,12 +407,34 @@ describe("board cast permission (CR 601.3)", () => {
         ).toContain("DURATION");
     });
 
-    it("REFUSES a permission naming a zone (Omniscience)", () => {
+    it("reads the controller's own hand as the zone (Omniscience)", () => {
+        // "from your hand" names the one zone a board cast permission reaches
+        // anyway (`collectCastPermissions` is hand-only), so reading it is
+        // exactly the unfiltered free permission, not a dropped phrase.
         expect(
-            refusal(
+            clause(
                 "You may cast spells from your hand without paying their mana costs."
             )
-        ).toContain("naming a zone");
+        ).toEqual({
+            kind: "cast-permission",
+            grantee: "controller",
+            filter: {},
+            withoutPayingManaCost: true,
+        });
+    });
+
+    it("REFUSES the hand phrase off the controller's grant or off the free tail", () => {
+        // "their hand" on an any-player grant, the hand phrase before the
+        // flash tail, and the phrase anywhere but directly before the free
+        // tail: none is printed as a standing permission, so none is read.
+        for (const line of [
+            "Any player may cast spells from their hand without paying their mana costs.",
+            "You may cast spells from your hand as though they had flash.",
+            "You may cast spells from your hand without paying their mana costs and as though they had flash.",
+            "You may cast creature spells from your hand or graveyard without paying their mana costs.",
+        ]) {
+            expect(refusal(line)).toContain("naming a zone or source");
+        }
     });
 
     it("REFUSES a predicate the filter cannot express", () => {
@@ -449,7 +471,6 @@ describe("board cast permission (CR 601.3)", () => {
 
     it("REFUSES every zone spelling, not an enumerated few", () => {
         for (const span of [
-            "spells from your hand without paying their mana costs",
             "creature spells from the top of your library without paying their mana costs",
             "instant spells from among cards exiled with this as though they had flash",
         ]) {
@@ -1080,5 +1101,82 @@ describe("resolveCompiledStatic (cards/compiledStatics.ts)", () => {
         if (resolved.kind !== "cost-modifier") throw new Error("wrong kind");
         expect(resolved.costReduction).toEqual({ X: 2 });
         expect(resolved.costIncrease).toBeUndefined();
+    });
+});
+
+// ── The controller's-hand free permission (Omniscience) ────────────────────
+
+describe("the free cast permission over the controller's hand (CR 118.9)", () => {
+    const OMNISCIENCE_TEXT =
+        "You may cast spells from your hand without paying their mana costs.";
+
+    it("golden: Omniscience compiles whole", () => {
+        const outcome = compileCard({
+            oracleId: "d33d91d0-1506-45e4-9def-975bf901815e",
+            name: "Omniscience",
+            manaCost: "{7}{U}{U}{U}",
+            typeLine: "Enchantment",
+            oracleText: OMNISCIENCE_TEXT,
+        });
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(outcome.definition).toEqual({
+            name: "Omniscience",
+            types: ["Enchantment"],
+            manaCost: { X: 7, U: 3 },
+            oracleText: OMNISCIENCE_TEXT,
+            compiledStaticEffects: [
+                {
+                    kind: "cast-permission",
+                    grantee: "controller",
+                    filter: {},
+                    withoutPayingManaCost: true,
+                    oracleText: OMNISCIENCE_TEXT,
+                    id: "controller-spell-9658b014",
+                },
+            ],
+        });
+    });
+
+    it("offers its controller the free cast of every spell in hand, and nobody else", () => {
+        const OMNI_ID = "compiled-omniscience-14397";
+        const omniscience = {
+            ...compiled(
+                oracle({
+                    oracleId: OMNI_ID,
+                    name: "Compiled Omniscience",
+                    oracleText: OMNISCIENCE_TEXT,
+                })
+            ),
+            id: OMNI_ID,
+        };
+        const lion = vanilla(LION_ID, "Compiled Lion", "{W}");
+        withTemporaryDefinition(omniscience, () =>
+            withTemporaryDefinition(lion, () => {
+                const state = makeState({
+                    players: [
+                        makePlayer("p1", {
+                            battlefield: [
+                                makeInstance(OMNI_ID, { id: "omni" }),
+                            ],
+                            hand: [makeInstance(LION_ID, { id: "cat-1" })],
+                        }),
+                        makePlayer("p2", {
+                            hand: [makeInstance(LION_ID, { id: "cat-2" })],
+                        }),
+                    ],
+                });
+                const mine = state.players[0]!.hand[0]!;
+                const theirs = state.players[1]!.hand[0]!;
+                expect(
+                    castPermissionAltCosts(state, "p1", mine).map(
+                        (c) => c.description
+                    )
+                ).toEqual([OMNISCIENCE_TEXT]);
+                expect(castPermissionAltCosts(state, "p2", theirs)).toEqual([]);
+                // Not flash: the permission says nothing about timing.
+                expect(hasCastPermissionFlash(state, "p1", mine)).toBe(false);
+            })
+        );
     });
 });
