@@ -473,6 +473,36 @@ export function isOpponentCauseProhibited(
     );
 }
 
+/** The player-guards protecting some player OTHER than `playerId`: the ones
+ *  whose "your opponents" / "an opponent" clauses bind `playerId`. */
+function playerGuardsAgainst(
+    state: BattlefieldView,
+    playerId: string
+): StaticPlayerGuard[] {
+    const guards: StaticPlayerGuard[] = [];
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const sourceList = playerList[i].battlefield;
+        for (let j = 0; j < sourceList.length; j++) {
+            const source = sourceList[j];
+            const effects = liveStaticDefinition(source)?.staticEffects;
+            if (!effects) continue;
+            for (let k = 0; k < effects.length; k++) {
+                const effect = effects[k];
+                if (effect.kind !== "player-guard") continue;
+                const guardedId =
+                    (effect.appliesTo ?? "controller") === "controller"
+                        ? source.controllerId
+                        : source.chosenPlayerId;
+                if (guardedId !== undefined && guardedId !== playerId) {
+                    guards.push(effect);
+                }
+            }
+        }
+    }
+    return guards;
+}
+
 /** CR 701.23 / CR 101.2 — true when a spell or ability controlled by
  *  `searcherId` can't cause its controller to search their library, because a
  *  `player-guard` with `opponentsCantSearch` protects a player who is that
@@ -483,28 +513,27 @@ export function isOpponentSearchProhibited(
     searcherId: string | undefined
 ): boolean {
     if (searcherId === undefined) return false;
-    const playerList = state.players;
-    for (let i = 0; i < playerList.length; i++) {
-        const player = playerList[i];
-        const sourceList = player.battlefield;
-        for (let j = 0; j < sourceList.length; j++) {
-            const source = sourceList[j];
-            const effects = liveStaticDefinition(source)?.staticEffects;
-            if (!effects) continue;
-            for (let k = 0; k < effects.length; k++) {
-                const effect = effects[k];
-                if (effect.kind !== "player-guard") continue;
-                if (!effect.opponentsCantSearch) continue;
-                const guardedId =
-                    (effect.appliesTo ?? "controller") === "controller"
-                        ? source.controllerId
-                        : source.chosenPlayerId;
-                // The guarded player's own searches are never barred.
-                if (guardedId !== undefined && guardedId !== searcherId) {
-                    return true;
-                }
-            }
+    return playerGuardsAgainst(state, searcherId).some(
+        (g) => g.opponentsCantSearch === true
+    );
+}
+
+/** CR 614.1a / CR 701.23f — how many cards, from the top, a library search by
+ *  `searcherId` may look at, because a `player-guard` with
+ *  `opponentsSearchTopOnly` protects one of their opponents; `undefined` when
+ *  nothing narrows it. Several narrowings leave the smallest: the top four of
+ *  the top four are the same four cards. */
+export function librarySearchTopCount(
+    state: BattlefieldView,
+    searcherId: string
+): number | undefined {
+    let least: number | undefined;
+    const guards = playerGuardsAgainst(state, searcherId);
+    for (let i = 0; i < guards.length; i++) {
+        const top = guards[i].opponentsSearchTopOnly;
+        if (top !== undefined && (least === undefined || top < least)) {
+            least = top;
         }
     }
-    return false;
+    return least;
 }

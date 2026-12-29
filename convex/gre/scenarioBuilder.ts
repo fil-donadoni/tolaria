@@ -11843,7 +11843,8 @@ type LookedAtWindow = { owner: "me" | "opp"; cards: ScenarioCard[] };
 /**
  * CR 401.2 / 608.2 — the cards the queue head's CHOOSER is looking at through
  * an open top-N look (`openPeekTopCount`: `look-distribute`, `order-top`,
- * `draw-look-keep`), lowered as named library cards at their own depth.
+ * `draw-look-keep`, a search narrowed to the top cards), lowered as named
+ * library cards at their own depth.
  *
  * A checkpointed resolution is rebuilt by RE-RUNNING the step that raised the
  * choice, and that step re-reads the top of the library. With the library
@@ -11872,10 +11873,12 @@ function lowerLookedAtWindow(
     const library = state.players.find((p) => p.id === ownerId)?.library ?? [];
     const window = library.slice(0, count);
     const candidates = new Set(head.candidateIds);
-    if (
-        window.length !== count ||
-        window.some((card) => !candidates.has(card.id))
-    ) {
+    // CR 701.23f — a narrowed search is a top run by construction, and its
+    // candidates are only the looked-at cards that match the description.
+    const isTopRun =
+        head.searchTopCount !== undefined ||
+        window.every((card) => candidates.has(card.id));
+    if (window.length !== count || !isTopRun) {
         dropped.push(
             `${owner}'s looked-at window: the open ${head.kind} choice's ${count} candidate(s) are not the top of the library, so the window cannot be placed by depth; not lowered`
         );

@@ -530,6 +530,7 @@ import {
     isGuardedAgainst,
     isOpponentCauseProhibited,
     isOpponentSearchProhibited,
+    librarySearchTopCount,
     playerHasShroud,
     playerKeywordBarsTargeting,
     type GuardActionSource,
@@ -11686,6 +11687,37 @@ export function withCardsPutIntoLibraryBatch<T>(
         openLibraryEntryBatches.delete(state);
         emitCardsPutIntoLibrary(state, batch);
     }
+}
+
+/** CR 614.1a / CR 701.23f — narrow a library search being raised to the top
+ *  cards `searcherId` may look at: the allow-list keeps only those, and the
+ *  count clamps to what is left (CR 701.23d, "as many as possible"). The entry
+ *  stays a search, so its triggers still fire. */
+function narrowLibrarySearch(
+    state: GameState,
+    entry: PendingChoice,
+    searcherId: string,
+    libraryOwnerId: string
+): void {
+    const topCount = librarySearchTopCount(state, searcherId);
+    if (topCount === undefined) return;
+    const looked = getPlayer(state, libraryOwnerId)
+        .library.slice(0, topCount)
+        .map((c) => c.id);
+    const allowed = entry.candidateIds;
+    const candidateIds = allowed
+        ? looked.filter((id) => allowed.includes(id))
+        : looked;
+    entry.searchTopCount = looked.length;
+    entry.candidateIds = candidateIds;
+    const { count } = entry;
+    entry.count =
+        typeof count === "number"
+            ? Math.min(count, candidateIds.length)
+            : {
+                  min: Math.min(count.min, candidateIds.length),
+                  max: Math.min(count.max, candidateIds.length),
+              };
 }
 
 /** Emits ONE LIBRARY_SEARCHED event when a `search-library` PendingChoice
@@ -23180,7 +23212,15 @@ export function buildSpellContext(
                 entry.maxTotalManaValue = req.maxTotalManaValue;
             if (req.pickPolarity) entry.pickPolarity = req.pickPolarity;
             if (req.putOnTop) entry.putOnTop = true;
-            if (req.isSearch) entry.isSearch = true;
+            if (req.isSearch) {
+                entry.isSearch = true;
+                narrowLibrarySearch(
+                    state,
+                    entry,
+                    req.playerId,
+                    req.zoneOwnerId ?? req.playerId
+                );
+            }
             state.pendingChoices = (state.pendingChoices ?? []).concat([entry]);
             return undefined;
         },
@@ -24698,6 +24738,9 @@ export function buildSpellContext(
         // filtered `search-library` choice (Transmute Artifact: artifact cards;
         // issue #677 — a fetchland's "search for a BASIC land card" reads
         // `supertypes`; Natural Order's "a green creature card" reads `colors`).
+        getLibrarySearchTopCount(searcherId: string): number | undefined {
+            return librarySearchTopCount(state, searcherId);
+        },
         getLibraryCards(playerId: string): Array<{
             id: string;
             name: string;
