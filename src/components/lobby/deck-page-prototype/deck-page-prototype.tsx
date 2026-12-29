@@ -1,6 +1,7 @@
 // PROTOTYPE — throwaway. Question: what should /decks/$slug look like?
 // Piles | List (?view=) over shared stats. ?variant=1a|1b|1c is the mana curve,
 // ?variant=0 is today's page.
+// VERDICT (owner, 2026-12-29): 1b Ivory, both views, and the multicolour gold.
 // Earlier rounds: A, B, C in e8109b9049; curves 1, 2, 3 in 95c9a0d274.
 import { useCallback, type ComponentProps } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -26,8 +27,8 @@ export default function DeckPagePrototype(
         view?: unknown;
     };
     const view: DeckView = search.view === "list" ? "list" : "piles";
-    const asked = String(search.variant ?? "1a");
-    const variant = ITEMS.find((i) => i.key === asked)?.key ?? "1a";
+    const asked = String(search.variant ?? "1b");
+    const variant = ITEMS.find((i) => i.key === asked)?.key ?? "1b";
     const navigate = useNavigate();
     const go = useCallback(
         (next: { variant?: string; view?: string }) =>
