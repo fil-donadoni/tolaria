@@ -129,8 +129,9 @@ export type TriggerConditionIR =
     | CountedControlsIR
     /**
      * CR 113.6b — "if this card is in your graveyard": the ability
-     * functions only from the graveyard. Not a board predicate: lowering reads
-     * it as the ability's ZONE, so the trigger is scanned there at all.
+     * functions only from the graveyard. Lowering reads it as the ability's
+     * ZONE, so the trigger is scanned there at all, and as the condition
+     * CR 603.4 checks again on resolution.
      *
      * `creatureCardAbove` — "…with a creature card directly above it"
      * (CR 404.2, the pile keeps its order): the zone PLUS a board-state
