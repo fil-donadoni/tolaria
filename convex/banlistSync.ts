@@ -191,6 +191,8 @@ const SCRYFALL_QUERIES: Record<
     pioneer: [{ status: "banned", query: "banned:pioneer" }],
     // Standard too.
     standard: [{ status: "banned", query: "banned:standard" }],
+    // Legacy too: Banned list only (no Restricted list).
+    legacy: [{ status: "banned", query: "banned:legacy" }],
 };
 
 /** Injected dependencies for `runBanlistSync`, mirroring the existing

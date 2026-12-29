@@ -51,6 +51,7 @@ import {
     MODERN_PRESET_DECKS_PATH,
     PIONEER_METAGAME_DECKS_PATH,
     STANDARD_METAGAME_DECKS_PATH,
+    LEGACY_METAGAME_DECKS_PATH,
     totalCopies,
     validateDecks,
     TIER1_MAIN_SIZE,
@@ -222,6 +223,13 @@ export function readPioneerMetagameDecks(root: string): MetagameDeckFile {
  *  validation. */
 export function readStandardMetagameDecks(root: string): MetagameDeckFile {
     const path = join(root, STANDARD_METAGAME_DECKS_PATH);
+    return parseMetagameDecks(readFileSync(path, "utf8"), path);
+}
+
+/** The owner's Legacy metagame lists (issue #14387): same shape and
+ *  validation. */
+export function readLegacyMetagameDecks(root: string): MetagameDeckFile {
+    const path = join(root, LEGACY_METAGAME_DECKS_PATH);
     return parseMetagameDecks(readFileSync(path, "utf8"), path);
 }
 

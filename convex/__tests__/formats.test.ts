@@ -23,6 +23,7 @@ import {
     MODERN_LEGAL_NAMES,
     PIONEER_BANLIST_SEED,
     STANDARD_BANLIST_SEED,
+    LEGACY_BANLIST_SEED,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2402,6 +2403,132 @@ describe("Standard Format — pool by Scryfall name, 4-copy, Banned list (issue 
     it("refuses a 5th copy", () => {
         expect(
             validateDeck(withOne("Opt"), "standard").reasons.map((r) => r.code)
+        ).toEqual(["copy-limit"]);
+    });
+});
+
+// --- Legacy ----------------------------------------------------------------
+//
+// Real registry, real generated map, the validator Modern and Pioneer share:
+// the pool is `legalities.legacy` by name.
+describe("Legacy Format — pool by Scryfall name, 4-copy, Banned list (issue #14387)", () => {
+    const card = (name: string): DeckCard => {
+        const def = tryGetCardByName(name);
+        if (!def) throw new Error(`${name} is not built`);
+        return { cardId: def.id, cardName: def.name };
+    };
+    const copies = (name: string, n: number): DeckCard[] =>
+        Array.from({ length: n }, () => card(name));
+    /** 4 Opt + 4 Duress + 52 Swamps; 4 Negate + 11 Swamps side. */
+    const base = (): ValidatableDeck => ({
+        cards: [
+            ...copies("Opt", 4),
+            ...copies("Duress", 4),
+            ...copies("Swamp", 52),
+        ],
+        sideboard: [...copies("Negate", 4), ...copies("Swamp", 11)],
+    });
+    /** `base()` with its last maindeck Swamp replaced by `name`. */
+    const withOne = (name: string): ValidatableDeck => {
+        const deck = base();
+        return { ...deck, cards: [...deck.cards.slice(0, 59), card(name)] };
+    };
+
+    it("accepts a legal 60 + 15, and refuses 59 main or 16 side", () => {
+        expect(validateDeck(base(), "legacy")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+        const short = { ...base(), cards: base().cards.slice(0, 59) };
+        expect(validateDeck(short, "legacy").isLegal).toBe(false);
+        const wide = {
+            ...base(),
+            sideboard: [...copies("Negate", 4), ...copies("Swamp", 12)],
+        };
+        expect(validateDeck(wide, "legacy").isLegal).toBe(false);
+    });
+
+    /** A deck whose last maindeck card is `name`, resolved by a stand-in:
+     *  most pool and banlist names are not built. */
+    const withStandIn = (
+        name: string
+    ): { deck: ValidatableDeck; resolve: ResolveCard } => {
+        const stood: DeckCard = { cardId: "test-stand-in", cardName: name };
+        const resolve: ResolveCard = (id) =>
+            id === stood.cardId
+                ? {
+                      cardId: stood.cardId,
+                      setCode: "tst",
+                      rarity: "rare",
+                      isBasic: false,
+                      name,
+                  }
+                : resolveDeckCardMeta(id);
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), stood];
+        return { deck, resolve };
+    };
+
+    // Autumn Willow, Harmony is Commander-only on Scryfall: outside Legacy.
+    it("refuses a card outside the Legacy pool, naming the Format", () => {
+        const { deck, resolve } = withStandIn("Autumn Willow, Harmony");
+        expect(validateDeck(deck, "legacy", resolve).reasons).toEqual([
+            {
+                code: "legacy-illegal",
+                message:
+                    "Autumn Willow, Harmony: not Legacy-legal per Scryfall.",
+            },
+        ]);
+    });
+
+    // Black Lotus is banned in Legacy: the seed read is Legacy's own, and
+    // Pioneer's pool does not hold it at all.
+    it("bans a seed-listed card with no banlist injected, from Legacy's seed", () => {
+        const { deck, resolve } = withStandIn("Black Lotus");
+        expect(
+            validateDeck(deck, "legacy", resolve).reasons.map((r) => r.code)
+        ).toEqual(["banned"]);
+    });
+
+    // A misspelt seed name would never ban anything: it would read as outside
+    // the pool.
+    it.each(LEGACY_BANLIST_SEED.map((e) => e.cardName))(
+        "bans %s and finds it in the pool",
+        (name) => {
+            const { deck, resolve } = withStandIn(name);
+            expect(
+                validateDeck(deck, "legacy", resolve).reasons.map((r) => r.code)
+            ).toEqual(["banned"]);
+        }
+    );
+
+    it("the injected DB banlist is the authority over the seed", () => {
+        const unbanned: BanlistOverride = {
+            banned: new Set(),
+            restricted: new Set(),
+        };
+        expect(
+            validateDeck(
+                withStandIn("Black Lotus").deck,
+                "legacy",
+                withStandIn("Black Lotus").resolve,
+                unbanned
+            ).isLegal
+        ).toBe(true);
+        const optBanned: BanlistOverride = {
+            banned: new Set([card("Opt").cardId]),
+            restricted: new Set(),
+        };
+        expect(
+            validateDeck(base(), "legacy", undefined, optBanned).reasons.map(
+                (r) => r.code
+            )
+        ).toEqual(["banned"]);
+    });
+
+    it("refuses a 5th copy", () => {
+        expect(
+            validateDeck(withOne("Opt"), "legacy").reasons.map((r) => r.code)
         ).toEqual(["copy-limit"]);
     });
 });

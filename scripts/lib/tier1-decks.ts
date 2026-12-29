@@ -366,6 +366,9 @@ export const PIONEER_METAGAME_DECKS_PATH = "data/pioneer-metagame-decks.json";
 /** Path of the owner's Standard metagame lists (issue #14294). */
 export const STANDARD_METAGAME_DECKS_PATH = "data/standard-metagame-decks.json";
 
+/** Path of the owner's Legacy metagame lists (issue #14387). */
+export const LEGACY_METAGAME_DECKS_PATH = "data/legacy-metagame-decks.json";
+
 /** The ONE playability predicate (issue #8453): a card state counts as
  *  playable exactly when it is in `PLAYABLE_STATES`. The report rows and the
  *  Preset Deck seed's gate both call this — never a second count. */

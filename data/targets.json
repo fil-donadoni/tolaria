@@ -150,6 +150,51 @@
             "source": "data/standard-metagame-decks.json#lifegain"
         },
         {
+            "id": "legacy-metagame",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json"
+        },
+        {
+            "id": "legacy-hogaak-tempo",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#hogaak-tempo"
+        },
+        {
+            "id": "legacy-sneak-and-show",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#sneak-and-show"
+        },
+        {
+            "id": "legacy-mono-green-lands",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#mono-green-lands"
+        },
+        {
+            "id": "legacy-azorius-tempo",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#azorius-tempo"
+        },
+        {
+            "id": "legacy-izzet-delver",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#izzet-delver"
+        },
+        {
+            "id": "legacy-elves",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#legacy-elves"
+        },
+        {
+            "id": "legacy-death-and-taxes-yorion",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#death-and-taxes-yorion"
+        },
+        {
+            "id": "legacy-rakdos-reanimator",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#rakdos-reanimator"
+        },
+        {
             "id": "tier1-goblin",
             "kind": "deck-list",
             "source": "data/premodern-tier1-decks.json#goblin"

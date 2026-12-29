@@ -286,7 +286,8 @@ export type BanlistFormatId =
     | "old-school"
     | "modern"
     | "pioneer"
-    | "standard";
+    | "standard"
+    | "legacy";
 
 /** Every `BanlistFormatId`, in display order — the one list the guard below,
  *  the server preload (`loadBanlistOverridesByFormat`) and the client hooks
@@ -298,6 +299,7 @@ export const BANLIST_FORMAT_IDS: readonly BanlistFormatId[] = [
     "modern",
     "pioneer",
     "standard",
+    "legacy",
 ] as const;
 
 /** Type guard: is an arbitrary `FormatId` (or raw string) one of the
@@ -560,6 +562,189 @@ export const STANDARD_BANLIST_SEED: readonly BanlistEntry[] = [
     { cardName: "Vivi Ornitier", status: "banned" },
 ];
 
+/**
+ * Legacy BANLIST SEED (issue #14387) — the DB fallback used while
+ * `formatBanlists` has no Legacy rows yet (pre-first-sync). Like Modern's, the
+ * COMPLETE official list: every name whose Scryfall `legalities.legacy` is
+ * `banned` in the pinned `oracle_cards` bulk (`data/oracle-corpus.pin.json`,
+ * 2026-12-20), ante and Conspiracy cards included (171 names). Legacy has no
+ * Restricted list. The admin Scryfall sync (`banned:legacy`) supersedes it the
+ * moment it runs.
+ */
+export const LEGACY_BANLIST_SEED: readonly BanlistEntry[] = [
+    { cardName: '"Lifetime" Pass Holder', status: "banned" },
+    { cardName: '"Name Sticker" Goblin', status: "banned" },
+    { cardName: "_____ _____ _____ Trespasser", status: "banned" },
+    { cardName: "_____ _____ Rocketship", status: "banned" },
+    { cardName: "_____ Balls of Fire", status: "banned" },
+    { cardName: "_____ Bird Gets the Worm", status: "banned" },
+    { cardName: "_____ Goblin", status: "banned" },
+    { cardName: "_____-o-saurus", status: "banned" },
+    { cardName: "Adriana's Valor", status: "banned" },
+    { cardName: "Advantageous Proclamation", status: "banned" },
+    { cardName: "Aerialephant", status: "banned" },
+    { cardName: "Ambassador Blorpityblorpboop", status: "banned" },
+    { cardName: "Amulet of Quoz", status: "banned" },
+    { cardName: "Ancestral Recall", status: "banned" },
+    { cardName: "Arcum's Astrolabe", status: "banned" },
+    { cardName: "Assemble the Rank and Vile", status: "banned" },
+    { cardName: "Baaallerina", status: "banned" },
+    { cardName: "Backup Plan", status: "banned" },
+    { cardName: "Balance", status: "banned" },
+    { cardName: "Bazaar of Baghdad", status: "banned" },
+    { cardName: "Bioluminary", status: "banned" },
+    { cardName: "Black Lotus", status: "banned" },
+    { cardName: "Brago's Favor", status: "banned" },
+    { cardName: "Bronze Tablet", status: "banned" },
+    { cardName: "Candelabra of Tawnos", status: "banned" },
+    { cardName: "Carnival Carnivore", status: "banned" },
+    { cardName: "Channel", status: "banned" },
+    { cardName: "Chaos Orb", status: "banned" },
+    { cardName: "Chicken Troupe", status: "banned" },
+    { cardName: "Clandestine Chameleon", status: "banned" },
+    { cardName: "Cleanse", status: "banned" },
+    { cardName: "Coming Attraction", status: "banned" },
+    { cardName: "Command Performance", status: "banned" },
+    { cardName: "Complaints Clerk", status: "banned" },
+    { cardName: "Contract from Below", status: "banned" },
+    { cardName: "Crusade", status: "banned" },
+    { cardName: "Darkpact", status: "banned" },
+    { cardName: "Deadbeat Attendant", status: "banned" },
+    { cardName: "Deathrite Shaman", status: "banned" },
+    { cardName: "Dee Kay, Finder of the Lost", status: "banned" },
+    { cardName: "Demonic Attorney", status: "banned" },
+    { cardName: "Demonic Consultation", status: "banned" },
+    { cardName: "Demonic Tutor", status: "banned" },
+    { cardName: "Dig Through Time", status: "banned" },
+    { cardName: "Discourtesy Clerk", status: "banned" },
+    { cardName: "Done for the Day", status: "banned" },
+    { cardName: "Double Stroke", status: "banned" },
+    { cardName: "Draconian Gate-Bot", status: "banned" },
+    { cardName: "Dreadhorde Arcanist", status: "banned" },
+    { cardName: "Earthcraft", status: "banned" },
+    { cardName: "Echoing Boon", status: "banned" },
+    { cardName: "Emissary's Ploy", status: "banned" },
+    { cardName: "Entomb", status: "banned" },
+    { cardName: "Expressive Iteration", status: "banned" },
+    { cardName: "Falling Star", status: "banned" },
+    { cardName: "Fastbond", status: "banned" },
+    { cardName: "Fight the _____ Fight", status: "banned" },
+    { cardName: "Finishing Move", status: "banned" },
+    { cardName: "Flash", status: "banned" },
+    { cardName: "Frantic Search", status: "banned" },
+    { cardName: "Gitaxian Probe", status: "banned" },
+    { cardName: "Glitterflitter", status: "banned" },
+    { cardName: "Goblin Recruiter", status: "banned" },
+    { cardName: "Grief", status: "banned" },
+    { cardName: "Gush", status: "banned" },
+    { cardName: "Hermit Druid", status: "banned" },
+    { cardName: "Hired Heist", status: "banned" },
+    { cardName: "Hold the Perimeter", status: "banned" },
+    { cardName: "Hymn of the Wilds", status: "banned" },
+    { cardName: "Immediate Action", status: "banned" },
+    { cardName: "Imperial Seal", status: "banned" },
+    { cardName: "Imprison", status: "banned" },
+    { cardName: "Incendiary Dissent", status: "banned" },
+    { cardName: "Invoke Prejudice", status: "banned" },
+    { cardName: "Iterative Analysis", status: "banned" },
+    { cardName: "Jeweled Bird", status: "banned" },
+    { cardName: "Jihad", status: "banned" },
+    { cardName: "Last Voyage of the _____", status: "banned" },
+    { cardName: "Library of Alexandria", status: "banned" },
+    { cardName: "Line Cutter", status: "banned" },
+    { cardName: "Lineprancers", status: "banned" },
+    { cardName: "Lurrus of the Dream-Den", status: "banned" },
+    { cardName: "Make a _____ Splash", status: "banned" },
+    { cardName: "Mana Crypt", status: "banned" },
+    { cardName: "Mana Drain", status: "banned" },
+    { cardName: "Mana Vault", status: "banned" },
+    { cardName: "Memory Jar", status: "banned" },
+    { cardName: "Mental Misstep", status: "banned" },
+    { cardName: "Mind Twist", status: "banned" },
+    { cardName: "Minotaur de Force", status: "banned" },
+    { cardName: "Mishra's Workshop", status: "banned" },
+    { cardName: "Monitor Monitor", status: "banned" },
+    { cardName: "Mox Emerald", status: "banned" },
+    { cardName: "Mox Jet", status: "banned" },
+    { cardName: "Mox Pearl", status: "banned" },
+    { cardName: "Mox Ruby", status: "banned" },
+    { cardName: "Mox Sapphire", status: "banned" },
+    { cardName: "Muzzio's Preparations", status: "banned" },
+    { cardName: "Myra the Magnificent", status: "banned" },
+    { cardName: "Mystical Tutor", status: "banned" },
+    { cardName: "Nadu, Winged Wisdom", status: "banned" },
+    { cardName: "Natural Unity", status: "banned" },
+    { cardName: "Necropotence", status: "banned" },
+    { cardName: "Oath of Druids", status: "banned" },
+    { cardName: "Oko, Thief of Crowns", status: "banned" },
+    { cardName: "Park Bleater", status: "banned" },
+    { cardName: "Petting Zookeeper", status: "banned" },
+    { cardName: "Pin Collection", status: "banned" },
+    { cardName: "Power Play", status: "banned" },
+    { cardName: "Pradesh Gypsies", status: "banned" },
+    { cardName: "Prize Wall", status: "banned" },
+    { cardName: "Proficient Pyrodancer", status: "banned" },
+    { cardName: "Psychic Frog", status: "banned" },
+    { cardName: "Quick Fixer", status: "banned" },
+    { cardName: "Rad Rascal", status: "banned" },
+    { cardName: "Ragavan, Nimble Pilferer", status: "banned" },
+    { cardName: "Rebirth", status: "banned" },
+    { cardName: "Ride Guide", status: "banned" },
+    { cardName: "Robo-Piñata", status: "banned" },
+    { cardName: "Roxi, Publicist to the Stars", status: "banned" },
+    { cardName: "Scampire", status: "banned" },
+    { cardName: "Seasoned Buttoneer", status: "banned" },
+    { cardName: "Secret Summoning", status: "banned" },
+    { cardName: "Secrets of Paradise", status: "banned" },
+    { cardName: "Sensei's Divining Top", status: "banned" },
+    { cardName: "Sentinel Dispatch", status: "banned" },
+    { cardName: "Shahrazad", status: "banned" },
+    { cardName: "Skullclamp", status: "banned" },
+    { cardName: "Sol Ring", status: "banned" },
+    { cardName: "Soul Swindler", status: "banned" },
+    { cardName: "Sovereign's Realm", status: "banned" },
+    { cardName: "Sowing Mycospawn", status: "banned" },
+    { cardName: "Spinnerette, Arachnobat", status: "banned" },
+    { cardName: "Squirrel Squatters", status: "banned" },
+    { cardName: "Step Right Up", status: "banned" },
+    { cardName: "Stiltstrider", status: "banned" },
+    { cardName: "Stone-Throwing Devils", status: "banned" },
+    { cardName: "Strip Mine", status: "banned" },
+    { cardName: "Summoner's Bond", status: "banned" },
+    { cardName: "Survival of the Fittest", status: "banned" },
+    { cardName: "Sword-Swallowing Seraph", status: "banned" },
+    { cardName: "Tempest Efreet", status: "banned" },
+    { cardName: "The Fantasticar", status: "banned" },
+    { cardName: "The Most Dangerous Gamer", status: "banned" },
+    { cardName: "Ticketomaton", status: "banned" },
+    { cardName: "Time Vault", status: "banned" },
+    { cardName: "Time Walk", status: "banned" },
+    { cardName: "Timetwister", status: "banned" },
+    { cardName: "Timmerian Fiends", status: "banned" },
+    { cardName: "Tinker", status: "banned" },
+    { cardName: "Tolarian Academy", status: "banned" },
+    { cardName: "Treasure Cruise", status: "banned" },
+    { cardName: "Troll of Khazad-dûm", status: "banned" },
+    { cardName: "Tusk and Whiskers", status: "banned" },
+    { cardName: "Undercity Informer", status: "banned" },
+    { cardName: "Underworld Breach", status: "banned" },
+    { cardName: "Unexpected Potential", status: "banned" },
+    { cardName: "Vampiric Tutor", status: "banned" },
+    { cardName: "Vexing Bauble", status: "banned" },
+    { cardName: "Weight Advantage", status: "banned" },
+    { cardName: "Wheel of Fortune", status: "banned" },
+    { cardName: "White Plume Adventurer", status: "banned" },
+    { cardName: "Wicker Picker", status: "banned" },
+    { cardName: "Windfall", status: "banned" },
+    { cardName: "Wizards of the _____", status: "banned" },
+    { cardName: "Wolf in _____ Clothing", status: "banned" },
+    { cardName: "Worldknit", status: "banned" },
+    { cardName: "Wrenn and Six", status: "banned" },
+    { cardName: "Yawgmoth's Bargain", status: "banned" },
+    { cardName: "Yawgmoth's Will", status: "banned" },
+    { cardName: "Zirda, the Dawnwaker", status: "banned" },
+];
+
 /** `BanlistFormatId → BanlistEntry[]` seed registry, keyed the same way as
  *  `formatBanlists.format`. The single lookup `convex/banlists.ts` uses when
  *  a format's DB rows are empty. */
@@ -569,6 +754,7 @@ export const BANLIST_SEEDS: Record<BanlistFormatId, readonly BanlistEntry[]> = {
     modern: MODERN_BANLIST_SEED,
     pioneer: PIONEER_BANLIST_SEED,
     standard: STANDARD_BANLIST_SEED,
+    legacy: LEGACY_BANLIST_SEED,
 };
 
 /**
@@ -698,6 +884,7 @@ interface OracleLegalityFile {
     readonly modern: readonly string[];
     readonly pioneer: readonly string[];
     readonly standard: readonly string[];
+    readonly legacy: readonly string[];
 }
 
 /**
@@ -772,13 +959,21 @@ export const STANDARD_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
     true
 );
 
+/** Legacy POOL-MEMBER names — `legalities.legacy` of `legal` or `banned`,
+ *  with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. */
+export const LEGACY_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+    (oracleLegalityData as OracleLegalityFile).legacy,
+    true
+);
+
 /** The Formats whose pool is a Scryfall `legalities.<format>` name map —
  *  the `format` argument of `checkOracleLegality`. */
 export type OracleLegalityFormatId =
     | "premodern"
     | "modern"
     | "pioneer"
-    | "standard";
+    | "standard"
+    | "legacy";
 
 /** Each name-map Format's generated pool. The deck builder's discovery gate
  *  (`useCardSearch.ts`) and the validators read the SAME set, so search can
@@ -791,6 +986,7 @@ export const ORACLE_LEGAL_NAMES: Record<
     modern: MODERN_LEGAL_NAMES,
     pioneer: PIONEER_LEGAL_NAMES,
     standard: STANDARD_LEGAL_NAMES,
+    legacy: LEGACY_LEGAL_NAMES,
 };
 
 /** Type guard: does this Format's pool come from a Scryfall name map? The
@@ -1515,7 +1711,7 @@ export function bannedIdsBySeedName(
  *  seed with no hand-kept id constant. */
 type SeededConstructedFormatId = Extract<
     OracleLegalityFormatId & BanlistFormatId,
-    "modern" | "pioneer" | "standard"
+    "modern" | "pioneer" | "standard" | "legacy"
 >;
 
 /**
@@ -1663,6 +1859,14 @@ export const FORMAT_RULES: Record<FormatId, FormatMeta> = {
         minMain: 60,
         maxSide: 15,
         validate: seededConstructedValidate("standard"),
+    },
+    legacy: {
+        label: FORMAT_LABELS.legacy,
+        // Pool membership is the Scryfall name map, exactly as Modern.
+        allowedSets: null,
+        minMain: 60,
+        maxSide: 15,
+        validate: seededConstructedValidate("legacy"),
     },
     limited: {
         label: FORMAT_LABELS.limited,
