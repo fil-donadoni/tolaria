@@ -77,3 +77,180 @@ export const arcMage = defineCard(() => ({
         },
     ],
 }));
+
+// Stronghold Gambit — "Each player chooses a card in their hand. Then each
+// player reveals their chosen card. The owner of each creature card revealed
+// this way with the lowest mana value puts it onto the battlefield."
+//
+// CR 101.4: the caster chooses first (the active player, as it is a sorcery),
+// then the opponent. Cast on the opponent's turn the order would be reversed,
+// which nobody can tell: the first answer is never shown before the reveal. A player with an empty hand has no
+// choice and no binding (CR 609.3). The reveal stamps both picks known to
+// every player. Only a creature card competes for "the lowest mana value"
+// (CR 202.3); a tie puts both onto the battlefield, a lone creature card wins
+// by default. The comparison reads each pick's mana value while it is still
+// in hand, so the moves sit in the leaves of the branch and nothing is read
+// after the first card has left.
+// hand-tail: Each player chooses a card in their hand. (#14412)
+export const strongholdGambit = defineCard(() => ({
+    id: "0d18050e-9aad-471e-a6ae-66e5fa2bbb6f",
+    rarity: "rare",
+    name: "Stronghold Gambit",
+    oracleText:
+        "Each player chooses a card in their hand. Then each player reveals their chosen card. The owner of each creature card revealed this way with the lowest mana value puts it onto the battlefield.",
+    manaCost: { X: 1, R: 1 },
+    types: ["Sorcery"],
+    effects: [
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "controller",
+            zone: "hand",
+            count: 1,
+            prompt: "Stronghold Gambit: choose a card in your hand.",
+            bind: "$mine",
+        },
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "opponent",
+            zone: "hand",
+            count: 1,
+            prompt: "Stronghold Gambit: choose a card in your hand.",
+            bind: "$theirs",
+        },
+        { op: "reveal", player: "controller", cards: { ref: "$mine" } },
+        { op: "reveal", player: "opponent", cards: { ref: "$theirs" } },
+        {
+            op: "if",
+            predicate: {
+                picksMatchFilter: { ref: "$mine" },
+                player: "controller",
+                zone: "hand",
+                filter: { type: "Creature" },
+            },
+            then: [
+                {
+                    op: "if",
+                    predicate: {
+                        picksMatchFilter: { ref: "$theirs" },
+                        player: "opponent",
+                        zone: "hand",
+                        filter: { type: "Creature" },
+                    },
+                    then: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    sum: {
+                                        of: { ref: "$mine" },
+                                        read: "manaValue",
+                                        zone: "hand",
+                                        player: "controller",
+                                    },
+                                },
+                                op: "lt",
+                                right: {
+                                    sum: {
+                                        of: { ref: "$theirs" },
+                                        read: "manaValue",
+                                        zone: "hand",
+                                        player: "opponent",
+                                    },
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$mine" },
+                                    player: "controller",
+                                    from: "hand",
+                                    to: "battlefield",
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: {
+                                            sum: {
+                                                of: { ref: "$theirs" },
+                                                read: "manaValue",
+                                                zone: "hand",
+                                                player: "opponent",
+                                            },
+                                        },
+                                        op: "lt",
+                                        right: {
+                                            sum: {
+                                                of: { ref: "$mine" },
+                                                read: "manaValue",
+                                                zone: "hand",
+                                                player: "controller",
+                                            },
+                                        },
+                                    },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$theirs" },
+                                            player: "opponent",
+                                            from: "hand",
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                    else: [
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$mine" },
+                                            player: "controller",
+                                            from: "hand",
+                                            to: "battlefield",
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            cards: { ref: "$theirs" },
+                                            player: "opponent",
+                                            from: "hand",
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$mine" },
+                            player: "controller",
+                            from: "hand",
+                            to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+            else: [
+                {
+                    op: "if",
+                    predicate: {
+                        picksMatchFilter: { ref: "$theirs" },
+                        player: "opponent",
+                        zone: "hand",
+                        filter: { type: "Creature" },
+                    },
+                    then: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$theirs" },
+                            player: "opponent",
+                            from: "hand",
+                            to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));

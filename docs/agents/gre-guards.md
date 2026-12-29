@@ -440,6 +440,13 @@ Safety is per-site instead:
   `buildDrawReplacementOrderRequest`, `gre/replacements.ts`) never name a
   face-down permanent in a label or the prompt, so the chooser's copy hides
   nothing either.
+- **An answer already given is scrubbed too** (CR 101.4a, issue #14412). The
+  resolving stack item keeps each pick by instance id (`collectedChoices`),
+  and ids are minted in decklist order. `redactHiddenPicks`
+  (`gre/hiddenPicks.ts`) replaces the id of a hand or library card the viewer
+  may not see with `HIDDEN_PICK`, for the picks a `choice` Op declares. The
+  picks of an imperative `resolve()` body, or of an Op that asks under a fixed
+  id, still ship.
 
 **What this does NOT close.** Issue #1982 also names the PRESENCE channel — a
 hidden LAND raises no prompt at all on the opponent's turn (CR 305.3 silent
