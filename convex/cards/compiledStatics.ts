@@ -66,6 +66,7 @@ import type {
     CardDefinition,
     CardSupertype,
     CardType,
+    CastCountCapSpellFilter,
     CastManaValueBound,
     Color,
     SubtypeSetFamily,
@@ -687,7 +688,9 @@ export type CompiledStaticEffect =
      * more than N spells each turn": every caster whose
      * `PlayerState.spellsCastThisTurn` already reached N, whoever controls the
      * source. `controllerOnly` narrows that cap to the source's controller
-     * ("You can't cast more than one spell each turn", CR 109.5).
+     * ("You can't cast more than one spell each turn", CR 109.5). `spells`
+     * narrows it to one card-type class ("noncreature spell", CR 205.2b): only
+     * such spells count, and only such spells are forbidden.
      *
      * CR 601.3 — `manaValueLock` replaces it with "<casters> can't cast
      * <class> spells with mana value <bound>": whose spells, the class by card
@@ -701,6 +704,7 @@ export type CompiledStaticEffect =
           readonly opponentsDuringControllersTurn?: true;
           readonly maxSpellsEachTurn?: number;
           readonly controllerOnly?: true;
+          readonly spells?: CastCountCapSpellFilter;
           readonly manaValueLock?: {
               readonly casters: "any" | "opponent";
               /** CR 205.2a — "noncreature spells": the one card type the
@@ -1728,6 +1732,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                     oracleText: descriptor.oracleText,
                     max: cap,
                     players: { relation: controllerOnly ? "you" : "any" },
+                    ...(descriptor.spells !== undefined
+                        ? { spells: descriptor.spells }
+                        : {}),
                 };
             }
             if (descriptor.manaValueLock !== undefined) {

@@ -563,10 +563,15 @@ export type StaticClauseIR =
      *  turn": a cast prohibition on every opponent of the source's controller
      *  while that controller is the active player. */
     | { readonly kind: "opponents-cant-cast-during-your-turn" }
-    /** CR 601.3 + CR 101.2 — "Each player can't cast more than one spell
-     *  each turn": a cast prohibition on every player who has already cast a
-     *  spell this turn. */
-    | { readonly kind: "each-player-one-spell-per-turn" }
+    /** CR 601.3 + CR 101.2 — "Each player can't cast more than one
+     *  [non<type>] spell each turn": a cast prohibition on every player who
+     *  has already cast such a spell this turn. */
+    | {
+          readonly kind: "each-player-one-spell-per-turn";
+          /** CR 205.2b — "noncreature spell": the one card type whose spells
+           *  neither count nor are forbidden. Absent: every spell. */
+          readonly excludeType?: CardType;
+      }
     /** CR 601.3 + CR 101.2 — "You can't cast more than one spell each
      *  turn": the same cap, on the source's controller alone. */
     | { readonly kind: "you-one-spell-per-turn" }
@@ -5965,9 +5970,8 @@ const opponentsCantCastDuringYourTurnRule: Rule<StaticClauseIR> = rule(
  * begin to cast a spell only if no effect prohibits it; this one prohibits
  * every player who has already cast a spell this turn, counting spells cast
  * before the source arrived. CR 101.2: the "can't" outweighs any permission.
- * A class of spell ("… more than one noncreature spell …"), another caster
- * ("You can't …", "Your opponents can't …") or another count differs from the
- * exact match and stays refused.
+ * Another caster ("Your opponents can't …", "Enchanted player can't …") or
+ * another count differs from the match and stays refused.
  */
 const EACH_PLAYER_ONE_SPELL_PER_TURN =
     "Each player can't cast more than one spell each turn";
@@ -5979,14 +5983,53 @@ const EACH_PLAYER_ONE_SPELL_PER_TURN =
  */
 const YOU_ONE_SPELL_PER_TURN = "You can't cast more than one spell each turn";
 
+/**
+ * The same cap on one class of spells, in its two wordings: "Each player can't
+ * cast more than one noncreature spell each turn." (Deafening Silence) and
+ * "Each player who has cast a nonartifact spell this turn can't cast additional
+ * nonartifact spells." (Ethersworn Canonist). The second names the class twice,
+ * and only when both names agree is the spell counted the spell forbidden. The
+ * class is the exclusion of ONE card type: a subtype ("non-Phyrexian"), a
+ * colour, a positive type or two exclusions stay refused.
+ */
+const EACH_PLAYER_ONE_CLASS_SPELL_PER_TURN =
+    /^Each player can't cast more than one (\S+) spell each turn$/;
+const EACH_PLAYER_NO_ADDITIONAL_CLASS_SPELLS =
+    /^Each player who has cast an? (\S+) spell this turn can't cast additional \1 spells$/;
+
+/** The one card type a class of spells excludes ("noncreature spells"), and
+ *  nothing else about them. */
+function readOneExcludedType(named: string): RuleResult<CardType> {
+    const filter = readSpellFilter(named);
+    if (!filter.ok) return filter;
+    const { excludeTypes, ...rest } = filter.value;
+    return Object.keys(rest).length > 0 || excludeTypes?.length !== 1
+        ? fail(
+              "a class of spells other than one excluded card type has no fixture",
+              named
+          )
+        : ok(excludeTypes[0]!);
+}
+
 const eachPlayerOneSpellPerTurnRule: Rule<StaticClauseIR> = rule(
     "per-turn spell cap",
-    (span): RuleResult<StaticClauseIR> =>
-        span === EACH_PLAYER_ONE_SPELL_PER_TURN
-            ? ok({ kind: "each-player-one-spell-per-turn" as const })
-            : span === YOU_ONE_SPELL_PER_TURN
-              ? ok({ kind: "you-one-spell-per-turn" as const })
-              : fail("not the per-turn spell cap template", span)
+    (span): RuleResult<StaticClauseIR> => {
+        if (span === EACH_PLAYER_ONE_SPELL_PER_TURN)
+            return ok({ kind: "each-player-one-spell-per-turn" as const });
+        if (span === YOU_ONE_SPELL_PER_TURN)
+            return ok({ kind: "you-one-spell-per-turn" as const });
+        const named =
+            EACH_PLAYER_ONE_CLASS_SPELL_PER_TURN.exec(span)?.[1] ??
+            EACH_PLAYER_NO_ADDITIONAL_CLASS_SPELLS.exec(span)?.[1];
+        if (named === undefined)
+            return fail("not the per-turn spell cap template", span);
+        const excludeType = readOneExcludedType(`${named} spells`);
+        if (!excludeType.ok) return excludeType;
+        return ok({
+            kind: "each-player-one-spell-per-turn" as const,
+            excludeType: excludeType.value,
+        });
+    }
 );
 
 // ── Frame: the per-turn draw cap (CR 121.2b) ───────────────────────────────
@@ -6043,18 +6086,12 @@ const manaValueCastLockRule: Rule<StaticClauseIR> = rule(
         const named = atLeast?.[1] ?? aboveLands?.[1];
         if (named === undefined)
             return fail("not the mana-value cast lock template", span);
-        const filter = readSpellFilter(named);
-        if (!filter.ok) return filter;
-        const { excludeTypes, ...rest } = filter.value;
-        if (Object.keys(rest).length > 0 || excludeTypes?.length !== 1)
-            return fail(
-                "a class of spells other than one excluded card type has no fixture",
-                named
-            );
+        const excludeType = readOneExcludedType(named);
+        if (!excludeType.ok) return excludeType;
         return ok({
             kind: "mana-value-cast-lock" as const,
             casters: atLeast ? ("any" as const) : ("opponent" as const),
-            excludeType: excludeTypes[0]!,
+            excludeType: excludeType.value,
             bound: atLeast
                 ? { atLeast: Number(atLeast[2]) }
                 : { greaterThan: "lands-caster-controls" as const },
