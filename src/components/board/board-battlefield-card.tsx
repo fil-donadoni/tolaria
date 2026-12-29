@@ -543,8 +543,8 @@ export default function BoardBattlefieldCard({
     // Wave, Banishing Light, Agatha's Soul Cauldron) render as a corner
     // peek-stack BEHIND the host, with a pile dialog on click; cast-from-exile
     // (Ice Cauldron / Dauthi) rides on each dialog card. Mounted the way
-    // `board-battlefield.tsx` mounts the attachment peek: as a SIBLING of the host's
-    // interactive box, never inside it (issue #5515). Inside `cardContent` a
+    // `board-battlefield.tsx` mounts the attachment peek: as a SIBLING of the
+    // host's interactive box, never inside it (issue #5515). Inside `cardContent` a
     // sliver click and every click in the pile dialog (React events bubble
     // through the portal) would also be the host's own click: a tap, a payment
     // or the Card Menu.
