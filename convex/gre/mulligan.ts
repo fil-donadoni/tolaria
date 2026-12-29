@@ -544,7 +544,7 @@ export function startFirstTurn(state: GameState): void {
     // `drawCard`, which appends to the per-turn tally, and this walks to UPKEEP
     // via `advancePhase`, never `advanceTurn` (the tally's only other reset).
     // Without this clear turn 1's first real draw is stamped index 7: a
-    // Leovold-style `drawIndexThisTurn >= 1` prevents it, `nthDrawThisTurn`
+    // `draw-count-cap` (Leovold) forbids it, `nthDrawThisTurn`
     // never matches. A mulligan redraw appends nothing, so the tally would
     // also still name the shuffled-away hand. Cleared before `advancePhase`,
     // so an upkeep draw counts from zero.

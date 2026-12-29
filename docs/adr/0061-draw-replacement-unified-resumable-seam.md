@@ -4,6 +4,11 @@
 
 accepted (2026-07-16). The CR 616.1 pick-which among co-applicable draw
 replacements is built on the replacement-order seam: ADR 0190, Amendment I.
+**Amended 2026-12-29 (issue #14407): a cap is not a replacement.** "Can't draw
+more than one card each turn" (Leovold, listed below as a "skip" outcome) is a
+"can't" effect (CR 614.17), so it left this seam's outcomes: the
+`draw-count-cap` static (`convex/gre/drawCaps.ts`) is asked before any draw
+replacement is collected (CR 614.17c).
 
 ## Context
 

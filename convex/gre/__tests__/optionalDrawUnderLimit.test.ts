@@ -13,7 +13,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
 import { applyMayPaySubmit } from "../pendingChoiceSubmit";
-import { canDrawCards } from "../replacements";
+import { canDrawCards } from "../drawCaps";
 import { resolveTopOfStack, type GameState } from "../state";
 
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";

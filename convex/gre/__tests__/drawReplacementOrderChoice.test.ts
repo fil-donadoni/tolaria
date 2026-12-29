@@ -18,10 +18,8 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { hullbreacher } from "../../cards/sets/cmr/blue.cards";
-import { leovoldEmissaryOfTrest } from "../../cards/sets/cn2/multicolor.cards";
 import { zursWeirding } from "../../cards/sets/ice/blue.cards";
 import { enduringRenewal } from "../../cards/sets/ice/white.cards";
-import { narsetParterOfVeils } from "../../cards/sets/war/blue.cards";
 import { advancePhase, finalizeDrawReplacementPay } from "../phases";
 import {
     applyMayPaySubmit,
@@ -44,6 +42,27 @@ const ADD_ONE = "test-616-draw-plus-one";
 const DOUBLE = "test-616-draw-double";
 const ADD_ONE_B = "test-616-draw-plus-one-b";
 const BIN_LATER = "test-616-bin-later-draws";
+const SKIP_LATER = "test-616-skip-later-draws";
+const SKIP_LATER_B = "test-616-skip-later-draws-b";
+
+/** An opponent's draws past their first each turn are skipped (CR 614.10): a
+ *  replacement effect, unlike the "can't draw" of a `draw-count-cap`. */
+function skipLaterDef(id: string): CardDefinition {
+    return {
+        id,
+        name: id,
+        rarity: "common",
+        types: ["Enchantment"],
+        drawReplacement: {
+            id: `${id}-draw`,
+            oracleText: `${id}.`,
+            applies: (event, source) =>
+                event.drawingPlayer !== source.controllerId &&
+                event.drawIndexThisTurn >= 1,
+            outcome: { kind: "prevent" },
+        },
+    };
+}
 
 /** A count replacement on its controller's own draws. */
 function countDef(id: string, outcome: DrawReplacementOutcome): CardDefinition {
@@ -80,6 +99,8 @@ beforeAll(() => {
     registerTokenDefinition(
         countDef(DOUBLE, { kind: "multiply-count", factor: 2 })
     );
+    registerTokenDefinition(skipLaterDef(SKIP_LATER));
+    registerTokenDefinition(skipLaterDef(SKIP_LATER_B));
     // An opponent's draws past their first each turn reveal a creature and
     // bin it instead.
     registerTokenDefinition({
@@ -152,15 +173,15 @@ const treasures = (state: GameState, playerId: string) =>
         .battlefield.filter((c) => c.isToken).length;
 
 const HULLBREACHER = "hb|hullbreacher-draw";
-const LEOVOLD = "leo|leovold-draw";
+const SKIP = `skip|${SKIP_LATER}-draw`;
 
 describe("CR 616.1e — a diverging pair of draw replacements on a resolving spell", () => {
     // p1's second draw this turn: Hullbreacher replaces it with a Treasure for
-    // p2, Leovold prevents it. Whichever applies first ends the draw.
+    // p2, the skip replaces it. Whichever applies first ends the draw.
     const board = () =>
         stackBoard([
             permanent(hullbreacher().id, "p2", "hb"),
-            permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+            permanent(SKIP_LATER, "p2", "skip"),
         ]);
 
     it("asks the drawing player before anything resolves, naming each effect", () => {
@@ -170,13 +191,8 @@ describe("CR 616.1e — a diverging pair of draw replacements on a resolving spe
         expect(head?.kind).toBe("replacement-order");
         expect(head?.playerId).toBe("p1");
         expect(head?.replacementOrder?.resume).toBe("stack");
-        expect(head?.options?.map((o) => o.id)).toEqual([
-            HULLBREACHER,
-            LEOVOLD,
-        ]);
-        expect(head?.options?.[1].label).toBe(
-            "Leovold, Emissary of Trest: Each opponent can't draw more than one card each turn."
-        );
+        expect(head?.options?.map((o) => o.id)).toEqual([HULLBREACHER, SKIP]);
+        expect(head?.options?.[1].label).toBe(`${SKIP_LATER}: ${SKIP_LATER}.`);
         expect(head?.prompt).toBe(
             "You would draw a card. Choose which effect applies first."
         );
@@ -186,10 +202,10 @@ describe("CR 616.1e — a diverging pair of draw replacements on a resolving spe
         expect(treasures(state, "p2")).toBe(0);
     });
 
-    it("Leovold first prevents the draw and Hullbreacher makes no Treasure", () => {
+    it("the skip first: no draw, and Hullbreacher makes no Treasure", () => {
         const state = board();
         resolveTopOfStack(state);
-        answer(state, LEOVOLD);
+        answer(state, SKIP);
         expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(state.stack).toHaveLength(0);
         expect(state.players[0].hand).toHaveLength(0);
@@ -209,10 +225,10 @@ describe("CR 616.1e — a diverging pair of draw replacements on a resolving spe
 });
 
 describe("CR 616.1e — draw replacements whose order cannot matter raise no prompt", () => {
-    it("two prevent effects (Leovold, Narset) end the draw the same way", () => {
+    it("two skips end the draw the same way", () => {
         const state = stackBoard([
-            permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
-            permanent(narsetParterOfVeils().id, "p2", "narset"),
+            permanent(SKIP_LATER, "p2", "skip"),
+            permanent(SKIP_LATER_B, "p2", "skip-b"),
         ]);
         expect(resolveTopOfStack(state)).not.toBeNull();
         expect(state.pendingChoices ?? []).toHaveLength(0);
@@ -386,15 +402,10 @@ describe("isDrawReplacementChoiceOwed — the draw family's equivalence table (C
         [
             "two terminals with different results",
             [],
-            [hullbreacher().id, leovoldEmissaryOfTrest().id],
+            [hullbreacher().id, SKIP_LATER],
             true,
         ],
-        [
-            "two prevent terminals",
-            [],
-            [leovoldEmissaryOfTrest().id, narsetParterOfVeils().id],
-            false,
-        ],
+        ["two prevent terminals", [], [SKIP_LATER, SKIP_LATER_B], false],
         [
             "two Hullbreachers under one controller",
             [],
@@ -446,9 +457,9 @@ describe("CR 121.2 / 616.1f — a count applied before a terminal splits the dra
         expect(treasures(state, "p2")).toBe(1);
     });
 
-    it("CR 121.2b — a +1 on the first draw of the turn: Leovold prevents the second individual draw", () => {
+    it("CR 121.2 — a +1 on the first draw of the turn: the skip replaces the second individual draw", () => {
         const state = stackBoard(
-            [permanent(leovoldEmissaryOfTrest().id, "p2", "leo")],
+            [permanent(SKIP_LATER, "p2", "skip")],
             [permanent(ADD_ONE, "p1", "add")]
         );
         state.players[0].drawnThisTurn = [];
@@ -460,11 +471,11 @@ describe("CR 121.2 / 616.1f — a count applied before a terminal splits the dra
 
 describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its own pick", () => {
     // p1's +1 resizes p1's first draw of the turn into two individual draws.
-    // The first is p1's first draw (Leovold does not apply; in the draw step
+    // The first is p1's first draw (the skip does not apply; in the draw step
     // Hullbreacher exempts it too); the second is p1's second draw this
-    // turn, where Leovold and Hullbreacher both apply and end it differently.
+    // turn, where the skip and Hullbreacher both apply and end it differently.
     const opp = () => [
-        permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+        permanent(SKIP_LATER, "p2", "skip"),
         permanent(hullbreacher().id, "p2", "hb"),
     ];
     function drawStepBoard(): GameState {
@@ -492,7 +503,7 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
         expect(head?.playerId).toBe("p1");
         expect(head?.replacementOrder?.resume).toBe("draw-step");
         expect([...(head?.options?.map((o) => o.id) ?? [])].sort()).toEqual(
-            [HULLBREACHER, LEOVOLD].sort()
+            [HULLBREACHER, SKIP].sort()
         );
         expect(state.players[0].hand).toHaveLength(0);
     });
@@ -506,9 +517,9 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
         expect(state.priorityPlayerId).toBe("p1");
     });
 
-    it("draw step, Leovold picked: one card drawn, no Treasure", () => {
+    it("draw step, the skip picked: one card drawn, no Treasure", () => {
         const state = drawStepBoard();
-        answer(state, LEOVOLD);
+        answer(state, SKIP);
         expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
         expect(treasures(state, "p2")).toBe(0);
@@ -519,7 +530,7 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
         // replacement reading only the later draws stands in for it.
         const state = stackBoard(
             [
-                permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+                permanent(SKIP_LATER, "p2", "skip"),
                 permanent(BIN_LATER, "p2", "bin"),
             ],
             [permanent(ADD_ONE, "p1", "add")]
@@ -528,7 +539,7 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
         resolveTopOfStack(state);
         expect(state.pendingChoices?.[0]?.kind).toBe("replacement-order");
         expect(state.pendingChoices?.[0]?.options?.map((o) => o.id)).toEqual([
-            LEOVOLD,
+            SKIP,
             `bin|${BIN_LATER}-draw`,
         ]);
         expect(state.players[0].hand).toHaveLength(0);
@@ -545,12 +556,12 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
 
 describe("CR 616.1f — a resized draw asks one individual draw's pick at a time", () => {
     // Two +1s resize p1's first draw of the turn to three individual draws;
-    // the second and the third each owe a pick between Leovold and a
+    // the second and the third each owe a pick between the skip and a
     // binning replacement, and the third's depends on how the second ended.
     it("the third draw's pick is raised only after the second's is answered", () => {
         const state = stackBoard(
             [
-                permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+                permanent(SKIP_LATER, "p2", "skip"),
                 permanent(BIN_LATER, "p2", "bin"),
             ],
             [
@@ -563,7 +574,7 @@ describe("CR 616.1f — a resized draw asks one individual draw's pick at a time
         expect(state.pendingChoices ?? []).toHaveLength(1);
         answer(state, `bin|${BIN_LATER}-draw`);
         expect(state.pendingChoices ?? []).toHaveLength(1);
-        answer(state, LEOVOLD);
+        answer(state, SKIP);
         expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(state.stack).toHaveLength(0);
         expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);

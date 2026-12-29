@@ -1172,7 +1172,23 @@ export function lowerStaticClause(
                     ],
                 },
             };
-        // CR 601.3 + CR 202.3 — the same gate, on a class of spells above a
+        // CR 121.2b — the cap the draw seam reads (`gre/drawCaps.ts`).
+        case "per-turn-draw-cap":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "draw-count-cap",
+                            id: nextId("draw-cap"),
+                            oracleText,
+                            players: clause.players,
+                            max: clause.max,
+                        },
+                    ],
+                },
+            };
+        // CR 601.3 + CR 202.3 — the cast gate, on a class of spells above a
         // mana value.
         case "mana-value-cast-lock":
             return {

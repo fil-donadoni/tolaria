@@ -595,7 +595,7 @@ export const doomsdaySpecter = defineCard(() => ({
 // that permanent to its owner's hand."
 //
 // CR 603.2b — the trigger event is `BECAME_TARGET`, emitted once per targeted
-// object per targeting spell/ability, the same event Leovold (`cn2/multicolor.cards.ts`)
+// object per targeting spell/ability, the same event Leovold, Emissary of Trest
 // and Ward (CR 702.21a) already read. Three clauses, all in `matches`:
 //   * "another permanent you control" — `event.target.type === "permanent"`
 //     (a targeted PLAYER never triggers this), `event.target.id !== self.id`

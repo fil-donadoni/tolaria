@@ -526,15 +526,15 @@ export function castProhibitionReason(
     return undefined;
 }
 
-/** CR 109.5 — whether a player-scoped cast static on `source` names
- *  `casterId`, relative to the source's controller. */
-function relationNamesCaster(
+/** CR 109.5 — whether a player-scoped static on `source` names `playerId`,
+ *  relative to the source's controller. */
+export function relationNamesPlayer(
     relation: CastCountCapRelation,
-    casterId: string,
-    source: PermanentView
+    playerId: string,
+    source: Pick<PermanentView, "controllerId">
 ): boolean {
-    if (relation === "you") return casterId === source.controllerId;
-    if (relation === "opponent") return casterId !== source.controllerId;
+    if (relation === "you") return playerId === source.controllerId;
+    if (relation === "opponent") return playerId !== source.controllerId;
     return true;
 }
 
@@ -568,7 +568,7 @@ export function castManaValueLocked(
     state: CastRestrictionStateView,
     chosenX?: number
 ): boolean {
-    if (!relationNamesCaster(lock.players.relation, casterId, source)) {
+    if (!relationNamesPlayer(lock.players.relation, casterId, source)) {
         return false;
     }
     if (
@@ -604,7 +604,7 @@ export function castCountCapReached(
     source: PermanentView,
     state: CastRestrictionStateView
 ): boolean {
-    if (!relationNamesCaster(cap.players.relation, casterId, source)) {
+    if (!relationNamesPlayer(cap.players.relation, casterId, source)) {
         return false;
     }
     // CR 205.2b — the spell's live card types, the same read the per-type

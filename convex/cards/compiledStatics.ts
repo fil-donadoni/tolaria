@@ -710,6 +710,18 @@ export type CompiledStaticEffect =
           };
       }
     /**
+     * CR 121.2b — "Each player can't draw more than N cards each turn" /
+     * "Each opponent can't …": rebuilds into the engine's `draw-count-cap`,
+     * read at the draw seam (`gre/drawCaps.ts`).
+     */
+    | {
+          readonly kind: "draw-count-cap";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly players: "any" | "opponent";
+          readonly max: number;
+      }
+    /**
      * CR 701.6a + CR 101.2 — "[<class>] spells [you control] can't be
      * countered". Rebuilds into the engine's `spell-counter-immunity`, read at
      * the one counter choke point (`gre/spellCounterImmunity.ts`). `spells`
@@ -1739,6 +1751,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 forbids: (_caster, spell, source, _state, ctx) =>
                     source.chosenName !== undefined &&
                     ctx.hasChosenName(spell, source.chosenName),
+            };
+        case "draw-count-cap":
+            return {
+                kind: "draw-count-cap",
+                id: descriptor.id,
+                oracleText: descriptor.oracleText,
+                max: descriptor.max,
+                players: { relation: descriptor.players },
             };
         case "spell-counter-immunity":
             return {
