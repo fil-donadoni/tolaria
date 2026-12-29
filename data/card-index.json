@@ -50940,6 +50940,14 @@
         "source": "compiled"
     },
     {
+        "name": "Gideon's Intervention",
+        "scryfallId": "6e2524fb-ec90-4f8e-b851-f78034edef3f",
+        "oracleId": "02fe8ed4-3c5d-4875-b584-b33b819c47be",
+        "firstSet": "akh",
+        "firstPrintId": "6e2524fb-ec90-4f8e-b851-f78034edef3f",
+        "firstPrintSet": "akh"
+    },
+    {
         "name": "Gideon's Lawkeeper",
         "scryfallId": "1c71eb81-a077-4c85-a4ce-4ad664486bee",
         "oracleId": "bae86bb0-5a97-4f6a-8a3f-4e6848bfacc0",
