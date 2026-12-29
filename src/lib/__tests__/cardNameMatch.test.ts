@@ -16,13 +16,11 @@ const NAMES = [KNIGHT, BOLT, SWORDS, URZA, "sol ring"];
 describe("nameRank: the words as typed", () => {
     it.each([
         ["skipped words", KNIGHT, "knight reliqu"],
-        ["another order", KNIGHT, "relic knight"],
+        ["another order", KNIGHT, "reliq knight"],
         ["no space", BOLT, "lightningbolt"],
         ["no apostrophe", URZA, "urzas tower"],
     ])("finds a name with %s", (_how, name, typed) => {
-        // "relic" is no beginning of "reliquary": that one is a near name.
-        const hit = nameRank(name, typed) ?? nearName(name, typed);
-        expect(hit).not.toBeNull();
+        expect(nameRank(name, typed)).not.toBeNull();
     });
 
     it("puts the beginning of a name before the middle of one", () => {
@@ -31,6 +29,12 @@ describe("nameRank: the words as typed", () => {
         const inside = nameRank(BOLT, "olt")!;
         expect(start).toBeLessThan(word);
         expect(word).toBeLessThan(inside);
+    });
+
+    it("puts the beginnings of its words before their middles", () => {
+        expect(nameRank(KNIGHT, "reliq knight")!).toBeLessThan(
+            nameRank(KNIGHT, "eliq knight")!
+        );
     });
 
     it("does not accept a typo", () => {
@@ -83,6 +87,14 @@ describe("closestNames", () => {
         expect(closestNames(rows, "swords to ploughshares")[0]).toEqual({
             nameFold: SWORDS,
         });
+    });
+
+    it("puts the nearer of two near names first", () => {
+        const two = [{ nameFold: "sol rings" }, { nameFold: "sol ring" }];
+        expect(closestNames(two, "sol rin").map((r) => r.nameFold)).toEqual([
+            "sol ring",
+            "sol rings",
+        ]);
     });
 
     it("offers nothing for a name close to none", () => {
