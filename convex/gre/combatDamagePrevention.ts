@@ -33,6 +33,8 @@ import { liveStaticDefinition } from "./constants";
 import type { CardInstanceState, GameState } from "./state/declarations";
 import type { CombatPreventionStateView } from "../cards/types";
 import { STATIC_EFFECT_CTX } from "./layers";
+import { tryGetDefinition } from "../cards";
+import { objectHasChosenName } from "../cards/cardNames";
 
 /** A minimal read-only board view — every game-state shape the engine passes
  *  to the SOURCE-side scan below (fat `GameState`, projected public state)
@@ -202,4 +204,91 @@ export function anyDamageUnpreventableStatic(
         }
     }
     return false;
+}
+
+/** CR 615.1 / 611.3a — does a `damage-prevention-named-sources` static
+ *  ("Prevent all damage that would be dealt to you and permanents you control
+ *  by sources with the chosen name", Gideon's Intervention) prevent the damage
+ *  event from `sourceInstanceId` to `target` right now?
+ *
+ *  Scans every carrier on the battlefield, so an opponent's copy covers its own
+ *  controller. The recipient is read at the event's FINAL recipient (after any
+ *  CR 614 redirect): the carrier's controller, or a permanent that player
+ *  controls. The source is found on the battlefield, on the stack, or in the
+ *  last known information of a prevention rider's spell (CR 608.2h), and is
+ *  compared by `objectHasChosenName` (CR 201.4b / 709.4a). CR 615.12 —
+ *  unpreventable damage ignores it. No name chosen: nothing is prevented. */
+export function isDamagePreventedByNamedSourceStatic(
+    state: GameState,
+    sourceInstanceId: string,
+    target: { type: string; id: string },
+    unpreventable: boolean
+): boolean {
+    if (unpreventable) return false;
+    let recipientController: string | undefined | null = null;
+    let source: Parameters<typeof objectHasChosenName>[0] | undefined | null =
+        null;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const carriers = playerList[i].battlefield;
+        for (let j = 0; j < carriers.length; j++) {
+            const carrier = carriers[j];
+            if (carrier.chosenName === undefined) continue;
+            const effects = liveStaticDefinition(carrier)?.staticEffects;
+            if (!effects) continue;
+            for (let k = 0; k < effects.length; k++) {
+                if (effects[k].kind !== "damage-prevention-named-sources")
+                    continue;
+                if (recipientController === null)
+                    recipientController = controllerOfRecipient(state, target);
+                if (recipientController !== carrier.controllerId) continue;
+                if (source === null)
+                    source = findDamageSourceObject(state, sourceInstanceId);
+                if (
+                    source &&
+                    objectHasChosenName(
+                        source,
+                        carrier.chosenName,
+                        tryGetDefinition
+                    )
+                )
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
+/** The player a damage recipient belongs to: the player itself, or a
+ *  permanent's controller (CR 109.5). */
+function controllerOfRecipient(
+    state: GameState,
+    target: { type: string; id: string }
+): string | undefined {
+    if (target.type === "player") return target.id;
+    if (target.type !== "permanent") return undefined;
+    for (let i = 0; i < state.players.length; i++) {
+        const found = state.players[i].battlefield.find(
+            (c) => c.id === target.id
+        );
+        if (found) return found.controllerId;
+    }
+    return undefined;
+}
+
+function findDamageSourceObject(
+    state: GameState,
+    sourceInstanceId: string
+): Parameters<typeof objectHasChosenName>[0] | undefined {
+    for (let i = 0; i < state.players.length; i++) {
+        const found = state.players[i].battlefield.find(
+            (c) => c.id === sourceInstanceId
+        );
+        if (found) return found;
+    }
+    const item = state.stack.find((st) => st.id === sourceInstanceId);
+    if (item) return item;
+    const lki = state.damageSourceLki?.[sourceInstanceId];
+    if (lki?.cardId) return { card: { id: lki.cardId } };
+    return undefined;
 }
