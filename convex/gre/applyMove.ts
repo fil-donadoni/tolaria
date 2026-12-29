@@ -469,7 +469,7 @@ export function applyAdditionalCostLegForSearch(
     );
     const spec = resolveAdditionalCosts(def?.additionalCosts, legId);
     if (!spec) return undefined;
-    // CR 601.2b — a discard is charged even with no `oneOf` leg chosen: an
+    // CR 601.2f / 601.2h — a discard is charged even with no `oneOf` leg: an
     // ANNOUNCED X (Sickening Dreams), or a mandatory fixed count ("discard a
     // card"). Unpaid, every X prices identically and the fixed discard counts
     // a card the caster will not have. A spec with `oneOf` and no chosen leg

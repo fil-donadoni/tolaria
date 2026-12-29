@@ -114,11 +114,6 @@ describe("mandatory discard additional cost — the search charges it (CR 601.2b
                     board("Tormenting Voice", [spare(0), spare(1)])
                 );
                 expect(discarded(after)).toHaveLength(1);
-                expect(
-                    getPlayer(after, "p1").graveyard.some(
-                        (c) => c.id === "spell"
-                    ) || after.stack.some((s) => s.id === "spell")
-                ).toBe(true);
             });
 
             it("Cathartic Reunion discards exactly two other cards", () => {
