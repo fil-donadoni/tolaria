@@ -215,8 +215,8 @@ function assertZonePickLegal(
         // categorized legality check. See `assertCategorizedPickLegal`.
         assertCategorizedPickLegal(head, args.cardInstanceIds, "permanents");
     } else if (head.zone === "battlefield-or-stack") {
-        // CR 609.7a (issue #5601) — "a source of your choice": a permanent or
-        // a spell on the stack, from the one pool authority. The raise ALWAYS
+        // CR 609.7a (issue #5601) — "a source of your choice": any object
+        // of the one pool authority. The raise ALWAYS
         // carries the filtered allow-list, so an absent one admits nothing
         // (fail closed) rather than the whole pool.
         const pool = damageSourceChoicePool(state);
@@ -224,7 +224,7 @@ function assertZonePickLegal(
         for (let i = 0; i < idList2.length; i++) {
             const id = idList2[i];
             if (!pool.some((c) => c.id === id)) {
-                throw new Error("Not a permanent or a spell on the stack");
+                throw new Error("Not a source of damage that can be chosen");
             }
             if (!head.candidateIds?.includes(id)) {
                 throw new Error("Card is not an eligible choice");

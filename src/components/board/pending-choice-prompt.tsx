@@ -35,6 +35,7 @@ import { Panel } from "~/components/ui/panel";
 import { Button } from "~/components/ui/button";
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS, ariaKeyShortcuts } from "~/lib/hotkeys";
+import OffBoardSourcePicker from "~/components/board/off-board-source-picker";
 import PendingChoiceOptions from "~/components/board/pending-choice-options";
 import ReplacementOrderOptions from "~/components/board/replacement-order-options";
 import CardNameInput from "~/components/board/card-name-input";
@@ -786,14 +787,23 @@ export default function PendingChoicePrompt({
                                     )}
                                 </>
                             ) : (
-                                <PendingChoiceDoneButton
-                                    selected={selected}
-                                    min={min}
-                                    max={max}
-                                    remaining={remaining}
-                                    label={submitLabel}
-                                    primary={primary}
-                                />
+                                <>
+                                    {choice.offBoardCandidates && (
+                                        <OffBoardSourcePicker
+                                            candidates={
+                                                choice.offBoardCandidates
+                                            }
+                                        />
+                                    )}
+                                    <PendingChoiceDoneButton
+                                        selected={selected}
+                                        min={min}
+                                        max={max}
+                                        remaining={remaining}
+                                        label={submitLabel}
+                                        primary={primary}
+                                    />
+                                </>
                             )}
                         </>
                     ) : (

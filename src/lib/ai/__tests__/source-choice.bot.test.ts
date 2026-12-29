@@ -18,6 +18,7 @@ import {
 } from "@convex/cards/__tests__/setup.helper";
 import { getDefinition } from "@convex/cards";
 import { projectPublicState } from "@convex/gameProjections";
+import { finalizeTargetSelection } from "@convex/game";
 import type { GameState } from "@convex/gre";
 import { resolveTopOfStack } from "@convex/gre/state";
 import { activateAbilityOnState } from "@convex/gre/activation";
@@ -29,6 +30,7 @@ import { escalationLadder } from "../owed-input";
 const BOT = "p2";
 const CIRCLE_RED = "b3dd94c5-42f6-4148-be6e-2a3a4226cc0e";
 const LIGHTNING_BOLT = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a";
+const MOGG_FANATIC = "ca2ecfd4-c874-4468-8601-87aa110d5a00";
 const GRAY_OGRE = "73ae5276-b607-4f23-a9d2-e8cc7b8e3693";
 
 /** The opponent's Bolt aimed at the bot; the bot's Circle of Protection: Red
@@ -97,6 +99,72 @@ describe("bot answers a CR 609.7a source pick spanning the stack (issue #5601)",
             cardInstanceIds: fallback.cardInstanceIds,
         });
         resolveTopOfStack(state); // the Bolt
+        expect(state.players[1].life).toBe(20);
+    });
+});
+
+describe("bot answers a source pick with an object off the board (CR 609.7a)", () => {
+    it("names the sacrificed creature whose ability is on the stack, and the server accepts it", () => {
+        const fanatic = getDefinition(MOGG_FANATIC);
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(MOGG_FANATIC, {
+                            id: "fanatic",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer(BOT, {
+                    battlefield: [
+                        makeInstance(CIRCLE_RED, {
+                            id: "circle",
+                            controllerId: BOT,
+                            ownerId: BOT,
+                        }),
+                    ],
+                    manaPool: { W: 1, U: 0, B: 0, R: 0, G: 0, C: 0 },
+                }),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+        });
+        activateAbilityOnState(state, {
+            playerId: "p1",
+            cardInstanceId: "fanatic",
+            abilityId: fanatic.activatedAbilities![0]!.id,
+        });
+        const aim = state.pendingTarget!;
+        aim.selected = [{ type: "player", id: BOT }];
+        finalizeTargetSelection(state, aim, aim.playerId);
+        state.priorityPlayerId = BOT;
+        activateAbilityOnState(state, {
+            playerId: BOT,
+            cardInstanceId: "circle",
+            abilityId: getDefinition(CIRCLE_RED).activatedAbilities![0]!.id,
+        });
+        resolveTopOfStack(state);
+        refreshExpectedInput(state);
+
+        const head = state.pendingChoices![0]!;
+        const view = buildBotView(projectPublicState(state, 1, BOT), BOT);
+        const ladder = escalationLadder("choice", view);
+        const answer = ladder[ladder.length - 1]!.action;
+        expect(answer.kind).toBe("resolution-choice");
+        if (answer.kind !== "resolution-choice") return;
+        expect(answer.cardInstanceIds).toEqual(head.candidateIds);
+        expect(answer.cardInstanceIds).toHaveLength(1);
+
+        applyPendingChoiceSubmit(state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: answer.cardInstanceIds,
+        });
+        resolveTopOfStack(state); // the Fanatic's ability
         expect(state.players[1].life).toBe(20);
     });
 });

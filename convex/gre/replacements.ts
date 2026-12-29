@@ -93,6 +93,7 @@
 // tracks one key per candidate to honor that, and is bounded by a sanity cap
 // (64 iterations) against pathological cycles.
 
+import { shieldNamesDamageSource } from "./damageSourceIdentity";
 import { cloneGameState } from "./clone";
 import { findPermanent } from "./lookup";
 import { addGameCount } from "./gameRecord";
@@ -3034,12 +3035,17 @@ export function beginSimultaneousDamageBatch(): SimultaneousDamageBatch {
 }
 
 function nextTimeRedirectMatches(
+    state: GameState,
     sh: NextTimeRedirectShield,
     event: DamageReplacementEvent
 ): boolean {
     return (
         (sh.sourceInstanceId === undefined ||
-            sh.sourceInstanceId === event.sourceInstanceId) &&
+            shieldNamesDamageSource(
+                state,
+                sh.sourceInstanceId,
+                event.sourceInstanceId
+            )) &&
         event.target.type === "permanent" &&
         event.target.id === sh.targetInstanceId
     );
@@ -3099,7 +3105,7 @@ export function applyTransientDamageRedirections(
                 (sh) =>
                     !applied.has(sh) &&
                     !spent?.has(sh) &&
-                    nextTimeRedirectMatches(sh, current)
+                    nextTimeRedirectMatches(state, sh, current)
             );
             if (spentRedirect === undefined) break;
             applied.add(spentRedirect);
@@ -3182,7 +3188,11 @@ function damageRedirectionApplies(
             return (
                 event.target.type === "player" &&
                 event.target.id === sh.playerId &&
-                event.sourceInstanceId === sh.sourceInstanceId
+                shieldNamesDamageSource(
+                    state,
+                    sh.sourceInstanceId,
+                    event.sourceInstanceId
+                )
             );
         case "to-self-redirect-to-owner":
             return (
@@ -3195,13 +3205,17 @@ function damageRedirectionApplies(
             return (
                 event.target.type === "player" &&
                 event.target.id === sh.playerId &&
-                event.sourceInstanceId === sh.sourceInstanceId &&
+                shieldNamesDamageSource(
+                    state,
+                    sh.sourceInstanceId,
+                    event.sourceInstanceId
+                ) &&
                 sh.remaining > 0
             );
         case "from-source-to-permanent-redirect":
             return (
                 !batch?.charged.has(sh) &&
-                nextTimeRedirectMatches(sh, event) &&
+                nextTimeRedirectMatches(state, sh, event) &&
                 sh.remaining > 0
             );
         case "next-n-to-recipient-redirect": {

@@ -16,6 +16,7 @@
 // scan + SBA pass, but NOT the caller's surrounding concerns (game.ts owns
 // validation / seq / persistence; applyMove owns its search framing).
 
+import { retireDamageSource } from "./damageSourceIdentity";
 import {
     bringIntoHandFromOutsideGame,
     findOutsideGamePlayable,
@@ -873,6 +874,7 @@ function settleEnteredLand(
     dropDelayedCapturesOfNewObject(state, card.id, {
         resolvingItemPopped: false,
     });
+    retireDamageSource(state, card.id);
     forgetDamageToEnteringObject(state, card.id);
     unattachFromEnteringObject(state, card.id);
 

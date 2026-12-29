@@ -7409,9 +7409,10 @@ export interface SpellContext {
         then?: PreventionRiderSpec
     ) => void;
     /** CR 609.7a (issue #5601) — the ids a player may choose as "a source of
-     *  damage": every spell on the stack (topmost first), then every
-     *  permanent on the battlefield, narrowed by `filter` against each
-     *  object's current colours and types. Not targeting (CR 115.1): shroud,
+     *  damage": every spell on the stack (topmost first), every
+     *  permanent, every other object something on the stack or waiting to
+     *  apply refers to, and every emblem, narrowed by `filter` against each
+     *  object's current (or last known) colours and types. Not targeting (CR 115.1): shroud,
      *  hexproof and protection remove no candidate. Single authority:
      *  `damageSourceChoiceIds` (`gre/damageSourceChoice.ts`). */
     getDamageSourceChoiceIds: (filter?: DamageSourceFilter) => string[];
@@ -19880,8 +19881,8 @@ export type EffectChoiceKind =
     // same script both BOUND and REVEALED.
     | "choose-library-card"
     // "A source of your choice" (CR 609.7a, issue #5601) — pick ONE object
-    // from `zone: "battlefield-or-stack"`: any permanent, or any spell on the
-    // stack. Not a target (CR 115.1), so shroud/hexproof/protection bar no
+    // from `zone: "battlefield-or-stack"`: any permanent, any spell on the
+    // stack, any other object something waiting refers to, or any emblem. Not a target (CR 115.1), so shroud/hexproof/protection bar no
     // candidate. `filter` narrows by `color` / `type` only (the two axes the
     // printed qualifiers use — "a red source", "an artifact source"); the
     // picks binding holds the chosen id, which may be a STACK object, and is
