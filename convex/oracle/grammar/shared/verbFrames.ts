@@ -174,7 +174,7 @@ import { durationRule, type DurationIR } from "./duration";
 import {
     announcedTargetPronounRule,
     capitalise,
-    readsDamageAgainstBase,
+    readsAgainstBase,
     type CoinFlipBranchIR,
     groupSubject,
     hostSubject,
@@ -618,11 +618,11 @@ export type FrameIR =
            */
           readonly otherwise?: EffectSentenceIR;
           /**
-           * CR 608.2c — "<base>. If <condition on its object>, <effect>
-           * instead.": `otherwise` is the sentence before, which `effect`
-           * replaces, and the condition is read before either happens.
-           * `elided`: `effect` is the base with another amount, on the same
-           * announcement ("… deals 6 damage instead").
+           * CR 608.2c — "<base>. If <condition>, <effect> instead.":
+           * `otherwise` is the sentence before, which `effect` replaces, and
+           * the condition is read before either happens. `elided`: `effect`
+           * is the base with another amount, on the same announcement ("…
+           * deals 6 damage instead").
            */
           readonly replaces?: { readonly elided: boolean };
       }
@@ -1859,7 +1859,37 @@ export type GateConditionIR =
      * has resolved this turn, this resolution included, is exactly `count`.
      * A trigger site only: the engine tallies triggered abilities alone.
      */
-    | { readonly kind: "ability-resolution-count"; readonly count: number };
+    | { readonly kind: "ability-resolution-count"; readonly count: number }
+    /** CR 702.33d kicker, CR 701.59c collect evidence, CR 702.166b bargain —
+     *  "if this spell was kicked", "if evidence was collected": one of the
+     *  card's optional costs was paid. */
+    | { readonly kind: "cost-paid"; readonly cost: KickedRefIR }
+    /**
+     * CR 118.8 + CR 608.2h — "if the discarded card wasn't a land card", "if
+     * the sacrificed creature was a Giant": the ONE card or creature given up
+     * to pay a cost of the resolving spell or ability, as it last existed.
+     * Which site has one is the lowering's to say.
+     */
+    | {
+          readonly kind: "cost-victim-was";
+          readonly victim: "discarded card" | "sacrificed creature";
+          readonly quality: CostVictimQualityIR;
+          readonly negated?: true;
+      }
+    /** CR 702.131c — "if you have the city's blessing". */
+    | { readonly kind: "city-blessing" }
+    /** CR 102.1 + CR 102.2 — "if it's your turn"; "not" is the opponent's. */
+    | { readonly kind: "active-player"; readonly who: "you" | "opponent" }
+    /** "If you had a land enter the battlefield under your control
+     *  this turn". */
+    | { readonly kind: "land-entered-this-turn" }
+    /** CR 608.2c — "if you control a Plains and an Island", "if there is an
+     *  instant card and a sorcery card in your graveyard": each asked on its
+     *  own, so one object may answer more than one. */
+    | {
+          readonly kind: "all-of";
+          readonly conditions: readonly GateConditionIR[];
+      };
 
 /** CR 118.12a — a payment another player may make, and its printed words
  *  ("sacrifice a nonland permanent"), which the prompt names. */
@@ -5219,29 +5249,11 @@ export function trailingGateSentenceRule(
 /** The leading-gate Composition Rule's label (a fixture's `rule`). */
 export const LEADING_GATE = "leading gate";
 
-/** CR 608.2c — "If you control <a descriptor>, <effect>", with or without
- *  the "Then" the sentence order already says ("Then if you control a Rat,
- *  surveil 2."). */
-const IF_YOU_CONTROL = /^(?:Then i|I)f (you control an? [^,]+), (.+)$/;
-
-/** CR 608.2c — the same gate behind an earlier sentence of an ability, in
- *  every count `abilityControlsRule` reads, with or without the "Then" the
- *  sentence order already says. */
-const ABILITY_IF_YOU_CONTROL = /^(?:Then i|I)f (you control [^,]+), (.+)$/;
-
 /** CR 608.2c + CR 208.1 — "If that creature's power is N or less, <effect>"
  *  (also "that creature has power N or less"), or "… or if you control <a
  *  descriptor>, <effect>": either is enough. */
 const IF_THAT_CREATURE_POWER =
     /^(?:Then i|I)f that creature(?:(?:'|’)s power is| has power) (\d+) or (less|greater)(?: or if (you control [^,]+))?, (.+)$/;
-
-/** CR 601.2a — "If this spell was cast from anywhere other than your hand, <effect>". */
-const IF_CAST_NOT_FROM_HAND =
-    /^If this spell was cast from anywhere other than your hand, (.+)$/;
-
-/** CR 601.2a — "If this spell was cast from a graveyard, <effect>". */
-const IF_CAST_FROM =
-    /^(?:Then i|I)f this spell was cast from (?:a (graveyard)|your (hand)), (.+)$/;
 
 /** CR 608.2c + CR 110.2 — "If you control that creature, <effect>". */
 const IF_YOU_CONTROL_THAT_CREATURE = /^If you control that creature, (.+)$/;
@@ -5255,94 +5267,24 @@ const IF_THAT_CREATURE_NOT_LEGENDARY =
     /^If that creature isn(?:'|’)t legendary, (.+)$/;
 
 /**
- * CR 608.2c — the leading-gate Composition Rule: "If you control a Rabbit,
- * scry 2." The condition is checked as the spell resolves, and the sentence
- * behind it is read by `inner` like any sentence, so the gate is the same
- * `gate` frame the trailing rule makes around whatever the body reads.
- *
- * The condition read here is the controls clause (CR 109.5, the shared
- * `controlsRule`). A body that is the first half of a fold ("you
- * may discard a card", whose "If you do" is the next sentence) comes back as
- * a `leading-gate` sentence for `assembleSentences` to close over the fold.
- * Fail-closed: a body ending "instead" is the replacement sentence's
- * (`insteadRule`), a span matching neither head goes to `inner` whole, and a
- * head whose condition or body fails fails the span.
+ * CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>" at a
+ * spell site: the creature the sentence before put onto the battlefield. Any
+ * other head goes to `inner` whole.
  */
 export function leadingGateSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
     return rule(LEADING_GATE, (span, ctx) => {
-        if (span.endsWith(" instead")) return inner.run(span, ctx);
-        const notFromHand = span.match(IF_CAST_NOT_FROM_HAND);
-        if (notFromHand !== null)
-            return gatedBody(
-                { kind: "cast-not-from-hand" },
-                notFromHand[1]!,
-                inner,
-                span,
-                ctx
-            );
-        const castFrom = span.match(IF_CAST_FROM);
-        if (castFrom !== null)
-            return gatedBody(
-                {
-                    kind: "cast-from",
-                    zone: castFrom[1] === undefined ? "hand" : "graveyard",
-                },
-                castFrom[3]!,
-                inner,
-                span,
-                ctx
-            );
         const notLegendary = span.match(IF_THAT_CREATURE_NOT_LEGENDARY);
-        if (notLegendary !== null)
-            return gatedBody(
-                { kind: "that-creature-not-legendary" },
-                notLegendary[1]!,
-                inner,
-                span,
-                ctx
-            );
-        const controls = span.match(IF_YOU_CONTROL);
-        if (controls === null) return inner.run(span, ctx);
-        const read = controlsRule.run(controls[1]!, ctx);
-        if (!read.ok) return read;
-        return gatedBody(
-            { kind: "you-control", condition: read.value },
-            controls[2]!,
-            inner,
-            span,
-            ctx
-        );
-    });
-}
-
-/** The ability twin of the leading gate (a fixture's `rule`). */
-export const ABILITY_CONTROLS_GATE = "ability controls gate";
-
-/**
- * CR 608.2c — {@link leadingGateSentenceRule}'s controls gate at an ABILITY
- * site: "If you control another Hero, you gain 2 life.", "Then if you control
- * three or more Bears, draw two cards.". The count is taken as the ability
- * resolves. A descriptor the condition does not read hands the span to
- * `inner`, whose own readers ("If you control that creature, …") may.
- */
-export function abilityControlsGateRule(
-    inner: Rule<SentenceIR>
-): Rule<SentenceIR> {
-    return rule(ABILITY_CONTROLS_GATE, (span, ctx) => {
-        if (span.endsWith(" instead")) return inner.run(span, ctx);
-        const controls = span.match(ABILITY_IF_YOU_CONTROL);
-        if (controls === null) return inner.run(span, ctx);
-        const read = abilityControlsRule.run(controls[1]!, ctx);
-        if (!read.ok) return inner.run(span, ctx);
-        return gatedBody(
-            { kind: "you-control", condition: read.value },
-            controls[2]!,
-            inner,
-            span,
-            ctx
-        );
+        return notLegendary === null
+            ? inner.run(span, ctx)
+            : gatedBody(
+                  { kind: "that-creature-not-legendary" },
+                  notLegendary[1]!,
+                  inner,
+                  span,
+                  ctx
+              );
     });
 }
 
@@ -5539,6 +5481,62 @@ export function gatedBody(
     });
 }
 
+/** CR 608.2c — a replacement's clause without its "instead", printed leading
+ *  ("instead it gets …") or trailing ("… deals 5 damage to it instead"); null
+ *  when the clause replaces nothing. */
+export function withoutInstead(body: string): string | null {
+    if (body.startsWith("instead ")) return body.slice("instead ".length);
+    return body.endsWith(" instead") ? body.slice(0, -" instead".length) : null;
+}
+
+/**
+ * CR 608.2c — the body of "If <condition>, <body>" behind an earlier sentence.
+ * Without "instead" the condition gates it (`gatedBody`). With it, the body
+ * REPLACES that sentence: a clause that restates only a magnitude ("it deals 4
+ * damage", "put two of them into your hand and the rest …") is kept as printed
+ * and read against that sentence by `assembleSentences`; any other must be a
+ * whole effect of its own.
+ */
+export function followUpBody(
+    condition: GateConditionIR,
+    body: string,
+    inner: Rule<SentenceIR>,
+    span: string,
+    ctx: RuleContext
+): RuleResult<SentenceIR> {
+    const replacement = withoutInstead(body);
+    return replacement === null
+        ? gatedBody(condition, body, inner, span, ctx)
+        : replacementBody(condition, replacement, inner, span, ctx);
+}
+
+/** The body of a replacement, its "instead" taken off (`followUpBody`). */
+export function replacementBody(
+    condition: GateConditionIR,
+    replacement: string,
+    inner: Rule<SentenceIR>,
+    span: string,
+    ctx: RuleContext
+): RuleResult<SentenceIR> {
+    const read = inner.run(capitalise(replacement), ctx);
+    const whole =
+        read.ok && read.value.role === "effect" ? read.value.effect : null;
+    const elided = readsAgainstBase(replacement);
+    if (whole === null && !elided)
+        return read.ok
+            ? fail(
+                  `an "instead" replaces an effect, not a ${read.value.role}`,
+                  span
+              )
+            : read;
+    return ok({
+        role: "instead" as const,
+        condition,
+        ...(whole === null ? {} : { effect: whole }),
+        ...(elided ? { elided: replacement } : {}),
+    });
+}
+
 /** The words a condition names an earlier sentence's object by. */
 export type ObjectWordIR =
     | "that creature"
@@ -5576,6 +5574,13 @@ export type PastQualityIR =
     /** CR 202.3 — "had mana value N or less". */
     | { readonly is: "mana-value-at-most"; readonly manaValue: number };
 
+/** What a gate may ask of a cost's victim: the characteristics its snapshot
+ *  carries (CR 608.2h). */
+export type CostVictimQualityIR = Extract<
+    CreatureQualityIR,
+    { is: "subtype" | "card-type" | "legendary" }
+>;
+
 const CREATURE_QUALITIES: ReadonlyMap<string, CreatureQualityIR> = new Map<
     string,
     CreatureQualityIR
@@ -5611,7 +5616,9 @@ function readWordPair<T>(
 /** "a token", "legendary", "an artifact creature", one or two colours, or —
  *  behind its article — one or two card types, one CR 205.3 subtype or an
  *  or-list of them. */
-function readCreatureQuality(span: string): RuleResult<CreatureQualityIR> {
+export function readCreatureQuality(
+    span: string
+): RuleResult<CreatureQualityIR> {
     const listed = CREATURE_QUALITIES.get(span);
     if (listed !== undefined) return ok(listed);
     const colors = readWordPair(span, COLOR_WORDS);
@@ -5743,14 +5750,6 @@ function readObjectCondition(
     }
 }
 
-/** CR 608.2c — a replacement's clause without its "instead", printed leading
- *  ("instead it gets …") or trailing ("… deals 5 damage to it instead"); null
- *  when the clause replaces nothing. */
-function withoutInstead(body: string): string | null {
-    if (body.startsWith("instead ")) return body.slice("instead ".length);
-    return body.endsWith(" instead") ? body.slice(0, -" instead".length) : null;
-}
-
 /** The that-creature gate's label (a fixture's `rule`). */
 export const THAT_CREATURE_GATE = "that creature gate";
 
@@ -5789,32 +5788,13 @@ export function thatCreatureGateRule(
                 ? null
                 : readObjectCondition(asked[1]!, asked[2]!, asked[3]!);
         if (condition !== null) {
-            const body = asked![4]!;
-            const replacement = withoutInstead(body);
-            const reader = announcedTargetPronounRule(inner);
-            if (replacement === null)
-                return gatedBody(condition, body, reader, span, ctx);
-            // CR 608.2c — "… deals 6 damage instead" elides the recipient, and
-            // "… twice that much damage to itself instead" restates the amount,
-            // of the sentence before: read against that sentence.
-            if (readsDamageAgainstBase(replacement))
-                return ok({
-                    role: "object-instead" as const,
-                    condition,
-                    replacement: { elided: replacement },
-                });
-            const read = reader.run(capitalise(replacement), ctx);
-            if (!read.ok) return read;
-            if (read.value.role !== "effect")
-                return fail(
-                    `an "instead" replaces an effect, not a ${read.value.role}`,
-                    span
-                );
-            return ok({
-                role: "object-instead" as const,
+            return followUpBody(
                 condition,
-                replacement: { effect: read.value.effect },
-            });
+                asked![4]!,
+                announcedTargetPronounRule(inner),
+                span,
+                ctx
+            );
         }
         // "If it's a land card, …" asks after a card, not a permanent: any
         // head outside the closed set is another reader's.

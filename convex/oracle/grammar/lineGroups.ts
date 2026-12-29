@@ -79,12 +79,25 @@ export type GroupResult =
       };
 
 const MANA_REPLACEMENT_LINE = /^Add (?:\{[WUBRGC]\})+ instead if /;
-/** CR 608.2c — spell mastery's replacement, the same printing shape. */
-const GRAVEYARD_REPLACEMENT_LINE =
-    /^If there are \S+ or more instant and\/or sorcery cards in your graveyard, .+ instead\.$/;
+/** CR 608.2c — "If <condition>, <instruction> instead", the instruction's
+ *  "instead" printed at either end. "Would" is a replacement effect's (CR
+ *  614.1a), an ability of its own. */
+const CONDITIONAL_REPLACEMENT_LINE =
+    /^If (?!.* would )[^,]+, (?:instead .+|.+ instead)\.$/;
 
-/** Attach every bullet line to the line it follows (CR 700.2). */
-export function groupLines(lines: readonly string[]): GroupResult {
+/**
+ * Attach every bullet line to the line it follows (CR 700.2), and every
+ * conditional replacement printed on a line of its own to the sentence it
+ * replaces.
+ *
+ * `spellText`: the lines are an instant's or a sorcery's, whose text is one
+ * spell ability across its lines (CR 113.3a). On a permanent each line is an
+ * ability of its own, and such a line replaces nothing above it.
+ */
+export function groupLines(
+    lines: readonly string[],
+    spellText: boolean
+): GroupResult {
     const grouped: string[] = [];
     for (const line of lines) {
         // The separator is available BECAUSE `normalize.ts` splits on newlines
@@ -105,15 +118,13 @@ export function groupLines(lines: readonly string[]): GroupResult {
             // {B}{B}{B}{B}{B} instead if there are seven or more cards in your
             // graveyard.") is printed as a line of its own but is a SENTENCE of
             // the effect above it: it replaces that "Add {B}{B}{B}". Rejoined
-            // with the space the sentence splitter reads as a boundary. Scoped
-            // to mana and to spell mastery's graveyard count — the rest of the
-            // "<ability word> — … instead …" family is left to the corpus
-            // ranking.
+            // with the space the sentence splitter reads as a boundary.
             const headless = withoutAbilityWord(line);
             if (
                 grouped.length > 0 &&
+                !grouped[grouped.length - 1]!.includes(GROUP_SEPARATOR) &&
                 (MANA_REPLACEMENT_LINE.test(headless) ||
-                    GRAVEYARD_REPLACEMENT_LINE.test(headless))
+                    (spellText && CONDITIONAL_REPLACEMENT_LINE.test(headless)))
             ) {
                 grouped[grouped.length - 1] += ` ${line}`;
                 continue;

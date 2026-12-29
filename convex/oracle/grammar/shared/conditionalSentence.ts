@@ -18,8 +18,8 @@
  *     <effect>" — the gate on a sum of powers (`gate` frame);
  *   - "If X is N or more, <effect>" — the gate on the X an earlier sentence
  *     defined (`gate` frame);
- *   - "Then if <condition>, <effect>" / "[Then ]<effect> if <condition>" — the
- *     gate on any condition `resolutionCondition.ts` reads (`gate` frame).
+ *   - "[Then ]<effect> if <condition>" — the gate on any condition
+ *     `resolutionCondition.ts` reads (`gate` frame).
  *
  * Fail-closed: a span carrying none of the seven goes to `inner` whole, and one
  * whose own words or whose effect is not read fails the span.
@@ -327,13 +327,9 @@ export function xAtLeastSentenceRule(
     });
 }
 
-// ── "Then if <condition>, <effect>" / "<effect> if <condition>" ─────────────
+// ── "<effect> if <condition>" ───────────────────────────────────────────────
 
 export const CONDITION_GATE = "condition gate";
-
-/** Lazy on the condition: it ends at the first comma behind which a sentence
- *  opens, and no condition read here carries a comma. */
-const THEN_IF = /^Then if ([^,]+), (.+)$/;
 
 /** Greedy on the instruction: the last "if" is the condition's. An option
  *  ("You may … if …"), a restriction ("Activate only if …") and a replacement
@@ -353,26 +349,16 @@ function printedBehind(condition: GateConditionIR): GateConditionIR {
 }
 
 /**
- * CR 608.2c — "Then if it has two or more oil counters on it, sacrifice it",
- * "Then destroy all other creatures if its power is exactly 20": the condition
- * is read once the sentence before has been carried out, wherever it is
- * printed, and gates the one sentence it stands in.
- *
- * In front only behind "Then": right after a trigger's event the same words
- * are an intervening "if" (CR 603.4), which a gate on the resolution alone
- * would drop. Behind its instruction "if" has its ordinary meaning in every
- * position. A clause no condition reads leaves the span to `inner`.
+ * CR 608.2c — "Then destroy all other creatures if its power is exactly 20":
+ * the condition is read once the sentence before has been carried out, and
+ * gates the one sentence it stands in. Behind its instruction "if" has its
+ * ordinary meaning in every position; in front it is `followUpSentenceRule`'s.
+ * A clause no condition reads leaves the span to `inner`.
  */
 export function conditionGateSentenceRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
     return rule(CONDITION_GATE, (span, ctx): RuleResult<SentenceIR> => {
-        const front = span.match(THEN_IF);
-        if (front !== null && !span.endsWith(" instead")) {
-            const read = resolutionConditionRule.run(front[1]!, ctx);
-            if (read.ok)
-                return gatedBody(read.value, front[2]!, inner, span, ctx);
-        }
         const behind = span.match(IF_BEHIND);
         if (behind !== null) {
             const read = resolutionConditionRule.run(behind[2]!, ctx);

@@ -77,6 +77,7 @@ import { readNumberWord } from "../shared/quantity";
 import type { ParseContext } from "../../types";
 import type { Phase } from "../../../gre/types";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
+import { followUpSentenceRule } from "../shared/followUpSentence";
 import { activationCostRule, type CostAtomIR } from "../shared/cost";
 import { modeCountUpgradeRule } from "../shared/modeCount";
 import {
@@ -139,8 +140,8 @@ function readSentences(
  * has, and the kicker a gate reads is lowered from the card's own kicker line
  * (`lower.ts`), which no ability site sees. The trailing cast gate ("Draw a
  * card if an opponent has cast a blue spell this turn.") sits inside it: the
- * corpus prints it on spells alone, and so does the leading gate ("If you
- * control a Rabbit, scry 2."). The gift clauses (CR 702.174k) are the
+ * corpus prints it on spells alone, and so does the leading gate ("If that
+ * creature isn't legendary, …"). The gift clauses (CR 702.174k) are the
  * spell's own promise, read off its gift line in the same way.
  */
 const spellSentence: Rule<SentenceIR> = giftSentenceRule(
@@ -148,10 +149,12 @@ const spellSentence: Rule<SentenceIR> = giftSentenceRule(
         leadingGateSentenceRule(
             thatCreatureGateRule(
                 comparativeSentenceRule(
-                    trailingGateSentenceRule(
-                        conditionalSentenceRule(
-                            optionalHandDropSentenceRule(
-                                announcedTargetPronounRule(sentenceRule)
+                    followUpSentenceRule(
+                        trailingGateSentenceRule(
+                            conditionalSentenceRule(
+                                optionalHandDropSentenceRule(
+                                    announcedTargetPronounRule(sentenceRule)
+                                )
                             )
                         )
                     )

@@ -188,8 +188,6 @@ describe("a player exiles of their own — refusals", () => {
         "Target opponent exiles all cards from their hand.",
         "Target opponent exiles the top card of their library.",
         "You exiles a creature they control.",
-        // The replacement sentence is another rule's.
-        "Draw a card. If this spell was cast from a graveyard, draw two cards instead.",
     ])("%s", (text) => {
         expect(compileCard(sorcery(text)).state).toBe("unparsed");
     });

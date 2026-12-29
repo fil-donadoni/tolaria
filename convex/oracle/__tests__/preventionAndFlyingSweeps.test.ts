@@ -196,11 +196,6 @@ describe("damage prevention and the flying sweep — refusals stay fail-closed",
             "Destroy all creatures with flying.",
         ],
         [
-            "a kicked replacement over different recipients is refused",
-            "Sorcery",
-            "Kicker {2}\nRefusal Probe deals 1 damage to each creature with flying and each player. If this spell was kicked, it deals 4 damage to each creature without flying and each player instead.",
-        ],
-        [
             "a kicked replacement of a single target is refused",
             "Sorcery",
             "Kicker {2}\nRefusal Probe deals 1 damage to any target. If this spell was kicked, it deals 4 damage to any target instead.",

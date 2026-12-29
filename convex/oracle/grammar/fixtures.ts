@@ -2614,7 +2614,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 603.4 + CR 608.2c — Ceta Sanctuary: exhibits the loot (draw, choose-hand-card, discard) and the red/green colour counts (issue #4126).
     {
-        rule: "instead if you control",
+        rule: "conditional follow-up",
         card: {
             oracleId: "45c4e67c-e452-41c5-8baa-050819a1321f",
             name: "Ceta Sanctuary",
@@ -2768,7 +2768,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 603.4 + CR 608.2c — Necra Sanctuary: exhibits the green/white colour counts and a player-target replacement (issue #4126).
     {
-        rule: "instead if you control",
+        rule: "conditional follow-up",
         card: {
             oracleId: "2586a59d-8501-4c22-9d69-f4bf91de7024",
             name: "Necra Sanctuary",
@@ -2885,7 +2885,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 603.4 + CR 608.2c — Ana Sanctuary: exhibits the blue/black colour counts and a creature-target replacement (issue #4126).
     {
-        rule: "instead if you control",
+        rule: "conditional follow-up",
         card: {
             oracleId: "51f17fe1-1cf7-4362-b9a2-8ec225d41b03",
             name: "Ana Sanctuary",
@@ -3008,7 +3008,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 603.4 + CR 608.2c — Dega Sanctuary: exhibits the black/red colour counts behind an untargeted replacement (issue #4126).
     {
-        rule: "instead if you control",
+        rule: "conditional follow-up",
         card: {
             oracleId: "75c626fb-9dfc-4a94-b59f-f0e45c7b2f56",
             name: "Dega Sanctuary",
@@ -15533,7 +15533,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 608.2c + CR 118.12a — Dazzling Denial: the one-clause "If you control a
     // Bird, counter that spell unless its controller pays {4} instead".
     {
-        rule: "instead if you control",
+        rule: "conditional follow-up",
         card: {
             oracleId: "6d56bd32-f47a-4e54-a88e-b69d16283ea4",
             name: "Dazzling Denial",
@@ -15641,7 +15641,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 608.2c + CR 109.5 — Rabbit Response: "If you control a Rabbit, scry 2",
     // a count of the controller's Rabbits gating the scry as the spell resolves.
     {
-        rule: "leading gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "9f7abd7d-1087-495c-8a52-2a2368cc1032",
             name: "Rabbit Response",
@@ -15715,7 +15715,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 608.2c + CR 118.12 — Take Out the Trash: "If you control a Raccoon, you
     // may discard a card. If you do, draw a card": the gate closes over the fold.
     {
-        rule: "leading gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "e07700e7-218a-45a3-9ee4-de2cc25cdc02",
             name: "Take Out the Trash",
@@ -18081,7 +18081,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // the gated counter lands on the token the sentence before created
     // (`$that1`), which the canned smoke scenario cannot stage.
     {
-        rule: "leading gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "43a6de3e-152e-4af1-acec-53405742425c",
             name: "Otterball Antics",
@@ -28221,7 +28221,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 119.1 + CR 104.3b (issue #14364) — "Then if your life total is 0 or less" after a loss of life, beside the exemption that lets the ability resolve there.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "31932df4-0be8-45c4-8b22-84119d9c20ba",
             name: "Georgiou, Terran Emperor",
@@ -28450,7 +28450,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 402.1 (issue #14364) — "Then if an opponent has more cards in hand than you" after a draw and a discard: the hands are compared once both are done.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "73ea32e4-72c5-42ee-8ed5-21dee83d7eec",
             name: "Pulse of the Grid",
@@ -28687,7 +28687,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 608.2c (issue #14364) — a counted controls clause behind its instruction, then in front of the next.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "1ea7b298-be87-4032-9f45-37f9b39ce3fa",
             name: "Shuri, the Black Panther",
@@ -28775,7 +28775,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 608.2c (issue #14364) — "Then if you control three or more Deserts" on a spell: the lands it just put onto the battlefield are counted.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "51ff3e53-90bb-41bf-80e4-bb3fd51d574a",
             name: "Hour of Promise",
@@ -28887,7 +28887,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 119.1 (issue #14364) — "Then if you have more life than an opponent" after the life gained.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "4dacd89b-5983-4905-9f6c-43aa6a12149d",
             name: "Feudkiller's Verdict",
@@ -29051,7 +29051,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 122.1 (issue #14364) — "Then if it has four or more quest counters on it" after the counter it puts on itself.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "aeddfdc2-149b-4703-ba57-8d844b25ef08",
             name: "Waterbender Ascension",
@@ -29136,7 +29136,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 401.1 (issue #14364) — "Then if your library has no cards in it" after its own draw.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "cb3dd50b-ce78-4727-b174-06f99fc5ec74",
             name: "Doctor Doom, Unrivaled",
@@ -29190,7 +29190,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     },
     // CR 404.1 + CR 608.2c (issue #15070) — "Then if there is an Elf card in your graveyard, …": the condition counts the cards of one kind in the graveyard the mill just filled, which the canned smoke scenario does not stock.
     {
-        rule: "condition gate",
+        rule: "conditional follow-up",
         card: {
             oracleId: "57bbd80b-290f-461e-8dc6-26ba4d673fa9",
             name: "Dawnhand Eulogist",
@@ -29936,6 +29936,481 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 ],
                 oracleText:
                     "Vigilance\nWhenever this creature attacks or blocks, create a 1/1 colorless Spirit creature token.",
+            },
+        },
+    },
+    // CR 608.2c + CR 701.59c — an "instead" on a paid cost: two player choices, one
+    // of which happens. A smoke run casts unkicked and predicts neither.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "96480e86-70a8-401d-abf8-a7d509311b73",
+            name: "Extract a Confession",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)\nEach opponent sacrifices a creature of their choice. If evidence was collected, instead each opponent sacrifices a creature with the greatest power among creatures they control.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Extract a Confession",
+            types: ["Sorcery"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)\nEach opponent sacrifices a creature of their choice. If evidence was collected, instead each opponent sacrifices a creature with the greatest power among creatures they control.",
+            kickers: [
+                {
+                    id: "collect-evidence",
+                    description: "Collect evidence 6",
+                    keyword: "collect-evidence",
+                    collectEvidence: 6,
+                },
+            ],
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "collect-evidence" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "sacrifice-permanents",
+                            player: "opponent",
+                            zone: "battlefield",
+                            filter: { type: "Creature" },
+                            superlative: { stat: "power", extreme: "greatest" },
+                            count: 1,
+                            prompt: "Sacrifice a creature with the greatest power among creatures they control.",
+                            bind: "$sacrifice2",
+                        },
+                        { op: "sacrifice", permanents: { ref: "$sacrifice2" } },
+                    ],
+                    else: [
+                        {
+                            op: "choice",
+                            kind: "sacrifice-permanents",
+                            player: "opponent",
+                            zone: "battlefield",
+                            filter: { type: "Creature" },
+                            count: 1,
+                            prompt: "Sacrifice a creature.",
+                            bind: "$sacrifice1",
+                        },
+                        { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — an "instead" behind two instructions replaces the one of the same
+    // verb: the search, never the sacrifice.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "736017e2-bc33-49e8-812d-1639443fdb51",
+            name: "Entish Restoration",
+            manaCost: "{2}{G}",
+            typeLine: "Instant",
+            oracleText:
+                "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4 or greater, instead search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Entish Restoration",
+            types: ["Instant"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4 or greater, instead search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle.",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Land" },
+                    count: 1,
+                    prompt: "Sacrifice a land.",
+                    bind: "$sacrifice1",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: ["Creature"], powerAtLeast: 4 },
+                            },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 3 },
+                            prompt: "Search your library for up to three basic land cards.",
+                            bind: "$found3",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found3" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 2 },
+                            prompt: "Search your library for up to two basic land cards.",
+                            bind: "$found2",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found2" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — an "instead" on the source's own counters, at a trigger.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "59a4c4cf-07b4-4009-bbea-7da7b31f09a1",
+            name: "Support Mission",
+            manaCost: "{2}{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever a creature you control enters, put a quest counter on this enchantment. Put a +1/+1 counter on that creature. If this enchantment has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Support Mission",
+            types: ["Enchantment"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "Whenever a creature you control enters, put a quest counter on this enchantment. Put a +1/+1 counter on that creature. If this enchantment has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
+            triggerDescriptors: [
+                {
+                    id: "support-mission-trigger",
+                    oracleText:
+                        "Whenever a creature you control enters, put a quest counter on this enchantment. Put a +1/+1 counter on that creature. If this enchantment has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Creature"] },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "quest",
+                            target: { ref: "$source" },
+                            count: 1,
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    counters: {
+                                        of: { ref: "$source" },
+                                        type: "quest",
+                                    },
+                                },
+                                op: "ge",
+                                right: 5,
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$event.instanceId" },
+                                    count: 2,
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$event.instanceId" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 207.2c — a follow-up on a line of its own, on the group announced above it.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "9e3fd1e9-7db6-40de-b1de-cd8cc9f60590",
+            name: "Send to Sleep",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Tap up to two target creatures.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, those creatures don't untap during their controllers' next untap steps.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Send to Sleep",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Tap up to two target creatures.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, those creatures don't untap during their controllers' next untap steps.",
+            effects: [
+                { op: "tapUntap", action: "tap", target: { target: 0 } },
+                { op: "tapUntap", action: "tap", target: { target: 1 } },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "graveyard",
+                                controller: "controller",
+                                filter: { type: ["Instant", "Sorcery"] },
+                            },
+                        },
+                        op: "ge",
+                        right: 2,
+                    },
+                    then: [
+                        { op: "skipNextUntap", target: { target: 0 } },
+                        { op: "skipNextUntap", target: { target: 1 } },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: { min: 0, max: 2 } },
+        },
+    },
+    // CR 608.2c — a follow-up that adds mana, on a graveyard count.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "79acdb37-8d52-4bc8-a7be-a7e92b6166e5",
+            name: "Dark Petition",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Search your library for a card, put that card into your hand, then shuffle.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, add {B}{B}{B}.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dark Petition",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 2 },
+            oracleText:
+                "Search your library for a card, put that card into your hand, then shuffle.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, add {B}{B}{B}.",
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    count: 1,
+                    prompt: "Search your library for a card.",
+                    bind: "$found1",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found1" },
+                    player: "controller",
+                    from: "library",
+                    to: "hand",
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "graveyard",
+                                controller: "controller",
+                                filter: { type: ["Instant", "Sorcery"] },
+                            },
+                        },
+                        op: "ge",
+                        right: 2,
+                    },
+                    then: [{ op: "addMana", mana: { B: 3 } }],
+                },
+            ],
+        },
+    },
+    // CR 608.2c — a follow-up behind a counter with an unless-payment.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "d8e63065-9ebc-419d-b7af-5867fd81edff",
+            name: "Calculated Dismissal",
+            manaCost: "{2}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Counter target spell unless its controller pays {3}.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, scry 2. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Calculated Dismissal",
+            types: ["Instant"],
+            manaCost: { X: 2, U: 1 },
+            oracleText:
+                "Counter target spell unless its controller pays {3}.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, scry 2. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+            effects: [
+                {
+                    op: "mayPay",
+                    player: { controllerOf: { target: 0 } },
+                    cost: { X: 3 },
+                    prompt: "Pay {3} to prevent your spell from being countered?",
+                    bind: "$may1",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$may1" } },
+                    then: [{ op: "counter", target: { target: 0 } }],
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                zone: "graveyard",
+                                controller: "controller",
+                                filter: { type: ["Instant", "Sorcery"] },
+                            },
+                        },
+                        op: "ge",
+                        right: 2,
+                    },
+                    then: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 2,
+                            destination: "library-bottom",
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "spell", count: 1 },
+        },
+    },
+    // A follow-up on the controller's life total.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "19f3ec61-f334-4708-ad93-04ebe15c1798",
+            name: "Spell Snuff",
+            manaCost: "{1}{U}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Counter target spell.\nFateful hour — If you have 5 or less life, draw a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Spell Snuff",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 2 },
+            oracleText:
+                "Counter target spell.\nFateful hour — If you have 5 or less life, draw a card.",
+            effects: [
+                { op: "counter", target: { target: 0 } },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { lifeTotal: { of: "controller" } },
+                        op: "le",
+                        right: 5,
+                    },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+            targetRequirement: { type: "spell", count: 1 },
+        },
+    },
+    // CR 102.1 — a follow-up on whose turn it is, behind a permanent it put there.
+    {
+        rule: "conditional follow-up",
+        card: {
+            oracleId: "0eeab568-9186-4813-87e7-9c1e6a7c76e7",
+            name: "Fated Return",
+            manaCost: "{4}{B}{B}{B}",
+            typeLine: "Instant",
+            oracleText:
+                "Put target creature card from a graveyard onto the battlefield under your control. It gains indestructible. If it's your turn, scry 2.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Fated Return",
+            types: ["Instant"],
+            manaCost: { X: 4, B: 3 },
+            oracleText:
+                "Put target creature card from a graveyard onto the battlefield under your control. It gains indestructible. If it's your turn, scry 2.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    controller: "controller",
+                    bind: "$that1",
+                },
+                {
+                    op: "grantAbility",
+                    target: { ref: "$that1" },
+                    ability: "indestructible",
+                },
+                {
+                    op: "if",
+                    predicate: { isActivePlayer: "controller" },
+                    then: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 2,
+                            destination: "library-bottom",
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "any",
             },
         },
     },
