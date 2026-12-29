@@ -79,6 +79,7 @@ export const alaniaDivergentStorm = defineCard(() => ({
                     playerId: ctx.controller,
                     choiceId: "alania-draw-copy",
                     prompt: "Have target opponent draw a card? If you do, copy that spell.",
+                    offeredDraw: { playerId: opponent.id, count: 1 },
                 });
                 if (accepted === undefined) return; // suspended on the decision
                 if (!accepted) return;

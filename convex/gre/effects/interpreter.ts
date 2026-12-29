@@ -145,6 +145,7 @@ import {
     SOURCE_MANA_SPENT_ON_CAST_REF,
 } from "./targetRef";
 import { librarySearchFloor } from "./librarySearchFloor";
+import { offeredDraw } from "./offeredDraw";
 import { tallyVotes } from "../voteTally";
 import { keywordDenotes } from "../hexproofQuality";
 import {
@@ -869,6 +870,21 @@ function drawLookKeep(
  *  `["yes"]` / `["no"]` array `requestMayPay` persists (mirroring the may-pay
  *  Pending Choice answer). Read by an `if` binding predicate. */
 const MAYPAY_YES = "yes";
+
+/** The `offeredDraw` of a `mayPay` with its player and count resolved, or
+ *  undefined when the offer is no draw (or names nobody). */
+function resolveOfferedDraw(
+    ctx: SpellContext,
+    op: OpOf<"mayPay">,
+    next: EffectOp | undefined
+): { playerId: string; count: number } | undefined {
+    const draw = offeredDraw(op, next);
+    if (!draw) return undefined;
+    const playerId = resolvePlayerRef(ctx, draw.player);
+    const count = resolveValue(ctx, draw.count);
+    if (playerId === undefined || count === undefined) return undefined;
+    return { playerId, count };
+}
 
 /** The declined / unpaid half of the boolean payload (see `MAYPAY_YES`),
  *  written by an Op that decides its own boolean (`forage`). */
@@ -4467,7 +4483,9 @@ export const OP_EXECUTORS: {
     [K in EffectOp["op"]]: (
         ctx: SpellContext,
         op: OpOf<K>,
-        cursor: Cursor
+        cursor: Cursor,
+        /** The Op after this one in its list. */
+        next?: EffectOp
     ) => OpOutcome;
 } = {
     // CR 120 — damage to an announced target, the current forEach member, or
@@ -9459,7 +9477,11 @@ export const OP_EXECUTORS: {
     // (CR 101.4) and stops at the first who pays. Each prompt is stored under
     // the binding name scoped to its player; the binding itself is written once
     // the answer is known.
-    mayPay(ctx, op) {
+    //
+    // CR 121.3 — when the offered action is a draw (`offeredDraw`), the request
+    // carries it, and a player who can't draw is not asked.
+    mayPay(ctx, op, _cursor, next) {
+        const draw = resolveOfferedDraw(ctx, op, next);
         if (op.player === "any-player") {
             const cost = resolveMayPayCost(ctx, op.cost);
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -9471,6 +9493,7 @@ export const OP_EXECUTORS: {
                     choiceId: `${op.bind}@any:${players[i]}`,
                     cost,
                     prompt: op.prompt,
+                    ...(draw ? { offeredDraw: draw } : {}),
                 });
                 if (paid === undefined) return "suspend"; // enqueued — wait
                 if (paid) {
@@ -9494,6 +9517,7 @@ export const OP_EXECUTORS: {
             choiceId: op.bind,
             cost: resolvedCost,
             prompt: op.prompt,
+            ...(draw ? { offeredDraw: draw } : {}),
         });
         if (paid === undefined) return "suspend"; // enqueued — wait
     },
@@ -10847,9 +10871,10 @@ function runOpList(
                 OP_EXECUTORS[op.op] as (
                     c: SpellContext,
                     o: EffectOp,
-                    cur: Cursor
+                    cur: Cursor,
+                    next?: EffectOp
                 ) => OpOutcome
-            )(ctx, op, cursor)
+            )(ctx, op, cursor, ops[i + 1])
         );
         if (outcome === "suspend") return "suspend";
         if (ctx.stagedAsEntersCount() > parkedBefore) return "suspend";

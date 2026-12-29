@@ -551,6 +551,7 @@ import {
     applyCounterPlacedReplacements,
     applyShieldCounterPrevention,
     applyUntapReplacements,
+    canDrawCards,
     applyDamageReplacements,
     applyDestroyReplacements,
     applyDiscardReplacements,
@@ -23258,21 +23259,29 @@ export function buildSpellContext(
             // (issue #2607) — so is a payment whose sacrifice/discard leg an
             // opponent's spell or ability can't cause ("unless you sacrifice
             // a permanent" under Tamiyo, Collector of Tales: the option can't
-            // be taken).
+            // be taken). CR 121.3 — and so is an offered draw its player can't
+            // make: no mana ability draws a card (CR 605.1a), so the answer
+            // holds for as long as a prompt would have been open.
             if (
-                req.cost &&
-                (mayPayLegBarred(
-                    state,
-                    req.playerId,
-                    req.cost,
-                    item.castById
-                ) ||
-                    mayPayDeclineForced(
+                (req.offeredDraw &&
+                    !canDrawCards(
                         state,
-                        routed.playerId,
+                        req.offeredDraw.playerId,
+                        req.offeredDraw.count
+                    )) ||
+                (req.cost &&
+                    (mayPayLegBarred(
+                        state,
+                        req.playerId,
                         req.cost,
-                        req.manaRestriction
-                    ))
+                        item.castById
+                    ) ||
+                        mayPayDeclineForced(
+                            state,
+                            routed.playerId,
+                            req.cost,
+                            req.manaRestriction
+                        )))
             ) {
                 item.collectedChoices = {
                     ...(item.collectedChoices ?? {}),

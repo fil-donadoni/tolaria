@@ -23,6 +23,7 @@ const ALANIA = "436d6a84-4cea-4ca7-94aa-9d08280652af";
 const LIGHTNING_BOLT = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a"; // Instant
 const GRIZZLY_BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870"; // Creature
 const LUTRI = "fb1189c9-7842-466e-8238-1e02677d8494"; // Elemental Otter
+const NARSET = "8c39f9b4-02b9-4d44-b8d6-4fd02ebbb0c5"; // Parter of Veils
 const LIBRARY_CARD = GRIZZLY_BEARS;
 
 beforeAll(() => {
@@ -120,6 +121,23 @@ describe("Alania, Divergent Storm — resolution (CR 707.10, CR 603.5)", () => {
         expect(copies).toHaveLength(1);
         expect(copies[0].controllerId).toBe("p1");
         expect(state.stack.some((s) => s.id === spellId)).toBe(true);
+    });
+
+    it("an opponent who can't draw: the choice isn't offered, so no copy (CR 121.3a)", () => {
+        const state = board();
+        state.players[0].battlefield.push(
+            makeInstance(NARSET, {
+                id: "narset",
+                controllerId: "p1",
+                ownerId: "p1",
+            })
+        );
+        state.players[1].drawnThisTurn = ["earlier"];
+        cast(state, LIGHTNING_BOLT);
+        resolveTopOfStack(state);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[1].hand).toHaveLength(0);
+        expect(state.stack.some((s) => s.isCopy === true)).toBe(false);
     });
 
     it("declining: no draw and no copy, though the opponent was targeted", () => {
