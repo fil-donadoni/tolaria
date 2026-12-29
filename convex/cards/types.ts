@@ -13002,6 +13002,25 @@ export interface StaticDamageUnpreventable {
     id: string;
 }
 
+/** Continuous, name-keyed damage prevention carried by a permanent — "Prevent
+ *  all damage that would be dealt to you and permanents you control by sources
+ *  with the chosen name" (CR 615.1, CR 611.3a). The carrier's own
+ *  `chosenName` (an as-enters name choice, CR 614.12a) names the sources; the
+ *  recipients are the carrier's controller and the permanents that player
+ *  controls (CR 109.5). Read live at the damage funnel
+ *  (`isDamagePreventedByNamedSourceStatic`, `gre/combatDamagePrevention.ts`),
+ *  combat or not, so it ends when the carrier leaves the battlefield or loses
+ *  its abilities (CR 611.3b, 613.1f). "Damage can't be prevented" (CR 615.12)
+ *  still wins, because the funnel's `unpreventable` flag gates it. No name
+ *  chosen: no prevention. Names are compared by `objectHasChosenName`. */
+export interface StaticNamedSourceDamagePrevention {
+    kind: "damage-prevention-named-sources";
+    id: string;
+    sourcesNamed: "chosen-name";
+    /** Oracle text, surfaced for debugging / UI tooltips. */
+    oracleText: string;
+}
+
 /** Battlefield-scanned "The 'legend rule' doesn't apply to <permanents>" (CR
  *  704.5j): a permanent matching `filter` is left out of the legend-rule
  *  state-based action, so it is neither counted towards a same-name group nor
@@ -13802,6 +13821,7 @@ export type StaticEffect =
         | StaticPlayerGuard
         | StaticPlayerRestriction
         | StaticDamageUnpreventable
+        | StaticNamedSourceDamagePrevention
         | StaticLegendRuleExemption
         | StaticCombatDamagePrevention
         | StaticCombatDamageUnpreventable
