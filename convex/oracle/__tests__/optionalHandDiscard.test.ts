@@ -45,6 +45,7 @@ describe("optional hand discard then (issue #5295)", () => {
                             phase: "UPKEEP",
                             scope: "your",
                         },
+                        condition: { kind: "self-in-graveyard" },
                         zone: "graveyard",
                         effects: [
                             {
