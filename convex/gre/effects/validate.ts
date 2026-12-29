@@ -7281,8 +7281,8 @@ const OP_SCHEMAS: OpSchemaTable = {
     // CR 401.4 / 701.22 / 701.25 (issue #885) — look at / reorder the top of a
     // library through the suspending `orderTop` primitive. `player` names whose
     // library; `count` is how many top cards to look at; `destination` is where
-    // the un-kept cards go. `prompt` is an optional choice header. No `bind` —
-    // the pick is consumed internally by `orderTop`, not by a later Op.
+    // the un-kept cards go. `prompt` is an optional choice header. The pick is
+    // consumed internally by `orderTop`; `bindAll` binds its outcome.
     scryReorder: {
         required: {
             player: isPlayerRef,
@@ -7293,7 +7293,20 @@ const OP_SCHEMAS: OpSchemaTable = {
         // decision, when that is not the library's owner (Jace, the Mind
         // Sculptor's +2 fateseal: the controller looks at TARGET player's
         // library). Omitted = the library owner chooses (ordinary Scry/Surveil).
-        optional: { prompt: isNonEmptyString, chooser: isPlayerRef },
+        // `bindAll` — the cards a surveil put into the graveyard, a picks set.
+        optional: {
+            prompt: isNonEmptyString,
+            chooser: isPlayerRef,
+            bindAll: bindingDeclaration("picks"),
+        },
+        // CR 701.25a + CR 400.7j — only a surveil puts cards into a public
+        // zone a later Op can find them in; a scry's bottomed cards are hidden.
+        check: (entry) =>
+            "bindAll" in entry && entry.destination !== "graveyard"
+                ? [
+                      'field "bindAll" is only valid with destination: "graveyard" (CR 701.25a)',
+                  ]
+                : [],
     },
     // CR 701.17 — mill: move the top `count` cards of a player's
     // library into their graveyard (deterministic; no choice). `player` names
@@ -11313,6 +11326,18 @@ function checkOpListRefs(
             entry.op === "mill" &&
             typeof entry.bindAll === "string" &&
             entry.bindAll !== entry.bind &&
+            newlyDeclared.has(entry.bindAll)
+        ) {
+            publicZoneBindings.set(
+                entry.bindAll,
+                JSON.stringify(entry.player ?? null)
+            );
+        }
+        // CR 701.25a — a surveil fills the surveiling PLAYER's graveyard, so
+        // `scryReorder.bindAll` is a public-zone set exactly as a mill's is.
+        if (
+            entry.op === "scryReorder" &&
+            typeof entry.bindAll === "string" &&
             newlyDeclared.has(entry.bindAll)
         ) {
             publicZoneBindings.set(

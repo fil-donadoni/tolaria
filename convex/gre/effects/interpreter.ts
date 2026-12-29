@@ -6817,12 +6817,30 @@ export const OP_EXECUTORS: {
                 : resolvePlayerRef(ctx, op.chooser);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (op.chooser !== undefined && chooserId === undefined) return;
+        // `bindAll` names the choice after the binding (unique in its scope),
+        // so the un-kept list can be read back once `orderTop` applied it; an
+        // unbound Op keeps `orderTop`'s default id.
+        const choiceId =
+            op.bindAll === undefined ? undefined : `surveil-${op.bindAll}`;
         const applied = ctx.orderTop(playerId, count, {
             destination: op.destination,
             prompt: op.prompt,
             chooserId,
+            ...(choiceId === undefined ? {} : { choiceId }),
         });
         if (!applied) return "suspend"; // enqueued the order-top choice — wait
+        if (op.bindAll === undefined || choiceId === undefined) return;
+        // CR 701.25a + CR 400.7j — "put into your graveyard this way": the
+        // un-kept cards that are in the graveyard now. A card a CR 614
+        // replacement exiled or shuffled back never arrived there. Left
+        // uncaptured when none did (CR 608.2b — every reader skips).
+        const inGraveyard = new Set(
+            ctx.getGraveyardCards(playerId).map((c) => c.id)
+        );
+        const surveiled = ctx
+            .readOrderedSecond(choiceId)
+            .filter((id) => inGraveyard.has(id));
+        if (surveiled.length > 0) ctx.noteChoice(op.bindAll, surveiled);
     },
     // CR 701.17 — mill: move the top `count` cards of a player's
     // library into their graveyard. A thin declarative skin over the single
