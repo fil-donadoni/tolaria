@@ -23401,6 +23401,8 @@ export function buildSpellContext(
                 entry.maxTotalManaValue = req.maxTotalManaValue;
             if (req.pickPolarity) entry.pickPolarity = req.pickPolarity;
             if (req.putOnTop) entry.putOnTop = true;
+            if (req.remadeLibrarySize !== undefined)
+                entry.remadeLibrarySize = req.remadeLibrarySize;
             if (req.isSearch) {
                 entry.isSearch = true;
                 const looked = librarySearchWindow(

@@ -578,6 +578,29 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
                 ],
             }
         ),
+    // CR 401.4 (issue #14452) — the order of a library the bot has just remade
+    // (Doomsday). Any other permutation keeps its one forced answer.
+    "reorder-library": () =>
+        stateWithBotChoice(
+            {
+                kind: "reorder-library",
+                zone: "library",
+                candidateIds: ["lib-oracle", "lib-recall"],
+                count: 2,
+                remadeLibrarySize: 2,
+                prompt: "Order your library",
+            },
+            {
+                library: ["lib-oracle", "lib-recall"].map((id, i) =>
+                    makeInstance(
+                        getCardByName(
+                            i === 0 ? "Thassa's Oracle" : "Ancestral Recall"
+                        ).id,
+                        { id, controllerId: BOT, ownerId: BOT, zone: "library" }
+                    )
+                ),
+            }
+        ),
     "keep-hand": () =>
         stateWithBotChoice(
             {
