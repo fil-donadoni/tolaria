@@ -41540,4 +41540,41 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Consign to Memory" }] },
         note: "Issue #14400. The reach position used to stack a green creature, which the counter cannot target, so the card read position-unmodelled; the pose now honours the colourless filter.",
     },
+    {
+        // CR 603.7a — "When this creature enters, exile any number of other
+        // nonland permanents you own and control. Return those cards to the
+        // battlefield at the beginning of the next end step": the bot's own
+        // vanilla creature has no enters trigger to replay, so the blink is
+        // worth nothing here and the 4/5 flier is the whole payoff.
+        label: "own-permanent blink: casts Yorion, Sky Nomad postcombat beside a vanilla creature",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Yorion, Sky Nomad", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Yorion, Sky Nomad" }] },
+        note: "Issue #14414. The enters trigger's exile of the controller's own picks read as removal and their delayed return as a reanimation, so the card was worth more in hand than cast; the two halves of an own-permanent blink now read nothing.",
+    },
 ];
