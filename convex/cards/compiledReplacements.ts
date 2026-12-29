@@ -258,9 +258,17 @@ export type GraveyardExileScope =
      *  other than the effect's controller as it would leave (CR 102.2). */
     | { readonly kind: "creature-dies"; readonly controller: "opponent" }
     /** CR 400.3 — "If a card or token would be put into your graveyard from
-     *  anywhere": any object whose OWNER is the effect's controller, since an
-     *  object only ever goes to its owner's graveyard, from any zone. */
-    | { readonly kind: "into-graveyard"; readonly owner: "you" };
+     *  anywhere" / "… into an opponent's graveyard …": scoped on the object's
+     *  OWNER against the effect's controller, since an object only ever goes
+     *  to its owner's graveyard, from any zone. */
+    | {
+          readonly kind: "into-graveyard";
+          readonly owner: "you" | "opponent";
+          /** CR 108.2b — "If a card would be put …": a token is not a card,
+           *  so it still goes to the graveyard. Absent for the "card or
+           *  token" wording. */
+          readonly cardsOnly?: true;
+      };
 
 /** CR 702.178a / 702.179e — the gate, read against the source's CURRENT
  *  controller (CR 109.5). Fails closed on a controller the view lacks. */
@@ -631,7 +639,12 @@ export function compiledGraveyardExileReplacement(
                         )
                     );
                 case "into-graveyard":
-                    return event.ownerId === self.controllerId;
+                    if (scope.cardsOnly === true && event.isToken === true)
+                        return false;
+                    return (
+                        (event.ownerId === self.controllerId) ===
+                        (scope.owner === "you")
+                    );
                 default: {
                     const never: never = scope;
                     throw new Error(

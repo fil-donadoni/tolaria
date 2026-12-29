@@ -924,9 +924,9 @@ export type StaticClauseIR =
      *  `counter-count-you-put` compiled replacement. */
     | { readonly kind: "counter-count-you-put-replacement" }
     /** CR 614.1a — "If a creature an opponent controls would die, exile it
-     *  instead" / "If a card or token would be put into your graveyard from
-     *  anywhere, exile it instead". Lowered to a `graveyard-exile` compiled
-     *  replacement. */
+     *  instead" / "If a card [or token] would be put into <whose> graveyard
+     *  from anywhere, exile it instead". Lowered to a `graveyard-exile`
+     *  compiled replacement. */
     | {
           readonly kind: "graveyard-exile-replacement";
           readonly scope: GraveyardExileScope;
@@ -4777,18 +4777,24 @@ const counterCountYouPutReplacementRule: Rule<StaticClauseIR> = rule(
  * into a graveyard from the battlefield". And "If a card or token would be put
  * into your graveyard from anywhere, exile it instead." (Festival of Embers,
  * Necrodominance) — CR 400.3: an object only goes to its owner's graveyard, so
- * "your graveyard" scopes on the owner. CR 614.1a: "instead" makes each a
- * replacement effect. The anchored text refuses every neighbour: another
- * subject ("If another creature …", "If a nontoken creature …", "If a Warlock
- * you control …"), a damage history ("… dealt damage this turn …"), a rider
- * ("… instead. When you do, …"), a graveyard other than yours ("… a
- * graveyard …", "… an opponent's graveyard …"), and the card-only wording
- * ("If a card would be put …").
+ * whose graveyard it is scopes on the owner. And "If a card would be put into
+ * <an opponent's | your> graveyard from anywhere, exile it instead." (Leyline
+ * of the Void, Yawgmoth's Agenda) — CR 108.2b: a token is not a card, so that
+ * wording leaves it alone. CR 614.1a: "instead" makes each a replacement
+ * effect. The anchored text refuses every neighbour: another subject ("If
+ * another creature …", "If a nontoken creature …", "If a Warlock you control
+ * …", "If an instant or sorcery card …"), a damage history ("… dealt damage
+ * this turn …"), a previous controller ("If a card you didn't control …"), a
+ * rider ("… instead. When you do, …", "… with a void counter on it"), a
+ * duration ("… from anywhere this turn …"), every player's graveyard ("… a
+ * graveyard …"), and the unprinted "card or token … an opponent's graveyard".
  */
 const OPPONENT_CREATURE_DIES_EXILE =
     /^If a creature an opponent controls would die, exile it instead$/;
 const YOUR_GRAVEYARD_EXILE =
     /^If a card or token would be put into your graveyard from anywhere, exile it instead$/;
+const CARD_INTO_GRAVEYARD_EXILE =
+    /^If a card would be put into (your|an opponent's) graveyard from anywhere, exile it instead$/;
 
 const graveyardExileReplacementRule: Rule<StaticClauseIR> = oneOf(
     "graveyard exile replacement",
@@ -4814,6 +4820,22 @@ const graveyardExileReplacementRule: Rule<StaticClauseIR> = oneOf(
                     scope: {
                         kind: "into-graveyard" as const,
                         owner: "you" as const,
+                    },
+                })
+        ),
+        pattern(
+            "graveyard exile replacement — a card into a player's graveyard from anywhere",
+            CARD_INTO_GRAVEYARD_EXILE,
+            (match): RuleResult<StaticClauseIR> =>
+                ok({
+                    kind: "graveyard-exile-replacement" as const,
+                    scope: {
+                        kind: "into-graveyard" as const,
+                        owner:
+                            match[1] === "your"
+                                ? ("you" as const)
+                                : ("opponent" as const),
+                        cardsOnly: true as const,
                     },
                 })
         ),
