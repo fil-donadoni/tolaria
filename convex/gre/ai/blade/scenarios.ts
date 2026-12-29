@@ -27377,13 +27377,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     name: "Hill Giant",
                     owner: "me",
                     zone: "library",
-                    count: 10,
+                    count: 20,
                 },
                 {
                     name: "Plains",
                     owner: "opp",
                     zone: "library",
-                    count: 10,
+                    count: 20,
                 },
             ],
             stack: [
