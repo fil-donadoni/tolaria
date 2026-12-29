@@ -60292,6 +60292,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ill-Tempered Loner // Howlpack Avenger",
+        "scryfallId": "f3d1e90b-0c99-46da-b4f6-4b7be27dbd5c",
+        "oracleId": "6e0b3317-394d-42cc-a350-cb5ce051787a",
+        "firstSet": "vow",
+        "firstPrintId": "f3d1e90b-0c99-46da-b4f6-4b7be27dbd5c",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Illegitimate Business",
         "scryfallId": "71597acf-1ce6-46a8-b6c0-88755c8a377c",
         "oracleId": "01ee70d4-6527-45ae-9600-bd3d16b3037d",
@@ -65391,6 +65401,16 @@
         "firstPrintId": "8af66f9c-c90b-45e0-a54c-a76e7e1b9dff",
         "firstPrintSet": "zen",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Kazarov, Sengir Pureblood",
+        "scryfallId": "2aff7077-496b-46ca-b9d7-a8c1772f9a91",
+        "oracleId": "3067c653-ac29-4f1d-822f-7e2e5bb38a62",
+        "firstSet": "dom",
+        "firstPrintId": "2aff7077-496b-46ca-b9d7-a8c1772f9a91",
+        "firstPrintSet": "dom",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
