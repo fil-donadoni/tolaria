@@ -6,6 +6,7 @@
 // debounced autosave and those mutation pairs, so the dispatch is unit-testable
 // without React or a Convex harness.
 
+import { withoutPrintMarks } from "./deckPrints";
 import type { DeckCard } from "~/types/game";
 import type { FormatId } from "@convex/formats";
 import type { StoredDeckColumnLayout } from "@convex/deckLayout";
@@ -45,11 +46,16 @@ export type DeckUpdatePatch = Omit<DeckSavePayload, "format">;
  *  the validator doesn't declare, so the field is dropped at this one boundary
  *  rather than guarded at each preset call site. Deletes the KEY rather than
  *  setting it `undefined`: an explicitly-undefined field still travels as an
- *  argument. */
+ *  argument. The per-deck printing marks go for the same reason: a preset
+ *  stores none (issue #15196). */
 export type PresetSavePayload = Omit<DeckSavePayload, "layout">;
 
 export function toPresetPayload(payload: DeckSavePayload): PresetSavePayload {
-    const rest = { ...payload };
+    const rest = {
+        ...payload,
+        cards: withoutPrintMarks(payload.cards),
+        sideboard: withoutPrintMarks(payload.sideboard),
+    };
     delete rest.layout;
     return rest;
 }

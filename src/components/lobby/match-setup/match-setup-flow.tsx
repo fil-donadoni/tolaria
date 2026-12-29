@@ -8,13 +8,10 @@ import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useStartMatch } from "~/hooks/useStartMatch";
 import { useStartMatchPrefetch } from "~/hooks/useStartMatchPrefetch";
+import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import { useArchivedLobbyDecks } from "~/hooks/useArchivedLobbyDecks";
-import {
-    selectPreset,
-    toPresetLobbyDeck,
-    type LobbyDeck,
-} from "~/lib/deckTypes";
+import { selectPreset, type LobbyDeck } from "~/lib/deckTypes";
 import {
     applyChange,
     archivedDecksOffered,
@@ -56,13 +53,10 @@ export default function MatchSetupFlow({
         user?.isAdmin === true && archivedDecksOffered(stored)
     );
 
+    const presets = usePresetLobbyDecks(presetDecks);
     const decks = useMemo<LobbyDeck[]>(
-        () => [
-            ...(userDecks ?? []),
-            ...(presetDecks ?? []).map((d) => toPresetLobbyDeck(d)),
-            ...archived.decks,
-        ],
-        [userDecks, presetDecks, archived.decks]
+        () => [...(userDecks ?? []), ...presets, ...archived.decks],
+        [userDecks, presets, archived.decks]
     );
 
     if (

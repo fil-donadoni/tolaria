@@ -5,12 +5,12 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { FORMAT_RULES } from "@convex/formats";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
+import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import {
     deckPayload,
     filterDecksAdmittedBy,
     selectPreset,
-    toPresetLobbyDeck,
     type LobbyDeck,
 } from "~/lib/deckTypes";
 import { storeSession } from "~/lib/session";
@@ -57,15 +57,10 @@ export default function JoinGame({ gameId }: JoinGameProps) {
         () => (format ? filterDecksAdmittedBy(userDecks ?? [], format) : []),
         [userDecks, format]
     );
+    const presets = usePresetLobbyDecks(presetDecks);
     const eligiblePresetDecks = useMemo<LobbyDeck[]>(
-        () =>
-            format
-                ? filterDecksAdmittedBy(
-                      (presetDecks ?? []).map((d) => toPresetLobbyDeck(d)),
-                      format
-                  )
-                : [],
-        [presetDecks, format]
+        () => (format ? filterDecksAdmittedBy(presets, format) : []),
+        [presets, format]
     );
 
     const selectedDeck = useMemo(

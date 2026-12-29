@@ -189,6 +189,10 @@ export type DeckCard = {
      *  STORED row always carries it — read those as {@link StoredDeckCard}
      *  (issue #4386). */
     definitionId?: string;
+    /** This printing was picked for THIS deck (issue #15196). Absent = the
+     *  printing is a default, and the user's own printing of the card wins
+     *  over it (`~/lib/deckPrints`). Stored on `userDecks` only. */
+    printChosen?: boolean;
 };
 
 export type { StoredDeckCard } from "@convex/decks";

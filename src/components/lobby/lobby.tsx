@@ -8,10 +8,11 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { usePageVisible } from "~/hooks/usePageVisible";
+import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useStartMatch } from "~/hooks/useStartMatch";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import { useMyCurrentLimitedEvents } from "~/hooks/useLimitedEvent";
-import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
+import type { LobbyDeck } from "~/lib/deckTypes";
 import { lastMatchView, yourTables, type TableRow } from "~/lib/lobbyHome";
 import { loadSetup, reconcileSetup, startRequest } from "~/lib/matchSetup";
 import { storeSession } from "~/lib/session";
@@ -54,12 +55,10 @@ function Lobby() {
     const myLimitedEvents = useMyCurrentLimitedEvents();
     const { start, busy, error } = useStartMatch();
 
+    const presets = usePresetLobbyDecks(presetDecks);
     const decks = useMemo<LobbyDeck[]>(
-        () => [
-            ...(userDecks ?? []),
-            ...(presetDecks ?? []).map((d) => toPresetLobbyDeck(d)),
-        ],
-        [userDecks, presetDecks]
+        () => [...(userDecks ?? []), ...presets],
+        [userDecks, presets]
     );
 
     if (

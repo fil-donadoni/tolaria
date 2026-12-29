@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { type UserLobbyDeck, toUserLobbyDeck } from "~/lib/deckTypes";
 import { useBanlistOverridesByFormat } from "~/hooks/useBanlistOverride";
+import { usePreferredPrints } from "~/hooks/usePreferredPrints";
+import { deckAsShown } from "~/lib/deckPrints";
 
 export function useUserDecks(): UserLobbyDeck[] | undefined {
     const docs = useQuery(api.userDecks.listMine);
@@ -12,9 +14,18 @@ export function useUserDecks(): UserLobbyDeck[] | undefined {
     // the admin Scryfall sync flips to illegal here reactively. The list mixes
     // Formats, so each row is matched to its own Format's override.
     const banlistByFormat = useBanlistOverridesByFormat();
+    // The user's printing of a card replaces a deck's default one (issue
+    // #15196), so a new preference shows in every saved deck at once.
+    const { preferredFor } = usePreferredPrints();
     return useMemo(
-        () => docs?.map((d) => toUserLobbyDeck(d, banlistByFormat[d.format])),
-        [docs, banlistByFormat]
+        () =>
+            docs?.map((d) =>
+                deckAsShown(
+                    toUserLobbyDeck(d, banlistByFormat[d.format]),
+                    preferredFor
+                )
+            ),
+        [docs, banlistByFormat, preferredFor]
     );
 }
 
