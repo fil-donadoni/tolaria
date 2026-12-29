@@ -62,9 +62,21 @@ const WHEEL: ScenarioSpec["stack"] = [
 const OPP_LIBRARY: ScenarioSpec["cards"] = [
     { name: "Plains", owner: "opp", zone: "library", count: 10 },
 ];
-const LED = { name: "Lion's Eye Diamond", owner: "me", zone: "battlefield" };
-const ICY = { name: "Icy Manipulator", owner: "me", zone: "battlefield" };
-const TARGET = { name: "Grizzly Bears", owner: "opp", zone: "battlefield" };
+const LED = {
+    name: "Lion's Eye Diamond",
+    owner: "me",
+    zone: "battlefield",
+} as const;
+const ICY = {
+    name: "Icy Manipulator",
+    owner: "me",
+    zone: "battlefield",
+} as const;
+const TARGET = {
+    name: "Grizzly Bears",
+    owner: "opp",
+    zone: "battlefield",
+} as const;
 
 describe("Lion's Eye Diamond — in response to a spell that replaces the hand (CR 602.5e / 106.4)", () => {
     it("the blade position: offered, one move per color", () => {
@@ -183,7 +195,11 @@ describe("Lion's Eye Diamond — an empty hand (CR 602.5e / 605.3a)", () => {
 });
 
 describe("Diamond Lion — {T}, discard your hand, sacrifice it (CR 602.5e / 302.6)", () => {
-    const LION = { name: "Diamond Lion", owner: "me", zone: "battlefield" };
+    const LION = {
+        name: "Diamond Lion",
+        owner: "me",
+        zone: "battlefield",
+    } as const;
 
     it("an empty hand and an ability to pay for: offered", () => {
         const state = build([LION, ICY, TARGET, ...OPP_LIBRARY]);
@@ -204,8 +220,16 @@ describe("Diamond Lion — {T}, discard your hand, sacrifice it (CR 602.5e / 302
 });
 
 describe("Rhystic Cave — its mana comes from its script (CR 602.5e / 118.12a)", () => {
-    const CAVE = { name: "Rhystic Cave", owner: "me", zone: "battlefield" };
-    const FOREST = { name: "Forest", owner: "me", zone: "battlefield" };
+    const CAVE = {
+        name: "Rhystic Cave",
+        owner: "me",
+        zone: "battlefield",
+    } as const;
+    const FOREST = {
+        name: "Forest",
+        owner: "me",
+        zone: "battlefield",
+    } as const;
 
     it("a spell its one mana completes: one move, the color asked as it resolves", () => {
         const state = build([
