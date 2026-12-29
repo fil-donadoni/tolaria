@@ -765,12 +765,14 @@ export type FrameIR =
     | {
           /**
            * CR 305.2 + CR 514.2 — "you may play an additional land this
-           * turn": one more land play for the controller until the turn
-           * ends. "Up to two additional lands", "on each of your turns" (the
-           * Exploration static) and another player differ from the frame's
-           * whole spelling and stay refused.
+           * turn" / "you may play up to three additional lands this turn":
+           * `count` more land plays for the controller until the turn ends.
+           * "X additional lands", "on each of your turns" (the Exploration
+           * static) and another player differ from the frame's whole spelling
+           * and stay refused.
            */
           readonly frame: "grantExtraLandDrops";
+          readonly count: number;
       }
     | {
           /**
@@ -1966,6 +1968,11 @@ const LIFE_GAIN_LOCK_SWEEPS: ReadonlyMap<string, PlayerRefIR> = new Map<
     ["your opponents", { kind: "each-opponent" }],
 ]);
 
+/** CR 305.2 — the one-shot land-play sentence: one more, or "up to" one of
+ *  the two counts the corpus prints (Journey of Discovery, Summer Bloom). */
+const EXTRA_LAND_DROPS_THIS_TURN =
+    /^you may play (?:an additional land|up to (two|three) additional lands) this turn$/i;
+
 /**
  * The frames, each with the words that OPEN it — the one table the chain
  * reader dispatches on and `oracle:report --families` classifies by. A member
@@ -2127,7 +2134,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "grantExtraLandDrops",
-        opens: /^you may play an additional land this turn$/i,
+        opens: EXTRA_LAND_DROPS_THIS_TURN,
     },
     {
         name: "grantOutsideGamePlays",
@@ -4430,8 +4437,12 @@ function readMember(
     }
     if (opensFrame("skipDrawStepThisTurn", lower))
         return { frames: [{ frame: "skipDrawStepThisTurn" }], referent };
-    if (opensFrame("grantExtraLandDrops", lower))
-        return { frames: [{ frame: "grantExtraLandDrops" }], referent };
+    if (opensFrame("grantExtraLandDrops", lower)) {
+        const upTo = lower.match(EXTRA_LAND_DROPS_THIS_TURN)?.[1];
+        const count = upTo === undefined ? 1 : readNumberWord(upTo);
+        if (count === null) return { refused: `"${upTo}" is not a count` };
+        return { frames: [{ frame: "grantExtraLandDrops", count }], referent };
+    }
     if (opensFrame("grantOutsideGamePlays", lower))
         return { frames: [{ frame: "grantOutsideGamePlays" }], referent };
     if (opensFrame("preventAllCombatDamage", lower))
