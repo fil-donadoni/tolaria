@@ -15983,7 +15983,8 @@ function normalizeDestroyAllFilter(
  *  `original` is the spell being copied; `creator` is the resolving stack item
  *  whose effect creates the copy (Fork's spell, the resolving spell itself for
  *  "copy this spell", or that spell's own cast trigger). Returns the copy's new
- *  stack id, or `null` when `original` is an ability (out of scope, CR 707.10).
+ *  stack id, or `null` when `original` is an ability (an ability's copy is
+ *  `cloneAbilityOntoStack`'s, CR 707.10).
  *  A copy of a permanent spell becomes a token as it resolves (CR 707.10f,
  *  `finalizeSpellResolution`).
  *

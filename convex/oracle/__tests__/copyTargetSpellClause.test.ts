@@ -171,7 +171,56 @@ describe("copy target instant or sorcery spell you control (CR 707.10, CR 707.10
         );
     });
 
+    // CR 707.10 — the ability twin, issue #3246: "a copy of an ability is
+    // itself an ability", announced as a triggered ability on the stack.
+    it("compiles Strionic Resonator whole, a copy of a triggered ability", () => {
+        const line = `{2}, {T}: Copy target triggered ability you control. ${OFFER}`;
+        const outcome = compileCard(
+            oracleCard({
+                name: "Strionic Resonator",
+                manaCost: "{2}",
+                typeLine: "Artifact",
+                oracleText: line,
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Strionic Resonator",
+                types: ["Artifact"],
+                manaCost: { X: 2 },
+                oracleText: line,
+                activatedAbilities: [
+                    {
+                        id: "strionic-resonator-ability",
+                        oracleText: line,
+                        cost: { mana: { X: 2 }, tap: true },
+                        useStack: true,
+                        effects: EFFECTS,
+                        targetRequirement: {
+                            type: "spell",
+                            count: 1,
+                            spellStackKind: "triggered-ability",
+                            controller: "you",
+                        },
+                    },
+                ],
+            })
+        );
+    });
+
     it.each([
+        [
+            "a triggered ability anyone controls",
+            `{2}: Copy target triggered ability. ${OFFER}`,
+        ],
+        [
+            "an activated ability",
+            `{2}: Copy target activated ability you control. ${OFFER}`,
+        ],
         [
             "another stack phrase behind the verb",
             `{2}: Copy target creature spell you control. ${OFFER}`,

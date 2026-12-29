@@ -1413,8 +1413,8 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 707.10 — the announced spell is copied under the resolving
-           * controller's control. `newTargets` is set only by folding the
+           * CR 707.10 — the announced spell, or triggered ability, is copied
+           * under the resolving controller's control. `newTargets` is set only by folding the
            * "You may choose new targets for the copy." sentence after it
            * (`assembleSentences`, CR 707.10c), never read from the member.
            */
@@ -2123,7 +2123,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "copyTargetSpell",
-        opens: /^copy target instant or sorcery spell you control$/i,
+        opens: /^copy target (?:instant or sorcery spell|triggered ability) you control$/i,
     },
     {
         name: "copyNextCast",
@@ -4953,18 +4953,26 @@ function readMember(
     if (opensFrame("chooseNewTargets", lower))
         return { frames: [{ frame: "chooseNewTargets" }], referent };
     // CR 707.10 + CR 115.1c — the stack phrase is read by exact spelling, the
-    // opener's: one card-type pair, controlled by the copier.
+    // opener's: one card-type pair, or a triggered ability (CR 113.3b — "a
+    // copy of an ability is itself an ability"), controlled by the copier.
     if (opensFrame("copyTargetSpell", lower))
         return {
             frames: [
                 {
                     frame: "copyTargetSpell",
-                    requirement: {
-                        type: "spell",
-                        count: 1,
-                        spellTypeFilter: ["Instant", "Sorcery"],
-                        controller: "you",
-                    } as TargetRequirement,
+                    requirement: (lower.includes("triggered ability")
+                        ? {
+                              type: "spell",
+                              count: 1,
+                              spellStackKind: "triggered-ability",
+                              controller: "you",
+                          }
+                        : {
+                              type: "spell",
+                              count: 1,
+                              spellTypeFilter: ["Instant", "Sorcery"],
+                              controller: "you",
+                          }) as TargetRequirement,
                 },
             ],
             referent,
