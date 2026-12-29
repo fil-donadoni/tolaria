@@ -8,7 +8,7 @@
 //     performed, and a `reflexiveTrigger` announcing its own target — with
 //     every sentence after "When you do" in its body (issue #12310).
 //  2. REFUSALS — a "When you do" with no action behind it to trigger off, a
-//     body reading a binding of the resolving ability, and a follower the
+//     body reading what its action did not leave, and a follower the
 //     reflexive body cannot read stay unparsed.
 //  3. LOWERING invariants — the reflexive target indexes from ITS OWN slot 0,
 //     and a follower's "It" names that target.
@@ -485,10 +485,10 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
         );
     });
 
-    it("refuses a body that reads the sacrificed creature (no capture to carry it, CR 608.2h)", () => {
+    it("refuses a body that reads the power of a sacrificed permanent that need be no creature (CR 208.3)", () => {
         expect(
             trigger(
-                "When this creature enters, you may sacrifice another creature. When you do, this creature deals damage to any target equal to that creature's power."
+                "When this creature enters, you may sacrifice another artifact. When you do, this creature deals damage equal to that creature's power to any target."
             ).state
         ).toBe("unparsed");
     });
@@ -501,10 +501,21 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
         ).toBe("unparsed");
     });
 
-    it("refuses a body naming the source, which crosses no capture (CR 608.2h)", () => {
+    it("binds the source afresh in the body, with no capture (CR 603.7e)", () => {
+        const outcome = trigger(
+            "When this creature enters, you may sacrifice another creature. When you do, put a +1/+1 counter on this creature."
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        const text = JSON.stringify(outcome.definition);
+        expect(text).toContain('"target":{"ref":"$source"}');
+        expect(text).not.toContain("capture");
+    });
+
+    it("refuses a body reading a characteristic of a source that may be gone (CR 608.2h)", () => {
         expect(
             trigger(
-                "When this creature enters, you may sacrifice another creature. When you do, put a +1/+1 counter on this creature."
+                "When this creature dies, you may pay {3}. When you do, this creature deals damage equal to its power to any target."
             ).state
         ).toBe("unparsed");
     });
@@ -561,26 +572,34 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
         );
     });
 
-    it("quarantines a follower granting a planned keyword — the census reads the reflexive body (CR 603.12)", () => {
-        // Read from the registry, not named: whichever keyword is planned
-        // today is the one the census must catch.
-        const planned = MECHANICS_REGISTRY.find(
-            (row) => row.kind === "keyword-ability" && row.status === "planned"
-        )?.name.toLowerCase();
-        expect(planned).toBeDefined();
-        const outcome = trigger(
-            `Whenever this creature attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature. It gains ${planned} until end of turn.`
-        );
-        expect(outcome.state).toBe("quarantine");
-        if (outcome.state === "quarantine")
-            expect(
-                outcome.reasons.some(
-                    (r) =>
-                        r.kind === "planned-mechanic" &&
-                        r.detail.includes(`"${planned}"`)
-                )
-            ).toBe(true);
-    });
+    it.each([
+        "you may pay {1}. When you do, put a +1/+1 counter on target creature. It gains",
+        "you may discard a card. When you do, put a +1/+1 counter on target creature. It gains",
+        "you may discard a card. When you do, target creature gains",
+    ])(
+        "quarantines a body granting a planned keyword — the census reads it (CR 603.12): %s",
+        (body) => {
+            // Read from the registry, not named: whichever keyword is planned
+            // today is the one the census must catch.
+            const planned = MECHANICS_REGISTRY.find(
+                (row) =>
+                    row.kind === "keyword-ability" && row.status === "planned"
+            )?.name.toLowerCase();
+            expect(planned).toBeDefined();
+            const outcome = trigger(
+                `Whenever this creature attacks, ${body} ${planned} until end of turn.`
+            );
+            expect(outcome.state).toBe("quarantine");
+            if (outcome.state === "quarantine")
+                expect(
+                    outcome.reasons.some(
+                        (r) =>
+                            r.kind === "planned-mechanic" &&
+                            r.detail.includes(`"${planned}"`)
+                    )
+                ).toBe(true);
+        }
+    );
 
     it("announces the reflexive target from its own slot 0", () => {
         const outcome = trigger(

@@ -125,6 +125,7 @@ import {
     dividedTargetsRule,
     narrowedStackRequirement,
     foldDistributedBound,
+    isUpToOneTarget,
     opensTargetPhrase,
     sacrificeFilterFromDescriptor,
     unqualifiedPermanentChoiceFilter,
@@ -135,6 +136,7 @@ import {
 import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
 import { readPumpThenColor } from "./pumpColorChain";
 import { readThenChain } from "./thenChain";
+import { readUnlessPayment } from "./unlessPayment";
 import { readSpellFilter } from "./spellClass";
 import { readAndChain } from "./andChain";
 import { readThisTurnTrigger } from "./thisTurnTrigger";
@@ -398,6 +400,23 @@ export type AmountIR =
      * used. Defined by a "where X is …" tail.
      */
     | { readonly kind: "life-gained-this-turn" };
+
+/** CR 701.9a — the cards a hand cost takes: how many, of what class. */
+export interface HandCostCardsIR {
+    readonly count: number;
+    readonly filter: EffectCardFilter;
+}
+
+/**
+ * CR 603.12 — what "When you discard a <class> card this way" asks of the
+ * discard it follows, and whether its target's mana value is capped by that
+ * card's (CR 202.3: "with mana value less than or equal to the mana value of
+ * the discarded card").
+ */
+export interface ReflexiveThisWayIR {
+    readonly filter: EffectCardFilter;
+    readonly targetAtMostItsManaValue?: true;
+}
 
 /**
  * CR 202.3 — the head noun of "<phrase> mana value": the pronoun, a card, or a
@@ -2367,8 +2386,15 @@ export type EffectSentenceIR =
            */
           readonly kind: "optional-hand-cost-then";
           readonly action: "exile" | "discard";
+          /** CR 205.2a — the class of card and how many of them, when the
+           *  clause prints more than "a card". */
+          readonly cards?: HandCostCardsIR;
           readonly clause: string;
           readonly effect: EffectSentenceIR;
+          /** CR 603.12 — "When you do": see `pay-mana-then`. */
+          readonly reflexive?: string;
+          readonly reflexiveFollowers?: readonly EffectSentenceIR[];
+          readonly reflexiveThisWay?: ReflexiveThisWayIR;
       }
     | {
           /**
@@ -3206,6 +3232,9 @@ export type SentenceIR =
           /** CR 603.4 — the reflexive ability's intervening "if" on the
            *  source's counter tally. */
           readonly intervening?: SelfCounterThresholdIR;
+          /** CR 603.12 — set by "When you discard a card this way": only a
+           *  discard triggers it, and only of that class of card. */
+          readonly thisWay?: ReflexiveThisWayIR;
       }
     /**
      * CR 702.34a (issue #4756) — the two sentences of a granted Flashback:
@@ -3657,6 +3686,10 @@ export type SentenceIR =
           readonly role: "optional-hand-cost";
           readonly text: string;
           readonly action: "exile" | "discard";
+          readonly cards?: HandCostCardsIR;
+          /** CR 608.2c — "<effect>, then you may discard a card.": what the
+           *  same sentence does first. */
+          readonly before?: EffectSentenceIR;
       }
     /**
      * CR 121.1 + CR 603.5 — "You may draw N additional cards.", the first
@@ -3889,6 +3922,40 @@ function joinReflexiveFollower(
             reflexiveFollowers,
         };
     return { ...last, reflexive, reflexiveFollowers };
+}
+
+/** CR 603.12 — "When you do, …", with neither an intervening "if" nor the
+ *  "When you discard a card this way" spelling. */
+function isPlainWhenYouDo(
+    sentence: SentenceIR
+): sentence is Extract<SentenceIR, { role: "when-you-do" }> {
+    return (
+        sentence.role === "when-you-do" &&
+        sentence.thisWay === undefined &&
+        sentence.intervening === undefined
+    );
+}
+
+/**
+ * CR 603.12 — an instruction the controller carries out with nothing already
+ * hanging off it: tokens they create, or a chain ending in a move they make
+ * (an exile, a return). A chain ending in what another player does ("target
+ * opponent sacrifices a creature") is nothing "you" did.
+ */
+function isOwnInstruction(effect: EffectSentenceIR): boolean {
+    if (effect.kind === "create-token") return true;
+    if (
+        effect.kind !== undefined ||
+        effect.then !== undefined ||
+        effect.otherwise !== undefined ||
+        effect.delayed !== undefined
+    )
+        return false;
+    const last = effect.frames[effect.frames.length - 1];
+    return (
+        last?.frame === "moveZone" &&
+        (last.object.kind === "subject" || last.object.kind === "own-permanent")
+    );
 }
 
 const CAST_EXILE_RIDER_UNBOUND =
@@ -4518,17 +4585,32 @@ export function assembleSentences(
                 reason: '"If the player does" follows no optional sacrifice by a player',
             };
         if (optionalHandCost !== null) {
-            if (sentence.role !== "if-you-do")
+            const reflexive = sentence.role === "when-you-do";
+            if (sentence.role !== "if-you-do" && !reflexive)
                 return {
                     ok: false,
-                    reason: '"You may exile / discard a card from your hand" is not followed by "If you do, …"',
+                    reason: '"You may exile / discard a card from your hand" is not followed by "If you do, …" or "When you do, …"',
                 };
+            if (optionalHandCost.before !== undefined)
+                effects.push(optionalHandCost.before);
             effects.push({
                 kind: "optional-hand-cost-then",
                 action: optionalHandCost.action,
+                ...(optionalHandCost.cards === undefined
+                    ? {}
+                    : { cards: optionalHandCost.cards }),
                 clause: optionalHandCost.text,
                 effect: sentence.effect,
+                ...(reflexive
+                    ? {
+                          reflexive: sentence.text,
+                          ...(sentence.thisWay === undefined
+                              ? {}
+                              : { reflexiveThisWay: sentence.thisWay }),
+                      }
+                    : {}),
             });
+            afterReflexive = reflexive;
             optionalHandCost = null;
             continue;
         }
@@ -4740,10 +4822,7 @@ export function assembleSentences(
                 reason: '"from it" / "that card" follows no revealed hand',
             };
         if (payFixed !== null) {
-            if (
-                sentence.role !== "if-you-do" &&
-                sentence.role !== "when-you-do"
-            )
+            if (sentence.role !== "if-you-do" && !isPlainWhenYouDo(sentence))
                 return {
                     ok: false,
                     reason: '"You may pay {cost}" is not followed by "If you do, …" or "When you do, …"',
@@ -4877,6 +4956,24 @@ export function assembleSentences(
             // yes and paid it) or their own sacrifice. A member already
             // gated has no second gate.
             const last = effects[effects.length - 1];
+            // CR 603.12 — "When you discard a card this way": the discard is
+            // somewhere in what the ability did before (CR 608.2c — "Discard
+            // a card, then draw two cards."), and the lowering finds it.
+            if (sentence.thisWay !== undefined) {
+                if (last === undefined)
+                    return {
+                        ok: false,
+                        reason: '"When you discard a card this way" follows no discard',
+                    };
+                effects.splice(0, effects.length, {
+                    frames: [{ frame: "inOrder", effects: [...effects] }],
+                    then: sentence.effect,
+                    reflexive: sentence.text,
+                    reflexiveThisWay: sentence.thisWay,
+                });
+                afterReflexive = true;
+                continue;
+            }
             // CR 603.4 — "if it has … counters" names the object the counter
             // went on: no other action gives "it" an antecedent here.
             if (
@@ -4939,6 +5036,17 @@ export function assembleSentences(
                     ...(sentence.intervening === undefined
                         ? {}
                         : { reflexiveIf: sentence.intervening }),
+                };
+                afterReflexive = true;
+                continue;
+            }
+            // CR 603.12 — any other instruction of the controller's: the
+            // lowering accepts the ones that show they were carried out.
+            if (last !== undefined && isOwnInstruction(last)) {
+                effects[effects.length - 1] = {
+                    frames: [{ frame: "inOrder", effects: [last] }],
+                    then: sentence.effect,
+                    reflexive: sentence.text,
                 };
                 afterReflexive = true;
                 continue;
@@ -7360,8 +7468,10 @@ function attachableTypes(
 function permanentTarget(
     span: string,
     ctx: unknown,
-    /** CR 115.1 — "Choose two target creatures.": a group is announced too. */
-    group = false
+    /** CR 115.1 — "Choose two target creatures.": a group is announced too.
+     *  CR 601.2c — `"up-to-one"`: one optional target, nothing chosen being a
+     *  verb with no object. */
+    group: boolean | "up-to-one" = false
 ): RuleResult<SubjectIR> {
     const subject = subjectRule.run(span, ctx);
     if (!subject.ok) return subject;
@@ -7372,7 +7482,9 @@ function permanentTarget(
     const types = requirementTypes(requirement);
     if (
         requirement.zone !== undefined ||
-        (requirement.count !== 1 && !group) ||
+        (requirement.count !== 1 &&
+            group !== true &&
+            !(group === "up-to-one" && isUpToOneTarget(requirement.count))) ||
         !types.every((t) => (PERMANENT_TYPES as readonly string[]).includes(t))
     )
         return fail(`"${span}" is not one target permanent`, span);
@@ -7635,16 +7747,67 @@ const OPTIONAL_HAND_COSTS = {
  * the trigger site prints it lowercase (`optionalSentenceRule`), a full stop
  * capitalises it (`sentenceRule`). Null for any other sentence.
  */
-function readOptionalHandCost(probe: string): SentenceIR | null {
-    if (!probe.startsWith(MAY_PREFIX)) return null;
-    const clause = probe.slice(MAY_PREFIX.length);
-    if (!Object.prototype.hasOwnProperty.call(OPTIONAL_HAND_COSTS, clause))
-        return null;
-    return {
-        role: "optional-hand-cost",
-        text: capitalise(clause),
-        action: OPTIONAL_HAND_COSTS[clause as keyof typeof OPTIONAL_HAND_COSTS],
-    };
+function readOptionalHandCost(
+    probe: string,
+    ctx: RuleContext
+): RuleResult<SentenceIR> | null {
+    // CR 608.2c — "Draw a card, then you may discard a card.": the first half
+    // is an instruction of its own, carried out before the offer.
+    const thenAt = probe.indexOf(THEN_YOU_MAY);
+    if (thenAt !== -1) {
+        const offer = readOptionalHandCost(
+            probe.slice(thenAt + ", then ".length),
+            ctx
+        );
+        if (offer === null || !offer.ok) return offer;
+        const before = effectSentence(capitalise(probe.slice(0, thenAt)), ctx);
+        return before.ok
+            ? ok({ ...offer.value, before: before.value } as SentenceIR)
+            : before;
+    }
+    // "Then you may discard …": the word adds nothing a full stop does not.
+    const offered = probe.startsWith("then ")
+        ? probe.slice("then ".length)
+        : probe;
+    if (!offered.startsWith(MAY_PREFIX)) return null;
+    const clause = offered.slice(MAY_PREFIX.length);
+    if (Object.prototype.hasOwnProperty.call(OPTIONAL_HAND_COSTS, clause))
+        return ok({
+            role: "optional-hand-cost" as const,
+            text: capitalise(clause),
+            action: OPTIONAL_HAND_COSTS[
+                clause as keyof typeof OPTIONAL_HAND_COSTS
+            ],
+        });
+    const cards = readHandCostCards(clause, ctx);
+    return cards === null
+        ? null
+        : ok({
+              role: "optional-hand-cost" as const,
+              text: capitalise(clause),
+              action: "discard" as const,
+              cards,
+          });
+}
+
+/** CR 701.9a — "discard two cards". */
+const DISCARD_SEVERAL = /^discard (\S+) cards$/;
+
+/** CR 701.9a + CR 205.2a — "discard two cards" / "discard a nonland card". */
+function readHandCostCards(
+    clause: string,
+    ctx: RuleContext
+): HandCostCardsIR | null {
+    const several = clause.match(DISCARD_SEVERAL);
+    if (several !== null) {
+        const count = readNumberWord(several[1]!);
+        return count === null || count < 2 ? null : { count, filter: {} };
+    }
+    if (!clause.startsWith("discard ")) return null;
+    const typed = readUnlessPayment(clause, ctx);
+    return typed.ok && typed.value.kind === "discard-card"
+        ? { count: 1, filter: typed.value.filter }
+        : null;
 }
 
 /**
@@ -7749,8 +7912,8 @@ export function optionalSentenceRule(
         // CR 608.2c — "you may exile a card from your hand" is the first half
         // of an `optional-hand-cost-then`: what it gates is the "If you do"
         // after it, not an effect of its own.
-        const handCost = readOptionalHandCost(probe);
-        if (handCost !== null) return ok(handCost);
+        const handCost = readOptionalHandCost(probe, ctx);
+        if (handCost !== null) return handCost;
         // CR 121.1 + CR 603.5 — "you may draw N additional cards" is the
         // first of the three sentences of a `draw-then-ranged-topdeck`.
         const additional = clause.match(DRAW_ADDITIONAL_CARDS);
@@ -8893,6 +9056,24 @@ const THEY_MAY_COPY_THIS_SPELL =
     "They may copy this spell and may choose a new target for that copy";
 /** CR 603.12 — the reflexive sentence behind an action it triggers off. */
 const WHEN_YOU_DO = /^When you do, (.+)$/;
+/** CR 603.12 + CR 701.9a — "When you discard a nonland card this way, …":
+ *  the same reflexive ability, naming the action and the card it was done to. */
+const WHEN_YOU_DISCARD_THIS_WAY =
+    /^When you (discard an? .*card) this way, (.+)$/;
+/** CR 202.3 — the cap the discarded card puts on the reflexive's target. */
+const AT_MOST_DISCARDED_MANA_VALUE =
+    /^(.+ target .+) with mana value less than or equal to the mana value of the discarded card$/;
+/**
+ * CR 120.1 + CR 608.2h — in a reflexive body, damage equal to a value of the
+ * object the triggering action was performed on: the card discarded, or the
+ * creature sacrificed.
+ */
+const DAMAGE_EQUAL_REFLEXIVE_OBJECT =
+    /^(.+) deals damage equal to (?:(that card|the discarded card)(?:'|’)s mana value|(?:that creature|the sacrificed creature)(?:'|’)s power) to (.+)$/;
+/** CR 701.17a + CR 202.3 — "Target player mills cards equal to its mana
+ *  value", "its" being the discarded card. */
+const MILL_EQUAL_DISCARDED =
+    /^(.+) mills cards equal to (?:its|that card(?:'|’)s) mana value$/;
 /** CR 603.4 + CR 122.1 — the reflexive ability's intervening "if" on the
  *  tally of the object the counter just went on ("it"). */
 const WHEN_YOU_DO_AT_COUNTERS =
@@ -10799,8 +10980,8 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         // CR 608.2c + CR 701.9a — an optional hand cost in its two sentences;
         // the capitalised spelling a full stop introduces, which a spell and
         // a loyalty ability print (they have no `optionalSentenceRule`).
-        const handCost = readOptionalHandCost(uncapitalise(span));
-        if (handCost !== null) return ok(handCost);
+        const handCost = readOptionalHandCost(uncapitalise(span), ctx);
+        if (handCost !== null) return handCost;
         const chooseDrawn = span.match(CHOOSE_DRAWN_THIS_TURN);
         if (chooseDrawn !== null) {
             const max = readNumberWord(chooseDrawn[1]!);
@@ -10878,6 +11059,9 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         }
 
+        const thisWay = span.match(WHEN_YOU_DISCARD_THIS_WAY);
+        if (thisWay !== null) return readWhenYouDiscardThisWay(thisWay, ctx);
+
         const atCounters = span.match(WHEN_YOU_DO_AT_COUNTERS);
         const whenYouDo = span.match(WHEN_YOU_DO);
         if (whenYouDo !== null) {
@@ -10888,7 +11072,10 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             if (atCounters !== null && intervening === null)
                 return fail('"if it has …" names no counter tally', span);
             const body = atCounters === null ? whenYouDo[1]! : atCounters[3]!;
-            const inner = sentenceRule.run(capitalise(body), ctx);
+            const inner = sentenceRule.run(capitalise(body), {
+                ...(ctx as ParseContext),
+                reflexiveBody: true as const,
+            });
             if (!inner.ok) return inner;
             if (inner.value.role !== "effect")
                 return fail(
@@ -11100,6 +11287,8 @@ function readQuotedTokenSentence(
 export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
     readSentence.label,
     (span, ctx) => {
+        const eachOpponent = readEachOpponentOneTarget(span, ctx);
+        if (eachOpponent !== null) return eachOpponent;
         // CR 111.3 — a token whose ability is quoted: the quote's own words
         // ("gets +1/+1", "where X is") would be read as this sentence's
         // verb, so the token rule reads the whole sentence first.
@@ -11128,6 +11317,124 @@ export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
         return ok({ ...read.value, text: span });
     }
 );
+
+/**
+ * CR 102.2 + CR 601.2c — "For each opponent, <verb> up to one target <object>
+ * that player controls": the engine plays two-player games (ADR 0010), where
+ * the player's opponent is the other player, so this is ONE optional target
+ * that opponent controls, and the instruction happens once.
+ *
+ * The instruction is any the sentence grammar reads; "that player" is bound
+ * the way a trigger head naming an opponent binds it. The target must be the
+ * opponent's own permanent: a card in their graveyard is another choice, and
+ * an instruction with no such target is a repetition, not a target.
+ */
+const FOR_EACH_OPPONENT_ONE_TARGET =
+    /^For each opponent, (.*\bup to one target .*\bthat (?:player|opponent) controls\b.*)$/;
+
+function readEachOpponentOneTarget(
+    span: string,
+    ctx: unknown
+): RuleResult<SentenceIR> | null {
+    const match = span.match(FOR_EACH_OPPONENT_ONE_TARGET);
+    if (match === null) return null;
+    const read = sentenceRule.run(capitalise(match[1]!), {
+        ...(ctx as ParseContext),
+        headNamesOpponent: true as const,
+    });
+    if (!read.ok) return read;
+    return read.value.role === "effect"
+        ? ok({ ...read.value, text: span })
+        : fail(
+              `"For each opponent" repeats an effect, not a ${read.value.role}`,
+              span
+          );
+}
+
+/**
+ * CR 603.12 — "When you discard a <class> card this way, <effect>": read into
+ * the `when-you-do` role with what it asks of the discard. The class is the one
+ * a discard payment names, so both spell it through the same reader.
+ */
+function readWhenYouDiscardThisWay(
+    match: RegExpMatchArray,
+    ctx: RuleContext
+): RuleResult<SentenceIR> {
+    const [span, discard, body] = match as unknown as [string, string, string];
+    const card = readUnlessPayment(discard, ctx);
+    if (!card.ok) return card;
+    if (card.value.kind !== "discard-card")
+        return fail(`"${discard}" is not one discarded card`, span);
+    const capped = body.match(AT_MOST_DISCARDED_MANA_VALUE);
+    const inner = sentenceRule.run(
+        capitalise(capped === null ? body : capped[1]!),
+        { ...(ctx as ParseContext), reflexiveBody: true as const }
+    );
+    if (!inner.ok) return inner;
+    if (inner.value.role !== "effect")
+        return fail(
+            '"When you discard a card this way" feeds a plain effect sentence',
+            span
+        );
+    return ok({
+        role: "when-you-do" as const,
+        text: span,
+        effect: inner.value.effect,
+        thisWay: {
+            filter: card.value.filter,
+            ...(capped === null
+                ? {}
+                : { targetAtMostItsManaValue: true as const }),
+        },
+    });
+}
+
+/**
+ * CR 608.2h — the sentences only a reflexive body reads, because only there do
+ * "that card" and "that creature" name what the triggering action was done to.
+ */
+function readReflexiveBodySentence(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    if ((ctx as ParseContext).reflexiveBody !== true) return null;
+    const discarded = {
+        kind: "acted-on-characteristic",
+        noun: "card",
+        characteristic: "manaValue",
+    } as const;
+    const damage = span.match(DAMAGE_EQUAL_REFLEXIVE_OBJECT);
+    if (damage !== null) {
+        const dealer = uncapitalise(damage[1]!);
+        if (!isSelfPhrase(dealer))
+            return fail(`"${damage[1]}" is not this ability's source`, span);
+        const to = subjectRule.run(damage[3]!, ctx);
+        if (!to.ok) return to;
+        return ok({
+            kind: "deal-damage" as const,
+            amount:
+                damage[2] === undefined
+                    ? {
+                          kind: "cost-victim-characteristic" as const,
+                          characteristic: "power" as const,
+                      }
+                    : discarded,
+            to: to.value,
+        } satisfies EffectSentenceIR);
+    }
+    const mill = span.match(MILL_EQUAL_DISCARDED);
+    if (mill !== null) {
+        const player = playerSubject(mill[1]!, ctx);
+        return player === null
+            ? fail(`"${mill[1]}" is not a player`, span)
+            : ok({
+                  kind: "mill" as const,
+                  player,
+                  count: discarded,
+              } satisfies EffectSentenceIR);
+    }
+    return null;
+}
 
 const THEN_SENTENCE = "Then ";
 
@@ -13698,6 +14005,8 @@ function verbSentence(
     }
 
     // ── damage equal to the dealer's own power (CR 608.2h) ────────────────
+    const reflexiveBody = readReflexiveBodySentence(span, ctx);
+    if (reflexiveBody !== null) return reflexiveBody;
     const damageVictim = span.match(DAMAGE_EQUAL_VICTIM_POWER);
     if (damageVictim !== null) {
         const dealer = uncapitalise(damageVictim[1]!);
@@ -14725,7 +15034,7 @@ function verbSentence(
         const subject =
             object === "that creature"
                 ? subjectRule.run(object, ctx)
-                : permanentTarget(object, ctx);
+                : permanentTarget(object, ctx, "up-to-one");
         if (!subject.ok) return subject;
         return ok({
             kind: "gain-control" as const,

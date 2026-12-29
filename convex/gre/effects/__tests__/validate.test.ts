@@ -7776,6 +7776,59 @@ describe("validateEffectScript — reflexiveTrigger inline targetRequirement (CR
     });
 });
 
+describe("validateEffectScript — a number worked out as a reflexive ability is created (CR 603.12, CR 608.2h)", () => {
+    const three = { value: 3 };
+    const body: EffectOp[] = [
+        { op: "gainLife", player: "controller", amount: { ref: "$n" } },
+    ];
+    const errorsOf = (op: unknown) =>
+        validateEffectScript(host({ effects: [op as EffectOp] })).join("\n");
+
+    it("a captured value is a number inside the body", () => {
+        expect(
+            errorsOf({
+                op: "reflexiveTrigger",
+                oracleText: "When you do, you gain 3 life.",
+                capture: { $n: three },
+                effects: body,
+            })
+        ).toBe("");
+        expect(
+            errorsOf({
+                op: "reflexiveTrigger",
+                oracleText: "When you do, destroy it.",
+                capture: { $n: three },
+                effects: [{ op: "destroy", target: { ref: "$n" } }],
+            })
+        ).not.toBe("");
+    });
+
+    it("a delayed trigger captures objects, not values", () => {
+        expect(
+            errorsOf({
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText: "You gain 3 life.",
+                capture: { $n: three },
+                effects: body,
+            })
+        ).not.toBe("");
+    });
+
+    it("a ceiling on the target's mana value needs a target", () => {
+        const capped = (targetRequirement?: object) =>
+            errorsOf({
+                op: "reflexiveTrigger",
+                oracleText: "When you do, …",
+                targetManaValueAtMost: 3,
+                ...(targetRequirement && { targetRequirement }),
+                effects: [{ op: "draw", player: "controller", count: 1 }],
+            });
+        expect(capped({ type: "Creature", count: 1 })).toBe("");
+        expect(capped()).toMatch(/needs a "targetRequirement"/);
+    });
+});
+
 describe("validateAbilityEffectScript — modes[] XOR ability-level body (CR 700.2 / 603.3c, issue #2461)", () => {
     // A MODAL ability's body lives on its modes; resolution dispatches the
     // chosen mode and IGNORES an ability-level body, so declaring both is a

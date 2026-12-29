@@ -1486,6 +1486,38 @@ describe("chosen-cost X token counts (CR 107.3a, CR 111.1)", () => {
     });
 });
 
+describe("a target group announced later (CR 603.3d)", () => {
+    const codesOf = (targetRequirement: object) => {
+        const plan = planSmokeTest([
+            {
+                op: "reflexiveTrigger",
+                oracleText: "When you do, …",
+                targetRequirement,
+                effects: [{ op: "destroy", target: { target: 0 } }],
+            } as EffectOp,
+        ]);
+        return plan.kind === "skip" ? plan.skips.map((s) => s.code) : [];
+    };
+
+    it("its count is how many targets, no amount", () => {
+        const optional = { type: "Creature", count: { min: 0, max: 1 } };
+        expect(codesOf(optional)).not.toContain("runtime-amount");
+        expect(codesOf(optional)).toEqual(
+            codesOf({ type: "Creature", count: 1 })
+        );
+    });
+
+    it("the contrast: a computed limit inside its filters is still one", () => {
+        expect(
+            codesOf({
+                type: "Creature",
+                count: 1,
+                mvFilter: { max: { ref: "$paid" } },
+            })
+        ).toContain("runtime-amount");
+    });
+});
+
 describe("random discard (CR 701.9b, issue #5943)", () => {
     // Mind Twist's shape: "Target player discards X cards at random."
     const twist: EffectOp[] = [

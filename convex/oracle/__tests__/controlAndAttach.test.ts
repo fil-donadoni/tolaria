@@ -356,11 +356,19 @@ describe("Control and attachment — refused neighbours", () => {
             "Gain control of X target creatures and/or planeswalkers",
         ],
         [
-            "an 'up to one' target group (Bilbo's Burglaring's clause, its per-opponent frame removed)",
-            "Gain control of up to one target artifact",
+            "an 'up to two' target group",
+            "Gain control of up to two target artifacts",
         ],
     ])("gain control refuses %s", (_label, span) => {
         expect(sentenceRule.run(span, parseContext()).ok).toBe(false);
+    });
+
+    it("gain control accepts one optional target (Scroll of Isildur)", () => {
+        const read = sentenceRule.run(
+            "Gain control of up to one target artifact",
+            parseContext()
+        );
+        expect(read.ok).toBe(true);
     });
 
     // CR 701.3a — an Aura attaches only to what its Enchant line names. No

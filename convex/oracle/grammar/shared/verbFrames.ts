@@ -185,6 +185,7 @@ import {
     xTargetsSubject,
     type AmountIR,
     type EffectSentenceIR,
+    type ReflexiveThisWayIR,
     type SentenceIR,
     type SubjectIR,
 } from "./effectClause";
@@ -1614,6 +1615,9 @@ export interface FrameChainIR {
     readonly reflexive?: string;
     /** CR 603.12 — the sentences after the reflexive one, run in its body. */
     readonly reflexiveFollowers?: readonly EffectSentenceIR[];
+    /** CR 603.12 — set by "When you discard a card this way" in place of
+     *  "When you do". */
+    readonly reflexiveThisWay?: ReflexiveThisWayIR;
     /**
      * CR 118.12 — the "If you don't, <effect>." sentence behind a lone `pay`
      * frame, folded in by `assembleSentences` (the `If you don't`
