@@ -134,10 +134,7 @@ import {
     basicLandTypesAddRule,
     chosenTypePumpRule,
     chosenTypeYouControlPumpRule,
-    selfPtCdaCardsRule,
-    selfPtCdaControlledRule,
-    selfPtCdaGraveyardsRule,
-    selfPtCdaToughnessPlusOneRule,
+    selfPtCdaCountRule,
     selfPtCdaExiledTotalsRule,
     type CharacteristicStaticIR,
 } from "./characteristicStatic";
@@ -177,6 +174,7 @@ import {
     BASIC_LAND_SUBTYPE_ORDER,
     CREATURE_SUBTYPES,
     isPermanentSubtype,
+    isInvariantPluralSubject,
 } from "./subtypes";
 import {
     readAbilityOnHost,
@@ -1151,24 +1149,6 @@ export type HostEffectIR =
       };
 
 // ── Shared pieces ──────────────────────────────────────────────────────────
-
-/**
- * CR 205.3m — a creature type whose plural is its singular ("Merfolk"). The
- * descriptor grammar marks a noun plural only by its trailing "s", so a bare
- * "Merfolk you control" reads singular; the verb of the sentence ("get",
- * "have") is what makes the subject a set, and the frames that call
- * `readSubject` split on that plural verb already. Only a lone bare subtype
- * qualifies — a card type or any adjective beside it keeps the "s" test.
- */
-const INVARIANT_PLURAL_SUBTYPES: ReadonlySet<string> = new Set(["Merfolk"]);
-
-function isInvariantPluralSubject(value: DescriptorIR): boolean {
-    return (
-        (value.types ?? []).length === 0 &&
-        value.subtypes?.length === 1 &&
-        INVARIANT_PLURAL_SUBTYPES.has(value.subtypes[0]!)
-    );
-}
 
 /**
  * Whether a subject may be a printed subtype list ("Rabbits, Bats, Birds, and
@@ -6737,10 +6717,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         chosenTypeYouControlPumpRule,
         animateManaValueRule,
         basicLandTypesAddRule,
-        selfPtCdaGraveyardsRule,
-        selfPtCdaControlledRule,
-        selfPtCdaCardsRule,
-        selfPtCdaToughnessPlusOneRule,
+        selfPtCdaCountRule,
         selfPtCdaExiledTotalsRule,
         enchantedHostRule,
         youControlHostRule,

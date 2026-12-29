@@ -11016,6 +11016,10 @@ export type StaticGrantTemplate = { id: string; effect: StaticPTBuff };
  *  `power: 0` / `toughness: 0`. */
 export interface StaticPTCDA {
     kind: "pt-cda";
+    /** The one side the ability defines ("its toughness is equal to …"), for a
+     *  reader that asks without a board. Absent = power and toughness, or a
+     *  hand-written ability that does not say. */
+    defines?: "power" | "toughness";
     applies: (
         target: PermanentView,
         source: PermanentView,
@@ -11026,13 +11030,27 @@ export interface StaticPTCDA {
      *  permanent — e.g. Animate Artifact reads the host's mana value to set
      *  the host's own P/T). `source` is the permanent that owns the static
      *  effect; for self-targeting CDAs (Nightmare, Bog Wraith on Plagues)
-     *  `source === target`. */
+     *  `source === target`. A side the ability does not define is ABSENT, not
+     *  0: in 7a the latest value of each side wins (CR 613.7), so a 0 would
+     *  erase what another ability of the object defines. */
     compute: (
         source: PermanentView,
         state: StaticEffectStateView,
         ctx: StaticEffectContext,
         target: PermanentView
-    ) => { power: number; toughness: number };
+    ) => { power?: number; toughness?: number };
+}
+
+/** CR 208.2a — whether a characteristic-defining ability of the card sets this
+ *  SIDE: one that defines the other side alone leaves the printed number. */
+export function hasDefinedSide(
+    def: { readonly staticEffects?: readonly StaticEffect[] },
+    side: "power" | "toughness"
+): boolean {
+    return (def.staticEffects ?? []).some(
+        (effect) =>
+            effect.kind === "pt-cda" && (effect.defines ?? side) === side
+    );
 }
 
 /** Base-P/T-setting static ability (CR 613.4b, sublayer 7b) — "All creatures

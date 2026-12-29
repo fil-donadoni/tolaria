@@ -411,11 +411,9 @@ describe("characteristic-setting statics — refusals (fail-closed)", () => {
             ).toBe(true);
     });
 
-    it("REFUSES a controlled-count P/T over a set you do not control, a non-permanent count, a multiplier, or another legend's name", () => {
+    it("REFUSES a controlled-count P/T over a non-permanent count, a singular set, or another legend's name", () => {
         for (const text of [
-            "Test Star's power and toughness are each equal to the number of creatures your opponents control.",
             "Test Star's power and toughness are each equal to the number of cards in your hand you control.",
-            "Test Star's power and toughness are each equal to twice the number of creatures you control.",
             "Test Star's power and toughness are each equal to the number of a creature you control.",
             "Lumra's power and toughness are each equal to the number of lands you control.",
         ])

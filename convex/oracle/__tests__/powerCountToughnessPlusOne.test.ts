@@ -109,6 +109,21 @@ describe("power equal to a count, toughness that number plus 1 — goldens", () 
             "the number of creature cards in your graveyard",
             { kind: "controller-graveyard-cards", types: ["Creature"] },
         ],
+        [
+            "Souls of the Lost",
+            "the number of permanent cards in your graveyard",
+            {
+                kind: "controller-graveyard-cards",
+                types: [
+                    "Artifact",
+                    "Battle",
+                    "Creature",
+                    "Enchantment",
+                    "Land",
+                    "Planeswalker",
+                ],
+            },
+        ],
     ])("%s's line: %s", (name, count, lowered) => {
         const text = `${name}'s power is equal to ${count} and its toughness is equal to that number plus 1.`;
         expect(definitionOf(goyf(name, text)).compiledStaticEffects).toEqual([
@@ -125,7 +140,8 @@ describe("power equal to a count, toughness that number plus 1 — goldens", () 
 describe("power equal to a count, toughness that number plus 1 — refusals", () => {
     it.each([
         // Counts another card prints, each its own form.
-        sized("the number of permanent cards in your graveyard"),
+        sized("the number of cards in your hand"),
+        sized("the number of lands you control"),
         sized("the number of cards you own in exile"),
         sized(
             "the number of card types among cards in your opponents' graveyards"
