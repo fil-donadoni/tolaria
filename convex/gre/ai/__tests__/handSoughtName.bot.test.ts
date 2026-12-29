@@ -4,7 +4,8 @@
  * decision over the names that hand can hold: the cards a reveal has shown,
  * and the decklist's unseen remainder in the worlds that deal it.
  *
- * The positions are the blade entries' own; this file names the mechanism.
+ * REVEALED is a blade entry; DECKLIST leaves the root one name, so its board is
+ * a sole-move one. This file names the mechanism.
  */
 
 import { describe, expect, it } from "vitest";
@@ -17,16 +18,41 @@ import { makeRng } from "../../rng";
 import { tryGetDefinition } from "../../../cards";
 import { getCardByName } from "../../../cards/catalogue";
 import type { GameState, PendingChoice } from "../../state";
+import type { BladeScenario } from "../blade/types";
+import { namesOneOf } from "../blade/scenarioPredicates";
+import { soleMoveBoard } from "./soleMoveBoards.helper";
 
 const REVEALED =
     "Hand-sought name: Cabal Therapy names a card from the hand a reveal showed";
 const DECKLIST =
     "Hand-sought name: Cabal Therapy names a nonland card of the known decklist";
 
-function nameWindow(label: string): { state: GameState; head: PendingChoice } {
+function scenarioOf(label: string): BladeScenario {
+    if (label === DECKLIST) {
+        const { spec, setup, bot, deckKnowledge } = soleMoveBoard(label);
+        return {
+            label,
+            spec,
+            setup,
+            bot,
+            deckKnowledge,
+            budget: { iterations: 200 },
+            seeds: [0xb1ade, 1, 2, 3, 4],
+            tier: "must",
+            expect: {
+                predicate: (move) =>
+                    namesOneOf(move, ["Lightning Bolt", "Counterspell"]),
+                describe: "names a nonland card of the opponent's decklist",
+            },
+        };
+    }
     const entry = findBladeScenario(label);
     if (!entry) throw new Error(`No blade entry "${label}"`);
-    const state = buildBladeState(entry);
+    return entry;
+}
+
+function nameWindow(label: string): { state: GameState; head: PendingChoice } {
+    const state = buildBladeState(scenarioOf(label));
     const head = state.pendingChoices?.[0];
     if (!head || head.kind !== "name-card") throw new Error("no name window");
     return { state, head };
@@ -124,9 +150,7 @@ describe("hand-sought name window (CR 201.4, CR 701.9)", () => {
     });
 
     it.each([REVEALED, DECKLIST])("the search answers: %s", (label) => {
-        const entry = findBladeScenario(label);
-        if (!entry) throw new Error(`No blade entry "${label}"`);
-        const result = runBladeScenario(entry);
+        const result = runBladeScenario(scenarioOf(label));
         expect(result.failureMessage).toBe("");
     });
 });

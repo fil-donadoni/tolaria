@@ -21,6 +21,7 @@ import {
     runBladeScenario,
 } from "../ai/blade/runner";
 import type { BladeScenario } from "../ai/blade/types";
+import { soleMoveBoard } from "../ai/__tests__/soleMoveBoards.helper";
 import type { GameState } from "../state";
 
 const SPENDER_LABEL =
@@ -37,6 +38,12 @@ function entry(label: string): BladeScenario {
 function build(label: string): GameState {
     const scenario = entry(label);
     return buildPositionFromSpec(scenario.spec, scenario.setup, label);
+}
+
+/** A position with no spender leaves the lone pass, so it is no blade entry. */
+function buildSoleMove(label: string): GameState {
+    const { spec, setup } = soleMoveBoard(label);
+    return buildPositionFromSpec(spec, setup, label);
 }
 
 const me = (state: GameState) => state.players[0];
@@ -68,13 +75,13 @@ describe("doomed mana source float — enumeration (CR 605.3a / 106.4)", () => {
     });
 
     it("the same trigger with no spender offers no float", () => {
-        const state = build(NO_SPENDER_LABEL);
+        const state = buildSoleMove(NO_SPENDER_LABEL);
         expect(state.stack).toHaveLength(1);
         expect(floats(enumerateMoves(state, me(state).id))).toEqual([]);
     });
 
     it("a spell too big even for the floated mana is no spender", () => {
-        const scenario = entry(NO_SPENDER_LABEL);
+        const scenario = soleMoveBoard(NO_SPENDER_LABEL);
         const state = buildPositionFromSpec(
             {
                 ...scenario.spec,
@@ -91,7 +98,7 @@ describe("doomed mana source float — enumeration (CR 605.3a / 106.4)", () => {
     });
 
     it("a spell castable with or without the float is no spender: the float must enable something", () => {
-        const scenario = entry(NO_SPENDER_LABEL);
+        const scenario = soleMoveBoard(NO_SPENDER_LABEL);
         const state = buildPositionFromSpec(
             {
                 ...scenario.spec,
@@ -379,14 +386,11 @@ function runAtSeed(label: string, seed: number) {
     return runBladeScenario(bladeScenarioAtSeed(entry(label), seed));
 }
 
-describe("doomed mana source float — blade discriminating pair", () => {
-    it.each(seedRows([SPENDER_LABEL, NO_SPENDER_LABEL]))(
-        "%s (seed %i)",
-        (label, seed) => {
-            const result = runAtSeed(label, seed);
-            expect(result.ok, result.failureMessage).toBe(true);
-        }
-    );
+describe("doomed mana source float — the search taps the doomed source", () => {
+    it.each(seedRows([SPENDER_LABEL]))("%s (seed %i)", (label, seed) => {
+        const result = runAtSeed(label, seed);
+        expect(result.ok, result.failureMessage).toBe(true);
+    });
 });
 
 describe("doomed mana source float — Urza's Saga chapter III (issue #9865)", () => {
@@ -424,16 +428,13 @@ describe("doomed mana source float — a land a return cost takes (CR 118.12a, i
     });
 
     it("the same trigger with no spender offers no float", () => {
-        const state = build(RETURN_NO_SPENDER_LABEL);
+        const state = buildSoleMove(RETURN_NO_SPENDER_LABEL);
         expect(state.stack).toHaveLength(1);
         expect(floats(enumerateMoves(state, me(state).id))).toEqual([]);
     });
 
-    it.each(seedRows([RETURN_LABEL, RETURN_NO_SPENDER_LABEL]))(
-        "blade: %s (seed %i)",
-        (label, seed) => {
-            const result = runAtSeed(label, seed);
-            expect(result.ok, result.failureMessage).toBe(true);
-        }
-    );
+    it.each(seedRows([RETURN_LABEL]))("blade: %s (seed %i)", (label, seed) => {
+        const result = runAtSeed(label, seed);
+        expect(result.ok, result.failureMessage).toBe(true);
+    });
 });

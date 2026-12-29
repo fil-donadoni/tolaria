@@ -1643,11 +1643,6 @@
             "label": "strip: Deep-Cavern Bat exiles the Shivan Dragon it looked at",
             "tier": "must",
             "needsSetup": true
-        },
-        {
-            "label": "strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions",
-            "tier": "must",
-            "needsSetup": true
         }
     ],
     "Shock": [

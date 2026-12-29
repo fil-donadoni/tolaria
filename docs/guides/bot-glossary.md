@@ -660,7 +660,9 @@ the move it must avoid. The lineage is the chess engine's EPD test position
 (`bm` best move / `am` avoid move). The correctness FLOOR: every blunder seen
 in play becomes one. Fixed iterations and seeds ⇒ the chosen move is
 byte-identical on any machine. Code: `convex/gre/ai/blade/scenarios.ts` (entries) and `registry.ts`;
-admission criterion ADR 0070.
+admission criterion ADR 0070. A position whose move generation leaves one move
+decides nothing and is no test position: it goes in
+`convex/gre/ai/__tests__/soleMoveBoards.helper.ts`, checked without a search.
 
 <a id="known-failure"></a>**Known failure** — a test position the Bot gets
 wrong today, listed in `convex/gre/ai/blade/knownFailures.ts` with the issue

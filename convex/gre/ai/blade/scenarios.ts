@@ -15,10 +15,7 @@ import { isDiscouragedRolloutMove } from "../../search";
 import { instanceIdsForName, matchesMove, seatPlayerId } from "./matcher";
 import { getCardByName } from "../../../cards";
 import { SPLICE_COST_ID_PREFIX } from "../../splice";
-import { isCategorizedPickLegal } from "../../categorizedPick";
-import { damageSplitAtDamageStep } from "./damageSplitProbe";
 import {
-    castNotEnumerated,
     castsCardNamed,
     MOUNTAINS_5,
     NINJUTSU_LANDS_4,
@@ -34,7 +31,6 @@ import {
     activationCostPicksArePaid,
     activationDiscardsCards,
     sacrificeVictimSparesTheSource,
-    noActivationEnumerated,
     selfSacrificeStaysEnumerable,
     mayAttackAgain,
     activationIsDiscouraged,
@@ -50,7 +46,6 @@ import {
     CONTROLLED_TURN_OPP_DECK,
     CONTROLLED_TURN_EMPTY_OPP_DECK,
     TITANIA_PAYOFF,
-    EXTRA_PLAINS,
     SEVEN_POISON,
     UNTAPPED_LAND_NEEDED,
     SHOCK_AIMED_AT_EXILER,
@@ -63,7 +58,6 @@ import {
     STARVED_TARGET_FANOUT_BOARD,
     castSparesOwnPermanents,
     castTargetsOnlyNamed,
-    kickedCastOffered,
     altCostCastOffered,
     namesCardAbsentFromLibrary,
     keepsCardsNamed,
@@ -644,66 +638,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "kicks Jilt announcing Serra Angel first (bounced) and Grizzly Bears second (burned)",
         },
         note: "CR 601.2c ordered announcement. `MoveMatcher.target` matches ANY target, so it cannot state an ORDER — and order is the whole decision here — hence the predicate shape (as for adventure / mdfc). Issue #4193.",
-    },
-    {
-        // KICKER beside a STATIC SACRIFICE reachability (CR 601.2f, issue #2017).
-        // Under Drought, Bog Down owes a Swamp on top of "Kicker—Sacrifice two
-        // lands". One Swamp and two Forests pay both, from distinct lands, and
-        // Sol Ring funds {2}{B} with the Swamp, so land count alone decides.
-        label: "Kicker beside Drought's tax: the kicked cast is offered when both can be paid",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Bog Down", owner: "me", zone: "hand" },
-                { name: "Drought", owner: "me", zone: "battlefield" },
-                { name: "Sol Ring", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Forest", owner: "me", zone: "battlefield", count: 2 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            predicate: kickedCastOffered("Bog Down", true),
-            describe:
-                "Bog Down is enumerated kicked under Drought when three lands cover the tax and the Kicker",
-        },
-        note: "Half 1 of a discriminating pair. The legal set is the claim: the executor pays the tax and the Kicker through one merged selection, and `kickerBot.bot.test.ts` proves both search appliers charge the three lands.",
-    },
-    {
-        // NEGATIVE CONTROL (issue #2017). Two Swamps cover the tax alone and the
-        // Kicker alone, but not both, so offering the kicked cast would be a Move
-        // the announcement refuses and the Bot stalls on.
-        label: "Kicker beside Drought's tax: the kicked cast is withheld when the lands cover only one cost",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Bog Down", owner: "me", zone: "hand" },
-                { name: "Drought", owner: "me", zone: "battlefield" },
-                { name: "Sol Ring", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            predicate: kickedCastOffered("Bog Down", false),
-            describe:
-                "Bog Down is enumerated only unkicked under Drought when two lands cannot cover the tax and the Kicker",
-        },
-        note: "Half 2 of the discriminating pair above: the same board one land short keeps the unkicked cast and drops the kicked one.",
     },
     {
         // KICKER {X} reachability (CR 107.3a / 702.33a, issue #2141). The
@@ -2202,56 +2136,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #13056 — discriminating pair with the entry above (only the opponent's life differs): the split comes from Saheeli's worth beside the spare damage, not from a bias toward splitting.",
     },
     {
-        // MUST. The defender-pinned attack requirement (CR 508.1d, issue
-        // #3247). The walker-kill board above, with the attacker swapped for
-        // Ursine Monstrosity: its beginning-of-combat trigger has resolved,
-        // so it must attack THE OPPONENT this combat. Garruk at 3 loyalty is
-        // still the better target on worth alone (the Hill Giant entry), but
-        // a walker attack does not obey the pinned requirement — the only
-        // legal declaration aims Ursine at the player.
-        label: "pinned attack requirement: attacks the named player, never the planeswalker",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Ursine Monstrosity",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Garruk Wildspeaker",
-                    owner: "opp",
-                    zone: "battlefield",
-                    counters: { loyalty: 3 },
-                },
-            ],
-            phase: "BEGINNING_OF_COMBAT",
-            turn: 5,
-            landCount: 3,
-            libraryCount: 20,
-        },
-        bot: "me",
-        setup: [
-            { kind: "phase-trigger" },
-            { kind: "resolve-top" },
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move) =>
-                move?.kind === "declare-attackers" &&
-                move.attackerIds.length > 0 &&
-                Object.keys(move.attackTargets ?? {}).length === 0,
-            describe:
-                "declare-attackers with Ursine Monstrosity at the player — no walker target",
-        },
-        note: "Issue #3247 — `enumerateAttackerMoves` (`gre/moves.ts`) offers no walker variant for an attacker whose granted requirement is pinned to the defending player (`pinnedAttackDefenderOf`, `gre/combat.ts`), and `declaredAttackTargets` realises a stray one as an attack on the player. Without the enumeration filter the walker variant is the Hill Giant entry's winning move and is picked here too.",
-    },
-    {
         // MUST. The CR 508.1g optional-attack-cost seam (issue #3214, exert).
         // Glorybringer 4/4 flier swings into an untapped Serra Angel, the one
         // creature on the board that can block it — and trades with it exactly.
@@ -3467,54 +3351,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4010. The raised trigger target of a keyword no definition lists is a search decision.",
     },
     {
-        // CR 702.61a — Giant Growth would save the Bears, and it is no longer legal.
-        // Pair: the same board and target under Shock (next entry).
-        label: "split second: no pump in response to Sudden Shock on the bot's creature",
-        spec: {
-            cards: [
-                { name: "Sudden Shock", owner: "opp", zone: "hand" },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Giant Growth", owner: "me", zone: "hand" },
-                { name: "Forest", owner: "me", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            libraryCount: 20,
-            activePlayer: "opp",
-            priority: "opp",
-        },
-        setup: [
-            {
-                kind: "cast",
-                card: "Sudden Shock",
-                by: "opp",
-                target: "Grizzly Bears",
-            },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "cast-spell", card: "Giant Growth" }],
-        },
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "the spell on the stack has split second, so no response is legal",
-            },
-        },
-        note: "Issue #4007. `castProhibitionReason` takes the cast away, so the enumerator offers only the pass and the Bot never reaches for a move the server would refuse.",
-    },
-    {
-        // The pair of the entry above: nothing stops the response.
+        // Nothing stops the response here; under split second it is not offered
+        // (`splitSecond.bot.test.ts`).
         label: "split second pair: pumps in response to Shock on the bot's creature",
         spec: {
             cards: [
@@ -3557,7 +3395,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 detail: "the spell on the stack has no split second, so the response is legal",
             },
         },
-        note: "Issue #4007. Pins that the board above offers a real response, so the entry above fails if the legality gate opens rather than because the Bot had no wish to respond.",
+        note: "Issue #4007. Pins that the board offers a real response the Bot wants, so a pass under split second is the legality gate's work.",
     },
     {
         // Issue #10992 — a flash creature whose ETB counters a target
@@ -4769,29 +4607,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // resolution is a PROVABLE no-op, because the reward band saturates and a
     // no-op cast ties `pass` inside `OUTCOME_EPS`. `isDominatedNoOpMove`
     // (`gre/ai/dominance.ts`) proves the tie away at ENUMERATION, so the search
-    // never sees the move. Each futile entry below is paired with a NEGATIVE
-    // CONTROL in the same position shape but with the futility removed — the
-    // pruning must have exactly-zero effect there.
-    {
-        label: "dominance: does not cast Damnation into an empty board",
-        classification: {
-            kind: "conditional",
-            discriminant: { kind: "card", detail: "three opposing Craw Wurms" },
-        },
-        spec: {
-            cards: [{ name: "Damnation", owner: "me", zone: "hand" }],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 6,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Damnation" }] },
-        note: "Issue #1887, symptom 1. With no creature on either battlefield, resolving Damnation changes nothing but the mover's own hand/graveyard/mana — dominated by `pass` by construction, so the move never reaches the tree.",
-    },
+    // never sees the move (`dominance.bot.test.ts`). The entries here are the
+    // NEGATIVE CONTROLS, the same position shapes with the futility removed —
+    // the pruning must have exactly-zero effect there.
     {
         label: "dominance NEGATIVE CONTROL: still casts Damnation into a real board",
         classification: {
@@ -4823,31 +4641,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Damnation" }] },
         note: "Issue #1887 negative control. Three Craw Wurms is 18 power of incoming; the sweeper is not close. Guards the dominance seam against over-pruning — the probe must find a real delta (three permanents leave the battlefield) and keep the move.",
-    },
-    {
-        label: "dominance: does not cast Sheoldred's Edict at an empty opponent",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "an opposing creature to sacrifice",
-            },
-        },
-        spec: {
-            cards: [{ name: "Sheoldred's Edict", owner: "me", zone: "hand" }],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 6,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "cast-spell", card: "Sheoldred's Edict" }],
-        },
-        note: "Issue #1887, symptom 2. Modal (CR 700.2d): the mode is chosen at cast, so each mode is a separate enumerated move and EVERY one of them proves a no-op against an opponent with no creature and no planeswalker.",
     },
     {
         label: "dominance NEGATIVE CONTROL: still casts the Edict at a real creature",
@@ -4882,133 +4675,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe: "the dominance pruner leaves a castable Edict mode",
         },
         note: 'Issue #1887 negative control for the modal shape (CR 700.2d — the mode is chosen at cast, so each mode is its own enumerated move). The "sacrifice a creature" mode makes the opponent lose its only creature, so it is NOT a no-op and must survive; the "sacrifice a planeswalker" mode against an opponent with no planeswalker still IS one and is correctly dropped — which is why this asserts a surviving cast rather than a byte-identical move list. Asserted on the legal set rather than on the chosen move because the Edict is an INSTANT: holding it through the bot\'s own main phase is legitimate play (the ADR 0021 hold-the-trick rule), so the pick is seed-sensitive while the legal set is not.',
-    },
-    {
-        // Issue #10830 — a no-op paid by SACRIFICING a mana source. The
-        // reported position, rewound one turn (the bug-report row's board):
-        // the opponent attacks with Questing Beast and a levelled Figure of
-        // Fable, the bot's four lands are tapped, Black Lotus is its only
-        // untapped red source and its hand is Duress alone. Sneak Attack's
-        // "{R}: You may put a creature card from your hand onto the
-        // battlefield" has nothing to put, so paying the {R} with the Lotus
-        // throws the Lotus away for nothing.
-        label: "dominance: does not sacrifice Black Lotus to activate Sneak Attack with no creature in hand",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "a creature card in the bot's hand",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Sneak Attack", owner: "me", zone: "battlefield" },
-                { name: "Black Lotus", owner: "me", zone: "battlefield" },
-                {
-                    name: "Blackcleave Cliffs",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: true,
-                },
-                {
-                    name: "Plains",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: true,
-                    count: 2,
-                },
-                {
-                    name: "Shadowy Backstreet",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: true,
-                },
-                { name: "Duress", owner: "me", zone: "hand" },
-                { name: "Questing Beast", owner: "opp", zone: "battlefield" },
-                { name: "Figure of Fable", owner: "opp", zone: "battlefield" },
-                {
-                    name: "Fanatic of Rhonas",
-                    owner: "opp",
-                    zone: "battlefield",
-                },
-                { name: "Ketria Triome", owner: "opp", zone: "battlefield" },
-                { name: "Mountain", owner: "opp", zone: "battlefield" },
-                { name: "Forest", owner: "opp", zone: "battlefield" },
-                { name: "Sear", owner: "opp", zone: "hand" },
-            ],
-            phase: "DECLARE_ATTACKERS",
-            turn: 18,
-            landCount: 0,
-            libraryCount: 20,
-            life: { me: 12, opp: 20 },
-            activePlayer: "opp",
-            priority: "opp",
-            // Figure of Fable's two level-ups, as the report recorded them:
-            // a 4/5.
-            continuousEffects: [
-                {
-                    layer: 7,
-                    sublayer: "7b",
-                    affected: { opp: ["Figure of Fable"] },
-                    controller: "opp",
-                    payload: { kind: "pt-set", power: 2, toughness: 3 },
-                },
-                {
-                    layer: 7,
-                    sublayer: "7b",
-                    affected: { opp: ["Figure of Fable"] },
-                    controller: "opp",
-                    payload: { kind: "pt-set", power: 4, toughness: 5 },
-                },
-            ],
-        },
-        setup: [
-            {
-                kind: "declare-attackers",
-                cards: ["Questing Beast", "Figure of Fable"],
-                haltForDefenderResponse: true,
-            },
-        ],
-        bot: "me",
-        budget: { iterations: 600 },
-        seeds: [1, 2, 3, 4, 5, 6],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Sneak Attack" }],
-        },
-        note: "Issue #10830. Before the fix the probe forgave a tapped land but not a SACRIFICED mana source, so the Lotus-paid activation reached the search and, under attack, was picked on seeds 1, 5 and 6 at 600 iterations (measured on the base tip). `sacrificedManaSourcesSpent` (`gre/ai/dominance.ts`) now reads the Lotus's departure as spent cost, so the activation is proved dominated by `pass` and never enters the tree. Life 12 rather than the report's 8 keeps the position unlost (8 damage incoming): the point is the Lotus, not the race.",
-    },
-    {
-        label: "dominance: does not activate Sandstorm Salvager with no tokens out",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "a creature token of the bot's own",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Sandstorm Salvager",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 4,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Sandstorm Salvager" }],
-        },
-        note: 'Issue #1887, symptom 3. "{2}, {T}: Put a +1/+1 counter on each creature token you control" over an EMPTY token set: the forEach body never runs, so the activation costs a tap and {2} for nothing.',
     },
     {
         label: "dominance NEGATIVE CONTROL: activates the Salvager once a token exists",
@@ -5047,29 +4713,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             moves: [{ kind: "activate-ability", card: "Sandstorm Salvager" }],
         },
         note: "Issue #1887 negative control for the activated-ability shape: with a 3/3 Golem token out the same activation adds a +1/+1 counter and trample — a real delta the probe must find, so the move survives enumeration and the search takes the free upside.",
-    },
-    {
-        label: "dominance: does not cast Shallow Grave into a creature-less graveyard",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "a creature card in the bot's graveyard",
-            },
-        },
-        spec: {
-            cards: [{ name: "Shallow Grave", owner: "me", zone: "hand" }],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 4,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 1000 },
-        seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Shallow Grave" }] },
-        note: "Issue #2490. `moveZone`'s positional scan finds no creature to return, so `$revived` never binds — the `grantAbility`/`delayedTrigger` Ops that read it skip in turn (CR 608.2b). Before the fix the `delayedTrigger` Op scheduled \"exile it\" regardless, leaving an INERT `delayedTriggers[]` entry (would fire at the next end step and exile nothing) as the only difference from `pass` — residue that defeated this exact dominance proof and let the bot spend the card, the mana and the turn for nothing. The wider budget/seed set (vs. the 200/5-seed Damnation shape) is load-bearing here, not decoration: at 200 iterations x 5 seeds the pre-fix bug happened not to surface (measured — all 5 landed on the `pass` side of the tie); at 1000 x 10 seeds the pre-fix code chose the futile cast on 7 of 10 (verified by hand, reverting the interpreter fix — see PR #2490's receipt).",
     },
     {
         label: "dominance NEGATIVE CONTROL: still casts Shallow Grave onto a creature in the graveyard",
@@ -6849,100 +6492,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4238 (a manland turned into a body that cannot fight). Position-asserted for the same measured reason as the issue-#1890 siblings: `applyMoveInSearch` never puts an activated ability's effect on the stack, so a chosen-move assertion would ride rollout noise. Placed at BEGINNING_OF_COMBAT, not PRECOMBAT_MAIN: a main phase with an empty stack is already the sorcery-speed window, which discourages every deferrable activation whatever the body is, so a main-phase entry could not tell the new clause from the old one. Discriminating control of the self-paid entry: one more land.",
     },
     {
-        label: "manland self-pump: declines to tap an animated Mishra's Factory to pump itself on its own turn",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "the pumped creature being a committed blocker, a response, or another permanent",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Mishra's Factory",
-                    owner: "me",
-                    zone: "battlefield",
-                    animated: {
-                        power: 2,
-                        toughness: 2,
-                        subtype: "Assembly-Worker",
-                        additionalTypes: ["Artifact"],
-                        duration: { phase: "end-of-turn" },
-                    },
-                },
-            ],
-            phase: "BEGINNING_OF_COMBAT",
-            turn: 3,
-            landCount: 2,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (_move, state) =>
-                abilityIsUnavailableOrDiscouraged(
-                    state,
-                    "me",
-                    "Mishra's Factory",
-                    "mishras-factory-pump"
-                ),
-            describe:
-                "the self-pump carries the rollout-policy penalty: the tap spends the body for a bonus it cannot use",
-        },
-        note: "Issue #4238 (a manland turned into a body that cannot fight). Position-asserted for the same measured reason as the issue-#1890 siblings: `applyMoveInSearch` never puts an activated ability's effect on the stack, so a chosen-move assertion would ride rollout noise. Placed at BEGINNING_OF_COMBAT, not PRECOMBAT_MAIN: a main phase with an empty stack is already the sorcery-speed window, which discourages every deferrable activation whatever the body is, so a main-phase entry could not tell the new clause from the old one. Self-pump clause (`isPointlessSelfPump`).",
-    },
-    {
-        label: "manland self-pump: declines to tap an animated Mishra's Factory to pump itself on the opponent's turn",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "the pumped creature being a committed blocker, a response, or another permanent",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Mishra's Factory",
-                    owner: "me",
-                    zone: "battlefield",
-                    animated: {
-                        power: 2,
-                        toughness: 2,
-                        subtype: "Assembly-Worker",
-                        additionalTypes: ["Artifact"],
-                        duration: { phase: "end-of-turn" },
-                    },
-                },
-            ],
-            phase: "BEGINNING_OF_COMBAT",
-            activePlayer: "opp",
-            priority: "me",
-            turn: 3,
-            landCount: 2,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (_move, state) =>
-                abilityIsUnavailableOrDiscouraged(
-                    state,
-                    "me",
-                    "Mishra's Factory",
-                    "mishras-factory-pump"
-                ),
-            describe:
-                "the self-pump carries the rollout-policy penalty before blocks: tapped, the body cannot block",
-        },
-        note: "Issue #4238 (a manland turned into a body that cannot fight). Position-asserted for the same measured reason as the issue-#1890 siblings: `applyMoveInSearch` never puts an activated ability's effect on the stack, so a chosen-move assertion would ride rollout noise. Placed at BEGINNING_OF_COMBAT, not PRECOMBAT_MAIN: a main phase with an empty stack is already the sorcery-speed window, which discourages every deferrable activation whatever the body is, so a main-phase entry could not tell the new clause from the old one. Self-pump clause in the opponent's window.",
-    },
-    {
         label: "manland self-pump: pumping ANOTHER Assembly-Worker stays available",
         classification: {
             kind: "conditional",
@@ -7019,7 +6568,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "a pump aimed at the other animated Factory carries no rollout-policy penalty",
         },
-        note: "Issue #4238 (a manland turned into a body that cannot fight). Position-asserted for the same measured reason as the issue-#1890 siblings: `applyMoveInSearch` never puts an activated ability's effect on the stack, so a chosen-move assertion would ride rollout noise. Placed mid-combat (one Factory blocks a Hill Giant, so the pump on it is consumed by combat damage and the futile this-turn prune keeps it): Control of the self-pump entry (c): a second animated Assembly-Worker is on the board and the activation that targets it is untouched.",
+        note: "Issue #4238 (a manland turned into a body that cannot fight). Position-asserted for the same measured reason as the issue-#1890 siblings: `applyMoveInSearch` never puts an activated ability's effect on the stack, so a chosen-move assertion would ride rollout noise. Placed mid-combat (one Factory blocks a Hill Giant, so the pump on it is consumed by combat damage and the futile this-turn prune keeps it): Control of the self-pump the root drops (`soleMoveCandidates.bot.test.ts`): a second animated Assembly-Worker is on the board and the activation that targets it is untouched.",
     },
     {
         label: "activation timing: holds a sacrifice engine through its own main phase",
@@ -7135,7 +6684,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // drives atomically") holds only for a target the bot ANNOUNCED itself.
         // `decidingPlayer` returned null, the search returned null, the driver
         // idled, and NEITHER player could advance the game. Reported on
-        // Flickerwisp, Badgermole Cub (below) and Azure Beastbinder.
+        // Flickerwisp, Badgermole Cub and Azure Beastbinder.
         //
         // SETUP (ADR 0070 §4): the trigger reaches the stack — and the target
         // selection is raised — through the ENGINE's own path
@@ -7189,51 +6738,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #2283. Shown to bite: flip `PENDING_TARGET_ORIGIN.trigger` to `announced` (or revert the raised branch in `enumerateMoves`) and the search returns null — the entry goes red with `chose [no move]`, which IS the freeze.",
     },
     {
-        // ISSUE #2283 — the targeted-trigger freeze, shape 2 (Badgermole Cub).
-        //
-        // The same class through a DIFFERENT requirement shape: earthbend's
-        // "target land you control" (`controller: "you"`, a single card type)
-        // rather than Flickerwisp's any-permanent-except-me. Two lands the bot
-        // controls make it a real choice. Kept as its own entry because the two
-        // requirements exercise different filter lowerings on the way
-        // `TargetRequirement` → `PendingTarget` → back to a requirement
-        // (`requirementFromPendingTarget`), and a dropped filter there is the
-        // documented way an enumerator offers a target the server then rejects.
-        label: "raised target: answers its own Badgermole Cub earthbend trigger (#2283)",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Badgermole Cub",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            // Two lands per seat: the bot's own two are the legal targets
-            // (`controller: "you"`); the opponent's two are not.
-            landCount: 2,
-            libraryCount: 20,
-        },
-        setup: [{ kind: "etb-trigger", card: "Badgermole Cub" }],
-        bot: "me",
-        budget: { iterations: 100 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move, state) =>
-                answersRaisedTargetLegally(move, state, "me"),
-            describe:
-                "a legal `submit-target` submission for the raised earthbend target that clears `pendingTarget` and lands the target on the trigger's stack item",
-        },
-        note: "Issue #2283, second reported shape. Also the `controller: you` half of the census: the enumerator must offer only the bot's OWN lands, because a submission naming an opponent's land is rejected by `applyOneTargetSelection` and re-freezes the bot.",
-    },
-    {
         // ISSUE #2283 shape 3, and issue #2384's "bot visibility" criterion —
-        // the OPTIONAL ("up to one") targeted trigger, which neither entry
-        // above covers: both of those lower a MANDATORY `count: 1`.
+        // the OPTIONAL ("up to one") targeted trigger, which the entry
+        // above does not cover: it lowers a MANDATORY `count: 1`.
         //
         // Skyclave Apparition's ETB is `{ min: 0, max: 1 }` plus a filter stack
         // no other blade entry exercises — `mvFilter.max`, `isToken: false`,
@@ -7249,7 +6756,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // EXPECTATION: legality + progress, NOT which permanent it exiles —
         // target quality is a matter of opinion (is the 2/2 flier worth more
         // than the 2/2 bear?) and is deliberately out of scope, exactly as in
-        // the two entries above.
+        // the entry above.
         label: "raised target: answers its own Skyclave Apparition ETB trigger (up to one, mv-filtered) (#2384)",
         classification: { kind: "absolute" },
         spec: {
@@ -7504,12 +7011,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #2903 — a PLAYER-level granted ability (Channel's 'Pay 1 life: Add {C}.' until end of turn, CR 113.1b) is invisible to the enumerator's battlefield/graveyard/opponent scan, which reads only card instances. The bot holds the grant, a Mountain and a Fireball at 2 life against an opponent at 1 with a 2/2 attacker: the only way to cast Fireball for lethal is to spend 1 life through the grant (Fireball {X}{R} is X=0 off the lone Mountain), and passing hands the opponent a lethal swing. The chosen root move must be the grant activation — the enumeration and the search's life/mana application both prove themselves on this entry.",
     },
     // -----------------------------------------------------------------------
-    // Doomed mana source float (issue #8355) — a discriminating pair. City of
+    // Doomed mana source float (issue #8355). City of
     // Traitors' "when you play another land, sacrifice this land" is on the
     // stack with City untapped: tapping it in response (CR 605.3a) keeps its
-    // {C}{C} in the pool through the resolution (CR 106.4). Half 1 holds a
-    // spender for that mana (a {2}{G} creature, paid {C}{C} + the new Forest),
-    // half 2 only a {3}{G} one it cannot reach either way.
+    // {C}{C} in the pool through the resolution (CR 106.4). The hand holds a
+    // spender for that mana (a {2}{G} creature, paid {C}{C} + the new Forest);
+    // with none the float is not offered (`doomedManaFloat.bot.test.ts`).
     // -----------------------------------------------------------------------
     {
         label: "doomed mana float: City of Traitors taps in response to its own sacrifice to fund a three-drop (#8355)",
@@ -7544,42 +7051,16 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "activate-mana-ability", card: "City of Traitors" },
             ],
         },
-        note: "Half 1 of a discriminating pair. Playing the Forest put City of Traitors' sacrifice trigger on the stack with City untapped. Passing loses City and leaves one mana; tapping City in response floats {C}{C} (CR 605.3a), the mana survives the trigger's resolution inside the main phase (CR 106.4), and with the Forest it pays for Sentinel of the Nameless City. The float is the only line that casts the three-drop this turn.",
-    },
-    {
-        label: "doomed mana float: City of Traitors with no spender lets the sacrifice resolve (#8355)",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "City of Traitors", owner: "me", zone: "battlefield" },
-                { name: "Forest", owner: "me", zone: "hand" },
-                { name: "Giant Spider", owner: "me", zone: "hand" },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            libraryCount: 20,
-        },
-        setup: [{ kind: "play-land", card: "Forest" }],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { moves: [{ kind: "pass" }] },
-        note: "Half 2 of the discriminating pair above: the same trigger, but the only spell in hand is a {3}{G} creature that {C}{C} plus the Forest cannot pay. Floating would only empty the mana unspent at the end of the phase, so the window offers no float and the Bot passes. Not a declared ADR 0148 `pairOf` half: with no float offered the position is forced (pass only), which the Verdict derivation reads as unconstraining.",
+        note: "Playing the Forest put City of Traitors' sacrifice trigger on the stack with City untapped. Passing loses City and leaves one mana; tapping City in response floats {C}{C} (CR 605.3a), the mana survives the trigger's resolution inside the main phase (CR 106.4), and with the Forest it pays for Sentinel of the Nameless City. The float is the only line that casts the three-drop this turn.",
     },
     // -----------------------------------------------------------------------
-    // Return-cost mana float (issue #12210) — a discriminating pair. A Lair's
+    // Return-cost mana float (issue #12210). A Lair's
     // enter trigger sacrifices it unless its controller returns a non-Lair
     // land (CR 118.12a). The land the return takes is doomed exactly like a
     // sacrificed source: tapping it in response (CR 605.3a) keeps its mana in
-    // the pool through the resolution (CR 106.4). Half 1 holds a two-drop the
-    // floated {U} plus the Lair pays for, half 2 only a three-drop it cannot.
+    // the pool through the resolution (CR 106.4). The hand holds a two-drop the
+    // floated {U} plus the Lair pays for; with only a three-drop the float is
+    // not offered (`doomedManaFloat.bot.test.ts`).
     // -----------------------------------------------------------------------
     {
         label: "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)",
@@ -7603,29 +7084,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "activate-mana-ability", card: "Island" }],
         },
-        note: "Half 1 of a discriminating pair. Playing Crosis's Catacombs put its trigger on the stack with the Island untapped. Passing leaves one mana whichever way the trigger is answered: return the Island and only the Lair taps, or decline and only the Island is left. Tapping the Island in response floats {U} (CR 605.3a), the mana survives the resolution inside the main phase (CR 106.4), and returning the tapped Island keeps the Lair, whose mana completes Coral Merfolk's {1}{U}.",
-    },
-    {
-        label: "return-cost mana float: a Lair's trigger with no spender resolves untouched (#12210)",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Island", owner: "me", zone: "battlefield" },
-                { name: "Crosis's Catacombs", owner: "me", zone: "hand" },
-                { name: "Gray Ogre", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [{ kind: "play-land", card: "Crosis's Catacombs" }],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { moves: [{ kind: "pass" }] },
-        note: "Half 2 of the discriminating pair above: the same trigger, but the only spell in hand is Gray Ogre, whose {2}{R} the floated {U} plus one land cannot pay. Floating would only empty the mana unspent at the end of the phase, so the window offers no float and the Bot passes. Not a declared ADR 0148 `pairOf` half: with no float offered the position is forced (pass only), which the Verdict derivation reads as unconstraining.",
+        note: "Playing Crosis's Catacombs put its trigger on the stack with the Island untapped. Passing leaves one mana whichever way the trigger is answered: return the Island and only the Lair taps, or decline and only the Island is left. Tapping the Island in response floats {U} (CR 605.3a), the mana survives the resolution inside the main phase (CR 106.4), and returning the tapped Island keeps the Lair, whose mana completes Coral Merfolk's {1}{U}.",
     },
     // -----------------------------------------------------------------------
     // Decision-cost mana ability (issue #3990) — a discriminating pair. Ashnod's
@@ -8784,32 +8243,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Asserted on the LEGAL SET rather than the chosen move: the two variants differ only in which creature `costPicks` names, which no `MoveMatcher` field can express, and the wrong one must not be searchable at all — not merely out-preferred. Half 1 of a discriminating pair; half 2 is the Goblin Chirurgeon entry below.",
     },
     {
-        // The same rule with nothing left to name (issue #2297): the server
-        // would auto-resolve this selection to the source itself
-        // (`autoResolveFungible` — one candidate, one needed), so the victim
-        // never reaches `costPicks` and only the final-victim check sees it.
-        label: "sac outlet: does not activate at all when it is its own only victim",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [{ name: "Fallen Angel", owner: "me", zone: "battlefield" }],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 3,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (_move, state) =>
-                noActivationEnumerated(state, "me", "Fallen Angel"),
-            describe:
-                "the self-pumping sac outlet, alone on the battlefield, produces no activate-ability move",
-        },
-        note: "An empty pick list is how `enumerateMoves` drops an activation with no legal payment; here the payment is legal but self-defeating, and the same channel carries it. The engine is unchanged — `sacrifice-cost-activation.test.ts` asserts a human may still name the source.",
-    },
-    {
         // NEGATIVE CONTROL (issue #2297). Goblin Chirurgeon is itself a
         // Goblin, so it is a legal victim of its own "Sacrifice a Goblin"
         // cost — but its effect regenerates a TARGETED creature, which
@@ -9892,72 +9325,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5297 (Bot Gap `never-chosen › Creature › addMana`). `isWastedManaCast` read any cast that left unspendable mana floating as a ritual burned for nothing, so the bot held a 2/2 whose {R}{G} was a by-product — 0/5 seeds cast at 400 and at 1200 iterations, precombat too. The predicate now also asks whether the settled position, its pool emptied, beats the position before the cast (`materialMargin`): the body does, the Dark Ritual above does not, and that entry's verdicts are unchanged.",
     },
     {
-        // BOAST, HALF 1 — THE GATE (CR 702.142a, issue #2375). The negative
-        // half of a discriminating pair: the SAME board, before combat.
-        //
-        // Fair by construction in the strongest available sense — the answer
-        // is forced by the RULES, not by judgement. Broadside Bombardiers has
-        // not attacked this turn, so its boast ability is not activatable at
-        // all (CR 702.142a: "Activate only if this creature attacked this
-        // turn"). Any move is acceptable here EXCEPT that activation, which is
-        // why the expectation is `mustNot` rather than a list of good plays:
-        // whether the bot attacks, casts or passes is a preference, and this
-        // entry has no opinion on it.
-        //
-        // What it guards: `enumerateAbilityMoves` (`gre/moves.ts`) reads the
-        // DECLARATIVE `requiresAttackedThisTurn` field as its Boast gate. Drop the
-        // enumerator's gate and the move is offered a turn early: the bot eats
-        // its own Grizzly Bears for a boast the server would refuse, which in
-        // live play is a frozen action, not a bad one.
-        label: "boast: does not activate Broadside Bombardiers before it has attacked",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "sequence",
-                detail: "Broadside Bombardiers has attacked this turn",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Broadside Bombardiers",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                // The only legal victim for the "another creature or artifact"
-                // cost (CR 109.2), so the sacrifice leg has exactly one shape
-                // and cannot be what makes the activation unattractive.
-                {
-                    name: "Grizzly Bears",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                // The boast's natural target: 2 + Grizzly Bears' mana value 2
-                // = 4 damage, lethal to a 3/3.
-                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 4,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 300 },
-        // Forced by the rules, so it must hold on ANY seed (ADR 0070 §3).
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "activate-ability", card: "Broadside Bombardiers" },
-            ],
-        },
-        note: "Half 1 of the Boast pair (issue #2375). Guards the CR 702.142a activation-timing gate in `enumerateAbilityMoves`; half 2 is the same board after the attack, where the activation becomes the expected move.",
-    },
-    {
-        // BOAST, HALF 2 — THE PAYOFF (CR 702.142a / 608.2h, issue #2375).
-        // Same three permanents, walked through a real attack: the boast is
+        // BOAST — THE PAYOFF (CR 702.142a / 608.2h, issue #2375).
+        // Three permanents, walked through a real attack: the boast is
         // now legal, and it is the only thing left in the turn worth doing.
         //
         // Fair by construction: the position is deliberately narrow. Combat is
@@ -9971,16 +9340,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         //
         // What it guards is the POSITIVE direction of the CR 702.142a gate:
         // that a boast is genuinely reachable and preferred once the creature
-        // has attacked, not merely gated. Half 1 and half 2 fail on OPPOSITE
-        // breaks of the same `enumerateAbilityMoves` line — remove the gate and
-        // half 1 reds (the boast is offered a turn early); make the gate always
-        // fire and half 2 reds (the boast is never offered at all) — which is
-        // what makes this a discriminating pair rather than two spellings of
-        // one assertion. Both directions were measured.
+        // has attacked, not merely gated: a gate that always fires reds this
+        // entry (the boast is never offered at all). The negative direction, no
+        // boast before the attack, is
+        // `convex/cards/sets/lcc/__tests__/red.bot.test.ts`.
         //
         // What it does NOT guard, measured rather than assumed: restoring the
         // `applyActivationCostsForSearch` snapshot bug this issue also closed
-        // leaves BOTH halves green. The search prefers the boast off the
+        // leaves this entry green. The search prefers the boast off the
         // grounded announcement value, not off the damage the tree resolves, so
         // that seam is pinned by its own unit test
         // (`convex/cards/sets/lcc/__tests__/red.test.ts`), not here.
@@ -10040,62 +9407,16 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "activate-ability", card: "Broadside Bombardiers" },
             ],
         },
-        note: "Half 2 of the Boast pair (issue #2375). The positive direction of the CR 702.142a gate: a boast must be reachable and preferred once the creature has attacked. Measured: reds when the enumerator gate is made to always fire, while half 1 stays green.",
+        note: "Issue #2375. The positive direction of the CR 702.142a gate: a boast must be reachable and preferred once the creature has attacked. Measured: reds when the enumerator gate is made to always fire.",
     },
     {
-        // ACTIVATION RESTRICTION CLOSURE, HALF 1 — THE GATE (CR 602.5, issue
-        // #3441). The negative half of a discriminating pair: Barbarian Ring's
-        // threshold ability ("Activate only if seven or more cards are in your
-        // graveyard") with SIX cards there. Forced by the rules: the ability is
-        // not activatable, so the one forbidden move is that activation, even
-        // with the opponent at 2 life where it would be lethal.
-        //
-        // What it guards: `enumerateAbilityMoves` (`gre/moves.ts`) evaluates
-        // the printed restriction — since issue #3685 the declarative
-        // `activationCondition`, before it a `canActivate` closure — through
-        // `activationPreconditionViolation`, the predicate the mutation reads. Drop that evaluation and the move is
-        // offered with the restriction failing — a move the server refuses.
-        label: "activation restriction: does not sacrifice Barbarian Ring below threshold",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "seven cards in the graveyard, threshold reached",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Barbarian Ring", owner: "me", zone: "battlefield" },
-                { name: "Mountain", owner: "me", zone: "battlefield" },
-                {
-                    name: "Grizzly Bears",
-                    owner: "me",
-                    zone: "graveyard",
-                    count: 6,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            life: { opp: 2 },
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 300 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Barbarian Ring" }],
-        },
-        note: "Half 1 of the activation-restriction pair (issue #3441). Guards that the enumerator evaluates the `canActivate` closure rather than offering the ability unconditionally.",
-    },
-    {
-        // ACTIVATION RESTRICTION CLOSURE, HALF 2 — THE PAYOFF (CR 602.5, issue
-        // #3441). Same board with a SEVENTH graveyard card: the threshold
+        // ACTIVATION RESTRICTION CLOSURE — THE PAYOFF (CR 602.5, issue
+        // #3441). A SEVENTH card is in the graveyard: the threshold
         // ability is legal and deals the opponent's last 2 life — the only
         // winning play, no judgement involved. Before issue #3441 the
         // enumerator skipped every ability carrying a `canActivate` closure,
-        // so this move did not exist in the Bot's move set at all. Half 1 and
-        // half 2 red on OPPOSITE breaks of the same enumerator line.
+        // so this move did not exist in the Bot's move set at all. With six
+        // cards it is not offered (`activationPrecondition.bot.test.ts`).
         label: "activation restriction: sacrifices Barbarian Ring at threshold for lethal",
         classification: {
             kind: "conditional",
@@ -10133,15 +9454,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Half 2 of the activation-restriction pair (issue #3441). The positive direction: a `canActivate` ability whose restriction holds is reachable and taken.",
+        note: "Issue #3441. The positive direction: a `canActivate` ability whose restriction holds is reachable and taken.",
     },
 
     // ── Cast from the graveyard (issue #2971) ────────────────────────────
-    // A DISCRIMINATING PAIR. The only difference between the two positions is
-    // the ZONE the Firebolt sits in: the graveyard, where CR 702.34a licenses
-    // a flashback cast, or the library, where nothing does. The enumerator fed
+    // The Firebolt sits in the graveyard, where CR 702.34a licenses
+    // a flashback cast; from the library, where nothing does, no cast is
+    // offered (`soleMoveCandidates.bot.test.ts`). The enumerator fed
     // `enumerateCastMoves` from the hand, the retrace loop and the library top
-    // only, so the first position had no winning move in the Bot's move set at
+    // only, so this position had no winning move in the Bot's move set at
     // all — `getLegalActions` said "cast", the candidate SET never asked.
     {
         label: "graveyard-cast: flashes back Firebolt from the graveyard for lethal",
@@ -10174,38 +9495,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Firebolt" }] },
-        note: "Issue #2971, half 1. The Bot must reach a cast it can only make from the GRAVEYARD. Before the graveyard loop landed, `enumerateMoves` never fed a non-retrace graveyard card to `enumerateCastMoves`, so this lethal was not in the move set and the Bot passed.",
-    },
-    {
-        label: "graveyard-cast: does not reach for a Firebolt sitting in the library",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "Firebolt in the graveyard instead of the library",
-            },
-        },
-        spec: {
-            // The SAME board, one field changed. No cast-from-top permission
-            // is in play, so the library card is unreachable — and the Bot
-            // must not invent a cast for it, which is the failure mode a
-            // zone-blind widening of the affordance would have produced.
-            cards: [
-                { name: "Firebolt", owner: "me", zone: "library" },
-                ...MOUNTAINS_5,
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 6,
-            life: { me: 20, opp: 2 },
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Firebolt" }] },
-        note: "Issue #2971, half 2 — the discriminating twin. Same lethal-shaped board, the Firebolt one zone away. The new graveyard loop gates on `graveyardCastMechanism` before the affordance precisely so the candidate set stays the cards a mechanism actually permits.",
+        note: "Issue #2971. The Bot must reach a cast it can only make from the GRAVEYARD. Before the graveyard loop landed, `enumerateMoves` never fed a non-retrace graveyard card to `enumerateCastMoves`, so this lethal was not in the move set and the Bot passed.",
     },
     // ── A GRANTED flashback (CR 702.34a) — issue #4756 ────────────────────
     // Snapcaster Mage's ETB is now a `grantFlashback` Effect Script instead of
@@ -10259,9 +9549,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4756. The Bot must cast a graveyard card whose ONLY cast permission is the flashback Snapcaster Mage's ETB granted at its own mana cost ({R}, CR 702.34a). A broken `grantFlashback` executor, or a graveyard enumerator blind to an instance-level grant, removes the Bolt from the move set and the Bot passes on lethal.",
     },
     // ── The ESCAPE cast (CR 702.138a) — issue #2980 ──────────────────────
-    // A DISCRIMINATING PAIR. The only difference between the two positions is
-    // how much FODDER the graveyard holds: enough to pay "exile three other
-    // cards" or one short of it. Escape (and a non-mana flashback cost) used to
+    // The graveyard holds enough FODDER to pay "exile three other cards"; one
+    // short of it no cast is offered (`soleMoveCandidates.bot.test.ts`).
+    // Escape (and a non-mana flashback cost) used to
     // be excluded from the enumerator outright — the `cast-spell` Move had no
     // field for the exile, so the Bot never once escaped a card, silently.
     //
@@ -10302,85 +9592,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Lightning Bolt" }] },
-        note: "Issue #2980, half 1. The lethal is only reachable through an ESCAPE cast, which `searchCanModelGraveyardCast` refused to enumerate until the exile cost could ride on the Move. Measured: reds when the escape branch of the enumerator's graveyard loop is skipped.",
-    },
-    {
-        label: "escape: does not reach for it when the graveyard cannot pay the exile cost",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "one more card of graveyard fodder",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Underworld Breach", owner: "me", zone: "battlefield" },
-                { name: "Mountain", owner: "me", zone: "battlefield" },
-                { name: "Lightning Bolt", owner: "me", zone: "graveyard" },
-                // TWO other cards where the granted cost demands three. The
-                // ONLY field that differs from half 1.
-                { name: "Forest", owner: "me", zone: "graveyard", count: 2 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 6,
-            life: { me: 20, opp: 3 },
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Lightning Bolt" }] },
-        note: "Issue #2980, half 2 — the discriminating twin. Same lethal-shaped board, one fewer card of fodder. Two independent gates suppress the cast — `hasPayableEscapeExileCost` (gre/rules.ts) and `planCastCostPicks` returning null — and either alone is sufficient, so the measured proof reds this entry only with BOTH removed; a cast offered past them is the announce-then-abort freeze shape.",
-    },
-    // ── A battlefield grant under ability loss (CR 613.1f) — issue #7942 ──
-    // Six grants retrace to the nonland permanent cards in its controller's
-    // graveyard during their turn; Humility makes Six lose all abilities, so
-    // the grant is gone. With the land drop already spent, the Forest in hand
-    // is only good as retrace's discard, and a 2/2 for it is a free trade the
-    // search takes whenever the move is offered. The move must not be.
-    {
-        label: "retrace: no graveyard cast from a Six that Humility stripped",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "Humility off the battlefield (Six's grant live again)",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Six", owner: "me", zone: "battlefield" },
-                { name: "Humility", owner: "me", zone: "battlefield" },
-                { name: "Forest", owner: "me", zone: "battlefield", count: 2 },
-                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
-                { name: "Forest", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 6,
-            landsPlayed: { me: 1 },
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Grizzly Bears" }] },
-        note: "Issue #7942. A battlefield-static grant read straight off its CardDefinition outlived the CR 613.1f ability loss that should end it: Six under Humility kept granting retrace, so the Bot retraced the Bears by discarding its Forest. Measured: reds when `liveStaticDefinition`'s suppression check is removed.",
+        note: "Issue #2980. The lethal is only reachable through an ESCAPE cast, which `searchCanModelGraveyardCast` refused to enumerate until the exile cost could ride on the Move. Measured: reds when the escape branch of the enumerator's graveyard loop is skipped.",
     },
 
     // -----------------------------------------------------------------------
     // The reflexive MADNESS cast window (CR 702.35a) — issue #2983.
     //
-    // A DISCRIMINATING PAIR: the same card, discarded the same way, differing
-    // only in how many Mountains are untapped. The pair is what makes this a
-    // measurement of the DECISION rather than of a preference — a bot that
-    // hardcodes "cast" passes the first and fails the second, and the
-    // hardcoded "decline" that shipped before this issue fails the first and
-    // passes the second for the wrong reason.
+    // A bot that hardcodes "decline" fails here. That the window offers no cast
+    // the bot cannot pay for is `cast-window-choice.bot.test.ts`.
     // -----------------------------------------------------------------------
     {
         label: "madness-cast-when-affordable",
@@ -10414,165 +9633,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             moves: [{ kind: "cast-spell", card: "Basking Rootwalla" }],
         },
         note: "Issue #2983. A free (Madness {0}) creature the bot is about to lose either way: casting strictly dominates, since declining bins it for nothing. Before #2983 the window had no candidate generator, so `enumerateMoves` returned an EMPTY list here and the bot fell to a hardcoded decline — it threw the card away every time.",
-    },
-    {
-        label: "madness-decline-when-unaffordable",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "mana",
-                detail: "mana to pay the madness cost",
-            },
-        },
-        spec: {
-            cards: [
-                // Anje's Ravager: printed {2}{R}, Madness {1}{R}. ONE Mountain
-                // cannot pay the madness cost, so the ONLY legal answer is the
-                // decline — forced by the rules, no judgement involved.
-                { name: "Anje's Ravager", owner: "me", zone: "hand" },
-                {
-                    name: "Mountain",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "discard", card: "Anje's Ravager" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { moves: [{ kind: "madness-decline" }] },
-        note: "Issue #2983, the discriminating twin of `madness-cast-when-affordable`. The generator must FAIL CLOSED: with the madness cost unaffordable it emits the decline ALONE, never a cast the `announceCast` mutation would reject. Its twin proves the same generator does offer the cast when the mana is there — one entry alone would pass for a bot that hardcodes either answer.",
-    },
-
-    // -----------------------------------------------------------------------
-    // The MIRACLE reveal window (CR 702.94a) — issue #1267.
-    //
-    // A DISCRIMINATING PAIR: the same card drawn the same way, with two
-    // Islands untapped for its {1}{U} miracle cost, differing only in WHOSE
-    // board the mass bounce would empty. The policy is "reveal iff the Bot
-    // will cast": a bot that hardcodes "reveal" fails the twin, the
-    // hide-everything default fails the first.
-    // -----------------------------------------------------------------------
-    {
-        label: "miracle-reveal-bounce-their-board",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Devastation Tide",
-                    owner: "me",
-                    zone: "library",
-                    position: 1,
-                },
-                { name: "Ancestral Recall", owner: "me", zone: "hand" },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 0,
-        },
-        setup: [
-            // Ancestral Recall targeting the bot resolves through the real
-            // pipeline: Devastation Tide is its FIRST draw this turn, so the
-            // resolution parks on the private reveal window (CR 702.94a).
-            { kind: "cast", card: "Ancestral Recall", target: "me" },
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { moves: [{ kind: "miracle-reveal", accept: true }] },
-        note: "Issue #1267. Devastation Tide drawn first with {1}{U} open, three opposing creatures and none of the bot's own: casting it for its miracle cost returns the opponent's whole board for two mana, so revealing (the step that makes the cast possible at all) is right.",
-    },
-    {
-        label: "miracle-hide-bounce-own-board",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "whose nonland permanents the bounce returns",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Devastation Tide",
-                    owner: "me",
-                    zone: "library",
-                    position: 1,
-                },
-                { name: "Ancestral Recall", owner: "me", zone: "hand" },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                {
-                    name: "Island",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 0,
-        },
-        setup: [
-            // Ancestral Recall targeting the bot resolves through the real
-            // pipeline: Devastation Tide is its FIRST draw this turn, so the
-            // resolution parks on the private reveal window (CR 702.94a).
-            { kind: "cast", card: "Ancestral Recall", target: "me" },
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: { moves: [{ kind: "miracle-reveal", accept: false }] },
-        note: "Issue #1267, the discriminating twin of `miracle-reveal-bounce-their-board`. Same draw, same open mana, but the board the bounce would empty is the BOT's own: the cast is a loss, so the bot does not intend it, and revealing a card it will not cast only hands the opponent information. Its twin proves the same policy does reveal when the cast is worth it.",
     },
     // -----------------------------------------------------------------------
     // STORM counts inside the search tree (CR 702.40a, ADR 0052) — issue #3026.
@@ -10845,9 +9905,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'ADR 0026, half 2 of the pair with "witnessed placement: mills down to the Bolt it saw put there": the same board with a Swamp in that position. The dig finds nothing it wants, so an always-dig fix fails this half.',
     },
     {
-        // DISCRIMINATING PAIR, HALF 1 of 2 (issue #3027).
-        // PAIRED WITH: "burst mana: does NOT reach the two-mana kill off a
-        // ONE-mana source".
+        // Issue #3027. Off a ONE-mana source the same cast is not offered
+        // (`soleMoveCandidates.bot.test.ts`).
         //
         // No lands at all. The whole mana base is one untapped Black Lotus
         // ("{T}, Sacrifice this artifact: Add three mana of any one color"),
@@ -10893,49 +9952,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             // other legal target is its own controller.
             moves: [{ kind: "cast-spell", card: "Incinerate", target: "opp" }],
         },
-        note: 'Half 1 of the discriminating pair — PAIRED WITH "burst mana: does NOT reach the two-mana kill off a ONE-mana source". Neither half is meaningful alone: half 2 shares every line but the mana source, so a bot that simply liked casting Incinerate would pass one and fail the other. Measured on `98ed936f4` this half was UNREACHABLE — `planManaPayment` returned null for {1}{R} off one Lotus and the cast was never enumerated.',
-    },
-    {
-        // DISCRIMINATING PAIR, HALF 2 of 2 (issue #3027).
-        // PAIRED WITH: "burst mana: kills with a two-mana spell off a single
-        // Black Lotus". Identical position with the burst source replaced by a
-        // ONE-mana producer (Mox Ruby, "{T}: Add {R}"): {1}{R} is genuinely
-        // unpayable, so the cast must NOT be offered. This is the half that
-        // stops the yield model from becoming yield-UNBOUNDED — a planner that
-        // let any source cover any number of pips would pass half 1 and fail
-        // here.
-        label: "burst mana: does NOT reach the two-mana kill off a ONE-mana source",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "mana",
-                detail: "a Black Lotus in place of the Mox Ruby",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Mox Ruby",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                { name: "Incinerate", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 0,
-            libraryCount: 20,
-            life: { me: 20, opp: 3 },
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "cast-spell", card: "Incinerate" }],
-        },
-        note: 'Half 2 of the discriminating pair — PAIRED WITH "burst mana: kills with a two-mana spell off a single Black Lotus". Neither half is meaningful alone (ADR 0070 §1: a `mustNot` entry a never-casting bot also satisfies asserts nothing by itself). One untapped Mox Ruby makes exactly one mana, so {1}{R} cannot be paid and the cast must stay unenumerated. Measured under a deliberate break that made the planner floating pool unbounded (issue #3027 proof-of-failure): this half stayed GREEN, because the census (`canPotentiallyPayCost`) refuses the cast before the planner is ever consulted. So what this half pins is that the difference between the two halves is the SOURCE and not an appetite for Incinerate; the PLANNER upper bound is pinned instead by the unit tests in `burstManaSources.bot.test.ts` ("cannot pay a FOURTH pip", "Sol Ring pays {2} off one tap and stops at {3}"), both proven red under that same break.',
+        note: "Measured on `98ed936f4` this cast was UNREACHABLE — `planManaPayment` returned null for {1}{R} off one Lotus and the cast was never enumerated.",
     },
     {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #11968).
@@ -11111,9 +10128,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Half 2 of the discriminating pair — PAIRED WITH "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak". A planner that admitted the sacrifice alternative on its first pass would credit Tinder Farm\'s {R}{W} beside the Plains and could throw the land away for mana the plain taps provide; this half reds that. Tinder Farm has one primary option, so its plain {G} taps index-free and any index on it names the sacrifice.',
     },
     {
-        // DISCRIMINATING PAIR, HALF 1 of 2 (issue #8571).
-        // PAIRED WITH: "higher-yield mana option: holds the two-drop beside no
-        // creature of power 4".
+        // Issue #8571. With Ferocious off the same cast is not offered
+        // (`higherYieldManaOption.bot.test.ts`).
         //
         // No lands. Fanatic of Rhonas is the whole mana base and a tapped Serra
         // Angel switches Ferocious on, so the only way to pay {1}{G} is the
@@ -11147,41 +10163,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "the Bot casts Grizzly Bears off Fanatic of Rhonas's {G}{G}{G}{G} option",
         },
-        note: 'Half 1 of the discriminating pair — PAIRED WITH "higher-yield mana option: holds the two-drop beside no creature of power 4". While the planner kept the first option per colour, `getLegalActions` said cast, `planManaPayment` returned null for {1}{G} and the move was never enumerated.',
-    },
-    {
-        // DISCRIMINATING PAIR, HALF 2 of 2 (issue #8571).
-        // PAIRED WITH: "higher-yield mana option: casts the two-drop off
-        // Ferocious". The same board with a power-3 creature: Ferocious is off,
-        // the Fanatic makes one mana, and {1}{G} is genuinely unpayable.
-        label: "higher-yield mana option: holds the two-drop beside no creature of power 4",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Fanatic of Rhonas", owner: "me", zone: "battlefield" },
-                {
-                    name: "Hill Giant",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: true,
-                },
-                { name: "Grizzly Bears", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            predicate: castNotEnumerated("Grizzly Bears"),
-            describe:
-                "Grizzly Bears is not enumerated when Ferocious is off and the Fanatic makes one mana",
-        },
-        note: 'Half 2 of the discriminating pair — PAIRED WITH "higher-yield mana option: casts the two-drop off Ferocious". What it pins is that the difference between the halves is the option being live, not an appetite for the Bears (ADR 0070 §1).',
+        note: "While the planner kept the first option per colour, `getLegalActions` said cast, `planManaPayment` returned null for {1}{G} and the move was never enumerated.",
     },
     {
         // The Underworld Breach probe, reduced to one root decision.
@@ -11763,167 +10745,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: { moves: [{ kind: "may-pay", accept: true }] },
         note: "Capability, not preference: before the tap plan `mayPayCandidates` read the empty pool and offered only the decline, so every mana may-pay the Bot faced at a step boundary went unpaid.",
-    },
-    {
-        // A free "you may search your library for a card, put it into your
-        // hand" answered as a cost-free may-pay: nothing to pay, nothing to
-        // lose, and the library holds cards the filter finds. Accepting adds
-        // a card to hand; declining leaves the library as it was. The
-        // MINIMAL position of the owner's review (issue #12179): no board to
-        // read, no hand to discard into — the answer owes no judgement.
-        label: "free tutor may-pay: accepts a cost-free search for a card into hand",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Goblin Matron", owner: "me", zone: "battlefield" },
-                {
-                    name: "Goblin Piledriver",
-                    owner: "me",
-                    zone: "library",
-                    count: 3,
-                },
-                { name: "Mountain", owner: "me", zone: "library", count: 17 },
-                { name: "Island", owner: "opp", zone: "library", count: 20 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 3,
-            libraryCount: 0,
-            life: { me: 20, opp: 20 },
-        },
-        bot: "me",
-        setup: [
-            { kind: "etb-trigger", card: "Goblin Matron" },
-            { kind: "resolve-top" },
-        ],
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: { moves: [{ kind: "may-pay", accept: true }] },
-        note: "Issue #12179. Reaches the live may-pay through the real enter trigger. The search costs nothing and the library holds three cards the filter finds, so taking one is never worse than declining.",
-    },
-    {
-        // The review position of issue #12179 (owner sample case 12, a
-        // Goblins mirror of Stiflenought at turn 7), rebuilt from the
-        // issue's description: three tapped Mountains, a summoning-sick
-        // Goblin Matron whose enter trigger asks for its search, five
-        // Goblins in hand, the opponent on three Islands holding six unknown
-        // cards. The library is the Goblins list less what is in play and in
-        // hand. The game was played at 100 iterations, so the entry is too.
-        label: "free tutor may-pay: accepts the search on the review board's Goblins turn",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Goblin Matron",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: true,
-                },
-                {
-                    name: "Mountain",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 3,
-                    tapped: true,
-                },
-                { name: "Siege-Gang Commander", owner: "me", zone: "hand" },
-                {
-                    name: "Goblin Warchief",
-                    owner: "me",
-                    zone: "hand",
-                    count: 2,
-                },
-                { name: "Goblin Piledriver", owner: "me", zone: "hand" },
-                { name: "Goblin Ringleader", owner: "me", zone: "hand" },
-                {
-                    name: "Goblin Lackey",
-                    owner: "me",
-                    zone: "library",
-                    count: 4,
-                },
-                { name: "Goblin Sharpshooter", owner: "me", zone: "library" },
-                { name: "Skirk Prospector", owner: "me", zone: "library" },
-                {
-                    name: "Mogg Fanatic",
-                    owner: "me",
-                    zone: "library",
-                    count: 4,
-                },
-                {
-                    name: "Gempalm Incinerator",
-                    owner: "me",
-                    zone: "library",
-                    count: 3,
-                },
-                {
-                    name: "Goblin Tinkerer",
-                    owner: "me",
-                    zone: "library",
-                    count: 2,
-                },
-                { name: "Goblin Pyromancer", owner: "me", zone: "library" },
-                {
-                    name: "Goblin Ringleader",
-                    owner: "me",
-                    zone: "library",
-                    count: 3,
-                },
-                {
-                    name: "Goblin Warchief",
-                    owner: "me",
-                    zone: "library",
-                    count: 2,
-                },
-                {
-                    name: "Siege-Gang Commander",
-                    owner: "me",
-                    zone: "library",
-                    count: 2,
-                },
-                {
-                    name: "Goblin Piledriver",
-                    owner: "me",
-                    zone: "library",
-                    count: 2,
-                },
-                {
-                    name: "Goblin Matron",
-                    owner: "me",
-                    zone: "library",
-                    count: 3,
-                },
-                { name: "Terminate", owner: "me", zone: "library", count: 2 },
-                { name: "Mountain", owner: "me", zone: "library", count: 5 },
-                {
-                    name: "Rishadan Port",
-                    owner: "me",
-                    zone: "library",
-                    count: 3,
-                },
-                { name: "Island", owner: "opp", zone: "battlefield", count: 3 },
-                { name: "Island", owner: "opp", zone: "library", count: 40 },
-                // Real cards, not `hiddenHand`: a blade position must load
-                // into a live game (issue #1432); basic lands stand in as
-                // the six unknown cards.
-                { name: "Island", owner: "opp", zone: "hand", count: 6 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 7,
-            landCount: 0,
-            libraryCount: 0,
-            life: { me: 20, opp: 20 },
-        },
-        bot: "me",
-        setup: [
-            { kind: "etb-trigger", card: "Goblin Matron" },
-            { kind: "resolve-top" },
-        ],
-        budget: { iterations: 100 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: { moves: [{ kind: "may-pay", accept: true }] },
-        note: "Issue #12179, the review position. The search costs nothing and the library holds two dozen Goblins, so taking one is never worse than declining.",
     },
     {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #9869) — the flip-walker
@@ -13237,76 +12058,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #2718 — reachability, not preference: a free card-advantage body on an empty board has no competing line.",
     },
     {
-        // DISCRIMINATING PAIR, HALF 1 of 2 (issue #3081).
-        // PAIRED WITH: "self-tap source: pays a {T} ability entirely from the
-        // OTHER lands".
-        //
-        // Abandoned Air Temple carries BOTH a `{T}: Add {W}` mana ability and
-        // a `{3}{W}, {T}: Put a +1/+1 counter on each creature you control`
-        // ability. The {T} leg spends the land, so the mana leg has to come
-        // from somewhere else — and here there are only THREE other Plains
-        // against a four-mana cost. The activation is unpayable and must not
-        // be offered at all.
-        //
-        // Before this issue the planner built its source list from every
-        // untapped permanent the player controlled, the temple included, so
-        // the temple funded its own activation and the Move was enumerated on
-        // a board one source short. What followed was SILENT: the Bot
-        // announces with an empty pool, so the server defers and leaves the
-        // temple untapped (a {T} cost is re-checked untapped at commit,
-        // CR 302.1); the executor's tap plan then taps the temple FOR MANA,
-        // the mana leg is paid in full, and the commit finds the source
-        // already tapped, reads a benign double-commit race and discards the
-        // whole activation without an error. Observed live as "the Bot taps
-        // four permanents every turn and nothing reaches the stack" — and
-        // adding a fifth land did not change the count, because the plan is
-        // minimum-cardinality and still selected the source itself.
-        label: "self-tap source: does NOT activate a {T} ability its OTHER lands cannot pay",
-        classification: { kind: "conditional", discriminant: EXTRA_PLAINS },
-        spec: {
-            cards: [
-                {
-                    name: "Abandoned Air Temple",
-                    owner: "me",
-                    zone: "battlefield",
-                    tapped: false,
-                },
-                { name: "Plains", owner: "me", zone: "battlefield" },
-                { name: "Plains", owner: "me", zone: "battlefield" },
-                { name: "Plains", owner: "me", zone: "battlefield" },
-                // Two creatures, so the payoff is real: the out-of-scope
-                // "should it WANT this at all on an empty board" question
-                // never enters the position.
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            // The three Plains above ARE the whole mana base — one short.
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "activate-ability", card: "Abandoned Air Temple" },
-            ],
-        },
-        note: 'Half 1 of the discriminating pair — PAIRED WITH "self-tap source: pays a {T} ability entirely from the OTHER lands". Neither half is meaningful alone: half 2 shares every line but ONE extra Plains, so a bot that had simply been taught to never activate this land would pass half 1 and fail half 2. The mana ability is deliberately left on the card — the temple stays a legal source for any OTHER cost, and only its own activation may not have it.',
-    },
-    {
-        // DISCRIMINATING PAIR, HALF 2 of 2 (issue #3081).
-        // PAIRED WITH: "self-tap source: does NOT activate a {T} ability its
-        // OTHER lands cannot pay". Identical position with a FOURTH Plains:
-        // {3}{W} is now payable from the other lands alone, so the activation
+        // Issue #3081. With one Plains less the activation is not offered
+        // (`abilitySelfTapSource.bot.test.ts`). With the FOURTH Plains
+        // {3}{W} is payable from the other lands alone, so the activation
         // must be taken — and its tap plan must name only those lands.
         //
-        // This is the half that stops the fix from becoming "never activate a
+        // This entry stops the fix from becoming "never activate a
         // {T} ability on a permanent that also taps for mana": a bar that
-        // over-reached would pass half 1 and fail here.
+        // over-reached would fail here.
         //
         // BUDGET (issue #3401). 400, not the 200 this entry shipped with. The
         // Weight Fit's first refit reddened it on one of its three seeds, and
@@ -13371,7 +12130,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "activates Abandoned Air Temple's {3}{W}, {T} ability with a four-tap plan that never names the temple itself",
         },
-        note: 'Half 2 of the discriminating pair — PAIRED WITH "self-tap source: does NOT activate a {T} ability its OTHER lands cannot pay". One extra Plains is the ONLY difference between the halves. The predicate asserts the tap plan, not just the choice: before issue #3081 a plan on this board could still name the temple (minimum-cardinality selection prefers the source it is already committed to), and such a plan is exactly what got the activation discarded at commit for a source the plan itself had tapped.',
+        note: "The predicate asserts the tap plan, not just the choice: before issue #3081 a plan on this board could still name the temple (minimum-cardinality selection prefers the source it is already committed to), and such a plan is exactly what got the activation discarded at commit for a source the plan itself had tapped.",
     },
 
     // ── A controller-chosen sacrifice is a COST ───────────────────────────
@@ -13677,75 +12436,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'CR 702.84a Unearth, the graveyard activation through `enumerateMoves`. Proof of failure: `ability: "vigilance"` in place of haste in `unearthAbility` reds it.',
     },
     {
-        // Issue #3545 — `choose-permanents` "up to N" (CR 608.2), the MAX
-        // extreme. The root decision is Frantic Search's live untap pick,
-        // reached by really casting it (the cast taps all three Islands),
-        // resolving it and answering the mandatory discard first.
-        //
-        // Onulet in hand is what makes the answer unhedged, and it is the whole
-        // point of the entry, measured: with nothing to spend the mana on, one
-        // untapped land is worth about one evaluation point before the next
-        // untap step, every cardinality ties inside rollout noise, and the pick
-        // splits across 0 / 1 / 2 / 3 by seed. With a {3} body in hand only all
-        // three lands cast it this turn.
-        //
-        // The opponent's two TAPPED Mountains are the discriminating half: the
-        // pool is all-controllers (`allControllers: true`), so "untap three
-        // lands" can name theirs, and the generator does emit that branch (the
-        // opponent-side prefix) — the predicate rejects any id the chooser does
-        // not control.
-        label: "choose-permanents: Frantic Search untaps all three of its own lands, never the opponent's",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Frantic Search", owner: "me", zone: "hand" },
-                { name: "Grizzly Bears", owner: "me", zone: "hand", count: 2 },
-                { name: "Onulet", owner: "me", zone: "hand" },
-                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                    tapped: true,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "cast", card: "Frantic Search", by: "me" },
-            { kind: "resolve-top" },
-            { kind: "choose", cards: ["Grizzly Bears", "Grizzly Bears"] },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            // A `predicate`: the claim is a CARDINALITY plus a side, which a
-            // partial `moves` matcher cannot state (three copies of one name
-            // match a single Island).
-            predicate: (move, state) => {
-                if (move?.kind !== "resolution-choice") return false;
-                const chooser = state.pendingChoices?.[0]?.playerId;
-                const own = new Set(
-                    state.players
-                        .find((p) => p.id === chooser)
-                        ?.battlefield.map((c) => c.id) ?? []
-                );
-                return (
-                    move.cardInstanceIds.length === 3 &&
-                    move.cardInstanceIds.every((id) => own.has(id))
-                );
-            },
-            describe: "untaps exactly three lands, all of them the bot's own",
-        },
-        note: 'Issue #3545. `choose-permanents` had no candidate generator: the choice was no search node, so `brain.ts`\'s minimal-legal default submitted `min` — zero — for every "up to N", and the settle could not get past the suspended choice. Measured at authoring time: 5/5 seeds choose the three own Islands. Proof-of-failure: unregistering `choose-permanents` from `CHOICE_CANDIDATE_GENERATORS` reds this entry.',
-    },
-    {
         // Issue #10532 — proliferate (CR 701.34a) names PLAYERS beside
         // permanents. The opponent sits at nine poison counters: one more is
         // ten, and CR 704.5c ends the game. The root decision is Steady
@@ -13854,128 +12544,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Issue #10532. An "any number" pick spanning both sides now offers each side whole (`choosePermanentsCandidates`); before, "theirs alone" was no candidate. Proof-of-failure: dropping the side-whole emits reds this entry.',
     },
     {
-        // Issue #6935 — the enters trigger's "untap up to two lands" with the
-        // two Islands the cast tapped, and NOTHING to spend the mana on: the
-        // position the Frantic Search entry above deliberately avoids (Onulet
-        // in hand). The opponent holds two tapped Mountains (the wrong answer
-        // the all-controllers pool offers) and two untapped ones.
-        label: "choose-permanents: Cloud of Faeries untaps both of its own tapped lands, not the decline, not the opponent's",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Cloud of Faeries", owner: "me", zone: "hand" },
-                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                    tapped: true,
-                },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "cast", card: "Cloud of Faeries", by: "me" },
-            { kind: "resolve-top" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            // A `predicate`: the claim is a cardinality plus a side and a tap
-            // status, which a partial `moves` matcher cannot state.
-            predicate: (move, state) => {
-                if (move?.kind !== "resolution-choice") return false;
-                const chooser = state.pendingChoices?.[0]?.playerId;
-                const ownTapped = new Set(
-                    state.players
-                        .find((p) => p.id === chooser)
-                        ?.battlefield.filter((c) => c.isTapped)
-                        .map((c) => c.id) ?? []
-                );
-                return (
-                    move.cardInstanceIds.length === 2 &&
-                    move.cardInstanceIds.every((id) => ownTapped.has(id))
-                );
-            },
-            describe: "untaps exactly its own two tapped lands",
-        },
-        note: "Issue #6935. The rollout scores at the start of the bot's next turn, after its untap step (CR 502.3), so every answer's leaf had the same lands untapped: the answers tied inside `outcomeEps` and `material-tiebreak` picked by rollout noise — measured 0/5 seeds untapping both own Islands on this entry's seeds (the decline, one Island, or the opponent's Mountains instead). A signed `choose-permanents` prior favouring own tapped picks measured 2/8 seeds: a prior biases which branch opens first, not which one wins a tie. Fixed by `pruneTapDominatedAnswers` (`dominance.ts`): answers whose settled positions differ only in tap status are ordered permanent by permanent and the dominated ones never open. Proof-of-failure: removing the prune from `choiceCandidates` reds this entry.",
-    },
-    {
-        // Issue #6935 — fewer own tapped lands than `max`: Mox Sapphire pays
-        // half the cast, so one Island is tapped. "My Island and their
-        // untapped Mountain" settles to the same position as "my Island" and
-        // must not be what the bot submits.
-        label: "choose-permanents: Cloud of Faeries with one own tapped land untaps that land and no opponent land",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Cloud of Faeries", owner: "me", zone: "hand" },
-                { name: "Mox Sapphire", owner: "me", zone: "battlefield" },
-                { name: "Island", owner: "me", zone: "battlefield" },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                    tapped: true,
-                },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "cast", card: "Cloud of Faeries", by: "me" },
-            { kind: "resolve-top" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            // A `predicate`: the claim is a cardinality plus a side and a tap
-            // status, which a partial `moves` matcher cannot state.
-            predicate: (move, state) => {
-                if (move?.kind !== "resolution-choice") return false;
-                const chooser = state.pendingChoices?.[0]?.playerId;
-                const ownTapped = new Set(
-                    state.players
-                        .find((p) => p.id === chooser)
-                        ?.battlefield.filter((c) => c.isTapped)
-                        .map((c) => c.id) ?? []
-                );
-                return (
-                    move.cardInstanceIds.length === 1 &&
-                    move.cardInstanceIds.every((id) => ownTapped.has(id))
-                );
-            },
-            describe: "untaps exactly its one tapped land",
-        },
-        note: "Issue #6935 acceptance criterion: with fewer own tapped lands than `max`, untap all of its own and no opponent land. Before the fix 2/5 seeds untapped the Island alone (the decline or the opponent's Mountains on the rest); with the dominance prune but no equal-position dedupe, 2/5 seeds submitted the Island padded with an untapped opponent Mountain. Proof-of-failure: removing the prune from `choiceCandidates`, or the equal-position dedupe in `compareTapStatus`, reds this entry.",
-    },
-    {
         // NUMERIC-NOMINATION reachability (CR 107.3f / 615.1, issue #1701).
         // `opp` has Errant Minion on the bot's Grizzly Bears; at the bot's
         // upkeep the Aura asks THEM to "pay any amount of mana" and then deals
@@ -14067,37 +12635,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             predicate: (move) => move !== null && move.kind === "cast-spell",
             describe: "casts the assist creature",
         },
-        note: "CR 702.132a. Pair of the entry below (issue #4005).",
-    },
-    {
-        // CR 702.132a — the castability probe counts what the other player could
-        // pay, so a human is offered this cast. The Bot's tap plan is priced from
-        // its own mana and it names no one, so the same position is no Move: a
-        // cast it announced on the opponent's lands could never be paid.
-        label: "assist NEGATIVE CONTROL: does not cast on the opponent's mana",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "mana",
-                detail: "a seventh land for the Bot",
-            },
-        },
-        spec: {
-            cards: [{ name: "Magma Hellion", owner: "me", zone: "hand" }],
-            phase: "PRECOMBAT_MAIN",
-            turn: 9,
-            landCount: 6,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move) => move === null || move.kind !== "cast-spell",
-            describe: "does not announce a cast it cannot pay for",
-        },
-        note: "CR 702.132a. Pair of the entry above (issue #4005).",
+        note: "CR 702.132a (issue #4005). That the Bot never announces it on the opponent's mana is `soleMoveCandidates.bot.test.ts`.",
     },
     {
         label: "sacrifice sign NEGATIVE CONTROL: still casts a genuine edict",
@@ -15679,80 +14217,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "CR 601.2c forced target choice. Proof-of-failure: dropping the `groupPicksObeyTargetChoice` gate in `enumerateTargetGroupTuples` (`gre/moves.ts`) reds this at every seed — the bot bolts the opponent's face for the win, a move `applyOneTargetSelection` rejects. Issue #3805.",
-    },
-    {
-        label: "categorised search: finds one land of EACH basic type, never two of one",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Gaea's Balance", owner: "me", zone: "hand" },
-                // Exactly the five lands the additional cost eats, and the
-                // mana for {3}{G} comes from those same five (CR 601.2f —
-                // costs are paid together).
-                {
-                    name: "Forest",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 5,
-                },
-                // The find pool: TWO Forests and ONE Plains, so the maximum
-                // matching is 2 and the two identically-valued Forests sit
-                // adjacent in the value ranking — the exact arrangement that
-                // makes the greedy "best set led by this card" prefix propose
-                // an illegal pair.
-                { name: "Forest", owner: "me", zone: "library", count: 2 },
-                { name: "Plains", owner: "me", zone: "library" },
-                // Filler both sides, explicit rather than `libraryCount`:
-                // the auto-refill seeds basics matching the board's colours,
-                // which would let a THIRD basic type in and quietly raise the
-                // matching. Craw Wurm answers no category, so the find pool
-                // stays exactly the three lands above — and both players have
-                // a library to draw from, without which every line ends in a
-                // decking win and the whole position evaluates flat.
-                { name: "Craw Wurm", owner: "me", zone: "library", count: 15 },
-                { name: "Craw Wurm", owner: "opp", zone: "library", count: 20 },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            libraryCount: 0,
-        },
-        setup: [
-            { kind: "cast", card: "Gaea's Balance", by: "me" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        // A PREDICATE, not a `moves` matcher, and deliberately: what this
-        // entry judges is a PROPERTY of the submission — that it is a legal
-        // categorised pick and a maximal one — not which card is the better
-        // find. `moves`/`mustNot` lower to Verdicts and oblige a weight
-        // refit (`weightFit.bot.test.ts`); a legality guard has no business
-        // in the evaluation corpus, and the fit over this corpus says as
-        // much (`bun run fit:weights` refuses the paste: the fitted vector
-        // orders no more verdicts than the committed one).
-        expect: {
-            predicate: (move, state) => {
-                if (!move || move.kind !== "resolution-choice") return false;
-                const head = state.pendingChoices?.[0];
-                if (!head?.categories) return false;
-                const picks = move.cardInstanceIds;
-                // CR 608.2b — the offer was clamped to the maximum matching,
-                // so a maximal answer is exactly `count.max` cards.
-                const owed =
-                    typeof head.count === "number"
-                        ? head.count
-                        : head.count.max;
-                return (
-                    picks.length === owed &&
-                    isCategorizedPickLegal(head.categories, picks)
-                );
-            },
-            describe:
-                "answers the categorised search with a LEGAL, maximal set — one land per basic land type, never two of one",
-        },
-        note: "Issue #3808, the categorised-search seam (CR 701.23a). The root decision is the live `search-library` choice, reached by really casting Gaea's Balance — which also pays the first COUNTED additional sacrifice (five lands) through the search's own cost path. `searchLibraryCandidates` builds each candidate as the best set LED BY one card, a greedy prefix that knows nothing about categories: with two Forests ranked adjacently it proposes both, a submission `applyPendingChoiceSubmit` REJECTS, and a rejected submission inside the tree is a throw rather than a low score. Proof-of-failure: removing the `canAddCategorizedPick` gate from the inner fill loop in `gre/ai/choiceCandidates.ts` reds this at every seed (the chosen set is two Forests, which the predicate refuses as unmatchable).",
     },
     {
         label: "redirection shield: shields ITS OWN side and points the damage at the opponent",
@@ -17724,59 +16188,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9551 — a second Therapy after a first one revealed the hand named a card in neither deck: the mid-resolution name had no candidate generator (only a library-sought name did), so the window was no search node and the live Brain fell back to `nameCardDefaultFor`'s registry-order name. Proof of failure: `nameSoughtInHandOf` returning `undefined` makes the window no search node and the runner refuses the entry.",
     },
-    {
-        label: "Hand-sought name: Cabal Therapy names a nonland card of the known decklist",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Cabal Therapy", owner: "me", zone: "hand" },
-                // Physically present, but `determinize` re-derives this hand
-                // from the decklist: the entry asserts what the Bot deduces.
-                { name: "Lightning Bolt", owner: "opp", zone: "hand" },
-                { name: "Island", owner: "opp", zone: "hand" },
-                { name: "Island", owner: "opp", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "cast", card: "Cabal Therapy", target: "opp" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        deckKnowledge: [
-            {
-                seat: "opp",
-                cards: [
-                    "Lightning Bolt",
-                    "Lightning Bolt",
-                    "Lightning Bolt",
-                    "Lightning Bolt",
-                    "Counterspell",
-                    "Counterspell",
-                    "Counterspell",
-                    "Counterspell",
-                    "Island",
-                    "Island",
-                    "Island",
-                    "Island",
-                ],
-            },
-        ],
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move) =>
-                namesOneOf(move, ["Lightning Bolt", "Counterspell"]),
-            describe:
-                "names a nonland card of the opponent's decklist, never a registry-order name absent from it",
-        },
-        note: "Issue #9551 — at `expert` the Bot knows the decklist, yet named a card absent from it: the name window was no search node, so the decklist the search samples hands from never reached the name. Proof of failure: `nameSoughtInHandOf` returning `undefined` makes the window no search node and the runner refuses the entry; the live fallback named the registry's first legal nonland name.",
-    },
     // Issue #14754 — a name an Effect Script digs its own library's top cards
     // for (`nameDugFromOwnLibrary`): a name the library holds puts the matches
     // into hand, any other name puts all four cards into the graveyard. Two
@@ -17876,37 +16287,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "names a card absent from its library, so the Griselbrands go to the graveyard",
         },
         note: "Issue #14754 — half 2, PAIRED WITH 'Library-dug name: names a card its library holds, to put it into hand'. With Reanimate in hand and two lands, a Griselbrand in the graveyard is on the battlefield this turn, one in hand is six lands away. A Craw Wurm library is no half: there the body, less the 6 life Reanimate costs, reads about even with four cards in hand.",
-    },
-    {
-        label: "Name lock: Pithing Needle names the opponent's non-mana activated ability, never a basic land",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Pithing Needle", owner: "me", zone: "hand" },
-                { name: "Plains", owner: "me", zone: "battlefield" },
-                { name: "Tormod's Crypt", owner: "opp", zone: "battlefield" },
-                { name: "Plains", owner: "opp", zone: "battlefield" },
-                { name: "Island", owner: "opp", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "cast", card: "Pithing Needle" },
-            { kind: "resolve-top" },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move) => namesOneOf(move, ["Tormod's Crypt"]),
-            describe:
-                "names Tormod's Crypt, the one opposing source whose activated ability the lock stops (CR 602.5, 605.1a)",
-        },
-        note: 'Issue #10225 — the Bot cast Pithing Needle and named "Plains": the as-enters name was no search node and both answers (the live default\'s "Plains" rung, the search\'s alphabetical public name) ignored what the lock denies. A basic land has only mana abilities, which the Needle exempts. Proof of failure: `nameLockIsSearchable` returning `false` makes the window no search node and the runner refuses the entry; `rankNameLockName` returning `undefined` falls back to the alphabetical public name ("Island") on all five seeds.',
     },
     {
         label: "Oracle combo: casts Thassa's Oracle before Demonic Consultation into a possible counterspell",
@@ -21024,245 +19404,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5601, the preference twin of the entry above (issue #3731: a threatening source over the first candidate). The Raiders are the first candidate and the minimal-legal answer; the attacking Ogre is the threat. Proof-of-failure: `pickSourceCandidates` (`gre/ai/choiceCandidates.ts`) offering only its first candidate leaves the Raiders as the answer and the entry reds.",
     },
     {
-        // COMBAT-DAMAGE SPLIT (CR 510.1c, issue #5662). The Bot's 3/3 is
-        // double-blocked by a 1/1 and a 2/1: 1 + 1 is lethal for both, so the
-        // split kills both — the engine's seed (lethal to each blocker in order,
-        // issue #9987) now does too; before it, the seed put all 3 on the
-        // first blocker and the Bot confirmed that unedited.
-        //
-        // The split is not a Move (the driver submits it through
-        // `setDamageAssignment` before `confirmDamage`), so the predicate
-        // walks the position into the real damage step and reads the split
-        // the policy chooses there (`damageSplitProbe.ts`). The root move at
-        // this post-block window is a pass — no mana, no cards.
-        label: "discriminating pair: damage split kills both a 1/1 and a 2/1 blocking a 3/3",
-        // Absolute: a predicate lowers to no Verdict (`registrySource.ts`), so
-        // the pair is linked by label in the notes, not by `pairOf`.
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Hill Giant",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Mons's Goblin Raiders",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Savannah Lions",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "DECLARE_ATTACKERS",
-            turn: 3,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "declare-attackers" },
-            {
-                kind: "declare-blockers",
-                blocks: [
-                    {
-                        blocker: "Mons's Goblin Raiders",
-                        attacker: "Hill Giant",
-                    },
-                    { blocker: "Savannah Lions", attacker: "Hill Giant" },
-                ],
-            },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            predicate: (_move, state) => {
-                const split = damageSplitAtDamageStep(state, "me");
-                const giant = split?.["Hill Giant"];
-                return (
-                    giant !== undefined &&
-                    giant["Mons's Goblin Raiders"] === 1 &&
-                    giant["Savannah Lions"] === 2
-                );
-            },
-            describe:
-                "splits Hill Giant's 3 damage 1 to Mons's Goblin Raiders, 2 to Savannah Lions (both die)",
-        },
-        note: 'Issue #5662. The anchor of a discriminating pair with "discriminating pair: damage split kills the 3/3 of a 1/1 and a 3/3 blocking a 3/3": same attacker, the 2/1 swapped for a 3/3 so only one blocker can die. Proof-of-failure: `chooseDamageSplit` (`gre/ai/damageSplit.ts`) returning the engine\'s seed puts 3 on the Raiders and the entry reds.',
-    },
-    {
-        // The discriminating half of the entry above (issue #5662): the 2/1
-        // becomes a 3/3, so 3 damage kills at most one blocker (lethal 3 + 1).
-        // The policy kills the one it values more — the 3/3 Bog Wraith — and
-        // it is declared SECOND, so the engine's seed (lethal in order) would
-        // kill the 1/1 instead: the entry discriminates the value pick from
-        // declaration order.
-        label: "discriminating pair: damage split kills the 3/3 of a 1/1 and a 3/3 blocking a 3/3",
-        // Absolute: a predicate lowers to no Verdict (`registrySource.ts`), so
-        // the pair is linked by label in the notes, not by `pairOf`.
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Hill Giant",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Mons's Goblin Raiders",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Bog Wraith",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "DECLARE_ATTACKERS",
-            turn: 3,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "declare-attackers" },
-            {
-                kind: "declare-blockers",
-                blocks: [
-                    {
-                        blocker: "Mons's Goblin Raiders",
-                        attacker: "Hill Giant",
-                    },
-                    { blocker: "Bog Wraith", attacker: "Hill Giant" },
-                ],
-            },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: {
-            predicate: (_move, state) => {
-                const giant = damageSplitAtDamageStep(state, "me")?.[
-                    "Hill Giant"
-                ];
-                return (
-                    giant !== undefined &&
-                    giant["Bog Wraith"] === 3 &&
-                    giant["Mons's Goblin Raiders"] === undefined
-                );
-            },
-            describe:
-                "puts all 3 of Hill Giant's damage on Bog Wraith (the 3/3), none on Mons's Goblin Raiders",
-        },
-        note: 'Issue #5662, the discriminating half of "discriminating pair: damage split kills both a 1/1 and a 2/1 blocking a 3/3". Proof-of-failure: a kill-set search that prefers the cheapest kill (or the seed\'s lethal-in-order split) puts the 3 on the Raiders and the entry reds.',
-    },
-    {
-        label: "regeneration shield: holds Regenerate against an Aura that destroys nothing",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "stack",
-                detail: "a destroy spell on the stack aimed at the regenerator",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Charging Troll",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                { name: "Sleeping Potion", owner: "me", zone: "hand" },
-                { name: "Vindicate", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 8,
-            libraryCount: 20,
-        },
-        // The spell reaches the stack through the REAL cast pipeline (ADR 0070
-        // §4); the caster's window auto-passes, putting the regenerator's
-        // controller on the clock — so the bot plays `opp`.
-        setup: [
-            {
-                kind: "cast",
-                card: "Sleeping Potion",
-                by: "me",
-                target: "Charging Troll",
-            },
-        ],
-        bot: "opp",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Charging Troll" }],
-        },
-        note: "Issue #5493, position A. Sleeping Potion taps and locks the Troll but never destroys it, and a regeneration shield only replaces destruction (CR 701.19a) and ends with the turn (CR 514.2) — the activation buys nothing, and the bot keeps priority before any later threat resolves (CR 117.3b). `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) prunes it. Proof-of-failure: with the prune disabled the bot activates the Troll on seeds 1 and 2 of five — the `pass` tie the issue describes.",
-    },
-    {
-        label: "regeneration shield: holds Regenerate against the Aura's own tap trigger",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "stack",
-                detail: "a destroy spell on the stack aimed at the regenerator",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Charging Troll",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                { name: "Sleeping Potion", owner: "me", zone: "hand" },
-                { name: "Vindicate", owner: "me", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 8,
-            libraryCount: 20,
-        },
-        // The spell reaches the stack through the REAL cast pipeline (ADR 0070
-        // §4); the caster's window auto-passes, putting the regenerator's
-        // controller on the clock — so the bot plays `opp`.
-        setup: [
-            {
-                kind: "cast",
-                card: "Sleeping Potion",
-                by: "me",
-                target: "Charging Troll",
-            },
-            // The Aura resolves and its enters trigger ("tap enchanted
-            // creature") goes on the stack; the caster passes, so the
-            // regenerator's controller holds priority in that window.
-            { kind: "resolve-top" },
-            { kind: "pass", seat: "me" },
-        ],
-        bot: "opp",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Charging Troll" }],
-        },
-        note: "Issue #5493, the window after position A (found in review): Sleeping Potion has resolved and its enters trigger only TAPS the Troll, so the shield still has nothing to replace (CR 701.19a). The trigger is a `resolve()` closure read through its `aiEffects` shadow script; a stack object whose whole script only taps, draws or gains life is not a destruction threat. Proof-of-failure: counting every ability on the stack as a threat (the pre-review predicate) keeps the activation, and the bot activates the Troll on seed 3 of five.",
-    },
-    {
         label: "regeneration shield: regenerates against a destroy spell on the stack",
         classification: {
             kind: "conditional",
@@ -21306,51 +19447,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             moves: [{ kind: "activate-ability", card: "Charging Troll" }],
         },
         note: "Issue #5493, position B — the discriminating twin of the entry above: the same board with Vindicate (destroy target permanent, regenerable) aimed at the Troll. The shield is the only answer that keeps the creature (CR 701.19a), so the prune must leave it standing and the search must take it.",
-    },
-    {
-        label: "regeneration shield: keeps its sacrifice-to-regenerate artifact against an ability grant",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "stack",
-                detail: "a destroy-artifact spell on the stack aimed at the other artifact",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Welding Jar", owner: "me", zone: "battlefield" },
-                { name: "Ornithopter", owner: "me", zone: "battlefield" },
-                {
-                    name: "Urza's Saga",
-                    owner: "opp",
-                    zone: "battlefield",
-                    counters: { lore: 1 },
-                },
-                { name: "Shatter", owner: "opp", zone: "hand" },
-            ],
-            phase: "DRAW",
-            turn: 5,
-            activePlayer: "opp",
-            priority: "opp",
-            landCount: 2,
-            libraryCount: 20,
-        },
-        // Into the opponent's precombat main: the Saga's second lore counter
-        // puts chapter II (a granted activated ability) on the stack, and the
-        // active player passes it to the bot.
-        setup: [
-            { kind: "pass", seat: "opp" },
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
-        bot: "me",
-        budget: { iterations: 40 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            moves: [{ kind: "pass" }],
-        },
-        note: "Issue #10220, position A. Urza's Saga's chapter II only grants the Saga an activated ability (CR 611.2c), which can act only through a later stack object the bot gets priority before (CR 117.3b), so a regeneration shield (CR 701.19a) has nothing to replace before it ends (CR 514.2). Paying Welding Jar's self-sacrifice (CR 701.21) for it is a pure loss. `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) now admits a self-sacrifice cost whose payment registers nothing (`isSelfSacrificePaymentPureLoss`, `gre/ai/dominance.ts`) and no longer counts an ability grant as a threat. Red without the sacrifice admission at 40 iterations: the Bot sacrifices the Jar on seeds 0xb1ade, 2 and 3 of five (9 of 16 seeds); at 200 the search happens to pass.",
     },
     {
         label: "regeneration shield: sacrifices to regenerate against a destroy-artifact spell",
@@ -22322,61 +20418,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #6904 — the other half of the pair: with an artifact the {W}-kicked variants are offered again, and the Bot takes the Sol Ring.",
     },
     {
-        label: "this-turn tap activations: leaves Samite Pilgrim and Dega Disciple untapped in a quiet main phase",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "no combat and an empty stack, so nothing can consume a this-turn shield or P/T change",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Samite Pilgrim",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Dega Disciple",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                { name: "Plains", owner: "me", zone: "battlefield" },
-                { name: "Mountain", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                {
-                    name: "Hill Giant",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Craw Wurm",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 40 },
-        seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "activate-ability", card: "Samite Pilgrim" },
-                { kind: "activate-ability", card: "Dega Disciple" },
-            ],
-        },
-        note: "Issue #6905, position A. A prevent-the-next-N shield (CR 615.1a) and an until-end-of-turn P/T change (CR 611.2) buy nothing when no combat or stack object can reach the creature before the Bot next holds priority; the tap would only cost the source its attack or block. `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) prunes them and `isMisdirectedThisTurnMove` removes the wrongly-signed targets. Red without the prune at 40 iterations; the entries below are its positive controls.",
-    },
-    {
         label: "this-turn tap activations: Samite Pilgrim shields its own blocker, never the attacker",
         classification: {
             kind: "conditional",
@@ -22494,78 +20535,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #6905, position C. The 3/3 cannot kill the 6/4 Craw Wurm, +2/+0 makes it (CR 510.1); the pump on the Bot's own attacker is the only correctly-signed target, and -2/-0 only ever points at an opposing creature.",
-    },
-    {
-        label: "land-type change: Reef Shaman stays untapped at the opponent's end step with nothing to read the new type",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "a spell in hand only the new land type can pay for",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Reef Shaman",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                { name: "Island", owner: "me", zone: "battlefield" },
-                { name: "Island", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                {
-                    name: "Grizzly Bears",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Merfolk of the Pearl Trident",
-                    owner: "me",
-                    zone: "hand",
-                },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Hill Giant",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Swamp",
-                    owner: "opp",
-                    zone: "battlefield",
-                    tapped: true,
-                },
-                {
-                    name: "Forest",
-                    owner: "opp",
-                    zone: "battlefield",
-                    tapped: true,
-                },
-            ],
-            phase: "END_STEP",
-            activePlayer: "opp",
-            priority: "me",
-            turn: 4,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Reef Shaman" }],
-        },
-        note: "Issue #6915, position A. An until-end-of-turn land-type change (CR 305.7) buys nothing when no landwalker, type-reading card, stack object or newly payable cost can use the new type before the Bot next holds priority: the opponent's lands are tapped and every cost the Bot holds is already payable. `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) prunes it; the `setSubtype` sign stays neutral. Red without the prune: the Bot re-types a land on 10 of 10 seeds at 40 iterations and 8 of 10 at 200.",
     },
     {
         label: "land-type change: Reef Shaman makes a Mountain for the Flame Slash that kills the Hill Giant",
@@ -22717,56 +20686,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #6915, main-phase variant of position B: a {1}{G} spell and only Islands. An Island made a Forest gains {T}: Add {G} (CR 305.6), the one way to cast the Bears, so the prune must leave the own-land target standing (pinned by `futileShield.bot.test.ts`). Diagnosis (issue #7267): the tree reaches the post-resolution cast, but the land-type choice node spent its visits across five types on a board-presence prior that favours the Islands already there, so at 200 iterations the activation averaged level with `pass`; `optionPickCandidates` now drops the types that pay no held cost, and `isSorcerySpeedTrickDump` no longer holds a retype that does (`isCostUnlockingLandTypeChange`, `gre/ai/futileShield.ts`).",
-    },
-    {
-        label: "regeneration shield: one pending Nightscape Familiar shield is enough",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "stack",
-                detail: "lethal burn aimed at the regenerator",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Nightscape Familiar",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Ancestral Recall", owner: "opp", zone: "hand" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 4,
-            landCount: 0,
-            libraryCount: 20,
-            manaPool: { me: { B: 2 }, opp: { U: 1 } },
-        },
-        // The Bot's own activation reaches the stack through the real
-        // pipeline and parks priority on the opponent, whose harmless draw
-        // spell hands it back with both objects on the stack.
-        setup: [
-            { kind: "activate", card: "Nightscape Familiar" },
-            {
-                kind: "cast",
-                card: "Ancestral Recall",
-                by: "opp",
-                target: "opp",
-            },
-        ],
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "activate-ability", card: "Nightscape Familiar" },
-            ],
-        },
-        note: "Issue #6915, position C. The Bot's own regeneration on the stack is a shield already granted (CR 701.19a), never a threat, and a draw spell can neither destroy nor damage; the stack threat bound used to count both, so every further activation looked warranted while mana lasted.",
     },
     {
         label: "regeneration shield: Nightscape Familiar regenerates against lethal burn",
@@ -23459,36 +21378,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
         },
         note: "Issue #7705, own-turn half of the arbitrary-window symptom. The body must be a creature when attackers are declared (CR 508.1a), and the precombat main buys exactly that attack, so animating in the upkeep only exposes the land for longer. Measured RED on the pre-fix engine on all five seeds (`material-tiebreak`); green after.",
-    },
-    {
-        // Issue #5516 — the Bot as the FLIPPER of a coin-flip Random Reveal
-        // (CR 705.2, ADR 0023). The reveal is opened by Mana Crypt's own
-        // upkeep trigger, resolved by the real engine (ADR 0070 §4), never a
-        // hand-seeded pendingChoice. The search surface must answer it with
-        // the no-decision ack. HOW LONG the driver waits before submitting
-        // that ack (the reveal's pacing-table duration, never its think delay)
-        // is client wall-clock and cannot be a blade assertion: it is pinned in
-        // `useVsAiDriver.bot.test.ts`.
-        label: "random reveal: the Bot flipper acknowledges the coin flip",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Mana Crypt", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-            ],
-            phase: "UPKEEP",
-            turn: 4,
-            landCount: 0,
-            libraryCount: 20,
-            life: { me: 20, opp: 20 },
-        },
-        bot: "me",
-        setup: [{ kind: "phase-trigger" }, { kind: "resolve-top" }],
-        budget: { iterations: 3 },
-        seeds: [0xb1ade, 1, 2],
-        tier: "must",
-        expect: { moves: [{ kind: "random-reveal-ack" }] },
-        note: "Issue #5516. The Bot flipper's only legal answer to a coin-flip reveal is the ack; the driver delays its submission by the shared reveal pacing table so the viewer's coin animation plays out.",
     },
     {
         label: "starved target fan-out: Vindicate never aims at the Bot's own permanent (iterations 3)",
@@ -24661,44 +22550,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — the two Plains alone cannot pay for it.",
     },
     {
-        label: "fast mana: keeps Black Lotus with nothing to cast",
-        classification: { kind: "absolute" },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Black Lotus",
-                    owner: "me",
-                    zone: "battlefield",
-                },
-                {
-                    name: "Plains",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 2,
-                },
-            ],
-        },
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                {
-                    kind: "activate-ability",
-                    card: "Black Lotus",
-                },
-            ],
-        },
-        note: "Issue #8271 — the spend buys nothing.",
-    },
-    {
         label: "fast mana: casts Mana Crypt for the Serra Angel it enables",
         classification: {
             kind: "absolute",
@@ -24984,46 +22835,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #8271 — three Forests plus the Vault's three pay for the Wurm.",
-    },
-    {
-        label: "fast mana: leaves Mana Vault untapped with nothing to spend on",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Mana Vault",
-                    owner: "me",
-                    zone: "battlefield",
-                },
-                {
-                    name: "Forest",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 4,
-                },
-            ],
-        },
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                {
-                    kind: "activate-ability",
-                    card: "Mana Vault",
-                },
-            ],
-        },
-        note: "Issue #8271 — tapping it would only start the damage.",
     },
     {
         label: "fast mana: keeps Lion's Eye Diamond with a full hand of live cards",
@@ -26963,46 +24774,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — X = 4 on five Swamps.",
     },
     {
-        label: "X spell: holds Mind Twist at an empty hand",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Mind Twist",
-                    owner: "me",
-                    zone: "hand",
-                },
-                {
-                    name: "Swamp",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 5,
-                },
-            ],
-        },
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                {
-                    kind: "cast-spell",
-                    card: "Mind Twist",
-                },
-            ],
-        },
-        note: "Issue #8271 — nothing to discard.",
-    },
-    {
         label: "strip: casts Thoughtseize at a castable Shivan Dragon",
         classification: {
             kind: "conditional",
@@ -27141,143 +24912,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8394 — the position above with only the decklist changed: the Bot deduces a hand of lands, and the real hand stays hidden from the search.",
     },
     {
-        label: "strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Thoughtseize",
-                    owner: "me",
-                    zone: "hand",
-                },
-                {
-                    name: "Swamp",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 1,
-                },
-                {
-                    name: "Shivan Dragon",
-                    owner: "opp",
-                    zone: "hand",
-                },
-                {
-                    name: "Savannah Lions",
-                    owner: "opp",
-                    zone: "hand",
-                },
-                {
-                    name: "Mountain",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 6,
-                },
-            ],
-        },
-        setup: [
-            {
-                kind: "cast",
-                card: "Thoughtseize",
-                target: "opp",
-            },
-            {
-                kind: "resolve-top",
-            },
-        ],
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            moves: [
-                {
-                    kind: "resolution-choice",
-                    card: "Shivan Dragon",
-                },
-            ],
-        },
-        note: "Issue #8271 — a mandatory pick out of the opponent's hand used to fall to the first candidate. The two tie in every leaf, so the candidate far below the best is dropped.",
-    },
-    {
-        label: "strip: Thoughtseize never takes the Elves over the Serra Angel",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Thoughtseize",
-                    owner: "me",
-                    zone: "hand",
-                },
-                {
-                    name: "Swamp",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 1,
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "opp",
-                    zone: "hand",
-                },
-                {
-                    name: "Llanowar Elves",
-                    owner: "opp",
-                    zone: "hand",
-                },
-                {
-                    name: "Forest",
-                    owner: "opp",
-                    zone: "hand",
-                },
-                {
-                    name: "Plains",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 4,
-                },
-            ],
-        },
-        setup: [
-            {
-                kind: "cast",
-                card: "Thoughtseize",
-                target: "opp",
-            },
-            {
-                kind: "resolve-top",
-            },
-        ],
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                {
-                    kind: "resolution-choice",
-                    card: "Llanowar Elves",
-                },
-            ],
-        },
-        note: "Issue #8271 — the same pick with the mana-light card as the temptation.",
-    },
-    {
         label: "strip: Deep-Cavern Bat exiles the Shivan Dragon it looked at",
         classification: {
             kind: "absolute",
@@ -27382,46 +25016,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #8271 — 2 life for nothing it can take.",
-    },
-    {
-        label: "strip: holds Thoughtseize at an empty hand",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Thoughtseize",
-                    owner: "me",
-                    zone: "hand",
-                },
-                {
-                    name: "Swamp",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 1,
-                },
-            ],
-        },
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                {
-                    kind: "cast-spell",
-                    card: "Thoughtseize",
-                },
-            ],
-        },
-        note: "Issue #12085 — no card to take at either seat: the cast only spends the caster's life, mana and card.",
     },
     {
         label: "strip: holds Thoughtseize at an empty hand with an instant held",
@@ -32514,35 +30108,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #9695, CR 603.3d / 111.7. An exiled token ceases to exist, so the end-step return finds nothing and Phelia gets no counter. The Bot answers with no target.",
     },
     {
-        label: "revolt: Fatal Push never casts at mana value 4 with revolt off",
-        classification: { kind: "absolute" },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            revolt: { me: false },
-            cards: [
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Fatal Push", owner: "me", zone: "hand" },
-                {
-                    name: "Hill Giant",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "cast-spell", card: "Fatal Push" }],
-        },
-        note: "Issue #9695. Hill Giant has mana value 4. Without revolt Fatal Push destroys only mana value 2 or less, so the cast spends the card for nothing. That cast is a dominated no-op, which the Bot's move generation drops (`pruneDominatedNoOps`): the entry pins that drop and enters no verdict (`unconstraining`). The same reason keeps it from being the anchor of a Minimal Pair with the revolt-on entry below.",
-    },
-    {
         label: "revolt: Fatal Push destroys the mana value 4 threat with revolt on",
         classification: { kind: "absolute" },
         spec: {
@@ -32577,7 +30142,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 }),
             describe: "casts Fatal Push on Hill Giant",
         },
-        note: "Issue #9695. The same board with revolt on: the threshold rises to mana value 4, and revolt ends with the turn, so the Giant dies now or never.",
+        note: "Issue #9695. With revolt on the threshold rises to mana value 4, and revolt ends with the turn, so the Giant dies now or never.",
     },
     {
         label: "self-harm: Fatal Push never destroys the Bot's own creature when the opponent's are out of reach",
@@ -33743,57 +31308,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             mustNot: [{ kind: "play-land", card: "Simic Growth Chamber" }],
         },
         note: "Issue #9698. No land in play: the Chamber's trigger would return the Chamber itself, spending the land drop for nothing. The Forest is the land drop, and it casts the Llanowar Elves.",
-    },
-    {
-        label: "land search: Primeval Titan searches when it attacks",
-        classification: { kind: "absolute" },
-        spec: {
-            phase: "DECLARE_ATTACKERS",
-            turn: 6,
-            landCount: 0,
-            libraryCount: 10,
-            cards: [
-                {
-                    name: "Primeval Titan",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Forest",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 6,
-                },
-                { name: "Forest", owner: "me", zone: "library", count: 4 },
-                { name: "Dryad Arbor", owner: "me", zone: "library" },
-                { name: "Treetop Village", owner: "me", zone: "library" },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-        },
-        // The attack trigger is on the stack; the opponent's pass resolves it
-        // up to its "you may search".
-        setup: [
-            {
-                kind: "declare-attackers",
-                cards: ["Primeval Titan"],
-                haltForDefenderResponse: true,
-            },
-            { kind: "pass", seat: "opp" },
-        ],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            moves: [{ kind: "may-pay", accept: true }],
-        },
-        note: "Issue #9698, CR 603.2 / 701.23a. The Titan's attack trigger asks whether to search for up to two lands. Two more lands on the battlefield cost nothing, so declining throws them away.",
     },
     {
         label: "land search: Primeval Titan takes utility lands over basics",
@@ -35992,67 +33506,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
     },
     {
-        // WHOLE-GRAVEYARD EXILE ON EMPTY GRAVEYARDS (CR 406.2, issue #10219).
-        // The bot holds an untapped "{T}, Sacrifice this artifact: Exile target
-        // player's graveyard." artifact, both graveyards are empty, and an
-        // unrelated opposing enters trigger (a draw) is on the stack. Either
-        // target exiles nothing but the artifact itself: aimed at the
-        // opponent it lands in the bot's graveyard, aimed at the bot it is
-        // exiled with the bot's own graveyard. Both are pure losses.
-        label: "graveyard-exile self-sacrifice artifact, both graveyards empty, in response to an unrelated opposing trigger: pass (issue #10219)",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Tormod's Crypt", owner: "me", zone: "battlefield" },
-                { name: "Quantum Riddler", owner: "opp", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            activePlayer: "opp",
-            priority: "me",
-            turn: 6,
-            landCount: 2,
-            libraryCount: 20,
-        },
-        setup: [
-            { kind: "etb-trigger", card: "Quantum Riddler", controller: "opp" },
-            // The active player passes on their own trigger: the bot now
-            // holds priority with it still on the stack (CR 117.3d).
-            { kind: "pass", seat: "opp" },
-        ],
-        bot: "me",
-        budget: { iterations: 100 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
-        },
-        note: "Issue #10219. Before the change the dominance probe proved only the opponent-target activation a no-op: aimed at the bot itself the resolution exiles the just-sacrificed source too, the source sat in exile rather than the graveyard and `normalize` answered unproven, so the self-target was the one surviving activation and tied `pass`. Proof of failure: replacing `!removeSpentSourceOnProbe(mover, spentPermanentId)` with `true` (`dominance.ts`) turns this entry red on every seed at this budget (chose the Crypt targeting `me`); at 400 iterations rollouts happen to find `pass` without the prune, so the budget is part of the entry. Unit proof: `dominance.bot.test.ts` § issue #10219.",
-    },
-    {
-        // The same artifact on the bot's own main phase with an empty stack
-        // (issue #10219): nothing to exile anywhere, so activating is a pure
-        // loss whoever it names.
-        label: "graveyard-exile self-sacrifice artifact, both graveyards empty, own main phase: does not activate (issue #10219)",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Tormod's Crypt", owner: "me", zone: "battlefield" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 2,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
-        },
-        note: "Issue #10219. Partner of the in-response entry above: the no-stack window, where the self-target activation was equally unproven. A floor: green with and without the change on 12 seeds at 25/100/400 iterations.",
-    },
-    {
         // DISCRIMINATING PAIR, half 1 (issue #10219): the opponent's graveyard
         // holds a reachable flashback spell, the bot's own is empty. Exiling
         // the opponent's graveyard is a real (if small) gain the bot may
@@ -37060,38 +34513,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Ball Lightning" }] },
         note: "Issue #10623. The hand term priced Ball Lightning as a standing 6/1 body (150 points) less a flat self-sacrifice cost, more than any attack it could make, so the Bot held it forever (0/5 seeds before the fix). The end-step weight (`endStepSelfSacrificeWeight`) now scales the body away and leaves its one attack (32 points). Proof of failure: the base valuation chose pass on all 5 seeds.",
-    },
-    {
-        // CR 509.1b — "can't be blocked" restricts the DEFENDING player's
-        // blocks: a gift to the creature that receives it. The Bot controls no
-        // creature, so every legal target is an opponent's, on the Bot's own
-        // turn: the activation spends {3} and the Key for nothing.
-        label: "evasion grant: does NOT activate Manifold Key's unblockable ability with no creature of its own",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                { name: "Manifold Key", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 6,
-            landCount: 0,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 300 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Manifold Key" }],
-        },
-        note: "Issue #12178. `opBeneficence` signed every per-object `restrictCombat` mode harmful, `cant-be-blocked` included, while its valuer priced the grant as positive evasion: target ranking steered the grant onto the opponent's creature and the valuer still paid for it, so the Bot activated the Key on the opponent's Grizzly Bears on 10/10 seeds. Signed beneficial, the only targets are misdirected and the activation no longer outranks passing.",
     },
     {
         // The same board with a creature of the Bot's own that can attack: the

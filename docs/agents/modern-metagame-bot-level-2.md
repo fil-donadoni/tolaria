@@ -15,6 +15,9 @@ rule (ADR 0124).
 
 `Has` names an existing `must` entry by its label. An entry marked `wrong:` pins
 only the row's wrong half. A row still owes whichever half has no entry.
+`one move:` marks a position whose move generation leaves a single move: it is
+no `must` entry but a board of
+`convex/gre/ai/__tests__/soleMoveBoards.helper.ts`, checked without a search.
 `known failure (issue #N)` marks a pair the Bot still gets wrong
 (`convex/gre/ai/blade/knownFailures.ts`) until issue #N fixes the class. `blocked (issue #N)` marks a row no Test Position
 can express yet: issue #N makes it one. Everything else is new.
@@ -80,9 +83,9 @@ is still in the catalogue.
 | -------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ephemerate                 | Solitude evoked, the sacrifice trigger on the stack: blink it       | blink a creature with no enter effect, for no gain | `blink: Ephemerate saves the evoked Solitude from its sacrifice trigger`; wrong: `blink: Ephemerate never blinks a creature with no enter effect` |
 | Solitude                   | a lethal attacker: exile it, evoking if there is no mana            | evoke it with no threat, spending two cards        | `casts Solitude to exile a lethal attacker`; wrong: `evoke: Solitude is never evoked with no threat, spending two cards`                          |
-| Thoughtseize               | known hand: take the card that beats the Bot                        | take a lesser card over the real threat            | `strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions`; wrong: `strip: Thoughtseize never takes the Elves over the Serra Angel`    |
+| Thoughtseize               | known hand: take the card that beats the Bot                        | take a lesser card over the real threat            | one move: `strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions`; wrong, one move: `strip: Thoughtseize never takes the Elves over the Serra Angel`    |
 | Phelia, Exuberant Shepherd | attacking: exile its own enter-effect creature, or the best blocker | exile its own token, which never returns           | `attack trigger: Phelia exiles the blocker that would kill it`; wrong: `attack trigger: Phelia never exiles its own token, which never returns`   |
-| Fatal Push                 | a threat of mana value 2, or 4 with revolt on: destroy it           | cast it at mana value 3 or 4 with revolt off       | `revolt: Fatal Push destroys the mana value 4 threat with revolt on`; wrong: `revolt: Fatal Push never casts at mana value 4 with revolt off`     |
+| Fatal Push                 | a threat of mana value 2, or 4 with revolt on: destroy it           | cast it at mana value 3 or 4 with revolt off       | `revolt: Fatal Push destroys the mana value 4 threat with revolt on`; wrong, one move: `revolt: Fatal Push never casts at mana value 4 with revolt off`     |
 
 ## Rakdos Aggro
 
@@ -99,7 +102,7 @@ is still in the catalogue.
 | -------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Amulet of Vigor      | the bounce land untaps: tap it for mana before its trigger resolves | return the land without tapping it first              | `bounce land: Amulet of Vigor's untapped bounce land taps for mana before its return resolves`; wrong: `bounce land: Amulet of Vigor never returns the untapped bounce land without tapping it`                 |
 | Simic Growth Chamber | another land in play: tap that land, then return it                 | play it as the only land, returning itself            | `bounce land: Simic Growth Chamber taps the other land before returning it`; wrong: `bounce land: Simic Growth Chamber is never played as the only land`                                                        |
-| Primeval Titan       | enters or attacks: search, utility lands over basics                | decline the search, or take basics over utility lands | `land search: Primeval Titan searches when it attacks`; wrong: `land search: Primeval Titan takes utility lands over basics`                                                                                    |
+| Primeval Titan       | enters or attacks: search, utility lands over basics                | decline the search, or take basics over utility lands | one move: `land search: Primeval Titan searches when it attacks`; wrong: `land search: Primeval Titan takes utility lands over basics`                                                                                    |
 | Summoner's Pact      | four mana next upkeep: cast it for the creature the board needs     | cast it with the upkeep unpayable, losing the game    | `pact: Summoner's Pact is cast for a flash blocker with the upkeep payable`, `pact: Summoner's Pact finds the creature the board needs`; wrong: `pact: Summoner's Pact is never cast with the upkeep unpayable` |
 | Green Sun's Zenith   | the X that finds the creature it needs                              | spend more X than the find needs                      | `X spell: Green Sun's Zenith finds the Bears at X = 2`; wrong: `X spell: Green Sun's Zenith never overpays the find`                                                                                            |
 
@@ -141,4 +144,5 @@ card lands.
 | ------------------------- | ------------------------ |
 | Emrakul, the Promised End | #8446                    |
 
-Issue #8394 tracks noise in the Thoughtseize entries that `Has` names.
+Issue #8394 tracks noise in the Thoughtseize positions that `Has` names; the
+root leaves each of them one move, so no search noise reaches them today.

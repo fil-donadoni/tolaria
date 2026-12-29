@@ -512,17 +512,6 @@ export function castsCardNamed(
     return !!id && tryGetDefinition(id)?.name === name;
 }
 
-/** "…and when the source is the only victim the board offers, the activation
- *  is not a move at all" — the same rule with nothing left to name. */
-export function noActivationEnumerated(
-    state: GameState,
-    seat: BladeSeat,
-    cardName: string
-): boolean {
-    const found = enumeratedSacrificeVictims(state, seat, cardName);
-    return found !== null && found.victims.length === 0;
-}
-
 /** The DISCRIMINATING HALF (issue #2297): a sac outlet whose payoff does NOT
  *  depend on its source keeps self-sacrifice enumerable. Sacrificing the last
  *  creature to an outlet that draws / adds mana / damages / reanimates is a
@@ -756,10 +745,6 @@ export const CONTROLLED_TURN_OPP_DECK = [
 ];
 /** Issue #9541 — the twin's list: nothing but Plains to draw. */
 export const CONTROLLED_TURN_EMPTY_OPP_DECK = Array<string>(30).fill("Plains");
-export const EXTRA_PLAINS: Discriminant = {
-    kind: "card",
-    detail: "one extra Plains",
-};
 export const SEVEN_POISON: Discriminant = {
     kind: "other",
     detail: "the bot at seven poison counters, two infect hits from losing",
@@ -1021,42 +1006,6 @@ function castTargetIds(
         return null;
     }
     return move.kind === "cast-spell" ? move.targets.map((t) => t.id) : null;
-}
-
-/** CR 601.2f — whether the enumerator offers `card` KICKED, among casts it does
- *  offer. Asserted on the LEGAL SET: a Kicker's permanent leg priced beside the
- *  cast's own sacrifice decides whether the Move exists at all, and whether to
- *  kick is a preference no entry here asserts. */
-export function kickedCastOffered(card: string, offered: boolean) {
-    return (
-        _move: Move | null,
-        state: Parameters<typeof enumerateMoves>[0]
-    ): boolean => {
-        const ids = instanceIdsForName(state, card);
-        const casts = enumerateMoves(state, state.players[0].id).filter(
-            (m): m is Extract<Move, { kind: "cast-spell" }> =>
-                m.kind === "cast-spell" && ids.has(m.cardInstanceId)
-        );
-        return (
-            casts.length > 0 &&
-            casts.some((m) => m.kickerPayments !== undefined) === offered
-        );
-    };
-}
-
-/** CR 601.2f — the enumerator offers no cast of `card` at all. Asserted on the
- *  LEGAL SET: an unpayable cost decides whether the Move exists, which a seat
- *  that merely declined to cast it would also satisfy on the picked move. */
-export function castNotEnumerated(card: string) {
-    return (
-        _move: Move | null,
-        state: Parameters<typeof enumerateMoves>[0]
-    ): boolean => {
-        const ids = instanceIdsForName(state, card);
-        return !enumerateMoves(state, state.players[0].id).some(
-            (m) => m.kind === "cast-spell" && ids.has(m.cardInstanceId)
-        );
-    };
 }
 
 /** CR 118.9d / 601.2f — whether the enumerator offers `card` by the alternative
