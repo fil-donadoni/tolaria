@@ -112,6 +112,17 @@ describe("what stays refused", () => {
                 "you may destroy target artifact. If you do, destroy target creature."
             ),
         ],
+        // "When you do" needs the event, not the choice.
+        [
+            "a reflexive trigger behind a destruction that may not happen",
+            attack(
+                "you may destroy target artifact. When you do, draw a card."
+            ),
+        ],
+        [
+            "a reflexive trigger behind a draw",
+            attack("you may draw a card. When you do, you gain 1 life."),
+        ],
         // No such payment.
         [
             "an amount the player chooses",

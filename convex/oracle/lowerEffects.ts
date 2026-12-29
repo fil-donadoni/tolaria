@@ -6237,8 +6237,8 @@ function lowerSentenceBody(
             // paying, so the gate reads the EVIDENCE the action left — the
             // bind of the Op that moved or sacrificed something (the same gate
             // `sacrifice-source` keeps) — and an action that leaves none
-            // (a draw, a life change) is refused rather than gated on the
-            // answer alone.
+            // (a mill) is refused rather than gated on the answer alone,
+            // unless nothing can stop it once chosen (`isBegunOnceChosen`).
             let paid = inner.value;
             let then: EffectOp[] = [];
             if (
@@ -6246,7 +6246,10 @@ function lowerSentenceBody(
                 (searchesAZone(inner.value) ||
                     isLoneDamage(inner.value) ||
                     isWholeHandDiscard(inner.value) ||
-                    isBegunOnceChosen(inner.value, walk))
+                    // CR 603.12 — "When you do" triggers on the event itself,
+                    // which an answer does not say happened.
+                    (sentence.reflexive === undefined &&
+                        isBegunOnceChosen(inner.value, walk)))
             ) {
                 // CR 118.12b — after an optional search, "If you do" checks
                 // whether the player chose to search, not whether any card
