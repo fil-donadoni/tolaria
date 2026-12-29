@@ -22,6 +22,7 @@ import type {
 import { staticFilterFromDescriptor } from "./grammar/shared/targetFilter";
 import { hasFilteredGiveUpCost, MANA_COLORS } from "../gre/constants";
 import { COLORED_MANA_COLORS } from "../gre/manaColors";
+import { colorChoiceModes } from "../cards/abilities/chooseColor";
 import {
     isHandSelfMove,
     lowerActivationCost,
@@ -667,6 +668,26 @@ function lowerDrawingManaShape(
     };
 }
 
+/** CR 118.12a — "<body> unless any player pays <cost>": the offer to every
+ *  player in turn, then the body when nobody took it. */
+function unlessAnyPlayerPays(
+    cost: ManaCost,
+    prompt: string,
+    body: EffectOp[]
+): EffectOp[] {
+    const bind = "$anyPlayerPaid";
+    return [
+        {
+            op: "mayPay",
+            player: "any-player",
+            cost: { mana: { ...cost } },
+            prompt,
+            bind,
+        },
+        { op: "if", predicate: { not: { binding: bind } }, then: body },
+    ];
+}
+
 /** CR 113.6m — the "Exile this card from your hand" cost atom. */
 function isHandExile(atom: CostAtomIR): boolean {
     return atom.kind === "exile-self-from-hand";
@@ -943,16 +964,18 @@ function lowerUngatedManaAbility(input: {
             };
         }
     }
-    // CR 701.10f — the doubling is an Effect Script `activateManaAbility` runs
-    // once it has paid {T} and the mana; it pays no other leg beside a {T}.
+    // CR 605.1a — a production only its Effect Script knows is run by
+    // `activateManaAbility` once it has paid {T} and the mana; it pays no other
+    // leg beside a {T}.
     if (
-        input.produces.kind === "double-unspent" &&
+        (input.produces.kind === "double-unspent" ||
+            input.produces.kind === "chosen-color-unless-any-player-pays") &&
         (cost.value.tap !== true ||
             Object.keys(cost.value).some((l) => l !== "tap" && l !== "mana"))
     )
         return {
             ok: false,
-            reason: "doubling unspent mana is paid with {T} and mana only (CR 701.10f)",
+            reason: "a scripted mana production is paid with {T} and mana only",
         };
     // CR 107.3i — one X per ability: an {X} the cost announces cannot also be
     // the source's power. No card prints both.
@@ -1045,6 +1068,25 @@ function lowerUngatedManaAbility(input: {
                 },
             ];
             break;
+        // CR 608.2c — the color first, then the payment, then the mana.
+        case "chosen-color-unless-any-player-pays": {
+            const { cost: payment } = input.produces;
+            ability.effects = [
+                {
+                    op: "optionChoice",
+                    player: "controller",
+                    prompt: "Choose a color",
+                    modes: colorChoiceModes((color) =>
+                        unlessAnyPlayerPays(
+                            payment,
+                            `Pay ${printManaCost(payment)}? If no player does, {${color}} is added.`,
+                            [{ op: "addMana", mana: { [color]: 1 } }]
+                        )
+                    ),
+                },
+            ];
+            break;
+        }
         default: {
             const never: never = input.produces;
             return {
@@ -1120,8 +1162,11 @@ function lowerUngatedManaAbility(input: {
                     };
                 ability.oncePerTurn = true;
                 break;
-            // CR 605.3a — instant speed is a mana ability's only speed.
+            // CR 602.5e — read on every route: the mana-tap sites through
+            // `ownActivationGateOpen`, `activateManaAbility` through
+            // `assertActivationTimingLegal`.
             case "instant-only":
+                ability.instantSpeedOnly = true;
                 break;
             // CR 602.1b — read on every route: the mana-tap sites through
             // `ownActivationGateOpen`, the no-tap route through

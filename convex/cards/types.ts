@@ -2963,6 +2963,12 @@ export interface ActivatedAbility {
      *  issue #1156) — general enough for any future "activate only as a
      *  sorcery" activated ability, not loyalty-specific. */
     sorcerySpeedOnly?: boolean;
+    /** "Activate only as an instant." on a mana ability (CR 602.5e): only while
+     *  its controller has priority (CR 117.1a), so never to pay a cost, which
+     *  CR 605.3a allows every other mana ability. Read by
+     *  `instantSpeedGateOpen` against `isPaymentInProgress`; no automatic
+     *  payment plan ever names such an ability. */
+    instantSpeedOnly?: true;
     /** Modes of a MODAL activated ability (CR 700.2 + 602.2b, issue #1341 —
      *  Umezawa's Jitte). When set, the activator locks exactly one mode in at
      *  announcement; the chosen mode's `targetRequirement` drives target
@@ -15748,6 +15754,11 @@ export interface TriggerStateView {
      *  `turnWindow` so the ability menu's sorcery window (CR 307.1) matches the
      *  server's `isSorceryTimingFor` (issue #10318). */
     priorityPlayerId?: string;
+    /** CR 605.3a — a cost is being paid or an effect waits on an answer
+     *  (`isPaymentInProgress`), so nobody has priority: an `instantSpeedOnly`
+     *  mana ability is not activatable (`instantSpeedGateOpen`). Absent reads
+     *  as no payment. */
+    paymentInProgress?: true;
     /** Current turn number (mirrors `GameState.turn`; the engine passes the raw
      *  state). Read with a permanent's `enteredOnTurn` stamp by a `controls`
      *  count over `enteredThisTurn` (CR 400.7). Absent on a client view, whose
@@ -25148,8 +25159,10 @@ export type EffectOp =
     | {
           op: "mayPay";
           /** Who is offered the payment/decision (CR 117.3a — usually the
-           *  controller of the affected object, "its controller pays"). */
-          player: EffectPlayerRef;
+           *  controller of the affected object, "its controller pays").
+           *  `"any-player"` is "unless any player pays {1}": each player in
+           *  turn order from the active one (CR 101.4), until one pays. */
+          player: EffectPlayerRef | "any-player";
           /** The cost to pay on accept: the static mana / life / sacrifice
            *  union (CR 702.24 shape), a dynamically-derived mana cost read
            *  off a runtime-selected object at execution time (issue #1150 —

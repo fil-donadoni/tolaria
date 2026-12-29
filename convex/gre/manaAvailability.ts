@@ -116,9 +116,6 @@ export type ManaSpellContext = {
     supertypes: readonly string[];
     /** Colour + subtypes, for restrictions keyed on them (`colorless-eldrazi`). */
     subject?: RestrictionSubject;
-    /** `handDiscardCostsNothing` for this cast: the census then counts a "Discard
-     *  your hand" mana ability, as `planManaPayment` does. */
-    handDiscardFree?: boolean;
 };
 
 /** A both-players battlefield view, as `getManaTapOptionsDetailed` wants it. */
@@ -262,7 +259,6 @@ function producibleManaUnitsWithDebt(
         {
             requireTap: true,
             boardScan,
-            admitHandDiscard: spell?.handDiscardFree,
         },
         undefined,
         replacements

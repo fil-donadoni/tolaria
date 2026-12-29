@@ -6,7 +6,14 @@ import {
     makePlayer,
     makeState,
 } from "../../../__tests__/setup.helper";
-import { tapSourceIntoPayment } from "../../../../game";
+import type { Id } from "../../../../_generated/dataModel";
+import { tapUntap } from "../../../../game";
+import {
+    gameStateSeed,
+    makeMutationCtx,
+    runMutation,
+    type Handler,
+} from "../../../../__tests__/gameMutationHarness.fixture";
 import { projectPublicState } from "../../../../gameProjections";
 import {
     resolveTopOfStack,
@@ -33,32 +40,48 @@ const GRIZZLY_BEARS_ID = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 // hand" is expressed via the existing `discardAtRandom` cost primitive with
 // a count comfortably above any reachable hand size — clamped to the actual
 // hand size (CR 118.3), so every card discards regardless of hand size.
-describe("Lion's Eye Diamond ({T}, Sacrifice, discard hand: 3 of one color, CR 118.3 / 605.1a)", () => {
-    // Full path through the real tap-for-mana entry point
-    // (`tapSourceIntoPayment` — the choice branch, since LED has no {T} cost
-    // but a `manaChoices`-shaped mana ability). Exercises the discard-at-
-    // random cost (`payDiscardAtRandomCost`, wired for tap mana abilities via
-    // the new `applyManaAbilityDiscardCost` rider) together with the
-    // sacrifice and the mana production, from ONE activation.
-    it("discards the whole hand, sacrifices the diamond, and adds 3 mana of one color (CR 118.3 / 605.1a / 701.21)", () => {
+describe("Lion's Eye Diamond (sacrifice, discard hand: 3 of one color, CR 118.3 / 605.1a)", () => {
+    /** Taps the diamond for `manaChoiceIndex` with priority and `handSize`
+     *  cards in hand, through the registered mutation. */
+    async function crack(handSize: number, manaChoiceIndex: number) {
         const led = makeInstance(lionsEyeDiamond.id, {
             id: "led",
             controllerId: "p1",
             ownerId: "p1",
         });
-        const hand = [
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-        ];
-        const player = makePlayer("p1", { battlefield: [led], hand });
+        const hand = Array.from({ length: handSize }, () =>
+            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" })
+        );
         const state = makeState({
-            players: [player, makePlayer("p2")],
+            players: [
+                makePlayer("p1", { battlefield: [led], hand }),
+                makePlayer("p2"),
+            ],
         });
         state.activePlayerId = "p1";
-        // Index 2 = {B}: 3 mana of one color.
-        tapSourceIntoPayment(state, player, led, 2, []);
+        state.priorityPlayerId = "p1";
+        type Args = {
+            gameId: Id<"games">;
+            playerId: string;
+            cardInstanceId: string;
+            manaChoiceIndex: number;
+        };
+        const stub = makeMutationCtx("p1", [gameStateSeed(state)]);
+        await runMutation<Args, void>(
+            tapUntap as unknown as Handler<Args, void>,
+            stub.ctx,
+            {
+                gameId: "game-1" as Id<"games">,
+                playerId: "p1",
+                cardInstanceId: "led",
+                manaChoiceIndex,
+            }
+        );
+        return stub.state();
+    }
+
+    it("discards the whole hand, sacrifices the diamond, and adds 3 mana of one color (CR 118.3 / 605.1a / 701.21)", async () => {
+        const player = (await crack(4, 2)).players[0]!; // index 2 = {B}
         expect(player.manaPool.B).toBe(3);
         // Whole hand discarded — the `discardAtRandom: 99` primitive clamps
         // to the actual hand size (4), so the hand ends empty, not partially
@@ -70,40 +93,14 @@ describe("Lion's Eye Diamond ({T}, Sacrifice, discard hand: 3 of one color, CR 1
         expect(player.graveyard.find((c) => c.id === "led")).toBeDefined();
     });
 
-    it("with a smaller hand, discards exactly what's there (clamped, not an error)", () => {
-        const led = makeInstance(lionsEyeDiamond.id, {
-            id: "led",
-            controllerId: "p1",
-            ownerId: "p1",
-        });
-        const hand = [makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" })];
-        const player = makePlayer("p1", { battlefield: [led], hand });
-        const state = makeState({
-            players: [player, makePlayer("p2")],
-        });
-        state.activePlayerId = "p1";
-        tapSourceIntoPayment(state, player, led, 0, []); // index 0 = {W}
+    it("with a smaller hand, discards exactly what's there (clamped, not an error)", async () => {
+        const player = (await crack(1, 0)).players[0]!; // index 0 = {W}
         expect(player.manaPool.W).toBe(3);
         expect(player.hand).toHaveLength(0);
     });
 
-    it("the emptied hand and the produced mana survive the wire-format projection (PublicGameState)", () => {
-        const led = makeInstance(lionsEyeDiamond.id, {
-            id: "led",
-            controllerId: "p1",
-            ownerId: "p1",
-        });
-        const hand = [
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-            makeInstance(GRIZZLY_BEARS_ID, { zone: "hand" }),
-        ];
-        const player = makePlayer("p1", { battlefield: [led], hand });
-        const state = makeState({
-            players: [player, makePlayer("p2")],
-        });
-        state.activePlayerId = "p1";
-        tapSourceIntoPayment(state, player, led, 4, []); // index 4 = {G}
-        const projected = projectPublicState(state, 1, "p1");
+    it("the emptied hand and the produced mana survive the wire-format projection (PublicGameState)", async () => {
+        const projected = projectPublicState(await crack(2, 4), 1, "p1"); // index 4 = {G}
         expect(projected.players[0].manaPool.G).toBe(3);
         expect(projected.players[0].hand).toHaveLength(0);
         expect(

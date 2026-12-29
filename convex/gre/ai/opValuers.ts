@@ -1083,7 +1083,11 @@ function sideDraw(
 function isStepSideOp(op: EffectOp, script: readonly EffectOp[]): boolean {
     switch (op.op) {
         case "mayPay":
-            return op.cost === undefined && isStepPlayerRef(op.player);
+            return (
+                op.cost === undefined &&
+                op.player !== "any-player" &&
+                isStepPlayerRef(op.player)
+            );
         case "if":
             return isStepMayArm(op, script);
         case "revealUntilMatch":

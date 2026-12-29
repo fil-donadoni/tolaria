@@ -262,9 +262,7 @@ import {
     finiteManaCounterLeg,
     finiteManaUsesRemaining,
     manaGateBattlefields,
-    handDiscardCostsNothing,
     isCreature,
-    isHandDiscardManaCost,
     manaValue,
     manaTapOptionSpendsUnplannedResource,
     manaTapSpendsFiniteUse,
@@ -1440,7 +1438,7 @@ function planOptionRank(source: PlanSource, color: Color): number {
 }
 
 /** The mana-source views ONE enumeration of ONE position has already derived
- *  (issue #10755), keyed by the permanent and by `admitHandDiscard`.
+ *  (issue #10755), keyed by the permanent.
  *
  *  `planManaPaymentPass` derives every untapped permanent's view to price one
  *  cost, and `enumerateMoves` prices one cost per activated ability, per
@@ -1457,7 +1455,7 @@ function planOptionRank(source: PlanSource, color: Color): number {
  *  declined-route copy `declinedExileRouteMoves` builds) reads past it. */
 type PlanSourceViewScope = {
     state: GameState;
-    views: Map<CardInstanceState, (ProducibleManaSourceView | undefined)[]>;
+    views: Map<CardInstanceState, ProducibleManaSourceView>;
 };
 let planSourceViewScope: PlanSourceViewScope | null = null;
 
@@ -1468,32 +1466,21 @@ function planSourceView(
     state: GameState,
     perm: CardInstanceState,
     controllerId: string,
-    boardBattlefields: ReturnType<typeof manaGateBattlefields>,
-    handDiscardFree: boolean
+    boardBattlefields: ReturnType<typeof manaGateBattlefields>
 ): ProducibleManaSourceView {
     const scope = planSourceViewScope;
-    if (scope === null || scope.state !== state) {
-        return getProducibleManaSourceView(
-            perm,
-            controllerId,
-            boardBattlefields,
-            state,
-            handDiscardFree
-        );
-    }
-    let slots = scope.views.get(perm);
-    if (slots === undefined) {
-        slots = [undefined, undefined];
-        scope.views.set(perm, slots);
-    }
-    const at = handDiscardFree ? 1 : 0;
-    return (slots[at] ??= getProducibleManaSourceView(
+    const views =
+        scope !== null && scope.state === state ? scope.views : undefined;
+    const derived = views?.get(perm);
+    if (derived !== undefined) return derived;
+    const view = getProducibleManaSourceView(
         perm,
         controllerId,
         boardBattlefields,
-        state,
-        handDiscardFree
-    ));
+        state
+    );
+    views?.set(perm, view);
+    return view;
 }
 
 /** Greedy tap plan covering a normalized mana cost (CR 601.2f). Returns the
@@ -1637,13 +1624,6 @@ function planManaPaymentPass(
      *  False on every pre-existing call site, and then every costed branch
      *  below is dead and this planner is the one it has always been. */
     const preferCosted = costedOptionPolicy === "spend";
-    /** Whether a "Discard your hand" mana ability is a source of this plan: the
-     *  twin of the census's `handDiscardFree`, so the gate and the plan agree.
-     *  Only a cast has a spell off the hand; an activation or morph plan keeps
-     *  the pre-existing answer, and under-admitting is always safe. */
-    const handDiscardFree =
-        cast !== undefined &&
-        handDiscardCostsNothing(player, cast.cardInstanceId);
 
     /** CR 106.6 / 601.2g (issue #3359) — what this mana is about to be spent
      *  on, in the SAME shape `autoTapForPayment` (`convex/game.ts`) builds for
@@ -1817,13 +1797,7 @@ function planManaPaymentPass(
         // recovering which ABILITY backs a colour costs no second scan
         // (review round 3, finding 3 — the second scan measured 55-65% on the
         // hot `enumerateCastMoves` path).
-        const view = planSourceView(
-            state,
-            perm,
-            player.id,
-            boardBattlefields,
-            handDiscardFree
-        );
+        const view = planSourceView(state, perm, player.id, boardBattlefields);
         // CR 302.1 / 302.6 (issue #2420) — summoning sickness restricts only
         // a {T}/{Q}-in-cost ability, never a source's activation in general.
         const sick = isTapLockedBySummoningSickness(perm);
@@ -2064,17 +2038,6 @@ function planManaPaymentPass(
                                   // payment really produces.
                                   ...(produces ? { produces } : {}),
                               };
-                } else if (isHandDiscardManaCost(ability.cost)) {
-                    // A plain entry, because that is how the server executes
-                    // it: `tapSourceIntoPayment` resolves the index against the
-                    // unified option list, sacrifices the source and discards
-                    // the hand. Only `handDiscardFree` reaches this branch, so
-                    // the discard names nothing but the card being cast, which
-                    // the payer leaves alone.
-                    realisation = plainTapOption(
-                        manaChoiceIndex,
-                        explicitYield(opt.mana)
-                    );
                 } else {
                     const generic = pureGenericManaSubCost(
                         ability.cost.mana ?? {}

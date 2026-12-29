@@ -106,7 +106,6 @@ import {
     canPayExileTopOfLibrary,
     payExileTopOfLibraryCost,
     commitLandsForCost,
-    commitTappedSources,
     resolveTopOfStack,
     normalizeManaCost,
     isManaCostCovered,
@@ -272,6 +271,7 @@ import {
 } from "./limitedEvents";
 import type {
     ActivatedAbility,
+    TriggerStateView,
     AdditionalCostSpec,
     CardDefinition,
     CardType,
@@ -741,6 +741,7 @@ import {
     restoreExhaustOnUntap,
 } from "./gre/exhaust";
 import { maxSpeedGateOpen } from "./gre/speed";
+import { instantSpeedGateOpen } from "./gre/activationCondition";
 import { sectionAbilityGateOpen } from "./cards/abilities/activatedSectionGate";
 import { activationRestrictionViolation } from "./gre/activationRestrictions";
 import { commitCast } from "./gre/castCommit";
@@ -760,6 +761,7 @@ import {
     assertStaticAdditionalCostAffordable,
     buildPendingActivation,
     canPayExileFromGraveyard,
+    INSTANT_SPEED_REFUSAL,
     depositTappedMana,
     deriveXFromTargetSpellMv,
     findPendingActivationSource,
@@ -1941,7 +1943,24 @@ export function tapSourceIntoPayment(
     // CR 602.5b (issue #947) — gate on the ability's own `canActivate`
     // precondition so an un-imprinted Chrome Mox is treated as having no
     // usable mana ability at all.
-    const ability = getActivatedManaAbility(card, manaGateStateView(state));
+    //
+    // CR 602.5e — this tap pays a cost, so nobody has priority: an
+    // `instantSpeedOnly` ability is skipped, and a source with no other is
+    // refused.
+    const gateView: TriggerStateView = {
+        ...manaGateStateView(state),
+        paymentInProgress: true,
+    };
+    const ability = getActivatedManaAbility(card, gateView);
+    if (
+        ability === null &&
+        !hasBasicLandMana(card) &&
+        getEffectiveActivatedAbilities(card).some(
+            ({ ability: a }) => !a.useStack && a.instantSpeedOnly
+        )
+    ) {
+        throw new ConvexError(INSTANT_SPEED_REFUSAL);
+    }
     // CR 605.1a — the payment-tap twin of `tapUntap`'s refusal: a {T} +
     // tap-other cost is paid by `activateManaAbility` alone.
     if (ability && isTapOtherTapManaAbilityCost(ability.cost)) {
@@ -2005,7 +2024,7 @@ export function tapSourceIntoPayment(
     // taps the source nor records it in `tappedLandIds`, so there is no untap
     // to model. A `manaChoices` sacrifice ability (Lion's Eye Diamond) is NOT
     // this shape and stays on the choice branch.
-    const fixedSacrifice = getFixedSacrificeManaAbility(card);
+    const fixedSacrifice = getFixedSacrificeManaAbility(card, gateView);
     if (fixedSacrifice) {
         activateFixedSacrificeManaAbility(state, player, card, fixedSacrifice);
         return;
@@ -2216,6 +2235,8 @@ export function tapSourceIntoPayment(
         producing &&
         (!maxSpeedGateOpen(producing, card, state.players) ||
             !exhaustGateOpen(producing, card) ||
+            // CR 602.5e — nor one that asks for priority.
+            !instantSpeedGateOpen(producing, gateView) ||
             // CR 722.2a / 702.169d — nor one printed in a station striation not
             // reached, or in the "Solved" section of an unsolved Case.
             !sectionAbilityGateOpen(producing, card))
@@ -2620,7 +2641,8 @@ function manaAbilityForTap(
                   ...(choiceIndex !== undefined ? { choiceIndex } : {}),
               }
             : null;
-    const first = getActivatedManaAbility(card, manaGateStateView(state));
+    const view = manaGateStateView(state);
+    const first = getActivatedManaAbility(card, view);
     if (
         manaTapTakesChoiceBranch(
             card,
@@ -2645,7 +2667,7 @@ function manaAbilityForTap(
         );
         return admitted(resolved?.ability, resolved?.choiceIndex);
     }
-    return admitted(getFixedSacrificeManaAbility(card) ?? first);
+    return admitted(getFixedSacrificeManaAbility(card, view) ?? first);
 }
 
 /** CR 616.1 / 605.3b (ADR 0190 Amendments IX, X) — parks a mana ability whose
@@ -14686,7 +14708,10 @@ export const tapUntap = mutation({
         // which only ever matches a `cost.tap` ability, so this shape used to
         // fall through them and sacrifice the source for ZERO mana. One-way,
         // so it returns before any of the untap/refund bookkeeping.
-        const fixedSacrifice = getFixedSacrificeManaAbility(card);
+        const fixedSacrifice = getFixedSacrificeManaAbility(
+            card,
+            manaGateStateView(state)
+        );
         if (fixedSacrifice) {
             activateFixedSacrificeManaAbility(
                 state,
@@ -15677,9 +15702,13 @@ export const activateManaAbility = mutation({
             );
         }
         // CR 106.12a — a scripted ability is "tapped for mana" with the mana it
-        // turns out to add: its event is emitted once it has resolved.
-        if (isScriptedTap) card.isTapped = true;
-        else if (tapsSource) tapPermanent(state, card);
+        // turns out to add: `resolveTopOfStack` emits its event once it has
+        // resolved. The tap is final from here: the script may ask players for
+        // a payment before it adds anything.
+        if (isScriptedTap) {
+            card.isTapped = true;
+            card.manaCommitted = true;
+        } else if (tapsSource) tapPermanent(state, card);
 
         assertNoUnsplitPhyrexianPip(ability.cost.mana);
         const manaCost = normalizeManaCost(ability.cost.mana ?? {});
@@ -15840,26 +15869,17 @@ export const activateManaAbility = mutation({
         // counts this activation (CR 602.5). A mana cost (no {T}) emits
         // ABILITY_ACTIVATED.
         recordActivation(state, card, args.abilityId, isScriptedTap);
-        const poolBefore = floatingManaByColor(player);
-        resolveTopOfStack(state);
-        if (isScriptedTap) {
-            const activator = getPlayer(state, args.playerId);
-            // The delta read backwards: what the resolution ADDED per type.
-            const produced = manaSpentDelta(
-                floatingManaByColor(activator),
-                poolBefore
-            );
-            emitPermanentTapped(
-                state,
-                card,
-                Object.keys(produced).length > 0,
-                produced
-            );
-            commitTappedSources(state, activator);
+        const suspended = resolveTopOfStack(state) === null;
+        if (suspended && state.pendingChoices?.[0]) {
+            // CR 608.2d — a choice its script offers as it resolves: the answer
+            // resumes it, and only then are the queued triggers put on the
+            // stack and priority given back (`resumeAfterChoice`).
+            state.priorityPlayerId = state.pendingChoices[0].playerId;
+        } else {
+            // Flush any ABILITY_ACTIVATED / mana-add triggers queued during
+            // the immediate resolve (CR 603.2/603.3).
+            processPendingActionTriggers(state);
         }
-        // Flush any ABILITY_ACTIVATED / mana-add triggers queued during the
-        // immediate resolve (CR 603.2/603.3).
-        processPendingActionTriggers(state);
 
         // See the matching comment above the OTHER `saveGameState` in this
         // mutation (issue #2420) — same reasoning, the fixed-effect path.
