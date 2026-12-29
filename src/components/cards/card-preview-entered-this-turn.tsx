@@ -1,6 +1,7 @@
 /** "Entered this turn" line of the card preview (CR 302.6): a permanent that
- *  came under its controller's control this turn cannot attack or use a {T}
- *  ability if it is a creature. Text only; renders nothing otherwise. */
+ *  entered the battlefield this turn cannot attack or use a {T} ability once it
+ *  is a creature. A control change does not count. Text only; renders nothing
+ *  otherwise. */
 export default function CardPreviewEnteredThisTurn({
     entered,
     className = "text-sm",
