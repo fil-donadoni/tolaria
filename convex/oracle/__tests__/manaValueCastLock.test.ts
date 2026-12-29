@@ -139,6 +139,8 @@ describe("mana-value cast lock — refusals (fail-closed)", () => {
         "Each opponent can't cast noncreature spells with mana value greater than the number of lands you control.",
         "Blue noncreature spells with mana value 4 or greater can't be cast.",
         "Goblin spells with mana value 4 or greater can't be cast.",
+        "Artifact and enchantment spells with mana value 4 or greater can't be cast.",
+        "Spells with mana value 4 or greater can't be cast.",
         "Noncreature spells with mana value 4 or greater can't be cast this turn.",
     ])("refuses %s", (text) => {
         expect(compile(relic(text)).state).toBe("unparsed");
