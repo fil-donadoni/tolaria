@@ -37824,6 +37824,16 @@
         "source": "compiled"
     },
     {
+        "name": "Enlightened Confidant",
+        "scryfallId": "483fcc58-cc6e-4452-a696-7b38e117c837",
+        "oracleId": "a139eb7f-3853-490c-a839-35d0e5aed7b5",
+        "firstSet": "fra",
+        "firstPrintId": "483fcc58-cc6e-4452-a696-7b38e117c837",
+        "firstPrintSet": "fra",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Enlightened Maniac",
         "scryfallId": "a6e692b8-f71d-485b-b37b-71259dc6c48e",
         "oracleId": "4310524d-dc0e-48ad-ae66-4c64aaa39340",

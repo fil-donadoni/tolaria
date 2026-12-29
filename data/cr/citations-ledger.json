@@ -67411,6 +67411,7 @@
         {"id":"707.10","line":"describe(\"Witherbloom Apprentice — Magecraft is one ability on two events (CR 603.2 / 707.10)\", () => {","sites":1,"status":"confirmed","ruleHash":"93f552bc236a7cd2"},
         {"id":"508.1c","line":"it(\"Arboria (CR 508.1c): freezes the outgoing player's qualifying-action flag into lastTurn and resets thisTurn\", () => {","sites":1,"status":"baseline"},
         {"id":"122.6","line":"describe(\"Dwarven Hold (storage-land upkeep, counters Op targets $source, CR 122.6/603.4)\", () => {","sites":1,"status":"baseline"},
+        {"id":"614.6","line":"it(\"CR 614.6 — the binding is uncaptured when every binned card was exiled instead\", () => {","sites":1,"status":"confirmed","ruleHash":"75c176bf99c671a8"},
         {"id":"616.1a","line":"/** The CR 616.1a–d rung this effect occupies, when it is one of the four","sites":1,"status":"confirmed","ruleHash":"a15f11d47577e055"},
         {"id":"117.3d","line":"// holds priority with it still on the stack (CR 117.3d).","sites":1,"status":"confirmed","ruleHash":"357c641790fde5c9"},
         {"id":"705.2","line":"describe(\"Flip Sequence: stop rules (CR 705.2)\", () => {","sites":1,"status":"confirmed","ruleHash":"592cc8edc3121e15"},
