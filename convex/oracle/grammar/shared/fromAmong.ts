@@ -48,8 +48,9 @@ export interface AmongPickIR {
 
 /**
  * The pick SENTENCE. A "You may" or an "up to two" lets the controller take
- * nothing (`mandatory` is the exception), which is also what a filter matching no card in the set leaves them. It
- * puts the card into the hand, or onto the battlefield.
+ * nothing (`mandatory` is the exception), which is also what a filter matching
+ * no card in the set leaves them. It puts the cards into the hand, or onto the
+ * battlefield.
  */
 export interface AmongPickSentenceIR {
     readonly pick: AmongPickIR;

@@ -236,6 +236,8 @@ describe("what enters (CR 608.2c)", () => {
         expect(() => submitChoice(state, ["l0", "l3", "l4"])).toThrow(
             /Select at most 2/
         );
-        expect(() => submitChoice(state, ["l1"])).toThrow(/not an eligible/);
+        expect(() => submitChoice(state, ["l1"])).toThrow(
+            /not eligible to be kept/
+        );
     });
 });
