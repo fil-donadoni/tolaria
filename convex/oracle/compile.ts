@@ -37,6 +37,7 @@ import type {
     ParsedTypeLine,
 } from "./types";
 import type {
+    CardBackFace,
     CardType,
     CaseSolvedDefinition,
     ClassLevelBarDefinition,
@@ -401,8 +402,13 @@ const INSET_SPELL_FIELDS = new Set<string>([
     "targetRequirement",
 ]);
 
-export function compileCard(card: OracleCard): CompileOutcome {
-    const outcome = compileCardBody(card);
+export function compileCard(
+    card: OracleCard,
+    /** The printed back face of a card whose FRONT face `card` is: what the
+     *  gates turn a source to (`GateInput.backFace`). */
+    backFace?: CardBackFace
+): CompileOutcome {
+    const outcome = compileCardBody(card, backFace);
     // CR 709.5h — "this door" is a half of a permanent split card; on any
     // other layout the head has no door to name, so it is refused rather than
     // shipped as a trigger that can never fire.
@@ -422,7 +428,10 @@ export function compileCard(card: OracleCard): CompileOutcome {
     return outcome;
 }
 
-function compileCardBody(card: OracleCard): CompileOutcome {
+function compileCardBody(
+    card: OracleCard,
+    backFace?: CardBackFace
+): CompileOutcome {
     const layout = card.layout ?? "normal";
     const insetKind = SUPPORTED_INSET_LAYOUTS[layout];
     if (insetKind !== undefined) return compileInsetLayout(card, insetKind);
@@ -491,6 +500,7 @@ function compileCardBody(card: OracleCard): CompileOutcome {
         definition: lowered.definition,
         plannedMechanics: lowered.plannedMechanics,
         ungrantableKeywords: lowered.ungrantableKeywords,
+        ...(backFace === undefined ? {} : { backFace }),
     });
 
     if (reasons.length > 0) {
@@ -1388,6 +1398,41 @@ function compileCaseLayout(card: OracleCard): CompileOutcome {
         : { state: "ready", definition, opsUsed, slots };
 }
 
+/** The `CardBackFace` a transform layout's compiled back face becomes. */
+function transformBackFace(
+    backDef: CompiledDefinition,
+    colors: readonly Color[],
+    oracleText: string
+): CardBackFace {
+    return {
+        name: backDef.name,
+        types: [...backDef.types],
+        ...(backDef.subtypes ? { subtypes: [...backDef.subtypes] } : {}),
+        ...(backDef.supertypes ? { supertypes: [...backDef.supertypes] } : {}),
+        ...(backDef.power !== undefined ? { power: backDef.power } : {}),
+        ...(backDef.toughness !== undefined
+            ? { toughness: backDef.toughness }
+            : {}),
+        ...(backDef.loyalty !== undefined ? { loyalty: backDef.loyalty } : {}),
+        ...(colors.length > 0 ? { colors: [...colors] } : {}),
+        ...(backDef.staticAbilities
+            ? { staticAbilities: [...backDef.staticAbilities] }
+            : {}),
+        ...(backDef.activatedAbilities
+            ? { activatedAbilities: backDef.activatedAbilities }
+            : {}),
+        ...(backDef.triggerDescriptors
+            ? {
+                  triggerDescriptors: backDef.triggerDescriptors,
+              }
+            : {}),
+        ...(backDef.chapterAbilities
+            ? { chapterAbilities: backDef.chapterAbilities }
+            : {}),
+        oracleText,
+    };
+}
+
 /**
  * CR 712.6a / 712.6b / 712.6d — compile a TRANSFORM (nonmodal double-faced)
  * layout: the FRONT face becomes the card, the back face its `backFace` with
@@ -1416,9 +1461,19 @@ function compileTransformLayout(card: OracleCard): CompileOutcome {
             },
         ]);
     }
-    const front = compileCard(faceAsOracleCard(card, faces[0]));
     const back = compileCard(faceAsOracleCard(card, faces[1]));
     const colors = faces[1].colors;
+    const backFace =
+        back.state === "unparsed" || colors === undefined
+            ? undefined
+            : transformBackFace(
+                  back.definition,
+                  colors as Color[],
+                  faces[1].oracleText
+              );
+    // The back compiles first: a front that turns itself over is gated
+    // against the face it turns to.
+    const front = compileCard(faceAsOracleCard(card, faces[0]), backFace);
     const colorGap: Gap[] =
         colors === undefined
             ? [
@@ -1432,7 +1487,7 @@ function compileTransformLayout(card: OracleCard): CompileOutcome {
     if (
         front.state === "unparsed" ||
         back.state === "unparsed" ||
-        colors === undefined
+        backFace === undefined
     ) {
         return unparsed([
             ...(front.state === "unparsed" ? front.gaps : []),
@@ -1452,40 +1507,9 @@ function compileTransformLayout(card: OracleCard): CompileOutcome {
             },
         ]);
     }
-    const backDef = back.definition;
     const definition: CompiledDefinition = {
         ...front.definition,
-        backFace: {
-            name: backDef.name,
-            types: [...backDef.types],
-            ...(backDef.subtypes ? { subtypes: [...backDef.subtypes] } : {}),
-            ...(backDef.supertypes
-                ? { supertypes: [...backDef.supertypes] }
-                : {}),
-            ...(backDef.power !== undefined ? { power: backDef.power } : {}),
-            ...(backDef.toughness !== undefined
-                ? { toughness: backDef.toughness }
-                : {}),
-            ...(backDef.loyalty !== undefined
-                ? { loyalty: backDef.loyalty }
-                : {}),
-            ...(colors.length > 0 ? { colors: [...colors] as Color[] } : {}),
-            ...(backDef.staticAbilities
-                ? { staticAbilities: [...backDef.staticAbilities] }
-                : {}),
-            ...(backDef.activatedAbilities
-                ? { activatedAbilities: backDef.activatedAbilities }
-                : {}),
-            ...(backDef.triggerDescriptors
-                ? {
-                      triggerDescriptors: backDef.triggerDescriptors,
-                  }
-                : {}),
-            ...(backDef.chapterAbilities
-                ? { chapterAbilities: backDef.chapterAbilities }
-                : {}),
-            oracleText: faces[1].oracleText,
-        },
+        backFace,
     };
     const opsUsed = [...new Set([...front.opsUsed, ...back.opsUsed])].sort();
     const slots = [...new Set([...front.slots, ...back.slots])].sort();
