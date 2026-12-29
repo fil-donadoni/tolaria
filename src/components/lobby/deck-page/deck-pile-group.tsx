@@ -27,7 +27,7 @@ export default function DeckPileGroup({
             id={id}
             data-deck-group
             aria-label={group.title}
-            className={cn("scroll-mt-32", flat && "md:col-span-full")}
+            className={cn("scroll-mt-36", flat && "md:col-span-full")}
         >
             <DeckGroupHeader group={group} />
             <ol
