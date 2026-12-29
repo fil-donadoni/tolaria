@@ -13089,6 +13089,7 @@
         {"id":"700.2","line":"* CR 700.2 prints a modal spell as an introductory clause plus a bulleted","sites":1,"status":"baseline"},
         {"id":"117.1b","line":"// (CR 117.1b); target gains first strike EOT (CR 702.7, 611.2a) and, only if it","sites":1,"status":"baseline"},
         {"id":"500.1","line":"// CR 500.1: the starting player begins their first turn at game start.","sites":1,"status":"baseline"},
+        {"id":"300.1","line":"* hue in every chart, whatever its rank in the deck. Slots follow CR 300.1's","sites":1,"status":"confirmed","ruleHash":"a229d515a9df3c67"},
         {"id":"611.2c","line":"// RESOLVING ability, so CR 611.2c applies: it never expires on its own.","sites":1,"status":"baseline"},
         {"id":"700.4","line":"* CR 603.7a + CR 700.4 — \"When the creature dies this turn, exile","sites":1,"status":"confirmed","ruleHash":"053de209767946ac"},
         {"id":"614.12a","line":"it(\"a Pithing Needle naming a card lowers instead of refusing, and the named card's ability stays locked on the rebuild (CR 614.12a)\", () => {","sites":1,"status":"confirmed","ruleHash":"ee3dc0335cbf9edc"},
