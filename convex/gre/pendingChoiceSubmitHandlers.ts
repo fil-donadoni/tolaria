@@ -580,6 +580,18 @@ export function submitPilePick(
 // `collectedChoices`, and nothing resolves.
 // ---------------------------------------------------------------------------
 
+/** The window CR 603.3b opens once every trigger is announced: priority to
+ *  the appropriate player, state-based actions, then any standing pass
+ *  (Pass Turn, a caster's single-shot) resumes from that holder — the client
+ *  never sends a pass for an auto-passing seat. The drain stops on any choice
+ *  or target the sweep raised. */
+function openTriggerPriorityWindow(state: GameState): void {
+    landTriggerAnnouncementPriority(state);
+    state.passCount = 0;
+    checkStateBasedActions(state);
+    drainAutoPasses(state);
+}
+
 // --- Modal triggered ability's mode announcement (CR 603.3c, issue
 // #2461): the submission is the mode id(s) from the CHOOSABLE modes the
 // engine offered as the trigger went on the stack, validated by the shared
@@ -623,11 +635,8 @@ export function submitTriggerMode(
     // nothing is owed, the active player's priority window opens: CR 603.3b
     // ends "Then the appropriate player gets priority", once the triggers
     // are on the stack — the trigger has NOT resolved, it is on the stack.
-    if (!raiseTriggerTargetSelection(state)) {
-        landTriggerAnnouncementPriority(state);
-        state.passCount = 0;
-    }
-    checkStateBasedActions(state);
+    if (!raiseTriggerTargetSelection(state)) openTriggerPriorityWindow(state);
+    else checkStateBasedActions(state);
 }
 
 // --- Trigger-order (CR 603.3b, ADR 0058): order this controller's slice of
@@ -683,11 +692,8 @@ export function submitTriggerOrder(
     // (priority already parked on the chooser); otherwise resume the active
     // player's priority window. Despite its name the same call also runs
     // the CR 603.3c MODE announcement first (issue #2461).
-    if (!raiseTriggerTargetSelection(state)) {
-        landTriggerAnnouncementPriority(state);
-        state.passCount = 0;
-    }
-    checkStateBasedActions(state);
+    if (!raiseTriggerTargetSelection(state)) openTriggerPriorityWindow(state);
+    else checkStateBasedActions(state);
 }
 
 // ---------------------------------------------------------------------------
