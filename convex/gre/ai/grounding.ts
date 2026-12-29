@@ -26,6 +26,7 @@ import type {
     EffectSignedValue,
     EffectPlayerRef,
     EffectForEachSelector,
+    EffectPredicate,
     EffectRef,
     PermanentView,
     TargetRequirement,
@@ -208,6 +209,13 @@ export interface LatentLens {
         counterType: string,
         count: number
     ) => number;
+    /** Whether an `if` predicate, checked when its instruction is followed
+     *  (CR 608.2c), holds on this board once the held card is cast
+     *  (`ai/heldPredicate.ts`): `false` prices the `then`
+     *  branch at nothing, `undefined` — a predicate the board cannot answer —
+     *  keeps the context-free reading. Present only on a lens attached to a
+     *  real board for a card in hand. */
+    predicateHolds?(predicate: EffectPredicate): boolean | undefined;
     /** True once `victimUnits` or `sweepUnits` has ANSWERED at least one slot off a REAL
      *  board — i.e. this script's board-affecting worth is MEASURED, not
      *  assumed from a representative victim.

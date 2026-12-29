@@ -130,6 +130,13 @@
             "needsSetup": false
         }
     ],
+    "Beza, the Bounding Spring": [
+        {
+            "label": "held condition: casts Beza when none of its conditions holds",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Bitter Ordeal": [
         {
             "label": "gravestorm: aims Bitter Ordeal at the short opposing library",
@@ -784,6 +791,13 @@
             "needsSetup": false
         }
     ],
+    "Hour of Promise": [
+        {
+            "label": "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Hurloon Minotaur": [
         {
             "label": "free attack: swings everything into an empty board",
@@ -1142,6 +1156,13 @@
         },
         {
             "label": "land search: fetches the utility land when the hand's colours are covered",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
+    "Mogg Fanatic": [
+        {
+            "label": "source of your choice: shields itself from the sacrificed creature's ability, not an idle red creature",
             "tier": "must",
             "needsSetup": true
         }
