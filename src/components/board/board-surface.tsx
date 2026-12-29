@@ -1,3 +1,4 @@
+import AttachedPrototype from "~/components/board/attached-prototype/attached-prototype";
 import { useState, type CSSProperties } from "react";
 import { LayoutGroup } from "motion/react";
 import type { Combat, Player, StackItem } from "~/types/game";
@@ -507,6 +508,8 @@ export default function BoardSurface({
                             }
                             anchorRevision={`${me?.id ?? ""}:${opponent?.id ?? ""}`}
                         />
+                        {/* PROTOTYPE — throwaway */}
+                        <AttachedPrototype />
                     </div>
                 </LayoutGroup>
             </ArrowHighlightProvider>

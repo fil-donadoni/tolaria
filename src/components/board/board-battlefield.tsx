@@ -4,7 +4,8 @@ import type { CardInstance, Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useBattlefieldInteractionHook } from "~/hooks/useBattlefieldInteractionContext";
 import { useIsPortrait } from "~/hooks/useIsPortrait";
-import { isCreature, isLand } from "~/lib/card-utils";
+import { displayCardId, isCreature, isLand } from "~/lib/card-utils";
+import { tryGetDefinition } from "@convex/cards";
 import {
     bandedRowsLayout,
     densityTier,
@@ -28,6 +29,9 @@ import type { CardVisualState } from "~/types/battlefield";
 import BattlefieldStack from "./battlefield-stack";
 import CombatPanels from "./combat-panels";
 import AttachedCardsCluster from "./attached-cards-cluster";
+import AttachedHost from "./attached-prototype/attached-host";
+import { useAttProtoVariant } from "./attached-prototype/att-proto-store";
+import type { AttachedRow } from "./attached-prototype/att-proto-types";
 
 /** Two battlefield rows: creatures hold the combat line in FRONT (toward the
  *  midline), and everything noncreature — lands plus other permanents (artifacts
@@ -142,6 +146,7 @@ export default function BoardBattlefield({
     // to this player alone when the context has no roster (minimal test
     // contexts) so own-battlefield auras still resolve and nothing crashes.
     const ctx = useGameContext();
+    const attProto = useAttProtoVariant(); // PROTOTYPE
     // Issue #9500 — split a fan whose members attack different
     // targets; the creature choosing its target now stands alone.
     const attackSequence = useAttackSequence();
@@ -376,6 +381,22 @@ export default function BoardBattlefield({
      *  click routes to `handleClick` (targeting a specific aura, e.g.
      *  Disenchant). The host itself stays fully interactive (rendered via
      *  `renderCard` at z-10). */
+    // PROTOTYPE — the attachments of a host, chains flattened in order.
+    function attachedRows(host: CardInstance, depth = 0): AttachedRow[] {
+        if (depth >= 4) return [];
+        return (attachedAurasByHost.get(host.id) ?? []).flatMap((card) => [
+            {
+                card,
+                name:
+                    tryGetDefinition(displayCardId(card))?.name ?? "permanent",
+                depth,
+                on: attachmentHostName(card, allPlayers) ?? "permanent",
+                ringClass: getVisualState(card).ringClass,
+            },
+            ...attachedRows(card, depth + 1),
+        ]);
+    }
+
     function renderHostWithAuras(
         card: CardInstance,
         depth = 0
@@ -400,6 +421,23 @@ export default function BoardBattlefield({
         const hostName = auras?.length
             ? (attachmentHostName(auras[0], allPlayers) ?? "permanent")
             : "permanent";
+        // PROTOTYPE
+        if (attProto && attProto !== "0" && depth === 0 && auras?.length) {
+            return (
+                <AttachedHost
+                    variant={attProto}
+                    host={card}
+                    hostName={hostName}
+                    rows={attachedRows(card)}
+                    renderCard={renderCard}
+                    canAct={(c) =>
+                        getActivatable(c).length > 0 ||
+                        getVisualState(c).manaActivatable === true
+                    }
+                    onPileCardClick={handleClick}
+                />
+            );
+        }
         // The tree shape is the SAME with zero and with one attachment (issue
         // #10466): a bare `renderCard(card)` for an unattached host and a
         // wrapper + cluster for an attached one made React remount the host's
