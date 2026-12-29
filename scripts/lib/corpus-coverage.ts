@@ -27,6 +27,7 @@ export const COVERAGE_FORMATS = [
     "modern",
     "premodern",
     "legacy",
+    "vintage",
 ] as const satisfies readonly FormatId[];
 
 export interface BotVerdict {

@@ -34,6 +34,7 @@ function build(
             premodern: [],
             modern: cards.map((c) => c.name),
             legacy: cards.map((c) => c.name),
+            vintage: [],
         },
         ...extra,
     });
@@ -134,6 +135,7 @@ describe("buildCorpusCoverage", () => {
             modern: 1,
             premodern: 0,
             legacy: 1,
+            vintage: 0,
         });
     });
 
