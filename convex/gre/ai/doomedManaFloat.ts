@@ -434,6 +434,20 @@ function resolveAndAdvance(
     return probe;
 }
 
+/** The top of the stack resolved on a clone of `state`, every parked choice
+ *  answered the one deterministic way the float probe answers it; `null` when
+ *  it does not settle that way (a branching pick included). Shared with the
+ *  priority-only mana window (`decisionCostMana.ts`). */
+export function settledTopOfStack(
+    state: GameState,
+    playerId: string,
+    forcedAnswer: ForcedChoiceAnswerer
+): GameState | null {
+    if (state.stack.length === 0) return null;
+    const probe = resolveAndAdvance(state, playerId, forcedAnswer);
+    return probe && isSettled(probe) ? probe : null;
+}
+
 /** Every position the top of the stack can settle into for `playerId`: one
  *  when the resolution asks nothing or only what the probe answers
  *  deterministically, one per answer when it parks on the controller's own

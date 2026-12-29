@@ -25,12 +25,29 @@
 // activation on the cost-pick window (`beginNonStackFilterCostActivation`,
 // `convex/game.ts`), and the picks answer it.
 //
+// The same window offers a mana ability that needs PRIORITY ("Activate only
+// as an instant", CR 602.5e): no payment plan names one, since a cost is paid
+// while nobody has priority. Its cost is paid whole — the source's {T}, the
+// source itself, the whole hand — and its spender is also looked for past the
+// top of the stack: the mana floats through that resolution (CR 106.4), and a
+// spell that replaces the hand draws cards the position cannot show yet, so
+// every card left in the library counts as one it may draw. An ability whose
+// mana only its script knows (an "unless any player pays" land) is probed
+// through that script, each color it offers and nobody paying.
+//
 // A LEAF beside `doomedManaFloat.ts`: the enumerator is handed in, so
 // `moves.ts` imports this module without a cycle.
 
 import type { ActivatedAbility, ManaCost } from "../../cards/types";
 import type { CardInstanceState, GameState, PlayerState } from "../state";
-import { discardToGraveyard } from "../state";
+import {
+    discardToGraveyard,
+    emitPermanentTapped,
+    payDiscardAtRandomCost,
+    processPendingActionTriggers,
+    removePermanentTo,
+    resolveTopOfStack,
+} from "../state";
 import { cloneGameState } from "../clone";
 import { checkStateBasedActions } from "../sba";
 import {
@@ -39,6 +56,7 @@ import {
     getManaTapOptionRestriction,
     getManaTapOptionsDetailed,
     hasFilteredGiveUpCost,
+    isScriptedTapManaAbility,
     isTapLockedBySummoningSickness,
     manaGateBattlefields,
     manaGateStateView,
@@ -58,7 +76,20 @@ import {
     applySacrificeSelection,
     isSacrificeSelectionComplete,
 } from "../sacrificeChoice";
-import { applyManaFloatInSearch, type ManaFloatMove } from "./doomedManaFloat";
+import {
+    buildActivatedAbilityStackItem,
+    recordActivation,
+} from "../activationCommit";
+import {
+    applyMayPaySubmit,
+    applyPendingChoiceSubmit,
+} from "../pendingChoiceSubmit";
+import {
+    applyManaFloatInSearch,
+    settledTopOfStack,
+    type ForcedChoiceAnswerer,
+    type ManaFloatMove,
+} from "./doomedManaFloat";
 // Type-only: erased at compile time, so `moves.ts` importing this module back
 // is NOT a runtime import cycle.
 import type { Move } from "../moves";
@@ -104,12 +135,43 @@ export function isDecisionCostManaAbility(ability: ActivatedAbility): boolean {
     return true;
 }
 
-/** One way to activate one decision-cost mana ability right now. */
+/** The cost legs a mana ability that needs priority may carry here: the
+ *  source's {T}, the sacrifice of the source itself (CR 701.21a), and the
+ *  whole hand discarded (CR 701.9a). */
+const PRIORITY_ONLY_LEGS: ReadonlySet<string> = new Set([
+    "tap",
+    "sacrifice",
+    "discardAtRandom",
+]);
+
+/** CR 602.5e / 605.3a — a non-stack (mana) ability activatable only while its
+ *  controller has priority, so never by a payment plan, whose every cost leg
+ *  this module pays. */
+export function isPriorityOnlyManaAbility(ability: ActivatedAbility): boolean {
+    if (ability.useStack || ability.instantSpeedOnly !== true) return false;
+    const legs = Object.entries(ability.cost);
+    for (let i = 0; i < legs.length; i++) {
+        const [key, value] = legs[i];
+        if (value === undefined || value === false) continue;
+        if (!PRIORITY_ONLY_LEGS.has(key)) return false;
+    }
+    return true;
+}
+
+function isStandaloneManaAbility(ability: ActivatedAbility): boolean {
+    return (
+        isDecisionCostManaAbility(ability) || isPriorityOnlyManaAbility(ability)
+    );
+}
+
+/** One way to activate one standalone mana ability right now. `mana` is the
+ *  option's output; absent on a `scripted` one, whose script adds it. */
 type DecisionOption = {
     cardInstanceId: string;
     manaChoiceIndex?: number;
     ability: ActivatedAbility;
-    mana: ManaCost;
+    mana?: ManaCost;
+    scripted?: true;
 };
 
 /** CR 602.5 — the timing and restriction gates the mutation's park
@@ -157,8 +219,25 @@ function decisionOptionsOf(
     perm: CardInstanceState
 ): DecisionOption[] {
     const entries = getEffectiveActivatedAbilities(perm);
-    if (!entries.some(({ ability }) => isDecisionCostManaAbility(ability))) {
+    if (!entries.some(({ ability }) => isStandaloneManaAbility(ability))) {
         return [];
+    }
+    // CR 605.1a — a {T} ability whose mana only its script knows has no tap
+    // option: `activateManaAbility` names it by id and resolves the script.
+    const options: DecisionOption[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const { ability } = entries[i];
+        if (
+            isPriorityOnlyManaAbility(ability) &&
+            isScriptedTapManaAbility(ability) &&
+            activationIsLegalNow(state, player, perm, ability)
+        ) {
+            options.push({
+                cardInstanceId: perm.id,
+                ability,
+                scripted: true,
+            });
+        }
     }
     const battlefields = manaGateBattlefields(state);
     const detailed = getManaTapOptionsDetailed(
@@ -169,7 +248,7 @@ function decisionOptionsOf(
         state.continuousEffects,
         state
     );
-    if (detailed.length === 0) return [];
+    if (detailed.length === 0) return options;
     // `manaTapNeedsChoice` (`convex/game.ts`): an index is read whenever 2+
     // primary options exist or the source's first mana ability is a chooser —
     // counted, as there, on the list read WITHOUT the per-turn replacements.
@@ -193,11 +272,9 @@ function decisionOptionsOf(
         ? null
         : (getFixedSacrificeManaAbility(perm, manaGateStateView(state)) ??
           first);
-    const options: DecisionOption[] = [];
     for (let index = 0; index < detailed.length; index++) {
         const opt = detailed[index];
         if (opt.source.kind !== "activated") continue;
-        if (opt.sacrificesSource) continue;
         // CR 106.6 — restricted mana lands outside the fungible pool, which
         // the spender probe does not reason about.
         if (getManaTapOptionRestriction(perm, opt.source) !== null) continue;
@@ -205,7 +282,12 @@ function decisionOptionsOf(
         const ability = entries.find(
             ({ ability: a }) => a.id === abilityId
         )?.ability;
-        if (!ability || !isDecisionCostManaAbility(ability)) continue;
+        if (!ability || !isStandaloneManaAbility(ability)) continue;
+        // A decision-cost option keeps its source; one that needs priority
+        // may give it up, the whole of its cost paid here.
+        if (opt.sacrificesSource && !isPriorityOnlyManaAbility(ability)) {
+            continue;
+        }
         if (!needIndex && indexFreeAbility?.id !== ability.id) continue;
         if (!activationIsLegalNow(state, player, perm, ability)) continue;
         options.push({
@@ -228,7 +310,8 @@ function decisionOptionFor(
     const option = decisionOptionsOf(state, player, perm).find(
         (o) =>
             o.ability.id === move.abilityId &&
-            o.manaChoiceIndex === move.manaChoiceIndex
+            o.manaChoiceIndex === move.manaChoiceIndex &&
+            o.scripted === move.scripted
     );
     return option ? { perm, option } : null;
 }
@@ -251,6 +334,10 @@ export function applyDecisionCostManaInSearch(
     if (!player) return false;
     const found = decisionOptionFor(state, player, move);
     if (!found) return false;
+    if (isPriorityOnlyManaAbility(found.option.ability)) {
+        activatePriorityOnly(state, player, found.perm, found.option);
+        return true;
+    }
     return payAndCredit(
         state,
         player,
@@ -273,6 +360,7 @@ function payAndCredit(
     payDiscards: boolean
 ): boolean {
     const { ability } = option;
+    if (!option.mana) return false;
     const payment = activationSacrificePayment(
         state,
         player,
@@ -306,6 +394,66 @@ function payAndCredit(
         }
     }
     return true;
+}
+
+/** CR 605.3b — a mana ability that needs priority, activated as
+ *  `tapUntap` / `activateManaAbility` (`convex/game.ts`) activate it. A tap
+ *  option: the source given up or tapped, the option's mana credited through
+ *  the colour replacement (CR 614.1a), then the hand discarded (CR 701.9a). A
+ *  scripted one: the source tapped for good and the script resolved at once
+ *  off the stack (CR 605.3b), parking on what it asks — the asked player then
+ *  holds priority to answer. The triggers either queued go on the stack after
+ *  (CR 603.3). */
+function activatePriorityOnly(
+    state: GameState,
+    player: PlayerState,
+    perm: CardInstanceState,
+    option: DecisionOption
+): void {
+    const { ability } = option;
+    if (option.scripted) {
+        perm.isTapped = true;
+        perm.manaCommitted = true;
+        state.stack.push(
+            buildActivatedAbilityStackItem(perm, {
+                castById: player.id,
+                abilityId: ability.id,
+            })
+        );
+        recordActivation(state, perm, ability.id, true);
+        const suspended = resolveTopOfStack(state) === null;
+        const asked = state.pendingChoices?.[0];
+        if (suspended && asked) {
+            state.priorityPlayerId = asked.playerId;
+            return;
+        }
+        processPendingActionTriggers(state);
+        return;
+    }
+    const produced = replaceProducedManaColor(
+        state,
+        player.id,
+        option.mana ?? {}
+    );
+    const credited = Object.entries(produced);
+    // CR 605.1a — "tapped for mana", as `tapUntap` emits it before any
+    // sacrifice moves the source.
+    emitPermanentTapped(state, perm, true, produced);
+    if (ability.cost.sacrifice) {
+        removePermanentTo(state, perm.id, "graveyard", "sacrifice");
+    } else if (ability.cost.tap) {
+        perm.isTapped = true;
+    }
+    for (let i = 0; i < credited.length; i++) {
+        const [color, count] = credited[i];
+        if (color !== "X" && typeof count === "number" && count > 0) {
+            player.manaPool[color] = (player.manaPool[color] ?? 0) + count;
+        }
+    }
+    if (ability.cost.discardAtRandom) {
+        payDiscardAtRandomCost(state, player.id, ability.cost.discardAtRandom);
+    }
+    processPendingActionTriggers(state);
 }
 
 /** The search's ONE applier for an `activate-mana-ability` Move, shared by
@@ -410,16 +558,188 @@ function floodedWith(
     return applied > 0 ? probe : null;
 }
 
-/** CR 605.3a / 106.4 — the decision-cost activations open to `player` now:
- *  one per option of each such ability, per victim the cost may name
- *  (`enumerateActivationCostPicks`), kept only when the option's mana has a
+/** True iff `after` holds a key `before` lacks. */
+function addsSpend(before: Set<string>, after: Set<string>): boolean {
+    // oxlint-disable-next-line tolaria/no-for-of -- a Set with an early exit, which forEach cannot take (issue #10126)
+    for (const key of after) if (!before.has(key)) return true;
+    return false;
+}
+
+/** The spend set of `probe` asked with `playerId` holding priority — the
+ *  question is what THIS player could pay for (CR 117.3b hands priority to the
+ *  active player after a resolution). */
+function spendOf(
+    probe: GameState,
+    playerId: string,
+    enumerate: DecisionCostEnumerator
+): Set<string> {
+    probe.priorityPlayerId = playerId;
+    return spendKeys(enumerate(probe, playerId, { noManaFloat: true }));
+}
+
+/** Most answers a scripted probe gives before it fails closed. */
+const MAX_SCRIPT_ANSWERS = 8;
+
+/** Every position a priority-only activation of `option` can leave on a
+ *  clone. A tap option leaves one. A scripted one is driven through what its
+ *  script asks: each option of its controller's pick (CR 608.2d), every
+ *  payment declined (CR 118.12a, the mana added); any other ask fails that
+ *  branch closed. */
+function priorityOnlyOutcomes(
+    state: GameState,
+    playerId: string,
+    option: DecisionOption
+): GameState[] {
+    const probe = cloneGameState(state);
+    const player = probe.players.find((p) => p.id === playerId);
+    const perm = player?.battlefield.find(
+        (c) => c.id === option.cardInstanceId
+    );
+    if (!player || !perm) return [];
+    try {
+        activatePriorityOnly(probe, player, perm, option);
+    } catch {
+        return [];
+    }
+    const settled: GameState[] = [];
+    let open: GameState[] = [probe];
+    for (
+        let round = 0;
+        round < MAX_SCRIPT_ANSWERS && open.length > 0;
+        round++
+    ) {
+        const next: GameState[] = [];
+        for (let i = 0; i < open.length; i++) {
+            const at = open[i];
+            const head = at.pendingChoices?.[0];
+            if (!head) {
+                settled.push(at);
+                continue;
+            }
+            try {
+                if (head.kind === "may-pay") {
+                    applyMayPaySubmit(at, {
+                        playerId: head.playerId,
+                        accept: false,
+                    });
+                    next.push(at);
+                } else if (
+                    head.kind === "option-pick" &&
+                    head.playerId === playerId
+                ) {
+                    const picks = head.options ?? [];
+                    for (let j = 0; j < picks.length; j++) {
+                        const branch = cloneGameState(at);
+                        const asked = branch.pendingChoices![0];
+                        applyPendingChoiceSubmit(branch, {
+                            playerId: asked.playerId,
+                            stackItemId: asked.stackItemId,
+                            step: asked.step,
+                            choiceId: asked.choiceId,
+                            cardInstanceIds: [picks[j].id],
+                        });
+                        next.push(branch);
+                    }
+                }
+            } catch {
+                // An answer the resolver refuses: that branch fails closed.
+            }
+        }
+        open = next;
+    }
+    return settled.filter((s) => !s.gameOver);
+}
+
+/** `probe` with one card of each definition left in `playerId`'s library put
+ *  in its hand: the cards a resolution that drew may have drawn instead. */
+function withUndrawnInHand(probe: GameState, playerId: string): GameState {
+    const player = probe.players.find((p) => p.id === playerId);
+    if (!player) return probe;
+    const seen = new Set<string>();
+    const handIds = new Set(player.hand.map((c) => c.id));
+    for (let i = 0; i < player.library.length; i++) {
+        const card = player.library[i];
+        const defId = (card.card as { id?: string }).id ?? card.id;
+        if (seen.has(defId) || handIds.has(card.id)) continue;
+        seen.add(defId);
+        player.hand.push({ ...card, zone: "hand" });
+    }
+    player.library = player.library.filter(
+        (c) => !player.hand.some((h) => h.id === c.id)
+    );
+    return probe;
+}
+
+/** CR 106.4 / 608.2 — the top of the stack settled on `probe`, read as its
+ *  spend set; a resolution that drew for `playerId` puts every card it may
+ *  have drawn in the hand first. `null` when it does not settle. */
+function settledSpend(
+    probe: GameState,
+    playerId: string,
+    libraryBefore: number,
+    enumerate: DecisionCostEnumerator,
+    forcedAnswer: ForcedChoiceAnswerer
+): Set<string> | null {
+    const settled = settledTopOfStack(probe, playerId, forcedAnswer);
+    if (!settled) return null;
+    const library =
+        settled.players.find((p) => p.id === playerId)?.library.length ?? 0;
+    return spendOf(
+        library < libraryBefore
+            ? withUndrawnInHand(settled, playerId)
+            : settled,
+        playerId,
+        enumerate
+    );
+}
+
+/** CR 602.5e / 605.3a / 106.4 — whether a priority-only option's mana has a
+ *  spender: now, against `before`, or once the top of the stack has resolved,
+ *  against the same resolution without it (`settledBaseline`). */
+function priorityOnlyHasSpender(
+    state: GameState,
+    playerId: string,
+    option: DecisionOption,
+    before: Set<string>,
+    settledBaseline: () => Set<string> | null,
+    enumerate: DecisionCostEnumerator,
+    forcedAnswer: ForcedChoiceAnswerer
+): boolean {
+    const outcomes = priorityOnlyOutcomes(state, playerId, option);
+    const libraryBefore =
+        state.players.find((p) => p.id === playerId)?.library.length ?? 0;
+    for (let i = 0; i < outcomes.length; i++) {
+        const outcome = outcomes[i];
+        if (addsSpend(before, spendOf(outcome, playerId, enumerate))) {
+            return true;
+        }
+        if (state.stack.length === 0) continue;
+        const baseline = settledBaseline();
+        if (!baseline) continue;
+        const after = settledSpend(
+            outcome,
+            playerId,
+            libraryBefore,
+            enumerate,
+            forcedAnswer
+        );
+        if (after && addsSpend(baseline, after)) return true;
+    }
+    return false;
+}
+
+/** CR 605.3a / 106.4 — the standalone mana activations open to `player` now:
+ *  one per option of each decision-cost ability, per victim the cost may name
+ *  (`enumerateActivationCostPicks`), and one per option of each ability that
+ *  needs priority (CR 602.5e) — kept only when the option's mana has a
  *  spender. `baseline` is the move list the position already offers. Empty
  *  without priority, and on every board with no such ability. */
 export function enumerateDecisionCostManaMoves(
     state: GameState,
     player: PlayerState,
     baseline: readonly Move[],
-    enumerate: DecisionCostEnumerator
+    enumerate: DecisionCostEnumerator,
+    forcedAnswer: ForcedChoiceAnswerer
 ): DecisionCostManaMove[] {
     if (state.priorityPlayerId !== player.id) return [];
     const options = player.battlefield.flatMap((perm) =>
@@ -427,23 +747,53 @@ export function enumerateDecisionCostManaMoves(
     );
     if (options.length === 0) return [];
     const before = spendKeys(baseline);
+    // The top of the stack resolved without any activation, read once.
+    let settled: Set<string> | null | undefined;
+    const settledBaseline = () => {
+        if (settled === undefined) {
+            settled = settledSpend(
+                state,
+                player.id,
+                player.library.length,
+                enumerate,
+                forcedAnswer
+            );
+        }
+        return settled;
+    };
     const moves: DecisionCostManaMove[] = [];
     for (let i = 0; i < options.length; i++) {
         const option = options[i];
+        if (isPriorityOnlyManaAbility(option.ability)) {
+            if (
+                priorityOnlyHasSpender(
+                    state,
+                    player.id,
+                    option,
+                    before,
+                    settledBaseline,
+                    enumerate,
+                    forcedAnswer
+                )
+            ) {
+                moves.push({
+                    kind: "activate-mana-ability",
+                    cardInstanceId: option.cardInstanceId,
+                    abilityId: option.ability.id,
+                    ...(option.manaChoiceIndex !== undefined
+                        ? { manaChoiceIndex: option.manaChoiceIndex }
+                        : {}),
+                    ...(option.scripted ? { scripted: true as const } : {}),
+                });
+            }
+            continue;
+        }
         const flooded = floodedWith(state, player.id, option);
         if (!flooded) continue;
         const after = spendKeys(
             enumerate(flooded, player.id, { noManaFloat: true })
         );
-        let hasSpender = false;
-        // oxlint-disable-next-line tolaria/no-for-of -- a Set with an early exit, which forEach cannot take (issue #10126)
-        for (const key of after) {
-            if (!before.has(key)) {
-                hasSpender = true;
-                break;
-            }
-        }
-        if (!hasSpender) continue;
+        if (!addsSpend(before, after)) continue;
         const perm = player.battlefield.find(
             (c) => c.id === option.cardInstanceId
         );

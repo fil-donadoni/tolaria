@@ -839,14 +839,21 @@ export type Move =
           /** CR 605.1a (issue #3990) — present on a DECISION-COST
            *  activation (`ai/decisionCostMana.ts`): a mana ability whose cost
            *  gives up a chosen permanent or card ("Sacrifice a creature: Add
-           *  {C}{C}."), which the planner never spends. Names the ability the
-           *  option activates; absent on the doomed-source float. */
+           *  {C}{C}."), which the planner never spends, or one that needs
+           *  priority (CR 602.5e, "Activate only as an instant"). Names the
+           *  ability the option activates; absent on the doomed-source
+           *  float. */
           abilityId?: string;
           /** The victims / discards that activation's cost names, answering
            *  the park `tapUntap` opens (`beginNonStackFilterCostActivation`) —
            *  the same picks `activate-ability` carries. Absent when the server
            *  settles the whole payment itself (a fungible board). */
           costPicks?: ActivationCostPicks;
+          /** CR 602.5e / 605.3b (issue #15134) — the named ability needs
+           *  priority and adds its mana through its Effect Script (no tap
+           *  option exists for it): realised through `activateManaAbility`,
+           *  which resolves the script and asks what it asks. */
+          scripted?: true;
       }
     | {
           /** Activate an ability granted to the PLAYER by an effect (CR 113.1b,
@@ -8139,7 +8146,8 @@ function enumerateMovesInScope(
                 state,
                 player,
                 moves,
-                enumerateMoves
+                enumerateMoves,
+                forcedChoiceAnswer
             )
         );
     }

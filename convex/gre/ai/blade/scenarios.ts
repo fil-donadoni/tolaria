@@ -27334,9 +27334,77 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     kind: "activate-ability",
                     card: "Lion's Eye Diamond",
                 },
+                {
+                    kind: "activate-mana-ability",
+                    card: "Lion's Eye Diamond",
+                },
             ],
         },
         note: "Issue #8271 — the crack would discard all four.",
+    },
+    {
+        label: "fast mana: cracks Lion's Eye Diamond in response to its own Wheel of Fortune",
+        classification: {
+            kind: "absolute",
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+            cards: [
+                {
+                    name: "Lion's Eye Diamond",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "library",
+                    count: 20,
+                },
+                {
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "library",
+                    count: 20,
+                },
+            ],
+            stack: [
+                { kind: "spell", name: "Wheel of Fortune", controller: "me" },
+            ],
+        },
+        bot: "me",
+        budget: {
+            iterations: 400,
+        },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "activate-mana-ability",
+                    card: "Lion's Eye Diamond",
+                },
+            ],
+        },
+        note: "Issue #15134 — the Wheel discards the hand anyway; the three mana float through its resolution (CR 106.4) and, with the Mountain, cast a Hill Giant it draws. Before, the Diamond was never offered on its own.",
     },
     {
         label: "fast mana: casts Mox Diamond with a spare land past its drop",

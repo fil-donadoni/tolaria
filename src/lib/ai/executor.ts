@@ -12,7 +12,8 @@
 //   cast-spell       → announceCast → selectTargets? [→ confirmTargets]
 //                      → tapArtifactForImprovise* → tapForPayment?
 //   activate-mana-ability → tapUntap (the doomed-source float) → selectSacrifice*
-//                      / selectActivationDiscardCost? (a decision-cost activation)
+//                      / selectActivationDiscardCost? (a decision-cost activation),
+//                      or activateManaAbility (a scripted one that needs priority)
 //   activate-ability → activateAbility → selectTargets? [→ confirmTargets] → tapForActivationPayment*
 //   declare-attackers→ declareAttackers → confirmAttackers
 //   declare-blockers → declareBlockers → confirmBlockers
@@ -893,6 +894,18 @@ export async function executeMove(
         }
 
         case "activate-mana-ability": {
+            // CR 602.5e / 605.3b (issue #15134) — a mana ability that needs
+            // priority and adds its mana through its script: the mutation
+            // resolves the script, and what it asks (the color, a payment)
+            // reaches the Bot as an owed choice of its own.
+            if (move.scripted && move.abilityId !== undefined) {
+                await mutations.activateManaAbility({
+                    ...base,
+                    cardInstanceId: move.cardInstanceId,
+                    abilityId: move.abilityId,
+                });
+                return;
+            }
             // CR 605.3a (issue #8355) — the doomed-source float: the SAME
             // `tapUntap` a human's click on an untapped land makes with
             // priority. The mana stays in the pool for a later cast, which
