@@ -109,6 +109,30 @@ describe("Lion's Eye Diamond — in response to a spell that replaces the hand (
         });
     });
 
+    it("a spender deeper in the library than the draw reaches still counts: the order is hidden", () => {
+        const state = build(
+            [
+                LED,
+                { name: "Hill Giant", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "library", count: 8 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "library",
+                    position: 8,
+                },
+                ...OPP_LIBRARY,
+            ],
+            WHEEL
+        );
+        const library = me(state).library.map((c) =>
+            defIdOf(c) === getCardByName("Grizzly Bears").id ? "B" : "-"
+        );
+        // The Wheel draws seven: the Bears is not among them.
+        expect(library.indexOf("B")).toBeGreaterThanOrEqual(7);
+        expect(standalone(state)).toHaveLength(1);
+    });
+
     it("the search pays the whole cost: hand, Diamond, and the mana", () => {
         const state = build(
             [
