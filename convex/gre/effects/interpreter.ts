@@ -119,6 +119,7 @@ import type {
 } from "../../cards/types";
 import type { DamageSourceFilter } from "../../cards/filters";
 import {
+    chosenColorOf,
     countGraveyardCardTypes,
     isChoiceCountRange,
     legalTargetSlots,
@@ -5360,7 +5361,14 @@ export const OP_EXECUTORS: {
         for (let i = 0; i < entries2.length; i++) {
             const [color, amount] = entries2[i];
             const n = resolveValue(ctx, amount);
-            if (n !== undefined && n > 0) mana[color] = n;
+            if (n === undefined || n <= 0) continue;
+            // CR 607.2d — "of the chosen color" is the colour the source
+            // stored as it entered; none stored is no mana (CR 106.5).
+            const type =
+                color === "chosen"
+                    ? chosenColorOf({ chosenModeId: ctx.getChosenModeId() })[0]
+                    : color;
+            if (type !== undefined) mana[type] = (mana[type] ?? 0) + n;
         }
         // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (Object.keys(mana).length === 0) return;

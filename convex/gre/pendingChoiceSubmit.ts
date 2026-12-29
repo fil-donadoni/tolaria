@@ -24,6 +24,7 @@ import {
     processPendingActionTriggers,
     type GameState,
     type PendingChoice,
+    resolvingManaTriggerTapper,
 } from "./state";
 import { recordAssistAnswer } from "./assist";
 import { revealForMiracle } from "./miracle";
@@ -1080,5 +1081,14 @@ export function applyPendingChoiceSubmit(
         return;
     }
 
+    const manaTrigger = resolvingManaTriggerTapper(state) !== null;
     pendingChoiceHandlerFor(head.kind).submit(state, head, queue, args);
+    // CR 601.2g / 602.2b — the choice of a triggered mana ability held back the
+    // payment it was fired by: the mana is in the pool now, so commit it.
+    if (!manaTrigger || (state.pendingChoices?.length ?? 0) > 0) return;
+    if (state.pendingCast)
+        tryAutoCommitPendingCast(state, state.pendingCast.playerId);
+    if (state.pendingActivation)
+        tryAutoCommitPendingActivation(state, state.pendingActivation.playerId);
+    tryCommitAttackManaTax(state);
 }

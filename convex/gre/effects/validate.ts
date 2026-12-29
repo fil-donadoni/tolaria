@@ -3968,8 +3968,9 @@ function isManaCostFilterValue(value: unknown): boolean {
  *  amount map — only the five colours + colorless (WUBRGC), at least one entry
  *  (a mana-add producing nothing is meaningless). Each amount is a positive
  *  integer or an `EffectValue` read at resolution (a `count`, a `ref`, …); a
- *  computed amount reading 0 adds nothing. No generic / X / xFactor key. */
-const MANA_POOL_KEYS = new Set(["W", "U", "B", "R", "G", "C"]);
+ *  computed amount reading 0 adds nothing. `chosen` is the colour the source
+ *  stored as it entered (CR 607.2d). No generic / X / xFactor key. */
+const MANA_POOL_KEYS = new Set(["W", "U", "B", "R", "G", "C", "chosen"]);
 function isManaPool(value: unknown): boolean {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;

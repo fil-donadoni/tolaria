@@ -787,6 +787,10 @@ const EACH_OPPONENT_COUNT_SET_SIZE = 1;
  *  `LIBRARY_DEPTH`, so no outcome is clamped. */
 const SMOKE_CHOSEN_X = 4;
 
+/** CR 607.2d — the colour a seeded source chose as it entered: not the {G} the
+ *  seeded tap produced, so the two cannot be confused. */
+const SMOKE_CHOSEN_COLOR = "U";
+
 /** The mana a converge scenario records as spent to cast the spell: two
  *  colours (CR 105.1) plus colourless that must not count. */
 const SMOKE_NOTED_MANA_SPENT = { W: 1, U: 1, C: 2 } as const;
@@ -1608,6 +1612,9 @@ interface Requirements {
     /** An amount reads the X the seeded source was cast with
      *  (`$source.chosenXOnCast`): stamp `SMOKE_CHOSEN_X` on it. */
     readsSourceChosenX?: boolean;
+    /** An `addMana` adds "of the chosen color": the seeded source stored
+     *  `SMOKE_CHOSEN_COLOR` as it entered (CR 607.2d). */
+    readsSourceChosenColor?: boolean;
     /** An amount reads the colours of mana spent to cast: record a payment. */
     readsColorsSpent?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
@@ -8425,6 +8432,20 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                     analyseValue(amount, req);
                 }
             }
+            // CR 607.2d — the colour is the source's own stored choice, which
+            // only a source this run seeds on the battlefield can carry.
+            if (op.mana.chosen !== undefined) {
+                if (seedableSource(req) === undefined)
+                    skipBecause(
+                        req,
+                        "unmodelled-object-or-zone",
+                        `Op "addMana" reads the color a source this run does not seed chose`
+                    );
+                else {
+                    req.sourceSubject = true;
+                    req.readsSourceChosenColor = true;
+                }
+            }
             return;
         case "addManaOfProducedType": {
             // CR 106.1b + CR 605.4a — the Op reads the mana the FIRING tap
@@ -8990,12 +9011,16 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // 107.3a; counters on `$source`, CR 608.2h; a count set; the
             // firing event's magnitude) it seeds and `predictAmount` reads
             // back, and what it does not model it skips under its own
-            // reason. A targeted / ref controller is not modelled — skip and
-            // let the card's own per-card test cover it.
+            // reason. A targeted player (CR 111.2 — "target opponent creates
+            // …") is the announced slot, seeded as the opponent; a ref
+            // controller is not modelled — skip and let the card's own
+            // per-card test cover it.
             recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
-            if (
+            if (typeof op.controller === "object" && "target" in op.controller)
+                analysePlayer(op.controller, req, false);
+            else if (
                 op.controller !== "controller" &&
                 op.controller !== "opponent"
             ) {
@@ -9787,6 +9812,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                         : { counters: { [TRANSFORM_WITNESS_COUNTER]: 1 } }),
                     ...(req.readsSourceChosenX === true
                         ? { chosenXOnCast: SMOKE_CHOSEN_X }
+                        : {}),
+                    ...(req.readsSourceChosenColor === true
+                        ? { chosenModeId: SMOKE_CHOSEN_COLOR }
                         : {}),
                 }
             )
@@ -11369,6 +11397,7 @@ function manaPayoff(
         if (!holdsOnlyKeys(add, ["mana"])) return null;
         const pips = Object.entries(add.mana);
         if (pips.length !== 1 || pips[0]![1] !== 1) return null;
+        if (pips[0]![0] === "chosen") return null;
         colors.push(pips[0]![0]);
     }
     const last = op.modes.length - 1;
@@ -13817,9 +13846,10 @@ const OP_ASSERTORS: AssertorTable = {
         const added: [string, number][] = [];
         const entries2 = Object.entries(op.mana);
         for (let i = 0; i < entries2.length; i++) {
-            const [color, value] = entries2[i];
+            const [key, value] = entries2[i];
             const n = predictAmount(value, scenario);
             if (n === null) return null;
+            const color = key === "chosen" ? SMOKE_CHOSEN_COLOR : key;
             if (n > 0) added.push([color, n]);
         }
         const before = Object.fromEntries(

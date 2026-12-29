@@ -158,6 +158,7 @@ export function tappedTrigger(args: TappedTriggerArgs): TriggeredAbility {
                 id: event.permanentId,
                 types: event.permanentTypes,
                 subtypes: event.permanentSubtypes,
+                supertypes: event.permanentSupertypes,
                 staticAbilities: [] as ReadonlyArray<string>,
                 controllerId: event.controllerId,
             };

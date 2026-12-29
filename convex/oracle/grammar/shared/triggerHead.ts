@@ -60,6 +60,10 @@ import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 import { matchDealtDamageHead, type DamageKindIR } from "./dealtDamageHead";
 import { matchCardMilledHead } from "./milledHead";
 import {
+    matchTappedForManaHead,
+    type TappedForManaHeadIR,
+} from "./tappedForManaHead";
+import {
     type ChosenColorNotMostCommonIR,
     type ControlsAtMostIR,
     type ControlsNoneAndEmptyHandIR,
@@ -657,21 +661,9 @@ export type TriggerHeadIR =
           readonly by?: "you" | "opponent";
           readonly firstTimeEachTurn?: true;
       }
-    /**
-     * CR 605.1b + CR 303.4b — "whenever enchanted land is tapped for mana":
-     * the Aura's host tapped for a mana ability's cost. The tapped land's
-     * controller (`$event.controllerId`) is "its controller" of the body.
-     * `any` is "whenever a player taps a land for mana" (CR 106.12): every
-     * land, whoever controls it, and the player who tapped it is "that
-     * player". `yours` is "whenever you tap a land | nonland permanent for
-     * mana" (CR 106.12): a permanent you control of that kind; `object` says
-     * which, and is set only with `yours`.
-     */
-    | {
-          readonly kind: "tapped-for-mana";
-          readonly scope: "host" | "any" | "yours";
-          readonly object?: "land" | "nonland-permanent";
-      }
+    /** CR 106.12 — "whenever <a permanent> is tapped for mana", every
+     *  position of its tapped permanent (`tappedForManaHead.ts`). */
+    | TappedForManaHeadIR
     /**
      * CR 702.29c — "when you cycle this card": the source discarded to pay a
      * cycling cost. Fires from the zone the card lands in, so the pronoun "it"
@@ -1128,32 +1120,6 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "when enchanted creature attacks or blocks",
         { kind: "attacks-or-blocks", scope: "host" },
-    ],
-    // CR 605.1b + CR 303.4b — the Aura host tapped for mana.
-    [
-        "whenever enchanted land is tapped for mana",
-        { kind: "tapped-for-mana", scope: "host" },
-    ],
-    // CR 106.12 + CR 605.1b — any land tapped for a mana ability's cost; the
-    // player who tapped it is its controller (CR 602.2: only an object's
-    // controller activates its activated abilities).
-    [
-        "whenever a player taps a land for mana",
-        { kind: "tapped-for-mana", scope: "any" },
-    ],
-    // CR 106.12 + CR 605.1b — a permanent YOU tapped for a mana ability's
-    // cost: a land, or any permanent that is not one.
-    [
-        "whenever you tap a land for mana",
-        { kind: "tapped-for-mana", scope: "yours", object: "land" },
-    ],
-    [
-        "whenever you tap a nonland permanent for mana",
-        {
-            kind: "tapped-for-mana",
-            scope: "yours",
-            object: "nonland-permanent",
-        },
     ],
     // CR 603.6a — step boundaries (CR 500.1).
     [
@@ -2007,9 +1973,11 @@ export function headPronounReferent(
                 : head.scope === undefined
                   ? "source"
                   : null;
-        // CR 303.4b — "its controller" names the host's, not the Aura's.
+        // CR 201.5 — "you tap this creature for mana, it …" is the source.
+        // Behind any other subject "its controller" is the tapped permanent's
+        // (CR 303.4b) and no sentence-leading "it" is printed.
         case "tapped-for-mana":
-            return null;
+            return head.scope === "self" ? "source" : null;
         // CR 702.29c — "it" is the cycled card, i.e. the source.
         case "cycled":
             return "source";
@@ -2314,6 +2282,9 @@ function readHead(span: string): TriggerHeadIR | null {
             scope: "you",
             amount: Number(expend[1]),
         };
+    // CR 106.12 — a permanent tapped for mana, in every position.
+    const tappedForMana = matchTappedForManaHead(span);
+    if (tappedForMana !== null) return tappedForMana;
     // CR 205.3 — a head narrowed by subtype words.
     const subtyped = matchSubtypeHead(span);
     if (subtyped !== null) return subtyped;

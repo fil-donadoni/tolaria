@@ -22,8 +22,8 @@ import { NISSA_WHO_SHAKES_THE_WORLD_EMBLEM_ID } from "../../emblems";
 //
 // Shipped as an Effect Script. Unlike Wild Growth's "its controller" (the
 // tapped land's, `$event.controllerId`), Nissa's recipient is "you", the
-// source's own controller, and the amount is a fixed {G}, so
-// `addMana { player: "controller" }` says exactly what the Oracle text says.
+// source's own controller (`addMana`'s default player), and the amount is a
+// fixed {G}.
 // `scope: "yours"` is CR 109.5's "YOU tap"; `filter: { subtypes: "Forest" }`
 // reads the LIVE subtype, so a Forest made by Prismatic Omen counts.
 //
@@ -44,7 +44,6 @@ import { NISSA_WHO_SHAKES_THE_WORLD_EMBLEM_ID } from "../../emblems";
 // followed by the shipped "any number" fetch shape: `choice(search-library)`
 // clamped by availability, `moveZone(library → battlefield, tapped)`, then
 // `libraryLook(shuffle)` (CR 701.23 / 701.24).
-// hand-tail: "Whenever you tap a Forest for mana, add an additional {G}." (#8505)
 // hand-tail: "+1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land." (#8505)
 // hand-tail: "-8: You get an emblem with "Lands you control have indestructible." Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle." (#8505)
 export const nissaWhoShakesTheWorld = defineCard(() => ({
@@ -68,7 +67,7 @@ export const nissaWhoShakesTheWorld = defineCard(() => ({
                 scope: "yours",
                 filter: { subtypes: "Forest" },
             },
-            effects: [{ op: "addMana", mana: { G: 1 }, player: "controller" }],
+            effects: [{ op: "addMana", mana: { G: 1 } }],
         },
     ],
     activatedAbilities: [

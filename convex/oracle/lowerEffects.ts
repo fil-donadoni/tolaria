@@ -383,11 +383,15 @@ export interface SiteAntecedents {
      */
     readonly landController?: EffectPlayerRef;
     /**
-     * CR 106.1b — "that land | that permanent produced": the kind of
-     * permanent a tapped-for-mana head named, whose produced mana the body
-     * may read. Set only by that head.
+     * CR 106.12 — set only by a tapped-for-mana head: whether the ability's
+     * controller is the one who tapped, and the noun "that land | that
+     * permanent produced" may call the permanent by (CR 106.1b), absent when
+     * the head named neither. "An additional" needs this head.
      */
-    readonly tappedForMana?: "land" | "permanent";
+    readonly tappedForMana?: {
+        readonly byController: boolean;
+        readonly noun?: "land" | "permanent";
+    };
     /** "that opponent" — set only by a head that names an OPPONENT. */
     readonly opponent?: EffectPlayerRef;
     /**
@@ -8384,7 +8388,6 @@ function lowerSentenceBody(
                 sentence.persistsUntil !== undefined &&
                 (sentence.perSet !== undefined ||
                     sentence.thatPlayer === true ||
-                    sentence.itsController === true ||
                     (sentence.anyOneColor !== undefined &&
                         !(
                             sentence.anyOneColor.kind === "fixed" &&
@@ -8394,6 +8397,8 @@ function lowerSentenceBody(
                 return unlowerable(
                     "a mana lifetime is read on a fixed or one-mana-of-any-color deposit to the controller only"
                 );
+            if (sentence.additional === true)
+                return lowerAdditionalMana(sentence, slots, site);
             if (sentence.producedBy !== undefined) {
                 // CR 106.1b + CR 605.4a — the types are the ones the permanent
                 // the head tapped for mana produced; "that land" needs a head
@@ -8403,7 +8408,10 @@ function lowerSentenceBody(
                     return unlowerable(
                         "a mana lifetime is not read on a produced-type deposit"
                     );
-                if (site.antecedents?.tappedForMana !== sentence.producedBy)
+                if (
+                    site.antecedents?.tappedForMana?.noun !==
+                    sentence.producedBy
+                )
                     return unlowerable(
                         `"that ${sentence.producedBy} produced" names no permanent this head tapped for mana`
                     );
@@ -8429,10 +8437,7 @@ function lowerSentenceBody(
                 // the printed "one mana of any color" have fixtures; an
                 // unbound X or any other magnitude is refused.
                 const amount = sentence.anyOneColor;
-                if (
-                    sentence.thatPlayer === true ||
-                    sentence.itsController === true
-                )
+                if (sentence.thatPlayer === true)
                     return unlowerable(
                         '"X mana of any one color" goes to the controller only'
                     );
@@ -8470,8 +8475,6 @@ function lowerSentenceBody(
                 ]);
             }
             if (sentence.perSet !== undefined) {
-                // CR 106.1 + CR 107.1 — every pip is produced once per member
-                // of the counted set (a pip written n times: n per member).
                 const picks = sentence.pickPerMember;
                 if (picks !== undefined) {
                     const spec = lowerCountedSet(sentence.perSet, slots, site);
@@ -8513,31 +8516,14 @@ function lowerSentenceBody(
                         },
                     ]);
                 }
-                const mana: EffectManaPool = {};
-                for (const [color, n] of Object.entries(sentence.mana)) {
-                    const pips = lowerCounted(
-                        {
-                            kind: "counted",
-                            times: n as number,
-                            set: sentence.perSet,
-                        },
-                        slots,
-                        site
-                    );
-                    if (!pips.ok) return pips;
-                    mana[color as keyof EffectManaPool] = pips.value;
-                }
-                return lowered([{ op: "addMana", mana }]);
-            }
-            if (sentence.itsController === true) {
-                const named = site.antecedents?.landController;
-                return named !== undefined
-                    ? lowered([
-                          { op: "addMana", mana: sentence.mana, player: named },
-                      ])
-                    : unlowerable(
-                          '"its controller" names no player at this site'
-                      );
+                const mana = manaPerMember(
+                    sentence.mana,
+                    sentence.perSet,
+                    slots,
+                    site
+                );
+                if (!mana.ok) return mana;
+                return lowered([{ op: "addMana", mana: mana.value }]);
             }
             if (sentence.thatPlayer !== true)
                 return lowered([
@@ -8576,6 +8562,74 @@ function lowerSentenceBody(
             );
         }
     }
+}
+
+/**
+ * CR 605.1b — "<recipient> adds an additional <mana>": the mana a
+ * tapped-for-mana trigger adds beside what the tap produced. The recipient is
+ * the tapped permanent's controller, printed ("its controller") or elided
+ * behind a head whose tapper is the ability's controller.
+ */
+function lowerAdditionalMana(
+    sentence: Extract<EffectSentenceIR, { readonly kind: "add-mana" }>,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const tap = site.antecedents?.tappedForMana;
+    if (tap === undefined)
+        return unlowerable(
+            '"an additional" mana needs a head that tapped a permanent for mana'
+        );
+    if (sentence.persistsUntil !== undefined)
+        return unlowerable("a mana lifetime is not read on additional mana");
+    const landController = site.antecedents?.landController;
+    if (sentence.itsController === true && landController === undefined)
+        return unlowerable('"its controller" names no player at this site');
+    if (sentence.itsController !== true && !tap.byController)
+        return unlowerable(
+            '"add an additional" goes to a tapper this head does not make the controller'
+        );
+    const recipient =
+        sentence.itsController === true ? { player: landController! } : {};
+    if (sentence.anyColorPicks !== undefined)
+        // CR 106.1a — each mana's colour is its own pick as the ability
+        // resolves, by the player it is added for.
+        return lowered(
+            Array.from({ length: sentence.anyColorPicks }, () => ({
+                op: "optionChoice" as const,
+                ...recipient,
+                prompt: `${site.selfName}: add mana of which color?`,
+                modes: colorChoiceModes((color) => [
+                    { op: "addMana", mana: { [color]: 1 }, ...recipient },
+                ]),
+            }))
+        );
+    if (sentence.perSet === undefined)
+        return lowered([{ op: "addMana", mana: sentence.mana, ...recipient }]);
+    const mana = manaPerMember(sentence.mana, sentence.perSet, slots, site);
+    if (!mana.ok) return mana;
+    return lowered([{ op: "addMana", mana: mana.value, ...recipient }]);
+}
+
+/** CR 106.1 + CR 107.1 — every pip produced once per member of the counted
+ *  set (a pip written n times: n per member). */
+function manaPerMember(
+    pips: EffectManaPool,
+    set: CountedSetIR,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectManaPool> {
+    const mana: EffectManaPool = {};
+    for (const [color, n] of Object.entries(pips)) {
+        const amount = lowerCounted(
+            { kind: "counted", times: n as number, set },
+            slots,
+            site
+        );
+        if (!amount.ok) return amount;
+        mana[color as keyof EffectManaPool] = amount.value;
+    }
+    return lowered(mana);
 }
 
 /**
@@ -14408,6 +14462,12 @@ function lowerCreateToken(
     site: SiteOptions
 ): Lowered<EffectOp[]> {
     const { token, count } = sentence;
+    // CR 111.2 — "you" create the tokens unless the sentence names who does.
+    const creator =
+        sentence.creator === undefined
+            ? lowered<EffectPlayerRef>("controller")
+            : playerRef(sentence.creator, walk.targets, site);
+    if (!creator.ok) return creator;
     // CR 702.1 — a keyword the engine does not implement is a token that
     // silently lacks it (Guard A, #962).
     const keywords =
@@ -14470,7 +14530,7 @@ function lowerCreateToken(
     const op: Extract<EffectOp, { op: "createToken" }> = {
         op: "createToken",
         token: spec,
-        controller: "controller",
+        controller: creator.value,
     };
     if (count.kind === "fixed") {
         if (count.value !== 1) op.count = count.value;

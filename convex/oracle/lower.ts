@@ -859,7 +859,10 @@ function lowerLine(
             if (!lowered.ok) return lowered.reason;
             grants.commit();
             const condition = lowered.ability.condition;
-            if (readsChosenColor(condition))
+            if (
+                readsChosenColor(condition) ||
+                addsChosenColorMana(lowered.ability.effects)
+            )
                 acc.readsChosenColorLines.push(parsed.line);
             if (readsChosenPlayer(condition))
                 acc.readsChosenPlayerLines.push(parsed.line);
@@ -1735,6 +1738,26 @@ function readsChosenColor(condition: TriggerCondition | undefined): boolean {
     return (
         condition.kind === "chosen-color-not-most-common" ||
         ("filter" in condition && condition.filter.colorChosenBySource === true)
+    );
+}
+
+/** CR 607.2d — an Op adds mana "of the chosen color", at any depth. */
+function addsChosenColorMana(effects: readonly EffectOp[]): boolean {
+    return effects.some(
+        (op) =>
+            (op.op === "addMana" && op.mana.chosen !== undefined) ||
+            Object.values(op).some(
+                (field) =>
+                    Array.isArray(field) &&
+                    addsChosenColorMana(
+                        field.filter(
+                            (item): item is EffectOp =>
+                                typeof item === "object" &&
+                                item !== null &&
+                                "op" in item
+                        )
+                    )
+            )
     );
 }
 
