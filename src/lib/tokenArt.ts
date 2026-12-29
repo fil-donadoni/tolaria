@@ -37,8 +37,8 @@ function tokenPrintNamed(
  *  Link 2 is the Token Print with the token's name on the `sourcePrintId` row —
  *  the edition that created it: an Odyssey printing makes an Odyssey-style
  *  token. Link 3 is the DEFINITION printing's (the row whose `printId` is the
- *  source row's `cardId`): Scryfall's own pairing, the fallback when that
- *  edition printed none. A pure lookup — the engine stamped `sourcePrintId`
+ *  source row's `cardId`): the sync's nearest-in-time token, the fallback
+ *  when that edition printed none. A pure lookup — the engine stamped `sourcePrintId`
  *  and never reads it. */
 export function resolveTokenPrintId(
     sourcePrintId: string | undefined,

@@ -7,6 +7,8 @@ import {
     buildCardPrintRows,
     buildDefinitionIndex,
     buildDefinitionTokenRow,
+    emptyTokenIndex,
+    indexTokenRow,
     summarizePrintRows,
     type ScryfallDefaultCardRow,
 } from "../lib/prints-transform";
@@ -351,5 +353,145 @@ describe("summarizePrintRows", () => {
             Buffer.byteLength(JSON.stringify(rows[0]), "utf8") +
                 Buffer.byteLength(JSON.stringify(rows[1]), "utf8")
         );
+    });
+});
+
+describe("nearest-in-time token link (issue #15149)", () => {
+    const CARD = "call-oracle";
+    const TOKEN = "bird-oracle";
+    const defs = buildDefinitionIndex([
+        { oracleId: CARD, scryfallId: "call-def" },
+    ]);
+    function tok(
+        id: string,
+        set: string,
+        released_at: string | undefined,
+        over: Partial<ScryfallDefaultCardRow> = {}
+    ): ScryfallDefaultCardRow {
+        return {
+            id,
+            oracle_id: TOKEN,
+            set,
+            rarity: "common",
+            layout: "token",
+            released_at,
+            ...over,
+        };
+    }
+    function chosen(
+        creatorSet: string,
+        creatorDate: string | undefined,
+        linked: string,
+        tokens: ScryfallDefaultCardRow[]
+    ): string | undefined {
+        const index = emptyTokenIndex();
+        for (const t of tokens) indexTokenRow(index, t);
+        const built = buildCardPrintRow(
+            row({
+                id: "p",
+                oracle_id: CARD,
+                set: creatorSet,
+                released_at: creatorDate,
+                all_parts: [{ id: linked, name: "Cat", component: "token" }],
+            }),
+            defs,
+            NO_OVERRIDES,
+            index
+        );
+        return built?.tokenPrints[0]?.tokenPrintId;
+    }
+    const NEWEST = tok("newest", "tmsc", "2026-06-26");
+
+    it("keeps the own-edition token (Set t + the Set code)", () => {
+        const own = tok("own", "tmm3", "2017-03-17");
+        expect(chosen("mm3", "2017-03-17", "own", [own, NEWEST])).toBe("own");
+    });
+
+    it("keeps a token released on the printing's date", () => {
+        const same = tok("same", "tzzz", "2001-10-01");
+        expect(chosen("ody", "2001-10-01", "same", [same, NEWEST])).toBe(
+            "same"
+        );
+    });
+
+    it("picks the nearest BEFORE the creator when Scryfall links the newest", () => {
+        const older = tok("older", "pr2", "2002-01-01");
+        const far = tok("far", "tx", "2020-01-01");
+        expect(
+            chosen("ody", "2001-10-01", "newest", [NEWEST, older, far])
+        ).toBe("older");
+    });
+
+    it("picks the nearest AFTER the creator", () => {
+        const after = tok("after", "tddd", "2009-10-30");
+        expect(chosen("tsb", "2006-10-06", "newest", [NEWEST, after])).toBe(
+            "after"
+        );
+    });
+
+    it("on an equal distance the earlier printing wins, then the lower id", () => {
+        const before = tok("b", "t1", "2000-01-01");
+        const after = tok("a", "t2", "2000-01-03");
+        expect(
+            chosen("xxx", "2000-01-02", "newest", [NEWEST, after, before])
+        ).toBe("b");
+        const x = tok("x", "t3", "2000-01-01");
+        const y = tok("y", "t4", "2000-01-01");
+        expect(chosen("xxx", "2000-06-01", "newest", [NEWEST, y, x])).toBe("x");
+    });
+
+    it("never crosses oracle_id: a same-name token of another colour is no candidate", () => {
+        const other = tok("other", "t5", "2001-10-02", { oracle_id: "other" });
+        expect(chosen("ody", "2001-10-01", "newest", [NEWEST, other])).toBe(
+            "newest"
+        );
+    });
+
+    it("skips digital-only and oversized candidates unless nothing else exists", () => {
+        const digital = tok("dig", "t6", "2001-10-02", { digital: true });
+        const big = tok("big", "t7", "2001-10-02", { oversized: true });
+        expect(
+            chosen("ody", "2001-10-01", "newest", [NEWEST, digital, big])
+        ).toBe("newest");
+        const onlyDigital = tok("d1", "t8", "2026-06-26", { digital: true });
+        const d2 = tok("d2", "t9", "2001-10-02", { digital: true });
+        expect(chosen("ody", "2001-10-01", "d1", [onlyDigital, d2])).toBe("d2");
+    });
+
+    it("keeps the link with no index entry or a missing release date", () => {
+        expect(chosen("ody", "2001-10-01", "unknown", [NEWEST])).toBe(
+            "unknown"
+        );
+        expect(chosen("ody", undefined, "newest", [NEWEST])).toBe("newest");
+    });
+
+    it("gives the four Call of the Herd results", () => {
+        const pr2 = tok("pr2-5", "pr2", "2002-01-01");
+        const tddd = tok("tddd-3", "tddd", "2009-10-30");
+        const tmm3 = tok("tmm3-12", "tmm3", "2017-03-17");
+        const tdmr = tok("tdmr-9", "tdmr", "2020-08-14");
+        const all = [NEWEST, pr2, tddd, tmm3, tdmr];
+        expect(chosen("ody", "2001-10-01", "newest", all)).toBe("pr2-5");
+        expect(chosen("tsb", "2006-10-06", "newest", all)).toBe("tddd-3");
+        expect(chosen("mm3", "2017-03-17", "tmm3-12", all)).toBe("tmm3-12");
+        expect(chosen("dmr", "2020-08-14", "tdmr-9", all)).toBe("tdmr-9");
+    });
+
+    it("applies to the definition printing too", () => {
+        const older = tok("older", "pr2", "2002-01-01");
+        const index = emptyTokenIndex();
+        for (const t of [NEWEST, older]) indexTokenRow(index, t);
+        const built = buildDefinitionTokenRow(
+            row({
+                id: "call-def",
+                oracle_id: CARD,
+                set: "ody",
+                released_at: "2001-10-01",
+                all_parts: [{ id: "newest", name: "Cat", component: "token" }],
+            }),
+            defs,
+            index
+        );
+        expect(built?.tokenPrints[0]?.tokenPrintId).toBe("older");
     });
 });

@@ -69,6 +69,11 @@ export function emptyPrintTables(populated: PrintsPopulated): string[] {
     );
 }
 
+/** The token-link rule the rows were built with (issue #15149). Folded into
+ *  the digest: a deployment synced under an older rule owes a sync. Bump it
+ *  when `chooseTokenPrintId` changes what it picks. */
+export const TOKEN_LINK_RULE = "nearest-in-time-v1";
+
 /**
  * The digest of what a sync's rows depend on besides Scryfall (issue #7690):
  * the set of Card IDs it matches printings against (`buildDefinitionIndex`'s
@@ -82,7 +87,13 @@ export function definitionSetDigest(
 ): string {
     const ids = [...new Set(cardIds)].sort();
     return createHash("sha256")
-        .update(JSON.stringify({ ids, rarityOverrides }))
+        .update(
+            JSON.stringify({
+                ids,
+                rarityOverrides,
+                tokenLinkRule: TOKEN_LINK_RULE,
+            })
+        )
         .digest("hex");
 }
 

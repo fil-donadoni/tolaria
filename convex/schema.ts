@@ -2060,9 +2060,10 @@ export default defineSchema({
         ),
         digital: v.boolean(),
         promo: v.boolean(),
-        // Scryfall `all_parts` token links for THIS printing (same-edition
-        // token when one was printed, else whichever Scryfall pairs it with —
-        // Scryfall itself resolves that fallback per printing).
+        // Scryfall `all_parts` token links for THIS printing: the same-edition
+        // token when one was printed, else the printing of the same token
+        // nearest in time (`chooseTokenPrintId`, issue #15149) — Scryfall's
+        // own fallback is the newest printing, not the closest.
         tokenPrints: v.array(
             v.object({
                 name: v.string(),
