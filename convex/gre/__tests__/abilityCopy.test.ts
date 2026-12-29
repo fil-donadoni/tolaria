@@ -26,7 +26,7 @@ import {
     type GameState,
     type StackItem,
 } from "../state";
-import { getLegalTargets } from "../rules";
+import { getLegalTargets, targetingSourceFromCard } from "../rules";
 import { buildTriggerItem } from "../triggers";
 import { projectPublicState } from "../../gameProjections";
 
@@ -180,9 +180,12 @@ describe("target triggered ability you control (CR 113.3c, 115.1)", () => {
         };
         state.stack.push(activated);
 
-        const ids = getLegalTargets(state, COPY_TRIGGER_REQ, copier, "p1").map(
-            (t) => t.id
-        );
+        const ids = getLegalTargets(
+            state,
+            COPY_TRIGGER_REQ,
+            targetingSourceFromCard(copier, false),
+            "p1"
+        ).map((t) => t.id);
         expect(ids).toEqual([mine.id]);
         expect(ids).not.toContain(theirs.id);
         expect(ids).not.toContain(spell.id);

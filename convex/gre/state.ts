@@ -16367,7 +16367,7 @@ function ownTargetGroups(spell: StackItem): {
     // recovery here (`resolvingTargetRequirement`), so only a lone group is
     // offered.
     if (!isSpellStackItem(spell)) {
-        const own = resolvingTargetRequirement(spell, def);
+        const own = resolvingTargetRequirement(spell, def ?? undefined);
         return {
             requirements: own && !own.hasAdditionalGroups ? [own.req] : [],
         };
