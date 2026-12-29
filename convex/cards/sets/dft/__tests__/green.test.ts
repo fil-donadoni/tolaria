@@ -1,8 +1,7 @@
-// Per-card behavior tests for `convex/cards/sets/dft/green.cards.ts`
-// (Aetherdrift, split by colour per ADR 0043).
+// Per-card behavior tests for the green cards of Aetherdrift.
 
 import { describe, it, expect } from "vitest";
-import { getDefinition } from "../../../index";
+import { getCardByName, getDefinition } from "../../../index";
 import {
     makeInstance,
     makePlayer,
@@ -15,14 +14,8 @@ import {
     getEffectiveToughness,
 } from "../../../../gre/layers";
 import { projectPublicState } from "../../../../gameProjections";
-import { preloadDefinitions } from "../../../registry";
-import { resolveCardExport } from "../../../defineCard";
-import { lumberingWorldwagon as worldwagonExport } from "../green.cards";
 
-// The PR head carries no `definition-index.json` row for the card (derived
-// state is regenerated post-merge), so register the module's own definition.
-preloadDefinitions([resolveCardExport(worldwagonExport)!]);
-const worldwagonDef = getDefinition("9f989c59-7b2a-4036-9ea2-cd0c7e85c15b");
+const worldwagonDef = getCardByName("Lumbering Worldwagon");
 const forest = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 function board(mine: number, theirs: number) {

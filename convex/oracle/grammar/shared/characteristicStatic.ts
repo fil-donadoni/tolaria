@@ -12,22 +12,17 @@
  *   "Each other non-Aura enchantment is a creature in addition to its other
  *    types and has base power and base toughness each equal to its mana value"
  *                                            → layer 4 `type-add` + 7b `pt-set` (mana value)
- *   "<self>'s power and toughness are each equal to the number of land cards
- *    in all graveyards"                      → CR 604.3 `pt-cda`, self scope
  *   "Lands you control are every basic land type in addition to their other
  *    types"                                  → layer 4 `subtype-add`, five basics
- *   "<self>'s power and toughness are each equal to the number of <permanents>
- *    you control"                            → CR 604.3 `pt-cda`, controlled count
- *   "<self>'s power and toughness are each equal to the number of <cards> in
- *    your graveyard[ plus the number of cards with flashback you own in
- *    exile]"                                → CR 604.3 `pt-cda`, card counts
- *   "<self>'s power is equal to <a graveyard count> and its toughness is equal
- *    to that number plus 1"                  → CR 604.3 `pt-cda`, toughness + 1
+ *   "<self>'s power and toughness are each equal to <count>", and its one-sided,
+ *    "N plus", "twice" and "plus <count>" forms
+ *                                            → CR 604.3 `pt-cda`, self scope
  *   "<self>'s power is equal to the total power of the exiled cards and its
  *    toughness is equal to their total toughness"
  *                                            → CR 604.3 `pt-cda`, exiled pile
  *
- * Every filter is read MATERIALISED: `type-add` and `ability-loss` are applied
+ * A size's count is re-read at every stat read; every other filter is read
+ * MATERIALISED: `type-add` and `ability-loss` are applied
  * imperatively when a permanent enters (`compiledStatics.ts`), so a clause
  * over mutable combat or tap state would be inert on a card that reads
  * `ready`. Each frame is anchored on its whole sentence; a neighbour with a
@@ -37,7 +32,12 @@
 import { isSelfPhrase } from "./cost";
 import { signedModifier } from "./effectClause";
 import { isOwnName } from "./ownName";
-import { descriptorRule, staticFilterFromDescriptor } from "./targetFilter";
+import { numberOfSetRule } from "./quantity";
+import {
+    descriptorRule,
+    staticFilterFromDescriptor,
+    type DescriptorIR,
+} from "./targetFilter";
 import {
     fail,
     ok,
@@ -47,6 +47,10 @@ import {
     type RuleResult,
 } from "../../rule";
 import type { ParseContext } from "../../types";
+import type {
+    CompiledCdaSize,
+    CompiledCdaTerm,
+} from "../../../cards/compiledStatics";
 import type { CardType, PermanentFilter } from "../../../cards/types";
 
 /** What one characteristic-setting static line means. */
@@ -73,30 +77,9 @@ export type CharacteristicStaticIR =
           readonly filter: PermanentFilter;
           readonly addTypes: readonly CardType[];
       }
-    /** CR 604.3 — "<self>'s power and toughness are each equal to the number
-     *  of <type> cards in all graveyards". */
-    | {
-          readonly kind: "self-pt-cda-graveyards";
-          readonly cardTypes: readonly CardType[];
-      }
-    /** CR 604.3 — "<self>'s power and toughness are each equal to the number
-     *  of <permanents> you control". */
-    | {
-          readonly kind: "self-pt-cda-controlled";
-          readonly filter: PermanentFilter;
-      }
-    /** CR 604.3 — "<self>'s power and toughness are each equal to <count>[
-     *  plus <count>]", each a count of cards in one of your zones. */
-    | {
-          readonly kind: "self-pt-cda-cards";
-          readonly counts: readonly CardCountIR[];
-      }
-    /** CR 604.3 — "<self>'s power is equal to <count> and its toughness is
-     *  equal to that number plus 1". */
-    | {
-          readonly kind: "self-pt-cda-toughness-plus-one";
-          readonly count: GraveyardCountIR;
-      }
+    /** CR 604.3 — "<self>'s power and toughness are each / power is / toughness
+     *  is equal to [N plus] [twice] <count>": the size, as the engine reads it. */
+    | ({ readonly kind: "self-pt-cda-count" } & CompiledCdaSize)
     /** CR 604.3 / 607.2a — "<self>'s power is equal to the total power of the
      *  exiled cards and its toughness is equal to their total toughness". */
     | { readonly kind: "self-pt-cda-exiled-totals" }
@@ -107,24 +90,7 @@ export type CharacteristicStaticIR =
           readonly filter: PermanentFilter;
       };
 
-/** "the number of card types among cards" (`cardType` absent, CR 205.2a) or
- *  "the number of <type> cards", in every graveyard or in yours (CR 109.5). */
-export type GraveyardCountIR = {
-    readonly whose: "all" | "your";
-    readonly cardType?: CardType;
-};
-
-/** A count of cards in one of your zones (CR 109.5). */
-export type CardCountIR =
-    /** "the number of [<type>[ and <type>] ]cards in your graveyard". */
-    | {
-          readonly kind: "your-graveyard";
-          readonly cardTypes?: readonly CardType[];
-      }
-    /** "the number of cards with flashback you own in exile". */
-    | { readonly kind: "your-exile-with-flashback" };
-
-/** CR 205.2a — the card-type words a graveyard count may name. */
+/** CR 205.2a — the card-type words an animation may add. */
 const CARD_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map<
     string,
     CardType
@@ -257,172 +223,190 @@ export const animateManaValueRule: Rule<CharacteristicStaticIR> = pattern(
     }
 );
 
-const SELF_CDA_GRAVEYARDS =
-    /^(.+)'s power and toughness are each equal to the number of (\S+) cards in all graveyards$/;
+const SELF_CDA_SIZE =
+    /^(.+)'s (power and toughness are each|power is|toughness is) equal to (.+)$/;
 
-/**
- * Terravore. A characteristic-defining ability (CR 604.3) over a count of cards
- * of one type in every graveyard (CR 404.1). Only a card-type word is a count
- * this frame reads: "creature cards in all graveyards" is the same form,
- * "cards in your graveyard" is another and refuses.
- */
-export const selfPtCdaGraveyardsRule: Rule<CharacteristicStaticIR> = rule(
-    "self P/T equal to graveyard cards",
-    (span, ctx): RuleResult<CharacteristicStaticIR> => {
-        const match = span.match(SELF_CDA_GRAVEYARDS);
-        if (match === null)
-            return fail(
-                'not "<self>\'s power and toughness are each equal to …"',
-                span
-            );
-        // The possessive keeps the card's own name out of `substituteSelf`
-        // (a name followed by `'` is deliberately not substituted), so the
-        // self reference is the printed name itself (CR 201.5).
-        const subject = match[1]!;
-        if (
-            !isSelfPhrase(subject) &&
-            subject !== (ctx as Partial<ParseContext> | undefined)?.card?.name
-        )
-            return fail(`"${subject}" is not the permanent itself`, subject);
-        const cardType = CARD_TYPE_WORDS.get(match[2]!);
-        if (cardType === undefined)
-            return fail(`"${match[2]}" is not a card type`, match[2]!);
-        return ok({
-            kind: "self-pt-cda-graveyards" as const,
-            cardTypes: [cardType],
-        });
-    }
-);
+/** CR 604.3 — the Lhurgoyf tail: one line, the toughness one more. */
+const TOUGHNESS_ONE_MORE = " and its toughness is equal to that number plus 1";
 
-const SELF_CDA_CONTROLLED =
-    /^(.+)'s power and toughness are each equal to the number of (.+ you control)$/;
+const OPPONENTS_GRAVEYARDS = " in your opponents' graveyards";
+const ALL_GRAVEYARDS = " in all graveyards";
+const CARD_TYPES_AMONG =
+    /^the number of card types among cards in (all graveyards|your graveyard|your opponents' graveyards)$/;
 
-/**
- * Burrowguard Mentor, Lumra, Eluge. A characteristic-defining ability (CR
- * 604.3) over a count of the permanents "you control" (CR 109.5): the counted
- * set is the shared descriptor — "creatures", "lands", "Islands" — read as a
- * static filter whose controller is the source's. Only a plural set the
- * source's controller controls is a count this frame reads; "cards in your
- * hand", "creatures your opponents control" and a count with a multiplier
- * ("twice the number of …") are other forms and refuse.
- */
-export const selfPtCdaControlledRule: Rule<CharacteristicStaticIR> = rule(
-    "self P/T equal to permanents you control",
-    (span, ctx): RuleResult<CharacteristicStaticIR> => {
-        const match = span.match(SELF_CDA_CONTROLLED);
-        if (match === null)
-            return fail(
-                'not "<self>\'s power and toughness are each equal to the number of … you control"',
-                span
-            );
-        const subject = match[1]!;
-        if (!isOwnName(subject, ctx))
-            return fail(`"${subject}" is not the permanent itself`, subject);
-        const descriptor = descriptorRule.run(match[2]!, undefined);
-        if (!descriptor.ok) return descriptor;
-        if (
-            descriptor.value.plural !== true ||
-            descriptor.value.controller !== "you"
-        )
-            return fail(
-                "the count is a plural set of permanents you control",
-                match[2]!
-            );
-        const filter = staticFilterFromDescriptor(
-            descriptor.value,
-            "materialised"
-        );
-        if (!filter.ok) return filter;
-        return ok({
-            kind: "self-pt-cda-controlled" as const,
-            filter: filter.value,
-        });
-    }
-);
-
-const SELF_CDA_CARDS =
-    /^(.+)'s power and toughness are each equal to (the number of .+)$/;
-
-const GRAVEYARD_CARD_COUNT =
-    /^the number of (?:(\w+)(?: and (\w+))? )?cards in your graveyard$/;
-
-/** One "the number of … cards …" term, or why it is not one. */
-function readCardCount(term: string): CardCountIR | string {
-    if (term === "the number of cards with flashback you own in exile")
-        return { kind: "your-exile-with-flashback" };
-    const match = term.match(GRAVEYARD_CARD_COUNT);
-    if (match === null) return `"${term}" is not a count of your cards`;
-    const cardTypes: CardType[] = [];
-    for (const word of [match[1], match[2]]) {
-        if (word === undefined) continue;
-        const cardType = CARD_TYPE_WORDS.get(word);
-        if (cardType === undefined) return `"${word}" is not a card type`;
-        cardTypes.push(cardType);
-    }
-    return {
-        kind: "your-graveyard",
-        ...(cardTypes.length > 0 ? { cardTypes } : {}),
-    };
+/** The `types` and `subtypes` of the cards a graveyard count names; any other
+ *  clause of the descriptor is one the count cannot say. */
+function graveyardCardKind(
+    descriptor: DescriptorIR,
+    term: string
+): RuleResult<{
+    readonly types?: readonly CardType[];
+    readonly subtypes?: readonly string[];
+}> {
+    const { types, subtypes, subtypeUnion, card, plural, ...rest } = descriptor;
+    if (card !== true || plural !== true || Object.keys(rest).length > 0)
+        return fail(`"${term}" is not a kind of card a count names`, term);
+    // CR 205.3 — two subtypes that no printed "and" joins are one card's both.
+    if ((subtypes?.length ?? 0) > 1 && subtypeUnion !== true)
+        return fail("several subtypes at once", term);
+    return ok({
+        ...(types !== undefined ? { types } : {}),
+        ...(subtypes !== undefined ? { subtypes } : {}),
+    });
 }
 
 /**
- * Boneyard Wurm; Seize the Storm's token. A characteristic-defining ability
- * (CR 604.3) over the cards in your own zones, one count or several added
- * ("plus"). "Instant and sorcery cards" are the cards of either type. Another
- * player's zone, a multiplier and any other quantity are other forms.
+ * One "the number of …" term as a count the engine evaluates. The noun phrase
+ * is the shared counted set (`quantity.ts`); this reader adds the three scopes
+ * only a characteristic-defining ability prints, and refuses every set that
+ * needs a player the line has not got ("they", "target opponent").
  */
-export const selfPtCdaCardsRule: Rule<CharacteristicStaticIR> = rule(
-    "self P/T equal to cards in your zones",
-    (span, ctx): RuleResult<CharacteristicStaticIR> => {
-        const match = span.match(SELF_CDA_CARDS);
-        if (match === null)
-            return fail(
-                'not "<self>\'s power and toughness are each equal to the number of …"',
-                span
-            );
-        const subject = match[1]!;
-        if (!isOwnName(subject, ctx))
-            return fail(`"${subject}" is not the permanent itself`, subject);
-        const counts: CardCountIR[] = [];
-        for (const term of match[2]!.split(" plus ")) {
-            const read = readCardCount(term);
-            if (typeof read === "string") return fail(read, term);
-            counts.push(read);
-        }
-        return ok({ kind: "self-pt-cda-cards" as const, counts });
+function readCdaTerm(term: string, ctx: unknown): RuleResult<CompiledCdaTerm> {
+    if (term === "the number of cards with flashback you own in exile")
+        return ok({ kind: "owned-exile-flashback-cards" as const });
+    const among = term.match(CARD_TYPES_AMONG);
+    if (among !== null)
+        return ok({
+            kind: "graveyard-card-types" as const,
+            whose:
+                among[1] === "all graveyards"
+                    ? ("all" as const)
+                    : among[1] === "your graveyard"
+                      ? ("controller" as const)
+                      : ("opponents" as const),
+        });
+    // CR 404.1 — "your opponents' graveyards" is the same phrase over fewer
+    // graveyards: the shared reader reads the cards, this one the owners.
+    const opponents = term.endsWith(OPPONENTS_GRAVEYARDS);
+    const set = numberOfSetRule.run(
+        opponents
+            ? term.slice(0, -OPPONENTS_GRAVEYARDS.length) + ALL_GRAVEYARDS
+            : term,
+        ctx
+    );
+    if (!set.ok) return set;
+    const counted = set.value;
+    if (counted.kind === "cards-in-hand" && counted.player.kind === "you")
+        return ok({ kind: "controller-hand-cards" as const });
+    if (counted.kind === "graveyard-cards" && counted.owner === "all") {
+        const cards = graveyardCardKind(counted.descriptor, term);
+        if (!cards.ok) return cards;
+        return ok({
+            kind: "graveyard-cards" as const,
+            ...(opponents ? { whose: "opponents" as const } : {}),
+            ...cards.value,
+        });
     }
-);
-
-const SELF_CDA_TOUGHNESS_PLUS_ONE =
-    /^(.+)'s power is equal to the number of (?:card types among|(\w+)) cards in (all graveyards|your graveyard) and its toughness is equal to that number plus 1$/;
+    if (counted.kind !== "permanents")
+        return fail(`"${term}" is no count a size reads`, term);
+    const { zone, zoneOwner, excludeSource, ...descriptor } =
+        counted.descriptor;
+    if (zone !== undefined) {
+        if (zoneOwner !== "you" || excludeSource === true)
+            return fail(`"${term}" is not a count of your graveyard`, term);
+        const cards = graveyardCardKind(descriptor, term);
+        if (!cards.ok) return cards;
+        return ok({
+            kind: "controller-graveyard-cards" as const,
+            ...cards.value,
+        });
+    }
+    // CR 109.2 — whose permanents: a controller, or the whole battlefield.
+    if (descriptor.controller === undefined && counted.wholeBoard !== true)
+        return fail(`"${term}" names no battlefield`, term);
+    const read = staticFilterFromDescriptor(descriptor, "recomputed");
+    if (!read.ok) return read;
+    // CR 109.2 / 308.2 — "Elves on the battlefield" is any permanent with the
+    // subtype, a Kindred enchantment included, so the creature type the filter
+    // implies for an anthem's subject is not part of a count.
+    const { types, ...anyType } = read.value;
+    const filter =
+        descriptor.types === undefined && [types].flat().join() === "Creature"
+            ? anyType
+            : read.value;
+    return ok({
+        kind:
+            descriptor.controller === "you"
+                ? ("controlled-permanents" as const)
+                : ("battlefield-permanents" as const),
+        filter:
+            excludeSource === true
+                ? { ...filter, excludeSource: true }
+                : filter,
+    });
+}
 
 /**
- * Tarmogoyf, Lhurgoyf. A characteristic-defining ability (CR 604.3) whose power
- * is a graveyard count and whose toughness is one more: the DISTINCT card types
- * among the cards (CR 205.2a), or the cards of one type. "Permanent cards", an
- * opponent's graveyard, another zone, a count with its own "plus" and any other
- * tail are other forms and refuse.
+ * CR 604.3 — a characteristic-defining ability that sizes its own permanent by
+ * a count: Terravore, Maro, Bronze Guardian (power alone), Allosaurus Rider
+ * ("1 plus"), Masumaro ("twice"), Abomination of Llanowar (two counts added),
+ * Tarmogoyf ("that number plus 1"). `lower.ts` checks the printed box against
+ * what the line defines.
+ *
+ * The arithmetic stands alone: "1 plus twice", "twice <count> plus <count>"
+ * and a modified "that number plus 1" refuse, and that last frame counts
+ * graveyards only, yours or all of them.
  */
-export const selfPtCdaToughnessPlusOneRule: Rule<CharacteristicStaticIR> = rule(
-    "self power equal to a graveyard count, toughness plus 1",
+export const selfPtCdaCountRule: Rule<CharacteristicStaticIR> = rule(
+    "self size equal to a count",
     (span, ctx): RuleResult<CharacteristicStaticIR> => {
-        const match = span.match(SELF_CDA_TOUGHNESS_PLUS_ONE);
+        const match = span.match(SELF_CDA_SIZE);
         if (match === null)
             return fail(
-                'not "<self>\'s power is equal to <a graveyard count> and its toughness is equal to that number plus 1"',
+                'not "<self>\'s power and/or toughness equal to <count>"',
                 span
             );
         const subject = match[1]!;
         if (!isOwnName(subject, ctx))
             return fail(`"${subject}" is not the permanent itself`, subject);
-        const whose = match[3] === "all graveyards" ? "all" : "your";
-        const kind = "self-pt-cda-toughness-plus-one" as const;
-        const word = match[2];
-        if (word === undefined) return ok({ kind, count: { whose } });
-        const cardType = CARD_TYPE_WORDS.get(word);
-        if (cardType === undefined)
-            return fail(`"${word}" is not a card type`, word);
-        return ok({ kind, count: { whose, cardType } });
+        const kind = "self-pt-cda-count" as const;
+        const amount = match[3]!;
+        if (amount.endsWith(TOUGHNESS_ONE_MORE)) {
+            if (match[2] !== "power is")
+                return fail('"that number" is the power\'s', span);
+            const count = readCdaTerm(
+                amount.slice(0, -TOUGHNESS_ONE_MORE.length),
+                ctx
+            );
+            if (!count.ok) return count;
+            const { value } = count;
+            const graveyard =
+                value.kind === "controller-graveyard-cards" ||
+                ((value.kind === "graveyard-cards" ||
+                    value.kind === "graveyard-card-types") &&
+                    value.whose !== "opponents");
+            return graveyard
+                ? ok({ kind, count: value, toughnessPlus: 1 as const })
+                : fail("a toughness one more counts a graveyard", amount);
+        }
+        const defines =
+            match[2] === "power is"
+                ? { defines: "power" as const }
+                : match[2] === "toughness is"
+                  ? { defines: "toughness" as const }
+                  : {};
+        const modified = amount.match(/^(?:(\d+) plus|(twice)) (.+)$/);
+        const terms = (modified?.[3] ?? amount).split(" plus ");
+        if (modified !== null && terms.length > 1)
+            return fail("a modifier and a sum are two readings", amount);
+        const counts: CompiledCdaTerm[] = [];
+        for (const term of terms) {
+            const count = readCdaTerm(term, ctx);
+            if (!count.ok) return count;
+            counts.push(count.value);
+        }
+        return ok({
+            kind,
+            ...defines,
+            ...(modified?.[1] !== undefined
+                ? { plus: Number(modified[1]) }
+                : {}),
+            ...(modified?.[2] !== undefined ? { times: 2 as const } : {}),
+            count:
+                counts.length === 1
+                    ? counts[0]!
+                    : { kind: "sum" as const, of: counts },
+        });
     }
 );
 

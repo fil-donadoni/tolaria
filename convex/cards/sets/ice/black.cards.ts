@@ -2450,6 +2450,7 @@ export const pestilenceRats = defineCard(() => ({
     staticEffects: [
         {
             kind: "pt-cda",
+            defines: "power",
             applies: (target, source) => target.id === source.id,
             compute: (source, state) => {
                 let otherRats = 0;

@@ -29,6 +29,7 @@ import {
 } from "../../rule";
 import { SELF_MARKER } from "../../normalize";
 import type { PlayerRefIR } from "./playerRef";
+import { isInvariantPluralSubject } from "./subtypes";
 import {
     countedDescriptorRule,
     descriptorRule,
@@ -289,7 +290,10 @@ function readCountedNoun(
     ): RuleResult<DescriptorIR> => {
         const descriptor = reader.run(span, ctx);
         if (!descriptor.ok) return descriptor;
-        if ((descriptor.value.plural === true) !== (number === "plural"))
+        if (
+            (descriptor.value.plural === true) !== (number === "plural") &&
+            !(number === "plural" && isInvariantPluralSubject(descriptor.value))
+        )
             return fail(
                 number === "plural"
                     ? '"the number of" counts a plural descriptor'

@@ -1386,6 +1386,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         // at all.
         not: [
             "Grizzly Bears",
+            // Its toughness is counted in play, its power printed (CR 208.2a).
+            "Treefolk Seedlings",
             "Benalish Cavalry",
             "Fire-Omen Crane",
             "Rampaging Rendhorn",

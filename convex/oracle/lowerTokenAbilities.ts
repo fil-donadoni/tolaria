@@ -97,15 +97,17 @@ function lowerTokenStatic(
 ): LowerTokenAbilityResult {
     // CR 604.3 — a characteristic-defining P/T: the count the printed line
     // lowers to, under the token's own key.
-    if (
-        clause.kind === "self-pt-cda-graveyards" ||
-        clause.kind === "self-pt-cda-controlled" ||
-        clause.kind === "self-pt-cda-cards"
-    ) {
+    if (clause.kind === "self-pt-cda-count") {
         const lowered = lowerStaticClause(clause, text, (suffix) => suffix);
         if (!lowered.ok) return lowered;
         const [effect] = lowered.lowered.effects ?? [];
-        if (effect?.kind !== "pt-cda")
+        if (
+            effect?.kind !== "pt-cda" ||
+            effect.defines !== undefined ||
+            effect.plus !== undefined ||
+            effect.times !== undefined ||
+            effect.toughnessPlus !== undefined
+        )
             return refuse("a token's size is no count its key carries");
         return {
             ok: true,

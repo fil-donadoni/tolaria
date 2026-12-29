@@ -41,7 +41,6 @@
  * `TargetSlots` walk and no one-target ceiling to pay.
  */
 
-import type { GraveyardCountIR } from "./grammar/shared/characteristicStatic";
 import type { CastProvenanceTest } from "../cards/castProvenance";
 import { expandAnnihilator } from "../cards/abilities/annihilator";
 import { expandChangeling } from "../cards/abilities/changeling";
@@ -66,8 +65,6 @@ import {
     CONDITION_FILTER_FIELDS,
     MATERIALISED_FILTER_FIELDS,
     STATIC_FILTER_FIELDS,
-    type CompiledCdaCardCount,
-    type CompiledCdaCount,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -241,9 +238,6 @@ export interface LoweredStatic {
     /** CR 607.2d — the lowered clause reads the card's `chosenSubtypes`;
      *  `lower.ts` checks the card also declares the as-enters type choice. */
     readonly readsChosenType?: true;
-    /** CR 604.3 / 208.2 — the clause is the card's `*` power and toughness
-     *  definition; `lower.ts` reads a printed star power and toughness as base 0 only then. */
-    readonly definesPowerToughness?: true;
     /**
      * CR 614.1c / 702.33e — kicker-counted entry counters, one `"kicker"`
      * entry per printed counter: `entersWith` SUMS same-type entries, and
@@ -442,24 +436,6 @@ function catalogueSpelling(filter: PermanentFilter): PermanentFilter {
 function hostSelfName(filter: PermanentFilter): string {
     const types = [filter.types ?? []].flat();
     return `this ${types.length === 1 ? types[0]!.toLowerCase() : "permanent"}`;
-}
-
-/** CR 604.3 — the engine's count for "the number of card types among cards" or
- *  "the number of <type> cards" in every graveyard or the controller's. */
-function graveyardCount({
-    whose,
-    cardType,
-}: GraveyardCountIR): CompiledCdaCount {
-    if (cardType === undefined)
-        return {
-            kind: "graveyard-card-types",
-            whose: whose === "all" ? "all" : "controller",
-        };
-    return {
-        kind:
-            whose === "all" ? "graveyard-cards" : "controller-graveyard-cards",
-        types: [cardType],
-    };
 }
 
 /**
@@ -1009,89 +985,19 @@ export function lowerStaticClause(
                     ],
                 },
             };
-        case "self-pt-cda-graveyards":
+        case "self-pt-cda-count": {
+            const { kind: _kind, ...size } = clause;
             return {
                 ok: true,
                 lowered: {
-                    definesPowerToughness: true,
-                    effects: [
-                        {
-                            kind: "pt-cda",
-                            appliesTo: "self",
-                            count: {
-                                kind: "graveyard-cards",
-                                types: clause.cardTypes,
-                            },
-                        },
-                    ],
-                },
-            };
-        case "self-pt-cda-controlled":
-            return {
-                ok: true,
-                lowered: {
-                    definesPowerToughness: true,
-                    effects: [
-                        {
-                            kind: "pt-cda",
-                            appliesTo: "self",
-                            count: {
-                                kind: "controlled-permanents",
-                                filter: clause.filter,
-                            },
-                        },
-                    ],
-                },
-            };
-        case "self-pt-cda-cards": {
-            const counts = clause.counts.map(
-                (one): CompiledCdaCardCount =>
-                    one.kind === "your-exile-with-flashback"
-                        ? { kind: "owned-exile-flashback-cards" }
-                        : {
-                              kind: "controller-graveyard-cards",
-                              ...(one.cardTypes !== undefined
-                                  ? { types: one.cardTypes }
-                                  : {}),
-                          }
-            );
-            return {
-                ok: true,
-                lowered: {
-                    definesPowerToughness: true,
-                    effects: [
-                        {
-                            kind: "pt-cda",
-                            appliesTo: "self",
-                            count:
-                                counts.length === 1
-                                    ? counts[0]!
-                                    : { kind: "sum", of: counts },
-                        },
-                    ],
+                    effects: [{ kind: "pt-cda", appliesTo: "self", ...size }],
                 },
             };
         }
-        case "self-pt-cda-toughness-plus-one":
-            return {
-                ok: true,
-                lowered: {
-                    definesPowerToughness: true,
-                    effects: [
-                        {
-                            kind: "pt-cda",
-                            appliesTo: "self",
-                            count: graveyardCount(clause.count),
-                            toughnessPlus: 1,
-                        },
-                    ],
-                },
-            };
         case "self-pt-cda-exiled-totals":
             return {
                 ok: true,
                 lowered: {
-                    definesPowerToughness: true,
                     effects: [
                         {
                             kind: "pt-cda",

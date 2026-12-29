@@ -95,7 +95,11 @@
 // under CR 113.6c, NOT a characteristic-defining ability under CR 604.3. The
 // difference is behavioural: a CDA would apply on the battlefield too.
 
-import type { CardDefinition, CardType } from "../cards/types";
+import {
+    hasDefinedSide,
+    type CardDefinition,
+    type CardType,
+} from "../cards/types";
 import {
     declaresOffBattlefieldCharacteristics,
     tryGetDefinition,
@@ -151,22 +155,20 @@ export function offBattlefieldPower(
     zc: { power: number | undefined } | null
 ): number | undefined {
     if (!def) return undefined;
-    if ((def.staticEffects ?? []).some((e) => e.kind === "pt-cda"))
-        return undefined;
+    if (hasDefinedSide(def, "power")) return undefined;
     return zc?.power ?? def.power;
 }
 
 /** The toughness twin of `offBattlefieldPower` (CR 208.1): the
  *  zone-conditional value, else the printed one, `undefined` for a card with
  *  none or one whose toughness a characteristic-defining ability sets (CR
- *  208.2a — a `pt-cda` defines both values). */
+ *  208.2a). */
 export function offBattlefieldToughness(
     def: CardDefinition | null | undefined,
     zc: { toughness: number | undefined } | null
 ): number | undefined {
     if (!def) return undefined;
-    if ((def.staticEffects ?? []).some((e) => e.kind === "pt-cda"))
-        return undefined;
+    if (hasDefinedSide(def, "toughness")) return undefined;
     return zc?.toughness ?? def.toughness;
 }
 
