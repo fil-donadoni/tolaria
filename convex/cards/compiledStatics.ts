@@ -356,54 +356,77 @@ export type CompiledEntryCounterCount =
     | { readonly perOpponentWhoLostLifeThisTurn: number };
 
 /**
- * CR 604.3 — what a compiled characteristic-defining P/T counts. Each member
- * is the whole quantity ("each equal to …": power and toughness read the same
- * number), so a descriptor names it once.
+ * CR 604.3 / 613.4a — what a characteristic-defining P/T is equal to. Every
+ * member is read at each stat read, "your" being the source's CURRENT
+ * controller (CR 109.5).
  */
 export type CompiledCdaCount =
-    /** "the number of <type> cards in all graveyards". */
-    | {
-          readonly kind: "graveyard-cards";
-          readonly types: readonly CardType[];
-      }
-    /** "the number of card types among cards in all graveyards" (Pyrogoyf),
-     *  or in the source controller's alone (Nethergoyf). */
-    | {
-          readonly kind: "graveyard-card-types";
-          readonly whose: "all" | "controller";
-      }
+    | CompiledCdaTerm
     /** "its mana value" — the AFFECTED permanent's (CR 202.3). */
     | { readonly kind: "mana-value" }
-    /** "the number of <permanents> you control": the battlefield permanents
-     *  matching `filter`, whose `controllerRelation: "you"` reads the SOURCE's
-     *  current controller (CR 109.5). */
-    | {
-          readonly kind: "controlled-permanents";
-          readonly filter: PermanentFilter;
-      }
     /** "the total power of the exiled cards … their total toughness": the one
      *  member whose power and toughness differ — the sums of the printed
      *  power / toughness of the cards exiled with the source (CR 607.2a). */
     | { readonly kind: "exiled-with-source-totals" }
-    | CompiledCdaCardCount
-    /** "<count> plus <count>": the terms added, a card counted by each term it
-     *  answers. */
+    /** "<count> plus <count>": the terms added, an object counted by each term
+     *  it answers. */
     | {
           readonly kind: "sum";
-          readonly of: readonly CompiledCdaCardCount[];
+          readonly of: readonly CompiledCdaTerm[];
       };
 
-/** CR 604.3 — a count of the cards in one of a player's zones, "your" being
- *  the source's CURRENT controller (CR 109.5). */
-export type CompiledCdaCardCount =
+/** One "the number of …". */
+export type CompiledCdaTerm =
+    /** "the number of [<type>] cards in all graveyards", or in your opponents'
+     *  alone. A card of any of `types` counts; neither field counts all. */
+    | {
+          readonly kind: "graveyard-cards";
+          readonly whose?: "opponents";
+          readonly types?: readonly CardType[];
+          readonly subtypes?: readonly string[];
+      }
     /** "the number of [<type>[ and <type>] ]cards in your graveyard". */
     | {
           readonly kind: "controller-graveyard-cards";
           readonly types?: readonly CardType[];
+          readonly subtypes?: readonly string[];
       }
+    /** "the number of card types among cards in <graveyards>" (CR 205.2a). */
+    | {
+          readonly kind: "graveyard-card-types";
+          readonly whose: "all" | "controller" | "opponents";
+      }
+    /** "the number of <permanents> you control": the battlefield permanents
+     *  matching `filter`, whose `controllerRelation` is `"you"`. */
+    | {
+          readonly kind: "controlled-permanents";
+          readonly filter: PermanentFilter;
+      }
+    /** "the number of <permanents> on the battlefield" / "your opponents
+     *  control": the same count over a filter that names another set. */
+    | {
+          readonly kind: "battlefield-permanents";
+          readonly filter: PermanentFilter;
+      }
+    /** "the number of cards in your hand" (CR 402.3). */
+    | { readonly kind: "controller-hand-cards" }
     /** "the number of cards with flashback you own in exile": face up only — a
      *  card exiled face down has no characteristics (CR 406.3a). */
     | { readonly kind: "owned-exile-flashback-cards" };
+
+/** CR 604.3 — a characteristic-defining size: `times` the count, `plus` a
+ *  number, on the side or sides the ability defines. */
+export interface CompiledCdaSize {
+    readonly count: CompiledCdaCount;
+    /** "power is" / "toughness is": the one side defined. Absent = both. */
+    readonly defines?: "power" | "toughness";
+    /** "twice <count>". */
+    readonly times?: 2;
+    /** "N plus <count>". */
+    readonly plus?: number;
+    /** "… and its toughness is equal to that number plus 1". */
+    readonly toughnessPlus?: number;
+}
 
 const CDA_COUNT_KINDS: ReadonlySet<unknown> = new Set<CompiledCdaCount["kind"]>(
     [
@@ -411,6 +434,8 @@ const CDA_COUNT_KINDS: ReadonlySet<unknown> = new Set<CompiledCdaCount["kind"]>(
         "graveyard-card-types",
         "mana-value",
         "controlled-permanents",
+        "battlefield-permanents",
+        "controller-hand-cards",
         "exiled-with-source-totals",
         "controller-graveyard-cards",
         "owned-exile-flashback-cards",
@@ -513,10 +538,8 @@ export type CompiledStaticEffect =
      *  `count` ("Terravore's power and toughness are each equal to …"). */
     | ({
           readonly kind: "pt-cda";
-          readonly count: CompiledCdaCount;
-          /** "… and its toughness is equal to that number plus 1". */
-          readonly toughnessPlus?: number;
-      } & CompiledStaticScope)
+      } & CompiledCdaSize &
+          CompiledStaticScope)
     /** CR 613.1d layer 4 — "<filter> is a creature in addition to its other
      *  types". */
     | ({
@@ -1288,8 +1311,29 @@ function controllerGraveyard(
     return controller?.graveyard ?? [];
 }
 
-/** The cards of `types` and of `subtypes` in the graveyard of `source`'s
- *  controller; every card there when neither is named. */
+/** The cards of `types` and of `subtypes` among `cards`; every card when
+ *  neither is named. */
+function countCardsOfKind(
+    cards: StaticEffectStateView["players"][number]["graveyard"],
+    {
+        types,
+        subtypes,
+    }: {
+        readonly types?: readonly CardType[];
+        readonly subtypes?: readonly string[];
+    }
+): number {
+    if (types === undefined && subtypes === undefined) return cards.length;
+    return cards.filter(
+        (card) =>
+            (types === undefined ||
+                types.some((t) => card.types.includes(t))) &&
+            (subtypes === undefined ||
+                subtypes.some((t) => card.subtypes?.includes(t) === true))
+    ).length;
+}
+
+/** The cards of a kind in the graveyard of `source`'s controller. */
 function countControllerGraveyardCards(
     counted: {
         readonly types?: readonly CardType[];
@@ -1298,16 +1342,19 @@ function countControllerGraveyardCards(
     source: PermanentView,
     state: StaticEffectStateView
 ): number {
-    const { types, subtypes } = counted;
-    const graveyard = controllerGraveyard(source, state);
-    if (types === undefined && subtypes === undefined) return graveyard.length;
-    return graveyard.filter(
-        (card) =>
-            (types === undefined ||
-                types.some((t) => card.types.includes(t))) &&
-            (subtypes === undefined ||
-                subtypes.some((t) => card.subtypes?.includes(t) === true))
-    ).length;
+    return countCardsOfKind(controllerGraveyard(source, state), counted);
+}
+
+/** The cards in every graveyard, or in those of the source controller's
+ *  opponents (CR 102.2). */
+function graveyardCardsOf(
+    whose: "all" | "opponents",
+    source: PermanentView,
+    state: StaticEffectStateView
+): StaticEffectStateView["players"][number]["graveyard"] {
+    return state.players.flatMap((p) =>
+        whose === "opponents" && p.id === source.controllerId ? [] : p.graveyard
+    );
 }
 
 /** CR 702.34a / 406.3a — the face-up cards with flashback the source's
@@ -1327,14 +1374,38 @@ function countOwnedExileFlashbackCards(
     ).length;
 }
 
-function countCdaCards(
-    count: CompiledCdaCardCount,
+/** CR 604.3 — one "the number of …" of a characteristic-defining P/T. */
+function countCdaTerm(
+    term: CompiledCdaTerm,
     source: PermanentView,
-    state: StaticEffectStateView
+    state: StaticEffectStateView,
+    ctx: StaticEffectContext
 ): number {
-    return count.kind === "controller-graveyard-cards"
-        ? countControllerGraveyardCards(count, source, state)
-        : countOwnedExileFlashbackCards(source, state);
+    switch (term.kind) {
+        case "graveyard-cards":
+            return countCardsOfKind(
+                graveyardCardsOf(term.whose ?? "all", source, state),
+                term
+            );
+        case "controller-graveyard-cards":
+            return countControllerGraveyardCards(term, source, state);
+        case "graveyard-card-types":
+            return countGraveyardCardTypes(
+                term.whose === "controller"
+                    ? controllerGraveyard(source, state)
+                    : graveyardCardsOf(term.whose, source, state)
+            );
+        case "controlled-permanents":
+        case "battlefield-permanents":
+            return countMatchingPermanents(term.filter, source, state, ctx);
+        case "controller-hand-cards":
+            return (
+                state.players.find((p) => p.id === source.controllerId)?.hand
+                    ?.length ?? 0
+            );
+        case "owned-exile-flashback-cards":
+            return countOwnedExileFlashbackCards(source, state);
+    }
 }
 
 /** CR 613.4c — how many times a counted `pt-buff` applies its pair. */
@@ -1508,7 +1579,13 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                           : { toughness: descriptor.toughness }),
                   };
         case "pt-cda": {
-            const { count, toughnessPlus = 0 } = descriptor;
+            const {
+                count,
+                defines,
+                times = 1,
+                plus = 0,
+                toughnessPlus = 0,
+            } = descriptor;
             return {
                 kind: "pt-cda",
                 applies: scopePredicate(descriptor),
@@ -1526,52 +1603,26 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                         }
                         return { power, toughness };
                     }
-                    if (count.kind === "sum") {
-                        const n = count.of.reduce(
-                            (sum, term) =>
-                                sum + countCdaCards(term, source, state),
-                            0
-                        );
-                        return { power: n, toughness: n + toughnessPlus };
-                    }
-                    if (
-                        count.kind === "controller-graveyard-cards" ||
-                        count.kind === "owned-exile-flashback-cards"
-                    ) {
-                        const n = countCdaCards(count, source, state);
-                        return { power: n, toughness: n + toughnessPlus };
-                    }
-                    if (count.kind === "controlled-permanents") {
-                        const n = countMatchingPermanents(
-                            count.filter,
-                            source,
-                            state,
-                            ctx
-                        );
-                        return { power: n, toughness: n + toughnessPlus };
-                    }
-                    if (count.kind === "graveyard-card-types") {
-                        const n = countGraveyardCardTypes(
-                            count.whose === "controller"
-                                ? controllerGraveyard(source, state)
-                                : state.players.flatMap((p) => p.graveyard)
-                        );
-                        return { power: n, toughness: n + toughnessPlus };
-                    }
-                    const n =
+                    const counted =
                         count.kind === "mana-value"
                             ? ctx.getManaValue(target)
-                            : state.players.reduce(
-                                  (sum, player) =>
-                                      sum +
-                                      player.graveyard.filter((card) =>
-                                          count.types.some((t) =>
-                                              card.types.includes(t)
-                                          )
-                                      ).length,
-                                  0
-                              );
-                    return { power: n, toughness: n + toughnessPlus };
+                            : count.kind === "sum"
+                              ? count.of.reduce(
+                                    (sum, term) =>
+                                        sum +
+                                        countCdaTerm(term, source, state, ctx),
+                                    0
+                                )
+                              : countCdaTerm(count, source, state, ctx);
+                    const n = times * counted + plus;
+                    // CR 604.3 — the side the ability does not define is left
+                    // out, so another ability's own is not overwritten by a 0.
+                    return {
+                        ...(defines !== "toughness" ? { power: n } : {}),
+                        ...(defines !== "power"
+                            ? { toughness: n + toughnessPlus }
+                            : {}),
+                    };
                 },
             };
         }

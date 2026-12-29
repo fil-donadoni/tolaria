@@ -165,6 +165,29 @@ export function isPermanentSubtype(token: string): boolean {
 }
 
 /**
+ * CR 205.3m — a creature type whose plural is its singular ("Merfolk"). The
+ * descriptor grammar marks a noun plural only by its trailing "s", so a bare
+ * "Merfolk you control" reads singular; a frame whose own words ("get", "the
+ * number of") make the noun a set asks here. Only a lone bare subtype
+ * qualifies: a card type beside it keeps the "s" test.
+ */
+const INVARIANT_PLURAL_SUBTYPES: ReadonlySet<string> = new Set([
+    "Merfolk",
+    "Treefolk",
+]);
+
+export function isInvariantPluralSubject(value: {
+    readonly types?: readonly string[];
+    readonly subtypes?: readonly string[];
+}): boolean {
+    return (
+        (value.types ?? []).length === 0 &&
+        value.subtypes?.length === 1 &&
+        INVARIANT_PLURAL_SUBTYPES.has(value.subtypes[0]!)
+    );
+}
+
+/**
  * The plural nouns of CR 205.3 subtypes that are not the singular plus "s",
  * plural → singular. Only a spelling a cluster has measured is listed: an
  * irregular noun changes how every card printing it reads. The "-ves" and

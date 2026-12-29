@@ -215,8 +215,6 @@ interface Accumulator {
     readsChosenTypeLines: string[];
     /** CR 612.6 — the full-text effect read, its retained ability still text. */
     fullText: NonNullable<LoweredStatic["fullText"]> | undefined;
-    /** CR 604.3 — lines that define the card's `*` power and toughness. */
-    definesPowerToughnessLines: string[];
     entersWithCounters: {
         type: string;
         count:
@@ -1178,8 +1176,6 @@ function lowerLine(
                     return "a card declares two full-text effects";
                 acc.fullText = out.fullText;
             }
-            if (out.definesPowerToughness === true)
-                acc.definesPowerToughnessLines.push(parsed.line);
             if (out.entersWithCounters !== undefined) {
                 // CR 107.3m — "enters with X counters" reads the X chosen for
                 // the spell; a card whose cost prints no {X} never chooses one.
@@ -1585,10 +1581,14 @@ function lowerLine(
             if (acc.crewLine !== undefined)
                 return "a card declares crew twice (one ability id per card)";
             // CR 301.7b — crewed, the Vehicle "immediately has its printed
-            // power and toughness"; a `*` is a CDA the animation cannot read.
-            const power = readPt(card.power, "power");
+            // power and toughness"; a `*` is the 0 a CDA printed above adds to.
+            const power = readSide(card, "power", acc.compiledStaticEffects);
             if (typeof power !== "number") return power.error;
-            const toughness = readPt(card.toughness, "toughness");
+            const toughness = readSide(
+                card,
+                "toughness",
+                acc.compiledStaticEffects
+            );
             if (typeof toughness !== "number") return toughness.error;
             acc.crewLine = parsed.line;
             acc.vehiclePt = { power, toughness };
@@ -1828,27 +1828,55 @@ const OPTIONAL_DRAW_SKIP_WORDING = {
 /** CR 702.155a — the keyword, as the keyword slot reports it. */
 const READ_AHEAD = "read ahead";
 
-const STAR = /^\*$/;
-const STAR_PLUS_ONE = /^(?:1\+\*|\*\+1)$/;
-
-/**
- * CR 208.1 — power/toughness are printed numbers; `*` is a CDA (#2700).
- * CR 604.3 — a `*` is read as the base 0 the card's own defining ability
- * (`definedByCda`) adds to, the convention `StaticPTCDA` documents; a `*` with
- * no such ability on the card stays refused. `star` is the box that ability
- * defines: a printed "1+*" is read only beside a "that number plus 1".
- */
+/** CR 208.1 — a printed power, toughness or loyalty that is a number. */
 function readPt(
     value: string | undefined,
-    what: string,
-    star?: RegExp
+    what: string
 ): number | { error: string } {
     if (value === undefined)
         return { error: `creature has no printed ${what}` };
-    if (star?.test(value) === true) return 0;
     if (!/^-?\d+$/.test(value))
         return { error: `non-numeric ${what} "${value}"` };
     return Number(value);
+}
+
+/** CR 208.2a — a printed "*", "1+*" or "*+1", as the number beside the star. */
+function starOffset(value: string): number | null {
+    const match = value.match(/^(?:(\d+)\+)?\*(?:\+(\d+))?$/);
+    if (match === null || (match[1] !== undefined && match[2] !== undefined))
+        return null;
+    return Number(match[1] ?? match[2] ?? 0);
+}
+
+/**
+ * One side of the printed box. CR 604.3 — a star is read as the base 0 the
+ * card's own defining ability adds to, the convention `StaticPTCDA` documents,
+ * and box and text check each other: the star carries the number the ability
+ * adds ("1+*" beside "1 plus"), a side no ability defines prints a number, and
+ * a side one defines never does.
+ */
+function readSide(
+    card: OracleCard,
+    side: "power" | "toughness",
+    effects: readonly CompiledStaticEffect[]
+): number | { error: string } {
+    const value = card[side];
+    const definers = effects.filter(
+        (e): e is Extract<CompiledStaticEffect, { kind: "pt-cda" }> =>
+            e.kind === "pt-cda" &&
+            e.appliesTo === "self" &&
+            (e.defines ?? side) === side
+    );
+    const [definer] = definers;
+    if (definer === undefined) return readPt(value, side);
+    if (definers.length > 1)
+        return { error: `two abilities define the ${side}` };
+    const added =
+        (definer.plus ?? 0) +
+        (side === "toughness" ? (definer.toughnessPlus ?? 0) : 0);
+    return value !== undefined && starOffset(value) === added
+        ? 0
+        : { error: `printed ${side} "${value}" is not what the text defines` };
 }
 
 /**
@@ -1955,7 +1983,6 @@ export function lowerCard(
         readsChosenNameLines: [],
         readsChosenTypeLines: [],
         fullText: undefined,
-        definesPowerToughnessLines: [],
         entersWithCounters: [],
         kickerRiders: [],
         plannedMechanics: [],
@@ -2098,16 +2125,14 @@ export function lowerCard(
         definition.colorIndicator = [...card.colorIndicator] as Color[];
 
     if (typeLine.types.includes("Creature")) {
-        const definedByCda = acc.definesPowerToughnessLines.length > 0;
-        const plusOne = acc.compiledStaticEffects.some(
-            (e) => e.kind === "pt-cda" && e.toughnessPlus === 1
-        );
-        const powerStar = definedByCda ? STAR : undefined;
-        const toughnessStar = plusOne ? STAR_PLUS_ONE : powerStar;
-        const power = readPt(card.power, "power", powerStar);
+        const power = readSide(card, "power", acc.compiledStaticEffects);
         if (typeof power !== "number")
             return { ok: false, reason: power.error, fragment: card.typeLine };
-        const toughness = readPt(card.toughness, "toughness", toughnessStar);
+        const toughness = readSide(
+            card,
+            "toughness",
+            acc.compiledStaticEffects
+        );
         if (typeof toughness !== "number")
             return {
                 ok: false,

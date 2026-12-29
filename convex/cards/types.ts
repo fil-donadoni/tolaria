@@ -11009,13 +11009,15 @@ export interface StaticPTCDA {
      *  permanent — e.g. Animate Artifact reads the host's mana value to set
      *  the host's own P/T). `source` is the permanent that owns the static
      *  effect; for self-targeting CDAs (Nightmare, Bog Wraith on Plagues)
-     *  `source === target`. */
+     *  `source === target`. A side the ability does not define is ABSENT, not
+     *  0: in 7a the latest value of each side wins (CR 613.7), so a 0 would
+     *  erase what another ability of the object defines. */
     compute: (
         source: PermanentView,
         state: StaticEffectStateView,
         ctx: StaticEffectContext,
         target: PermanentView
-    ) => { power: number; toughness: number };
+    ) => { power?: number; toughness?: number };
 }
 
 /** Base-P/T-setting static ability (CR 613.4b, sublayer 7b) — "All creatures
