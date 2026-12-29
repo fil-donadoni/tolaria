@@ -12,6 +12,11 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
+import {
+    bladeScenarioAtSeed,
+    findBladeScenario,
+    runBladeScenario,
+} from "../blade";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
 import { rankPile, pileOrders } from "../libraryPile";
 import type { CardInstanceState, GameState, PendingChoice } from "../../state";
@@ -202,5 +207,30 @@ describe("the order of a remade library (CR 401.4, issue #14452)", () => {
         const looked = { ...order, remadeLibrarySize: undefined };
         expect(isSearchableChoiceNode(looked)).toBe(false);
         expect(choiceCandidates(state, looked)).toEqual([]);
+    });
+});
+
+/** One seed of a registry entry: the search end to end through the real card. */
+function playEntry(label: string): string {
+    const entry = findBladeScenario(label);
+    if (!entry) throw new Error(`No blade entry "${label}"`);
+    return runBladeScenario(bladeScenarioAtSeed(entry, 1)).failureMessage;
+}
+
+describe("the search over a remade library (issue #14452)", () => {
+    it("reads a win on the turn after the horizon's boundary", () => {
+        expect(
+            playEntry(
+                "remade library: casts Doomsday when the pile wins next turn"
+            )
+        ).toBe("");
+    });
+
+    it("answers the order window the card itself raises", () => {
+        expect(
+            playEntry(
+                "remade library: Doomsday orders the draw over the winning card"
+            )
+        ).toBe("");
     });
 });
