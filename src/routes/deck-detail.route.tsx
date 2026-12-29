@@ -2,7 +2,8 @@ import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import DeckDetail from "~/components/lobby/deck-detail";
+// PROTOTYPE (branch prototype/deck-page): the real page is variant 0.
+import DeckDetail from "~/components/lobby/deck-page-prototype/deck-page-prototype";
 import LoadingState from "~/components/ui/loading-state";
 import PageContainer from "~/components/ui/page-container";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
