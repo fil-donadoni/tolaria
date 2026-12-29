@@ -198,6 +198,7 @@ import {
     payLifeCost,
     exileHandOrGraveyardCard,
     withCardsExiledBatch,
+    suspendedManaTriggerTapper,
 } from "./state";
 import type { ManaRiders, SpellManaRiders } from "./state";
 import { canPayTapOtherCost, singleCostTappedId } from "./tapOtherCost";
@@ -1241,6 +1242,9 @@ export function tryAutoCommitPendingActivation(
 ): { cardInstanceId: string; abilityId: string; cardName?: string } | null {
     const pa = state.pendingActivation;
     if (!pa || pa.playerId !== playerId) return null;
+    // CR 605.4a — as in `tryAutoCommitPendingCast`: a mana ability this payment
+    // fired finishes first.
+    if (suspendedManaTriggerTapper(state) !== null) return null;
     // CR 616.1 / 602.2b (ADR 0190) — the commit pays every cost leg at once,
     // so it is a unit of work: a sacrificed source, a discarded card or a paid
     // life total whose replacements owe the payer a choice suspends the commit
@@ -2020,6 +2024,10 @@ export function tryAutoCommitPendingCast(
     if (!state.pendingCast || state.pendingCast.playerId !== playerId) {
         return null;
     }
+    // CR 605.4a — a mana ability this payment fired is still asking its choice:
+    // the spell is not put on the stack above it. The answer re-runs this
+    // (`applyPendingChoiceSubmit`).
+    if (suspendedManaTriggerTapper(state) !== null) return null;
     // CR 616.1 / 601.2h (ADR 0190) — the commit pays every cost leg at once
     // (an additional sacrifice, a discard, Phyrexian life), so it is a unit of
     // work: an owed replacement-order choice suspends it before anything is

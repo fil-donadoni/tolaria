@@ -38,6 +38,7 @@ import {
     normalizeManaCost,
     payManaCostWithRiders,
     spendablePoolWithRiders,
+    suspendedManaTriggerTapper,
     tapPermanent,
     type GameState,
 } from "./state";
@@ -271,6 +272,9 @@ export function tryCommitAttackManaTax(state: GameState): boolean {
     const combat = state.combat;
     const pending = combat?.pendingAttackManaTax;
     if (!combat || !pending) return false;
+    // CR 605.4a — as in `tryAutoCommitPendingCast`: a mana ability this payment
+    // fired finishes first.
+    if (suspendedManaTriggerTapper(state) !== null) return false;
     const payer = getPlayer(state, pending.playerId);
     const subs = getManaSubstitutions(state, pending.playerId);
     const cost = normalizeManaCost(pending.cost);

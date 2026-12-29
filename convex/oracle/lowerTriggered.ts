@@ -97,6 +97,11 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
     };
 }
 
+/** "A land", narrowed by nothing else. */
+function isPlainLand(filter: PermanentFilter): boolean {
+    return filter.types === "Land" && Object.keys(filter).length === 1;
+}
+
 /** CR 122.1 + CR 603.10a — "a creature with a +1/+1 counter on it dies": the
  *  narrowing the head's subject printed, on any half of the head. */
 function counterNarrowing(
@@ -600,16 +605,17 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     : {}),
             };
         case "tapped-for-mana":
-            // CR 106.12 — "you tap a land | nonland permanent": the tapped
-            // permanent's kind, as the filter the factory narrows by.
+            // CR 106.12 — the tapped permanent's noun, as the filter the
+            // factory narrows by. "Land" itself is dropped where the head
+            // already says it: any-scope is every land, and the host is what
+            // the Aura's enchant ability admits (CR 303.4a).
             return {
                 kind: "tapped-for-mana",
                 scope: head.scope,
-                ...(head.object === "land"
-                    ? { filter: { types: "Land" as const } }
-                    : head.object === "nonland-permanent"
-                      ? { filter: { excludeTypes: "Land" as const } }
-                      : {}),
+                ...(head.tapped === undefined ||
+                (head.scope !== "yours" && isPlainLand(head.tapped.filter))
+                    ? {}
+                    : { filter: { ...head.tapped.filter } }),
             };
         case "becomes-target":
             return {
@@ -845,9 +851,11 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         head.scope === "opponents"
             ? { opponent: { ref: `$event.${playerField}` } }
             : {}),
-        // CR 303.4b — "its controller" behind a host-tapped head is
-        // the tapped land's controller, not the Aura's.
-        ...(head.kind === "tapped-for-mana" && head.scope === "host"
+        // CR 303.4b — "its controller" behind a head naming the tapped land
+        // (the host, or "a Mountain is tapped") is that land's controller, not
+        // the source's.
+        ...(head.kind === "tapped-for-mana" &&
+        (head.scope === "host" || head.names === "permanent")
             ? { landController: { ref: "$event.controllerId" } }
             : {}),
         // CR 603.6a + CR 110.2 — "its controller" / "that land's controller"
@@ -858,17 +866,23 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
             : {}),
         // CR 106.1b — "that land | that permanent produced": the permanent a
         // tapped-for-mana head named, whose produced mana the body reads.
+        // A mana ability of the source or of a creature is named by neither.
         ...(head.kind === "tapped-for-mana"
             ? {
-                  tappedForMana:
-                      head.object === "nonland-permanent"
-                          ? ("permanent" as const)
-                          : ("land" as const),
+                  tappedForMana: {
+                      byController:
+                          head.scope === "yours" || head.scope === "self",
+                      ...(head.tapped?.noun === "land"
+                          ? { noun: "land" as const }
+                          : head.tapped?.noun === "nonland-permanent"
+                            ? { noun: "permanent" as const }
+                            : {}),
+                  },
               }
             : {}),
         // CR 106.12 + CR 602.2 — "whenever a player taps a land for mana"
         // names the player who tapped it, the land's controller.
-        ...(head.kind === "tapped-for-mana" && head.scope === "any"
+        ...(head.kind === "tapped-for-mana" && head.names === "player"
             ? { player: { ref: "$event.controllerId" } }
             : {}),
         ...(damagedOpponent !== null

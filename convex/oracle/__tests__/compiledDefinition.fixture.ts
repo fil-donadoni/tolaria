@@ -10,7 +10,8 @@ import { oracleCard } from "./oracle.fixture";
 
 /** Compiles the row and throws unless it is `ready`. */
 export function compiledDefinition(
-    row: Pick<OracleCard, "name" | "manaCost" | "typeLine" | "oracleText">
+    row: Pick<OracleCard, "name" | "manaCost" | "typeLine" | "oracleText"> &
+        Partial<Pick<OracleCard, "power" | "toughness">>
 ): CardDefinition {
     const outcome = compileCard(
         oracleCard({ power: undefined, toughness: undefined, ...row })
