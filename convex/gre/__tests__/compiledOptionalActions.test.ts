@@ -153,7 +153,7 @@ describe('"if this card is in your graveyard", checked again on resolution (CR 6
                 card(HYPNOTIC_SPECTER, "specter", "graveyard"),
             ]);
             expect(state.stack).toHaveLength(2);
-            const first = state.stack.at(-1)!.triggerSourceId!;
+            const first = state.stack[state.stack.length - 1]!.triggerSourceId!;
             const second = first === "a" ? "b" : "a";
             resolveTopOfStack(state);
             applyMayPaySubmit(state, {
@@ -179,7 +179,7 @@ describe('"if this card is in your graveyard", checked again on resolution (CR 6
             card(genesis.id, "genesis", "graveyard"),
             card(GRIZZLY_BEARS, "bears", "graveyard"),
         ]);
-        const trigger = state.stack.at(-1)!;
+        const trigger = state.stack[state.stack.length - 1]!;
         expect(trigger.triggerSourceId).toBe("genesis");
         trigger.targets = [
             { type: "graveyard-card", id: "bears", playerId: "p1" },
