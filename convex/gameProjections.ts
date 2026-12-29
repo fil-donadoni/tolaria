@@ -1564,6 +1564,9 @@ interface ChoiceExposure {
      *  for a normal search and the controlled opponent for a Word of Command
      *  controlled cast, ADR 0037 / #580). */
     searchZoneOwner: string | undefined;
+    /** A search narrowed to the library's top cards exposes only this many
+     *  (CR 701.23f); `undefined` = the whole library. */
+    searchTopCount: number | undefined;
     /** `reorder-library` / `draw-look-keep`: library owner whose top N is shown. */
     peekZoneOwner: string | undefined;
     /** Number of top cards to expose for the peek (0 when no peek). */
@@ -1717,6 +1720,8 @@ function computeChoiceExposure(
         isChooser && head.kind === "search-library" && head.zone === "library"
             ? (head.zoneOwnerId ?? head.playerId)
             : undefined;
+    const searchTopCount =
+        searchZoneOwner === undefined ? undefined : head?.searchTopCount;
 
     // CR 401.4: reorder-library exposes the top N cards of the zone owner's
     // library to the chooser so the UI can render them for reordering;
@@ -1842,6 +1847,7 @@ function computeChoiceExposure(
             : undefined,
         outsideGamePeekIds: exposeOutsideGame ? head.candidateIds : undefined,
         searchZoneOwner,
+        searchTopCount,
         peekZoneOwner: pickPeekOwner ?? peekZoneOwner,
         peekCount: pickPeekIds ? pickPeekIds.length : peekCount,
         peekCandidateIds: pickPeekIds ?? peekCandidateIds,
@@ -2016,6 +2022,7 @@ export function projectPublicState(
     const exposure = computeChoiceExposure(state, exposureSeat);
     const {
         searchZoneOwner,
+        searchTopCount,
         peekZoneOwner,
         peekCount,
         peekCandidateIds,
@@ -2083,7 +2090,7 @@ export function projectPublicState(
     const players = state.players.map((player): PublicPlayer => {
         const librarySearch =
             player.id === searchZoneOwner
-                ? player.library.map(slimCard)
+                ? player.library.slice(0, searchTopCount).map(slimCard)
                 : undefined;
         const libraryPeek =
             peekZoneOwner !== undefined && player.id === peekZoneOwner
@@ -2487,7 +2494,8 @@ export function projectPublicState(
         // the chooser gets the pick without it.
         // CR 400.2 / 701.23a (issue #6475) — a distinct search's key table
         // names every pickable library card, hidden information: only the
-        // searching player receives it.
+        // searching player receives it. So with the allow-list of a search
+        // narrowed to the top cards (CR 701.23f): it names a library's top run.
         //
         // A PRIVATE CHOICE (`privateToChooser` — the Miracle reveal window,
         // CR 702.94a) is dropped outright for a viewer who cannot act for its
@@ -2503,8 +2511,17 @@ export function projectPublicState(
                     c.playerId !== viewerId
                         ? { ...c, candidateIds: undefined }
                         : c.distinctKeys && c.playerId !== viewerId
-                          ? { ...c, distinctKeys: undefined }
-                          : c
+                          ? {
+                                ...c,
+                                distinctKeys: undefined,
+                                ...(c.searchTopCount !== undefined
+                                    ? { candidateIds: undefined }
+                                    : {}),
+                            }
+                          : c.searchTopCount !== undefined &&
+                              c.playerId !== viewerId
+                            ? { ...c, candidateIds: undefined }
+                            : c
                 )
                 .map((c) => redactReplacementOrderFor(c, viewerId))
         ),
@@ -2551,6 +2568,7 @@ export function projectFullState(
     const head = state.pendingChoices?.[0];
     const {
         searchZoneOwner,
+        searchTopCount,
         peekZoneOwner,
         peekCount,
         peekCandidateIds,
@@ -2579,7 +2597,7 @@ export function projectFullState(
             library: player.library.map(slimCard),
             librarySearch:
                 player.id === searchZoneOwner
-                    ? player.library.map(slimCard)
+                    ? player.library.slice(0, searchTopCount).map(slimCard)
                     : undefined,
             libraryPeek:
                 peekZoneOwner !== undefined && player.id === peekZoneOwner

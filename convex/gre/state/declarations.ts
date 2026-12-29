@@ -4472,6 +4472,10 @@ export type PendingChoice = {
      *  then fails CLOSED (no spurious trigger) for that in-flight choice,
      *  never open. */
     isSearch?: true;
+    /** With `isSearch` only — CR 701.23f: the search was narrowed to this many
+     *  cards from the top of the library, so the searcher looks at those and no
+     *  others. Undefined = the whole library. */
+    searchTopCount?: number;
     /** `look-distribute` only (issue #1266, Narset, Parter of Veils) — the
      *  subset of the looked-at `candidateIds` that may go to HAND. The full
      *  `candidateIds` window is still shown face-up ("look at the top four"),
