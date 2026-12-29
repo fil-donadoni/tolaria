@@ -11,7 +11,11 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { getDefinition, withTemporaryDefinition } from "../../cards";
+import {
+    getCardByName,
+    getDefinition,
+    withTemporaryDefinition,
+} from "../../cards";
 import type { CardDefinition, EffectOp } from "../../cards/types";
 import { avenMindcensor } from "../../cards/sets/fut/white.cards";
 import { projectFullState, projectPublicState } from "../../gameProjections";
@@ -193,6 +197,99 @@ describe("an opponent searches only the top four cards (CR 701.23f)", () => {
         }));
 });
 
+describe("searches before one shuffle are one search (CR 701.23h)", () => {
+    const search = (bind: string): EffectOp[] => [
+        {
+            op: "choice",
+            kind: "search-library",
+            player: "controller",
+            zone: "library",
+            count: 1,
+            prompt: "Search.",
+            bind,
+        },
+        {
+            op: "moveZone",
+            cards: { ref: bind },
+            player: "controller",
+            from: "library",
+            to: "hand",
+        },
+    ];
+    const THREE_SEARCHES: CardDefinition = {
+        ...ANY_CARD,
+        id: "test-three-searches",
+        effects: [
+            ...search("$first"),
+            ...search("$second"),
+            { op: "libraryLook", action: "shuffle", player: "controller" },
+            ...search("$third"),
+        ],
+    };
+
+    it("a found card lets no deeper one in; after the shuffle the look is fresh", () =>
+        withTemporaryDefinition(THREE_SEARCHES, () => {
+            const state = board();
+            cast(state, THREE_SEARCHES, "p2");
+            const take = (id: string) => {
+                const head = state.pendingChoices![0];
+                applyPendingChoiceSubmit(state, {
+                    playerId: "p2",
+                    stackItemId: head.stackItemId,
+                    step: head.step,
+                    choiceId: head.choiceId,
+                    cardInstanceIds: [id],
+                });
+                return state.pendingChoices?.[0];
+            };
+            const second = take("p2-l2");
+            expect(second?.candidateIds).toEqual(["p2-l1", "p2-l3", "p2-l4"]);
+            expect(second?.searchTopCount).toBe(3);
+            const third = take("p2-l1");
+            expect(third?.candidateIds).toEqual(
+                state.players[1].library.slice(0, 4).map((c) => c.id)
+            );
+        }));
+
+    it("Haunting Echoes finds copies only among the same four cards", () => {
+        const giant = getCardByName("Hill Giant").id;
+        const state = board();
+        const inZone = (
+            cardId: string,
+            id: string,
+            zone: "library" | "graveyard"
+        ) =>
+            makeInstance(cardId, {
+                id,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone,
+            });
+        state.players[0].graveyard = [
+            inZone(BEARS, "g1", "graveyard"),
+            inZone(giant, "g2", "graveyard"),
+        ];
+        // The first Bears leaves the four: the Giant below must not slide in.
+        state.players[0].library = [
+            BEARS,
+            forest.id,
+            forest.id,
+            forest.id,
+            giant,
+            BEARS,
+        ].map((cardId, i) => inZone(cardId, `p1-l${i + 1}`, "library"));
+        pushSpell(state, getCardByName("Haunting Echoes").id, "p2", [
+            { type: "player", id: "p1" },
+        ]);
+        resolveTopOfStack(state);
+        expect(state.players[0].exile.map((c) => c.id).sort()).toEqual([
+            "g1",
+            "g2",
+            "p1-l1",
+        ]);
+    });
+});
+
 describe("Doomsday searches four cards and exiles the rest (CR 701.23d, CR 701.13a)", () => {
     it("finds the four it looked at, exiles the rest, and asks for no fifth card", () => {
         const state = board();
@@ -220,9 +317,9 @@ describe("the searching player sees only the narrowed cards (CR 400.2)", () => {
             const seen = projectPublicState(state, 1, "p2").players[1];
             expect(seen.librarySearch?.map((c) => c.id)).toEqual(top("p2", 4));
             expect(seen.library.count).toBe(7);
-            expect(
-                projectPublicState(state, 1, "p1").players[1].librarySearch
-            ).toBeUndefined();
+            const other = projectPublicState(state, 1, "p1");
+            expect(other.players[1].librarySearch).toBeUndefined();
+            expect(other.pendingChoices?.[0].candidateIds).toBeUndefined();
             expect(
                 projectFullState(state, 1).players[1].librarySearch
             ).toHaveLength(4);

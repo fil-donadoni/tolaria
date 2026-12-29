@@ -76,10 +76,8 @@ export const doomsday = defineCard(() => ({
             // the searcher must find five (or as many as possible).
             // CR 701.23f — a narrowed search finds only among the library's top
             // cards; "exile the rest" below still reads the whole library.
-            const findable = Math.min(
-                libIds.length,
-                ctx.getLibrarySearchTopCount(me) ?? libIds.length
-            );
+            const findable = (ctx.getLibrarySearchWindow(me, me) ?? libIds)
+                .length;
             const total = Math.min(5, findable + gyIds.length);
             const libMax = Math.min(total, findable);
             const libMin = Math.max(0, total - gyIds.length);

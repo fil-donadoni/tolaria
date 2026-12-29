@@ -3887,17 +3887,17 @@ function choiceCandidates(
         // explicit `candidateIds` allow-list via the shared `matchesCardFilter`
         // matcher (mirrors `countSet`'s graveyard branch). No filter — every
         // card in the library is eligible (Vampiric Tutor, Entomb).
-        const topCount =
+        const looked =
             librarySearcherId === undefined
                 ? undefined
-                : ctx.getLibrarySearchTopCount(librarySearcherId);
+                : ctx.getLibrarySearchWindow(librarySearcherId, zoneOwnerId);
         const libraryCards = ctx.getLibraryCards(zoneOwnerId);
-        if (!op.filter && topCount === undefined) {
+        if (!op.filter && looked === undefined) {
             return { available: libraryCards.length, wholeZone: true };
         }
         const filter = op.filter;
         const ids = libraryCards
-            .slice(0, topCount)
+            .filter((c) => looked === undefined || looked.includes(c.id))
             .filter((c) => !filter || matchesCardFilter(ctx, c, filter))
             .map((c) => c.id);
         return { available: ids.length, candidateIds: ids, wholeZone: true };
@@ -5661,8 +5661,17 @@ export const OP_EXECUTORS: {
                           : zone === "graveyard"
                             ? ctx.getGraveyardCards(playerId)
                             : ctx.getExileCards(playerId);
+                // CR 701.23f — sweeping a library for a description searches
+                // it, so a narrowed searcher finds only among its top cards.
+                const looked =
+                    zone === "library"
+                        ? ctx.beginLibrarySearch(ctx.controller, playerId)
+                        : undefined;
                 for (let k = 0; k < cards.length; k++) {
                     const card = cards[k];
+                    if (looked !== undefined && !looked.includes(card.id)) {
+                        continue;
+                    }
                     if (matchesCardFilter(ctx, card, op.filter)) {
                         ctx.moveCardById(playerId, card.id, zone, op.to);
                     }

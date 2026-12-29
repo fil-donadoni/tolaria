@@ -11689,21 +11689,66 @@ export function withCardsPutIntoLibraryBatch<T>(
     }
 }
 
-/** CR 614.1a / CR 701.23f — narrow a library search being raised to the top
- *  cards `searcherId` may look at: the allow-list keeps only those, and the
- *  count clamps to what is left (CR 701.23d, "as many as possible"). The entry
- *  stays a search, so its triggers still fire. */
-function narrowLibrarySearch(
+/** Prefix of the resolution note that fixes a narrowed search's cards; the
+ *  searcher and the library's owner complete it. */
+const SEARCH_WINDOW_NOTE = "library-search-window";
+
+/** CR 614.1a / CR 701.23f — the cards of `ownerId`'s library a search by
+ *  `searcherId` may look at, top first; `undefined` = the whole library. A
+ *  search already made in this resolution fixed them (CR 701.23h): what is left
+ *  of those is read, never the top of the library afresh. */
+function librarySearchWindow(
     state: GameState,
-    entry: PendingChoice,
+    item: StackItem,
     searcherId: string,
-    libraryOwnerId: string
-): void {
+    ownerId: string
+): string[] | undefined {
+    const { library } = getPlayer(state, ownerId);
+    const suffix = `:${SEARCH_WINDOW_NOTE}:${searcherId}:${ownerId}`;
+    const notes = item.collectedChoices ?? {};
+    const notedKey = Object.keys(notes).find((key) => key.endsWith(suffix));
+    if (notedKey !== undefined) {
+        const noted = notes[notedKey];
+        return library.map((c) => c.id).filter((id) => noted.includes(id));
+    }
     const topCount = librarySearchTopCount(state, searcherId);
-    if (topCount === undefined) return;
-    const looked = getPlayer(state, libraryOwnerId)
-        .library.slice(0, topCount)
-        .map((c) => c.id);
+    return topCount === undefined
+        ? undefined
+        : library.slice(0, topCount).map((c) => c.id);
+}
+
+/** Fix that window for the rest of the resolution, until the library is
+ *  shuffled ({@link endLibrarySearch}). */
+function beginLibrarySearch(
+    state: GameState,
+    item: StackItem,
+    searcherId: string,
+    ownerId: string
+): string[] | undefined {
+    const window = librarySearchWindow(state, item, searcherId, ownerId);
+    if (window === undefined) return undefined;
+    const key = `${item.resolutionStep ?? 0}:${SEARCH_WINDOW_NOTE}:${searcherId}:${ownerId}`;
+    item.collectedChoices = { ...(item.collectedChoices ?? {}), [key]: window };
+    return window;
+}
+
+/** CR 701.23h — the shuffle ends the search: the next one looks afresh. */
+function endLibrarySearch(item: StackItem, ownerId: string): void {
+    const notes = item.collectedChoices;
+    if (!notes) return;
+    const isWindow = (key: string) =>
+        key.includes(`:${SEARCH_WINDOW_NOTE}:`) && key.endsWith(`:${ownerId}`);
+    if (!Object.keys(notes).some(isWindow)) return;
+    item.collectedChoices = Object.fromEntries(
+        Object.entries(notes).filter(([key]) => !isWindow(key))
+    );
+}
+
+/** CR 701.23f — narrow a library search being raised to the `looked` cards:
+ *  the allow-list keeps only those, and the count clamps to what is left
+ *  (CR 701.23d, "as many as possible"). The entry stays a search, so its
+ *  triggers still fire. */
+function narrowLibrarySearch(entry: PendingChoice, looked: string[]): void {
     const allowed = entry.candidateIds;
     const candidateIds = allowed
         ? looked.filter((id) => allowed.includes(id))
@@ -19809,6 +19854,7 @@ export function buildSpellContext(
             const library = getPlayer(state, playerId).library;
             seededShuffle(state, library);
             clearKnowledge(library, null);
+            endLibrarySearch(item, playerId);
         },
         // Endurance's ETB (mh2/green.cards.ts, #1207): "put all the cards from their
         // graveyard on the bottom of their library in a random order." Detach
@@ -23135,7 +23181,19 @@ export function buildSpellContext(
             const step = item.resolutionStep ?? 0;
             const key = `${step}:${req.choiceId}`;
             const stored = item.collectedChoices?.[key];
-            if (stored) return stored;
+            if (stored) {
+                // Fixed once ANSWERED, before the found cards move: an open
+                // search carries no note.
+                if (req.isSearch) {
+                    beginLibrarySearch(
+                        state,
+                        item,
+                        req.playerId,
+                        req.zoneOwnerId ?? req.playerId
+                    );
+                }
+                return stored;
+            }
             // ADR 0037 (#580) — redirect the prompt to the acting player for a
             // controlled cast's resolution; the explicit `req.actingPlayerId`
             // (Word of Command's own card pick) still wins when supplied.
@@ -23214,12 +23272,13 @@ export function buildSpellContext(
             if (req.putOnTop) entry.putOnTop = true;
             if (req.isSearch) {
                 entry.isSearch = true;
-                narrowLibrarySearch(
+                const looked = librarySearchWindow(
                     state,
-                    entry,
+                    item,
                     req.playerId,
                     req.zoneOwnerId ?? req.playerId
                 );
+                if (looked !== undefined) narrowLibrarySearch(entry, looked);
             }
             state.pendingChoices = (state.pendingChoices ?? []).concat([entry]);
             return undefined;
@@ -24733,8 +24792,11 @@ export function buildSpellContext(
                 };
             });
         },
-        getLibrarySearchTopCount(searcherId: string): number | undefined {
-            return librarySearchTopCount(state, searcherId);
+        getLibrarySearchWindow(searcherId, ownerId): string[] | undefined {
+            return librarySearchWindow(state, item, searcherId, ownerId);
+        },
+        beginLibrarySearch(searcherId, ownerId): string[] | undefined {
+            return beginLibrarySearch(state, item, searcherId, ownerId);
         },
         // CR 108.1 — library card characteristics from the registry. Mirrors
         // `getHandCards`; used to precompute the `candidateIds` allow-list for a

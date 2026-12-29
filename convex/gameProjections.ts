@@ -2494,7 +2494,8 @@ export function projectPublicState(
         // the chooser gets the pick without it.
         // CR 400.2 / 701.23a (issue #6475) — a distinct search's key table
         // names every pickable library card, hidden information: only the
-        // searching player receives it.
+        // searching player receives it. So with the allow-list of a search
+        // narrowed to the top cards (CR 701.23f): it names a library's top run.
         //
         // A PRIVATE CHOICE (`privateToChooser` — the Miracle reveal window,
         // CR 702.94a) is dropped outright for a viewer who cannot act for its
@@ -2510,8 +2511,17 @@ export function projectPublicState(
                     c.playerId !== viewerId
                         ? { ...c, candidateIds: undefined }
                         : c.distinctKeys && c.playerId !== viewerId
-                          ? { ...c, distinctKeys: undefined }
-                          : c
+                          ? {
+                                ...c,
+                                distinctKeys: undefined,
+                                ...(c.searchTopCount !== undefined
+                                    ? { candidateIds: undefined }
+                                    : {}),
+                            }
+                          : c.searchTopCount !== undefined &&
+                              c.playerId !== viewerId
+                            ? { ...c, candidateIds: undefined }
+                            : c
                 )
                 .map((c) => redactReplacementOrderFor(c, viewerId))
         ),
