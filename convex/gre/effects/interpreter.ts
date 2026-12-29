@@ -4049,6 +4049,28 @@ function routeRevealedFromLibrary(
     }
 }
 
+/** The dialog of a dig that keeps nothing without a pick (`lookDistribute`,
+ *  `revealAndCategorize`): no picker opened, so this is the only place the
+ *  looked-at cards are shown. `reveal: "window"` reveals them to every player
+ *  (CR 701.20a); otherwise it was a look, shown to `lookerId` alone
+ *  (CR 701.20e, issue #15146). The path runs once, with no choice to resume
+ *  from, so the dialog never double-pops. It grants no persistent Card
+ *  Knowledge (ADR 0026): that stays with the cards' destination. */
+function notifyNothingKept(
+    ctx: SpellContext,
+    lookerId: string,
+    topIds: string[],
+    reveal: "window" | "kept" | undefined
+): void {
+    const isPublic = reveal === "window";
+    ctx.notifyReveal(
+        isPublic ? ctx.allPlayerIds.slice() : [lookerId],
+        topIds,
+        ctx.sourceCardId,
+        isPublic ? "reveal" : "look"
+    );
+}
+
 /** Shared tail of `lookDistribute` (issue #984, extended #1266 / #1101): send the
  *  un-kept looked-at cards to `destination`. `pickSet` is the ids that went to
  *  hand; the un-kept set is every looked-at id not in it (incl. filter-
@@ -7340,21 +7362,7 @@ export const OP_EXECUTORS: {
         // prompt an empty picker (the Arena UX default for choice-less
         // resolutions). No `bind` either — nothing was kept (CR 608.2b).
         if (keep === 0 && op.otherwise === undefined) {
-            // "Reveal the top N" (op.reveal === "window", CR 701.20a) still
-            // reveals the whole window to every player even when nothing is
-            // kept (bng-style "you may put a land ... — none found"): the
-            // transient reveal dialog fires here, on this single-execution
-            // no-suspend path, so it never double-pops. Nothing is kept, so
-            // no persistent known-to-all grant is needed (the rest head to a
-            // public graveyard or a hidden random bottom, handled below).
-            if (op.reveal === "window") {
-                ctx.notifyReveal(
-                    ctx.allPlayerIds.slice(),
-                    topIds,
-                    ctx.sourceCardId,
-                    "reveal"
-                );
-            }
+            notifyNothingKept(ctx, chooserId, topIds, op.reveal);
             bottomLookedAtCards(
                 ctx,
                 playerId,
@@ -7741,18 +7749,9 @@ export const OP_EXECUTORS: {
         const keep = maxCategorizedPicks(categories);
         // Nothing keepable (no revealed card matched any category): no real
         // choice — skip straight to the bottom/graveyard split rather than
-        // prompting an empty picker (the Arena auto-resolve default). The
-        // public reveal still fires, on this single-execution no-suspend path,
-        // so it never double-pops.
+        // prompting an empty picker (the Arena auto-resolve default).
         if (keep === 0) {
-            if (op.reveal === "window") {
-                ctx.notifyReveal(
-                    ctx.allPlayerIds.slice(),
-                    topIds,
-                    ctx.sourceCardId,
-                    "reveal"
-                );
-            }
+            notifyNothingKept(ctx, playerId, topIds, op.reveal);
             bottomLookedAtCards(
                 ctx,
                 playerId,

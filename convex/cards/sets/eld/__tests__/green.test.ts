@@ -125,18 +125,19 @@ describe("Once Upon a Time — commit + resolution (CR 118.9 / 601.2h, 401.4)", 
     // `pendingCast` with the mana cost already collapsed to `{}` — the exact
     // shape `announceCast`'s `chosenAltCost.mana ?? {}` produces for a
     // leg-free alternative cost (convex/game.ts).
-    function freeCastState(): GameState {
-        const ouatInst = handCard(onceUponATime.id, "ouat", "p1");
-        // A mix of creatures, a land, and an ineligible instant — "b" (the
-        // land, Forest) is the one kept, proving the filter's "Creature or
-        // Land" eligibility actually holds for a real land card.
-        const libSpec: [string, string][] = [
+    // The default library is a mix of creatures, lands, and an ineligible
+    // instant — "b" (the land, Forest) is the one kept, proving the filter's
+    // "Creature or Land" eligibility actually holds for a real land card.
+    function freeCastState(
+        libSpec: [string, string][] = [
             ["a", grizzlyBears.id],
             ["b", forest.id],
             ["c", grizzlyBears.id],
             ["d", forest.id],
             ["e", onceUponATime.id],
-        ];
+        ]
+    ): GameState {
+        const ouatInst = handCard(onceUponATime.id, "ouat", "p1");
         const libCards = libSpec.map(([id, cardId]) =>
             makeInstance(cardId, {
                 id,
@@ -193,6 +194,33 @@ describe("Once Upon a Time — commit + resolution (CR 118.9 / 601.2h, 401.4)", 
             "d",
             "e",
         ]);
+    });
+
+    it("no creature or land in the top five: the caster alone is shown the five cards (CR 701.20e)", () => {
+        const ids = ["a", "b", "c", "d", "e"];
+        const state = freeCastState(ids.map((id) => [id, onceUponATime.id]));
+        tryAutoCommitPendingCast(state, "p1");
+        expect(resolveTopOfStack(state)).not.toBeNull();
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+
+        const [look, ...others] = projectPublicState(
+            state,
+            1,
+            "p1"
+        ).pendingReveals!;
+        expect(others).toEqual([]);
+        expect(look.kind).toBe("look");
+        expect(look.audience).toEqual(["p1"]);
+        expect(look.cards).toEqual(
+            ids.map((id) => ({ instanceId: id, cardId: onceUponATime.id }))
+        );
+
+        // Neither the box nor the identities reach the opponent.
+        const opponentView = projectPublicState(state, 1, "p2");
+        expect(opponentView.pendingReveals ?? []).toEqual([]);
+        for (const id of ids) {
+            expect(JSON.stringify(opponentView)).not.toContain(`"id":"${id}"`);
+        }
     });
 });
 
