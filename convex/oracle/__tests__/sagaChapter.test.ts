@@ -24,7 +24,7 @@ import { checkStateBasedActions } from "../../gre/sba";
 import { resolveTopOfStack } from "../../gre/state";
 import { compileCard } from "../compile";
 import { runGates, sortKeys } from "../gates";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import type { CompiledDefinition } from "../../cards/types";
 import type { CompileOutcome, OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
 
@@ -60,6 +60,57 @@ function refusedLines(outcome: CompileOutcome): readonly string[] {
         throw new Error(`compiled to ${outcome.state}`);
     return outcome.gaps.map((g) => g.line);
 }
+
+const ERA_OF_ENLIGHTENMENT: OracleCard = oracleCard({
+    name: "Era of Enlightenment // Hand of Enlightenment",
+    manaCost: "",
+    typeLine: "Enchantment — Saga // Enchantment Creature — Human Monk",
+    oracleText: "",
+    layout: "transform",
+    faces: [
+        {
+            name: "Era of Enlightenment",
+            manaCost: "{1}{W}",
+            typeLine: "Enchantment — Saga",
+            oracleText:
+                "(As this Saga enters and after your draw step, add a lore counter.)\nI — Scry 2.\nII — You gain 2 life.\nIII — Exile this Saga, then return it to the battlefield transformed under your control.",
+            colors: ["W"],
+        },
+        {
+            name: "Hand of Enlightenment",
+            manaCost: "",
+            typeLine: "Enchantment Creature — Human Monk",
+            oracleText: "First strike",
+            power: "2",
+            toughness: "2",
+            colors: ["W"],
+        },
+    ],
+});
+
+/** A Saga whose chapter pumps the Saga itself, no creature: a form the smoke
+ *  scenario withholds (CR 208.1). */
+const WITHHELD_SAGA: CompiledDefinition = {
+    name: "Withheld Saga",
+    types: ["Enchantment"],
+    subtypes: ["Saga"],
+    manaCost: { W: 1 },
+    chapterAbilities: [
+        {
+            chapters: [1],
+            oracleText: "I — This Saga gets +1/+1 until end of turn.",
+            effects: [
+                {
+                    op: "pump",
+                    target: { ref: "$source" },
+                    power: 1,
+                    toughness: 1,
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+        },
+    ],
+};
 
 const HISTORY_OF_BENALIA: OracleCard = {
     name: "History of Benalia",
@@ -327,11 +378,7 @@ describe("chapter goldens (CR 715.2b, CR 715.2c)", () => {
     });
 
     it("reads `this Saga` as the source on a Saga face of a transform card (CR 712.11a)", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (f) =>
-                f.card.name === "Era of Enlightenment // Hand of Enlightenment"
-        )!;
-        const outcome = compileCard(fixture.card);
+        const outcome = compileCard(ERA_OF_ENLIGHTENMENT);
         expect(outcome.state).toBe("ready");
         const chapters = definitionOf(outcome).chapterAbilities!;
         expect(chapters.map((c) => c.chapters)).toEqual([[1], [2], [3]]);
@@ -614,13 +661,9 @@ describe("gates: a chapter's script is judged like any ability's", () => {
     });
 
     it("a chapter's card-dependent smoke skip quarantines without its fixture (CR 715.2b)", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (f) =>
-                f.card.name === "Era of Enlightenment // Hand of Enlightenment"
-        )!;
         const { reasons } = runGates({
-            oracleId: fixture.card.oracleId,
-            definition: fixture.expected,
+            oracleId: "withheld-chapter",
+            definition: WITHHELD_SAGA,
             plannedMechanics: [],
             ungrantableKeywords: [],
             fixtures: [],
@@ -633,19 +676,16 @@ describe("gates: a chapter's script is judged like any ability's", () => {
 
 describe("gates: a Saga back face's fixture (CR 712.6d)", () => {
     it("clears the card-dependent forms its back-face chapters exhibit (CR 715.2b)", () => {
-        const fixture = GOLDEN_FIXTURES.find(
-            (f) =>
-                f.card.name === "Era of Enlightenment // Hand of Enlightenment"
-        )!;
-        const { chapterAbilities, ...front } = fixture.expected;
+        const { chapterAbilities, ...front } = WITHHELD_SAGA;
         const { reasons } = runGates({
-            oracleId: fixture.card.oracleId,
-            definition: fixture.expected,
+            oracleId: "withheld-chapter",
+            definition: WITHHELD_SAGA,
             plannedMechanics: [],
             ungrantableKeywords: [],
             fixtures: [
                 {
-                    ...fixture,
+                    rule: "chapter",
+                    card: ERA_OF_ENLIGHTENMENT,
                     expected: {
                         ...front,
                         backFace: {
