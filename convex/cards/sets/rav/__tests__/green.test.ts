@@ -1,7 +1,7 @@
 // rav — green behavior tests (ADR 0043 colour split).
 //
 // Life from the Loam: "Return up to three target land cards from your
-// graveyard to your hand" (CR 400.7 zone change, CR 601.2c "up to" targets).
+// graveyard to your hand" (CR 400.7 zone change, CR 601.2c target choice).
 import { describe, expect, it } from "vitest";
 import { preloadDefinitions } from "../../../registry";
 import {

@@ -3,7 +3,7 @@ import { defineCard } from "../../types";
 
 // Life from the Loam — {1}{G} Sorcery. "Return up to three target land cards
 // from your graveyard to your hand. Dredge 3" (CR 400.7 graveyard→hand zone
-// move; CR 114.1 "up to" targets; CR 702.52 Dredge, the keyword the card
+// move; CR 601.2c target choice, 0 to 3; CR 702.52 Dredge, the keyword the card
 // ships first). Land cards in the controller's own graveyard, count 0..3: a
 // missing target resolves to nothing and its Op is skipped (CR 608.2b), so
 // 0/1/2/3 targets all work (Force of Vigor's shape, Raise Dead's zone).
