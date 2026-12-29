@@ -71261,6 +71261,16 @@
         "source": "compiled"
     },
     {
+        "name": "Leyline of the Void",
+        "scryfallId": "37dfe8b8-b39e-4e70-9e5b-be42c93b4f70",
+        "oracleId": "f4e32fc1-1b8d-441e-8e76-71f19f98e925",
+        "firstSet": "gpt",
+        "firstPrintId": "37dfe8b8-b39e-4e70-9e5b-be42c93b4f70",
+        "firstPrintSet": "gpt",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Leyline Prowler",
         "scryfallId": "c56b4e8f-d48e-4bb0-883d-29f978033f65",
         "oracleId": "8ca3852a-fa37-46ef-a74d-3c7487ae50fc",
