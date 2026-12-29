@@ -2534,17 +2534,10 @@ export function resolveTopOfStack(state: GameState): StackItem | null {
         result = resolveTopOfStackInner(state);
     });
     tapBonus?.();
-    if (result !== null && tapBonus !== undefined) {
-        // CR 605.4a — the tap's next mana ability, held below one that asked a
-        // choice, resolves before anything else happens.
-        if (nextManaAbilityReady(state)) {
-            resolveTopOfStack(state);
-            return result;
-        }
-        // CR 603.3 — a spell or ability being paid for is not on the stack
-        // yet: what this ability triggered waits for the commit's own flush.
-        if (state.pendingCast || state.pendingActivation) return result;
-    }
+    // CR 603.3 — a cost still being paid: what this mana ability triggered waits
+    // for the payment's own flush.
+    if (result !== null && tapBonus !== undefined && isCostBeingPaid(state))
+        return result;
     if (result !== null) {
         if (scriptedManaTap) {
             const activator = getPlayer(state, top.castById);
@@ -2638,40 +2631,50 @@ function isManaAbilityTriggerItem(item: StackItem): boolean {
 
 /** CR 605.4 — resolve an action's triggered mana abilities in place, in the
  *  same game action that fired them, WITHOUT granting priority. An item is
- *  pushed only
- *  transiently so the standard resolution path (`resolveTopOfStack`) can run
- *  it; on success it pops itself and the mana is in the pool. If resolution
- *  suspends on a player choice made as it resolves (CR 605.4a — Fertile
- *  Ground's colour pick), the item stays on the stack with a pending choice
- *  and finishes once that choice is submitted; a triggered mana ability still
- *  never hands priority to the non-active player to respond. Returns false
- *  when one suspended: nothing else may go on the stack until it finishes. */
+ *  pushed only transiently so the standard resolution path
+ *  (`resolveTopOfStack`) can run it; on success it pops itself and the mana is
+ *  in the pool. If it asks a choice as it resolves (CR 605.4a — Fertile
+ *  Ground's colour pick), it stays on top of the stack until that choice is
+ *  submitted (`suspendedManaTriggerTapper`); the others do not wait for it.
+ *
+ *  Each runs apart from the choices already open: a tap made inside a may-pay
+ *  window (CR 608.2g), or beside another ability's colour pick, is not
+ *  suspended on them. */
 function resolveManaAbilityTriggersImmediately(
     state: GameState,
     items: readonly StackItem[]
-): boolean {
-    // An earlier tap of the same payment is still asking its choice: these wait
-    // below it too.
-    if (items.length > 0 && resolvingManaTriggerTapper(state) !== null) {
-        state.stack.splice(
-            state.stack.length - 1,
-            0,
-            ...items.slice().reverse()
-        );
-        return false;
-    }
+): void {
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
+        const open = state.pendingChoices ?? [];
+        const priorityPlayerId = state.priorityPlayerId;
+        state.pendingChoices = undefined;
         state.stack.push(item);
         resolveTopOfStack(state);
+        if (open.length > 0) {
+            state.pendingChoices = open.concat(state.pendingChoices ?? []);
+            state.priorityPlayerId = priorityPlayerId;
+        }
         const at = state.stack.findIndex((s) => s.id === item.id);
         if (at === -1) continue;
-        // It asked a choice, and the answer resumes the TOP of the stack: the
-        // rest wait below it, next one uppermost (`nextManaAbilityReady`).
-        state.stack.splice(at, 0, ...items.slice(i + 1).reverse());
-        return false;
+        // Below the ones already waiting: choices are answered in the order
+        // they were asked, and the answers resume the TOP of the stack.
+        state.stack.splice(at, 1);
+        let below = state.stack.length;
+        while (below > 0 && manaAbilityTap(state.stack[below - 1])) below--;
+        state.stack.splice(below, 0, item);
     }
-    return true;
+}
+
+/** True while a cost is being paid: what a payment's taps trigger is put on
+ *  the stack by the payment's own commit (CR 603.3). */
+function isCostBeingPaid(state: GameState): boolean {
+    return (
+        state.pendingCast !== undefined ||
+        state.pendingActivation !== undefined ||
+        state.fundedActivation !== undefined ||
+        state.combat?.pendingAttackManaTax !== undefined
+    );
 }
 
 /** The for-mana tap `item` is a triggered mana ability of (CR 605.1b). */
@@ -2684,21 +2687,11 @@ function manaAbilityTap(
         : undefined;
 }
 
-/** True when a triggered mana ability is on top of the stack with no choice
- *  left to answer. It never waits there for a player (CR 605.4a), so it is one
- *  that waited for the ability above it. */
-function nextManaAbilityReady(state: GameState): boolean {
-    return (
-        (state.pendingChoices?.length ?? 0) === 0 &&
-        manaAbilityTap(state.stack[state.stack.length - 1]) !== undefined
-    );
-}
-
 /** Who tapped the permanent whose triggered mana ability is on top of the
- *  stack, waiting on a choice (Fertile Ground's colour) or about to resume;
- *  null when anything else is there. Until it finishes nothing else may be put
- *  on the stack or resolve (CR 605.4a). */
-export function resolvingManaTriggerTapper(state: GameState): string | null {
+ *  stack, null when anything else is there. One is there only while it waits on
+ *  a choice it asked (Fertile Ground's colour): until it finishes nothing else
+ *  may be put on the stack, and no cost is paid (CR 605.4a). */
+export function suspendedManaTriggerTapper(state: GameState): string | null {
     return (
         manaAbilityTap(state.stack[state.stack.length - 1])?.controllerId ??
         null
@@ -2809,16 +2802,16 @@ export function processPendingActionTriggers(
             stackTriggers.push(trigger);
         }
     }
-    if (!resolveManaAbilityTriggersImmediately(state, manaTriggers)) {
-        // CR 603.3 — the rest are still waiting to be put on the stack; the
-        // drain behind the answered choice places them (as reflexive ones).
-        if (stackTriggers.length > 0)
-            state.pendingReflexiveTriggers = (
-                state.pendingReflexiveTriggers ?? []
-            ).concat(stackTriggers);
+    resolveManaAbilityTriggersImmediately(state, manaTriggers);
+    if (stackTriggers.length === 0) return;
+    if (suspendedManaTriggerTapper(state) !== null) {
+        // CR 603.3 — these still wait to be put on the stack; the drain behind
+        // the answered choice places them (as reflexive ones).
+        state.pendingReflexiveTriggers = (
+            state.pendingReflexiveTriggers ?? []
+        ).concat(stackTriggers);
         return;
     }
-    if (stackTriggers.length === 0) return;
     // CR 603.3b (ADR 0058) — route through the shared placement helper so each
     // controller can order their own simultaneous triggers. LANDED → grant
     // priority to the active player as before; SUSPENDED → the helper already

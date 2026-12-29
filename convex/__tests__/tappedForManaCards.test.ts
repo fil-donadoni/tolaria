@@ -1,6 +1,6 @@
 // Tapped-for-mana triggers played through the real payment, resolution and
 // prediction paths (CR 106.12, CR 605.1b, CR 605.4a, CR 605.5a). The cards are
-// the compiled ones, read by print id.
+// compiled here from their Oracle text: the packed catalogue is the base's.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -8,15 +8,21 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "../cards/__tests__/setup.helper";
 import {
     tapSourceIntoPayment,
     tapUntap,
     tryAutoCommitPendingCast,
 } from "../game";
+import * as game from "../game";
+import { getCardByName } from "../cards";
+import { preloadDefinitions } from "../cards/registry";
 import { projectPublicState } from "../gameProjections";
+import { compiledDefinition } from "../oracle/__tests__/compiledDefinition.fixture";
 import { buildAutoTapSources, solveSmartAutoTap } from "../gre/autoTap";
 import { boardManaCensus } from "../gre/manaAvailability";
+import { tryCommitAttackManaTax } from "../gre/attackDeclaration";
 import { untapSourceFromPayment } from "../gre/paymentRollback";
 import {
     emitPermanentTapped,
@@ -40,14 +46,73 @@ const TAIGA = "60df6592-0b3b-4b87-aeb2-8fa94b4fb7be";
 const ELVES = "d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb";
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 const WILD_GROWTH = "fd896dfa-66c0-4327-8e5b-489bbe350c95";
-const UTOPIA_SPRAWL = "5047e271-fbf1-402c-9eb9-0806e5988f76";
-const MARKET_FESTIVAL = "c3a70329-ecae-4647-b912-75d936a6c8c5";
-const OVERABUNDANCE = "4183e73d-609a-4292-b173-e39eb51949f3";
-const ORCHARD = "88d78261-c8c9-4e0e-b157-f70ed46c3a25";
-const VERDANT_HAVEN = "c59109a0-fdab-49cb-bbf6-d405de4d1645";
-const BURNING_EARTH = "1df3a7c9-5c8d-438c-a5ad-3c9754c6ea5d";
-const LAVALEAPER = "82902488-d178-4752-bcfb-dd3050654d23";
-const LEYLINE = "c68e8342-78d2-4826-a287-64c371b97d19";
+
+const compiled = (
+    name: string,
+    typeLine: string,
+    manaCost: string,
+    oracleText: string,
+    stats: { power?: string; toughness?: string } = {}
+) => {
+    const definition = compiledDefinition({
+        name,
+        typeLine,
+        manaCost,
+        oracleText,
+        ...stats,
+    });
+    preloadDefinitions([definition]);
+    return definition.id;
+};
+const UTOPIA_SPRAWL = compiled(
+    "Utopia Sprawl",
+    "Enchantment — Aura",
+    "{G}",
+    "Enchant Forest\nAs this Aura enters, choose a color.\nWhenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color."
+);
+const MARKET_FESTIVAL = compiled(
+    "Market Festival",
+    "Enchantment — Aura",
+    "{3}{G}",
+    "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional two mana in any combination of colors."
+);
+const VERDANT_HAVEN = compiled(
+    "Verdant Haven",
+    "Enchantment — Aura",
+    "{2}{G}",
+    "Enchant land\nWhen this Aura enters, you gain 2 life.\nWhenever enchanted land is tapped for mana, its controller adds an additional one mana of any color."
+);
+const OVERABUNDANCE = compiled(
+    "Overabundance",
+    "Enchantment",
+    "{1}{R}{G}",
+    "Whenever a player taps a land for mana, that player adds one mana of any type that land produced, and this enchantment deals 1 damage to the player."
+);
+const ORCHARD = compiled(
+    "Forbidden Orchard",
+    "Land",
+    "",
+    "{T}: Add one mana of any color.\nWhenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token."
+);
+const BURNING_EARTH = compiled(
+    "Burning Earth",
+    "Enchantment",
+    "{3}{R}",
+    "Whenever a player taps a nonbasic land for mana, this enchantment deals 1 damage to that player."
+);
+const LAVALEAPER = compiled(
+    "Lavaleaper",
+    "Creature — Elemental",
+    "{3}{R}",
+    "All creatures have haste.\nWhenever a player taps a basic land for mana, that player adds one mana of any type that land produced.",
+    { power: "4", toughness: "4" }
+);
+const LEYLINE = compiled(
+    "Leyline of Abundance",
+    "Enchantment",
+    "{2}{G}{G}",
+    "If this card is in your opening hand, you may begin the game with it on the battlefield.\nWhenever you tap a creature for mana, add an additional {G}.\n{6}{G}{G}: Put a +1/+1 counter on each creature you control."
+);
 
 const permanent = (
     cardId: string,
@@ -456,5 +521,185 @@ describe("a triggered mana ability that asks a choice", () => {
         pay(state);
         submitChoice(state, ["W"]);
         expect(state.priorityPlayerId).toBe("p1");
+    });
+});
+
+// The same abilities inside every window a cost is paid in, through the public
+// mutations.
+describe("triggered mana abilities inside another payment", () => {
+    const named = (
+        name: string,
+        id: string,
+        over: Partial<CardInstanceState> = {}
+    ) => permanent(getCardByName(name).id, id, over);
+    const played = (state: GameState) => {
+        const stub = makeMutationCtx("p1", [gameStateSeed(state, 1)]);
+        const run = (
+            name: keyof typeof game,
+            playerId: string,
+            args: Record<string, unknown> = {}
+        ) =>
+            runMutation(
+                game[name] as unknown as Handler<Record<string, unknown>, void>,
+                stub.asUser(playerId),
+                { gameId: "game-1" as Id<"games">, playerId, ...args }
+            );
+        const now = () => stub.state() as GameState;
+        const answer = (playerId: string, id: string) => {
+            const head = now().pendingChoices![0];
+            return run("submitResolutionChoice", playerId, {
+                stackItemId: head.stackItemId,
+                step: head.step,
+                choiceId: head.choiceId,
+                cardInstanceIds: [id],
+            });
+        };
+        return { run, now, answer };
+    };
+
+    it("a may-pay window: every land's bonus arrives, and pays (CR 608.2g)", async () => {
+        const state = board([
+            permanent(FOREST, "f1"),
+            permanent(FOREST, "f2"),
+            permanent(WILD_GROWTH, "w1", { attachedTo: "f1" }),
+            permanent(WILD_GROWTH, "w2", { attachedTo: "f2" }),
+        ]);
+        const bolt = pushSpell(
+            state,
+            getCardByName("Lightning Bolt").id,
+            "p1",
+            [{ type: "player", id: "p2" }]
+        );
+        pushSpell(state, getCardByName("Convolute").id, "p2", [
+            { type: "spell", id: bolt.id },
+        ]);
+        resolveTopOfStack(state);
+        const { run, now } = played(state);
+        await run("submitMayPay", "p1", { accept: true });
+        // Paid {4}: the Bolt was not countered, and nothing else is left.
+        expect(poolOf(now())).toEqual({});
+        expect(now().stack.map((i) => i.id)).toEqual([bolt.id]);
+    });
+
+    it("an attack tax waits for the colour, then the attack goes on (CR 508.1i)", async () => {
+        const state = board(
+            [
+                named("Goblin Guide", "guide"),
+                permanent(FOREST, "f1"),
+                permanent(VERDANT_HAVEN, "haven", { attachedTo: "f1" }),
+            ],
+            [
+                named("Propaganda", "prop", {
+                    controllerId: "p2",
+                    ownerId: "p2",
+                }),
+            ]
+        );
+        state.phase = "DECLARE_ATTACKERS";
+        state.combat = {
+            attackerIds: ["guide"],
+            blockerAssignments: {},
+            pendingAttackManaTax: {
+                playerId: "p1",
+                cost: { X: 2 },
+                reason: "Propaganda",
+                tappedLandIds: [],
+            },
+        } as unknown as GameState["combat"];
+        const tapped = state.players[0].battlefield[1];
+        tapSourceIntoPayment(
+            state,
+            state.players[0],
+            tapped,
+            undefined,
+            state.combat!.pendingAttackManaTax!.tappedLandIds
+        );
+        state.players[0].manaPool.G = 2;
+        expect(tryCommitAttackManaTax(state)).toBe(false);
+        submitChoice(state, ["W"]);
+        expect(state.combat!.pendingAttackManaTax).toBeUndefined();
+        expect(state.stack.map((i) => i.triggeredAbilityId)).toEqual([
+            "goblin-guide-attack-reveal",
+        ]);
+    });
+
+    it("an assisting player's colour pick leaves priority with the caster (CR 702.132a)", () => {
+        const state = board(
+            [],
+            [
+                theirs(FOREST, "g1"),
+                { ...theirs(VERDANT_HAVEN, "haven"), attachedTo: "g1" },
+            ]
+        );
+        state.pendingCast = {
+            playerId: "p1",
+            cardInstanceId: "spell",
+            manaCost: { X: 5 },
+            tappedLandIds: [],
+        } as GameState["pendingCast"];
+        tapSourceIntoPayment(
+            state,
+            state.players[1],
+            state.players[1].battlefield[0],
+            undefined,
+            []
+        );
+        submitChoice(state, ["W"]);
+        expect(poolOf(state, 1)).toEqual({ G: 1, W: 1 });
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+
+    it("a replacement-order answer commits the cast it held (CR 616.1)", async () => {
+        const state = board(
+            [
+                permanent(FOREST, "f1"),
+                permanent(OVERABUNDANCE, "over"),
+                named("Furnace of Rath", "furnace"),
+            ],
+            [],
+            [permanent(BEARS, "bears", { zone: "hand" })]
+        );
+        // Doubled, then 1 prevented, or the other way round: the order matters.
+        state.targetPreventionShields = [
+            {
+                targetType: "player",
+                targetId: "p1",
+                remaining: 1,
+                duration: { phase: "end-of-turn" },
+            },
+        ];
+        const { run, now } = played(state);
+        await run("announceCast", "p1", { cardInstanceId: "bears" });
+        await run("tapForPayment", "p1", {
+            payments: [{ cardInstanceId: "f1" }],
+        });
+        const head = now().pendingChoices![0];
+        expect(head.kind).toBe("replacement-order");
+        await run("submitReplacementOrder", "p1", {
+            optionId: head.options![0].id,
+        });
+        expect(now().pendingCast).toBeUndefined();
+        expect(now().stack.map((i) => i.id)).toEqual(["bears"]);
+    });
+
+    it("cancelling the cast gives back the life the tap cost", async () => {
+        const state = board(
+            [
+                permanent(FOREST, "f1"),
+                permanent(FOREST, "f2"),
+                permanent(OVERABUNDANCE, "over"),
+            ],
+            [],
+            [permanent(LEYLINE, "leyline", { zone: "hand" })]
+        );
+        const { run, now } = played(state);
+        await run("announceCast", "p1", { cardInstanceId: "leyline" });
+        await run("tapForPayment", "p1", {
+            payments: [{ cardInstanceId: "f1" }],
+        });
+        expect(now().players[0].life).toBe(19);
+        await run("cancelCast", "p1");
+        expect(now().players[0].life).toBe(20);
+        expect(poolOf(now())).toEqual({});
     });
 });

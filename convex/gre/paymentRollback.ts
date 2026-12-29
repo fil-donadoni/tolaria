@@ -426,6 +426,8 @@ function reversePaymentTaps(
         // cancelled cast burns the counter permanently — the land then yields
         // its mana once instead of twice, for a spell that was never cast.
         restoreManaCounterRemovalOnUntap(state, card);
+        // CR 106.4 — and the life the tap cost (a painland, Overabundance).
+        restoreLifePaidOnUntap(player, card);
         // CR 605.4 — refund the Wild-Growth-style bonus mana this tap added.
         refundTapBonusMana(player, card);
         // CR 106.6 (issue #1559 review) — restriction-aware refund: reverses

@@ -8,7 +8,7 @@ import { choiceStackItem } from "./choiceStackItem";
 import {
     activatedAbilityOfItem,
     isResolutionSuspendedOnChoice,
-    resolvingManaTriggerTapper,
+    suspendedManaTriggerTapper,
     resolveTopOfStack,
     type GameState,
     type PendingChoice,
@@ -79,8 +79,15 @@ export function handPriorityOn(
  *  a triggered one, who tapped the permanent that fired it — or null when the
  *  resuming object is anything else. */
 function resolvingManaAbilityActivator(state: GameState): string | null {
-    const tapper = resolvingManaTriggerTapper(state);
-    if (tapper !== null) return tapper;
+    const tapper = suspendedManaTriggerTapper(state);
+    // CR 601.2g / 602.2b — a cost being paid resumes with its payer, who need
+    // not be the tapper (CR 702.132a, an assisting player).
+    if (tapper !== null)
+        return (
+            state.pendingActivation?.playerId ??
+            state.pendingCast?.playerId ??
+            tapper
+        );
     const top = state.stack[state.stack.length - 1];
     if (!top) return null;
     return activatedAbilityOfItem(top)?.useStack === false
@@ -105,6 +112,13 @@ export function resumeAfterChoice(
     // resolution: a trigger it puts on the stack moves priority itself.
     if (activatorId !== null) state.priorityPlayerId = activatorId;
     resolveTopOfStack(state);
+    // CR 605.4a — and every other triggered mana ability whose choice is
+    // answered too: none of them waits for a player to pass.
+    while (
+        (state.pendingChoices?.length ?? 0) === 0 &&
+        suspendedManaTriggerTapper(state) !== null
+    )
+        if (resolveTopOfStack(state) === null) break;
     if (
         activatorId === null ||
         state.pendingTarget ||
