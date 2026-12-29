@@ -13,7 +13,7 @@
 //     one and for two.
 //  2. REFUSALS — the neighbours the corpus prints that this rule must not
 //     read: a colourless non-artifact creature token,
-//     a named one, two keywords, and Haunted Angel's "exile it and each other
+//     a named one with a tail, an unknown keyword, and Haunted Angel's "exile it and each other
 //     player creates".
 //  3. LOWERING invariants — what only the sentence walk can decide: which
 //     object "that creature" names, and that it names one at all.
@@ -448,11 +448,11 @@ describe("create token — refused neighbours (fail-closed)", () => {
             "Create a 4/4 Windmill artifact creature token with defender",
             '"Windmill"',
         ],
-        // Tooth and Claw — CR 111.4: a token NAMED by its creator.
+        // Dragonbroods' Relic — words after the name are not the name.
         [
-            "a named token",
-            "Create a 3/1 red Beast creature token named Carnivore",
-            "not a token creation",
+            "a named token with a tail",
+            "Create a 4/4 red Dragon creature token named Reliquary Dragon that's all colors",
+            "is not a token's name",
         ],
         // A keyword the registry does not name, in a list.
         [

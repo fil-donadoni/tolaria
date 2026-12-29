@@ -4212,7 +4212,10 @@ export type ParametricTokenStaticEffectKey =
     /** CR 613.1f — "Equipped creature has <keyword>." */
     | `equipped-creature-has=${string}`
     /** CR 613.4c — "This token gets +P/+T for each other <subtype> you control." */
-    | `self-gets-per-other=${number}/${number}/${string}`;
+    | `self-gets-per-other=${number}/${number}/${string}`
+    /** CR 604.3 — "This token's power and toughness are each equal to <count>."
+     *  Written by `ptCountKey` alone (`cards/tokenStaticEffects.ts`). */
+    | `self-pt-equals=${string}`;
 
 export type TokenStaticEffectKey =
     | FixedTokenStaticEffectKey
@@ -10745,6 +10748,12 @@ export interface StaticEffectStateView {
              *  types among the linked pile. Survives the wire projection
              *  (`slimCard` keeps `types`). */
             readonly types?: readonly CardType[];
+            /** CR 406.3 — the marks of a card exiled face down, which has no
+             *  characteristics a count may read: `knownTo` / `faceDownBy` in
+             *  engine state (`isFaceDownExile`), `faceDown` on the wire. */
+            readonly knownTo?: readonly string[];
+            readonly faceDownBy?: string;
+            readonly faceDown?: boolean;
         }>;
     }>;
     /** CR 119.3 — life gained / lost this turn, by player id: read by an "as

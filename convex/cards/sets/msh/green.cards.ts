@@ -17,7 +17,6 @@ import { defineCard } from "../../../../convex/cards/types";
 //     `EffectTokenSpec.triggeredAbilities` (`ATTACKERS_DECLARED`, self-scoped
 //     per CR 109.2, CR 508.1m). Its "you may mill" is a cost-free `mayPay`
 //     (issue #680) gating a `mill` Op (CR 701.17a).
-// compiler-gap: Landfall — Whenever a land you control enters, create a N/N green Minion creature token named Moloid with "Whenever this token attacks, you may mill a card." (#7220)
 export const moleManMoloidMaster = defineCard(() => ({
     id: "1b406cc5-75c9-430a-83a2-de0f2a8aeae6",
     name: "Mole Man, Moloid Master",
