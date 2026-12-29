@@ -23,7 +23,12 @@ import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { collectTriggers } from "../triggers";
 import { checkStateBasedActions } from "../sba";
 import { applyAllCombatDamage } from "../phases";
-import { resolveFight, resolveTopOfStack, type GameState } from "../state";
+import {
+    buildSpellContext,
+    resolveFight,
+    resolveTopOfStack,
+    type GameState,
+} from "../state";
 
 function register(
     id: string,
@@ -229,5 +234,33 @@ describe("spell damage: a burn spell kills the creature (CR 120.3 / 603.10)", ()
             ...collectTriggers(state, events),
         ].filter((t) => t.triggerSourceId === "watcher");
         expect(fired).toHaveLength(1);
+    });
+
+    it("a resolving source's own damage sink (`SpellContext.dealDamage`) stamps the snapshot too", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(BEAR.id, {
+                            id: "mine",
+                            controllerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const item = pushSpell(state, SHOCK.id, "p2");
+        buildSpellContext(state, item).dealDamage(
+            { type: "permanent", id: "mine" },
+            2
+        );
+        expect(
+            (state.pendingEvents ?? []).find((e) => e.type === "DAMAGE_DEALT")
+        ).toMatchObject({
+            targetTypes: ["Creature"],
+            targetSubtypes: ["Bear"],
+            targetControllerId: "p1",
+        });
     });
 });
