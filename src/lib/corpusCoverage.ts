@@ -19,35 +19,22 @@ export function formatCount(n: number): string {
     return n.toLocaleString("en-US");
 }
 
-export type CoverageSegment = "grammar" | "handWritten" | "notUsed";
-
-/** The bar's segments, in drawing order. The empty track is the rest: cards
- *  that cannot be played yet. */
-export const COVERAGE_SEGMENTS: readonly {
-    readonly id: CoverageSegment;
-    readonly label: string;
-    readonly fill: string;
-}[] = [
-    {
-        id: "grammar",
-        label: "Complete, built from the card's text",
-        fill: "bg-secondary-accent",
-    },
-    {
-        id: "handWritten",
-        label: "Complete, written by hand",
-        fill: "bg-accent",
-    },
-    {
-        id: "notUsed",
-        label: "Playable, but the Bot is not known to use it",
-        fill: "bg-border-strong",
-    },
-];
-
-export function segmentCount(c: CoverageCounts, id: CoverageSegment): number {
-    return id === "notUsed" ? c.botGap + c.untested : c[id];
+/** Playable cards that do not count: the Bot did not use them, or was never
+ *  tried on them. */
+export function unusedCount(c: CoverageCounts): number {
+    return c.botGap + c.untested;
 }
+
+/** The total's breakdown, in reading order. */
+export const COVERAGE_ROWS: readonly {
+    readonly id: Exclude<keyof CoverageCounts, "cards">;
+    readonly label: string;
+}[] = [
+    { id: "grammar", label: "Complete, built from the card's text" },
+    { id: "handWritten", label: "Complete, written by hand" },
+    { id: "botGap", label: "Playable, but the Bot did not use it" },
+    { id: "untested", label: "Playable, not tried with the Bot yet" },
+];
 
 /** Why the Bot did not use a card (`BotReachCause`), in plain words. */
 const CAUSE_LABEL: Readonly<Record<string, string>> = {

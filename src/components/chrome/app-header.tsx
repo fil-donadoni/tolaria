@@ -47,7 +47,9 @@ export default function AppHeader({
                     aria-hidden="true"
                     className="h-6 w-auto shrink-0 short-viewport:h-4"
                 />
-                <span className="hidden sm:inline">TOLARIA</span>
+                {/* Below `md` the row has no width for it beside the
+                    destinations; it still names the link (issue #15240). */}
+                <span className="sr-only md:not-sr-only">TOLARIA</span>
             </Link>
             <nav
                 aria-label="Main"

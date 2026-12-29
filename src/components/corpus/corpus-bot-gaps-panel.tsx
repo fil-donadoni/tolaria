@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import EmptyState from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import LoadingState from "@/components/ui/loading-state";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { groupBotGaps } from "~/lib/corpusCoverage";
 import CorpusBotGapGroup from "./corpus-bot-gap-group";
@@ -17,11 +18,7 @@ export default function CorpusBotGapsPanel() {
         <Panel data-corpus-bot-gaps="">
             <PanelHeader
                 title="Playable, not used by the Bot"
-                subtitle={
-                    cards === undefined
-                        ? "Loading…"
-                        : `${cards.length} cards. Only admins see this list.`
-                }
+                subtitle="Only admins see this list."
             />
             <PanelBody className="gap-5">
                 <Input
@@ -31,6 +28,7 @@ export default function CorpusBotGapsPanel() {
                     value={search}
                     onChange={(e) => setSearch(e.currentTarget.value)}
                 />
+                {cards === undefined && <LoadingState label="Loading cards" />}
                 {cards !== undefined && groups.length === 0 && (
                     <EmptyState message="No card matches." />
                 )}

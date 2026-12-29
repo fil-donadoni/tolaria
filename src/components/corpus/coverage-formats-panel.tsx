@@ -12,7 +12,7 @@ export default function CoverageFormatsPanel({
         <Panel>
             <PanelHeader title="By format" />
             <PanelBody>
-                <ul className="flex flex-col">
+                <ul className="flex flex-col gap-5">
                     {formats.map((row) => (
                         <CoverageFormatRow
                             key={row.format}

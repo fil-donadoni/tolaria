@@ -1,15 +1,14 @@
 import type { CoverageCounts } from "@convex/corpusCoverage";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import {
-    COVERAGE_SEGMENTS,
+    COVERAGE_ROWS,
     completeCount,
     completePercent,
     formatCount,
-    segmentCount,
 } from "~/lib/corpusCoverage";
-import CoverageBar from "./coverage-bar";
+import CoverageProgress from "./coverage-progress";
 
-/** The whole corpus: the headline, its bar, and the legend both panels share. */
+/** The whole corpus: the headline, its bar, and where the cards stand. */
 export default function CoverageTotalPanel({
     counts,
 }: {
@@ -31,28 +30,20 @@ export default function CoverageTotalPanel({
                         {formatCount(counts.cards)} cards complete
                     </p>
                 </div>
-                <CoverageBar name="All cards" counts={counts} className="h-3" />
-                <ul className="flex flex-col gap-1.5 type-secondary">
-                    {COVERAGE_SEGMENTS.map(({ id, label, fill }) => (
-                        <li key={id} className="flex items-baseline gap-2">
-                            <span
-                                aria-hidden="true"
-                                className={`size-2.5 shrink-0 rounded-sm ${fill}`}
-                            />
-                            <span className="min-w-0 flex-1 text-text">
-                                {label}
-                            </span>
+                <CoverageProgress name="All cards" counts={counts} />
+                <ul className="flex flex-col gap-2 type-body">
+                    {COVERAGE_ROWS.map(({ id, label }) => (
+                        <li
+                            key={id}
+                            className="flex items-baseline justify-between gap-4"
+                        >
+                            <span className="text-text">{label}</span>
                             <span className="text-text-muted tabular-nums">
-                                {formatCount(segmentCount(counts, id))}
+                                {formatCount(counts[id])}
                             </span>
                         </li>
                     ))}
                 </ul>
-                <p className="type-secondary text-text-muted">
-                    Of the last group, the Bot was tried on{" "}
-                    {formatCount(counts.botGap)} and did not use them;{" "}
-                    {formatCount(counts.untested)} have not been tried yet.
-                </p>
             </PanelBody>
         </Panel>
     );
