@@ -724,7 +724,7 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
     },
     mayhem: {
         source: "702.187b",
-        text: "You may cast this card from your graveyard for its mayhem cost if you discarded it this turn. Timing rules still apply.",
+        text: "If you discarded this card this turn, you may cast it from your graveyard for its mayhem cost, following the normal timing rules.",
     },
     mobilize: {
         source: "702.181a",
