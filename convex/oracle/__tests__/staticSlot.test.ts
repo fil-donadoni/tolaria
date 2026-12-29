@@ -1113,7 +1113,7 @@ describe("the free cast permission over the controller's hand (CR 118.9)", () =>
 
     it("golden: Omniscience compiles whole", () => {
         const outcome = compileCard({
-            oracleId: "d33d91d0-1506-45e4-9def-975bf901815e",
+            oracleId: "730e39e6-c61d-48b5-8827-bfd952bf1be7",
             name: "Omniscience",
             manaCost: "{7}{U}{U}{U}",
             typeLine: "Enchantment",
