@@ -32482,6 +32482,7 @@
         {"id":"509.1h","line":"* blockers are declared (CR 509.1h). */","sites":1,"status":"baseline"},
         {"id":"514.2","line":"note: 'Playbook rule 15, position 15-24. The 3/2 the {1}{U}{B} buys reverts at cleanup (CR 514.2) with no combat left in the turn. The `last-window-deferral` fire half replaced an outcome-equal `pass` with it: its only animation filter was `isTransientOnlyAction`, and the \"can\\'t be blocked this turn\" `restrictCombat` Op carries no `duration`, so the script read as lasting. The fire half now asks `isPointlessSelfActivation`, as `hold-trick` does.',","sites":1,"status":"confirmed","ruleHash":"4040f2df1c5ddc15"},
         {"id":"702.33c","line":"\"%s's printed labels agree with allowsMulti (CR 702.33c)\",","sites":1,"status":"baseline"},
+        {"id":"608.2h","line":"* 608.2h — \"the discarded card\"), as `commitCast` stamps it; `false` when","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"701.9","line":"// discards one card of their own choosing (CR 701.9, `discard-hand`","sites":1,"status":"baseline"},
         {"id":"601.2c","line":"/** CR 601.2c (issue #14048) — \"two target creatures controlled by different","sites":1,"status":"confirmed","ruleHash":"6209ab42af526807"},
         {"id":"602.2b","line":"/** Targets chosen at target-selection time (CR 602.2b) and propagated to","sites":1,"status":"baseline"},
