@@ -2,7 +2,7 @@
 // granted by a resolving ability (CR 508.1d / 613.1f, issue #1972).
 //
 // No shipped card grants the requirement yet (Carnage, Crimson Chaos waits on
-// Mayhem, issue #1971), so the grant is exercised through synthetic
+// the grammar for its enter trigger), so the grant is exercised through synthetic
 // definitions registered into the same registry `getDefinition` reads — the
 // `grantedActivatedAbilities.test.ts` pattern. This file is the permanent
 // Op-level test for the `grantAbility` Op's `attackRequirement` payload: the

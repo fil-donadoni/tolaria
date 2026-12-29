@@ -5,33 +5,6 @@
 
 import { defineCard, type PermanentView } from "../../types";
 
-// Carnage, Crimson Chaos — {2}{B}{R} Legendary Creature. "Trample. When
-// Carnage enters, return target creature card with mana value 3 or less from
-// your graveyard to the battlefield. It gains 'This creature attacks each
-// combat if able' and 'When this creature deals combat damage to a player,
-// sacrifice it.' Mayhem {B}{R}." Blocked only on Mayhem: `grantAbility`
-// widened (issue #1665 — `grantedTriggeredId` + `triggeredGrantTemplates[]`)
-// to grant non-keyword TRIGGERED abilities, proven by Guardian Scalelord
-// (`moc/white.cards.ts`), so "when this creature deals combat damage to a player,
-// sacrifice it" is now expressible, and (issue #1972) so is "attacks each
-// combat if able": `grantAbility`'s `attackRequirement` payload grants it
-// per-instance, indefinitely, read by the single predicate
-// `hasAttackRequirement` (`convex/gre/combat.ts`). What remains: keyword
-// **Mayhem** (CR 702.187) is still `status: "planned"`
-// (`convex/cards/mechanicsRegistry.ts`).
-// tracked-by: #1971
-// export const carnageCrimsonChaos: CardDefinition = {
-//     id: "930befba-6068-493e-baa2-e9371cd99e93",
-//     name: "Carnage, Crimson Chaos",
-//     rarity: "rare",
-//     manaCost: { X: 2, B: 1, R: 1 },
-//     types: ["Creature"],
-//     supertypes: ["Legendary"],
-//     subtypes: ["Symbiote", "Villain"],
-//     power: 4,
-//     toughness: 3,
-// };
-
 // Spider-Woman, Stunning Savior — {1}{W/U} Legendary Creature — Spider Human
 // Hero, 2/2. "Flying / Venom Blast — Artifacts and creatures your opponents
 // control enter tapped." (Modern Scryfall oracle text, ADR 0004.) Pure
