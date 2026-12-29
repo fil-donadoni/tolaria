@@ -55,6 +55,11 @@ import {
     makeState,
 } from "../../../cards/__tests__/setup.helper";
 import { isEtbAbility } from "../triggerHead";
+import type {
+    ExpandedCardDefinition,
+    GameEvent,
+    TriggeredAbility,
+} from "../../../cards/types";
 
 type SpecCard = ScenarioSpec["cards"][number];
 
@@ -652,5 +657,90 @@ describe("Eval Pairs — a self-sacrificing ETB Titan is cast from hand (issue #
             zone: "graveyard",
         });
         expect(dev({ graveyard: [bears] })).toBe(0);
+    });
+});
+
+describe("a merged own-entry head is priced as both of its events (issue #15156)", () => {
+    // "Whenever this creature enters or attacks, …" is ONE descriptor (ADR
+    // 0182, CR 603.2): its entry is certain once the card resolves, its attack
+    // still has to happen. The reference is the same line split into an
+    // `entered` ability and an `attacks` one: the merged head must price
+    // exactly as that pair does — the entry at full worth while latent, the
+    // attack alone once the permanent stands on the battlefield.
+    function splitInTwo(def: ExpandedCardDefinition): ExpandedCardDefinition {
+        const triggered = (def.triggeredAbilities ?? []).flatMap((a) =>
+            a.head?.kind === "enters-or-attacks"
+                ? [
+                      { ...a, head: { kind: "entered", scope: "self" } },
+                      { ...a, head: { kind: "attacks", scope: "self" } },
+                  ]
+                : [a]
+        ) as TriggeredAbility[];
+        return { ...def, triggeredAbilities: triggered };
+    }
+
+    const cards = [
+        "Archon of Cruelty",
+        "Sun Titan",
+        "Grave Titan",
+        "Primeval Titan",
+    ];
+
+    for (const name of cards) {
+        it(`${name}: the latent value counts the entry at full worth`, () => {
+            const def = getExpandedCardByName(name);
+            expect(
+                (def.triggeredAbilities ?? []).some(
+                    (a) => a.head?.kind === "enters-or-attacks"
+                )
+            ).toBe(true);
+            const split = splitInTwo(def);
+            expect(dslAbilityScriptValue(split)).toBeGreaterThan(0);
+            expect(dslAbilityScriptValue(def)).toBeCloseTo(
+                dslAbilityScriptValue(split)
+            );
+        });
+
+        it(`${name}: on the battlefield the entry half is not counted`, () => {
+            const def = getExpandedCardByName(name);
+            const split = splitInTwo(def);
+            expect(dslRealizedAbilityScriptValue(def)).toBeCloseTo(
+                dslRealizedAbilityScriptValue(split)
+            );
+        });
+    }
+});
+
+describe("a merged own-entry head fired by the entry is credited in flight (issue #15156)", () => {
+    it("Sun Titan's enters-or-attacks trigger on the stack is worth its script to its controller", () => {
+        const s = buildPositionFromSpec({
+            cards: [
+                inHand("Sun Titan"),
+                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 7,
+            landCount: 6,
+            libraryCount: 20,
+        });
+        const me = s.activePlayerId;
+        const cast = enumerateMoves(s, me).find(castOf(s, "Sun Titan"))!;
+        applyMoveInSearch(s, me, cast);
+        resolveTopOfStack(s);
+        const announce = enumerateRaisedTargetMoves(s, me)[0];
+        if (announce) applyMoveInSearch(s, me, announce);
+        expect(s.stack).toHaveLength(1);
+        expect(s.stack[0].targets?.length).toBe(1);
+        const bare = cloneGameState(s);
+        bare.stack = [];
+        expect(evaluate(s, me)).toBeGreaterThan(evaluate(bare, me));
+        // The same trigger fired by an attack is the standing ability's
+        // firing, already in the permanent's realized worth: no credit.
+        const attacked = cloneGameState(s);
+        attacked.stack[0].triggerEvent = {
+            type: "ATTACKERS_DECLARED",
+            attackerIds: [attacked.stack[0].triggerSourceId!],
+        } as GameEvent;
+        expect(evaluate(attacked, me)).toBe(evaluate(bare, me));
     });
 });

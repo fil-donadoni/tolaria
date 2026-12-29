@@ -67,7 +67,7 @@ import {
     loyaltyTimingOpen,
 } from "./loyalty";
 import { turnFaceUpCosts } from "./morph";
-import type { ActivatedAbility } from "../cards/types";
+import type { ActivatedAbility, GameEvent } from "../cards/types";
 import {
     getEffectiveActivatedAbilities,
     isAnimatedCreature,
@@ -217,7 +217,7 @@ import {
     type SweepZoneChange,
 } from "./ai/latentBoard";
 import { heldPredicateReader } from "./ai/heldPredicate";
-import { isEtbAbility } from "./ai/triggerHead";
+import { firesOnOwnEntryAmongOthers, isEtbAbility } from "./ai/triggerHead";
 
 /** A won position. Large enough to dominate every reachable material margin so
  *  the bot always prefers lethal, and finite so two winning lines stay
@@ -905,6 +905,22 @@ export function hasCastableFlashPermanent(
  *  `pendingTarget`, CR 603.3d) is credited, since its controller is about to
  *  pick. The gate is decided on the stack item, which snapshots its source —
  *  an evoked creature's sacrifice is charged while it waits. */
+/** CR 603.2 + CR 603.6a — is this triggered ability, waiting on the stack,
+ *  its source's own entry? An ETB Ability always is; a merged own-entry head
+ *  ("enters or attacks", `firesOnOwnEntryAmongOthers`) is when the event that
+ *  fired it is the entry, and is a standing ability's firing otherwise. */
+function firedByOwnEntry(
+    ability: Parameters<typeof isEtbAbility>[0],
+    event: GameEvent | undefined
+): boolean {
+    if (isEtbAbility(ability)) return true;
+    return (
+        ability.head !== undefined &&
+        firesOnOwnEntryAmongOthers(ability.head) &&
+        event?.type === "PERMANENT_ENTERED"
+    );
+}
+
 function etbAbilitiesInFlight(
     state: GameState,
     player: PlayerState,
@@ -918,7 +934,9 @@ function etbAbilitiesInFlight(
         if (!item.triggeredAbilityId) continue;
         if (item.castById !== player.id) continue;
         const ability = findTriggeredAbility(item, item.triggeredAbilityId);
-        if (!ability || !isEtbAbility(ability)) continue;
+        if (!ability || !firedByOwnEntry(ability, item.triggerEvent)) {
+            continue;
+        }
         const targeted =
             ability.targetRequirement !== undefined ||
             (ability.modes ?? []).some((m) => m.targetRequirement);

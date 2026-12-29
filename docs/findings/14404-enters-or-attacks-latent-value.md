@@ -1,7 +1,8 @@
 ---
 title: The Bot prices an "enters or attacks" ability at half, its entry included
 discoveredBy: 14404
-status: draft
+status: triaged
+issue: 15156
 confidence: high
 ---
 
