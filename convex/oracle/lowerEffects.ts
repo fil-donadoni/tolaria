@@ -11851,12 +11851,23 @@ function graveyardExileCost(
     };
 }
 
+/** CR 110.4 — "a permanent": the filter lists every permanent type and says
+ *  nothing else, so it restricts nothing. */
+function isAnyPermanent(filter: EffectCardFilter | undefined): boolean {
+    if (filter === undefined || Object.keys(filter).length !== 1) return false;
+    const types = filter.type;
+    return (
+        Array.isArray(types) &&
+        PERMANENT_TYPES.every((type) => types.includes(type))
+    );
+}
+
 /**
  * CR 701.21a + CR 118.3 — the controller's own edict of a fixed count above
- * one (a `sacrifice-permanents` pick and the sacrifice of the picks), as a
+ * one, or of any one permanent (a `sacrifice-permanents` pick and the sacrifice of the picks), as a
  * `mayPay` PERMANENT leg: payable only while N matching permanents remain.
- * `null` for any other shape, a count of one included — that one leaves its
- * evidence on the sacrifice's bind. The pick filter's clauses map onto the
+ * `null` for any other shape, a count of one with a printed filter included —
+ * that one leaves its evidence on the sacrifice's bind. The pick filter's clauses map onto the
  * leg's `PermanentFilter`; a clause it cannot carry refuses the shape.
  */
 function sacrificeCost(
@@ -11869,7 +11880,7 @@ function sacrificeCost(
         pick.kind !== "sacrifice-permanents" ||
         pick.player !== "controller" ||
         typeof pick.count !== "number" ||
-        pick.count < 2
+        (pick.count < 2 && !isAnyPermanent(pick.filter))
     )
         return null;
     if (
@@ -11879,6 +11890,8 @@ function sacrificeCost(
         sacrifice.permanents.ref !== pick.bind
     )
         return null;
+    if (isAnyPermanent(pick.filter))
+        return { action: "sacrifice", filter: {}, count: pick.count };
     const from = pick.filter ?? {};
     const known = new Set(["type", "excludeType", "excludeSource"]);
     if (Object.keys(from).some((key) => !known.has(key))) return null;

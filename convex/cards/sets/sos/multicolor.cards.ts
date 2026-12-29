@@ -104,11 +104,15 @@ export const witherbloomCharm = defineCard(() => ({
             targetRequirement: {
                 type: [
                     "Artifact",
+                    "Battle",
                     "Creature",
                     "Enchantment",
+                    "Land",
                     "Planeswalker",
-                    "Battle",
                 ],
+                // An artifact land is a land: the exclusion, not the list,
+                // is what says "nonland".
+                excludeTypes: ["Land"],
                 count: 1,
                 mvFilter: { max: 2 },
             },

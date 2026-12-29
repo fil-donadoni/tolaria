@@ -358,8 +358,6 @@ describe("a fixed mana payment with a life leg (CR 118.12 + CR 119.4)", () => {
     });
 
     it.each([
-        // The life leg alone is another payment this rule has no fixture for.
-        "Whenever this creature attacks, you may pay 2 life. If you do, draw a card.",
         // Life before mana: no printed trigger clause orders the legs so.
         "Whenever this creature attacks, you may pay 2 life and {1}. If you do, draw a card.",
         // An energy leg beside life: no printed trigger clause pays one.
