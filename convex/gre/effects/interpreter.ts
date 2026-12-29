@@ -3360,6 +3360,20 @@ function resolveMayPayCost(
  *  `excludeSource` there would match nothing (`PermanentFilter`'s fail-closed
  *  reading), leaving the cost unpayable. */
 function withSourceExcluded(ctx: SpellContext, cost: MayPayCost): MayPayCost {
+    // CR 109.2 — the graveyard leg's "other than this card", baked the same way.
+    if (
+        "graveyard" in cost &&
+        cost.graveyard !== undefined &&
+        cost.graveyard.action !== "exile" &&
+        cost.graveyard.excludeSource === true
+    ) {
+        const leg = { ...cost.graveyard };
+        delete leg.excludeSource;
+        return {
+            ...cost,
+            graveyard: { ...leg, excludeInstanceIds: [ctx.sourceInstanceId] },
+        };
+    }
     if (!("permanent" in cost) || cost.permanent === undefined) return cost;
     const { excludeSource, ...filter } = cost.permanent.filter;
     if (excludeSource !== true) return cost;

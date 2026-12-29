@@ -25,6 +25,7 @@ import {
     lowerUnlessPayment,
     unlessPaymentPrompt,
 } from "./grammar/shared/unlessPayment";
+import type { PaymentLegIR } from "./grammar/shared/optionalPayment";
 import { ARTIFACT_SUBTYPES } from "./grammar/shared/subtypes";
 import type {
     EffectObjectSelector,
@@ -5596,6 +5597,34 @@ function lowerSentenceBody(
                 'a counter limit "instead" is a kicker gate\'s replacement (CR 702.33g)'
             );
         case "tap-untap": {
+            // CR 608.2d — the controller's own pick, tapped member by member
+            // (the shape `tap-chosen-per-counter` writes).
+            if (sentence.subject.kind === "own-permanent-choice") {
+                const bind = walk.nextBind("tapped");
+                return lowered([
+                    {
+                        op: "choice",
+                        kind: "choose-permanents",
+                        player: "controller",
+                        zone: "battlefield",
+                        filter: sentence.subject.filter,
+                        count: sentence.subject.count ?? 1,
+                        prompt: sentence.subject.prompt,
+                        bind,
+                    },
+                    {
+                        op: "forEach",
+                        select: { set: "bound", ref: bind },
+                        effects: [
+                            {
+                                op: "tapUntap",
+                                action: sentence.action,
+                                target: { ref: "$each" },
+                            },
+                        ],
+                    },
+                ]);
+            }
             if (isSwept(sentence.subject)) {
                 const action = sentence.action;
                 const sweep = sweepOps(
@@ -6124,31 +6153,28 @@ function lowerSentenceBody(
             // "may" (declining picks nothing), the shape every hand-written
             // hand→battlefield drop writes.
             const pick = optionalChosenMove(sentence.effect);
-            if (pick !== null)
-                return sentence.then === undefined
-                    ? lowerOptionalChosenMove(pick, sentence.clause, walk)
-                    : unlowerable(
-                          '"If you do" behind an optional pick from a zone is not a printed form'
-                      );
-            const inner = gatedSentence(sentence.effect, walk, site);
-            if (!inner.ok) return inner;
-            const graveyardExile = graveyardExileCost(inner.value);
+            if (pick !== null && sentence.then === undefined)
+                return lowerOptionalChosenMove(pick, sentence.clause, walk);
+            // CR 118.12 — "If you do" behind the pick: exiling a card from the
+            // graveyard is a payment (`graveyardExileCost`, below); any other
+            // move is done exactly when a card was picked.
+            if (
+                pick !== null &&
+                !(
+                    pick.object.kind === "chosen" &&
+                    pick.object.zone === "graveyard" &&
+                    pick.to.zone === "exile"
+                )
+            )
+                return lowerOptionalChosenMoveThen(pick, sentence, walk, site);
+            const graveyardExile = graveyardExileCost(sentence.effect);
             if (sentence.then !== undefined && graveyardExile !== null) {
                 // CR 118.12 + CR 118.3 — exiling N picked cards is paid in full
                 // or not at all, a `mayPay` GRAVEYARD leg's own contract: the
                 // leg cannot be accepted short of N cards, so "If you do" reads
                 // the payment, which no bind on the move could say of a count
                 // above one.
-                const gated =
-                    sentence.reflexive === undefined
-                        ? gatedSentence(sentence.then, walk, site)
-                        : lowerReflexive(
-                              sentence.reflexive,
-                              sentence.then,
-                              sentence.reflexiveFollowers,
-                              walk,
-                              site
-                          );
+                const gated = lowerThen(sentence, sentence.then, walk, site);
                 if (!gated.ok) return gated;
                 const paidBind = walk.nextBind("paid");
                 return lowered([
@@ -6166,6 +6192,8 @@ function lowerSentenceBody(
                     },
                 ]);
             }
+            const inner = gatedSentence(sentence.effect, walk, site);
+            if (!inner.ok) return inner;
             const sacrificed = sacrificeCost(inner.value);
             if (sentence.then !== undefined && sacrificed !== null) {
                 // CR 118.12 + CR 118.3 — sacrificing N chosen permanents is
@@ -6217,7 +6245,8 @@ function lowerSentenceBody(
                 sentence.then !== undefined &&
                 (searchesAZone(inner.value) ||
                     isLoneDamage(inner.value) ||
-                    isWholeHandDiscard(inner.value))
+                    isWholeHandDiscard(inner.value) ||
+                    isBegunOnceChosen(inner.value, walk))
             ) {
                 // CR 118.12b — after an optional search, "If you do" checks
                 // whether the player chose to search, not whether any card
@@ -6239,6 +6268,13 @@ function lowerSentenceBody(
                               site
                           );
                 if (!gated.ok) return gated;
+                if (
+                    actsOnAnnouncedTarget(inner.value) &&
+                    walk.targets.requirements().length !== 1
+                )
+                    return unlowerable(
+                        '"If you do" reads an action on one target of several, which may be gone while the ability still resolves (CR 608.2b)'
+                    );
                 then = gated.value;
             } else if (
                 sentence.then !== undefined &&
@@ -6268,23 +6304,19 @@ function lowerSentenceBody(
                 ];
             } else if (sentence.then !== undefined) {
                 const evidence = paidEvidence(inner.value, walk);
-                const returned =
-                    evidence === null ? ownReturnPick(inner.value) : null;
-                if (returned !== null) {
+                const acted =
+                    evidence === null ? pickActedOn(inner.value) : null;
+                if (acted !== null) {
                     // CR 118.12 — "you may return a land you control to its
-                    // owner's hand": paid when one was picked and returned.
-                    const gated =
-                        sentence.reflexive === undefined
-                            ? gatedSentence(sentence.then, walk, site)
-                            : lowerReflexive(
-                                  sentence.reflexive,
-                                  sentence.then,
-                                  sentence.reflexiveFollowers,
-                                  walk,
-                                  site
-                              );
+                    // owner's hand": paid when one was picked and acted on.
+                    const gated = lowerThen(
+                        sentence,
+                        sentence.then,
+                        walk,
+                        site
+                    );
                     if (!gated.ok) return gated;
-                    return lowered([
+                    const offered: EffectOp[] = [
                         {
                             op: "mayPay",
                             player: "controller",
@@ -6299,13 +6331,24 @@ function lowerSentenceBody(
                                 {
                                     op: "if",
                                     predicate: {
-                                        picksNonEmpty: { ref: returned },
+                                        picksNonEmpty: { ref: acted.bind },
                                     },
                                     then: gated.value,
                                 },
                             ],
                         },
-                    ]);
+                    ];
+                    return lowered(
+                        acted.needs === undefined
+                            ? offered
+                            : [
+                                  {
+                                      op: "if",
+                                      predicate: acted.needs,
+                                      then: offered,
+                                  },
+                              ]
+                    );
                 }
                 if (evidence === null)
                     return unlowerable(
@@ -8211,6 +8254,14 @@ function lowerSentenceBody(
             // pay, leaves the REQUIRED bind false and the gated effect undone.
             // CR 603.12 — after "When you do" the gated effect is a reflexive
             // ability the payment triggers, announcing its own targets.
+            if (sentence.legs !== undefined)
+                return lowerPaymentLegs(
+                    sentence,
+                    sentence.legs,
+                    sentence.gated ?? "",
+                    walk,
+                    site
+                );
             const inner =
                 sentence.reflexive === undefined
                     ? gatedSentence(sentence.effect, walk, site)
@@ -10704,8 +10755,8 @@ function lowerFrameChain(
             '"When you do" follows an instruction that leaves no evidence it was done (CR 603.12)'
         );
     if (evidence === null) {
-        const returned = ownReturnPick(ops);
-        if (returned === null)
+        const acted = pickActedOn(ops);
+        if (acted === null || acted.needs !== undefined)
             return unlowerable(
                 '"If you do" follows a chain that leaves no evidence it was done (CR 118.12)'
             );
@@ -10713,7 +10764,7 @@ function lowerFrameChain(
             ...ops,
             {
                 op: "if",
-                predicate: { picksNonEmpty: { ref: returned } },
+                predicate: { picksNonEmpty: { ref: acted.bind } },
                 then: inner.value,
                 ...elseBranch,
             },
@@ -10855,33 +10906,74 @@ function lowerSearchZonesForName(
     return lowered(ops);
 }
 
+/** What an action on picked objects left: see `pickActedOn`. */
+interface ActedOnPick {
+    /** The pick; empty when there was nothing to act on. */
+    readonly bind: string;
+    /** CR 118.3 — what must hold for the action to be offered at all: a pick
+     *  of several is paid in full or not at all. */
+    readonly needs?: EffectPredicate;
+}
+
 /**
- * CR 118.12 + CR 400.3 — the evidence "Return another creature you control to
- * its owner's hand. If you do, …" leaves: the chain ENDS in the pick of one of
- * the controller's own permanents and the move of that pick to its owner's
- * hand (the `own-permanent` lowering). A pick that found nothing — no such
- * permanent — is a cost not paid. The pick's bind, or `null` for any other
- * ending.
+ * CR 118.12 — the evidence an action on objects the controller picks leaves:
+ * the ops are the pick and the one thing done to it — a permanent of theirs
+ * returned to its owner's hand, tapped or given counters ("Blight 2"), or a
+ * card moved out of a zone. A pick that found nothing is a cost not paid.
+ * `null` for any other shape.
  */
-function ownReturnPick(ops: readonly EffectOp[]): string | null {
+function pickActedOn(ops: readonly EffectOp[]): ActedOnPick | null {
     const pick = ops[ops.length - 2];
     const move = ops[ops.length - 1];
-    if (
-        pick?.op !== "choice" ||
-        pick.kind !== "choose-permanents" ||
-        pick.count !== 1 ||
-        move?.op !== "forEach"
-    )
+    if (pick?.op !== "choice" || typeof pick.count !== "number") return null;
+    const one = pick.count === 1;
+    if (move?.op === "moveZone" && "cards" in move)
+        return one && move.cards.ref === pick.bind ? { bind: pick.bind } : null;
+    if (pick.kind !== "choose-permanents" || move?.op !== "forEach")
         return null;
     const select = move.select as { set?: unknown; ref?: unknown };
     const body = move.effects[0];
-    return select.set === "bound" &&
-        select.ref === pick.bind &&
-        move.effects.length === 1 &&
-        body?.op === "moveZone" &&
-        body.to === "hand"
-        ? (pick.bind ?? null)
+    if (
+        select.set !== "bound" ||
+        select.ref !== pick.bind ||
+        move.effects.length !== 1
+    )
+        return null;
+    if (one)
+        return (body?.op === "moveZone" && body.to === "hand") ||
+            // CR 701.68a — blight: one creature took the counters.
+            (body?.op === "counters" && body.action === "add") ||
+            isTapOfUntapped(pick, body)
+            ? { bind: pick.bind }
+            : null;
+    return isTapOfUntapped(pick, body) && pick.filter !== undefined
+        ? {
+              bind: pick.bind,
+              needs: {
+                  left: {
+                      count: {
+                          zone: "battlefield",
+                          controller: "controller",
+                          filter: pick.filter,
+                      },
+                  },
+                  op: "ge",
+                  right: pick.count,
+              },
+          }
         : null;
+}
+
+/** CR 701.26a — the pick is of untapped permanents, so tapping them happens. */
+function isTapOfUntapped(
+    pick: Extract<EffectOp, { op: "choice" }>,
+    body: EffectOp | undefined
+): boolean {
+    return (
+        body?.op === "tapUntap" &&
+        body.action === "tap" &&
+        pick.filter?.tapped === false
+    );
 }
 
 /** CR 701.61a — the sentence is the bare keyword action "forage". */
@@ -11579,6 +11671,11 @@ function lowerMoveFrame(
             return lowered([move]);
         }
         case "chosen":
+            // CR 109.2 — a pick names no instance outside the battlefield.
+            if (object.excludeSource === true)
+                return unlowerable(
+                    '"other than this card" is read on the exile an "If you do" gates (CR 118.12)'
+                );
             // Issue #1702 — a pick at random is an exact count: a range would
             // fall through to a player's choice, a different selection.
             if (object.random === true && typeof object.count !== "number")
@@ -11632,6 +11729,31 @@ function lowerMoveFrame(
                     // CR 110.2a — "under your control": `player` puts it there,
                     // so it enters under theirs.
                     to: "battlefield",
+                },
+            ]);
+        }
+        case "opponent-exiled-card": {
+            // CR 115.1 — nothing is announced: the controller picks one card
+            // the opponent owns in exile, and it goes to that player's
+            // graveyard (CR 400.3).
+            const bind = walk.nextBind("picked");
+            return lowered([
+                {
+                    op: "choice",
+                    kind: "choose-exile-card",
+                    player: "controller",
+                    zone: "exile",
+                    zoneOwnerId: "opponent",
+                    count: 1,
+                    prompt: `${capitalise(frame.phrase)}.`,
+                    bind,
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: bind },
+                    player: "opponent",
+                    from: "exile",
+                    to: "graveyard",
                 },
             ]);
         }
@@ -11698,34 +11820,34 @@ function lowerMoveFrame(
 
 /**
  * CR 118.12 — the `mayPay` graveyard leg an optional "exile N cards from your
- * graveyard" lowers to: exactly a controller pick of a fixed count from their
- * own graveyard, then the move of those picks to exile. Any other action reads
- * `null`.
+ * graveyard" is: a pick of a fixed count by the controller from their own
+ * graveyard, sent to exile and nothing more. Any other action reads `null`.
  */
 function graveyardExileCost(
-    ops: readonly EffectOp[]
+    sentence: EffectSentenceIR
 ): NonNullable<CostLegs["graveyard"]> | null {
-    if (ops.length !== 2) return null;
-    const [pick, move] = ops as [EffectOp, EffectOp];
-    if (pick.op !== "choice" || move.op !== "moveZone") return null;
-    if (
-        pick.kind !== "choose-graveyard-card" ||
-        pick.player !== "controller" ||
-        pick.zoneOwnerId !== undefined ||
-        typeof pick.count !== "number"
-    )
+    if (sentence.kind !== undefined || sentence.frames.length !== 1)
         return null;
-    if (!("cards" in move) || move.cards.ref !== pick.bind) return null;
+    const frame = sentence.frames[0]!;
+    if (frame.frame !== "moveZone" || frame.object.kind !== "chosen")
+        return null;
+    const { zone, filter, count, random, maxTotalManaValue, excludeSource } =
+        frame.object;
     if (
-        move.from !== "graveyard" ||
-        move.to !== "exile" ||
-        move.player !== "controller"
+        zone !== "graveyard" ||
+        frame.to.zone !== "exile" ||
+        frame.faceDown === true ||
+        frame.withCounter !== undefined ||
+        typeof count !== "number" ||
+        random === true ||
+        maxTotalManaValue !== undefined
     )
         return null;
     return {
         action: "exile-chosen",
-        filter: pick.filter ?? {},
-        count: pick.count,
+        filter,
+        count,
+        ...(excludeSource === true ? { excludeSource } : {}),
     };
 }
 
@@ -11780,6 +11902,46 @@ function sacrificeCost(
  *  still the action done): "If you do" reads the answer. */
 function isLoneDamage(ops: readonly EffectOp[]): boolean {
     return ops.length === 1 && ops[0]!.op === "dealDamage";
+}
+
+/**
+ * CR 118.12 — an action nothing can stop once chosen, "regardless of what
+ * events actually occurred": the controller's own draw (CR 121.3 — an empty
+ * library included), a token created, or ONE instruction on the one target the
+ * ability announced, legal or the ability would not be resolving (CR 608.2b).
+ * A tap is not one of them: a permanent already tapped cannot be tapped (CR
+ * 701.26a), and saying yes is no evidence there.
+ */
+function isBegunOnceChosen(
+    ops: readonly EffectOp[],
+    walk: SentenceWalk
+): boolean {
+    const op = ops[0];
+    if (ops.length !== 1 || op === undefined) return false;
+    if (op.op === "draw") return op.player === "controller";
+    if (op.op === "createToken") return op.controller === "controller";
+    const requirements = walk.targets.requirements();
+    return (
+        actsOnAnnouncedTarget(ops) &&
+        requirements.length === 1 &&
+        requirements[0]!.count === 1
+    );
+}
+
+/** One instruction on the announced target: its control, its destruction, its
+ *  untapping ("target tapped creature"), its player's life. */
+function actsOnAnnouncedTarget(ops: readonly EffectOp[]): boolean {
+    const op = ops[0];
+    if (ops.length !== 1 || op === undefined) return false;
+    const announced = (selector: unknown): boolean =>
+        typeof selector === "object" &&
+        selector !== null &&
+        "target" in selector;
+    return (
+        ((op.op === "gainControl" || op.op === "destroy") &&
+            announced(op.target)) ||
+        (op.op === "loseLife" && announced(op.player))
+    );
 }
 
 /** CR 701.9a — "discard your hand": the `discard` Op's whole-hand shape, no
@@ -11894,6 +12056,15 @@ function paidEvidence(
     for (let i = ops.length - 1; i >= 0; i--) {
         const op = ops[i]!;
         if (op.op !== "sacrifice" && op.op !== "moveZone") continue;
+        // A picked card's move binds onto the battlefield or into exile only
+        // (`EffectOp`); elsewhere the pick itself is the evidence.
+        if (
+            op.op === "moveZone" &&
+            "cards" in op &&
+            op.to !== "battlefield" &&
+            op.to !== "exile"
+        )
+            return null;
         // A picked set's sacrifice binds its FIRST pick (the interpreter's
         // CR 608.2h snapshot) — nothing picked, nothing bound, gate shut.
         // That is whole evidence only for a pick of exactly one: a count of
@@ -13893,6 +14064,10 @@ function lowerOptionalChosenMove(
     walk: SentenceWalk
 ): Lowered<EffectOp[]> {
     if (frame.object.kind !== "chosen") return unlowerable("not a chosen pick");
+    if (frame.object.excludeSource === true)
+        return unlowerable(
+            '"other than this card" is read on the exile an "If you do" gates (CR 118.12)'
+        );
     const ops = chosenMoveOps(
         frame.object,
         frame.to,
@@ -13919,6 +14094,126 @@ function lowerOptionalChosenMove(
             slots: walk.targets.requirements().length,
         };
     return lowered(ops);
+}
+
+/**
+ * CR 118.12 — "You may put a card from your hand on the bottom of your library.
+ * If you do, <effect>": the 0..1 pick is the "may", and a card picked is the
+ * action done.
+ */
+function lowerOptionalChosenMoveThen(
+    pick: Extract<FrameIR, { frame: "moveZone" }>,
+    sentence: Extract<EffectSentenceIR, { kind: "optional" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const moved = lowerOptionalChosenMove(pick, sentence.clause, walk);
+    if (!moved.ok) return moved;
+    const choice = moved.value[0];
+    if (choice?.op !== "choice" || sentence.then === undefined)
+        return unlowerable('"If you do" follows no optional pick');
+    const gated = lowerThen(sentence, sentence.then, walk, site);
+    if (!gated.ok) return gated;
+    return lowered([
+        ...moved.value,
+        {
+            op: "if",
+            predicate: { picksNonEmpty: { ref: choice.bind } },
+            then: gated.value,
+        },
+    ]);
+}
+
+/** The sentence behind an action on an object of its own, which is a nearer
+ *  antecedent for "it" than what the trigger head named (CR 608.2h). */
+function lowerThen(
+    sentence: {
+        readonly reflexive?: string;
+        readonly reflexiveFollowers?: readonly EffectSentenceIR[];
+    },
+    then: EffectSentenceIR,
+    walk: SentenceWalk,
+    site: SiteOptions,
+    keepsAntecedent = false
+): Lowered<EffectOp[]> {
+    if (sentence.reflexive !== undefined)
+        return lowerReflexive(
+            sentence.reflexive,
+            then,
+            sentence.reflexiveFollowers,
+            walk,
+            site,
+            keepsAntecedent ? { keepsAntecedent: true } : {}
+        );
+    return gatedSentence(
+        then,
+        walk,
+        keepsAntecedent || site.antecedents === undefined
+            ? site
+            : { ...site, antecedents: laterAntecedents(site.antecedents) }
+    );
+}
+
+/**
+ * CR 118.12 + CR 118.3 — "You may <action>[ or <action>]. If you do, <effect>"
+ * over cost legs (`optionalPayment.ts`): each action a `mayPay` leg, paid in
+ * full or not at all. With two, the second is offered when the first was
+ * declined or could not be paid, so either one, or neither, is the player's
+ * choice, and the effect happens once behind whichever was paid.
+ */
+function lowerPaymentLegs(
+    sentence: Extract<EffectSentenceIR, { kind: "pay-mana-then" }>,
+    legs: NonNullable<
+        Extract<EffectSentenceIR, { kind: "pay-mana-then" }>["legs"]
+    >,
+    gated: string,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const [first, second] = legs;
+    const named = (text: string): string =>
+        text.split(SELF_MARKER).join(site.selfName);
+    const then = lowerThen(
+        sentence,
+        sentence.effect,
+        walk,
+        site,
+        !legs.some((leg) => leg?.actsOnObject === true)
+    );
+    if (!then.ok) return then;
+    const ask = (question: string): string =>
+        `${named(question)}? ${named(gated)}`;
+    const offer = (
+        leg: PaymentLegIR,
+        question: string,
+        declined?: readonly EffectOp[]
+    ): EffectOp[] => {
+        const bind = walk.nextBind("paid");
+        return [
+            {
+                op: "mayPay",
+                player: "controller",
+                cost: leg.cost,
+                prompt: ask(question),
+                bind,
+            },
+            {
+                op: "if",
+                predicate: { binding: bind },
+                then: structuredClone(then.value),
+                ...(declined === undefined ? {} : { else: [...declined] }),
+            },
+        ];
+    };
+    if (second === undefined)
+        return lowered(offer(first, capitalise(first.clause)));
+    return lowered(
+        offer(
+            first,
+            `${capitalise(first.clause)} (or skip to ${second.clause})`,
+            offer(second, capitalise(second.clause))
+        )
+    );
 }
 
 /**

@@ -123,6 +123,7 @@ import {
     TYPE_NOUNS,
     type DescriptorIR,
     descriptorRule,
+    ownPermanentChoiceFilterFromDescriptor,
     dividedTargetsRule,
     narrowedStackRequirement,
     foldDistributedBound,
@@ -137,6 +138,7 @@ import {
 import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
 import { readPumpThenColor } from "./pumpColorChain";
 import { readThenChain } from "./thenChain";
+import { readOptionalPayment, type PaymentLegIR } from "./optionalPayment";
 import { readUnlessPayment } from "./unlessPayment";
 import { readSpellFilter } from "./spellClass";
 import { readAndChain } from "./andChain";
@@ -683,6 +685,9 @@ export type SubjectIR =
           readonly kind: "own-permanent-choice";
           readonly filter: EffectCardFilter;
           readonly prompt: string;
+          /** The tap verb's "two untapped creatures you control": exactly
+           *  this many. Absent, one. */
+          readonly count?: number;
       }
     /**
      * CR 601.2c + CR 107.3a — "X target nonland permanents": ONE announced
@@ -1083,6 +1088,10 @@ export type EffectSentenceIR =
           readonly kind: "pay-mana-then";
           readonly clause: string;
           readonly cost: MayPayCost;
+          /** The non-mana legs, one or either of two, with the gated
+           *  sentence as printed (`optionalPayment.ts`). */
+          readonly legs?: readonly [PaymentLegIR, PaymentLegIR?];
+          readonly gated?: string;
           readonly effect: EffectSentenceIR;
           readonly reflexive?: string;
           /** CR 603.12 — the sentences after the reflexive one, which belong
@@ -3146,6 +3155,20 @@ export type SentenceIR =
           readonly role: "pay-fixed";
           readonly text: string;
           readonly cost: MayPayCost;
+          /** The legs `optionalPayment.ts` read, when the action is not a
+           *  bare mana or energy payment; `cost` is the first one's. */
+          readonly legs?: readonly [PaymentLegIR, PaymentLegIR?];
+      }
+    /**
+     * CR 118.12 — "You may <action>." at a site that reads no optional
+     * sentence of its own (a spell, an activated ability): `effect` is the
+     * same `optional` wrapper a trigger's reads. Only an "If you do" or a
+     * "When you do" right after it makes it an effect
+     * (`assembleSentences`); alone it is refused.
+     */
+    | {
+          readonly role: "optional-action";
+          readonly effect: Extract<EffectSentenceIR, { kind: "optional" }>;
       }
     | {
           readonly role: "if-you-do";
@@ -3875,6 +3898,30 @@ function isPlainWhenYouDo(
 }
 
 /**
+ * CR 118.12 — each `optional-action` as the `optional` effect the "If you do"
+ * or "When you do" right after it gates, or the reason one has neither.
+ */
+function foldOptionalActions(
+    sentences: readonly SentenceIR[]
+): readonly SentenceIR[] | string {
+    const out: SentenceIR[] = [];
+    for (const [index, sentence] of sentences.entries()) {
+        if (sentence.role !== "optional-action") {
+            out.push(sentence);
+            continue;
+        }
+        const next = sentences[index + 1];
+        if (
+            next === undefined ||
+            (next.role !== "if-you-do" && !isPlainWhenYouDo(next))
+        )
+            return '"You may <action>" is not followed by "If you do, …" or "When you do, …" (CR 118.12)';
+        out.push({ role: "effect", effect: sentence.effect });
+    }
+    return out;
+}
+
+/**
  * CR 603.12 — an instruction the controller carries out with nothing already
  * hanging off it: tokens they create, or a chain ending in a move they make
  * (an exile, a return). A chain ending in what another player does ("target
@@ -4239,7 +4286,9 @@ export function assembleSentences(
     if (typeof folded === "string") return { ok: false, reason: folded };
     const gated = foldLeadingGates(folded, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
-    for (const sentence of gated) {
+    const actions = foldOptionalActions(gated);
+    if (typeof actions === "string") return { ok: false, reason: actions };
+    for (const sentence of actions) {
         if (combatDamageWatch) {
             if (
                 sentence.role !== "if-you-do" ||
@@ -4759,6 +4808,9 @@ export function assembleSentences(
                 kind: "pay-mana-then",
                 clause: `${payFixed.text}. ${sentence.text}`,
                 cost: payFixed.cost,
+                ...(payFixed.legs === undefined
+                    ? {}
+                    : { legs: payFixed.legs, gated: sentence.text }),
                 effect: sentence.effect,
                 // CR 603.12 — "When you do" is a reflexive ability the
                 // payment triggers; a sentence after it belongs to that
@@ -7183,6 +7235,54 @@ function ownPermanentChoiceSubject(
     });
 }
 
+/** CR 701.26a — "Tap an untapped creature you control" / "two untapped
+ *  creatures you control" / "another untapped Citizen you control". */
+const TAP_OWN_UNTAPPED = /^Tap (\S+) (untapped .+ you control)$/;
+
+/**
+ * CR 608.2d + CR 701.26a — the controller's untapped permanents an instruction
+ * taps, picked as the effect applies. Only an untapped permanent can be tapped,
+ * and the printed "untapped" is the pick's own filter. Null for any other span.
+ */
+function ownUntappedChoiceSubject(
+    span: string,
+    ctx: unknown
+): RuleResult<SubjectIR> | null {
+    const match = span.match(TAP_OWN_UNTAPPED);
+    if (match === null) return null;
+    const quantity = match[1]!;
+    const count = /^(?:an?|another)$/.test(quantity)
+        ? 1
+        : readNumberWord(quantity);
+    if (count === null || count < 1)
+        return fail(`"${quantity}" is not a count`, span);
+    const descriptor = descriptorRule.run(match[2]!, ctx);
+    if (!descriptor.ok) return descriptor;
+    const { tapped, plural, excludeSubtypes, ...own } = descriptor.value;
+    if (
+        tapped !== "untapped" ||
+        (plural === true) !== count > 1 ||
+        (excludeSubtypes?.length ?? 0) > 1
+    )
+        return fail(`"${match[2]}" disagrees with "${quantity}"`, span);
+    const filter = ownPermanentChoiceFilterFromDescriptor(own);
+    if (!filter.ok) return filter;
+    return ok({
+        kind: "own-permanent-choice" as const,
+        filter: {
+            ...filter.value,
+            // CR 205.3 — "non-Human creature".
+            ...(excludeSubtypes === undefined
+                ? {}
+                : { excludeSubtype: excludeSubtypes[0]! }),
+            tapped: false,
+            ...(quantity === "another" ? { excludeSource: true } : {}),
+        },
+        prompt: `${span}.`,
+        count,
+    });
+}
+
 /** A target requirement's card types, the one-type spelling widened. */
 function requirementTypes(requirement: TargetRequirement): readonly string[] {
     return Array.isArray(requirement.type)
@@ -7516,6 +7616,10 @@ function printsGraveyardCastGrant(probe: string): boolean {
  *  is Gaze of Pain's spelling of the same option (CR 603.5). */
 const HAVE_IT_DEAL =
     /^(?:choose to )?have it deal (.+ damage to .+|damage equal to its power to .+)$/;
+/** CR 119.3 — "you may have target player lose 3 life": the optional spelling
+ *  of "target player loses 3 life". */
+const HAVE_TARGET_LOSE_LIFE =
+    /^have (target (?:player|opponent)) lose (\d+) life$/;
 /** CR 115.1 — "a target creature" is the older spelling of "target creature"
  *  (one announced creature), printed at this site by Gaze of Pain alone; it is
  *  read here, pinned to the whole recipient, not by every subject. */
@@ -7722,13 +7826,26 @@ export function optionalSentenceRule(
         // Only the damage verb: "have it <other verb>" is a form nobody here
         // has shown a fixture for.
         const haveItDeal = clause.match(HAVE_IT_DEAL);
+        const haveLose = clause.match(HAVE_TARGET_LOSE_LIFE);
         const parsed = inner.run(
             haveItDeal === null
-                ? clause
+                ? haveLose === null
+                    ? clause
+                    : `${haveLose[1]} loses ${haveLose[2]} life`
                 : `${PRONOUN_MARKER} deals ${haveItDeal[1]!.replace(A_TARGET_CREATURE, " to target creature")}`,
             ctx
         );
-        if (!parsed.ok) return parsed;
+        if (!parsed.ok) {
+            const legs = readOptionalPayment(clause, ctx);
+            return legs === null
+                ? parsed
+                : ok({
+                      role: "pay-fixed" as const,
+                      text: capitalise(probe),
+                      cost: legs[0].cost,
+                      legs,
+                  });
+        }
         if (parsed.value.role !== "effect")
             return fail(
                 `"you may" offers an effect, not a ${parsed.value.role}`,
@@ -9044,6 +9161,8 @@ const DAMAGE_THEN_GAIN_OR_DRAW =
  */
 const DAMAGE_TARGET_AND_EACH =
     /^(.+ deals )(\d+ damage to any target) and (\d+ damage to each creature)$/;
+/** CR 701.68a — "Blight N", a printed N. */
+const BLIGHT = /^Blight ([1-9]\d*)$/;
 /** CR 122.1 — "Put N <kind> counters on <object>". CR 122.1b — the one
  *  two-word keyword counter a fixture shows ("a first strike counter",
  *  Sanctuary Smasher); every other kind is one word. */
@@ -9159,7 +9278,7 @@ const RETURN_SELF_FROM_GRAVEYARD =
  *  the battlefield [tapped [and attacking]]": the source reanimates itself,
  *  entering as the rider says. */
 const RETURN_SELF_FROM_GRAVEYARD_TO_BATTLEFIELD =
-    /^Return this card from your graveyard to the battlefield( tapped( and attacking)?)?$/;
+    /^Return this card (?:from your graveyard )?to the battlefield( tapped( and attacking)?)?$/;
 /** CR 303.4f — "return this card from your graveyard to the battlefield attached to that creature". */
 const RETURN_SELF_FROM_GRAVEYARD_ATTACHED =
     /^Return this card from your graveyard to the battlefield attached to that creature$/;
@@ -11019,7 +11138,7 @@ function readQuotedTokenSentence(
  * (`text`): a sentence after "When you do, …" is part of the reflexive
  * ability's text (CR 603.12), which `assembleSentences` writes out whole.
  */
-export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
+const plainSentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
     readSentence.label,
     (span, ctx) => {
         const eachOpponent = readEachOpponentOneTarget(span, ctx);
@@ -11050,6 +11169,38 @@ export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
         }
         if (read.value.role !== "effect") return read;
         return ok({ ...read.value, text: span });
+    }
+);
+
+/** `plainSentenceRule` behind the "you may" a full stop capitalises: the
+ *  clause after the marker opens a sentence of its own. */
+const optionalActionRule = optionalSentenceRule(
+    rule<SentenceIR>(plainSentenceRule.label, (clause, ctx) =>
+        plainSentenceRule.run(capitalise(clause), ctx)
+    )
+);
+
+/**
+ * One sentence, or the "You may <action>." an "If you do" gates (CR 118.12).
+ * Asked only once the plain reading refused, so an exact shape that spells its
+ * own "You may" keeps its reader. The trigger site reads its optional
+ * sentences before it gets here (`optionalSentenceRule`).
+ */
+export const sentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
+    plainSentenceRule.label,
+    (span, ctx) => {
+        const read = plainSentenceRule.run(span, ctx);
+        if (read.ok || !span.startsWith(capitalise(MAY_PREFIX))) return read;
+        const optional = optionalActionRule.run(span, ctx);
+        if (!optional.ok) return deeperFailure(read, optional);
+        if (optional.value.role === "pay-fixed") return optional;
+        return optional.value.role === "effect" &&
+            optional.value.effect.kind === "optional"
+            ? ok({
+                  role: "optional-action" as const,
+                  effect: optional.value.effect,
+              })
+            : read;
     }
 );
 
@@ -14548,6 +14699,18 @@ function verbSentence(
                 } as SubjectIR,
             } satisfies EffectSentenceIR);
         }
+        // CR 608.2d — "Tap an untapped creature you control": the
+        // controller's own pick, never announced.
+        const picked =
+            action === "tap" ? ownUntappedChoiceSubject(span, ctx) : null;
+        if (picked !== null)
+            return picked.ok
+                ? ok({
+                      kind: "tap-untap" as const,
+                      action,
+                      subject: picked.value,
+                  } satisfies EffectSentenceIR)
+                : picked;
         // CR 303.4b — "Tap / Untap enchanted creature" on an Aura's own
         // ability, activated or triggered: the host, never announced.
         const subject =
@@ -14938,6 +15101,17 @@ function verbSentence(
             amount,
         } satisfies EffectSentenceIR);
     }
+
+    // CR 701.68a — "To 'blight N' means to put N -1/-1 counters on a creature
+    // you control": the keyword action is that sentence, read by its rule.
+    const blight = span.match(BLIGHT);
+    if (blight !== null)
+        return effectSentence(
+            blight[1] === "1"
+                ? "Put a -1/-1 counter on a creature you control"
+                : `Put ${blight[1]} -1/-1 counters on a creature you control`,
+            ctx
+        );
 
     // ── counters (CR 122.1) ────────────────────────────────────────────────
     const counters = span.match(COUNTERS);
