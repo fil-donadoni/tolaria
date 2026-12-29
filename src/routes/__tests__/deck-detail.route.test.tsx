@@ -7,6 +7,7 @@
 // proves the ROUTE, not just `DeckDetail`'s props in isolation.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, fireEvent, cleanup, screen } from "@testing-library/react";
+import { loadDeckPageView, saveDeckPageView } from "~/lib/deckViewPrefs";
 import DeckDetailRoute from "../deck-detail.route";
 
 const navigate = vi.fn();
@@ -14,14 +15,17 @@ const useQueryMock = vi.fn();
 let currentUser: { _id: string; nickname: string; isAdmin?: boolean } | null =
     null;
 let routeSlug = "mono-red-burn";
+let routeSearch: { view?: "piles" | "list" } = {};
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => navigate,
     useParams: () => ({ slug: routeSlug }),
+    useSearch: () => routeSearch,
 }));
 
 vi.mock("convex/react", () => ({
     useQuery: (...args: unknown[]) => useQueryMock(...args),
+    useQueries: () => ({}),
     useMutation: () => vi.fn(),
 }));
 
@@ -91,6 +95,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     currentUser = null;
     routeSlug = "mono-red-burn";
+    routeSearch = {};
     useQueryMock.mockImplementation(() => [PRESET_DECK]);
     localStorage.clear();
     // The manual-deck branch is catalogue-backed (`useFullCatalogue`), which
@@ -166,5 +171,43 @@ describe("DeckDetailRoute 'Play' opens the setup wizard (issue #12080)", () => {
         render(<DeckDetailRoute />);
         expect(screen.getByText("Play").hasAttribute("disabled")).toBe(false);
         expect(screen.queryByText("Selected")).toBeNull();
+    });
+});
+
+describe("DeckDetailRoute keeps the view in the URL (issue #15161)", () => {
+    const seven = {
+        ...PRESET_DECK,
+        cards: Array.from({ length: 7 }, () => ({
+            cardId: "d05b92bd-797e-413f-a8b0-32e0937a1ee0",
+            cardName: "Savannah Lions",
+        })),
+    };
+    const checked = () =>
+        screen.getByRole("radio", { checked: true, name: /Piles|List/ })
+            .textContent;
+
+    beforeEach(() => useQueryMock.mockImplementation(() => [seven]));
+
+    it("opens on the last view used, and the URL's wins over it", () => {
+        saveDeckPageView("list");
+        render(<DeckDetailRoute />);
+        expect(checked()).toBe("List");
+        cleanup();
+        routeSearch = { view: "piles" };
+        render(<DeckDetailRoute />);
+        expect(checked()).toBe("Piles");
+    });
+
+    it("a pick goes to the URL and is remembered", () => {
+        render(<DeckDetailRoute />);
+        fireEvent.click(screen.getByRole("radio", { name: "List" }));
+        expect(navigate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: "/decks/$slug",
+                search: { view: "list" },
+                replace: true,
+            })
+        );
+        expect(loadDeckPageView()).toBe("list");
     });
 });

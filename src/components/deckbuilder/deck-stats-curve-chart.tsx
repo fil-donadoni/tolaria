@@ -1,22 +1,31 @@
-import { CURVE_LABELS } from "~/lib/deckStats";
-import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { cn } from "~/lib/utils";
+import DeckStatsCurveColumn from "./deck-stats-curve-column";
 
 export interface DeckStatsCurveChartProps {
     /** `DeckStats.curve` as-is — lands already excluded, `{X}` already 0
      *  (`computeDeckStats`, `src/lib/deckStats.ts`). This component does no
      *  counting, only bar-height layout. */
-    curve: number[];
+    curve: readonly number[];
+    /** The bucket in the spotlight; the others dim. */
+    lit?: number | null;
+    /** Makes every bar that holds a card a button (the deck page). */
+    onPick?: (bucket: number) => void;
+    /** Sets `--curve-h`, the tallest bar's height. */
+    className?: string;
 }
 
 /**
- * The Maindeck's mana curve (PRD #1617 § "Stats dialog"): one bar per
- * {@link CURVE_LABELS} bucket (mana value 0..6, plus a 7+ catch-all), height
- * proportional to the bucket's count. All counting already happened in
- * `computeDeckStats` — the only arithmetic here is the bar height as a
- * fraction of the tallest bucket.
+ * THE mana curve (PRD #1617 § "Stats dialog"; look: issue #15161): one ivory
+ * bar per `CURVE_LABELS` bucket, standing on one unbroken line, its count on
+ * top. The deckbuilder's Stats dialog reads it, the deck page also picks from
+ * it. All counting already happened — the only arithmetic here is the bar
+ * height as a fraction of the tallest bucket.
  */
 export default function DeckStatsCurveChart({
     curve,
+    lit = null,
+    onPick,
+    className = "[--curve-h:72px] short-viewport:[--curve-h:36px]",
 }: DeckStatsCurveChartProps) {
     const max = Math.max(1, ...curve);
 
@@ -24,42 +33,28 @@ export default function DeckStatsCurveChart({
         // `role="group"` rather than `role="img"` (issue #1631 fixup F5):
         // `img` removes every descendant from the accessibility tree, so a
         // screen-reader user got the chart's existence and none of its
-        // per-bucket counts (the `title` attributes below are sighted-hover
-        // only). `group` keeps the label AND exposes each bar's own
-        // accessible text.
+        // per-bucket counts. `group` keeps the label AND exposes each bar's
+        // own accessible text.
         <div
             role="group"
             aria-label="Mana curve by mana value, lands excluded"
-            // `--curve-h`: the bar-height budget (72px, halved to 36px under
-            // `short-viewport:`) as a custom property so a short viewport
-            // can shrink it without touching the per-bar inline style below
-            // (issue #2586). Tailwind can't see a runtime template string,
-            // so the budget lives ONLY here — never a raw chromatic value,
-            // only layout arithmetic (PRD #1617, issue #1631) — instead of
-            // also being duplicated into a JS constant with no other
-            // reader.
-            className="flex items-end gap-1.5 [--curve-h:72px] short-viewport:[--curve-h:36px]"
+            // `--curve-h`: the bar-height budget as a custom property, so a
+            // short viewport can shrink it without touching the per-bar
+            // inline style (issue #2586).
+            className={cn("relative grid grid-cols-8", className)}
         >
+            <span
+                aria-hidden
+                className="absolute inset-x-0 top-0 bottom-8 border-b border-border-strong"
+            />
             {curve.map((count, i) => (
-                <ControlTooltip
-                    key={CURVE_LABELS[i]}
-                    label={`Mana value ${CURVE_LABELS[i]}: ${count} card${count === 1 ? "" : "s"}`}
-                    trigger={
-                        <div className="flex flex-1 flex-col items-center gap-1">
-                            <span className="text-xs text-text-muted">
-                                {count}
-                            </span>
-                            <div
-                                className="w-full rounded-t-sm bg-accent"
-                                style={{
-                                    height: `calc(${count} / ${max} * var(--curve-h))`,
-                                }}
-                            />
-                            <span className="type-secondary tracking-wide text-text-muted">
-                                {CURVE_LABELS[i]}
-                            </span>
-                        </div>
-                    }
+                <DeckStatsCurveColumn
+                    key={i}
+                    index={i}
+                    count={count}
+                    max={max}
+                    lit={lit}
+                    onPick={onPick}
                 />
             ))}
         </div>

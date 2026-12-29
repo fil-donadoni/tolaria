@@ -10,6 +10,7 @@ import {
     FRAME_V4_TOKENS,
 } from "@/lib/design-tokens";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import ManaColourSpecimen from "./mana-colour-specimen";
 
 const CARD_RADIUS = FRAME_V4_TOKENS.find(
     (t) => t.name === "--card-radius"
@@ -181,6 +182,14 @@ export function FoundationsSections() {
                 <Sub title="Current tokens" note="src/index.css @theme">
                     <Specimen label="Semantic palette census" tone="plain">
                         <TokenTable title="token" tokens={TOKENS} />
+                    </Specimen>
+                </Sub>
+                <Sub
+                    title="Mana colours"
+                    note="--color-mana-*: a colour's share in a deck view"
+                >
+                    <Specimen label="Symbol, bar, name" tone="plain">
+                        <ManaColourSpecimen />
                     </Specimen>
                 </Sub>
                 <Sub

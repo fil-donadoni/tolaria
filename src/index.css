@@ -305,6 +305,8 @@
     --color-mana-black: #8a7f87;
     --color-mana-red: #d9674f;
     --color-mana-green: #5fa571;
+    /* Two or more colours: the gold of a multicolour card (issue #15161). */
+    --color-mana-multi: #cfa94a;
 
     /* Chart categorical palette (issue #2586, dataviz skill): identity hues
        for a chart series (e.g. the deck-stats type band), never reused for

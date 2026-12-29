@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import DeckDetail from "~/components/lobby/deck-detail";
@@ -11,11 +11,17 @@ import { usePageVisible } from "~/hooks/usePageVisible";
 import { useUserDecks, useUserDeckMutations } from "~/hooks/useUserDecks";
 import { canEditPresets } from "~/lib/adminGating";
 import { findDeckBySlug } from "~/lib/deckLookup";
+import {
+    loadDeckPageView,
+    saveDeckPageView,
+    type DeckPageView,
+} from "~/lib/deckViewPrefs";
 import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
 import { clearDeckPresetId, getStoredDeckPresetId } from "~/lib/session";
 
 export default function DeckDetailRoute() {
     const { slug } = useParams({ from: "/decks/$slug" });
+    const { view } = useSearch({ from: "/decks/$slug" });
     const navigate = useNavigate();
     const pageVisible = usePageVisible();
 
@@ -91,9 +97,22 @@ export default function DeckDetailRoute() {
                     })
               : undefined;
 
+    const handleViewChange = (next: DeckPageView) => {
+        saveDeckPageView(next);
+        void navigate({
+            to: "/decks/$slug",
+            params: { slug },
+            search: { view: next },
+            replace: true,
+            resetScroll: false,
+        });
+    };
+
     return (
         <DeckDetail
             deck={deck}
+            view={view ?? loadDeckPageView()}
+            onViewChange={handleViewChange}
             isSelected={false}
             onBack={() => void navigate({ to: "/" })}
             // Play opens the Match setup wizard on this deck (issue #12080):
