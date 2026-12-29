@@ -38,8 +38,8 @@ import { previewSurfaceIsolationProps } from "./preview-surface-isolation";
 const VIEWPORT_PAD = 8;
 
 type CardPreviewDockProps = CardPreviewBodyProps & {
-    /** Edge the dock is docked to (issues #8955, #10463): `right` only when the
-     *  left dock would cover the hovered card. Default `left`. */
+    /** Edge the dock is docked to (issues #8955, #10463): decided by
+     *  `chooseDockSide`. Default `left`. */
     side?: DockSide;
     /** Pointer entered the dock itself — the hover-intent owner cancels its
      *  close grace so the panel's own controls (the Live text / Printed card
