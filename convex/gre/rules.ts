@@ -32,7 +32,6 @@ import {
     getManaTapOptionsDetailed,
     hasInstantSpeed,
     isTapLockedBySummoningSickness,
-    handDiscardCostsNothing,
     manaGateBattlefields,
     manaValue,
     stackManaValue,
@@ -3121,21 +3120,15 @@ export function getProducibleManaSourceView(
         battlefield: readonly CardInstanceState[];
     }>,
     /** CR 106.7 / 614 — see `getManaTapOptionsDetailed`. */
-    replacements?: ManaReplacementView,
-    /** See `getManaTapOptionsDetailed`'s option of the same name. */
-    admitHandDiscard?: boolean
+    replacements?: ManaReplacementView
 ): ProducibleManaSourceView {
     // requireTap: the auto-tap planner only ever taps for mana — it must never
-    // auto-commit a sacrifice-only source (Lion's Eye Diamond discards the hand)
-    // unless the caller has established the hand is not worth anything to it.
+    // auto-commit a sacrifice-only source (an Eldrazi Spawn token).
     const detailed = getManaTapOptionsDetailed(
         card,
         controllerId,
         battlefields,
-        {
-            requireTap: true,
-            admitHandDiscard,
-        },
+        { requireTap: true },
         undefined,
         replacements
     );
@@ -3488,7 +3481,6 @@ export function buildManaSourceUnits(
                 types: card.types,
                 supertypes: spellSupertypes,
                 subject: spellSubject,
-                handDiscardFree: handDiscardCostsNothing(player, card.id),
             },
             replacements: opts.state,
             upgraded: opts.upgraded,

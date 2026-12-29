@@ -337,7 +337,7 @@ export function searchCastManaSpent(
                 src,
                 player.id,
                 battlefields,
-                { requireTap: true, admitHandDiscard: true },
+                { requireTap: true },
                 undefined,
                 state
             )[tap.manaChoiceIndex ?? 0];

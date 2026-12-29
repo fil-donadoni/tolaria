@@ -442,6 +442,8 @@ import {
     isCreature,
     sameOrder,
     liveStaticDefinition,
+    hasFilteredGiveUpCost,
+    isScriptedTapManaAbility,
 } from "./constants";
 import { PLAYER_COUNTER_FIELD, readPlayerCounters } from "./playerCounters";
 import { addPlayerRestriction } from "./playerRestrictions";
@@ -2515,14 +2517,68 @@ export function resolveTopOfStack(state: GameState): StackItem | null {
             return null;
         }
     }
+    const top = state.stack[state.stack.length - 1];
+    const scriptedManaTap = isScriptedManaTapItem(top);
+    const poolBefore = scriptedManaTap
+        ? floatingManaByColor(getPlayer(state, top.castById))
+        : {};
     let result: StackItem | null = null;
     withReplacementChoiceSession(state, false, () => {
         result = resolveTopOfStackInner(state);
     });
     if (result !== null) {
+        if (scriptedManaTap) {
+            const activator = getPlayer(state, top.castById);
+            // CR 106.12a — the source is "tapped for mana" once the ability has
+            // resolved, with the mana it turned out to add: the spent delta
+            // read backwards.
+            const produced = manaSpentDelta(
+                floatingManaByColor(activator),
+                poolBefore
+            );
+            emitPermanentTapped(
+                state,
+                top,
+                Object.keys(produced).length > 0,
+                produced
+            );
+            commitTappedSources(state, activator);
+        }
         processPendingActionTriggers(state);
     }
     return result;
+}
+
+/** The activated ability `item` is on the stack for, a granted one (CR 113.1)
+ *  read from its granter; `undefined` for a spell or a trigger. */
+export function activatedAbilityOfItem(
+    item: StackItem
+): ActivatedAbility | undefined {
+    if (!item.abilityId) return undefined;
+    if (item.grantedSourceCardId)
+        return (
+            resolveGrantedActivatedAbility(
+                item.grantedSourceCardId,
+                item.abilityId,
+                item.grantedAbilityOrigin
+            ) ?? undefined
+        );
+    const cardId = (item.card as { id?: string }).id;
+    return (
+        cardId ? tryGetDefinition(cardId) : undefined
+    )?.activatedAbilities?.find((a) => a.id === item.abilityId);
+}
+
+/** CR 605.1a — a {T} mana ability whose mana only its script knows, resolving
+ *  through a transient stack item. One with a filtered give-up cost had its tap
+ *  announced by the cost-pick commit already. */
+function isScriptedManaTapItem(item: StackItem | undefined): boolean {
+    const ability = item && activatedAbilityOfItem(item);
+    return (
+        !!ability &&
+        isScriptedTapManaAbility(ability) &&
+        !hasFilteredGiveUpCost(ability.cost)
+    );
 }
 
 /** CR 608.2 / 603.3 (issue #1189) — records that a triggered ability just
@@ -4286,18 +4342,7 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
     // For abilities granted by another card (CR 113.1), the template is read
     // from the granting card's `grantTemplates` via `grantedSourceCardId`.
     if (top.abilityId) {
-        let ability;
-        if (top.grantedSourceCardId) {
-            ability = resolveGrantedActivatedAbility(
-                top.grantedSourceCardId,
-                top.abilityId,
-                top.grantedAbilityOrigin
-            );
-        } else {
-            ability = cardDef?.activatedAbilities?.find(
-                (a) => a.id === top.abilityId
-            );
-        }
+        const ability = activatedAbilityOfItem(top);
         // --- Stepped activated-ability resolve (CR 608.2, 101.4) ---
         // Mirrors the stepped-spell path: peek-and-pop, advance `resolutionStep`
         // before each step so a `requestChoice` suspension resumes the SAME step
@@ -28775,26 +28820,14 @@ export function discardCardsAtRandom(
     // CR 101.2 (issue #2607) — a barred discard picks nothing at random
     // either (no PRNG draw for a discard that cannot happen).
     if (discardBarred(state, playerId, origin)) return [];
-    // CR 601.2a — a spell being cast is on the stack while its costs are paid,
-    // though the engine keeps the card in hand until the cast commits: a mana
-    // ability's discard cost never reaches it.
-    const castingId =
-        state.pendingCast?.playerId === playerId
-            ? state.pendingCast.cardInstanceId
-            : undefined;
-    const discardable = (): CardInstanceState[] =>
-        castingId === undefined
-            ? player.hand
-            : player.hand.filter((c) => c.id !== castingId);
     // CR 701.8a — when a type is required (Rag Man: "a creature card at
     // random"), the random pick is drawn only from the matching subset.
     const candidateId = (): string | undefined => {
         if (requireType === undefined) {
-            const hand = discardable();
-            if (hand.length === 0) return undefined;
-            return hand[randomInt(state, hand.length)].id;
+            if (player.hand.length === 0) return undefined;
+            return player.hand[randomInt(state, player.hand.length)].id;
         }
-        const matching = discardable().filter((c) => {
+        const matching = player.hand.filter((c) => {
             const cardId = (c.card as { id?: string }).id;
             const def = cardId ? tryGetDefinition(cardId) : undefined;
             // CR 113.6c — a card that is a creature card only while off the
@@ -28805,7 +28838,7 @@ export function discardCardsAtRandom(
         if (matching.length === 0) return undefined;
         return matching[randomInt(state, matching.length)].id;
     };
-    const picks = Math.min(amount, discardable().length);
+    const picks = Math.min(amount, player.hand.length);
     const discardedIds: string[] = [];
     for (let i = 0; i < picks; i++) {
         const cardId = candidateId();

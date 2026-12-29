@@ -29,7 +29,12 @@ import type { CardInstance, Player } from "~/types/game";
 import { GameContext } from "~/hooks/useGameContext";
 import { urzaLordHighArtificer } from "@convex/cards/sets/mh1/blue.cards";
 import { millstone } from "@convex/cards/sets/atq/colorless.cards";
-import { getCardByName, getDefinition } from "@convex/cards";
+import {
+    getCardByName,
+    getDefinition,
+    preloadDefinitions,
+} from "@convex/cards";
+import { compiledRhysticCave } from "@convex/oracle/__tests__/compiledDefinition.fixture";
 
 type MutArgs = Record<string, unknown>;
 type MutFn = (args?: MutArgs) => Promise<void>;
@@ -511,45 +516,53 @@ describe("useBattlefieldInteraction — {T} + tap-a-creature mana ability (Sprin
     });
 });
 
-describe("useBattlefieldInteraction — a {T} mana ability only its script sizes (Doubling Cube, CR 701.10f)", () => {
-    const cube = (isTapped = false): CardInstance =>
-        ({
-            id: "cube1",
-            card: { id: getCardByName("Doubling Cube").id },
-            controllerId: "me",
-            ownerId: "me",
-            zone: "battlefield",
-            isTapped,
-            isSummoningSick: false,
-            types: ["Artifact"],
-            subtypes: [],
-            staticAbilities: [],
-        }) as CardInstance;
+describe.each([
+    // A mana cost beside the {T}, and the {T} alone.
+    ["Doubling Cube", getCardByName("Doubling Cube")],
+    ["Rhystic Cave", compiledRhysticCave()],
+])(
+    "useBattlefieldInteraction — a {T} mana ability only its script sizes (%s, CR 605.1a)",
+    (_name, def) => {
+        preloadDefinitions([def]);
+        const cube = (isTapped = false): CardInstance =>
+            ({
+                id: "cube1",
+                card: { id: def.id },
+                controllerId: "me",
+                ownerId: "me",
+                zone: "battlefield",
+                isTapped,
+                isSummoningSick: false,
+                types: ["Artifact"],
+                subtypes: [],
+                staticAbilities: [],
+            }) as CardInstance;
 
-    beforeEach(() => {
-        cleanup();
-        tapUntap.mockClear();
-        activateManaAbility.mockClear();
-    });
+        beforeEach(() => {
+            cleanup();
+            tapUntap.mockClear();
+            activateManaAbility.mockClear();
+        });
 
-    it("is offered in the menu and dispatches activateManaAbility, never the tap toggle", () => {
-        const { handle } = renderInteraction(player("me", [cube()]));
-        const [entry, ...others] = handle.current!.getActivatable(cube());
-        expect(others).toEqual([]);
-        act(() =>
-            handle.current!.handleActivateAbility("cube1", entry!.id, false)
-        );
-        expect(tapUntap).not.toHaveBeenCalled();
-        expect(activateManaAbility).toHaveBeenCalledWith(
-            expect.objectContaining({
-                cardInstanceId: "cube1",
-                abilityId: entry!.id,
-            })
-        );
-    });
+        it("is offered in the menu and dispatches activateManaAbility, never the tap toggle", () => {
+            const { handle } = renderInteraction(player("me", [cube()]));
+            const [entry, ...others] = handle.current!.getActivatable(cube());
+            expect(others).toEqual([]);
+            act(() =>
+                handle.current!.handleActivateAbility("cube1", entry!.id, false)
+            );
+            expect(tapUntap).not.toHaveBeenCalled();
+            expect(activateManaAbility).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    cardInstanceId: "cube1",
+                    abilityId: entry!.id,
+                })
+            );
+        });
 
-    it("is not offered once its source is tapped", () => {
-        const { handle } = renderInteraction(player("me", [cube(true)]));
-        expect(handle.current!.getActivatable(cube(true))).toEqual([]);
-    });
-});
+        it("is not offered once its source is tapped", () => {
+            const { handle } = renderInteraction(player("me", [cube(true)]));
+            expect(handle.current!.getActivatable(cube(true))).toEqual([]);
+        });
+    }
+);

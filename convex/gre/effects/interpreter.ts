@@ -9416,7 +9416,33 @@ export const OP_EXECUTORS: {
     // cost reduced by {2}"); `resolveMayPayCost` resolves either shape into
     // the concrete `MayPayCost` `requestMayPay` consumes, skipping the whole
     // Op (CR 608.2b) when a dynamic cost's referenced object can't be found.
+    //
+    // `player: "any-player"` offers it to each player from the active one on
+    // (CR 101.4) and stops at the first who pays. Each prompt is stored under
+    // the binding name scoped to its player; the binding itself is written once
+    // the answer is known.
     mayPay(ctx, op) {
+        if (op.player === "any-player") {
+            const cost = resolveMayPayCost(ctx, op.cost);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
+            if (cost === MAY_PAY_COST_UNRESOLVABLE) return;
+            const players = ctx.apNapOrder();
+            for (let i = 0; i < players.length; i++) {
+                const paid = ctx.requestMayPay({
+                    playerId: players[i],
+                    choiceId: `${op.bind}@any:${players[i]}`,
+                    cost,
+                    prompt: op.prompt,
+                });
+                if (paid === undefined) return "suspend"; // enqueued — wait
+                if (paid) {
+                    ctx.noteChoice(op.bind, [MAYPAY_YES]);
+                    return;
+                }
+            }
+            ctx.noteChoice(op.bind, [MAYPAY_NO]);
+            return;
+        }
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — payer gone, skip
         const resolvedCost = resolveMayPayCost(ctx, op.cost);

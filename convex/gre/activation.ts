@@ -64,6 +64,7 @@ import {
 import type { CastFromZone } from "./castCost";
 import { findOutsideGamePlayable } from "./outsideGame";
 import {
+    isPaymentInProgress,
     isTapLockedBySummoningSickness,
     permanentGiveUpCostLegs,
     stackManaValue,
@@ -2299,6 +2300,9 @@ export function resolveActivatedAbility(
     );
 }
 
+/** CR 602.5e — why an `instantSpeedOnly` mana ability pays for nothing. */
+export const INSTANT_SPEED_REFUSAL = "Activate only as an instant";
+
 /** Throws a descriptive `ConvexError` if the activated ability's CR 602.5 timing
  *  restrictions (controller-turn-only, once-per-turn cap, sorcery speed, and
  *  Boast's CR 702.142a attacked-this-turn precondition) are violated
@@ -2321,11 +2325,20 @@ export function assertActivationTimingLegal(
         oncePerTurn?: boolean;
         maxActivationsPerTurn?: number;
         sorcerySpeedOnly?: boolean;
+        instantSpeedOnly?: true;
         requiresAttackedThisTurn?: boolean;
         classLevelBar?: number;
         functionsAtClassLevel?: number;
     }
 ): void {
+    // CR 602.5e / 117.1a — "activate only as an instant": with priority, never
+    // while a cost is being paid.
+    if (
+        ability.instantSpeedOnly &&
+        (isPaymentInProgress(state) || state.priorityPlayerId !== activatorId)
+    ) {
+        throw new ConvexError(INSTANT_SPEED_REFUSAL);
+    }
     if (
         ability.controllerTurnOnly &&
         state.activePlayerId !== card.controllerId

@@ -176,8 +176,8 @@ export type ManaRiderIR =
     /** CR 602.5b — "Activate only once each turn." (`oncePerTurn`, an
      *  activation gate rather than a tap-route effect). */
     | { readonly kind: "once-per-turn" }
-    /** CR 605.3a — "Activate only as an instant." A mana ability is already
-     *  activatable at instant speed: lowers to no field. */
+    /** CR 602.5e — "Activate only as an instant." (`instantSpeedOnly`): only
+     *  with priority, never to pay a cost. */
     | { readonly kind: "instant-only" }
     /** CR 106.6 — "This mana can't be spent to cast nonartifact spells."
      *  (`manaRestriction: "not-nonartifact-spell"`). */
@@ -285,6 +285,16 @@ export type ManaProductionIR =
      */
     | {
           readonly kind: "double-unspent";
+          readonly riders?: readonly ManaRiderIR[];
+      }
+    /**
+     * CR 608.2d + CR 118.12a — "Choose a color. Add one mana of that color
+     * unless any player pays {1}": the pick, then the offer of `cost` to each
+     * player in turn, then the mana if nobody paid (Rhystic Cave).
+     */
+    | {
+          readonly kind: "chosen-color-unless-any-player-pays";
+          readonly cost: ManaCost;
           readonly riders?: readonly ManaRiderIR[];
       };
 

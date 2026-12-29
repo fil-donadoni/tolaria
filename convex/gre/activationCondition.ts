@@ -622,20 +622,50 @@ function filterErrors(zone: unknown, filter: unknown): string[] {
     return errors;
 }
 
+/** CR 602.5e / 117.1a — "Activate only as an instant" asks for priority, which
+ *  nobody has while a cost is being paid. Open for every other ability. */
+export function instantSpeedGateOpen(
+    ability: Pick<ActivatedAbility, "instantSpeedOnly">,
+    state: Pick<TriggerStateView, "paymentInProgress">
+): boolean {
+    return (
+        ability.instantSpeedOnly !== true || state.paymentInProgress !== true
+    );
+}
+
+/** Whether {@link ownActivationGateOpen} has anything to ask of `ability`: a
+ *  caller skips building the view for one that carries no restriction. */
+export function hasOwnActivationGate(
+    ability: Pick<
+        ActivatedAbility,
+        "canActivate" | "activationCondition" | "instantSpeedOnly"
+    >
+): boolean {
+    return (
+        ability.canActivate !== undefined ||
+        ability.activationCondition !== undefined ||
+        ability.instantSpeedOnly === true
+    );
+}
+
 /**
- * CR 602.1b — an ability's OWN printed restriction, both encodings: the
- * declarative `activationCondition` and the `canActivate` closure (both must
- * hold when an ability carries both). The mana-tap sites (`constants.ts`,
+ * CR 602.1b — an ability's OWN printed restriction, every encoding: the
+ * declarative `activationCondition`, the `canActivate` closure and
+ * `instantSpeedOnly` (each must hold when an ability carries several). The mana-tap sites (`constants.ts`,
  * `src/lib/card-utils.ts`) read a mana ability's gate through this, so a
  * restriction carried as data drops the ability there exactly as a closure
  * does (CR 605.1a — an ability whose restriction fails is not activatable, so
  * it is no mana source).
  */
 export function ownActivationGateOpen(
-    ability: Pick<ActivatedAbility, "canActivate" | "activationCondition">,
+    ability: Pick<
+        ActivatedAbility,
+        "canActivate" | "activationCondition" | "instantSpeedOnly"
+    >,
     source: PermanentView,
     state: TriggerStateView
 ): boolean {
+    if (!instantSpeedGateOpen(ability, state)) return false;
     if (
         ability.activationCondition !== undefined &&
         !activationConditionHolds(state, source, ability.activationCondition)

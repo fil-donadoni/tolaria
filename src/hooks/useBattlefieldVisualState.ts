@@ -50,6 +50,7 @@ import {
     type TapOtherCandidate,
     type TapOtherCostSpec,
 } from "@convex/gre/tapOtherCost";
+import { isPaymentInProgress } from "@convex/gre/constants";
 import {
     activeSacrificeSelection,
     nextSacrificeRequirement,
@@ -155,6 +156,15 @@ export function useBattlefieldVisualState(
     const attackSequence = useAttackSequence();
     const isMe = player.id === playerId;
 
+    // CR 602.5e — an "Activate only as an instant" mana ability is no source
+    // while a cost is being paid; the server refuses it there.
+    const paymentInProgress = isPaymentInProgress({
+        pendingCast,
+        pendingActivation,
+        pendingChoices,
+        combat,
+    });
+
     // CR 602.5b (issue #947) — viewer-visible board snapshot fed to a mana
     // ability's own `canActivate` precondition (Chrome Mox's imprint gate) so
     // an un-imprinted source doesn't read as a usable mana source here — the
@@ -168,7 +178,8 @@ export function useBattlefieldVisualState(
         // entered this turn" (`sourceEnteredThisTurn`).
         controlContinuity,
         continuousEffects,
-        emblems
+        emblems,
+        { paymentInProgress }
     );
 
     // CR 613.4 — every player with the board's layer input, so the mana helpers
@@ -178,7 +189,8 @@ export function useBattlefieldVisualState(
         activePlayerId,
         emblems,
         continuousEffects,
-        engineTurn
+        engineTurn,
+        paymentInProgress
     );
 
     // CR 106.1 (issue #1889) — `manaPlayers` is also handed to `hasManaAbility`

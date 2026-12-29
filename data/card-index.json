@@ -98317,6 +98317,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rhystic Cave",
+        "scryfallId": "4ae74463-4426-4ad4-b7a2-324694854245",
+        "oracleId": "609fbc2c-514a-4feb-aaad-b9e6dcfd335c",
+        "firstSet": "pcy",
+        "firstPrintId": "4ae74463-4426-4ad4-b7a2-324694854245",
+        "firstPrintSet": "pcy",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rib Cage Spider",
         "scryfallId": "d71bebea-1634-4d9a-b3ad-2e01ecacad7e",
         "oracleId": "906cba93-3dac-4720-a482-987cf1b4e786",

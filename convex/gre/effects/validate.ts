@@ -8343,7 +8343,7 @@ const OP_SCHEMAS: OpSchemaTable = {
     },
     mayPay: {
         required: {
-            player: isPlayerRef,
+            player: (v: unknown) => v === "any-player" || isPlayerRef(v),
             prompt: isNonEmptyString,
             bind: bindingDeclaration("boolean"),
         },

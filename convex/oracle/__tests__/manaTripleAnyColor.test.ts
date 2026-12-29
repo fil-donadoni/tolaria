@@ -39,6 +39,7 @@ describe("three mana of any one color (CR 605.1a, 106.1a, 605.3a)", () => {
                 oracleText: LED_TEXT,
                 cost: { discardAtRandom: 99, sacrifice: true },
                 useStack: false,
+                instantSpeedOnly: true,
                 manaChoices: TRIPLES,
             })
         );
@@ -85,7 +86,11 @@ describe("three mana of any one color — refusals", () => {
         const text =
             "Discard your hand, Sacrifice this artifact: Add {R}{R}{R}. Activate only as an instant.";
         const outcome = compileCard(led(text));
-        // fixed production + instant rider: accepted as a no-op rider
+        // A fixed production keeps the rider as the same restriction.
         expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(
+            outcome.definition.activatedAbilities?.[0]?.instantSpeedOnly
+        ).toBe(true);
     });
 });

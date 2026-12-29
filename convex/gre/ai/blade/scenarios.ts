@@ -27279,52 +27279,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — tapping it would only start the damage.",
     },
     {
-        label: "mana ability: Lion's Eye Diamond pays for the spell it would discard",
-        classification: {
-            kind: "absolute",
-        },
-        spec: {
-            phase: "PRECOMBAT_MAIN",
-            turn: 5,
-            landCount: 0,
-            libraryCount: 20,
-            cards: [
-                {
-                    name: "Lion's Eye Diamond",
-                    owner: "me",
-                    zone: "battlefield",
-                },
-                {
-                    name: "Plains",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 2,
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "hand",
-                },
-            ],
-        },
-        bot: "me",
-        budget: {
-            iterations: 400,
-        },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "pass" },
-                {
-                    kind: "activate-ability",
-                    card: "Lion's Eye Diamond",
-                },
-            ],
-        },
-        note: "Issue #8297 — the cost is paid with the spell on the stack, so nothing is discarded. Cracking it first would discard the Angel.",
-    },
-    {
         label: "fast mana: keeps Lion's Eye Diamond with a full hand of live cards",
         classification: {
             kind: "absolute",

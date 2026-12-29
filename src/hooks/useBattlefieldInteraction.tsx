@@ -72,7 +72,10 @@ import {
     isTapOtherSelectionComplete,
     type TapOtherCandidate,
 } from "@convex/gre/tapOtherCost";
-import { tapsSourceOffTheToggle } from "@convex/gre/constants";
+import {
+    isPaymentInProgress,
+    tapsSourceOffTheToggle,
+} from "@convex/gre/constants";
 import type {
     ActivatableAbility,
     ClickPlan,
@@ -459,6 +462,15 @@ export function useBattlefieldInteraction(player: Player) {
 
     const isInPayment = isPayingCast || isPayingActivation || isPayingAttackTax;
 
+    // CR 602.5e — an "Activate only as an instant" mana ability is no source
+    // while a cost is being paid; the server refuses it there.
+    const paymentInProgress = isPaymentInProgress({
+        pendingCast,
+        pendingActivation,
+        pendingChoices,
+        combat,
+    });
+
     // CR 602.5b — same viewer-visible board snapshot `useBattlefieldVisualState`
     // feeds `hasManaAbility` as `manaGateView`, reused here so the Improvise
     // routing branch below (`handleClick`) agrees with the `canInteract` gate
@@ -472,7 +484,8 @@ export function useBattlefieldInteraction(player: Player) {
         // entered this turn" (`sourceEnteredThisTurn`).
         controlContinuity,
         continuousEffects,
-        emblems
+        emblems,
+        { paymentInProgress }
     );
 
     /** The FULL viewer-visible board projection every ability-menu gate and
@@ -506,7 +519,7 @@ export function useBattlefieldInteraction(player: Player) {
         // holder: the same facts the server's gate reads, so Equip or a
         // loyalty ability is not offered in your own main phase while a spell
         // waits on the stack (issues #10397, #10318).
-        { stack: stackItems, priorityPlayerId },
+        { stack: stackItems, priorityPlayerId, paymentInProgress },
         lifeLostThisTurn
     );
 
@@ -517,7 +530,8 @@ export function useBattlefieldInteraction(player: Player) {
         activePlayerId,
         emblems,
         continuousEffects,
-        engineTurn
+        engineTurn,
+        paymentInProgress
     );
 
     // CR 106.1 (issue #1889) — `manaPlayers` is handed to `hasManaAbility` below
