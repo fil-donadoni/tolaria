@@ -4998,6 +4998,10 @@ function attachToMadeTokenAssertion(
     };
 }
 
+/** The counter a source that will come back transformed is seeded with: the
+ *  object that returns is a new one, so it has none (CR 400.7). */
+const TRANSFORM_WITNESS_COUNTER = "charge";
+
 type SourceTransformOp = Extract<EffectOp, { op: "exileAndReturnTransformed" }>;
 
 /**
@@ -5040,8 +5044,8 @@ function settleSourceTransform(req: Requirements): void {
     });
 }
 
-/** The source is on its owner's battlefield showing its back face: that face's
- *  type line and printed size. Null for any other Op. */
+/** The source is on its owner's battlefield as a new object showing its back
+ *  face: that face's type line and printed size, no seeded counter. Null for any other Op. */
 function sourceTransformAssertion(
     op: EffectOp,
     scenario: Scenario
@@ -5063,6 +5067,7 @@ function sourceTransformAssertion(
             return {
                 ok:
                     card?.transformed === true &&
+                    (card.counters?.[TRANSFORM_WITNESS_COUNTER] ?? 0) === 0 &&
                     sameMembers(card.types, back.types) &&
                     sameMembers(card.subtypes, back.subtypes ?? []) &&
                     card.power === back.power &&
@@ -9776,6 +9781,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                     ...(sourceCounters === undefined
                         ? {}
                         : { counters: sourceCounters }),
+                    // Lost on the way through exile (CR 400.7).
+                    ...(req.sourceTransform === undefined
+                        ? {}
+                        : { counters: { [TRANSFORM_WITNESS_COUNTER]: 1 } }),
                     ...(req.readsSourceChosenX === true
                         ? { chosenXOnCast: SMOKE_CHOSEN_X }
                         : {}),
@@ -9968,7 +9977,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     const seatCounts = countedSweepSeats(req, sweeps, [...p1Bf, ...p2Bf]);
     const collision = crossPlayerCountCollision(
-        req.countSets,
+        req,
         [...p1Bf, ...p2Bf].filter(
             (card) => seatCounts?.seatIds.has(card.id) !== true
         ),
@@ -12850,36 +12859,63 @@ function countScopeHolds(
 
 /** A battlefield-wide count set (CR 403.1) reads every seat, so a permanent
  *  another part of the script seeded (a target, a pick, a sweep member, a
- *  sibling count's bank) would join the bank `predictAmount` sizes. So would
- *  one on the board of the firing event's player, for a count set that player
- *  controls. Skips when one might, so the prediction is never a guess; the
- *  seeded `$source` is `sourceContributesTo`'s. */
+ *  sibling count's bank) would join the bank `predictAmount` sizes. In a script
+ *  that counts the firing event's player's board, or mills by a count, the same
+ *  holds for every battlefield count on its own seat, and for a permanent
+ *  another Op creates there. Skips when one might, so the prediction is never a
+ *  guess; the seeded `$source` is `sourceContributesTo`'s. */
 function crossPlayerCountCollision(
-    specs: readonly EffectCountSpec[],
+    req: Requirements,
     battlefield: readonly CardInstanceState[],
     banks: ReadonlyMap<EffectCountSpec, ReadonlySet<CardInstanceState>>
 ): SmokeSkip | undefined {
-    const isEventPlayerCount = (spec: EffectCountSpec): boolean =>
-        spec.controller !== undefined &&
-        eventPlayerRefOf(spec.controller) !== undefined;
-    const collides = specs.some(
+    const specs = req.countSets.filter((spec) => spec.zone === "battlefield");
+    const countsEventPlayer = specs.some(
         (spec) =>
-            (spec.acrossAllPlayers === true || isEventPlayerCount(spec)) &&
-            spec.zone === "battlefield" &&
-            battlefield.some(
+            spec.controller !== undefined &&
+            eventPlayerRefOf(spec.controller) !== undefined
+    );
+    const everySeat =
+        countsEventPlayer ||
+        [...req.topLevelOps].some(
+            (op) => op.op === "mill" && typeof op.count !== "number"
+        );
+    const collides =
+        (countsEventPlayer &&
+            [...req.topLevelOps].some(createsForAnotherSeat)) ||
+        specs.some((spec) => {
+            if (!everySeat && spec.acrossAllPlayers !== true) return false;
+            // A seat `countScopeHolds` does not decide (the event's player, a
+            // targeted one) is the opponent's: EVENT_PLAYER_ID.
+            const holds =
+                countScopeHolds(spec) ??
+                ((id: string) => id === EVENT_PLAYER_ID);
+            return battlefield.some(
                 (card) =>
-                    (spec.acrossAllPlayers === true ||
-                        card.controllerId === EVENT_PLAYER_ID) &&
+                    holds(card.controllerId) &&
                     banks.get(spec)?.has(card) !== true &&
                     card.id !== SOURCE_PERMANENT_ID &&
                     seededPermanentMayCount(card, spec.filter)
-            )
-    );
+            );
+        });
     if (!collides) return undefined;
     return {
         code: "runtime-amount",
         reason: `a battlefield-wide count set would also see a permanent the script seeds for another Op — the predicted count would be a guess`,
     };
+}
+
+/** Whether `node` holds an Op that puts a permanent onto the battlefield, not
+ *  plainly under the caster's control. */
+function createsForAnotherSeat(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    const fields = node as Record<string, unknown>;
+    if (
+        (fields.op === "createToken" || fields.to === "battlefield") &&
+        fields.controller !== "controller"
+    )
+        return true;
+    return Object.values(fields).some(createsForAnotherSeat);
 }
 
 /** Whether a seeded permanent could be counted by `filter`: its combat role

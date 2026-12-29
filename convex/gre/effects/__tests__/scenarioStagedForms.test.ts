@@ -128,6 +128,26 @@ describe("a mill sized by a count (CR 701.17a)", () => {
         ]);
     });
 
+    it("withholds a count that would also see another Op's target", () => {
+        const script: EffectOp[] = [
+            { op: "dealDamage", to: { target: 0 }, amount: 1 },
+            {
+                op: "mill",
+                player: "opponent",
+                count: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "opponent",
+                        filter: { type: "Creature" },
+                    },
+                },
+            },
+        ];
+        expect(cardDependent(script, SPELL_HOST)).toEqual([
+            expect.stringContaining("would also see a permanent"),
+        ]);
+    });
+
     it("keeps the Op's skip beside an Op that moves library cards", () => {
         const draw: EffectOp = { op: "draw", player: "opponent", count: 1 };
         expect(
@@ -205,6 +225,47 @@ describe("the firing event's player", () => {
         expect(cardDependent([count, tap], host)).toEqual([
             expect.stringContaining("would also see a permanent"),
         ]);
+    });
+
+    it("withholds a count another Op's token or count set would join", () => {
+        const host = trigger("PHASE_BEGIN");
+        const player = { ref: "$event.activePlayerId" };
+        const lose = (
+            controller: typeof player | "opponent",
+            filter?: { type: string }
+        ): EffectOp => ({
+            op: "loseLife",
+            player,
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    controller,
+                    ...(filter ? { filter } : {}),
+                },
+            } as EffectValue,
+        });
+        const token = (controller: "controller" | "opponent"): EffectOp => ({
+            op: "createToken",
+            token: {
+                name: "Ox",
+                types: ["Creature"],
+                subtypes: ["Ox"],
+                power: 2,
+                toughness: 4,
+            },
+            controller,
+        });
+        const creatures = lose(player, { type: "Creature" });
+        expect(cardDependent([token("opponent"), creatures], host)).toEqual([
+            expect.stringContaining("would also see a permanent"),
+        ]);
+        expect(failures([token("controller"), creatures], host)).toEqual([]);
+        expect(
+            cardDependent(
+                [lose(player, { type: "Artifact" }), lose("opponent")],
+                host
+            )
+        ).toEqual([expect.stringContaining("would also see a permanent")]);
     });
 
     it("a ref no firing event names keeps its skip", () => {
@@ -304,7 +365,7 @@ describe('"you may sacrifice another … If you do" acting on the source (CR 608
         subtypes: ["Vehicle"],
     });
 
-    it("runs the reward on the source, which the pick never offers", () => {
+    it("runs the reward on the source beside a pick of another", () => {
         const authored = script([counter, menace], true);
         expect(failures(authored, host)).toEqual([]);
         expect(failures(authored, host, script([counter], true))).toEqual([
@@ -455,6 +516,17 @@ describe("the source comes back transformed (CR 712.11a, 400.7)", () => {
                 },
             ])
         ).toEqual([expect.stringContaining("transformed")]);
+    });
+
+    it("is a new object, not the same one turned over (CR 400.7)", () => {
+        const host = trigger("DAMAGE_DEALT", dfc);
+        const turned: EffectOp = {
+            op: "transform",
+            target: { ref: "$source" },
+        };
+        expect(failures([flip], host, [turned])).toEqual([
+            expect.stringContaining("transformed"),
+        ]);
     });
 
     it("withholds a host with no back face, and a second read of the source", () => {
