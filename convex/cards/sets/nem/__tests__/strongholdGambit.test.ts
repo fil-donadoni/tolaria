@@ -10,7 +10,7 @@ import {
     makeState,
     pushSpell,
 } from "../../../__tests__/setup.helper";
-import { preloadDefinitions } from "../../../index";
+import { getCardByName, preloadDefinitions } from "../../../index";
 import { strongholdGambit } from "../red.cards";
 
 const GAMBIT = "0d18050e-9aad-471e-a6ae-66e5fa2bbb6f";
@@ -61,6 +61,8 @@ const onField = (s: GameState, i: number) =>
     s.players[i].battlefield.map((c) => c.id);
 const inHand = (s: GameState, i: number) => s.players[i].hand.map((c) => c.id);
 
+const WARDEN = getCardByName("Soul Warden").id; // Creature, MV 1, "another creature enters"
+
 describe("Stronghold Gambit (CR 101.4, 701.20a, 202.3)", () => {
     it("puts only the lower-mana-value creature onto the battlefield", () => {
         const s = play(BEARS, ARC_MAGE);
@@ -95,6 +97,37 @@ describe("Stronghold Gambit (CR 101.4, 701.20a, 202.3)", () => {
         expect(onField(s, 1)).toEqual([]);
     });
 
+    it("a tie enters at once: each newcomer sees the other (CR 603.6a)", () => {
+        const s = play(WARDEN, WARDEN);
+        for (let i = 0; i < 4 && s.stack.length > 0; i++) resolveTopOfStack(s);
+        expect(s.stack).toEqual([]);
+        expect(s.players.map((p) => p.life)).toEqual([21, 21]);
+    });
+
+    it("a player with an empty hand reveals nothing; the other's creature enters (CR 609.3)", () => {
+        for (const holder of [0, 1]) {
+            const id = `p${holder + 1}`;
+            const card = makeInstance(BEARS, {
+                id: "only",
+                ownerId: id,
+                controllerId: id,
+                zone: "hand",
+            });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", { hand: holder === 0 ? [card] : [] }),
+                    makePlayer("p2", { hand: holder === 1 ? [card] : [] }),
+                ],
+            });
+            pushSpell(state, GAMBIT, "p1");
+            resolveTopOfStack(state);
+            submit(state, id, "only");
+            expect(state.pendingChoices ?? []).toEqual([]);
+            expect(onField(state, holder)).toEqual(["only"]);
+            expect(onField(state, 1 - holder)).toEqual([]);
+        }
+    });
+
     it("keeps p1's pick hidden until both have chosen, then shows both", () => {
         const a = makeInstance(BEARS, { id: "a", ownerId: "p1" });
         const b = makeInstance(SEAL, { id: "b", ownerId: "p2" });
@@ -110,6 +143,7 @@ describe("Stronghold Gambit (CR 101.4, 701.20a, 202.3)", () => {
         // p2 is now choosing: p1's pick is not revealed to them.
         const before = projectPublicState(state, 1, "p2");
         expect(before.players[0].hand).toEqual([null]);
+        expect(JSON.stringify(before.stack)).not.toContain('["a"]');
         submit(state, "p2", "b");
         // Both stay in hand (the Seal is no creature, the Bears entered);
         // the noncreature pick was revealed to the opponent.

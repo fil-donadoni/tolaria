@@ -85,7 +85,7 @@ export const arcMage = defineCard(() => ({
 // CR 101.4: the caster chooses first (the active player, as it is a sorcery),
 // then the opponent; a pick lives in a server-side binding, so the first
 // answer is never shown before the reveal. A player with an empty hand has no
-// choice and no binding (CR 608.2b). The reveal stamps both picks known to
+// choice and no binding (CR 609.3). The reveal stamps both picks known to
 // every player. Only a creature card competes for "the lowest mana value"
 // (CR 202.3); a tie puts both onto the battlefield, a lone creature card wins
 // by default. The comparison reads each pick's mana value while it is still
