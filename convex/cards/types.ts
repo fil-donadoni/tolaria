@@ -8586,7 +8586,8 @@ export interface SpellContext {
      *  call returns `true` if the player accepted (and the cost, if any,
      *  was successfully paid by `submitMayPay`) or `false` if declined.
      *  Used by Soul Net ("you may pay {1}. If you do, gain 1 life") and
-     *  Verduran Enchantress ("may draw a card" — pass `cost: undefined`). */
+     *  Verduran Enchantress ("may draw a card" — pass `cost: undefined`, and
+     *  the draw as `offeredDraw`). */
     requestMayPay: (req: {
         playerId: string;
         choiceId: string;
@@ -8595,6 +8596,10 @@ export interface SpellContext {
          *  life, sacrifice, or a mix; ADR 0042). Omit for a cost-less yes/no. */
         cost?: MayPayCost;
         prompt: string;
+        /** CR 121.3 / 121.3a — the draw a yes would take, when the offer IS a
+         *  draw. If that player can't draw that many cards the choice can't be
+         *  taken: nothing is asked and the answer is `false`. */
+        offeredDraw?: { playerId: string; count: number };
         /** Spend restriction the mana leg may additionally draw on (CR 106.6,
          *  ADR 0022 / 0042). When set, the cost's mana leg may be paid from the
          *  player's restricted mana carrying this restriction in addition to the
@@ -25207,7 +25212,9 @@ export type EffectOp =
            *  {2}"), or a dynamically-derived ENERGY cost (issue #1195 —
            *  `DynamicMayPayEnergyCost`, Satya's "pay {E} equal to its mana
            *  value"). Omitted for a bare cost-free "you may" decision (issue
-           *  #680). */
+           *  #680). A cost-free offer whose gated `if` opens with a `draw` is
+           *  a choice to draw: a player who can't draw is not asked, and it
+           *  binds false (CR 121.3, `offeredDraw`). */
           cost?:
               | MayPayCost
               | DynamicMayPayManaCost

@@ -21,6 +21,7 @@ import { enumerateMoves } from "../moves";
 import type { MayPayCost } from "../../cards/types";
 
 const GRIZZLY_BEARS_ID = "ce2d603a-3231-4a8c-bf39-1617586ea870";
+const NARSET_ID = "8c39f9b4-02b9-4d44-b8d6-4fd02ebbb0c5";
 
 function register(id: string, cost: MayPayCost): string {
     const effects: EffectOp[] = [
@@ -193,6 +194,50 @@ describe("may-pay auto-decline (CR 118.3, issue #2242)", () => {
         expect(moves.some((m) => JSON.stringify(m).includes("may-pay"))).toBe(
             false
         );
+        expect(moves.length).toBeGreaterThan(0);
+    });
+
+    it("an offered draw the player can't make leaves no may-pay move (CR 121.3)", () => {
+        const id = "test-autodecline-offered-draw";
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { U: 1 },
+            types: ["Sorcery"],
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Draw?",
+                    bind: "$may",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$may" },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [makeInstance(GRIZZLY_BEARS_ID)],
+                    drawnThisTurn: ["earlier"],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        makeInstance(NARSET_ID, {
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        }),
+                    ],
+                }),
+            ],
+        });
+        run(id, state);
+        const moves = enumerateMoves(state, "p1");
+        expect(moves.some((m) => m.kind === "may-pay")).toBe(false);
         expect(moves.length).toBeGreaterThan(0);
     });
 });
