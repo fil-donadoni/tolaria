@@ -18932,6 +18932,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cartographer's Survey",
+        "scryfallId": "b9a41cfc-f329-4e69-a785-835f69c7d2ba",
+        "oracleId": "e05029b4-552d-4691-a5c4-885284fb1636",
+        "firstSet": "vow",
+        "firstPrintId": "b9a41cfc-f329-4e69-a785-835f69c7d2ba",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Cartouche of Ambition",
         "scryfallId": "e68b96b1-b75e-4ee1-a6d7-6545a34fef9b",
         "oracleId": "33fe5484-7cc7-45c7-a349-b15c0454ab08",
@@ -23021,6 +23031,16 @@
         "firstPrintId": "fb738362-b0b4-4811-9fbf-5f45c852c822",
         "firstPrintSet": "frf",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Collected Company",
+        "scryfallId": "cfa7b456-7e83-4587-a875-9b35fde318c2",
+        "oracleId": "0bbcb563-09b3-499d-a9cc-3a6d7501dd81",
+        "firstSet": "dtk",
+        "firstPrintId": "cfa7b456-7e83-4587-a875-9b35fde318c2",
+        "firstPrintSet": "dtk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -30789,6 +30809,16 @@
         "firstPrintId": "c035c625-4de5-4c3b-9d07-aa1df8fc7b78",
         "firstPrintSet": "msh",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Deploy the Gatewatch",
+        "scryfallId": "a3aa54d9-9f01-46e4-b4bd-f8bc57b44ac1",
+        "oracleId": "e17ea7eb-362e-4c61-97cd-537f3921bced",
+        "firstSet": "emn",
+        "firstPrintId": "a3aa54d9-9f01-46e4-b4bd-f8bc57b44ac1",
+        "firstPrintSet": "emn",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -122723,6 +122753,16 @@
         "source": "compiled"
     },
     {
+        "name": "Storm the Festival",
+        "scryfallId": "b4f1f69c-122d-472a-b82d-fed7c253a4cd",
+        "oracleId": "5d03188b-fbc4-4e16-9fe6-db98dbdb7f68",
+        "firstSet": "mid",
+        "firstPrintId": "b4f1f69c-122d-472a-b82d-fed7c253a4cd",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Storm the Vault // Vault of Catlacan",
         "scryfallId": "c16ba84e-a0cc-4c6c-9b80-713247b8fef9",
         "oracleId": "72205fac-a94a-45cc-94c6-40ece2fdce0e",
@@ -137177,6 +137217,16 @@
         "firstSet": "cmb1",
         "firstPrintId": "c71d3bc8-1a93-4632-888a-de66a0afb255",
         "firstPrintSet": "cmb1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "United Battlefront",
+        "scryfallId": "dff398be-4ba4-4976-9acc-be99d2e07a61",
+        "oracleId": "892a83a0-a3cb-4cfb-9106-4008e4e75c0f",
+        "firstSet": "tdm",
+        "firstPrintId": "dff398be-4ba4-4976-9acc-be99d2e07a61",
+        "firstPrintSet": "tdm",
         "rarity": "rare",
         "source": "compiled"
     },

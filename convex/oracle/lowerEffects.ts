@@ -14844,8 +14844,8 @@ function lowerLookDistribute(
             },
         ]);
     if (route.kind === "pick-from-among") {
-        // CR 608.2c — "them" is the window: one card the filter admits, which
-        // the controller may decline ("You may"). CR 701.20a — a revealed
+        // CR 608.2c — "them" is the window: one card the filter admits ("up to
+        // two" of them), which the controller may decline. CR 701.20a — a revealed
         // window shows every card; a look shows only the card "reveal it"
         // names, after the pick. `foldLibraryRoute` admits only those two.
         // CR 110.1 — a pick onto the battlefield PUTS the card there (never
@@ -14872,7 +14872,7 @@ function lowerLookDistribute(
             keepTo: onto ? "battlefield" : "hand",
             player: "controller",
             look: look.value,
-            take: 1,
+            take: route.pick.upTo ?? 1,
             filter: route.pick.pick.filter,
             optional: true,
             ...(onto
