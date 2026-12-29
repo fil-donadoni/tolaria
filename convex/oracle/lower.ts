@@ -2102,18 +2102,12 @@ export function lowerCard(
         const plusOne = acc.compiledStaticEffects.some(
             (e) => e.kind === "pt-cda" && e.toughnessPlus === 1
         );
-        const power = readPt(
-            card.power,
-            "power",
-            definedByCda ? STAR : undefined
-        );
+        const powerStar = definedByCda ? STAR : undefined;
+        const toughnessStar = plusOne ? STAR_PLUS_ONE : powerStar;
+        const power = readPt(card.power, "power", powerStar);
         if (typeof power !== "number")
             return { ok: false, reason: power.error, fragment: card.typeLine };
-        const toughness = readPt(
-            card.toughness,
-            "toughness",
-            !definedByCda ? undefined : plusOne ? STAR_PLUS_ONE : STAR
-        );
+        const toughness = readPt(card.toughness, "toughness", toughnessStar);
         if (typeof toughness !== "number")
             return {
                 ok: false,
