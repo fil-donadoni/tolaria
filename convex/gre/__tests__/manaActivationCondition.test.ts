@@ -65,6 +65,7 @@ const gatedAbility: ActivatedAbility = {
 const gatedLand: CardDefinition = {
     id: GATED_LAND_ID,
     name: "Gated Test Land",
+    rarity: "common",
     manaCost: {},
     types: ["Land"],
     oracleText: gatedAbility.oracleText,

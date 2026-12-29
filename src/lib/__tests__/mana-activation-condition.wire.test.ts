@@ -29,6 +29,7 @@ const PLAINS = getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed").id;
 const GATED_LAND: CardDefinition = {
     id: "test-client-gated-mana-land",
     name: "Gated Test Land",
+    rarity: "common",
     manaCost: {},
     types: ["Land"],
     oracleText:
