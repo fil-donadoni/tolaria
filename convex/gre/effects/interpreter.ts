@@ -3369,10 +3369,10 @@ function withSourceExcluded(ctx: SpellContext, cost: MayPayCost): MayPayCost {
     ) {
         const leg = { ...cost.graveyard };
         delete leg.excludeSource;
-        return {
+        return withSourceExcluded(ctx, {
             ...cost,
             graveyard: { ...leg, excludeInstanceIds: [ctx.sourceInstanceId] },
-        };
+        });
     }
     if (!("permanent" in cost) || cost.permanent === undefined) return cost;
     const { excludeSource, ...filter } = cost.permanent.filter;
