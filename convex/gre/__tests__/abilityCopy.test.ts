@@ -158,7 +158,7 @@ function board() {
     return { state, copier, myPinger, theirPinger };
 }
 
-describe("target triggered ability you control (CR 113.3b, 115.1)", () => {
+describe("target triggered ability you control (CR 113.3c, 115.1)", () => {
     it("admits only a triggered ability its chooser controls", () => {
         const { state, copier, myPinger, theirPinger } = board();
         const mine = pushTrigger(state, myPinger, "ping", [
@@ -248,7 +248,7 @@ describe("copy a triggered ability (CR 707.10, CR 707.10c)", () => {
         resolveTopOfStack(state); // the original
         expect(getPlayer(state, "p2").life).toBe(18);
         expect(state.stack).toHaveLength(0);
-        // CR 707.10a analogue — the copy ceases to exist; no card moves.
+        // The copy is no card: nothing moves to a graveyard as it resolves.
         expect(getPlayer(state, "p1").graveyard).toHaveLength(1);
     });
 

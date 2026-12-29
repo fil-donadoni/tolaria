@@ -4953,8 +4953,8 @@ function readMember(
     if (opensFrame("chooseNewTargets", lower))
         return { frames: [{ frame: "chooseNewTargets" }], referent };
     // CR 707.10 + CR 115.1c — the stack phrase is read by exact spelling, the
-    // opener's: one card-type pair, or a triggered ability (CR 113.3b — "a
-    // copy of an ability is itself an ability"), controlled by the copier.
+    // opener's: one card-type pair, or a triggered ability (CR 113.3c; a
+    // copy of an ability is itself an ability), controlled by the copier.
     if (opensFrame("copyTargetSpell", lower))
         return {
             frames: [

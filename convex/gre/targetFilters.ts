@@ -1693,7 +1693,7 @@ const spellStackKindDescriptor = defineFilter<
                 if (value === "spell-or-triggered-ability" && item.abilityId) {
                     return "Target must be a spell or triggered ability";
                 }
-                // CR 113.3b — an activated ability is no triggered ability.
+                // CR 113.3b / 113.3c — an activated ability is no triggered ability.
                 if (value === "triggered-ability" && item.abilityId) {
                     return "Target must be a triggered ability";
                 }
