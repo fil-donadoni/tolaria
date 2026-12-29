@@ -21,6 +21,9 @@
 #            Batch Gate reads (gate.yml), so a test already red here does not
 #            count against a PR.
 #
+# Every job that judges the tree first regenerates its derived state
+# (`derive:regenerate --no-refit`), as the gate does (issue #15185).
+#
 # The base is the default branch, so the schedule's sha IS the base tip.
 # `workflow_dispatch` judges the tip whether it moved or not.
 name: scheduled-health
@@ -108,6 +111,14 @@ jobs:
                   mkdir -p "$HOME/.config/tolaria"
                   printf '%s' "$VERDICT_STORE_READER_KEY" >"$HOME/.config/tolaria/verdict-store-reader.json"
                   chmod 600 "$HOME/.config/tolaria/verdict-store-reader.json"
+            # A merge leaves the tip derived-stale until `derive:sync` commits
+            # (ADR 0157): regenerate it in this tree, as the gate does, or a
+            # run started in between files a red no PR can repair (issue
+            # #15185). A failed regeneration still lets the job report.
+            - name: Derived state of the tree
+              continue-on-error: true
+              shell: bash
+              run: bun run derive:regenerate --no-refit
             - name: bot:refit --derive
               id: refit
               continue-on-error: true
@@ -169,6 +180,10 @@ jobs:
             - name: Apply the refit
               shell: bash
               run: tar -xzf "$RUNNER_TEMP/refit.tgz" && git status --short
+            - name: Derived state of the tree
+              continue-on-error: true
+              shell: bash
+              run: bun run derive:regenerate --no-refit
             # Each suite runs whatever the one before it said; its section of
             # the health log carries the script name `health:report` groups
             # by and the exit it judges. `--retry=1`: a test that passes its
@@ -225,6 +240,10 @@ jobs:
             - name: Apply the refit
               shell: bash
               run: tar -xzf "$RUNNER_TEMP/refit.tgz" && git status --short
+            - name: Derived state of the tree
+              continue-on-error: true
+              shell: bash
+              run: bun run derive:regenerate --no-refit
             # One section of the health log, `test:blade`, as `health:report`
             # groups it; `--retry=1` as in `suite`.
             - name: test:blade (this job's files)
@@ -253,7 +272,7 @@ jobs:
     # and `check:ts` over the test files, which the Batch Gate does not run.
     # Every step runs whatever the one before said; the job never fails on a
     # red guard — `health:report` reads the log and opens the issue.
-    # It judges the committed tree, not the refit's: no guard reads the weights.
+    # It judges the committed weights, not the refit's: no guard reads them.
     guards:
         name: guards
         needs: tip
@@ -266,6 +285,10 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
+            - name: Derived state of the tree
+              continue-on-error: true
+              shell: bash
+              run: bun run derive:regenerate --no-refit
             - name: health:guards
               shell: bash
               run: |

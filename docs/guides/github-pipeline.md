@@ -465,6 +465,13 @@ structure guard's rule `health-blade-split` keeps the job matrix equal to
 the new one: `docs/research/pipeline-reset-assumptions.md` § 4, Scheduled
 Health's first run (`5045a7a51`, 2026-12-14).
 
+`refit`, `suite`, `blade` and `guards` first run `derive:regenerate
+--no-refit` in their own tree, committing nothing, as [`gate`](#gate) does
+(issue #15185): the tip is derived-stale between a merge and its `derive:sync`
+commit, and a run started there used to file a red no PR can repair. The
+structure guard's rule `health-derived-fresh` keeps the step. A `derive:sync`
+that fails is a red `housekeeping`, not a health family.
+
 The guards outside vitest run in the `guards`
 job (issue #12436); a drifted ratchet is a failed step family, so it opens a
 `health-red` issue and never fails a PR. The Bot's long scheduled work is
@@ -678,8 +685,9 @@ catalogue file from the base instead of regenerating it, and puts the base's
 header back over a regenerated lockfile. So a card or grammar PR's diff is
 rows, sources and tests, GitHub merges it without our drivers, and every
 merge is a derived-stale tip until `derive:sync`'s commit lands; the
-[`gate`](#gate)'s `types` job regenerates derived state in its own tree, so
-nothing it judges depends on that commit.
+[`gate`](#gate)'s `types` job and [`scheduled-health`](#scheduled-health)'s
+judging jobs regenerate derived state in their own tree, so nothing they judge
+depends on that commit.
 
 **A red leg is heard.** `sync` heals a primary whose only divergence is
 stranded `gaps:sync` allowlist commits (dropped with `reset --keep`; the next
@@ -1630,6 +1638,7 @@ line it prints names a rule:
 | `pass-setup-record`            | `afk-pass.yml`'s `Record a failed setup` step does not run from `runner.temp` and recreate the workspace — a pass run with no record holds the dispatcher (`records-unknown`, issue #6781) |
 | `pipeline-hosted`              | a self-hosted job in a `HOSTED_PIPELINE_WORKFLOWS` workflow (`gate`, `scheduled-health`, `ui-nightly`, `pr-refresh`, `release`) or a `HOSTED_PIPELINE_JOBS` job (`post-merge.yml`'s `housekeeping`) — every pipeline job runs on a GitHub-hosted runner (ADR 0191 §2) |
 | `health-blade-split`            | Scheduled Health runs the blade config under vitest's `--shard`, or no job asks `scripts/ci/health-blade-files.ts` for its files by `${{ matrix.index }}`, or that job's matrix is not exactly `index: 1..HEALTH_BLADE_JOBS` (issue #12635) |
+| `health-derived-fresh`          | a Scheduled Health job refits, runs vitest or runs `health:guards` with no earlier `derive:regenerate --no-refit` step (issue #15185) |
 
 Every rule fails closed: only ONE spelled-out hosted image (`ubuntu-24.04`,
 `macos-15`, …) counts as GitHub-hosted. Anything else — an expression, a

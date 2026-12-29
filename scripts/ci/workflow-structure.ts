@@ -104,11 +104,17 @@
  *     files by `${{ matrix.index }}`, or that job's matrix is not exactly
  *     `index: 1..HEALTH_BLADE_JOBS`: a blade spec file would run in no job
  *     or in two (issue #12635).
+ *   - `health-derived-fresh` — a Scheduled Health job refits, runs vitest or
+ *     runs `health:guards` with no earlier step running `DERIVED_COMMAND`.
+ *     Every card or grammar merge is a derived-stale tip until `derive:sync`
+ *     commits (ADR 0157), so a run started in between would file a red that
+ *     no PR can repair (issue #15185).
  */
 import { parse } from "yaml";
 import { passRunIssue } from "../lib/afk-dispatch";
 import { RUNNER_ROLES, type RunnerRole } from "../lib/github-runner";
 import { FAILED_LABEL, READY_LABEL, MANUAL_LABEL } from "../lib/land-labels";
+import { DERIVED_COMMAND } from "../lib/gate-plan";
 import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
 
 export interface SourceFile {
@@ -148,6 +154,7 @@ export type RuleId =
     | "owner-merge-trigger"
     | "pipeline-hosted"
     | "health-blade-split"
+    | "health-derived-fresh"
     | "local-action-unscanned"
     | "unparseable";
 
@@ -449,10 +456,7 @@ function checkJob(
         s.name === RED_TESTS_STEP &&
         !RUNS_CHECKOUT_CODE.test(stepRun(s) ?? "");
     const runIdx = steps.findIndex(
-        (s, i) =>
-            stepRun(s) !== null &&
-            !worktreeStep(i) &&
-            !redTestsStep(s)
+        (s, i) => stepRun(s) !== null && !worktreeStep(i) && !redTestsStep(s)
     );
     const setupIdx = steps.findIndex((s) => stepUses(s) === JOB_SETUP);
     if (runIdx !== -1 && (setupIdx === -1 || setupIdx > runIdx))
@@ -1027,6 +1031,7 @@ export function checkStructure(input: StructureInput): Violation[] {
     checkPassSetupRecord(input.workflows, out);
     checkOwnerMergeTrigger(input.workflows, out);
     checkHealthBladeSplit(input.workflows, out);
+    checkHealthDerivedFresh(input.workflows, out);
     if (input.mergify) {
         checkMergify(input.mergify, out);
         checkBodyReadersSkipDrafts(input.workflows, out);
@@ -1139,6 +1144,39 @@ function checkHealthBladeSplit(
             null,
             `${splitters} jobs ask \`scripts/ci/health-blade-files.ts\` for their blade files; exactly one must, or each blade spec file runs in no job or in two`
         );
+}
+
+const JUDGES_THE_TREE =
+    /\bvitest run\b|\bbun run (?:health:guards|bot:refit)\b/;
+
+/** Scheduled Health judges the tree with its derived state regenerated, as
+ *  the gate does; see `health-derived-fresh`. */
+function checkHealthDerivedFresh(
+    workflows: SourceFile[],
+    out: Violation[]
+): void {
+    const f = workflows.find((w) => w.path === SCHEDULED_HEALTH_FILE);
+    if (!f) return;
+    let doc: unknown;
+    try {
+        doc = parse(f.text);
+    } catch {
+        return; // reported by checkWorkflow
+    }
+    const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
+    for (const [id, job] of Object.entries(jobs)) {
+        if (!isObj(job)) continue;
+        const runs = asArray(job.steps).map((s) => stepRun(s) ?? "");
+        const judged = runs.findIndex((r) => JUDGES_THE_TREE.test(r));
+        if (judged === -1) continue;
+        if (!runs.slice(0, judged).some((r) => r.includes(DERIVED_COMMAND)))
+            out.push({
+                file: f.path,
+                job: id,
+                rule: "health-derived-fresh",
+                message: `no step runs \`${DERIVED_COMMAND}\` before the job judges the tree: a tip between a merge and its \`derive:sync\` commit would report stale derived state as a red`,
+            });
+    }
 }
 
 export function formatViolation(v: Violation): string {
