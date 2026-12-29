@@ -2344,6 +2344,10 @@ export function buildTriggerStateView(
             }),
         })),
         activePlayerId,
+        // CR 400.7 — the engine turn an "entered this turn" gate compares a
+        // permanent's `enteredOnTurn` against (`sourceEnteredThisTurn`);
+        // absent without `turnState`, and that gate then fails closed.
+        ...(turnState?.turn !== undefined ? { turn: turnState.turn } : {}),
         cannotActivateAbilitiesThisTurn,
         lifeGainedThisTurn,
         lifeLostThisTurn,
