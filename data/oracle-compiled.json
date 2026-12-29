@@ -10573,8 +10573,6 @@
         {"key":"f128d394486a","text":"Spells and abilities can't be countered.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells and abilities can't be countered"}},
         {"key":"9327710e8519","text":"Spells and abilities you control can't destroy, exile, target, or cause you to sacrifice {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells and abilities you control can't destroy, exile, target, or cause you to sacrifice {self}"}},
         {"key":"e27360eb7e5c","text":"Spells and abilities your opponents control can't cause their controller to search their library.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells and abilities your opponents control can't cause their controller to search their library"}},
-        {"key":"fd9213089ea2","text":"Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents"}},
-        {"key":"96fed9a45792","text":"Spells and abilities your opponents control can't cause you to sacrifice permanents.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"Spells and abilities your opponents control can't cause you to sacrifice permanents"}},
         {"key":"aa3824c87c5f","text":"Spells cast by players wearing at least one item of women's clothing cost {1} less to cast.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells cast by players wearing at least one item of women's clothing cost {1} less to cast"}},
         {"key":"dfa33217f3e6","text":"Spells cast from among cards you drew this turn cost {1} less to cast.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells cast from among cards you drew this turn cost {1} less to cast"}},
         {"key":"49348abd6fd0","text":"Spells cast from among cards your opponents drew this turn cost {1} more to cast.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Spells cast from among cards your opponents drew this turn cost {1} more to cast"}},
@@ -55863,7 +55861,7 @@
 
         {"oracleId":"75d4f61a-8276-43ad-99e6-0d756a597e4b","name":"Suntouched Myr","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Suntouched Myr","types":["Artifact","Creature"],"subtypes":["Myr"],"manaCost":{"X":3},"power":0,"toughness":0,"oracleText":"Sunburst (This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.)","staticAbilities":["sunburst"]},"botReach":"played"},
 
-        {"oracleId":"75d56a0a-2f64-4e80-b83e-85942d3e6dd7","name":"Tamiyo, Collector of Tales","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["515b0c093f43","fd9213089ea2"]},
+        {"oracleId":"75d56a0a-2f64-4e80-b83e-85942d3e6dd7","name":"Tamiyo, Collector of Tales","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["515b0c093f43"]},
 
         {"oracleId":"75d667ec-86f4-4850-a3b6-e7a9fc7053b0","name":"Army of the Damned","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["createToken"],"definition":{"name":"Army of the Damned","types":["Sorcery"],"manaCost":{"X":5,"B":3},"oracleText":"Create thirteen tapped 2/2 black Zombie creature tokens.\nFlashback {7}{B}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)","effects":[{"op":"createToken","token":{"name":"Zombie","types":["Creature"],"subtypes":["Zombie"],"power":2,"toughness":2,"colors":["B"],"entersTapped":true},"controller":"controller","count":13}],"flashback":{"X":7,"B":3}},"botReach":"played"},
 
@@ -81093,7 +81091,7 @@
 
         {"oracleId":"d12cfd46-73c2-4206-9a10-0d2e7d6ac87e","name":"Balan, Wandering Knight","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["4209f3130ac8","464678a96eab"]},
 
-        {"oracleId":"d12d4b54-a13a-46ba-b176-3aaa453ce3e2","name":"Tajuru Preserver","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["96fed9a45792"]},
+        {"oracleId":"d12d4b54-a13a-46ba-b176-3aaa453ce3e2","name":"Tajuru Preserver","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Tajuru Preserver","types":["Creature"],"subtypes":["Elf","Shaman"],"manaCost":{"X":1,"G":1},"power":2,"toughness":1,"oracleText":"Spells and abilities your opponents control can't cause you to sacrifice permanents.","compiledStaticEffects":[{"kind":"player-guard","id":"tajuru-preserver-opponents-cant-cause","opponentsCantCause":["sacrifice"]}]},"botReach":"played"},
 
         {"oracleId":"d12e374d-ed09-4d5e-bb7a-6c7d9ea80a1e","name":"Brimstone Volley","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["73475aa7af9a"]},
 
@@ -86731,7 +86729,7 @@
 
         {"oracleId":"e54d4ecf-ebcc-4374-98e7-c682f83c82a9","name":"Path to the Festival","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["e6d533abd3a1"]},
 
-        {"oracleId":"e55104e2-4900-48de-b288-d3e6abd5e09e","name":"Sigarda, Host of Herons","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["96fed9a45792"]},
+        {"oracleId":"e55104e2-4900-48de-b288-d3e6abd5e09e","name":"Sigarda, Host of Herons","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Sigarda, Host of Herons","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Angel"],"manaCost":{"X":2,"W":2,"G":1},"power":5,"toughness":5,"oracleText":"Flying, hexproof\nSpells and abilities your opponents control can't cause you to sacrifice permanents.","staticAbilities":["flying","hexproof"],"compiledStaticEffects":[{"kind":"player-guard","id":"sigarda-host-of-herons-opponents-cant-cause","opponentsCantCause":["sacrifice"]}]},"botReach":"played"},
 
         {"oracleId":"e552cab2-cee0-4420-9419-4bada4b2f241","name":"Gruul Charm","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1921ba5115b6"]},
 

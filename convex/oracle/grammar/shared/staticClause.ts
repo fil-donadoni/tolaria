@@ -204,6 +204,7 @@ import type {
     GraveyardPlayPermission,
     Color,
     ManaCost,
+    PlayerGuardAction,
     TargetRequirement,
 } from "../../../cards/types";
 import { PERMANENT_TYPES } from "../../../cards/types";
@@ -766,6 +767,13 @@ export type StaticClauseIR =
           readonly kind: "player-keyword";
           readonly keyword: KeywordIR;
           readonly groups: readonly PermanentFilter[];
+      }
+    /** CR 101.2 / 611.3a — "Spells and abilities your opponents control can't
+     *  cause you to …": the actions an opponent's spell or ability can't make
+     *  the source's controller perform. */
+    | {
+          readonly kind: "opponents-cant-cause";
+          readonly actions: readonly PlayerGuardAction[];
       }
     /** CR 119.7 / 611.3a — "Players can't gain life": no player gains life
      *  while the source is on the battlefield. */
@@ -6443,6 +6451,31 @@ const playerKeywordRule: Rule<StaticClauseIR> = pattern(
     }
 );
 
+// ── Frame: opponents can't cause you to … (CR 101.2) ───────────────────────
+
+/**
+ * "Spells and abilities your opponents control can't cause you to sacrifice
+ * permanents." (Sigarda, Host of Herons; Tajuru Preserver), "… to discard
+ * cards or sacrifice permanents." (Tamiyo, Collector of Tales). CR 101.2: the
+ * "can't" wins over the effect directing the action, so that part of the
+ * opponent's spell does nothing. Anchored on the whole sentence: only the two
+ * printed action lists, so another source ("Triggered abilities you control"),
+ * another action ("exile", "search their library") or a narrower object
+ * ("creature tokens") refuses.
+ */
+const opponentsCantCauseRule: Rule<StaticClauseIR> = pattern(
+    "opponents can't cause you to",
+    /^Spells and abilities your opponents control can't cause you to (discard cards or )?sacrifice permanents$/,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "opponents-cant-cause" as const,
+            actions:
+                match[1] === undefined
+                    ? (["sacrifice"] as const)
+                    : (["discard", "sacrifice"] as const),
+        })
+);
+
 // ── Frame: the each-player life-gain lock (CR 119.7) ───────────────────────
 
 /**
@@ -6688,6 +6721,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersGraveyardCopyRule,
         asEntersManaCappedCopyRule,
         playerKeywordRule,
+        opponentsCantCauseRule,
         playersCantGainLifeRule,
         damageCantBePreventedRule,
         noMaximumHandSizeRule,
