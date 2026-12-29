@@ -34,8 +34,10 @@ import ScenarioActiveGameDialog from "~/components/admin/scenario-active-game-di
 import LimitedStartUnseatedDialog from "~/components/limited/limited-start-unseated-dialog";
 import MulliganPrompt from "~/components/board/mulligan-prompt";
 import CardSearchOverlay from "~/components/cards/card-search-overlay";
+import DeckFocusSheet from "~/components/lobby/deck-page/deck-focus-sheet";
+import { focusOn } from "~/lib/deck-page/deckFocus";
 import { Section } from "./lib";
-import DeckFocusSheetSpecimen from "./deck-focus-sheet-specimen";
+import DeckReaderSpecimen from "./deck-reader-specimen";
 import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import { GAME_ID, ME, OPP, PRINT, card } from "./specimen-fixtures";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
@@ -211,7 +213,18 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
         slug: "deck-focus-sheet",
         label: "Deck page: picked cards",
         file: "lobby/deck-page/deck-focus-sheet.tsx",
-        render: (close) => <DeckFocusSheetSpecimen onClose={close} />,
+        render: (close) => (
+            <DeckReaderSpecimen>
+                {(rows, reader) => (
+                    <DeckFocusSheet
+                        focus={focusOn("Spells", rows)}
+                        rows={rows}
+                        reader={reader}
+                        onClose={close}
+                    />
+                )}
+            </DeckReaderSpecimen>
+        ),
     },
 ];
 
