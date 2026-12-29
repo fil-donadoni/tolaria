@@ -2874,7 +2874,7 @@ export type LibraryRouteIR =
           /**
            * "You may reveal a creature card from among them and put it into
            * your hand. Put the rest on the bottom of your library in a random
-           * order." — a pick of ONE card the filter admits (`fromAmong.ts`),
+           * order." — a pick the filter admits (`fromAmong.ts`),
            * then the rest, each its own sentence.
            */
           readonly kind: "pick-from-among";
@@ -6971,7 +6971,7 @@ function foldLibraryRoute(
     // there; only a looked-at window has a fixture.
     // CR 608.2c — the mandatory pick ("Put a land card from among them onto
     // the battlefield … and the rest …") reads a REVEALED window only; a "You
-    // may" pick onto the battlefield reads a looked-at one only.
+    // may" or "up to two" pick onto the battlefield a looked-at one only.
     if (route.kind === "pick-from-among" && route.mandatory === true) {
         if (!window.reveal)
             return "a mandatory pick onto the battlefield follows a look, not a reveal";

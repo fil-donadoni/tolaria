@@ -38,7 +38,7 @@ import {
 
 export const FROM_AMONG = "from among";
 
-/** A pick of ONE card out of the antecedent's set, as the phrase prints it. */
+/** The card a pick takes out of the antecedent's set, as the phrase prints it. */
 export interface AmongPickIR {
     /** The card the pick may take — what the phrase's descriptor names. */
     readonly filter: EffectCardFilter;
@@ -47,9 +47,10 @@ export interface AmongPickIR {
 }
 
 /**
- * The pick SENTENCE. Always a "You may": the controller may take nothing,
- * which is also what a filter matching no card in the set leaves them. It
- * puts the card into the hand, or onto the battlefield.
+ * The pick SENTENCE. A "You may" or an "up to two" lets the controller take
+ * nothing (`mandatory` is the exception), which is also what a filter matching
+ * no card in the set leaves them. It puts the cards into the hand, or onto the
+ * battlefield.
  */
 export interface AmongPickSentenceIR {
     readonly pick: AmongPickIR;
@@ -67,6 +68,9 @@ export interface AmongPickSentenceIR {
     readonly mandatory?: true;
     /** CR 110.5b — "onto the battlefield tapped". Only with `to`. */
     readonly tapped?: true;
+    /** "up to two … cards": how many cards the pick may take; absent = one.
+     *  Only with `to`. */
+    readonly upTo?: 2;
 }
 
 /** The printed back-reference: the antecedent's set. */
@@ -99,6 +103,15 @@ const PICK_THEN_PUT = new RegExp(
 /** "You may put <pick> onto the battlefield [tapped]". */
 const PICK_ONTO_BATTLEFIELD = new RegExp(
     `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) onto the battlefield( tapped)?$`
+);
+/**
+ * "[You may] put up to two <kind> cards [with mana value N or less] from among
+ * them onto the battlefield [tapped]". "Up to" already lets the player take
+ * none, so the two openings are one instruction. "Two" is the only
+ * number a corpus card prints here ("up to X" is refused).
+ */
+const PICKS_ONTO_BATTLEFIELD = new RegExp(
+    `^(?:You may p|P)ut up to two (.+) cards( with mana value \\d+ or less)? ${BACK_REFERENCE} onto the battlefield( tapped)?$`
 );
 
 /** "You may reveal <pick>", with no destination: the sentences behind it say
@@ -206,6 +219,7 @@ export function printsAmongPick(span: string): boolean {
         PICK_REVEAL.test(span) ||
         PICK_PUT.test(span) ||
         PICK_ONTO_BATTLEFIELD.test(span) ||
+        PICKS_ONTO_BATTLEFIELD.test(span) ||
         PICK_REVEAL_ALONE.test(span)
     );
 }
@@ -241,6 +255,8 @@ export function readAmongPickSentence(
     span: string,
     ctx: unknown
 ): RuleResult<AmongPickSentenceIR> | null {
+    const picks = span.match(PICKS_ONTO_BATTLEFIELD);
+    if (picks !== null) return readPluralPick(picks, ctx);
     const revealed = span.match(PICK_REVEAL);
     const put = revealed === null ? span.match(PICK_PUT) : null;
     const onto =
@@ -270,6 +286,53 @@ export function readAmongPickSentence(
         ...(onto !== null ? { to: "battlefield" as const } : {}),
         ...(onto?.[2] !== undefined ? { tapped: true as const } : {}),
     });
+}
+
+/**
+ * CR 608.2c + CR 110.4a — the plural pick onto the battlefield, from its match:
+ * the kind of card, its mana-value ceiling, "tapped". The kind is read by the
+ * same descriptor grammar as the singular pick; "permanent" beside other words
+ * ("noncreature, nonland permanent cards") adds the permanent card types to
+ * what those words exclude.
+ */
+function readPluralPick(
+    match: RegExpMatchArray,
+    ctx: unknown
+): RuleResult<AmongPickSentenceIR> {
+    const kind = match[1]!;
+    const ceiling = match[2] ?? "";
+    const others = kind.match(/^(?:(.+) )?permanent$/);
+    const pick =
+        others === null
+            ? permanentPick(`a ${kind} card${ceiling} ${BACK_REFERENCE}`, ctx)
+            : permanentCards(others[1], ceiling, ctx);
+    if (!pick.ok) return pick;
+    return ok({
+        pick: {
+            filter: pick.value.filter,
+            card: `up to two ${kind} cards${ceiling}`,
+        },
+        reveal: false,
+        to: "battlefield" as const,
+        upTo: 2 as const,
+        ...(match[3] !== undefined ? { tapped: true as const } : {}),
+    });
+}
+
+/** CR 110.4a — "[<exclusions>] permanent card [with mana value N or less]". */
+function permanentCards(
+    exclusions: string | undefined,
+    ceiling: string,
+    ctx: unknown
+): RuleResult<AmongPickIR> {
+    const card = `${exclusions === undefined ? "" : `${exclusions} `}card${ceiling}`;
+    const descriptor = descriptorRule.run(card, ctx);
+    if (!descriptor.ok) return descriptor;
+    const filter = pickFilter(descriptor.value, false);
+    if (typeof filter === "string") return fail(filter, card);
+    if (filter.type !== undefined || filter.any !== undefined)
+        return fail('"permanent" beside a card type is not read', card);
+    return ok({ filter: { type: [...PERMANENT_TYPES], ...filter }, card });
 }
 
 function pickFilter(
