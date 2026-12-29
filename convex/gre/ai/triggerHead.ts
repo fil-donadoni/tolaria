@@ -26,6 +26,38 @@ export function firesOnOwnEntry(head: TriggerHead): boolean {
 }
 
 /**
+ * CR 603.2 + CR 603.6a — does the head fire on its OWN source entering the
+ * battlefield AND on another event of the same source? "Whenever this
+ * creature enters or attacks", "when this permanent enters or leaves the
+ * battlefield", "when this artifact enters and when you sacrifice it", "when
+ * this creature enters and at the beginning of your upkeep": one Oracle line,
+ * one ability (ADR 0182), two events. Its entry is spent by the cast exactly
+ * as an ETB Ability's is; the other event keeps the ability standing on the
+ * battlefield.
+ */
+export function firesOnOwnEntryAmongOthers(head: TriggerHead): boolean {
+    return (
+        head.kind === "enters-or-attacks" ||
+        head.kind === "enters-or-leaves" ||
+        head.kind === "enters-or-sacrificed" ||
+        head.kind === "enters-or-upkeep"
+    );
+}
+
+/**
+ * Does `ability` fire on its own entry at all — an ETB Ability
+ * ({@link isEtbAbility}), or a merged head whose entry is one of its events
+ * ({@link firesOnOwnEntryAmongOthers})? The latent reading prices the entry
+ * of either at full worth; only an ETB Ability is wholly spent by it.
+ */
+export function firesOnOwnEntryAtAll(ability: EtbReadable): boolean {
+    return (
+        isEtbAbility(ability) ||
+        (ability.head !== undefined && firesOnOwnEntryAmongOthers(ability.head))
+    );
+}
+
+/**
  * CR 603.6c + CR 603.10a — does the head fire on its OWN source leaving the
  * battlefield, and on nothing else? "When this creature dies" (`died`, scope
  * `self`), "when this permanent leaves the battlefield" (`left`, scope
