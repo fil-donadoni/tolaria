@@ -573,6 +573,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "the owner's Legacy archetype lists (issue #14387)",
     },
     {
+        pattern: "data/vintage-metagame-decks.json",
+        kind: "human-input",
+        why: "the owner's Vintage archetype lists (issue #14415)",
+    },
+    {
         pattern: "data/worklists/*",
         kind: "human-input",
         why: "card lists a person wrote for an import or a rollout",

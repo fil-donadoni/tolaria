@@ -184,6 +184,7 @@ const pools = (
     pioneer: [],
     standard: [],
     legacy: [],
+    vintage: [],
     ...over,
 });
 
@@ -193,7 +194,7 @@ describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism
         corpusCard({
             oracleId: "00000000-0000-0000-0000-000000000002",
             name: "Test Faerie",
-            legalIn: ["legacy", "pioneer"],
+            legalIn: ["legacy", "pioneer", "vintage"],
         }),
         corpusCard({
             oracleId: "00000000-0000-0000-0000-000000000003",
@@ -210,12 +211,14 @@ describe("buildLegalityFile / serializeLegalityFile — shape + byte determinism
             pioneer: ["Test Faerie"],
             standard: ["Test Goblin"],
             legacy: ["Test Faerie"],
+            vintage: ["Test Faerie"],
         }),
         premodern: ["Test Bear"],
         modern: ["Test Bear"],
         pioneer: ["Test Faerie"],
         standard: ["Test Goblin"],
         legacy: ["Test Faerie"],
+        vintage: ["Test Faerie"],
     };
 
     it("builds the documented shape: generator, corpus pin, contentHash, one array per Format", () => {

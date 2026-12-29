@@ -364,6 +364,21 @@ describe("runBanlistSync — orchestration with injected deps (issue #1143)", ()
         ).toBe(true);
     });
 
+    it("Vintage syncs both lists — `banned:vintage` and `restricted:vintage` (issue #14415)", async () => {
+        const deps = fakeDeps({
+            "banned:vintage": OLD_SCHOOL_BANNED_FIXTURE_PAGES,
+            "restricted:vintage": OLD_SCHOOL_RESTRICTED_FIXTURE_PAGES,
+        });
+        await runBanlistSync("vintage", deps);
+
+        const call = deps.replace.mock.calls[0]![0];
+        expect(call.format).toBe("vintage");
+        const statuses = new Set(
+            call.entries.map((e: { status: string }) => e.status)
+        );
+        expect([...statuses].sort()).toEqual(["banned", "restricted"]);
+    });
+
     it("a rejecting fetch aborts the sync WITHOUT ever calling replace (existing rows stay intact)", async () => {
         const replace = vi.fn();
         const deps: BanlistSyncDeps = {
