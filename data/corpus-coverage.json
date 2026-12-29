@@ -3,7 +3,7 @@
     "total": {
         "cards": 35423,
         "grammar": 13302,
-        "handWritten": 1797,
+        "handWritten": 1798,
         "botGap": 308,
         "untested": 0
     },
@@ -20,7 +20,7 @@
             "format": "pioneer",
             "cards": 15412,
             "grammar": 6739,
-            "handWritten": 390,
+            "handWritten": 391,
             "botGap": 103,
             "untested": 0
         },
@@ -28,7 +28,7 @@
             "format": "modern",
             "cards": 23064,
             "grammar": 10154,
-            "handWritten": 749,
+            "handWritten": 750,
             "botGap": 187,
             "untested": 0
         },
@@ -44,7 +44,7 @@
             "format": "legacy",
             "cards": 32605,
             "grammar": 13204,
-            "handWritten": 1797,
+            "handWritten": 1798,
             "botGap": 305,
             "untested": 0
         },
@@ -52,7 +52,7 @@
             "format": "vintage",
             "cards": 32605,
             "grammar": 13204,
-            "handWritten": 1797,
+            "handWritten": 1798,
             "botGap": 305,
             "untested": 0
         }
