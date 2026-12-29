@@ -46,6 +46,7 @@ const COVERAGE: Record<keyof EffectCardFilter, Coverage> = {
     colorCountAtLeast: "battlefield",
     powerAtLeast: "battlefield",
     powerAtMost: "battlefield",
+    toughnessAtMost: "battlefield",
     manaValueAtMost: "battlefield",
     manaValueEquals: "battlefield",
     castFaceType: "hidden-zone-only",

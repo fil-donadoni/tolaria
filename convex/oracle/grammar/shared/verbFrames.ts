@@ -3759,6 +3759,41 @@ function readEitherCard(
 }
 
 /**
+ * CR 208.1 — "a creature card with power 2 or less" / "with toughness 2 or
+ * less": the library card's printed value bounded from above, lowered to
+ * `EffectCardFilter.powerAtMost` / `toughnessAtMost` on top of the rest of the
+ * description. A floor or an exact value is no ceiling and is refused by name;
+ * a bound on either value (`powerOrToughnessFilter`) never reaches here.
+ */
+function searchFilterWithStatCeilings(
+    descriptor: DescriptorIR
+): RuleResult<EffectCardFilter> {
+    const { powerFilter, toughnessFilter, ...rest } = descriptor;
+    for (const [word, bound] of [
+        ["power", powerFilter],
+        ["toughness", toughnessFilter],
+    ] as const) {
+        if (
+            bound !== undefined &&
+            (bound.min !== undefined || bound.max === undefined)
+        )
+            return fail(
+                `a library search bounds ${word} from above only ("with ${word} N or less")`,
+                `${word}Filter`
+            );
+    }
+    const filter = librarySearchFilterFromDescriptor(rest);
+    if (!filter.ok) return filter;
+    return ok({
+        ...filter.value,
+        ...(powerFilter?.max !== undefined && { powerAtMost: powerFilter.max }),
+        ...(toughnessFilter?.max !== undefined && {
+            toughnessAtMost: toughnessFilter.max,
+        }),
+    });
+}
+
+/**
  * CR 701.23a — the argument of a `search` frame: "<quantity> <descriptor>"
  * after "search <library> for ". Shared by the imperative member ("Search your
  * library for …") and the third-person one a per-player sentence prints ("its
@@ -3791,7 +3826,7 @@ export function readSearchFrame(
             return {
                 refused: `"${rest}" pairs the quantity with the wrong number`,
             };
-        filter = librarySearchFilterFromDescriptor(descriptor.value);
+        filter = searchFilterWithStatCeilings(descriptor.value);
     }
     if (!filter.ok) return { refused: filter.reason };
     if (named !== null && NAME_LIST.test(named[2]!))

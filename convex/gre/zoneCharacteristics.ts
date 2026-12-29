@@ -156,6 +156,20 @@ export function offBattlefieldPower(
     return zc?.power ?? def.power;
 }
 
+/** The toughness twin of `offBattlefieldPower` (CR 208.1): the
+ *  zone-conditional value, else the printed one, `undefined` for a card with
+ *  none or one whose toughness a characteristic-defining ability sets (CR
+ *  208.2a — a `pt-cda` defines both values). */
+export function offBattlefieldToughness(
+    def: CardDefinition | null | undefined,
+    zc: { toughness: number | undefined } | null
+): number | undefined {
+    if (!def) return undefined;
+    if ((def.staticEffects ?? []).some((e) => e.kind === "pt-cda"))
+        return undefined;
+    return zc?.toughness ?? def.toughness;
+}
+
 /** Materialises `card`'s zone-conditional characteristics onto the instance so
  *  every FAMILY B reader (see the header) sees them without knowing about this
  *  module. Idempotent and total: it recomputes from the printed definition
