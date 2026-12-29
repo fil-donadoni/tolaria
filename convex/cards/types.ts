@@ -22663,7 +22663,7 @@ export type EffectOp =
      *  `"library-bottom"`, a Surveil = `"graveyard"`). `player` names whose
      *  library (the resolving controller, an announced target slot, or a forEach
      *  `$each`); `count` is how many top cards to look at (a non-positive count
-     *  or an empty library is a no-op, CR 608.2b). The pick itself is
+     *  or an empty library is a no-op, CR 609.3). The pick itself is
      *  consumed internally by `orderTop`; only its outcome is bindable
      *  (`bindAll`). */
     | {
@@ -22693,7 +22693,7 @@ export type EffectOp =
            *  and one a CR 614 replacement sent elsewhere are not "put into
            *  your graveyard this way". `destination: "graveyard"` only
            *  (validator-enforced). Uncaptured when nothing arrived, so every
-           *  reader skips (CR 608.2b). */
+           *  reader skips (CR 609.3). */
           bindAll?: string;
       }
     /** CR 701.17 — mill: move the top `count` cards of a player's

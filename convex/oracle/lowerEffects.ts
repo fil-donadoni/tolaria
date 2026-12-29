@@ -9463,7 +9463,7 @@ function lowerFrameChain(
                 // put that card into your hand": `bindAll` holds the card the
                 // surveil put there, and its mana value is read off the
                 // graveyard (CR 202.3). Nothing put there sums to 0 and the
-                // move then finds no card (CR 608.2b).
+                // move then finds no card (CR 609.3).
                 const atMost = lowerAmount(frame.toHandAtMost, site);
                 if (!atMost.ok) return atMost;
                 const surveiled = walk.nextBind("surveiled");

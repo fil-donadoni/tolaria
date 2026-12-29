@@ -6833,7 +6833,7 @@ export const OP_EXECUTORS: {
         // CR 701.25a + CR 400.7j — "put into your graveyard this way": the
         // un-kept cards that are in the graveyard now. A card a CR 614
         // replacement exiled or shuffled back never arrived there. Left
-        // uncaptured when none did (CR 608.2b — every reader skips).
+        // uncaptured when none did (CR 609.3 — every reader skips).
         const inGraveyard = new Set(
             ctx.getGraveyardCards(playerId).map((c) => c.id)
         );
