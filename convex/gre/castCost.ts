@@ -542,7 +542,11 @@ export function castRawManaCost(
     // CR 702.187b/c — a mayhem cast pays the mayhem cost; costless mayhem
     // (CR 702.187c) is a cast for the card's mana cost, the fallback below.
     // The caster is the priority holder, as for the exile routes above.
-    const mayhem = liveMayhem(state, card, state.priorityPlayerId);
+    // A cast announced under a graveyard play permission is that one's.
+    const mayhem =
+        card.castUnderGraveyardPermission === true
+            ? undefined
+            : liveMayhem(state, card, state.priorityPlayerId);
     if (mayhem?.cost !== undefined) return mayhem.cost;
     // CR 305.1-analog / 601 (issue #1149) — neither Escape nor Flashback: a
     // plain cast under the BROAD graveyard-cast permission (Yawgmoth's Will),

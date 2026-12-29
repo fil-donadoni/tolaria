@@ -722,9 +722,11 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.180a",
         text: "You may cast this card from your graveyard for its harmonize cost, tapping up to one untapped creature you control to reduce that cost by its power, and then it’s exiled.",
     },
+    // The bare keyword is the costless form; "Mayhem [cost]" is a definition
+    // field, not this string.
     mayhem: {
-        source: "702.187b",
-        text: "If you discarded this card this turn, you may cast it from your graveyard for its mayhem cost, following the normal timing rules.",
+        source: "702.187c",
+        text: "If you discarded this card this turn, you may play it from your graveyard.",
     },
     mobilize: {
         source: "702.181a",
