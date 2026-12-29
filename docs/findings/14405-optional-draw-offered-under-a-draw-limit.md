@@ -1,7 +1,8 @@
 ---
 title: "You may draw a card" can be accepted by a player who can't draw
 discoveredBy: 14405
-status: draft
+status: triaged
+issue: 15194
 confidence: high
 ---
 
