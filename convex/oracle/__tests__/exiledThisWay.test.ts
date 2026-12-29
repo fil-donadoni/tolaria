@@ -1,8 +1,10 @@
 // "If a creature card was exiled this way, …" / "For each creature card exiled
-// this way, …" and the keyword lines Daybound / Nightbound (CR 608.2c, 608.2h,
-// 702.145).
+// this way, …" / "If it was a creature card, …" and the keyword lines Daybound
+// / Nightbound (CR 608.2c, 608.2h, 702.145).
 //
-//  1. GRAMMAR — both forms, beside the golden fixture of Graveyard Trespasser.
+//  1. GRAMMAR — a golden per form, beside the golden fixture of Graveyard
+//     Trespasser: "it was" (Scavenging Ooze, General's Enforcer), and two
+//     gates over one optional exile (Deathgorge Scavenger).
 //  2. REFUSALS — neighbours the rule must NOT read.
 //  3. ENGINE — the compiled script, resolved: what was exiled decides.
 
@@ -79,6 +81,177 @@ describe("the keyword lines (CR 702.145)", () => {
     });
 });
 
+/** A gate on the card `bind` exiled. */
+const gate = (bind: string, filter: object, then: object[]) => ({
+    op: "if",
+    predicate: { boundMatchesFilter: { ref: bind }, filter },
+    then,
+});
+const exileInto = (bind: string) => ({
+    op: "moveZone",
+    target: { target: 0 },
+    to: "exile",
+    bind,
+});
+const ANY_GRAVEYARD_CARD = {
+    type: "card",
+    count: 1,
+    zone: "graveyard",
+    controller: "any",
+};
+
+describe("goldens (CR 608.2c, 608.2h)", () => {
+    it("Scavenging Ooze — “If it was a creature card”, two instructions", () => {
+        const line =
+            "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Scavenging Ooze",
+                manaCost: "{1}{G}",
+                typeLine: "Creature — Ooze",
+                oracleText: line,
+                power: "2",
+                toughness: "2",
+            })
+        );
+        expect(outcome).toMatchObject({ state: "ready" });
+        expect(outcome.state !== "unparsed" && outcome.definition).toEqual({
+            name: "Scavenging Ooze",
+            types: ["Creature"],
+            subtypes: ["Ooze"],
+            manaCost: { X: 1, G: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText: line,
+            activatedAbilities: [
+                {
+                    id: "scavenging-ooze-ability",
+                    oracleText: line,
+                    cost: { mana: { G: 1 } },
+                    useStack: true,
+                    targetRequirement: ANY_GRAVEYARD_CARD,
+                    effects: [
+                        exileInto("$exiled1"),
+                        gate("$exiled1", { type: "Creature" }, [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "+1/+1",
+                                target: { ref: "$source" },
+                                count: 1,
+                            },
+                            { op: "gainLife", player: "controller", amount: 1 },
+                        ]),
+                    ],
+                },
+            ],
+        });
+    });
+
+    it("General's Enforcer — “If it was a creature card” makes a token", () => {
+        const line =
+            "{2}{W}{B}: Exile target card from a graveyard. If it was a creature card, create a 1/1 white Human Soldier creature token.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "General's Enforcer",
+                manaCost: "{W}{B}",
+                typeLine: "Creature — Human Soldier",
+                oracleText: `Legendary Humans you control have indestructible.\n${line}`,
+                power: "2",
+                toughness: "3",
+            })
+        );
+        expect(outcome).toMatchObject({ state: "ready" });
+        expect(
+            outcome.state !== "unparsed" &&
+                outcome.definition.activatedAbilities
+        ).toEqual([
+            {
+                id: "general-s-enforcer-ability",
+                oracleText: line,
+                cost: { mana: { X: 2, W: 1, B: 1 } },
+                useStack: true,
+                targetRequirement: ANY_GRAVEYARD_CARD,
+                effects: [
+                    exileInto("$exiled1"),
+                    gate("$exiled1", { type: "Creature" }, [
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Human Soldier",
+                                types: ["Creature"],
+                                subtypes: ["Human", "Soldier"],
+                                power: 1,
+                                toughness: 1,
+                                colors: ["W"],
+                            },
+                            controller: "controller",
+                        },
+                    ]),
+                ],
+            },
+        ]);
+    });
+
+    it("Deathgorge Scavenger — two gates over one optional exile", () => {
+        const line =
+            "Whenever this creature enters or attacks, you may exile target card from a graveyard. If a creature card is exiled this way, you gain 2 life. If a noncreature card is exiled this way, this creature gets +1/+1 until end of turn.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Deathgorge Scavenger",
+                manaCost: "{2}{G}",
+                typeLine: "Creature — Dinosaur",
+                oracleText: line,
+                power: "3",
+                toughness: "2",
+            })
+        );
+        expect(outcome).toMatchObject({ state: "ready" });
+        expect(
+            outcome.state !== "unparsed" &&
+                outcome.definition.triggerDescriptors
+        ).toEqual([
+            {
+                id: "deathgorge-scavenger-trigger",
+                oracleText: line,
+                head: { kind: "enters-or-attacks" },
+                targetRequirement: ANY_GRAVEYARD_CARD,
+                effects: [
+                    {
+                        op: "mayPay",
+                        player: "controller",
+                        prompt: "Exile target card from a graveyard?",
+                        bind: "$may1",
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: "$may1" },
+                        then: [
+                            exileInto("$exiled2"),
+                            gate("$exiled2", { type: "Creature" }, [
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 2,
+                                },
+                            ]),
+                            gate("$exiled2", { excludeType: "Creature" }, [
+                                {
+                                    op: "pump",
+                                    target: { ref: "$source" },
+                                    power: 1,
+                                    toughness: 1,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ]),
+                        ],
+                    },
+                ],
+            },
+        ]);
+    });
+});
+
 describe("refusals (fail-closed)", () => {
     it.each([
         // No exile before it.
@@ -92,6 +265,15 @@ describe("refusals (fail-closed)", () => {
         "Exile up to one target card from a graveyard. If a creature card was exiled this way, destroy target land.",
         // Another quality than "creature card".
         "Exile up to one target card from a graveyard. If a land card was exiled this way, you gain 1 life.",
+        "Exile target card from a graveyard. If it was a land card, you gain 1 life.",
+        // "It" is not a card a graveyard exile announced.
+        "If it was a creature card, you gain 1 life.",
+        "Exile target creature. If it was a creature card, you gain 1 life.",
+        "Exile up to two target cards from graveyards. If it was a creature card, you gain 1 life.",
+        // The other branch of the gate has no reading yet.
+        "Exile target card from a graveyard. If it was a creature card, you gain 3 life. Otherwise, you draw a card.",
+        // A second gate behind the "for each" form, which already ran per card.
+        "Exile up to two target cards from graveyards. For each creature card exiled this way, you gain 1 life. If a noncreature card is exiled this way, you gain 1 life.",
     ])("%s", (text) => {
         expect(sorcery(text).state).toBe("unparsed");
     });
@@ -147,6 +329,20 @@ describe("what was exiled decides (CR 608.2c, 608.2h)", () => {
         ["a target already gone", [], ["p2-body0"], [20, 20], []],
     ] as const)("if — %s", (_, pile, targets, life, exiled) => {
         expect(cast(IF, [], [...pile], [...targets])).toEqual({ life, exiled });
+    });
+
+    // CR 608.2h — the second gate reads the same card as the first, and a card
+    // that was never exiled is not a noncreature card.
+    const BOTH = register(
+        "both",
+        "Exile target card from a graveyard. If it was a creature card, you gain 1 life. If a noncreature card is exiled this way, each opponent loses 1 life."
+    );
+    it.each([
+        ["a creature card", ["body"], "p2-body0", [21, 20]],
+        ["a land card", ["land"], "p2-land0", [20, 19]],
+        ["a target already gone", [], "p2-land0", [20, 20]],
+    ] as const)("two gates — %s", (_, pile, target, life) => {
+        expect(cast(BOTH, [], [...pile], [target]).life).toEqual(life);
     });
 
     it("for each — two creature cards from two graveyards count twice", () => {

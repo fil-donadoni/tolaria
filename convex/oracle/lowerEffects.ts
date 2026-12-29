@@ -13754,11 +13754,14 @@ function lowerForEachSourceCounter(
 
 /**
  * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>. If a creature
- * card was exiled this way, <effect>" / "For each creature card exiled this way,
- * <effect>". Each announced slot's move binds the card as it last was in the
- * graveyard, and nothing when its target was gone (CR 608.2b); the effect then
- * runs once behind each bind that was a creature card. The "if" form over
- * several targets would run it more than once, so it is refused there.
+ * card was exiled this way, <effect>" / "If it was a creature card, <effect>" /
+ * "For each creature card exiled this way, <effect>". Each announced slot's move
+ * binds the card as it last was in the graveyard, and nothing when its target
+ * was gone (CR 608.2b); each gate's effect then runs once behind each bind that
+ * was (or, for "noncreature", was not) a creature card. The "if" form over
+ * several targets would run it more than once, so it is refused there. Behind
+ * "you may exile", the gates join the accepted branch: a declined exile binds
+ * no card for them to read.
  */
 function lowerExiledCreatureCards(
     sentence: Extract<FrameIR, { frame: "exiledCreatureCards" }>,
@@ -13773,9 +13776,19 @@ function lowerExiledCreatureCards(
         return unlowerable(
             '"exiled this way" follows no exile of target cards from a graveyard'
         );
+    const [ask, accepted] = exile.value;
+    const optional =
+        exile.value.length === 2 &&
+        ask?.op === "mayPay" &&
+        accepted?.op === "if" &&
+        accepted.else === undefined &&
+        "binding" in accepted.predicate &&
+        accepted.predicate.binding === ask.bind
+            ? { ask, accepted }
+            : null;
     const binds: string[] = [];
-    const moves: EffectOp[] = [];
-    for (const op of exile.value) {
+    const ops: EffectOp[] = [];
+    for (const op of optional?.accepted.then ?? exile.value) {
         if (
             op.op !== "moveZone" ||
             op.to !== "exile" ||
@@ -13788,31 +13801,36 @@ function lowerExiledCreatureCards(
             );
         const bind = walk.nextBind("exiled");
         binds.push(bind);
-        moves.push({ ...op, bind });
+        ops.push({ ...op, bind });
     }
     if (!sentence.each && binds.length !== 1)
         return unlowerable(
             '"If a creature card was exiled this way" reads one exiled card'
         );
-    const inner = gatedSentence(sentence.effect, walk, site);
-    if (!inner.ok) return inner;
+    for (const { creature, effect } of sentence.gates) {
+        const inner = gatedSentence(effect, walk, site);
+        if (!inner.ok) return inner;
+        for (const bind of binds)
+            ops.push({
+                op: "if",
+                predicate: {
+                    boundMatchesFilter: { ref: bind },
+                    filter: creature
+                        ? { type: "Creature" }
+                        : { excludeType: "Creature" },
+                },
+                then: structuredClone(inner.value),
+            });
+    }
     if (walk.targets.requirements().length !== from + 1)
         return unlowerable(
             'an effect behind "exiled this way" announces a target of its own'
         );
-    return lowered([
-        ...moves,
-        ...binds.map(
-            (bind): EffectOp => ({
-                op: "if",
-                predicate: {
-                    boundMatchesFilter: { ref: bind },
-                    filter: { type: "Creature" },
-                },
-                then: structuredClone(inner.value),
-            })
-        ),
-    ]);
+    return lowered(
+        optional === null
+            ? ops
+            : [optional.ask, { ...optional.accepted, then: ops }]
+    );
 }
 
 /**

@@ -60,6 +60,7 @@ import {
     readOwnPermanentChoice,
     replacementBody,
     withoutInstead,
+    type ExiledCardGateIR,
     type FrameChainIR,
     type FrameIR,
     type GateConditionIR,
@@ -3079,14 +3080,15 @@ export type SentenceIR =
           readonly awaitsReturnOther?: true;
       }
     /**
-     * CR 608.2c — "If a creature card was exiled this way, <effect>" / "For
-     * each creature card exiled this way, <effect>": reads the exile of the
-     * sentence before it, and is folded with it (the `exiledCreatureCards` frame).
+     * CR 608.2c — "If a creature card was exiled this way, <effect>" / "If it
+     * was a creature card, <effect>" / "For each creature card exiled this way,
+     * <effect>": reads the exile of the sentence before it, and is folded with
+     * it (the `exiledCreatureCards` frame).
      */
     | {
           readonly role: "exiled-creature-card-gate";
           readonly each: boolean;
-          readonly effect: EffectSentenceIR;
+          readonly gate: ExiledCardGateIR;
       }
     /** CR 400.3 — "Return the other to its owner's hand.", the unpicked one. */
     | { readonly role: "pair-return-other" }
@@ -6497,14 +6499,25 @@ export function assembleSentences(
                     ok: false,
                     reason: '"exiled this way" follows no exile',
                 };
+            // A second "if" reads the same exiled card as the first.
+            const read =
+                previous.kind === undefined && previous.frames.length === 1
+                    ? previous.frames[0]!
+                    : undefined;
+            const joins =
+                read?.frame === "exiledCreatureCards" &&
+                !read.each &&
+                !sentence.each;
             effects.push({
                 frames: [
-                    {
-                        frame: "exiledCreatureCards",
-                        exile: previous,
-                        each: sentence.each,
-                        effect: sentence.effect,
-                    },
+                    joins
+                        ? { ...read, gates: [...read.gates, sentence.gate] }
+                        : {
+                              frame: "exiledCreatureCards",
+                              exile: previous,
+                              each: sentence.each,
+                              gates: [sentence.gate],
+                          },
                 ],
             });
             continue;
@@ -9196,9 +9209,15 @@ const DELAYED_REMOVAL_NEXT_END_STEP =
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
     /^Choose a card name, then reveal a card at random from your hand$/;
-/** CR 608.2c — the two sentences reading the creature cards just exiled. */
+/**
+ * CR 608.2c — the sentences reading the cards just exiled. The "if" wordings
+ * are the ones a corpus card with a golden prints; another card type, or "it
+ * was" under a noncreature reading, has none and stays refused.
+ */
 const IF_CREATURE_CARD_EXILED =
-    /^If a creature card was exiled this way, (.+)$/;
+    /^If (?:it was a creature card|a creature card (?:was|is) exiled this way), (.+)$/;
+const IF_NONCREATURE_CARD_EXILED =
+    /^If a noncreature card is exiled this way, (.+)$/;
 const FOR_EACH_CREATURE_CARD_EXILED =
     /^For each creature card exiled this way, (.+)$/;
 /** CR 201.2a — the gate sentence that reads it back. */
@@ -10516,6 +10535,7 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         const exiledCreature =
             span.match(IF_CREATURE_CARD_EXILED) ??
+            span.match(IF_NONCREATURE_CARD_EXILED) ??
             span.match(FOR_EACH_CREATURE_CARD_EXILED);
         if (exiledCreature !== null) {
             const inner = sentenceRule.run(capitalise(exiledCreature[1]!), ctx);
@@ -10528,7 +10548,10 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             return ok({
                 role: "exiled-creature-card-gate" as const,
                 each: FOR_EACH_CREATURE_CARD_EXILED.test(span),
-                effect: inner.value.effect,
+                gate: {
+                    creature: !IF_NONCREATURE_CARD_EXILED.test(span),
+                    effect: inner.value.effect,
+                },
             });
         }
         // CR 701.19c — "A creature destroyed this way" is the anaphoric noun
