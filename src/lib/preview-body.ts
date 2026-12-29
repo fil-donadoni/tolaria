@@ -388,6 +388,11 @@ export type PreviewBodyContent = {
      *  restriction regardless of whether the permanent's own printed text
      *  happens to be visible. */
     skipNextUntap?: boolean;
+    /** CR 302.6 — true when this battlefield permanent entered the battlefield
+     *  this turn (`enteredOnTurn` equals the engine turn). Not
+     *  `isSummoningSick`, which outlives the turn and is set again on a
+     *  control change. False off the battlefield and with no game context. */
+    enteredThisTurn?: boolean;
     /** CR 701.43a / 508.1g — true while an exert is CHOSEN for the declaration
      *  being made (revocable, on `combat.exertedIds`) and not yet paid. The
      *  paid state is {@link skipNextUntap}'s line, extended not duplicated. */
@@ -715,6 +720,10 @@ type PreviewGameCtx = {
     /** Structurally forwarded from `GameContext.spellsCastThisTurn` — the live
      *  Storm tally (CR 702.40a) the count chip reads for a card off the stack. */
     spellsCastThisTurn?: number;
+    /** Structurally forwarded from `GameContext.engineTurn` — the wire
+     *  `GameState.turn`, the scale `CardInstance.enteredOnTurn` is stamped on.
+     *  Never the display `turn`. */
+    engineTurn?: number;
 };
 
 // Builds one preview face from a definition id.
@@ -932,6 +941,10 @@ export function buildPreviewBody(
                 ? attachmentHostName(cardInstance, gameCtx.allPlayers)
                 : null,
         skipNextUntap: !!cardInstance?.skipNextUntap,
+        enteredThisTurn:
+            cardInstance?.zone === "battlefield" &&
+            typeof gameCtx?.engineTurn === "number" &&
+            cardInstance.enteredOnTurn === gameCtx.engineTurn,
         exertPending: exertStatus(cardInstance, gameCtx?.combat) === "pending",
         blockedNote:
             cardInstance && gameCtx
