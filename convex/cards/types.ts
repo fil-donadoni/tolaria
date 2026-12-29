@@ -9259,6 +9259,10 @@ export interface SpellContext {
          *  characteristic-defining ability sets (CR 208.2a). Read by
          *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
         power?: number;
+        /** CR 208.1 — the card's toughness in this zone
+         *  (`offBattlefieldToughness`): `undefined` like `power`. Read by
+         *  `EffectCardFilter.toughnessAtMost`, which fails CLOSED on it. */
+        toughness?: number;
     }>;
 
     /** Characteristics of every card in `playerId`'s library, read from the
@@ -9298,6 +9302,10 @@ export interface SpellContext {
          *  Read by `choice.distinctBy: "power"` (issue #6475) and
          *  `EffectCardFilter.powerAtMost`. */
         power?: number;
+        /** CR 208.1 — the card's toughness in this zone
+         *  (`offBattlefieldToughness`): `undefined` like `power`. Read by
+         *  `EffectCardFilter.toughnessAtMost`, which fails CLOSED on it. */
+        toughness?: number;
     }>;
 
     /** Characteristics of every card `playerId` owns OUTSIDE the game (CR
@@ -9322,6 +9330,10 @@ export interface SpellContext {
          *  characteristic-defining ability sets (CR 208.2a). Read by
          *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
         power?: number;
+        /** CR 208.1 — the card's toughness in this zone
+         *  (`offBattlefieldToughness`): `undefined` like `power`. Read by
+         *  `EffectCardFilter.toughnessAtMost`, which fails CLOSED on it. */
+        toughness?: number;
     }>;
 
     /** CR 400.11b — raise the `choose-outside-game-card` pick: `playerId`
@@ -9382,6 +9394,10 @@ export interface SpellContext {
          *  characteristic-defining ability sets (CR 208.2a). Read by
          *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
         power?: number;
+        /** CR 208.1 — the card's toughness in this zone
+         *  (`offBattlefieldToughness`): `undefined` like `power`. Read by
+         *  `EffectCardFilter.toughnessAtMost`, which fails CLOSED on it. */
+        toughness?: number;
     }>;
     /** CR 404 / 400.7 — owner of the graveyard currently holding `id`, or
      *  undefined when the card isn't in any graveyard. Lets the interpreter
@@ -9421,6 +9437,10 @@ export interface SpellContext {
          *  characteristic-defining ability sets (CR 208.2a). Read by
          *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
         power?: number;
+        /** CR 208.1 — the card's toughness in this zone
+         *  (`offBattlefieldToughness`): `undefined` like `power`. Read by
+         *  `EffectCardFilter.toughnessAtMost`, which fails CLOSED on it. */
+        toughness?: number;
     }>;
     /** CR 400.7 — owner of the exile zone currently holding `id`, or undefined
      *  when the card isn't in any exile. Mirrors `getGraveyardCardOwner`. */
@@ -18361,6 +18381,13 @@ export interface EffectCardFilter {
      *  it propagates 1:1 onto `PermanentFilter.powerAtMost`, the EFFECTIVE
      *  power (CR 613.4). A non-negative integer literal. */
     powerAtMost?: number;
+    /** Inclusive UPPER bound on toughness, CR 208.1 — "a creature card with
+     *  toughness 2 or less". The twin of `powerAtMost`, read the same way: in
+     *  a hidden zone the toughness `getLibraryCards` reports (none, or one a
+     *  characteristic-defining ability sets, CR 208.2a, FAILS CLOSED); on the
+     *  battlefield propagated 1:1 onto `PermanentFilter.toughnessAtMost`, the
+     *  EFFECTIVE toughness (CR 613.4). A non-negative integer literal. */
+    toughnessAtMost?: number;
     manaValueAtMost?: number | EffectXValue | EffectSacrificedValue;
     /** Exact mana-value match (CR 202.3, issue #1083) — a card matches only if
      *  its mana value equals `manaValueEquals` precisely, not merely "at
