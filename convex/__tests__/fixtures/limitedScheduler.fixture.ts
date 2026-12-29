@@ -39,6 +39,8 @@ export interface LimitedScheduler {
     runNext: (ctx: MutationCtx, name: string) => Promise<boolean>;
     /** Runs build jobs until none is queued; `afterEach` sees every step. */
     drainBuilds: (ctx: MutationCtx, afterEach?: () => void) => Promise<number>;
+    /** Same, for the scheduled picks of auto-driven Seats. */
+    drainPicks: (ctx: MutationCtx, afterEach?: () => void) => Promise<number>;
 }
 
 export function makeLimitedScheduler(): LimitedScheduler {
@@ -62,6 +64,17 @@ export function makeLimitedScheduler(): LimitedScheduler {
         await (HANDLERS[name] as Registered)._handler(ctx, job.args as never);
         return true;
     };
+    const drain =
+        (name: string) =>
+        async (ctx: MutationCtx, afterEach = () => {}) => {
+            let ran = 0;
+            while (await runNext(ctx, name)) {
+                ran++;
+                afterEach();
+                if (ran > 100) throw new Error(`${name} never ends`);
+            }
+            return ran;
+        };
     return {
         scheduler: {
             runAfter: record,
@@ -71,14 +84,7 @@ export function makeLimitedScheduler(): LimitedScheduler {
         } as unknown as MutationCtx["scheduler"],
         jobs,
         runNext,
-        drainBuilds: async (ctx, afterEach = () => {}) => {
-            let ran = 0;
-            while (await runNext(ctx, BUILD_JOB)) {
-                ran++;
-                afterEach();
-                if (ran > 100) throw new Error("the build chain never ends");
-            }
-            return ran;
-        },
+        drainBuilds: drain(BUILD_JOB),
+        drainPicks: drain(PICKS_JOB),
     };
 }

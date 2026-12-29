@@ -97,12 +97,13 @@ function openTable(humans: string[]) {
         /** Runs every queued picks job; returns the most picks one step made. */
         drainPicks: async () => {
             let most = 0;
-            for (let step = 0; ; step++) {
-                if (step > 100) throw new Error("the picks chain never ends");
-                const before = picksMade();
-                if (!(await jobs.runNext(ctx, PICKS_JOB))) return most;
-                most = Math.max(most, picksMade() - before);
-            }
+            let before = picksMade();
+            await jobs.drainPicks(ctx, () => {
+                const now = picksMade();
+                most = Math.max(most, now - before);
+                before = now;
+            });
+            return most;
         },
     };
 }
