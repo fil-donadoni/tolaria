@@ -12,6 +12,7 @@ import {
     button,
     copies,
     counts,
+    enter,
     mountEditor,
     openSearch,
     press,
@@ -169,6 +170,19 @@ describe("a result", () => {
         expect(drawer()).toBeTruthy();
     });
 
+    it("⇄ brings back a card that is only in the sideboard", async () => {
+        mountEditor({ cards: [], sideboard: copies("Serra Angel", 2) });
+        await openSearch();
+        type("angel");
+        await result("Serra Angel");
+        inDrawer("Move one Serra Angel to the maindeck");
+        expect(counts()).toEqual({ main: 1, side: 1 });
+        inDrawer("Move one Serra Angel to the sideboard");
+        expect(counts()).toEqual({ main: 0, side: 2 });
+        inDrawer("Add one Serra Angel");
+        expect(counts()).toEqual({ main: 1, side: 2 });
+    });
+
     it("says when the card is not legal in the deck", async () => {
         mountEditor({
             cards: copies("Lightning Bolt", 5),
@@ -201,6 +215,25 @@ describe("a result", () => {
             printChosen: true,
         });
     });
+});
+
+it("a Set filter left in the search does not choose the quick add's printing", async () => {
+    const { sinks } = mountEditor(DECK, {
+        preferred: { "Serra Angel": { printId: "print-x", setCode: "xxx" } },
+    });
+    await openSearch();
+    type("s:lea angel");
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await result("Serra Angel");
+    enter(
+        screen.getByRole("combobox", { name: "Quick add", hidden: true }),
+        "serra angel"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save", hidden: true }));
+    await waitFor(() => expect(sinks.user.update).toHaveBeenCalled());
+    const added = sinks.user.update.mock.calls[0][1].cards.at(-1);
+    expect(added.cardName).toBe("Serra Angel");
+    expect(added.printChosen).toBeUndefined();
 });
 
 describe("cards the engine does not have", () => {

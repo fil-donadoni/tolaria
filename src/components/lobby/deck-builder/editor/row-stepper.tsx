@@ -12,11 +12,13 @@ const PLATE =
  * ⇄ − n + over a card, in place of its ×N badge while it is pointed at (issue
  * #15196): as tall as the strip a pile leaves visible, so the rest of the
  * strip still selects the card. "+" keeps its place from no copy to many, so
- * it can be pressed again and again. Touch has the card sheet instead.
+ * it can be pressed again and again. A card with copies only in the other zone
+ * keeps ⇄, to bring one back. Touch has the card sheet instead.
  */
 export default function RowStepper({
     name,
     count,
+    elsewhere = 0,
     zone,
     shape,
     onAdd,
@@ -26,33 +28,38 @@ export default function RowStepper({
     name: string;
     /** Copies in `zone`. */
     count: number;
+    /** Copies in the other zone, where the stepper stands for both. */
+    elsewhere?: number;
     zone: DeckZone;
     shape: "tile" | "row";
     onAdd: () => void;
     onRemove: () => void;
-    /** One copy to the other zone. */
+    /** One copy to the other zone, or back from it when `zone` has none. */
     onMove: () => void;
 }) {
+    const inMain = zone === "main" ? count > 0 : count === 0;
     return (
         <span
             className={cn(
                 "pointer-events-none absolute top-0 z-10 flex h-9 items-center rounded-full bg-surface-elevated text-parchment opacity-0 shadow-raised ring-1 ring-border-strong transition-opacity duration-(--motion-base) ring-inset group-focus-within/edit:pointer-events-auto group-focus-within/edit:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100 pointer-coarse:hidden",
-                count === 0 &&
+                count + elsewhere === 0 &&
                     "pointer-events-auto bg-accent opacity-100 ring-accent",
                 shape === "tile" ? "-right-2.5" : "right-0"
             )}
         >
+            {count + elsewhere > 0 && (
+                <Button
+                    variant="ghost"
+                    size="icon-large"
+                    className={cn(PRESS, PLATE, "mr-1")}
+                    aria-label={`Move one ${name} to the ${inMain ? "sideboard" : "maindeck"}`}
+                    onClick={onMove}
+                >
+                    <ArrowRightLeft />
+                </Button>
+            )}
             {count > 0 && (
                 <>
-                    <Button
-                        variant="ghost"
-                        size="icon-large"
-                        className={cn(PRESS, PLATE, "mr-1")}
-                        aria-label={`Move one ${name} to the ${zone === "main" ? "sideboard" : "maindeck"}`}
-                        onClick={onMove}
-                    >
-                        <ArrowRightLeft />
-                    </Button>
                     <Button
                         variant="ghost"
                         size="icon-large"
@@ -72,7 +79,7 @@ export default function RowStepper({
                 size="icon-large"
                 className={cn(
                     PRESS,
-                    count === 0
+                    count + elsewhere === 0
                         ? "text-surface-base hover:text-surface-base"
                         : PLATE
                 )}

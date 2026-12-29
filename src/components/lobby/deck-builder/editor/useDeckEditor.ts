@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tryGetCardByName, type CardPrinting } from "@convex/cards/catalogue";
 import {
     DECK_CREATION_FORMATS,
@@ -101,9 +101,17 @@ export function useDeckEditor(props: DeckEditorProps) {
         sideboard: [],
     });
 
+    const openedArt = opened?.art ?? null;
+    // Once a save has written an art, "never picked" no longer means the stored
+    // one: an undo back to it has to write the art the deck was opened with.
+    const wroteArt = useRef(false);
     const save = useCallback<DeckSaveSink>(
-        (pending, identity) =>
-            dispatchDeckSave(
+        (pending, identity) => {
+            const art =
+                pending.featuredCardId ??
+                (wroteArt.current ? (openedArt ?? AUTO_ART) : undefined);
+            wroteArt.current ||= art !== undefined;
+            return dispatchDeckSave(
                 kind,
                 sinks,
                 identity,
@@ -121,10 +129,11 @@ export function useDeckEditor(props: DeckEditorProps) {
                 ),
                 cards: pending.cards,
                 sideboard: pending.sideboard,
-                featuredCardId: pending.featuredCardId,
+                featuredCardId: art,
                 layout: pending.layout,
-            }),
-        [kind, mode, sinks, fullCatalogue?.rows]
+            });
+        },
+        [kind, mode, sinks, fullCatalogue?.rows, openedArt]
     );
     const workspace = useDeckWorkspace({
         initialIdentity,
@@ -248,7 +257,6 @@ export function useDeckEditor(props: DeckEditorProps) {
         [trackedUpdate]
     );
 
-    const openedArt = opened?.art ?? null;
     /** Shows a card in another printing. `everywhere`: the user keeps it for
      *  the whole game, and this deck follows. */
     const reprint = (
@@ -307,13 +315,22 @@ export function useDeckEditor(props: DeckEditorProps) {
 
     const activeSets = url.filters.sets;
     const { cardOf } = prints;
-    /** A search result as a card of this deck: the printing it would add. */
-    const rowOf = useCallback(
-        (entry: CardIndexEntry): DeckRow => {
-            const card = cardOf(deck, entry, activeSets);
+    const toRow = useCallback(
+        (entry: CardIndexEntry, sets: readonly string[]): DeckRow => {
+            const card = cardOf(deck, entry, sets);
             return toDeckRows([card], deckCardLookup(resolve, [card]))[0];
         },
-        [cardOf, deck, activeSets, resolve]
+        [cardOf, deck, resolve]
+    );
+    /** A catalogue card as a card of this deck: the printing it would add. */
+    const rowOf = useCallback(
+        (entry: CardIndexEntry) => toRow(entry, []),
+        [toRow]
+    );
+    /** The same in the search, where a Set filter chooses the printing. */
+    const resultRowOf = useCallback(
+        (entry: CardIndexEntry) => toRow(entry, activeSets),
+        [toRow, activeSets]
     );
 
     const size = deck.cards.length + deck.sideboard.length;
@@ -346,6 +363,7 @@ export function useDeckEditor(props: DeckEditorProps) {
             [owned]
         ),
         rowOf,
+        resultRowOf,
         add,
         remove,
         move,

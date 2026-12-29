@@ -12,6 +12,7 @@ export interface QuickAddCard {
     colors: readonly string[];
 }
 
+/** A longer number is part of a name: "1996 World Champion". */
 export function parseQuickAdd(typed: string): {
     count: number;
     /** As typed, without the count. */
@@ -20,7 +21,7 @@ export function parseQuickAdd(typed: string): {
     want: string;
 } {
     const [, n, words = ""] =
-        /^(?:(\d+)x?(?:\s+|$))?(.*)$/i.exec(typed.trimStart()) ?? [];
+        /^(?:(\d{1,2})x?(?:\s+|$))?(.*)$/i.exec(typed.trimStart()) ?? [];
     const count = Math.min(MOST_COPIES, Number(n ?? 1)) || 1;
     return { count, words: words.trim(), want: foldCardName(words.trim()) };
 }

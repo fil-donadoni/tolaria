@@ -89,6 +89,21 @@ describe("changing a printing", () => {
         ]);
     });
 
+    it("undone after a save: the deck art goes back with its card", async () => {
+        const view = mountEditor({
+            cards: [...copies("Lightning Bolt", 1), ...copies("Mountain", 1)],
+            featuredCardId: MOUNTAIN_ID,
+        });
+        await pickPrinting(LEB_MOUNTAIN_PRINT, false);
+        // The first write leaves the new print's id on the server.
+        expect((await saved(view)).featuredCardId).toBe(LEB_MOUNTAIN_PRINT);
+        fireEvent.click(
+            screen.getByRole("button", { name: "Undo", hidden: true })
+        );
+        view.sinks.user.update.mockClear();
+        expect((await saved(view)).featuredCardId).toBe(MOUNTAIN_ID);
+    });
+
     it("for the whole game: kept for the user, and this deck follows it", async () => {
         const view = mountEditor({ cards: copies("Mountain", 2) });
         await pickPrinting(LEB_MOUNTAIN_PRINT, true);

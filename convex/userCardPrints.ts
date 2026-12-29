@@ -6,21 +6,21 @@ import { foldCardName } from "./cards/textNormalize";
 
 /**
  * Preferred printing per card (issue #8755): the Print ID a user picked for a
- * card in the deck builder's results grid, keyed to the authenticated user and
- * the folded card name (`foldCardName`). `listMyCardPrints` feeds the whole
- * grid from ONE subscription; `setMyCardPrint` upserts one card's row.
+ * card, for the whole game, keyed to the authenticated user and the folded
+ * card name (`foldCardName`). `listMyCardPrints` feeds a whole screen from ONE
+ * subscription; `setMyCardPrint` upserts one card's row.
  *
- * A preference is presentation only: it picks which printing a result cell
- * shows and adds. The client falls back to `defaultEdition` when the preferred
- * printing's Set is outside the Format's allowed Sets or an active Set filter,
- * and deck legality stays server-side (ADR 0140) — nothing here is trusted by
- * deck validation.
+ * A preference is presentation only. It stands above the printing a deck or a
+ * preset stores, never above one chosen for that deck, and is applied when a
+ * deck is read (`src/lib/deckPrints.ts`, ADR 0193), which is what makes it
+ * retroactive. Deck legality stays server-side (ADR 0140): nothing here is
+ * trusted by deck validation.
  *
  * As in `userSettings.ts`, the handlers are thin passthroughs to pure
  * functions the test file drives directly (no convex-test harness).
  */
 
-/** The grid reads every preference in one query; the bound keeps it a
+/** A screen reads every preference in one query; the bound keeps it a
  *  bounded read (Convex guidelines) far above any real collection. */
 export const MAX_CARD_PRINT_PREFERENCES = 5000;
 

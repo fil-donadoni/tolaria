@@ -19,7 +19,7 @@ export default function ResultTile({
     view: EditorView;
 }) {
     const { reader, drag } = view;
-    const row = editor.rowOf(entry);
+    const row = editor.resultRowOf(entry);
     const { main, side } = editor.copies(row.cardId);
     const illegal = editor.illegal(row.name);
     // On Tabletop no rule is enforced: every printed card can be played.
@@ -69,11 +69,14 @@ export default function ResultTile({
                 <RowStepper
                     name={row.name}
                     count={main}
+                    elsewhere={side}
                     zone="main"
                     shape="tile"
                     onAdd={add}
                     onRemove={remove}
-                    onMove={() => editor.move(row.cardId, "main")}
+                    onMove={() =>
+                        editor.move(row.cardId, main > 0 ? "main" : "side")
+                    }
                 />
             </div>
             <div className="hidden pointer-coarse:grid">

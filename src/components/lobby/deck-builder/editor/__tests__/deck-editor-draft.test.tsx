@@ -164,6 +164,39 @@ describe("an unsaved deck", () => {
         expect(asked()).toBeNull();
     });
 
+    it("keeps what is added while the first save is on its way", async () => {
+        const { sinks, onClose, unmount } = start();
+        let arrive = (_id: string) => {};
+        sinks.user.create.mockReturnValue(
+            new Promise((resolve) => (arrive = resolve))
+        );
+        fireEvent.click(button("Save"));
+        enter(quickAdd(), "3 serra angel");
+        arrive("deck-1");
+        await waitFor(() => expect(onClose).toHaveBeenCalledWith("deck-1"));
+        unmount();
+        await waitFor(() => expect(sinks.user.update).toHaveBeenCalled());
+        expect(sinks.user.create).toHaveBeenCalledTimes(1);
+        const [id, deck] = sinks.user.update.mock.calls.at(-1)!;
+        expect(id).toBe("deck-1");
+        expect(deck.cards).toHaveLength(7);
+    });
+
+    it("keeps it when the page is left before that save arrives", async () => {
+        const { sinks, unmount } = start();
+        let arrive = (_id: string) => {};
+        sinks.user.create.mockReturnValue(
+            new Promise((resolve) => (arrive = resolve))
+        );
+        fireEvent.click(button("Save"));
+        enter(quickAdd(), "3 serra angel");
+        unmount();
+        arrive("deck-1");
+        await waitFor(() => expect(sinks.user.update).toHaveBeenCalled());
+        expect(sinks.user.update.mock.calls[0][1].cards).toHaveLength(7);
+        expect(sinks.user.create).toHaveBeenCalledTimes(1);
+    });
+
     it("is one per kind: a preset's is not a deck's", () => {
         start().unmount();
         mountEditor(null, { kind: "preset" });

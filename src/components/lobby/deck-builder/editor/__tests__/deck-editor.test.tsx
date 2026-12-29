@@ -2,6 +2,7 @@
 // the quick add, the keys and what Save does.
 import {
     act,
+    cleanup,
     fireEvent,
     screen,
     waitFor,
@@ -99,6 +100,31 @@ describe("the copies of a card", () => {
         expect(counts()).toEqual({ main: 5, side: 3 });
         fireEvent.keyDown(window, { key: "/" });
         expect(document.activeElement).toBe(quickAdd());
+    });
+
+    it("+ and − act where a sideboard card is", () => {
+        mountEditor({ cards: [], sideboard: copies("Serra Angel", 1) });
+        press(tile("Serra Angel"));
+        fireEvent.keyDown(window, { key: "+" });
+        expect(counts()).toEqual({ main: 0, side: 2 });
+        fireEvent.keyDown(window, { key: "-" });
+        expect(counts()).toEqual({ main: 0, side: 1 });
+    });
+
+    it("no key undoes behind a dialog", async () => {
+        mountEditor(DECK);
+        fireEvent.click(button("Add one Serra Angel"));
+        press(button("Card search"));
+        const drawer = await screen.findByRole("dialog", {
+            name: "Card search",
+        });
+        fireEvent.keyDown(drawer, { key: "z", ctrlKey: true });
+        expect(counts().main).toBe(7);
+        cleanup();
+        mountEditor(DECK);
+        fireEvent.click(button("Add one Serra Angel"));
+        fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+        expect(counts().main).toBe(6);
     });
 
     it("each gesture is one undo step, four copies at once included", () => {

@@ -19,10 +19,11 @@ export function useEditorKeys(
             return;
         }
         if (!selected) return;
-        const zone = editor.copies(selected.cardId).main > 0 ? "main" : "side";
+        const { main, side } = editor.copies(selected.cardId);
+        const zone = main === 0 && side > 0 ? "side" : "main";
         // "=" is "+" without Shift.
         if (e.key === "=" || matchesHotkey(e, HOTKEYS.deckAddCopy))
-            editor.add(selected, "main");
+            editor.add(selected, zone);
         else if (matchesHotkey(e, HOTKEYS.deckRemoveCopy))
             editor.remove(selected.cardId, zone);
         else if (matchesHotkey(e, HOTKEYS.deckMoveCopy))

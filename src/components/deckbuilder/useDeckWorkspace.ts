@@ -160,7 +160,7 @@ export function useDeckWorkspace({
             }
             pendingRef.current = next;
             clearTimer();
-            if (!autosave) return;
+            if (!autosave && identityRef.current === null) return;
             timerRef.current = window.setTimeout(() => {
                 timerRef.current = null;
                 // A rejection is left unhandled on purpose: `saveError` tells the
@@ -172,11 +172,17 @@ export function useDeckWorkspace({
     );
 
     useEffect(() => {
-        if (!autosave) return;
+        const leave = async () => {
+            // Without autosave the first write is the player's to ask for. One
+            // on its way counts: what was edited since follows it.
+            if (!autosave && identityRef.current === null)
+                await inflightRef.current;
+            if (autosave || identityRef.current !== null) await flush();
+        };
         return () => {
             // Nobody is left to tell: the write that failed first has already
             // reached the player and the global error handler.
-            flush().catch(() => {});
+            leave().catch(() => {});
         };
     }, [autosave, flush]);
 

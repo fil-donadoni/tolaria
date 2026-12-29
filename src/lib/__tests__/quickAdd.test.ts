@@ -27,7 +27,9 @@ describe("parseQuickAdd", () => {
         ["4x Bolt", 4, "Bolt"],
         ["  bolt", 1, "bolt"],
         ["0 bolt", 1, "bolt"],
-        ["999 forest", 60, "forest"],
+        ["99 forest", 60, "forest"],
+        // Three digits and more are a name.
+        ["1996 world champion", 1, "1996 world champion"],
         ["12", 12, ""],
     ])("reads %j", (typed, count, words) => {
         expect(parseQuickAdd(typed)).toMatchObject({ count, words });
