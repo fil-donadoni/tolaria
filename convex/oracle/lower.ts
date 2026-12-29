@@ -1828,7 +1828,8 @@ const OPTIONAL_DRAW_SKIP_WORDING = {
 /** CR 702.155a — the keyword, as the keyword slot reports it. */
 const READ_AHEAD = "read ahead";
 
-/** CR 208.1 — a printed power, toughness or loyalty that is a number. */
+/** CR 208.1 — a printed power or toughness that is a number; a printed loyalty
+ *  is read the same way. */
 function readPt(
     value: string | undefined,
     what: string
@@ -1874,7 +1875,10 @@ function readSide(
     const added =
         (definer.plus ?? 0) +
         (side === "toughness" ? (definer.toughnessPlus ?? 0) : 0);
-    return value !== undefined && starOffset(value) === added
+    // A hand-written definition holds its base in the star's place, and the
+    // round-trip check compiles that: 0, or the number the star would carry.
+    return value !== undefined &&
+        (starOffset(value) === added || ["0", String(added)].includes(value))
         ? 0
         : { error: `printed ${side} "${value}" is not what the text defines` };
 }
