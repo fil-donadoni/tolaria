@@ -633,11 +633,19 @@ export type TriggerCondition =
     | { readonly kind: "you-have-max-speed" }
     /**
      * CR 603.4 + CR 404.1 — "if there are seven or more cards in your
-     * graveyard" (Threshold, CR 207.2c): at least `atLeast` cards in the
-     * ability controller's graveyard, checked as the trigger would trigger
-     * and again as it resolves. An absent view fails closed.
+     * graveyard" (Threshold, CR 207.2c), "if there are four or more permanent
+     * cards in your graveyard", "if there is an Elf card in your graveyard":
+     * at least `atLeast` cards in the ability controller's graveyard — of one
+     * of `types`, or with one of `subtypes`, when either is set — checked as
+     * the trigger would trigger and again as it resolves. An absent view
+     * fails closed.
      */
-    | { readonly kind: "graveyard-count"; readonly atLeast: number }
+    | {
+          readonly kind: "graveyard-count";
+          readonly atLeast: number;
+          readonly types?: readonly CardType[];
+          readonly subtypes?: readonly string[];
+      }
     /**
      * CR 603.4 + CR 207.2c — "if there are four or more card types among
      * cards in your graveyard" (Delirium): at least `atLeast` distinct card
@@ -1902,7 +1910,8 @@ function conditionHolds(
     }
     if (condition.kind === "graveyard-count")
         return (
-            graveyardSize(state, abilityControllerOf(self)) >= condition.atLeast
+            graveyardKindCount(state, abilityControllerOf(self), condition) >=
+            condition.atLeast
         );
     if (condition.kind === "no-mana-spent-to-cast")
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
@@ -4139,4 +4148,31 @@ function fixedExtraMana(
         }
     }
     return total;
+}
+
+/**
+ * CR 404.1 — how many cards in `playerId`'s graveyard a `graveyard-count`
+ * condition counts: every card, or those of one of `types` / with one of
+ * `subtypes`. A card the view gives no subtypes has none.
+ */
+function graveyardKindCount(
+    state: TriggerStateView,
+    playerId: string,
+    kind: {
+        readonly types?: readonly CardType[];
+        readonly subtypes?: readonly string[];
+    }
+): number {
+    const { types, subtypes } = kind;
+    if (types === undefined && subtypes === undefined)
+        return graveyardSize(state, playerId);
+    const graveyard =
+        state.players.find((p) => p.id === playerId)?.graveyard ?? [];
+    return graveyard.filter(
+        (card) =>
+            (types === undefined ||
+                types.some((t) => card.types.includes(t))) &&
+            (subtypes === undefined ||
+                subtypes.some((t) => card.subtypes?.includes(t) === true))
+    ).length;
 }

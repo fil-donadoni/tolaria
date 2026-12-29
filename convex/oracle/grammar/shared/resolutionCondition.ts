@@ -118,17 +118,15 @@ const libraryEmptyRule: Rule<GateConditionIR> = pattern(
     (): RuleResult<GateConditionIR> => ok({ kind: "library-empty" as const })
 );
 
-/** CR 404.1 — "there are seven or more cards in your graveyard". */
+/** CR 404.1 — "there are seven or more cards in your graveyard", "there is
+ *  an Elf card in your graveyard". */
 const graveyardAtLeastRule: Rule<GateConditionIR> = rule(
     "graveyard count bound",
     (span, ctx): RuleResult<GateConditionIR> => {
         const count = graveyardCountRule.run(span, ctx);
-        return count.ok
-            ? ok({
-                  kind: "graveyard-at-least" as const,
-                  atLeast: count.value.atLeast,
-              })
-            : count;
+        if (!count.ok) return count;
+        const { kind: _, ...bound } = count.value;
+        return ok({ kind: "graveyard-at-least" as const, ...bound });
     }
 );
 
