@@ -394,8 +394,8 @@ export function findPlayerInView(
 
 /** True if the event's target permanent passes `filter` (CR 109.4
  *  controller-relations resolved via the source's `self` view). Returns
- *  `false` if the target isn't a permanent or has left the battlefield —
- *  the trigger doesn't fire (callers can compose with target-kind checks). */
+ *  `false` if the target isn't a permanent. A recipient that has left the
+ *  battlefield is matched by the event's snapshot of it (CR 603.10). */
 export function passesTargetPermanentFilter(
     event: DamageDealtEvent,
     self: PermanentView,
@@ -408,21 +408,20 @@ export function passesTargetPermanentFilter(
         selfControllerId: self.controllerId,
     };
     if (filter === undefined) return true;
-    // controllerRelation "self" wants the target permanent's id to equal
-    // self.id (CR 109.2). When the target permanent has left the battlefield
-    // (e.g. lethal damage already moved it to the graveyard during the same
-    // trigger batch), `findPermanentInView` returns null. Synthesise a
-    // minimal permanent shape using the event's target id so `self` triggers
-    // still fire on the source itself (the source is on the battlefield at
-    // trigger-collection time — see Fungusaur).
+    // CR 603.10 — the recipient as it is right after the damage. A creature
+    // dealt lethal damage is still on the battlefield then, but the CR 704.5g
+    // check runs before the trigger scan: once it is gone, the event's
+    // snapshot of it (`damageRecipientSnapshot`) stands in. An event with no
+    // snapshot (a synthetic one) keeps the bare id, so a `self` filter still
+    // matches the source itself (CR 109.2, Fungusaur).
     const candidate: MatchablePermanent =
         findPermanentInView(state, event.target.id) ??
         ({
             id: event.target.id,
-            types: [],
-            subtypes: [],
+            types: event.targetTypes ?? [],
+            subtypes: event.targetSubtypes ?? [],
             staticAbilities: [],
-            controllerId: undefined,
+            controllerId: event.targetControllerId,
         } as MatchablePermanent);
     return matchesPermanentFilter(candidate, filter, ctx);
 }

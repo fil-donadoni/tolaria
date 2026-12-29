@@ -8,10 +8,12 @@
 //     compared with `sortKeys` equality over its trigger descriptor.
 //  2. THE SHARED PIECE — the "dealt [combat | noncombat] damage" words are
 //     read once (`readDealtDamage`) and offered to every subject position.
-//  3. REFUSALS — the neighbours the reader must NOT take: a creature group
-//     ("a creature you control"; the damage event keeps no snapshot of the
-//     recipient, so a creature dealt lethal damage would fail the filter),
-//     "your opponents" with no "one or more", a damage threshold, a
+//  3. GROUPS — "a creature you control / an opponent controls is dealt
+//     damage" (issue #15029): the shared trigger subject's verb, lowered to a
+//     recipient filter the damage event's snapshot of the recipient answers
+//     (CR 603.10). The engine half: `gre/__tests__/compiledDealtDamageGroupHeads`.
+//  4. REFUSALS — the neighbours the reader must NOT take: an "another"
+//     group, "your opponents" with no "one or more", a damage threshold, a
 //     first-time-each-turn cap, and "that much" behind a batched head.
 
 import { describe, expect, it } from "vitest";
@@ -22,6 +24,7 @@ import {
     matchDealtDamageHead,
     readDealtDamage,
 } from "../grammar/shared/dealtDamageHead";
+import { matchSubjectHead } from "../grammar/shared/triggerSubjectHeads";
 import type { OracleCard } from "../types";
 
 function descriptor(card: OracleCard, opener: string): TriggerDescriptor {
@@ -276,13 +279,77 @@ describe("dealt-damage heads — the shared piece, read once behind every positi
     });
 });
 
+describe("dealt-damage heads — a permanent group as the recipient (issue #15029)", () => {
+    it("'a creature you control is dealt damage' lowers to a recipient filter", () => {
+        expect(
+            sortKeys(
+                descriptor(
+                    {
+                        ...PIOUS_WARRIOR,
+                        name: "Group Watcher",
+                        oracleText:
+                            "Whenever a creature you control is dealt damage, you gain 1 life.",
+                    },
+                    "Whenever a creature"
+                ).head
+            )
+        ).toEqual(
+            sortKeys({
+                kind: "damage-taken",
+                scope: "permanent",
+                filter: { types: ["Creature"], controllerRelation: "you" },
+            })
+        );
+    });
+
+    it.each([
+        [
+            "whenever a creature is dealt damage",
+            { scope: "any", filter: { types: ["Creature"] } },
+        ],
+        [
+            "whenever a creature an opponent controls is dealt combat damage",
+            {
+                scope: "opponents",
+                filter: { types: ["Creature"] },
+                damage: "combat",
+            },
+        ],
+        [
+            "whenever a Dragon you control is dealt noncombat damage",
+            {
+                scope: "yours",
+                filter: { subtypes: ["Dragon"] },
+                damage: "noncombat",
+            },
+        ],
+        [
+            "whenever a permanent you control is dealt damage",
+            { scope: "yours" },
+        ],
+    ])("%s", (span, expected) => {
+        expect(matchSubjectHead(span)).toEqual({
+            kind: "damage-taken",
+            ...expected,
+        });
+    });
+
+    it("the group verb leaves the source, its host and players to the receiver reader", () => {
+        expect(
+            matchSubjectHead(
+                "whenever another creature you control is dealt damage"
+            )
+        ).toBeNull();
+        expect(
+            matchSubjectHead("whenever enchanted land is dealt damage")
+        ).toBeNull();
+    });
+});
+
 describe("dealt-damage heads — refused neighbours", () => {
     it.each([
-        // CR 120.3 — no recipient snapshot on the damage event: a creature
-        // group would miss a creature already gone to lethal damage.
-        "whenever a creature you control is dealt damage",
-        "whenever a creature is dealt damage",
-        "whenever a creature an opponent controls is dealt damage",
+        // A group under "another": a scope the group verb does not take.
+        "whenever another creature you control is dealt damage",
         // "your opponents" without "one or more": a phrasing with no fixture.
         "whenever your opponents are dealt combat damage",
         // A threshold, an excess, a per-turn cap: arguments this head lacks.

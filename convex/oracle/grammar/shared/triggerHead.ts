@@ -527,6 +527,18 @@ export type TriggerHeadIR =
           readonly damage?: DamageKindIR;
       }
     /**
+     * CR 120.3 + CR 603.10 — "whenever a creature you control is dealt
+     * damage": a permanent group as the recipient, by the shared trigger
+     * subject's scope (`any`, `yours`, `opponents`) and its type-line
+     * narrowing, read off the damage event's snapshot of the recipient.
+     */
+    | {
+          readonly kind: "damage-taken";
+          readonly scope: "any" | "yours" | "opponents";
+          readonly filter?: SubjectFilterIR;
+          readonly damage?: DamageKindIR;
+      }
+    /**
      * CR 120.3 + CR 102.2 — "whenever you're / an opponent is dealt damage":
      * a player receiver. CR 603.2c — "ONE OR MORE opponents are": one firing
      * for damage dealt at once (`oncePerEventBatch`).

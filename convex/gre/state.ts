@@ -8588,6 +8588,7 @@ function markDamageFromPermanentSource(
             sourceTypes: desc.types,
             sourceSubtypes: desc.subtypes,
             sourceStaticAbilities: desc.staticAbilities,
+            ...damageRecipientSnapshot(found.card),
         },
     ]);
     // CR 702.15b — lifelink: the source's controller gains life equal to the
@@ -8602,6 +8603,23 @@ function markDamageFromPermanentSource(
     // CR 702.2b — deathtouch: nonzero damage from a deathtouch source marks the
     // creature for destruction as an SBA (CR 704.5h).
     markDeathtouchDamage(found.card, desc.staticAbilities, reduced);
+}
+
+/** CR 603.10 — the permanent recipient of damage as it is when the damage is
+ *  dealt, stamped on its `DAMAGE_DEALT`: a creature dealt lethal damage
+ *  leaves only at the next state-based-action check (CR 704.5g), before the
+ *  trigger scan reads the board, and a "whenever a creature you control is
+ *  dealt damage" filter must still see what it was. */
+export function damageRecipientSnapshot(card: CardInstanceState): {
+    targetTypes: ReadonlyArray<CardType>;
+    targetSubtypes: ReadonlyArray<string>;
+    targetControllerId: string;
+} {
+    return {
+        targetTypes: card.types,
+        targetSubtypes: card.subtypes,
+        targetControllerId: card.controllerId,
+    };
 }
 
 /** Generic Fight primitive (CR 701.14-style mutual damage). Two creatures
@@ -17396,6 +17414,7 @@ export function buildSpellContext(
                         sourceTypes: desc.types,
                         sourceSubtypes: desc.subtypes,
                         sourceStaticAbilities: desc.staticAbilities,
+                        ...damageRecipientSnapshot(found.card),
                     },
                 ]);
                 // CR 702.15b — lifelink: the resolving source's controller

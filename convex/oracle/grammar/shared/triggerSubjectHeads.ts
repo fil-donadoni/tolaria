@@ -38,6 +38,7 @@
 
 import { isSelfPhrase } from "./cost";
 import { SELF_MARKER } from "../../normalize";
+import { readDealtDamage } from "./dealtDamageHead";
 import type { TriggerHeadIR } from "./triggerHead";
 import {
     namesCreature,
@@ -200,6 +201,36 @@ const TO_GRAVEYARD_VERB: SubjectVerb = {
     }),
     self: () => ({ kind: "left-to-graveyard", scope: "self" }),
 };
+
+/** CR 120.3 + CR 603.10 — "<subject> is dealt [combat | noncombat] damage":
+ *  the recipient a group of permanents, read off the damage event's snapshot
+ *  of it (types, subtypes, controller), so a creature that lethal damage put
+ *  into a graveyard before the trigger scan still matches. The kind is the
+ *  shared reader's (`readDealtDamage`). The source itself and its host are
+ *  `dealtDamageHead.ts`'s positions, not this verb's. */
+const DEALT_DAMAGE_GROUP_SCOPES = ["any", "yours", "opponents"] as const;
+type DealtDamageGroupScope = (typeof DEALT_DAMAGE_GROUP_SCOPES)[number];
+
+function dealtDamageVerb(
+    kind: "damage" | "combat damage" | "noncombat damage"
+): readonly [string, SubjectVerb] {
+    const dealt = readDealtDamage(`dealt ${kind}`)!;
+    return [
+        `is dealt ${kind}`,
+        {
+            fields: TYPE_FIELDS,
+            scopes: new Set<SubjectScope>(DEALT_DAMAGE_GROUP_SCOPES),
+            creatureNoun: false,
+            // `scopes` above admits only these three (`verbTakes`).
+            build: (subject) => ({
+                kind: "damage-taken",
+                scope: subject.scope as DealtDamageGroupScope,
+                ...(isEmpty(subject.filter) ? {} : { filter: subject.filter }),
+                ...dealt,
+            }),
+        },
+    ];
+}
 
 /**
  * The verbs, keyed by their printed words. Every key is one an engine head
@@ -430,6 +461,9 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             },
         },
     ],
+    dealtDamageVerb("damage"),
+    dealtDamageVerb("combat damage"),
+    dealtDamageVerb("noncombat damage"),
     // CR 603.2 + CR 115.1 — a creature of yours named as a target. The
     // engine head takes the `yours` scope and no filter.
     [
