@@ -223,6 +223,19 @@ describe("countedAmountPose (CR 608.2h)", () => {
             });
         }
         expect(countedAmountPose(thresholdSweep(7, "gt"))[0]?.count).toBe(8);
+        // "seven or fewer ... than the cards in your graveyard": the literal on
+        // the left reads the same threshold reversed.
+        const reversed = (op: "le" | "lt"): CardDefinition => {
+            const def = thresholdSweep(7);
+            const branch = def.effects![0] as {
+                predicate: { left: unknown; op: string; right: unknown };
+            };
+            const { left, right } = branch.predicate;
+            branch.predicate = { left: right, op, right: left };
+            return def;
+        };
+        expect(countedAmountPose(reversed("le"))[0]?.count).toBe(7);
+        expect(countedAmountPose(reversed("lt"))[0]?.count).toBe(8);
     });
 
     it("keeps its handful for a threshold below it", () => {
