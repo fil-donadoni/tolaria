@@ -5801,21 +5801,25 @@ const maxSpeedStaticRule: Rule<StaticClauseIR> = rule(
 // ── Frame: an additional land play (CR 305.2) ───────────────────────────────
 
 /**
- * "You may play an additional land on each of your turns." (Exploration.)
- * CR 305.2: a player can normally play one land per turn; effects can raise
- * the number. The sentence names exactly one more, so the count is 1 — the
- * bounded analogue of an unlimited allowance. Its neighbours ("As long as you
+ * "You may play an additional land on each of your turns." (Exploration) /
+ * "You may play two additional lands on each of your turns." (Azusa, Lost but
+ * Seeking). CR 305.2: a player can normally play one land per turn; effects can
+ * raise the number, here by the count the sentence names — the bounded
+ * analogue of an unlimited allowance. Its neighbours ("As long as you
  * control another Elf, …", "N+ | …") add a condition the engine encoding has
  * no place for and stay refused by the anchored regex.
  */
 const EXTRA_LAND_DROP =
-    /^You may play an additional land on each of your turns$/;
+    /^You may play (?:an additional land|(two) additional lands) on each of your turns$/;
 
 const extraLandDropRule: Rule<StaticClauseIR> = pattern(
     "additional land play",
     EXTRA_LAND_DROP,
-    (): RuleResult<StaticClauseIR> =>
-        ok({ kind: "extra-land-drop" as const, count: 1 })
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "extra-land-drop" as const,
+            count: match[1] === undefined ? 1 : 2,
+        })
 );
 
 // ── Frame: the library-top reveal (CR 401.5) ──────────────────────────────
