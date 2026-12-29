@@ -11,6 +11,7 @@ import {
 import CardPreviewAnchored from "~/components/cards/card-preview-anchored";
 import type { CardPreviewView } from "~/components/cards/card-preview-mode-toggle";
 import InspectOverlay from "~/components/editing/inspect-overlay";
+import useSessionPreviewView from "~/hooks/useSessionPreviewView";
 import { buildPreviewBody } from "~/lib/preview-body";
 import type { Row } from "./deck-model";
 
@@ -18,7 +19,13 @@ const DWELL_MS = 120;
 const GRACE_MS = 140;
 
 export interface CardReader {
+    /** Under the pointer now. */
     hovered: string | null;
+    /** What the fixed preview column shows: the last card pointed at. */
+    current: string | null;
+    view: CardPreviewView;
+    setView: (view: CardPreviewView) => void;
+    focusCard: (cardId: string) => void;
     hoverProps: (cardId: string) => {
         onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => void;
         onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => void;
@@ -30,16 +37,15 @@ export interface CardReader {
 export function useCardReader({
     order,
     floating = true,
-    initialView = "computed",
 }: {
     order: readonly Row[];
     /** false: the page has its own fixed preview, nothing floats. */
     floating?: boolean;
-    initialView?: CardPreviewView;
 }): CardReader {
     const [hovered, setHovered] = useState<string | null>(null);
     const [inspected, setInspected] = useState<string | null>(null);
-    const [view, setView] = useState<CardPreviewView>(initialView);
+    const [current, setCurrent] = useState<string | null>(null);
+    const [view, setView] = useSessionPreviewView();
     const anchorRef = useRef<HTMLDivElement | null>(null);
     const timer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -69,6 +75,7 @@ export function useCardReader({
             onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => {
                 if (e.pointerType !== "mouse") return;
                 const el = e.currentTarget as HTMLDivElement;
+                setCurrent(cardId);
                 window.clearTimeout(timer.current);
                 timer.current = window.setTimeout(() => {
                     anchorRef.current = el;
@@ -124,5 +131,14 @@ export function useCardReader({
             )}
         </>
     );
-    return { hovered, hoverProps, inspect, layer };
+    return {
+        hovered,
+        current: floating ? hovered : current,
+        view,
+        setView,
+        focusCard: setCurrent,
+        hoverProps,
+        inspect,
+        layer,
+    };
 }

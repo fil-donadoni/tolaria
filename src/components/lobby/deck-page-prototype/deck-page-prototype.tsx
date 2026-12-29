@@ -1,19 +1,15 @@
 // PROTOTYPE — throwaway. Question: what should /decks/$slug look like?
-// Three variants plus today's page, on the existing route, via ?variant=.
+// Piles | List (?view=) over shared stats; ?variant=0 is today's page.
+// The first round (A, B, C) is commit e8109b9049.
 import { useCallback, type ComponentProps } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import DeckDetail from "~/components/lobby/deck-detail";
 import { Button } from "~/components/ui/button";
-import { useDeckModel } from "./deck-model";
+import DeckPage, { type DeckView } from "./deck-page";
 import ProtoSwitcher from "./proto-switcher";
-import VariantA from "./variant-a";
-import VariantB from "./variant-b";
-import VariantC from "./variant-c";
 
 const ITEMS = [
-    { key: "A", name: "Curve on the piles" },
-    { key: "B", name: "Decklist + reader" },
-    { key: "C", name: "Showcase" },
+    { key: "new", name: "Piles / List + stats" },
     { key: "0", name: "Today" },
 ] as const;
 
@@ -22,19 +18,30 @@ export default function DeckPagePrototype(
 ) {
     const { deck, onBack, onSelect, onEdit, onDelete } = props;
     const { slug } = useParams({ from: "/decks/$slug" });
-    const search = useSearch({ strict: false }) as { variant?: unknown };
-    const variant = String(search.variant ?? "A");
+    const search = useSearch({ strict: false }) as {
+        variant?: unknown;
+        view?: unknown;
+    };
+    const view: DeckView = search.view === "list" ? "list" : "piles";
+    const variant =
+        search.variant === undefined || String(search.variant) !== "0"
+            ? "new"
+            : "0";
     const navigate = useNavigate();
-    const model = useDeckModel(deck);
-    const change = useCallback(
-        (key: string) =>
+    const go = useCallback(
+        (next: { variant?: string; view?: string }) =>
             void navigate({
                 to: "/decks/$slug",
                 params: { slug },
-                search: { variant: key } as never,
+                search: next as never,
                 replace: true,
+                resetScroll: false,
             }),
         [navigate, slug]
+    );
+    const change = useCallback(
+        (key: string) => go(key === "0" ? { variant: "0" } : {}),
+        [go]
     );
     const actions = (
         <>
@@ -54,13 +61,19 @@ export default function DeckPagePrototype(
             </Button>
         </>
     );
-    const shared = { deck, model, onBack, actions };
     return (
         <>
-            {variant === "A" && <VariantA {...shared} />}
-            {variant === "B" && <VariantB {...shared} />}
-            {variant === "C" && <VariantC {...shared} />}
-            {variant === "0" && <DeckDetail {...props} />}
+            {variant === "0" ? (
+                <DeckDetail {...props} />
+            ) : (
+                <DeckPage
+                    deck={deck}
+                    onBack={onBack}
+                    actions={actions}
+                    view={view}
+                    onView={(v) => go({ view: v })}
+                />
+            )}
             <ProtoSwitcher items={ITEMS} current={variant} onChange={change} />
         </>
     );

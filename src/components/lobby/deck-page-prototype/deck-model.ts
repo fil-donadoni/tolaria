@@ -1,6 +1,8 @@
 // PROTOTYPE — throwaway (branch prototype/deck-page).
 import { useMemo } from "react";
+import type { CardReader } from "./use-card-reader";
 import { MANA_COLORS } from "@convex/gre/manaColors";
+import type { Color } from "@convex/cards/types";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import {
     definitionOfDeckEntry,
@@ -100,9 +102,26 @@ export interface Row {
     color: ColorKey;
     type: ProtoType;
     cost: string;
+    /** Per ONE copy. */
+    pips: Partial<Record<Color, number>>;
+    /** Colours this card can produce. */
+    makes: readonly Color[];
 }
 
-export type Highlight = { bucket: number } | null;
+/** The cards a chart, a row or a colour put in the spotlight. */
+export interface Focus {
+    /** Picked on the page's own curve: the cards light up where they are, so
+     *  no list of them is needed. */
+    inPlace?: boolean;
+    title: string;
+    ids: ReadonlySet<string>;
+}
+export type SetFocus = (focus: Focus | null) => void;
+
+export const focusOf = (title: string, rows: readonly Row[]): Focus => ({
+    title,
+    ids: new Set(rows.map((r) => r.cardId)),
+});
 
 function toRows(
     cards: LobbyDeck["cards"],
@@ -124,7 +143,12 @@ function toRows(
         const type = isLand
             ? "Land"
             : (TYPE_ORDER.find((t) => types.includes(t)) ?? "Other");
+        const own = computeDeckStats([c]);
         byId.set(c.cardId, {
+            pips: own.pips,
+            makes: MANA_COLORS.filter(
+                (m) => own.sources.lands[m] || own.sources.nonlands[m]
+            ),
             cardId: c.cardId,
             name: c.cardName ?? def?.name ?? c.cardId,
             count: 1,
@@ -159,14 +183,20 @@ export function useDeckModel(deck: LobbyDeck) {
             return { label, index: i, rows, count: total(rows) };
         });
         const spellCount = total(spells);
-        const stats = computeDeckStats(deck.cards);
-        const mana = MANA_COLORS.map((color) => ({
-            color,
-            pips: stats.pips[color] ?? 0,
-            sources:
-                (stats.sources.lands[color] ?? 0) +
-                (stats.sources.nonlands[color] ?? 0),
-        })).filter((m) => m.pips > 0);
+        const mana = MANA_COLORS.map((color) => {
+            const asking = main.filter((r) => r.pips[color]);
+            const making = main.filter((r) => r.makes.includes(color));
+            return {
+                color,
+                asking,
+                making,
+                pips: asking.reduce(
+                    (n, r) => n + (r.pips[color] ?? 0) * r.count,
+                    0
+                ),
+                sources: total(making),
+            };
+        }).filter((m) => m.pips > 0);
         const byType = TYPE_ORDER.map((type) => ({
             type,
             rows: main.filter((r) => r.type === type),
@@ -179,6 +209,8 @@ export function useDeckModel(deck: LobbyDeck) {
             buckets,
             max: Math.max(1, ...buckets.map((b) => b.count)),
             spellCount,
+            totalValue: spells.reduce((n, r) => n + r.mv * r.count, 0),
+            size: total(main),
             landCount: total(lands),
             average:
                 spellCount === 0
@@ -192,10 +224,9 @@ export function useDeckModel(deck: LobbyDeck) {
 }
 export type DeckModel = ReturnType<typeof useDeckModel>;
 
-export interface VariantProps {
-    deck: LobbyDeck;
+export interface ViewProps {
+    reader: CardReader;
     model: DeckModel;
-    onBack: () => void;
-    /** Edit / Delete / Play, already built. */
-    actions: React.ReactNode;
+    focus: Focus | null;
+    setFocus: SetFocus;
 }

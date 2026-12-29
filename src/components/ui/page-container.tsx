@@ -5,11 +5,13 @@ import { cn } from "@/lib/utils";
 
 /** The two declared page widths: `narrow` for a single column of forms
  *  (settings), `wide` for grids and lists (the deck archive). */
-export type PageWidth = "narrow" | "wide";
+export type PageWidth = "narrow" | "wide" | "full";
 
 const WIDTH_CLASS: Record<PageWidth, string> = {
     narrow: "max-w-2xl",
     wide: "max-w-6xl",
+    // PROTOTYPE deck page: a deck laid out beside its preview column.
+    full: "max-w-[110rem]",
 };
 
 type PageContainerProps = PageHeaderProps & {
