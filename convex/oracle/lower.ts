@@ -223,6 +223,7 @@ interface Accumulator {
             | number
             | "X"
             | "kicker"
+            | "additionalCostMv"
             | { additionalCostPaid: string }
             | { ifOpponentLostLifeThisTurn: number }
             | { ifCast: CastProvenanceTest; count: number };
@@ -2185,6 +2186,19 @@ export function lowerCard(
                 fragment: rider.line,
             };
     }
+    // CR 608.2h — "the discarded card" is the kicker's one hand-leg card
+    // only while no other cost of the card gives a card up: an additional or
+    // alternative cost's card would share (or take) the cast's one snapshot.
+    if (
+        acc.entersWithCounters.some((c) => c.count === "additionalCostMv") &&
+        (acc.additionalCosts !== undefined ||
+            acc.alternativeCosts !== undefined)
+    )
+        return {
+            ok: false,
+            reason: '"the discarded card" beside another additional or alternative cost (CR 608.2h)',
+            fragment: rider?.line ?? card.name,
+        };
     // CR 702.175a — the offspring cost rides the same `kickers[]` the cast
     // path reads; its `keyword` keeps it out of every "kicked" read.
     const keywordCosts = [

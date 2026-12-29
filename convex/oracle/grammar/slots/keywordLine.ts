@@ -331,6 +331,7 @@ function dashKicker(body: string, ctx: unknown): RuleResult<KickerIR> {
         mana?: ManaCost;
         life?: number;
         sacrifice?: { filter: PermanentFilter; count: number };
+        discard?: KickerIR["discard"];
     } = {};
     for (const atom of parsed.value.atoms) {
         switch (atom.kind) {
@@ -351,6 +352,12 @@ function dashKicker(body: string, ctx: unknown): RuleResult<KickerIR> {
                         body
                     );
                 legs.sacrifice = { filter: atom.filter, count: atom.count };
+                break;
+            // CR 701.9a — a chosen discard from the caster's hand: the
+            // kicker's HAND leg. "At random", "X cards" and "this card" are
+            // other atoms, refused below.
+            case "discard":
+                legs.discard = { filter: atom.filter, count: atom.count };
                 break;
             default:
                 return fail(

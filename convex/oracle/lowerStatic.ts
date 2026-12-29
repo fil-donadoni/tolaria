@@ -252,7 +252,10 @@ export interface LoweredStatic {
     readonly kickerCounters?: {
         readonly counters: readonly {
             readonly type: string;
-            readonly count: "kicker" | { readonly additionalCostPaid: string };
+            readonly count:
+                | "kicker"
+                | "additionalCostMv"
+                | { readonly additionalCostPaid: string };
         }[];
         readonly per: "kicked" | "each-kick";
         /** CR 702.33f — the one kicker a "with its {A} kicker" rider reads;
@@ -1918,9 +1921,32 @@ function lowerKickedRider(
     kickers: readonly KickerCost[],
     nextId: (suffix: string) => string
 ): LowerStaticResult {
+    const { type, count: printed } = clause.counters;
+    // CR 608.2h — "X is the discarded card's mana value": the card the
+    // kicker's discard leg gave up, snapshotted as the cast commits and read
+    // by `count: "additionalCostMv"`. That snapshot has ONE referent only
+    // when the card's one kicker discards exactly one card and gives up no
+    // permanent (a sacrificed one would take the snapshot instead); a card
+    // never kicked gave up nothing, and enters with no counters.
+    if (printed === "discarded-card-mv") {
+        const kicker = kickers.length === 1 ? kickers[0]! : undefined;
+        const hand = kicker?.hand;
+        if (
+            kicker === undefined ||
+            kicker.multi === true ||
+            kicker.permanent !== undefined ||
+            hand?.action !== "discard" ||
+            hand.requirements.length !== 1 ||
+            hand.requirements[0]!.count !== 1
+        )
+            return {
+                ok: false,
+                reason: '"the discarded card" names no single card the one kicker discards (CR 608.2h)',
+            };
+    }
     // CR 122.1 — "a +1/+1 counter" is one; zero is not a printed count and
     // would lower to a rider that places nothing.
-    if (clause.counters.count < 1)
+    else if (printed < 1)
         return {
             ok: false,
             reason: "an entry rider that places no counters",
@@ -2016,10 +2042,13 @@ function lowerKickedRider(
         ok: true,
         lowered: {
             kickerCounters: {
-                counters: Array.from({ length: clause.counters.count }, () => ({
-                    type: clause.counters.type,
-                    count,
-                })),
+                counters:
+                    printed === "discarded-card-mv"
+                        ? [{ type, count: "additionalCostMv" as const }]
+                        : Array.from({ length: printed }, () => ({
+                              type,
+                              count,
+                          })),
                 per: clause.per,
                 ...(kickerId !== undefined ? { kickerId } : {}),
             },

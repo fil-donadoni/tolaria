@@ -511,7 +511,13 @@ export type StaticClauseIR =
      */
     | {
           readonly kind: "kicked-enters-with";
-          readonly counters: { readonly type: string; readonly count: number };
+          /** `"discarded-card-mv"`: "X +1/+1 counters …, where X is the
+           *  discarded card's mana value" — the card the kicker's discard leg
+           *  gave up, read as it last existed (CR 608.2h). */
+          readonly counters: {
+              readonly type: string;
+              readonly count: number | "discarded-card-mv";
+          };
           readonly per: "kicked" | "each-kick";
           /** CR 702.33f — "kicked with its {1}{U} kicker": the PRINTED cost
            *  of the one kicker this rider reads, resolved to a kicker id in
@@ -3597,6 +3603,44 @@ function readSelfGrants(
     );
 }
 
+const KICKED_ENTERS_WITH_DISCARDED_MV =
+    /^If (.+?) was kicked, it enters with (.+?) and with X (\S+) counters on it, where X is the discarded card's mana value$/;
+
+/**
+ * "If this creature was kicked, it enters with <keyword list> and with X
+ * <kind> counters on it, where X is the discarded card's mana value." — the
+ * grants printed FIRST, and a count read off the card the kicker's discard
+ * leg gave up (CR 702.33a / 701.9a; its mana value as it last existed in
+ * hand, CR 608.2h). That the card's one kicker discards exactly one card — so
+ * "the discarded card" has a referent — is checked in lowering, which sees
+ * the kicker line.
+ */
+const kickedEntersWithDiscardedMvRule: Rule<StaticClauseIR> = rule(
+    "kicked enters with discarded card's mana value in counters",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(KICKED_ENTERS_WITH_DISCARDED_MV);
+        if (match === null)
+            return fail(
+                "not a kicked entry rider counting the discarded card",
+                span
+            );
+        const subject = match[1]!;
+        if (!isSelfPhrase(uncapitalise(subject)))
+            return fail(
+                `"${subject}" is not this permanent (CR 109.2)`,
+                subject
+            );
+        const grants = readSelfGrants(match[2]!, ctx as ParseContext);
+        if (!grants.ok) return grants;
+        return ok({
+            kind: "kicked-enters-with" as const,
+            counters: { type: match[3]!, count: "discarded-card-mv" as const },
+            per: "kicked" as const,
+            grants: grants.value,
+        });
+    }
+);
+
 /** "This creature enters with a +1/+1 counter on it for each time it was
  *  kicked." (CR 702.33c/d — Multikicker's usual reader). */
 const entersWithEachKickRule: Rule<StaticClauseIR> = pattern(
@@ -6414,6 +6458,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         chosenNameSpellsCantBeCast,
         chosenNameActivationLock,
         kickedEntersWithRule,
+        kickedEntersWithDiscardedMvRule,
         entersWithEachKickRule,
         doesNotUntapRule,
         selfMinimumBlockersRule,
