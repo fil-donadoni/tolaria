@@ -113,6 +113,7 @@ describe("opponents can't cause you to — refusals (fail-closed neighbours)", (
         // Ashiok, Dream Render: the barred player is the searcher.
         "Spells and abilities your opponents control can't cause their controller to search their library.",
         "Spells and abilities your opponents control can't cause you to discard cards.",
+        "Spells and abilities your opponents control can't cause you to exile cards or sacrifice permanents.",
         "Spells and abilities your opponents control can't cause you to sacrifice creatures.",
         "Spells and abilities your opponents control can't cause you to sacrifice permanents this turn.",
         "Spells and abilities can't cause you to sacrifice permanents.",
