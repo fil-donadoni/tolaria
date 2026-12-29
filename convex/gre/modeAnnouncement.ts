@@ -3,8 +3,14 @@
 // two answers only the engine's state can give — the board facts a
 // conditional count reads, and whether a mode can be chosen at all (CR 700.2a).
 
-import type { TargetRequirement } from "../cards/types";
+import type {
+    CardDefinition,
+    TargetRequirement,
+    TriggerStateView,
+} from "../cards/types";
 import { matchesPermanentFilter } from "../cards/filters";
+import { playerConditionHolds } from "./activationPrecondition";
+import { kickedCountOfPayments, type KickerPayments } from "./kicker";
 import type { GameState, PlayerState } from "./state";
 import { STATIC_EFFECT_CTX } from "./layers";
 import { liveSupertypesOf } from "./snow";
@@ -13,13 +19,22 @@ import { announcedTargetCount } from "./pendingTargetOrigin";
 import { targetsAnnounceableTogether } from "./targetFilters";
 import type { ModeSelectionFacts, TargetedMode } from "./modeSelection";
 
+/** The cast whose modes are being announced: its card and the additional costs
+ *  it pays, which CR 601.4 lets the mode choice consider. */
+export interface AnnouncedCast {
+    def: Pick<CardDefinition, "kickers">;
+    kickerPayments: KickerPayments | undefined;
+}
+
 /** The facts a `ModeSelection.when` condition reads as `player` announces:
  *  "if you control a <filter>" against their battlefield (colours through the
- *  layer system, as every cost-leg filter reads them), and the kicker verdict
- *  CR 601.4 lets the mode choice consider. */
+ *  layer system, as every cost-leg filter reads them), a count over their
+ *  zones, and the costs the `cast` pays. An ability's announcement has no
+ *  `cast`, so every cost reads unpaid (CR 601.4 is a casting rule). */
 export function announcementModeFacts(
+    state: TriggerStateView,
     player: PlayerState,
-    kicked: boolean
+    cast?: AnnouncedCast
 ): ModeSelectionFacts {
     return {
         controls: (filter) =>
@@ -33,7 +48,13 @@ export function announcementModeFacts(
                     }
                 )
             ),
-        kicked,
+        kicked:
+            cast !== undefined &&
+            kickedCountOfPayments(cast.def, cast.kickerPayments) > 0,
+        additionalCostPaid: (costId) =>
+            (cast?.kickerPayments?.[costId] ?? 0) > 0,
+        comparison: (comparison) =>
+            playerConditionHolds(state, player.id, comparison),
     };
 }
 

@@ -23,7 +23,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition, ActivationCondition } from "../../cards/types";
+import type {
+    ActivationCondition,
+    CardDefinition,
+    CardType,
+} from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
 
 const FILLER = getCardByName("Grizzly Bears").id;
@@ -164,6 +168,23 @@ describe("activationConditionHolds — the activation-time subset", () => {
         ).toBe(true);
     });
 
+    it("counts the graveyard cards of the asked types alone", () => {
+        const ofType = (type: CardType | CardType[]) =>
+            holds({
+                left: {
+                    count: {
+                        zone: "graveyard",
+                        controller: "controller",
+                        filter: { type },
+                    },
+                },
+                op: "eq",
+                right: 3,
+            });
+        expect(ofType(["Land", "Creature"])).toBe(true);
+        expect(ofType("Land")).toBe(false);
+    });
+
     it("fails CLOSED on a predicate outside the subset", () => {
         // Shapes the type refuses, reached through an unvalidated cast.
         expect(
@@ -184,7 +205,7 @@ describe("activationConditionHolds — the activation-time subset", () => {
                     count: {
                         zone: "graveyard",
                         controller: "controller",
-                        filter: { type: "Land" },
+                        filter: { color: "G" },
                     },
                 },
                 op: "ge",
@@ -240,7 +261,7 @@ describe("activationCondition validation — resolution-only shapes fail at auth
             validate({
                 left: {
                     count: {
-                        zone: "graveyard",
+                        zone: "hand",
                         controller: "controller",
                         filter: { type: "Creature" },
                     },
@@ -249,6 +270,20 @@ describe("activationCondition validation — resolution-only shapes fail at auth
                 right: 3,
             })
         ).toEqual([expect.stringContaining("count.filter")]);
+        // A graveyard count is filtered by card type and by nothing else.
+        expect(
+            validate({
+                left: {
+                    count: {
+                        zone: "graveyard",
+                        controller: "controller",
+                        filter: { color: "R" },
+                    },
+                },
+                op: "ge",
+                right: 3,
+            })
+        ).toEqual([expect.stringContaining("count.filter.color")]);
         expect(
             validate({
                 left: { count: { zone: "library", controller: "controller" } },

@@ -22,8 +22,13 @@
 //      list with no budget, is a list the announcement would misjudge.
 
 import { describe, expect, it } from "vitest";
-import type { ExpandedCardDefinition, ModeSelection } from "../types";
+import type {
+    ExpandedCardDefinition,
+    ModeCountCondition,
+    ModeSelection,
+} from "../types";
 import { getAllCards } from "../index";
+import { activationConditionErrors } from "../../gre/activationPrecondition";
 import { maxModeCount } from "../../gre/modeSelection";
 import { expandDefinition } from "../registry";
 import { hullBreach } from "../sets/pls/multicolor.cards";
@@ -67,6 +72,20 @@ function boundsOffences(where: string, selection: ModeSelection): string[] {
     );
 }
 
+/** A comparison no announcement could evaluate reads as false for ever. */
+function conditionOffences(
+    where: string,
+    condition: ModeCountCondition | undefined
+): string[] {
+    if (condition === undefined) return [];
+    if ("allOf" in condition)
+        return condition.allOf.flatMap((c) => conditionOffences(where, c));
+    if (!("comparison" in condition)) return [];
+    return activationConditionErrors(condition.comparison).map(
+        (error) => `${where}: when ${error}`
+    );
+}
+
 function modeListOffences(
     where: string,
     selection: ModeSelection | undefined,
@@ -74,7 +93,11 @@ function modeListOffences(
 ): string[] {
     const pawprints = pawprintOffences(where, selection, modes);
     if (!modes || !selection) return pawprints;
-    const bounds = [...pawprints, ...boundsOffences(where, selection)];
+    const bounds = [
+        ...pawprints,
+        ...boundsOffences(where, selection),
+        ...conditionOffences(where, selection.when?.condition),
+    ];
     if (maxModeCount(selection) <= 1) return bounds;
     return [
         ...bounds,
@@ -172,6 +195,37 @@ describe("ModeSelection catalogue guard (ADR 0094)", () => {
                 modeSelection: { min: 3, max: 2 },
             })
         ).toEqual(["Hull Breach: base bounds 3..2 are not 1 <= min <= max"]);
+        const comparing = (zone: "hand" | "library") => ({
+            ...expandDefinition(hullBreach()),
+            modeSelection: {
+                min: 1,
+                max: 1,
+                when: {
+                    condition: {
+                        allOf: [
+                            {
+                                comparison: {
+                                    left: {
+                                        count: {
+                                            zone,
+                                            controller: "controller" as const,
+                                        },
+                                    },
+                                    op: "le" as const,
+                                    right: 0,
+                                },
+                            },
+                        ],
+                    },
+                    min: 1,
+                    max: 1,
+                },
+            },
+        });
+        expect(cardOffences(comparing("hand"))).toEqual([]);
+        expect(cardOffences(comparing("library"))).toEqual([
+            expect.stringMatching(/^Hull Breach: when activationCondition/),
+        ]);
         // CR 700.2i — a budget with an unweighted mode, a weight with none.
         expect(
             cardOffences({

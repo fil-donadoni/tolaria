@@ -37,7 +37,6 @@ import {
     viewerModeSelectionFacts,
 } from "~/lib/mode-picker-constraint";
 import {
-    kickedCountOfPayments,
     kickerAnnouncesX,
     kickerAnnouncesDistinctColorX,
 } from "@convex/gre/kicker";
@@ -941,11 +940,16 @@ export function useHandCardCommit(
                                   modes: def.modes,
                                   selection: def.modeSelection,
                                   facts: viewerModeSelectionFacts(
+                                      buildTriggerStateView(
+                                          allPlayers,
+                                          activePlayerId
+                                      ),
                                       allPlayers.find((p) => p.id === playerId),
-                                      kickedCountOfPayments(
+                                      {
                                           def,
-                                          modePickerState.kickerPayments
-                                      ) > 0
+                                          kickerPayments:
+                                              modePickerState.kickerPayments,
+                                      }
                                   ),
                                   isModeLegal: modeLegalityHint(
                                       cardInstance,

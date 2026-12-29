@@ -15,7 +15,9 @@ import type {
     CardDefinition,
     ExpandedCardDefinition,
     EffectOp,
+    TriggeredAbility,
 } from "../../../../cards/types";
+import { expandDefinition } from "../../../../cards/registry";
 import {
     makeInstance,
     makePlayer,
@@ -488,5 +490,32 @@ describe("deck-relative distance — the data shapes (issue #10856)", () => {
             expect(measure(state, list, "unreachable")).toBe(1);
             expect(measure(state, list, "distanceMin")).toBe(0);
         });
+    });
+});
+
+describe("deck-relative distance — a condition on how many modes (issue #14379)", () => {
+    it("names it as unread wherever the mode list is printed", () => {
+        const modeSelection = {
+            min: 1,
+            max: 1,
+            when: { condition: { kicked: true as const }, min: 1, max: 2 },
+        };
+        const bare = expandDefinition(getCardByName("Grizzly Bears"));
+        const trigger = {
+            id: "t",
+            event: "PERMANENT_ENTERED",
+            oracleText: "",
+        } as TriggeredAbility;
+        const shapes = (def: Partial<ExpandedCardDefinition>) =>
+            requirementShapes({ ...bare, ...def }, [bare.id]);
+        expect(shapes({ modeSelection })).toContain(
+            "unread.modeCountCondition"
+        );
+        expect(
+            shapes({ triggeredAbilities: [{ ...trigger, modeSelection }] })
+        ).toContain("unread.modeCountCondition");
+        expect(shapes({ triggeredAbilities: [trigger] })).not.toContain(
+            "unread.modeCountCondition"
+        );
     });
 });

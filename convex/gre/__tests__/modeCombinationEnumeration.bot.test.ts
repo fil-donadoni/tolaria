@@ -24,7 +24,7 @@ import {
     type ModeCombinationTruncation,
     type Move,
 } from "../moves";
-import { announceableModeCombinations } from "../modeSelection";
+import { announceableModeCombinations, NO_MODE_FACTS } from "../modeSelection";
 import { dslSpellScriptOpValue } from "../ai/cardScriptValue";
 import { misdirectedTargetCount } from "../ai/beneficence";
 import { resolveTopOfStack, type GameState } from "../state";
@@ -45,8 +45,6 @@ const GRIZZLY = getCardByName("Grizzly Bears").id;
 function charmWith(modeSelection: ModeSelection): CardDefinition {
     return { ...CHARM, modeSelection };
 }
-
-const NO_FACTS = { controls: () => false, kicked: false };
 
 /** The bot holds the charm with {B}{R}{G} up; `oppCreatures` Grizzly Bears on
  *  the opponent's side, `graveyardCreatures` in the bot's graveyard. */
@@ -126,7 +124,7 @@ describe("announceableModeCombinations — the mode level (CR 700.2a / 700.2d)",
     const four = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
     const three = [{ id: "a" }, { id: "b" }, { id: "c" }];
     const all = {
-        facts: NO_FACTS,
+        facts: NO_MODE_FACTS,
         isModeLegal: () => true,
         ownerName: "fixture",
     };

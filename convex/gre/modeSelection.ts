@@ -6,6 +6,7 @@
 // with the board facts it can see, so none of them executes card code.
 
 import type {
+    ActivationConditionComparison,
     ModeCountCondition,
     ModeSelection,
     TargetRequirement,
@@ -20,7 +21,21 @@ export interface ModeSelectionFacts {
     /** Whether the cast is kicked (CR 601.4 — the kicker decision may be
      *  considered while choosing modes). */
     kicked: boolean;
+    /** Whether the cast pays the additional cost entry with this id
+     *  (CR 607.2i). */
+    additionalCostPaid: (costId: string) => boolean;
+    /** Whether a count over the announcing player's zones holds. */
+    comparison: (comparison: ActivationConditionComparison) => boolean;
 }
+
+/** An announcement that knows no board and pays no cost: every conditional
+ *  count reads its base bounds. */
+export const NO_MODE_FACTS: ModeSelectionFacts = {
+    controls: () => false,
+    kicked: false,
+    additionalCostPaid: () => false,
+    comparison: () => false,
+};
 
 /** The resolved bounds of one announcement. */
 export interface ModeBounds {
@@ -39,7 +54,14 @@ function conditionHolds(
     facts: ModeSelectionFacts
 ): boolean {
     if ("controls" in condition) return facts.controls(condition.controls);
-    return facts.kicked;
+    if ("kicked" in condition) return facts.kicked;
+    if ("additionalCostPaid" in condition)
+        return facts.additionalCostPaid(condition.additionalCostPaid);
+    if ("comparison" in condition)
+        return facts.comparison(condition.comparison);
+    // CR 903.3 — no game this engine plays designates a commander.
+    if ("controlsCommander" in condition) return false;
+    return condition.allOf.every((part) => conditionHolds(part, facts));
 }
 
 /** Resolves a mode list's cardinality against the announcement's facts. A
@@ -271,13 +293,6 @@ export interface OfferedModeList {
     modeRepeats?: true;
 }
 
-/** The bounds were resolved when the choice was raised; nothing conditional is
- *  left for these facts to answer. */
-const RESOLVED_BOUNDS_FACTS: ModeSelectionFacts = {
-    controls: () => false,
-    kicked: false,
-};
-
 function offeredSelection(offer: OfferedModeList): ModeSelection {
     const { min, max } =
         typeof offer.count === "number"
@@ -292,7 +307,7 @@ export function offeredModeLists(offer: OfferedModeList): string[][] {
     return choosableModeLists(
         offer.options ?? [],
         offeredSelection(offer),
-        RESOLVED_BOUNDS_FACTS
+        NO_MODE_FACTS
     );
 }
 
@@ -307,7 +322,7 @@ export function validateOfferedModes(
         modes: offer.options ?? [],
         selection: offeredSelection(offer),
         ids,
-        facts: RESOLVED_BOUNDS_FACTS,
+        facts: NO_MODE_FACTS,
         isModeLegal: () => true,
         ownerName: "Triggered ability",
     });

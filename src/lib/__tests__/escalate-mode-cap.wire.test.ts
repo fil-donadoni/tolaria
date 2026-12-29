@@ -5,6 +5,7 @@
 // escalate entry is never a cast-cost dialog toggle: its count follows the
 // modes, written by the server.
 
+import { NO_MODE_FACTS } from "@convex/gre/modeSelection";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@convex/gre/state";
 import { projectPublicState } from "@convex/gameProjections";
@@ -82,7 +83,7 @@ describe("Escalate — the mode picker is capped by what the hand can pay (CR 70
         const constraint = modePickerConstraint({
             modes: def.modes!,
             selection: def.modeSelection,
-            facts: { controls: () => false, kicked: false },
+            facts: NO_MODE_FACTS,
             isModeLegal: () => true,
             affordableModeCap: escalateModeCapForCard(
                 card,

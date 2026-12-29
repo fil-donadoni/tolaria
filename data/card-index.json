@@ -17724,6 +17724,16 @@
         "source": "compiled"
     },
     {
+        "name": "Captain James T. Kirk",
+        "scryfallId": "40a0466d-20bb-4ed5-858d-947fb9144580",
+        "oracleId": "19edde54-153f-46b8-8a8d-a20fdef0667f",
+        "firstSet": "trk",
+        "firstPrintId": "40a0466d-20bb-4ed5-858d-947fb9144580",
+        "firstPrintSet": "trk",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Captain Kathryn Janeway",
         "scryfallId": "d17ea45c-7f9c-411f-b7d3-ca7100ffe53b",
         "oracleId": "d77d1895-ce02-4302-87c9-649e852fd0ea",
@@ -22249,6 +22259,16 @@
         "firstPrintId": "05864d3a-d8bb-4ddf-b721-883632050cb1",
         "firstPrintSet": "mom",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Collective Override",
+        "scryfallId": "a16b9be3-5c17-4f63-9355-8fec2ce803e1",
+        "oracleId": "75af4154-d873-45d0-9ff2-c977169012a3",
+        "firstSet": "trc",
+        "firstPrintId": "a16b9be3-5c17-4f63-9355-8fec2ce803e1",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -91379,6 +91399,16 @@
         "source": "compiled"
     },
     {
+        "name": "Prophetic Titan",
+        "scryfallId": "468b92ae-eb84-4548-a5e5-a07c79b77f7f",
+        "oracleId": "224f5f1a-4f31-4935-bf5a-910fd0a666a1",
+        "firstSet": "mh2",
+        "firstPrintId": "468b92ae-eb84-4548-a5e5-a07c79b77f7f",
+        "firstPrintSet": "mh2",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Prosperity",
         "scryfallId": "3fa5e806-3cf2-4241-b45d-a05d2b715efd",
         "oracleId": "c586312d-d04a-4bfb-bbb2-b41186ca178e",
@@ -92344,6 +92374,16 @@
         "firstPrintId": "2646284b-a94d-4c99-98d4-7becbb473e2b",
         "firstPrintSet": "leg",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Pyrrhic Strike",
+        "scryfallId": "cce5b16d-07fb-4e64-8ec9-b8b29ba86cff",
+        "oracleId": "5ea1d89c-8650-4373-9835-e369587020ef",
+        "firstSet": "ecl",
+        "firstPrintId": "cce5b16d-07fb-4e64-8ec9-b8b29ba86cff",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -113299,6 +113339,16 @@
         "firstSet": "csp",
         "firstPrintId": "4b14b97d-122b-453a-9e5f-129404f96440",
         "firstPrintSet": "csp",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Soul Transfer",
+        "scryfallId": "1e5aba90-c8c7-4f06-b7b3-1b4758d2791a",
+        "oracleId": "1e46c709-5278-44f3-9f0e-f71bd9558339",
+        "firstSet": "neo",
+        "firstPrintId": "1e5aba90-c8c7-4f06-b7b3-1b4758d2791a",
+        "firstPrintSet": "neo",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -137217,6 +137267,16 @@
         "source": "compiled"
     },
     {
+        "name": "Wail of the Forgotten",
+        "scryfallId": "67108256-b7da-44bd-9639-4264931d348f",
+        "oracleId": "030b5408-f216-43e4-8593-f78d22821876",
+        "firstSet": "lci",
+        "firstPrintId": "67108256-b7da-44bd-9639-4264931d348f",
+        "firstPrintSet": "lci",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Wailing Ghoul",
         "scryfallId": "7b1bf0dd-825c-4c8a-a48d-84f35fbe5901",
         "oracleId": "6ce24851-70d2-416c-8733-78928b4eee74",
@@ -140712,6 +140772,16 @@
         "firstPrintId": "9fed1c4d-f11e-476a-bbb2-06ffc6e261f3",
         "firstPrintSet": "frf",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Will of the Sultai",
+        "scryfallId": "37155f69-1d72-4fcb-80b3-548b7d78f9ec",
+        "oracleId": "951a0e34-e610-477f-b441-6680df55a29b",
+        "firstSet": "tdc",
+        "firstPrintId": "37155f69-1d72-4fcb-80b3-548b7d78f9ec",
+        "firstPrintSet": "tdc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

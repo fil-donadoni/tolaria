@@ -713,6 +713,37 @@ export const graveyardCountRule: Rule<GraveyardCountIR> = rule(
     }
 );
 
+/** A tally over your graveyard, by a number word from two up: "one or more"
+ *  and a numeral are forms no threshold prints. */
+function graveyardTallyRule(label: string, counted: string): Rule<number> {
+    const form = new RegExp(
+        `^there are ([a-z]+) or more ${counted} in your graveyard$`
+    );
+    return rule(label, (span) => {
+        const match = span.match(form);
+        if (match === null) return fail(`not a count of ${counted}`, span);
+        const atLeast = readNumberWord(match[1]!);
+        return atLeast === null || atLeast < 2
+            ? fail(`"${match[1]}" is not a threshold`, span)
+            : ok(atLeast);
+    });
+}
+
+/** CR 205.2a — "there are four or more card types among cards in your
+ *  graveyard" (Delirium, an ability word, CR 207.2c). "Permanent types" is a
+ *  narrower set and no form of it. */
+export const graveyardCardTypesRule: Rule<number> = graveyardTallyRule(
+    "graveyard card types",
+    "card types among cards"
+);
+
+/** CR 110.4a — "there are eight or more permanent cards in your graveyard"
+ *  (Descend 8, an ability word, CR 207.2c). */
+export const graveyardPermanentCardsRule: Rule<number> = graveyardTallyRule(
+    "graveyard permanent cards",
+    "permanent cards"
+);
+
 const CARDS_DRAWN_THIS_TURN =
     /^you've drawn (?:more than one card|(\S+) or more cards) this turn$/;
 

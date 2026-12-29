@@ -243,26 +243,37 @@ describe("modal cardinality heads (CR 700.2) — refused neighbours", () => {
     const BULLETS = "\n• Destroy target artifact.\n• Destroy target land.";
 
     it.each([
-        // The engine has no commander concept to read at announcement.
-        "Choose one. If you control a commander as you cast this spell, you may choose both instead.",
-        // `ModeCountCondition.controls` reads one filter, not a conjunction.
-        "Choose one. If you control an artifact and an enchantment as you cast this spell, you may choose both instead.",
-        // A descriptor with no owner clause in `PermanentFilter`.
-        "Choose one. If you control a nonland permanent you don't own as you cast this spell, you may choose two instead.",
         // "Any number" admits zero modes; an announcement must name one.
         "Choose one. If this spell was kicked, choose any number instead.",
-        // No `ModeCountCondition` reads these facts.
+        // No fact at announcement answers these.
         "Choose one. If you descended this turn, you may choose both instead.",
+        // This card prints no additional cost to have paid (CR 607.2i).
         "Choose one. If this spell's additional cost was paid, choose both instead.",
+        // The spell being cast would count itself (CR 601.2a).
         "Choose one. If there are four or more card types among cards in your graveyard, choose one or more instead.",
-        // Mandatory count, not the printed "may" this head reads as a range.
-        "Choose one. If you control a Wizard as you cast this spell, choose two instead.",
         // No printed card reads the repeat clause on another count.
         "Choose two. You may choose the same mode more than once.",
         "Choose three.",
     ])("refuses %s", (head) => {
         const outcome = compileCard(
             spell("Test Charm", "{1}{R}", "Instant", `${head}${BULLETS}`)
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+
+    it.each([
+        // A descriptor with no owner clause in `PermanentFilter`.
+        "Choose one. If you control a nonland permanent you don't own as you cast this spell, you may choose two instead.",
+        // Mandatory count, not the printed "may" this head reads as a range.
+        "Choose one. If you control a Wizard as you cast this spell, choose two instead.",
+    ])("refuses %s over three modes", (head) => {
+        const outcome = compileCard(
+            spell(
+                "Test Charm",
+                "{1}{R}",
+                "Instant",
+                `${head}${BULLETS}\n• Destroy target creature.`
+            )
         );
         expect(outcome.state).toBe("unparsed");
     });

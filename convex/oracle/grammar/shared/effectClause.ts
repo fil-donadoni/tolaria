@@ -105,6 +105,7 @@ import {
     type ComparativeControlsIR,
     type ConditionIR,
     type KickedRefIR,
+    graveyardCardTypesRule,
     readSelfCounterThreshold,
     type SelfCounterThresholdIR,
 } from "./condition";
@@ -9941,8 +9942,7 @@ const OWN_GRAVEYARD_AT_LEAST = [
  * your graveyard", the tally `activationCondition` reads through `countTypes`.
  * "N or more permanent types" tallies a narrower set and stays refused.
  */
-const OWN_GRAVEYARD_CARD_TYPES_AT_LEAST =
-    /^activate only if there are (\S+) or more card types among cards in your graveyard$/;
+const ACTIVATE_ONLY_IF_THERE_ARE = /^activate only if (there are .+)$/;
 
 /** "a"/"an" read as one, but no card prints "a or more" — only a cardinal of
  *  two or more is a threshold. */
@@ -9951,7 +9951,10 @@ function readGraveyardThreshold(word: string): number | undefined {
     return count === null || count < 2 ? undefined : count;
 }
 
-function readOwnGraveyardAtLeast(span: string): RestrictionIR | undefined {
+function readOwnGraveyardAtLeast(
+    span: string,
+    ctx: RuleContext
+): RestrictionIR | undefined {
     for (const form of OWN_GRAVEYARD_AT_LEAST) {
         const match = form.exec(span);
         if (match === null) continue;
@@ -9960,12 +9963,12 @@ function readOwnGraveyardAtLeast(span: string): RestrictionIR | undefined {
             ? undefined
             : { kind: "own-graveyard-at-least", count };
     }
-    const tally = OWN_GRAVEYARD_CARD_TYPES_AT_LEAST.exec(span);
-    if (tally === null) return undefined;
-    const count = readGraveyardThreshold(tally[1]!);
-    return count === undefined
-        ? undefined
-        : { kind: "own-graveyard-card-types-at-least", count };
+    const clause = ACTIVATE_ONLY_IF_THERE_ARE.exec(span);
+    if (clause === null) return undefined;
+    const tally = graveyardCardTypesRule.run(clause[1]!, ctx);
+    return tally.ok
+        ? { kind: "own-graveyard-card-types-at-least", count: tally.value }
+        : undefined;
 }
 
 /** CR 602.5 — the opener of a restriction that carries a condition. */
@@ -10088,7 +10091,7 @@ function readRestriction(
     const lower = span.toLowerCase();
     return (
         RESTRICTIONS.get(lower) ??
-        readOwnGraveyardAtLeast(lower) ??
+        readOwnGraveyardAtLeast(lower, ctx) ??
         readControlsRestriction(span, ctx) ??
         readTurnEventRestriction(span, ctx)
     );
