@@ -849,7 +849,7 @@ export type Move =
            *  the same picks `activate-ability` carries. Absent when the server
            *  settles the whole payment itself (a fungible board). */
           costPicks?: ActivationCostPicks;
-          /** CR 602.5e / 605.3c (issue #15134) — the named ability needs
+          /** CR 602.5e / 605.3b (issue #15134) — the named ability needs
            *  priority and adds its mana through its Effect Script (no tap
            *  option exists for it): realised through `activateManaAbility`,
            *  which resolves the script and asks what it asks. */

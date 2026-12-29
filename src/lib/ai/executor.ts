@@ -894,7 +894,7 @@ export async function executeMove(
         }
 
         case "activate-mana-ability": {
-            // CR 602.5e / 605.3c (issue #15134) — a mana ability that needs
+            // CR 602.5e / 605.3b (issue #15134) — a mana ability that needs
             // priority and adds its mana through its script: the mutation
             // resolves the script, and what it asks (the color, a payment)
             // reaches the Bot as an owed choice of its own.

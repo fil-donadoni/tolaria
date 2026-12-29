@@ -400,7 +400,7 @@ function payAndCredit(
  *  option: the source given up or tapped, the option's mana credited through
  *  the colour replacement (CR 614.1a), then the hand discarded (CR 701.9a). A
  *  scripted one: the source tapped for good and the script resolved at once
- *  off the stack (CR 605.3c), parking on what it asks — the asked player then
+ *  off the stack (CR 605.3b), parking on what it asks — the asked player then
  *  holds priority to answer. The triggers either queued go on the stack after
  *  (CR 603.3). */
 function activatePriorityOnly(
