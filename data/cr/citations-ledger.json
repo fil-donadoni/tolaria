@@ -77350,6 +77350,7 @@
         {"id":"700.2i","line":"// CR 700.2i: a five-{P} budget over 1/2/3-{P} modes. CR 700.2d: a mode chosen","sites":1,"status":"confirmed","ruleHash":"c417ecc26fb81d09"},
         {"id":"303.4b","line":"describe(\"Seizures (host-scoped becomes-tapped, CR 303.4b / 701.20a)\", () => {","sites":1,"status":"baseline"},
         {"id":"400.7","line":"// 400.7).","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
+        {"id":"608.2b","line":"// 608.2b legality gate (as `cloneSpellOntoStack` does).","sites":1,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
         {"id":"508.1","line":"/** CR 508.1 / 509.1 — the rules about attacking and blocking left on the","sites":1,"status":"confirmed","ruleHash":"7bc26d37efd54aca"},
         {"id":"400.7","line":"// CR 608.2h / 400.7 — the resolving ability's own source, gone since","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"603.6a","line":"// enter\") drew a card off a permanent that is not a creature (CR 603.6a).","sites":1,"status":"baseline"},
