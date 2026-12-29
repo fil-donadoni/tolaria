@@ -27,7 +27,6 @@ const STUN = "stun";
 //  - the life ability pays a land sacrifice through `sacrificeFilter`
 //    (CR 602.1a, the Dwarven Armory shape) — and that sacrifice fires the
 //    trigger above.
-// hand-tail: Whenever you sacrifice a land, create a tapped 4/4 green Beast creature token and untap this creature. (#7803)
 export const balothPrime = defineCard(() => ({
     id: "2c723fc9-d5c9-4126-a9a6-f80c247a4b6b",
     name: "Baloth Prime",
