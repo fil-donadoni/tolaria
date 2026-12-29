@@ -131,6 +131,24 @@ describe("stackPose", () => {
         expect(colors.some((c) => wanted.includes(c))).toBe(true);
     });
 
+    // CR 105.2c — "triggered ability or colorless spell": the colourless
+    // filter narrows the spell half, so the stacked spell has no colour.
+    it("stacks a colourless spell for 'colorless spell' (CR 105.2c)", () => {
+        const pose = stackPose(getCardByName("Consign to Memory")!, "Island");
+        expect(pose?.stack[0]).toMatchObject({
+            kind: "spell",
+            controller: "opp",
+        });
+        expect(getCardColors(getCardByName(pose!.stack[0]!.name)!)).toEqual([]);
+    });
+
+    // CR 115.7 — "target spell with a single target": the stacked spell
+    // announces exactly one target.
+    it("stacks a spell with one target for 'spell with a single target' (CR 115.7)", () => {
+        const pose = stackPose(getCardByName("Misdirection")!, "Island");
+        expect(pose?.stack[0]?.targets).toHaveLength(1);
+    });
+
     // CR 202.3e — the holder announces X, so a bound of X narrows nothing.
     it("keeps the plain creature spell for 'mana value X'", () => {
         const pose = stackPose(getCardByName("Spell Blast")!, "Island");
@@ -154,6 +172,8 @@ describe("playBotReach on narrowed counterspells", () => {
         "Gainsay",
         "Miscast",
         "Spider-Sense",
+        "Consign to Memory",
+        "Misdirection",
     ])("%s is posed and played", (name) => {
         expect(playBotReach(getCardByName(name)!)).toEqual({
             outcome: "played",

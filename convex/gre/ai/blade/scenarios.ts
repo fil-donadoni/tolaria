@@ -41505,4 +41505,39 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Life from the Loam" }] },
         note: "Issue #3671.",
     },
+    {
+        // CR 105.2c, CR 701.6a — "Counter target triggered ability or
+        // colorless spell": the opponent cast a colourless 5/3 and passed;
+        // the bot holds the counter and the {U} for it.
+        label: "colourless counter: Consign to Memory counters the opponent's Juggernaut",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Consign to Memory", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                {
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                    tapped: true,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "me",
+            passCount: 1,
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+            stack: [{ kind: "spell", name: "Juggernaut", controller: "opp" }],
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Consign to Memory" }] },
+        note: "Issue #14400. The reach position used to stack a green creature, which the counter cannot target, so the card read position-unmodelled; the pose now honours the colourless filter.",
+    },
 ];
