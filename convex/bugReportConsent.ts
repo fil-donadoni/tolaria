@@ -18,9 +18,9 @@ export const BUG_REPORT_CONSENT_VERSION = 3;
 
 // Version log — what each bump widened, so a row filed under an older version
 // can be read for what its reporter was actually told:
-//   1 (issue #3255) — route, user agent, game board, AI decision + escalation
+//   1 — route, user agent, game board, AI decision + escalation
 //                     rings.
-//   2 (issue #3256) — build identity, console ring (with uncaught errors and
+//   2 — build identity, console ring (with uncaught errors and
 //                     unhandled rejections), failed backend requests, realtime
 //                     connection state, viewport/DPR/pointer, storage and
 //                     service-worker facts, allowlisted `tolaria:` preferences,

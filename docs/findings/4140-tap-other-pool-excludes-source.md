@@ -1,7 +1,8 @@
 ---
 title: tapOtherFilter's candidate pool excludes the source, so a creature cannot pay "Tap two untapped creatures you control" with itself
 discoveredBy: 4140
-status: draft
+status: triaged
+issue: 15091
 confidence: high
 ---
 
