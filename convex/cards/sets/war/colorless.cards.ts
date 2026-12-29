@@ -34,7 +34,7 @@ import { defineCard } from "../../types";
 //     exile; a face-down exiled card has no characteristics (CR 406.3a), so
 //     the artifact filter never matches one. Both picks are optional ("you
 //     may").
-// hand-tail: Activated abilities of artifacts your opponents control can't be activated. (#10555)
+// hand-tail: -2: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand. (#10555)
 export const karnTheGreatCreator = defineCard(() => ({
     id: "3ec0c0fb-1a4f-45f4-85b7-346a6d3ce2c5",
     name: "Karn, the Great Creator",

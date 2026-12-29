@@ -770,9 +770,20 @@ export function lowerStaticClause(
                         {
                             kind: "activation-restriction",
                             id: nextId(
-                                `${clause.permanentType.toLowerCase()}-activation-lock`
+                                `${clause.permanentTypes.join("-").toLowerCase()}-activation-lock`
                             ),
-                            filter: { types: clause.permanentType },
+                            filter: {
+                                types:
+                                    clause.permanentTypes.length === 1
+                                        ? clause.permanentTypes[0]!
+                                        : [...clause.permanentTypes],
+                                ...(clause.opponentsOnly && {
+                                    controllerRelation: "opponents" as const,
+                                }),
+                            },
+                            ...(clause.exemptManaAbilities && {
+                                exemptManaAbilities: true as const,
+                            }),
                             oracleText,
                         },
                     ],
