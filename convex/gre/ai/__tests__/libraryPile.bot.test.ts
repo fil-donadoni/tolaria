@@ -199,17 +199,38 @@ describe("the cards of a remade library (issue #14452)", () => {
 describe("the order of a remade library (CR 401.4, issue #14452)", () => {
     const PILE = ["Craw Wurm", "Thassa's Oracle", "Ponder", "Ancestral Recall"];
 
-    it("weighs the win at every depth under the draws", () => {
+    /** Where the winning card sits in each order offered. */
+    const depths = (orders: CardInstanceState[][]): number[] =>
+        orders.map((o) => o.map(nameOf).indexOf("Thassa's Oracle"));
+    const DEEP = ["Ponder", "Craw Wurm", "Thassa's Oracle", "Air Elemental"];
+
+    it("weighs the win at every depth a draw on top reaches", () => {
         const state = board({ library: PILE });
         const orders = pileOrders(state, "p1", state.players[0].library)!;
-        expect(
-            orders.map((o) => o.map(nameOf).indexOf("Thassa's Oracle"))
-        ).toEqual([0, 1, 2, 3]);
+        expect(depths(orders)).toEqual([1, 2, 3]);
         for (const order of orders) {
             expect(
                 order.map(nameOf).filter((n) => n !== "Thassa's Oracle")
             ).toEqual(["Ancestral Recall", "Ponder", "Craw Wurm"]);
         }
+    });
+
+    it("drops the depths no draw reaches (CR 504.1)", () => {
+        const state = board({ library: DEEP });
+        const orders = pileOrders(state, "p1", state.players[0].library)!;
+        expect(depths(orders)).toEqual([1]);
+    });
+
+    it("weighs the top too with a draw in hand", () => {
+        const state = board({ library: DEEP, hand: ["Ancestral Recall"] });
+        const orders = pileOrders(state, "p1", state.players[0].library)!;
+        expect(depths(orders)).toEqual([0, 1, 2, 3]);
+    });
+
+    it("puts the win on top of a pile with no draw", () => {
+        const state = board({ library: ["Craw Wurm", "Thassa's Oracle"] });
+        const orders = pileOrders(state, "p1", state.players[0].library)!;
+        expect(depths(orders)).toEqual([0]);
     });
 
     it("offers no order over cards the library does not show", () => {
@@ -231,7 +252,7 @@ describe("the order of a remade library (CR 401.4, issue #14452)", () => {
             count: PILE.length,
         });
         expect(isSearchableChoiceNode(order)).toBe(true);
-        expect(answers(state, order)).toHaveLength(PILE.length);
+        expect(answers(state, order)).toHaveLength(3);
         const looked = { ...order, remadeLibrarySize: undefined };
         expect(isSearchableChoiceNode(looked)).toBe(false);
         expect(choiceCandidates(state, looked)).toEqual([]);
