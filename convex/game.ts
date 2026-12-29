@@ -16449,7 +16449,9 @@ export const debugSetupScenario = mutation({
                 // A departed card's last known counters and its this-turn
                 // graveyard stamp; see `scenarioCardValidator`.
                 countersAtLeave: v.optional(v.record(v.string(), v.number())),
-                putIntoGraveyardThisTurn: v.optional(v.boolean()),
+                putIntoGraveyardThisTurn: v.optional(
+                    v.union(v.boolean(), v.literal("battlefield"))
+                ),
                 // CR 608.2n / 701.6a — a cast spell's graveyard record; see
                 // `scenarioCardValidator`.
                 castSpellInGraveyard: v.optional(v.boolean()),

@@ -855,6 +855,8 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // `saddled` from a derived half (`clearTurnScopedOverlays`).
     classLevel: LOWERED,
     monstrous: LOWERED,
+    // CR 701.54b — `ScenarioCard.overlays.ringBearer`.
+    ringBearerOf: LOWERED,
     saddled: LOWERED,
     // CR 720.3b (issue #14349) — the solved designation, lowered the same way.
     solved: LOWERED,

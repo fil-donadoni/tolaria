@@ -800,6 +800,14 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.54 — "the Ring tempts you": the controller gets The Ring
+           * if they have none, chooses a Ring-bearer, and is tempted. Only
+           * the bare sentence is read.
+           */
+          readonly frame: "ringTempts";
+      }
+    | {
+          /**
            * CR 701.62a — "manifest dread": the controller looks at the top two
            * cards of their library, manifests one, and bins the other. Only
            * the bare keyword action is read; "manifest dread twice" / "X
@@ -1960,6 +1968,7 @@ export const VERB_FRAMES: readonly {
     },
     { name: "empowerJace", opens: /^empower jace\b/i },
     { name: "becomeMonarch", opens: /^you become the monarch\b/i },
+    { name: "ringTempts", opens: /^the ring tempts you\b/i },
     { name: "manifestDread", opens: /^manifest dread\b/i },
     { name: "cloak", opens: /^cloak\b/i },
     // The whole member only: "attach this Equipment to target creature" is
@@ -2242,6 +2251,7 @@ const EARTHBENT_LAND = "target land you control";
 const EMPOWER_JACE = /^empower jace (\S+?)(?:, where X is (.+))?$/i;
 /** CR 726.1 — the whole sentence, nothing trailing. */
 const BECOME_MONARCH = "you become the monarch";
+const RING_TEMPTS = "the Ring tempts you";
 /** CR 104.2b — the whole sentence, nothing trailing. */
 const WIN_GAME = "you win the game";
 /** CR 104.3e — the whole sentence, nothing trailing. */
@@ -4342,6 +4352,13 @@ function readMember(
                 refused: `"${member}" — only the bare "You become the monarch" is read`,
             };
         return { frames: [{ frame: "becomeMonarch" }], referent };
+    }
+    if (opensFrame("ringTempts", lower)) {
+        if (lower !== RING_TEMPTS)
+            return {
+                refused: `"${member}" — only the bare "The Ring tempts you" is read`,
+            };
+        return { frames: [{ frame: "ringTempts" }], referent };
     }
     if (opensFrame("manifestDread", lower)) {
         if (lower !== MANIFEST_DREAD)

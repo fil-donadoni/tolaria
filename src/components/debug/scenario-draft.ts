@@ -88,7 +88,7 @@ export type CardDraft = {
      *  counters (CR 608.2h) and its this-turn graveyard stamp (CR 400.7),
      *  written by `specFromState` for a captured position. */
     countersAtLeave?: Record<string, number>;
-    putIntoGraveyardThisTurn?: boolean;
+    putIntoGraveyardThisTurn?: boolean | "battlefield";
     /** Carried opaquely like the two above: a cast spell's graveyard record
      *  (CR 608.2n / 701.6a), read by the evaluator's curve term. */
     castSpellInGraveyard?: boolean;
@@ -290,7 +290,9 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.transformed) card.transformed = true;
     // Re-emitted exactly as they were inflated — see `CardDraft.countersAtLeave`.
     if (draft.countersAtLeave) card.countersAtLeave = draft.countersAtLeave;
-    if (draft.putIntoGraveyardThisTurn) card.putIntoGraveyardThisTurn = true;
+    if (draft.putIntoGraveyardThisTurn) {
+        card.putIntoGraveyardThisTurn = draft.putIntoGraveyardThisTurn;
+    }
     if (draft.castSpellInGraveyard) card.castSpellInGraveyard = true;
     if (draft.controlChangedThisTurn) card.controlChangedThisTurn = true;
     // Re-emitted exactly as it was inflated — see `CardDraft.castRoute`.

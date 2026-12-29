@@ -191,6 +191,13 @@ export type CardInstanceState = {
     controllerId: string;
     ownerId: string;
     zone: Zone;
+    /** CR 701.54a/b — the player whose Ring-bearer this permanent is. A
+     *  designation, not a copiable value: it rides the instance, is ended
+     *  when another creature becomes that player's Ring-bearer
+     *  (`completeRingTemptation`, `gre/ring.ts`), when another player gains
+     *  control of it (`setControlRelocation`, `gre/state.ts`), and by the
+     *  zone ladder (CR 400.7). */
+    ringBearerOf?: string;
     /** Mutable types — initialized from card definition, can be modified by effects. */
     types: CardType[];
     /** Mutable subtypes — initialized from card definition, can be modified by effects. */
@@ -1817,8 +1824,11 @@ export type CardInstanceState = {
      *  a later return earns a new one (`noteGraveyardArrival`). Swept off at
      *  the turn boundary (`advanceTurn`), never at cleanup: a discard to hand
      *  size still happened this turn for a trigger of that same cleanup step.
-     *  Read by the `putIntoGraveyardThisTurn` target filter. */
-    putIntoGraveyardThisTurn?: true;
+     *  Read by the `putIntoGraveyardThisTurn` target filter. `"battlefield"`
+     *  when the card came from the battlefield (a permanent that died or was
+     *  sacrificed, CR 700.4 "put into a graveyard from the battlefield"),
+     *  `true` from any other zone. */
+    putIntoGraveyardThisTurn?: true | "battlefield";
     /** CR 702.187b/c — the turn this card was discarded into its owner's
      *  graveyard, stamped by `discardToGraveyard` only when the discard lands
      *  it there (a madness exile or a redirect stamps nothing). "Discarded
@@ -4973,8 +4983,8 @@ export type PendingTarget = {
     controlledByPlayerId?: string;
     /** Issue #7209 — propagated from
      *  TargetRequirement.putIntoGraveyardThisTurn; the graveyard card must
-     *  wear the stamp of the same name. */
-    putIntoGraveyardThisTurn?: true;
+     *  wear the stamp of the same name (`"battlefield"`: that origin). */
+    putIntoGraveyardThisTurn?: true | "battlefield";
     /** CR 108.3 — propagated from TargetRequirement.owner; the permanent must
      *  be owned by the chooser. */
     owner?: "you";

@@ -10964,6 +10964,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bilbo, Retired Burglar",
+        "scryfallId": "527df93e-cc2b-4216-909a-4ada1abcbfd3",
+        "oracleId": "2e7e3be5-04dd-4ff4-b121-3e65b3e00699",
+        "firstSet": "ltr",
+        "firstPrintId": "527df93e-cc2b-4216-909a-4ada1abcbfd3",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bilbo, Thief in the Night",
         "scryfallId": "484c7f83-8339-4ae1-8350-68ce1f7d05a3",
         "oracleId": "72a9a85d-7cfc-4b3c-82db-9d35be6c0982",
@@ -11156,6 +11166,16 @@
         "firstSet": "msh",
         "firstPrintId": "41463827-46de-40c4-ac2b-1fdf6aa36f65",
         "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Birthday Escape",
+        "scryfallId": "42db2313-b13d-4292-bef2-bf86f989d32f",
+        "oracleId": "4f958678-2a32-4a30-8fe7-47df9ada6b2f",
+        "firstSet": "ltr",
+        "firstPrintId": "42db2313-b13d-4292-bef2-bf86f989d32f",
+        "firstPrintSet": "ltr",
         "rarity": "common",
         "source": "compiled"
     },
@@ -14008,6 +14028,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bombadil's Song",
+        "scryfallId": "6391699e-987a-499f-9fec-96f2362760b9",
+        "oracleId": "60092fb4-98db-4f2d-a5d7-24b5f11c8acc",
+        "firstSet": "ltr",
+        "firstPrintId": "6391699e-987a-499f-9fec-96f2362760b9",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bombard",
         "scryfallId": "0a605abc-78e8-47ba-9022-0fad9006fd05",
         "oracleId": "c0899c12-5462-4ff1-a9e5-d99cffa7c6cc",
@@ -14490,6 +14520,16 @@
         "firstSet": "leg",
         "firstPrintId": "82ae30e8-2dcd-46b8-925b-cc24e11fb95d",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Boromir, Warden of the Tower",
+        "scryfallId": "f6bc3720-2892-4dda-8f30-079a1ac8e1e2",
+        "oracleId": "d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c",
+        "firstSet": "ltr",
+        "firstPrintId": "f6bc3720-2892-4dda-8f30-079a1ac8e1e2",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Boros Challenger",
@@ -21025,6 +21065,16 @@
         "firstPrintId": "feaf1e6c-c7d9-4ac7-9aeb-c4b5d61548ec",
         "firstPrintSet": "eld",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Claim the Precious",
+        "scryfallId": "121c12c4-83ea-463e-8fdf-30718968a2bd",
+        "oracleId": "8b0a0991-2327-45ea-b47f-c31db367fa1d",
+        "firstSet": "ltr",
+        "firstPrintId": "121c12c4-83ea-463e-8fdf-30718968a2bd",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -36302,6 +36352,16 @@
         "source": "compiled"
     },
     {
+        "name": "Elrond, Lord of Rivendell",
+        "scryfallId": "a62a5e55-fa1b-4c70-9293-740dd513d52e",
+        "oracleId": "099ae8f2-5c84-43ab-aaa1-ea69f2bba784",
+        "firstSet": "ltr",
+        "firstPrintId": "a62a5e55-fa1b-4c70-9293-740dd513d52e",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Elspeth, Storm Slayer",
         "scryfallId": "73a065e3-b530-4e62-ab3c-4f6f908184ec",
         "oracleId": "f78af825-023a-42e9-8374-5c52303a1417",
@@ -37841,6 +37901,16 @@
         "firstPrintId": "40dc3b59-baae-4bf0-b5ce-fa9a915af066",
         "firstPrintSet": "aer",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Enraged Huorn",
+        "scryfallId": "a9b48836-6d37-46eb-8c41-a3eeecc72ae1",
+        "oracleId": "8a7dbf4e-f121-40c5-a688-3398e04c1311",
+        "firstSet": "ltr",
+        "firstPrintId": "a9b48836-6d37-46eb-8c41-a3eeecc72ae1",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -42263,6 +42333,16 @@
         "firstPrintId": "5b81a589-44bf-4441-9079-1ae66d067519",
         "firstPrintSet": "ori",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Fiery Inscription",
+        "scryfallId": "8c321159-43e5-40fc-9f0c-4ecc4f6cfd20",
+        "oracleId": "111889d4-bcca-4b1f-ad48-3077e2f5136f",
+        "firstSet": "ltr",
+        "firstPrintId": "8c321159-43e5-40fc-9f0c-4ecc4f6cfd20",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -58586,6 +58666,16 @@
         "source": "compiled"
     },
     {
+        "name": "Horses of the Bruinen",
+        "scryfallId": "f7725dc2-2654-4ffb-b6b3-510ae64ec6af",
+        "oracleId": "100d1c9e-15aa-4bab-9fb3-76c2cd6abc2f",
+        "firstSet": "ltr",
+        "firstPrintId": "f7725dc2-2654-4ffb-b6b3-510ae64ec6af",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Horseshoe Crab",
         "scryfallId": "9b33646b-a0e3-4344-873e-6711743bc85c",
         "oracleId": "793f29ac-8a5d-49bf-91e8-a32f771268f3",
@@ -61457,6 +61547,16 @@
         "firstPrintId": "9fe88de7-b226-4a43-9662-8b408e4281d3",
         "firstPrintSet": "all",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Inherited Envelope",
+        "scryfallId": "b590d028-ea6a-4550-b5e2-ba328a81bbc0",
+        "oracleId": "2f1ae834-f6b8-458c-ac0d-3510ddb85193",
+        "firstSet": "ltr",
+        "firstPrintId": "b590d028-ea6a-4550-b5e2-ba328a81bbc0",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -77261,6 +77361,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mirrormere Guardian",
+        "scryfallId": "8315d7cc-fc2c-45b1-8340-11ff2af3beb5",
+        "oracleId": "97c188c4-3f27-428e-a4f6-4213f44898fc",
+        "firstSet": "ltr",
+        "firstPrintId": "8315d7cc-fc2c-45b1-8340-11ff2af3beb5",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Mirrorpool",
         "scryfallId": "edbea2b5-eed3-464b-9d5c-9591f309f298",
         "oracleId": "57b86d5c-3269-44bc-a838-3c5439d820d9",
@@ -83026,6 +83136,16 @@
         "firstPrintId": "ed595b59-b5c7-4335-a3c4-1c24c5a9cba2",
         "firstPrintSet": "dis",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Now for Wrath, Now for Ruin!",
+        "scryfallId": "c2e2c80d-7581-46ba-8237-7886b91c19b3",
+        "oracleId": "8141fb64-7b55-40fb-8fe4-5efd805d8fef",
+        "firstSet": "ltr",
+        "firstPrintId": "c2e2c80d-7581-46ba-8237-7886b91c19b3",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -94301,6 +94421,16 @@
         "firstPrintSet": "mh1"
     },
     {
+        "name": "Ranger's Firebrand",
+        "scryfallId": "06541200-fa4c-4b98-bdc4-44708fd2ddf6",
+        "oracleId": "796d3836-d820-440c-b0ad-5907b3cfcb10",
+        "firstSet": "ltr",
+        "firstPrintId": "06541200-fa4c-4b98-bdc4-44708fd2ddf6",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ranger's Guile",
         "scryfallId": "c90742ae-c48b-4d32-a6b7-aa51a94018bd",
         "oracleId": "694cb93a-bcc5-44b0-a76c-19ae4a4e5e0f",
@@ -96376,6 +96506,16 @@
         "firstPrintId": "1c9caf97-75c6-4e12-8724-1abe32212bef",
         "firstPrintSet": "5dn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Relentless Rohirrim",
+        "scryfallId": "21b7606a-6a4c-4bf0-b311-1883383161d2",
+        "oracleId": "1212cc74-ff66-479e-8e1b-504446e1c6d9",
+        "firstSet": "ltr",
+        "firstPrintId": "21b7606a-6a4c-4bf0-b311-1883383161d2",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -99439,6 +99579,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rohirrim Lancer",
+        "scryfallId": "2f506f9f-4c0d-44e8-9f81-8403d808d0e4",
+        "oracleId": "504fac88-1674-4157-becb-0204ab8844bf",
+        "firstSet": "ltr",
+        "firstPrintId": "2f506f9f-4c0d-44e8-9f81-8403d808d0e4",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Roil Elemental",
         "scryfallId": "66139c73-8e14-433d-bcb6-ae3e518bcdfb",
         "oracleId": "7e0d2965-bbcd-4214-b1b6-c0d2601ce078",
@@ -101719,6 +101869,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sam's Desperate Rescue",
+        "scryfallId": "bdd4d735-8cda-47c1-865b-48b51ac8f666",
+        "oracleId": "5a3336f1-614a-4b3f-8752-522a34d0417a",
+        "firstSet": "ltr",
+        "firstPrintId": "bdd4d735-8cda-47c1-865b-48b51ac8f666",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Sami's Curiosity",
         "scryfallId": "703ad0f3-bd05-42b0-85fb-0cd37807dc91",
         "oracleId": "5f532b7f-cb76-4be7-b361-0106c561dcb2",
@@ -101844,6 +102004,14 @@
         "oracleId": "7ce37c26-91ea-493f-bfc3-a890d4538bc1",
         "firstSet": "ltr",
         "firstPrintId": "a1b6f13e-63d0-46bf-aa57-23c2dbdf62dd",
+        "firstPrintSet": "ltr"
+    },
+    {
+        "name": "Samwise the Stouthearted",
+        "scryfallId": "214c270e-29ca-4d69-bea6-9252ae7707ad",
+        "oracleId": "0e26b429-0469-474a-818a-2d4696c38a05",
+        "firstSet": "ltr",
+        "firstPrintId": "214c270e-29ca-4d69-bea6-9252ae7707ad",
         "firstPrintSet": "ltr"
     },
     {
@@ -112993,6 +113161,16 @@
         "firstSet": "mmq",
         "firstPrintId": "96b8f4be-9f4d-4373-8141-a03518ecd38a",
         "firstPrintSet": "mmq",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Soothing of Sméagol",
+        "scryfallId": "be6400e8-7f99-4005-9a92-ffbc359d3871",
+        "oracleId": "35a17b42-9d3f-49ef-8218-2780c5ef5f08",
+        "firstSet": "ltr",
+        "firstPrintId": "be6400e8-7f99-4005-9a92-ffbc359d3871",
+        "firstPrintSet": "ltr",
         "rarity": "common",
         "source": "compiled"
     },
@@ -128327,6 +128505,16 @@
         "source": "compiled"
     },
     {
+        "name": "Took Reaper",
+        "scryfallId": "1da7fc15-f894-496e-ba18-a02d42e9bedc",
+        "oracleId": "bfd8daa9-029f-41aa-a947-cdfde3f4d6b6",
+        "firstSet": "ltr",
+        "firstPrintId": "1da7fc15-f894-496e-ba18-a02d42e9bedc",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tooth of Ramos",
         "scryfallId": "9a3b999d-8e63-4647-a921-15e169022096",
         "oracleId": "fa4c57b3-6eaa-4938-b41a-0dad3e774d49",
@@ -132985,6 +133173,16 @@
         "firstPrintId": "7aa01ab4-26b0-49dc-8514-b3850d355a21",
         "firstPrintSet": "onc",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Uruk-hai Berserker",
+        "scryfallId": "936421a0-2c2a-4410-941d-4e6b88166bd1",
+        "oracleId": "0e353a41-b523-4c22-9bda-d10460ba99c7",
+        "firstSet": "ltr",
+        "firstPrintId": "936421a0-2c2a-4410-941d-4e6b88166bd1",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -138220,6 +138418,16 @@
         "firstPrintId": "c8d6081e-f686-4263-a0a2-21c0d9af5fdb",
         "firstPrintSet": "lea",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "War of the Last Alliance",
+        "scryfallId": "60ddf2cd-5b33-4c8a-a610-8e6a15404dde",
+        "oracleId": "e376702a-f56e-4e47-aa8c-3f80384d12a9",
+        "firstSet": "ltr",
+        "firstPrintId": "60ddf2cd-5b33-4c8a-a610-8e6a15404dde",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

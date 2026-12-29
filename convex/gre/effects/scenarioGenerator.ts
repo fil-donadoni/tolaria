@@ -4115,6 +4115,12 @@ const SCENARIO_SKIPS = {
     // scenario cannot submit, and its outcome is a FACE-DOWN permanent whose
     // identity is per-viewer. Explicit skip; execution coverage is the Op's
     // own interpreter tests plus the wire-format both-viewpoints assertion.
+    // CR 701.54 — the Ring tempts: an emblem and a designation, read by the
+    // Ring's own tests (`gre/__tests__/ringTempts.test.ts`).
+    ringTempts: {
+        code: "suspends-for-input",
+        reason: `Op "ringTempts" suspends for a Ring-bearer pick among several creatures and writes an emblem and a designation — covered by the Op's interpreter tests`,
+    },
     manifestDread: {
         code: "suspends-for-input",
         reason: `Op "manifestDread" suspends for a look-distribute pick and manifests face down — covered by the Op's interpreter tests`,

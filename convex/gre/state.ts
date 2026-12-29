@@ -114,6 +114,11 @@ import { withChangelingSubtypes } from "../cards/abilities/changeling";
 import { CREATURE_SUBTYPES } from "../oracle/grammar/shared/subtypes";
 import { classLevelOf } from "../cards/abilities/classLevels";
 import {
+    completeRingTemptation,
+    getTheRing,
+    ringBearerCandidates,
+} from "./ring";
+import {
     deriveLayer6,
     ensureLayer6Base,
     recomposeLayer6ForInstance,
@@ -139,6 +144,9 @@ setControlRelocation((state, card, previousControllerId, nextControllerId) => {
     // CR 702.10c / control continuity — neither controller has held it "since
     // the beginning of the turn" any more (`gre/controlContinuity.ts`).
     recordControlChangeThisTurn(state, card.id);
+    // CR 701.54a — a Ring-bearer stops being one when another player gains
+    // control of it; getting it back does not restore the designation.
+    if (card.ringBearerOf !== nextControllerId) delete card.ringBearerOf;
     if (card.types.includes("Creature")) card.isSummoningSick = true;
     // CR 702.30a — a permanent that "came under your control" owes echo anew.
     armEchoOnArrival(card);
@@ -10061,8 +10069,8 @@ export function removePermanentTo(
     // the destination after every replacement above, so a redirected departure
     // is not counted; a melded pair is one permanent, however many cards land.
     if (toZone === "graveyard") {
-        noteGraveyardArrival(creature);
-        if (meldPartner) noteGraveyardArrival(meldPartner);
+        noteGraveyardArrival(creature, "battlefield");
+        if (meldPartner) noteGraveyardArrival(meldPartner, "battlefield");
         state.permanentsToGraveyardThisTurn =
             (state.permanentsToGraveyardThisTurn ?? 0) + 1;
     }
@@ -21013,6 +21021,15 @@ export function buildSpellContext(
             // CR 114 — put a new emblem into the command zone (issue #1221).
             return putEmblemIntoCommandZone(state, emblemId, ownerId);
         },
+        getTheRing(playerId) {
+            getTheRing(state, playerId);
+        },
+        ringBearerCandidates(playerId) {
+            return ringBearerCandidates(state, playerId);
+        },
+        completeRingTemptation(playerId, chosenId) {
+            completeRingTemptation(state, playerId, chosenId);
+        },
         createTokenCopyOf(
             sourceCreatureId,
             controllerId,
@@ -27475,8 +27492,15 @@ function emitCardsLeftGraveyard(
  *  `sendStackItemToGraveyard`, and the two abandoned entries (a land barred
  *  from entering, a staged object). `restoreToCurrentZone` is deliberately not
  *  on it: that card never left (CR 712.11b). */
-export function noteGraveyardArrival(card: CardInstanceState): void {
-    card.putIntoGraveyardThisTurn = true;
+export function noteGraveyardArrival(
+    card: CardInstanceState,
+    from?: Zone
+): void {
+    // CR 700.4 — "put into a graveyard from the battlefield" keeps its
+    // origin, for a filter that reads it ("that was put there from the
+    // battlefield this turn").
+    card.putIntoGraveyardThisTurn =
+        from === "battlefield" ? "battlefield" : true;
 }
 
 /** CR 406 / 118.3 — moves one card from `player`'s graveyard to their exile
@@ -27809,7 +27833,7 @@ export function moveCard(
     // same reason.
     const targetZone = player[toField] as CardInstanceState[];
     targetZone.push(card);
-    if (to === "graveyard") noteGraveyardArrival(card);
+    if (to === "graveyard") noteGraveyardArrival(card, from);
 
     // CR 113.6c — a static ability that functions outside the battlefield is
     // re-derived for the zone the card just landed in (a no-op for every card

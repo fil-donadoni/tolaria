@@ -9325,6 +9325,10 @@ function lowerFrameChain(
             case "becomeMonarch":
                 ops.push({ op: "becomeMonarch" });
                 break;
+            // CR 701.54 — the Ring tempts the controller.
+            case "ringTempts":
+                ops.push({ op: "ringTempts", player: "controller" });
+                break;
             // CR 104.2b — the controller wins the game.
             case "winGame":
                 ops.push({ op: "winGame", player: "controller" });

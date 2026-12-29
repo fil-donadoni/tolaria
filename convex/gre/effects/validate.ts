@@ -7516,6 +7516,16 @@ const OP_SCHEMAS: OpSchemaTable = {
     // constant (two looked at, exactly one manifested, the rest binned), so the
     // only field is WHO manifests. No `bind`: no shipped script reads the
     // manifested permanent back.
+    // CR 701.54 — the Ring tempts `player`. Every step is the rule's own, so
+    // the only field is WHO is tempted.
+    ringTempts: {
+        required: {
+            player: isPlayerRef,
+        },
+        optional: {
+            prompt: isNonEmptyString,
+        },
+    },
     manifestDread: {
         required: {
             player: isPlayerRef,

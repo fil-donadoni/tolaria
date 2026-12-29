@@ -1146,8 +1146,10 @@ export interface TargetRequirement {
     /** Issue #7209 — "target card in a graveyard that was put there from
      *  anywhere this turn". Keeps only graveyard cards wearing the
      *  `CardInstanceState.putIntoGraveyardThisTurn` stamp, whatever zone they
-     *  came from. Meaningful only with `zone: "graveyard"`. */
-    putIntoGraveyardThisTurn?: true;
+     *  came from. Meaningful only with `zone: "graveyard"`. `"battlefield"`
+     *  narrows it to "that was put there from the battlefield this turn": the
+     *  stamp must name that origin. */
+    putIntoGraveyardThisTurn?: true | "battlefield";
     /** CR 120.3 — "target creature … that was dealt damage this turn": keeps
      *  only permanents some source dealt damage to this turn, read off the
      *  permanent's turn-scoped `damagedBySources` history (CR 400.7 — a new
@@ -7404,6 +7406,16 @@ export interface SpellContext {
      *  `GameState.emblems`. Returns the new emblem's instance id. Throws if
      *  `emblemId` is not registered. */
     createEmblem: (emblemId: string, ownerId: string) => string;
+    /** CR 701.54c — `playerId` gets The Ring emblem if they have none
+     *  (`gre/ring.ts`). Idempotent. */
+    getTheRing: (playerId: string) => void;
+    /** CR 701.54a — the creatures `playerId` controls, the Ring-bearer
+     *  candidates. */
+    ringBearerCandidates: (playerId: string) => string[];
+    /** CR 701.54a/d — `chosenId` becomes `playerId`'s Ring-bearer (none when
+     *  there was no creature), the Ring's count rises and `RING_TEMPTED`
+     *  fires. */
+    completeRingTemptation: (playerId: string, chosenId?: string) => void;
     /** Records a one-shot prevention effect: the next time the given source
      *  would deal damage to `playerId`, that damage is prevented (CR 615.1,
      *  615.6). Consumed by the first matching damage event; any unused
@@ -10271,6 +10283,11 @@ export interface PermanentView {
      *  that view alone; elsewhere the two are one player. */
     abilityControllerId?: string;
     ownerId: string;
+    /** CR 701.54b — the player whose Ring-bearer this permanent is (a
+     *  designation, not a copiable value). Read through `isYourRingBearer`
+     *  (`cards/theRing.ts`), which also requires that player to control it
+     *  (CR 701.54e). */
+    ringBearerOf?: string;
     /** The zone the object is in. Set on a card read as a CAST SUBJECT (a
      *  `CardInstanceState`), where a `cast-restriction` predicate keys on it
      *  (CR 601.3: "from graveyards or libraries"); absent on bare views. */
@@ -14033,7 +14050,8 @@ export type GameEventType =
     | "MANA_EXPENDED"
     | "FORAGED"
     | "CRIME_COMMITTED"
-    | "PERMANENT_ATTACHED";
+    | "PERMANENT_ATTACHED"
+    | "RING_TEMPTED";
 
 /** Damage event emitted whenever a source inflicts damage on a target
  *  (CR 120.3). Used by "whenever ~ deals damage" triggers. The
@@ -15578,6 +15596,17 @@ export interface CrimeCommittedEvent {
     playerId: string;
 }
 
+/** CR 701.54d — the Ring tempted a player: emitted once each time they
+ *  complete the actions of CR 701.54a, even when some or all of them were
+ *  impossible (no creature to choose). Drives "Whenever the Ring tempts you"
+ *  triggers. `ringBearerId` is the creature chosen, absent when there was
+ *  none. */
+export interface RingTemptedEvent {
+    type: "RING_TEMPTED";
+    playerId: string;
+    ringBearerId?: string;
+}
+
 /** CR 701.3a — an Aura, Equipment, or Fortification became attached to an
  *  object or player: an attach on the battlefield to a DIFFERENT host (Equip,
  *  Reconfigure, an attach effect — CR 701.3c) or an entry already attached
@@ -15647,7 +15676,8 @@ export type GameEvent =
     | ManaExpendedEvent
     | ForagedEvent
     | CrimeCommittedEvent
-    | PermanentAttachedEvent;
+    | PermanentAttachedEvent
+    | RingTemptedEvent;
 
 /** Read-only window over the live `GameState` exposed to `matches()` for
  *  state triggers (CR 603.8). Kept narrow on purpose so card definitions can
@@ -16738,6 +16768,11 @@ export interface EmblemInstance {
      *  created. Absent only on a state persisted before this slice, which
      *  `migrateLegacyLayer2to5Ledgers` (`gre/serialize.ts`) stamps on load. */
     staticSeq?: number;
+    /** CR 701.54c — on The Ring emblem only: how many times the Ring has
+     *  tempted its owner. The emblem's abilities are cumulative on it (two or
+     *  more times, three or more, four or more). The emblem is got before the
+     *  first choice, so it can read 0 while that first temptation is open. */
+    temptations?: number;
 }
 
 // --- Replacement effects (CR 614) ---
@@ -23205,6 +23240,20 @@ export type EffectOp =
      *  NOT plain CR 701.40 manifest ("manifest the top card of your library"),
      *  whose registry row stays `planned`; and "manifest dread N times" is
      *  the Op repeated, not a parameter (CR 701.40e — one at a time). */
+    /** CR 701.54 — THE RING TEMPTS `player`: they get The Ring emblem if they
+     *  have none (CR 701.54c), choose a creature they control to become
+     *  their Ring-bearer (CR 701.54a — a `choose-permanents` pick that
+     *  waits for an answer when there are several, forced for one), then the
+     *  Ring has tempted them: its count rises and `RING_TEMPTED` fires, even
+     *  with no creature to choose (CR 701.54d). Engine: `gre/ring.ts`
+     *  through the SpellContext primitives `getTheRing` / `ringBearerCandidates` /
+     *  `completeRingTemptation`. A gone player is a no-op. */
+    | {
+          op: "ringTempts";
+          player: EffectPlayerRef;
+          /** Optional prompt override for the Ring-bearer pick. */
+          prompt?: string;
+      }
     | {
           op: "manifestDread";
           player: EffectPlayerRef;

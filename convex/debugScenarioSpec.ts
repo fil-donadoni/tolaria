@@ -744,6 +744,7 @@ export type ScenarioTurnStructure = Omit<
  *    them, in this order, above the board's own sources, or where
  *    `ScenarioCard.timestamps` ranks them.
  *  - `monstrous` — CR 701.37b: the monstrous designation.
+ *  - `ringBearer` — CR 701.54b: its controller's Ring-bearer designation.
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
  *  - `solved` — CR 720.3b: the solved designation of a Case.
@@ -830,6 +831,7 @@ const scenarioCardTypeValidator = v.union(
 export const scenarioCardOverlaysValidator = v.object({
     subtypeAdds: v.optional(v.array(v.string())),
     monstrous: v.optional(v.literal(true)),
+    ringBearer: v.optional(v.literal(true)),
     saddled: v.optional(v.literal(true)),
     solved: v.optional(v.literal(true)),
     classLevel: v.optional(v.number()),
@@ -1236,8 +1238,11 @@ export const scenarioCardValidator = v.object({
     countersAtLeave: v.optional(v.record(v.string(), v.number())),
     // CR 400.7 — GRAVEYARD: the card was put there from anywhere THIS turn
     // (`CardInstanceState.putIntoGraveyardThisTurn`), the stamp a "card put
-    // into a graveyard this turn" target filter reads.
-    putIntoGraveyardThisTurn: v.optional(v.boolean()),
+    // into a graveyard this turn" target filter reads; `"battlefield"` names
+    // that origin ("put there from the battlefield this turn").
+    putIntoGraveyardThisTurn: v.optional(
+        v.union(v.boolean(), v.literal("battlefield"))
+    ),
     // CR 608.2n / 701.6a — the card reached its graveyard off the stack as a
     // CAST spell, resolved or countered (`CardInstanceState.
     // castSpellInGraveyard`): the evaluator keeps its mana value on its
@@ -1432,6 +1437,8 @@ export const scenarioEmblemValidator = v.object({
     owner: v.union(v.literal("me"), v.literal("opp")),
     emblem: v.string(),
     timestamp: v.optional(v.number()),
+    // CR 701.54c — on The Ring: how many times it has tempted its owner.
+    temptations: v.optional(v.number()),
 });
 
 /** CR 726.3 / 610.3 — one "until an opponent becomes the monarch" watch
@@ -3425,7 +3432,7 @@ export type ScenarioCard = {
     countersAtLeave?: Record<string, number>;
     /** CR 400.7 — graveyard: put there this turn. See the validator's own
      *  note. */
-    putIntoGraveyardThisTurn?: boolean;
+    putIntoGraveyardThisTurn?: boolean | "battlefield";
     /** CR 608.2n / 701.6a — it reached a graveyard off the stack as a cast
      *  spell. See the validator's own note. */
     castSpellInGraveyard?: boolean;
@@ -3522,6 +3529,8 @@ export type ScenarioEmblem = {
     owner: "me" | "opp";
     emblem: string;
     timestamp?: number;
+    /** CR 701.54c — see `scenarioEmblemValidator`. */
+    temptations?: number;
 };
 
 /** CR 726.3 / 610.3 — see `scenarioMonarchReturnWatchValidator`. */
@@ -4426,6 +4435,7 @@ export type ScenarioGraveyardPermissionUse = {
 export type ScenarioCardOverlays = {
     subtypeAdds?: string[];
     monstrous?: true;
+    ringBearer?: true;
     saddled?: true;
     solved?: true;
     classLevel?: number;
@@ -6126,6 +6136,7 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
     const out: ScenarioCardOverlays = {};
     set(out, "subtypeAdds", pickStringArray(raw.subtypeAdds));
     if (raw.monstrous === true) out.monstrous = true;
+    if (raw.ringBearer === true) out.ringBearer = true;
     if (raw.saddled === true) out.saddled = true;
     if (raw.solved === true) out.solved = true;
     // CR 701.19a / 701.19c / 615.12 (issue #12476) — the card's shields.
@@ -7513,7 +7524,9 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(
         card,
         "putIntoGraveyardThisTurn",
-        pickBoolean(raw.putIntoGraveyardThisTurn)
+        raw.putIntoGraveyardThisTurn === "battlefield"
+            ? "battlefield"
+            : pickBoolean(raw.putIntoGraveyardThisTurn)
     );
     // CR 608.2n / 701.6a — the cast spell's graveyard record.
     set(card, "castSpellInGraveyard", pickBoolean(raw.castSpellInGraveyard));
@@ -8848,6 +8861,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
             if (!owner || !emblem) return [];
             const kept: ScenarioEmblem = { owner, emblem };
             set(kept, "timestamp", pickNumber(entry.timestamp));
+            set(kept, "temptations", pickNumber(entry.temptations));
             return [kept];
         });
         if (emblems.length > 0) spec.emblems = emblems;

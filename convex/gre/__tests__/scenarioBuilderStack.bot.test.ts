@@ -1467,7 +1467,8 @@ describe("a dies-trigger sourced from its departed card (CR 603.10a / 608.2h, is
         expect(rebuilt.stack[0].countersAtLeave).toEqual(
             live.stack[0].countersAtLeave
         );
-        expect(rebuilt.stack[0].putIntoGraveyardThisTurn).toBe(true);
+        // It died: the stamp keeps the battlefield as its origin (CR 700.4).
+        expect(rebuilt.stack[0].putIntoGraveyardThisTurn).toBe("battlefield");
         // And it lowers back to the same declaration.
         const again = specFromState(rebuilt, {
             mySeatId: rebuilt.players[0].id,
@@ -1497,13 +1498,13 @@ describe("a dies-trigger sourced from its departed card (CR 603.10a / 608.2h, is
         expect(lowered.cards.find((c) => c.name === ZABAZ)).toMatchObject({
             zone: "graveyard",
             countersAtLeave: { "+1/+1": 2 },
-            putIntoGraveyardThisTurn: true,
+            putIntoGraveyardThisTurn: "battlefield",
         });
         const card = rebuilt.players[0].graveyard.find(
             (c) => (c.card as { id?: string }).id === getCardByName(ZABAZ).id
         )!;
         expect(card.countersAtLeave).toEqual({ "+1/+1": 2 });
-        expect(card.putIntoGraveyardThisTurn).toBe(true);
+        expect(card.putIntoGraveyardThisTurn).toBe("battlefield");
     });
 
     it("rebuilds an exiled card's countersAtLeave and reads it back identically", () => {

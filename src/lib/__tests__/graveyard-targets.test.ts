@@ -421,6 +421,62 @@ describe("matchesGraveyardTarget — driven through projectPublicState (wiring r
         expect(accepts("gy-old")).toBe(false);
     });
 
+    it('CR 700.4 — "put there from the battlefield this turn" crosses the wire with its origin', () => {
+        const died = makeInstance({
+            id: "gy-died",
+            putIntoGraveyardThisTurn: "battlefield",
+        });
+        const discarded = makeInstance({
+            id: "gy-discarded",
+            putIntoGraveyardThisTurn: true,
+        });
+        const state: GameState = {
+            players: [
+                makeServerPlayer("p1", [died, discarded]),
+                makeServerPlayer("p2", []),
+            ],
+            stack: [],
+            turn: 1,
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            passCount: 0,
+            phase: "PRECOMBAT_MAIN",
+            rngSeed: 0,
+            rngCounter: 0,
+            pendingTarget: {
+                playerId: "p1",
+                cardInstanceId: "src",
+                targetType: "card",
+                count: 1,
+                selected: [],
+                ...pendingTargetFiltersFromRequirement(
+                    {
+                        type: "card",
+                        count: 1,
+                        zone: "graveyard",
+                        controller: "you",
+                        putIntoGraveyardThisTurn: "battlefield",
+                    },
+                    undefined
+                ),
+            },
+        };
+        const projected = projectPublicState(state, 1, "p1");
+        const pending = projected.pendingTarget as PendingTarget;
+        const graveyard = projected.players[0]
+            .graveyard as unknown as CardInstance[];
+        const accepts = (id: string) =>
+            matchesGraveyardTarget(
+                graveyard.find((c) => c.id === id)!,
+                "p1",
+                pending,
+                "p1",
+                "p1"
+            );
+        expect(accepts("gy-died")).toBe(true);
+        expect(accepts("gy-discarded")).toBe(false);
+    });
+
     // Issue #1950 review round 3, MAJOR 2 — the round-2 fixup (delegating
     // `matchesGraveyardTarget` to `checkCardTargetFilters` via
     // `pickCardFilterValues`) shipped with no assertion that `subtypeFilter`

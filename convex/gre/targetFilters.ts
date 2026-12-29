@@ -1433,13 +1433,21 @@ const controlledByPlayerIdDescriptor = defineFilter<string>({
 // Issue #7209 — "that was put there from anywhere this turn": a look-back at
 // the graveyard object itself, stamped by `noteGraveyardArrival` (CR 400.7).
 // Card kind only: a battlefield candidate is no graveyard object.
-const putIntoGraveyardThisTurnDescriptor = defineFilter<true>({
+// `"battlefield"` keeps only a stamp that names the battlefield as the origin
+// ("that was put there from the battlefield this turn").
+const putIntoGraveyardThisTurnDescriptor = defineFilter<true | "battlefield">({
     lower: (req) => req.putIntoGraveyardThisTurn,
     checks: {
-        card: (card) =>
-            card.putIntoGraveyardThisTurn
+        card: (card, value) => {
+            if (value === "battlefield") {
+                return card.putIntoGraveyardThisTurn === "battlefield"
+                    ? null
+                    : "Must target a card put into a graveyard from the battlefield this turn";
+            }
+            return card.putIntoGraveyardThisTurn
                 ? null
-                : "Must target a card put into a graveyard this turn",
+                : "Must target a card put into a graveyard this turn";
+        },
     },
 });
 
@@ -2626,7 +2634,7 @@ export type CardFilterValues = Partial<{
     sameController: boolean;
     zoneOwnerId: string;
     excludeInstanceIds: ReadonlyArray<string>;
-    putIntoGraveyardThisTurn: true;
+    putIntoGraveyardThisTurn: true | "battlefield";
 }>;
 
 /** Builds `CardFilterValues` directly off a `PendingTarget` (or the client's

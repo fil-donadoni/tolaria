@@ -311,6 +311,10 @@
         "code": "op-own-tests",
         "reason": "Op \"revealUntilMatch\" reveals a prefix whose size depends on the library composition — the canned generator cannot provision a known library; covered by the Op's interpreter tests"
     },
+    "ringTempts": {
+        "code": "suspends-for-input",
+        "reason": "Op \"ringTempts\" suspends for a Ring-bearer pick among several creatures and writes an emblem and a designation — covered by the Op's interpreter tests"
+    },
     "sacrifice": "runs",
     "sacrificeAndReturn": {
         "code": "unmodelled-object-or-zone",

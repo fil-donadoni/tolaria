@@ -16,6 +16,13 @@
 import type { EmblemDefinition, GameEvent, PermanentView } from "./types";
 import { PERMANENT_TYPES } from "./types";
 import { phaseTrigger } from "./abilities/triggers/phaseTrigger";
+import {
+    isYourRingBearer,
+    ringTemptationsOf,
+    THE_RING_ABILITY_TEXTS,
+    THE_RING_EMBLEM_ID,
+    type RingStateView,
+} from "./theRing";
 
 const EMBLEM_REGISTRY = new Map<string, EmblemDefinition>();
 
@@ -529,4 +536,127 @@ registerEmblemDefinition({
     // BLB-era emblem printing matching Ral's own set.
     imagePrintId: "2c4c9934-fe82-4560-b0bf-0ebc863ff0d1",
     grantsStormToOwnSpells: { cardTypes: ["Instant", "Sorcery"] },
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// The Ring (CR 701.54)
+// ─────────────────────────────────────────────────────────────────────────
+
+/** True when `permanentId` is `playerId`'s Ring-bearer on `state` and the Ring
+ *  has tempted them at least `level` times — the gate of each levelled
+ *  Ring ability (CR 701.54c). */
+function ringBearerAtLevel(
+    state: unknown,
+    playerId: string,
+    permanentId: string,
+    level: number
+): boolean {
+    const view = state as RingStateView | undefined;
+    if (!view || ringTemptationsOf(view, playerId) < level) return false;
+    for (let i = 0; i < view.players.length; i++) {
+        const perm = view.players[i].battlefield.find(
+            (c) => c.id === permanentId
+        );
+        if (perm) return isYourRingBearer(perm, playerId);
+    }
+    return false;
+}
+
+/** CR 701.54c — The Ring. Art: the "The Ring // The Ring Tempts You" helper
+ *  card (Tales of Middle-earth tokens `tltr` H13), front face. The
+ *  "can't be blocked by creatures with greater power" half of the first
+ *  ability is a block restriction, which the combat validator collects for a
+ *  Ring-bearer (`collectBlockRestrictions`, `gre/combat.ts`): a
+ *  `block-restriction` static applies to its own permanent only, never to a
+ *  creature an emblem names. */
+registerEmblemDefinition({
+    id: THE_RING_EMBLEM_ID,
+    name: "The Ring",
+    text: THE_RING_ABILITY_TEXTS.join("\n"),
+    imagePrintId: "7215460e-8c06-47d0-94e5-d1832d0218af",
+    staticEffects: [
+        {
+            kind: "supertype-set",
+            // CR 701.54c — "Your Ring-bearer is legendary": the emblem's
+            // owner is the synthetic source's controller.
+            applies: (target, source) =>
+                isYourRingBearer(target, source.controllerId),
+            add: ["Legendary"],
+        },
+    ],
+    triggeredAbilities: [
+        {
+            id: "the-ring-attacks-loot",
+            oracleText: THE_RING_ABILITY_TEXTS[1],
+            event: "ATTACKERS_DECLARED",
+            // CR 701.54c — two or more temptations.
+            matches: (event: GameEvent, self: PermanentView, state): boolean =>
+                event.type === "ATTACKERS_DECLARED" &&
+                event.attackingPlayerId === self.controllerId &&
+                event.attackerIds.some((id) =>
+                    ringBearerAtLevel(state, self.controllerId, id, 2)
+                ),
+            effects: [
+                { op: "draw", player: "controller", count: 1 },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Discard a card.",
+                    bind: "$discard",
+                },
+                {
+                    op: "discard",
+                    player: "controller",
+                    cards: { ref: "$discard" },
+                },
+            ],
+        },
+        {
+            id: "the-ring-blocked-sacrifice",
+            oracleText: THE_RING_ABILITY_TEXTS[2],
+            // CR 509.3d — "becomes blocked by a creature": once per blocker.
+            event: "BLOCKERS_CONFIRMED",
+            // CR 701.54c — three or more temptations.
+            matches: (event: GameEvent, self: PermanentView, state): boolean =>
+                event.type === "BLOCKERS_CONFIRMED" &&
+                event.attackerControllerId === self.controllerId &&
+                ringBearerAtLevel(
+                    state,
+                    self.controllerId,
+                    event.attackerId,
+                    3
+                ),
+            effects: [
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-of-combat",
+                    oracleText:
+                        "The blocking creature's controller sacrifices it at end of combat.",
+                    capture: { $blocker: { ref: "$event.blockerId" } },
+                    effects: [{ op: "sacrifice", target: { ref: "$blocker" } }],
+                },
+            ],
+        },
+        {
+            id: "the-ring-combat-damage-drain",
+            oracleText: THE_RING_ABILITY_TEXTS[3],
+            event: "DAMAGE_DEALT",
+            // CR 701.54c — four or more temptations.
+            matches: (event: GameEvent, self: PermanentView, state): boolean =>
+                event.type === "DAMAGE_DEALT" &&
+                event.isCombat &&
+                event.target.type === "player" &&
+                event.sourceControllerId === self.controllerId &&
+                ringBearerAtLevel(
+                    state,
+                    self.controllerId,
+                    event.sourceInstanceId,
+                    4
+                ),
+            effects: [{ op: "loseLife", player: "opponent", amount: 3 }],
+        },
+    ],
 });
