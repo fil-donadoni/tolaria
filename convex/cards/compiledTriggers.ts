@@ -1325,11 +1325,13 @@ export type TriggerHead =
           /** CR 707.10 — "whenever you cast or copy": a copy of a spell
            *  fires it too (`spellCastTrigger`'s `alsoOnCopy`). */
           readonly alsoOnCopy?: true;
-          /** CR 603.2 — "whenever you cast … during your turn": only a spell
-           *  cast while the ability's controller is the active player fires
-           *  it. Part of the trigger event, tested once as the spell is cast,
-           *  never re-checked; an absent view fails closed. */
-          readonly duringYourTurn?: true;
+          /** CR 603.2 + 102.1 — "whenever … casts … during your turn / an
+           *  opponent's turn / their turn": only a spell cast while the active
+           *  player is the ability's controller (`you`), an opponent of theirs
+           *  (`opponent`) or the caster (`caster`) fires it. Part of the
+           *  trigger event, tested once as the spell is cast, never
+           *  re-checked; an absent view fails closed. */
+          readonly duringTurnOf?: "you" | "opponent" | "caster";
           /** CR 601.2a — "whenever you cast a spell from exile": only a spell
            *  moved to the stack from this zone fires it. A fact of the cast
            *  (`SpellCastEvent.spellCastFromZone`), tested once as the spell
@@ -3303,8 +3305,8 @@ function resolveTriggerHead(
                         head.manaValueEqualsSourceCounters,
                         castFromZoneGate(
                             head.castFromZone,
-                            duringYourTurnGate(
-                                head.duringYourTurn,
+                            turnWindowGate(
+                                head.duringTurnOf,
                                 (gating as { condition?: SpellCastCondition })
                                     .condition
                             )
@@ -3768,21 +3770,32 @@ function attackerHasCounter(
 
 type SpellCastCondition = NonNullable<SpellCastTriggerArgs["condition"]>;
 
-/** CR 603.2 — "during your turn", on top of any printed condition: the
- *  spell is cast while the ability's controller is the active player. Part of
- *  the trigger event, so it decides whether the ability triggers and is never
- *  re-checked; an absent view fails closed. */
-function duringYourTurnGate(
-    duringYourTurn: true | undefined,
+/** CR 603.2 + 102.1 — "during your turn / an opponent's turn / their turn",
+ *  on top of any printed condition: the active player (the player whose turn
+ *  it is) as the spell is cast is the ability's controller, an opponent of
+ *  theirs, or the caster. Part of the trigger event, so it decides whether the
+ *  ability triggers and is never re-checked; an absent view fails closed. */
+function turnWindowGate(
+    duringTurnOf: "you" | "opponent" | "caster" | undefined,
     printed: SpellCastCondition | undefined
 ): SpellCastCondition | undefined {
-    if (duringYourTurn !== true) return printed;
-    const yourTurn: SpellCastCondition = (_event, self, state) =>
-        state !== undefined && state.activePlayerId === self.controllerId;
+    if (duringTurnOf === undefined) return printed;
+    const inWindow: SpellCastCondition = (event, self, state) => {
+        if (state === undefined) return false;
+        const active = state.activePlayerId;
+        switch (duringTurnOf) {
+            case "you":
+                return active === self.controllerId;
+            case "opponent":
+                return active !== self.controllerId;
+            case "caster":
+                return active === event.casterId;
+        }
+    };
     return printed === undefined
-        ? yourTurn
+        ? inWindow
         : (event, self, state) =>
-              yourTurn(event, self, state) && printed(event, self, state);
+              inWindow(event, self, state) && printed(event, self, state);
 }
 
 /** CR 601.2a — the head's cast-from-zone gate, on top of any printed

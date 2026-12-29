@@ -180,14 +180,16 @@ describe("spell-cast colour heads — refusals stay fail-closed (issue #4135)", 
         ],
         // A rider after the noun changes the event the ability watches. "From
         // your hand" is read since issue #12741 (`castFromZoneHead.test.ts`);
-        // "from your graveyard" names no owner the cast's zone records.
+        // "from your graveyard" names no owner the cast's zone records. "During
+        // your turn" is read since issue #15235 (`castTurnWindowHead.test.ts`);
+        // "during each player's turn" names no one player.
         [
             "Invented",
             "Whenever you cast a black spell from your graveyard, you gain 1 life.",
         ],
         [
-            "Eyes of the Wisent",
-            "Whenever an opponent casts a blue spell during your turn, you gain 1 life.",
+            "Invented",
+            "Whenever an opponent casts a blue spell during each player's turn, you gain 1 life.",
         ],
         // A second event joined by "or" is a different head.
         [
