@@ -122,7 +122,7 @@ describe("kicked entry rider counting the discarded card's mana value (CR 614.1c
         return r.reason;
     }
 
-    it("refuses the rider on a kicker that discards nothing — no card to read (CR 118.8)", () => {
+    it("refuses the rider on a kicker that discards nothing — no card to read (CR 608.2h)", () => {
         expect(refusal(["Kicker {2}{B}", RIDER])).toMatch(/discarded card/);
     });
 
