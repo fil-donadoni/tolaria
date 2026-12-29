@@ -1,7 +1,8 @@
 ---
 title: The Bot's search does not charge a plain mandatory discard cost
 discoveredBy: 14406
-status: draft
+status: triaged
+issue: 15171
 confidence: high
 ---
 
