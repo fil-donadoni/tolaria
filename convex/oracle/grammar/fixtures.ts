@@ -29251,4 +29251,141 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.3a + CR 608.2c — "return target creature card … to the battlefield and attach this Equipment to it": the return binds the permanent the card became (CR 400.7j) and the source attaches to it. An `attach` onto a script-named object is a form the canned smoke scenario cannot stage.
+    {
+        rule: "and chain",
+        card: {
+            oracleId: "c5782f70-05c6-4df9-812d-7ecbe2dbaaff",
+            name: "Pre-War Formalwear",
+            manaCost: "{2}{W}",
+            typeLine: "Artifact — Equipment",
+            oracleText:
+                "When this Equipment enters, return target creature card with mana value 3 or less from your graveyard to the battlefield and attach this Equipment to it.\nEquipped creature gets +2/+2 and has vigilance.\nEquip {3}",
+            layout: "normal",
+            legalIn: ["legacy", "vintage", "commander"],
+            poolIn: ["legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Pre-War Formalwear",
+            types: ["Artifact"],
+            subtypes: ["Equipment"],
+            manaCost: { X: 2, W: 1 },
+            oracleText:
+                "When this Equipment enters, return target creature card with mana value 3 or less from your graveyard to the battlefield and attach this Equipment to it.\nEquipped creature gets +2/+2 and has vigilance.\nEquip {3}",
+            activatedAbilities: [
+                {
+                    id: "pre-war-formalwear-equip",
+                    oracleText: "Equip {3}",
+                    cost: { mana: { generic: 3 } },
+                    sorcerySpeedOnly: true,
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    useStack: true,
+                    effects: [{ op: "attach", target: { target: 0 } }],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "pre-war-formalwear-trigger",
+                    oracleText:
+                        "When this Equipment enters, return target creature card with mana value 3 or less from your graveyard to the battlefield and attach this Equipment to it.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        mvFilter: { max: 3 },
+                        zone: "graveyard",
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "battlefield",
+                            bind: "$that1",
+                        },
+                        { op: "attach", target: { ref: "$that1" } },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                { kind: "pt-buff", appliesTo: "host", power: 2, toughness: 2 },
+                {
+                    kind: "keyword-grant",
+                    appliesTo: "host",
+                    keyword: "vigilance",
+                },
+            ],
+        },
+    },
+    // CR 509.1b + CR 608.2c — "this creature gets +1/+0 until end of turn and can't be blocked this turn": the subject is printed once, and the restriction lands on the source, which the canned smoke scenario never declares as an attacker.
+    {
+        rule: "and chain",
+        card: {
+            oracleId: "b9ba00f2-b11c-45d8-9c38-f9ade5d07d0f",
+            name: "Elusive Spellfist",
+            manaCost: "{1}{U}",
+            typeLine: "Creature — Human Monk",
+            oracleText:
+                "Whenever you cast a noncreature spell, this creature gets +1/+0 until end of turn and can't be blocked this turn.",
+            layout: "normal",
+            power: "1",
+            toughness: "3",
+            legalIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+            poolIn: [
+                "pauper",
+                "pioneer",
+                "modern",
+                "legacy",
+                "vintage",
+                "commander",
+            ],
+        },
+        expected: {
+            name: "Elusive Spellfist",
+            types: ["Creature"],
+            subtypes: ["Human", "Monk"],
+            manaCost: { X: 1, U: 1 },
+            power: 1,
+            toughness: 3,
+            oracleText:
+                "Whenever you cast a noncreature spell, this creature gets +1/+0 until end of turn and can't be blocked this turn.",
+            triggerDescriptors: [
+                {
+                    id: "elusive-spellfist-trigger",
+                    oracleText:
+                        "Whenever you cast a noncreature spell, this creature gets +1/+0 until end of turn and can't be blocked this turn.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { excludeTypes: ["Creature"] },
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { ref: "$source" },
+                            power: 1,
+                            toughness: 0,
+                            duration: { phase: "end-of-turn" },
+                        },
+                        {
+                            op: "restrictCombat",
+                            restriction: "cant-be-blocked",
+                            target: { ref: "$source" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

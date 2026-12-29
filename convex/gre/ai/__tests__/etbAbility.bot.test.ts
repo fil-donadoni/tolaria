@@ -409,16 +409,18 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
     it("a creature's latent script value is bounded like a non-creature's (issue #1508's cap)", () => {
         // A conditional win no longer reaches the cap (issue #5045), so the
         // specimen is a creature whose real ability scripts exceed it.
-        const archon = getDefinition(getCardByName("Archon of Cruelty").id);
+        const siegeGang = getDefinition(
+            getCardByName("Siege-Gang Commander").id
+        );
         const body =
             DEFAULT_EVAL_WEIGHTS.latentCreatureDiscount *
             creatureValueRaw(
-                archon.power ?? 0,
-                archon.toughness ?? 0,
-                archon.staticAbilities ?? []
+                siegeGang.power ?? 0,
+                siegeGang.toughness ?? 0,
+                siegeGang.staticAbilities ?? []
             );
-        expect(dslAbilityScriptValue(archon)).toBeGreaterThan(300);
-        expect(cardValueById(archon.id)).toBeCloseTo(body + 300);
+        expect(dslAbilityScriptValue(siegeGang)).toBeGreaterThan(300);
+        expect(cardValueById(siegeGang.id)).toBeCloseTo(body + 300);
     });
 });
 

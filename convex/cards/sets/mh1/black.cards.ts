@@ -17,7 +17,6 @@ import { defineCard } from "../../types";
 //
 // CR 701.34a — the discard ability's proliferate chooses any number of
 // permanents and/or players that have a counter.
-// hand-tail: Pay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card. (#10550)
 export const yawgmothThranPhysician = defineCard(() => ({
     id: "8690cbcc-f8fd-41f7-9e28-e61c12b04014", // MH1 116
     rarity: "mythic",

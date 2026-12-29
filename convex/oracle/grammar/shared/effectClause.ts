@@ -136,8 +136,7 @@ import { BASIC_LAND_SUBTYPE_ORDER, CREATURE_SUBTYPES } from "./subtypes";
 import { readPumpThenColor } from "./pumpColorChain";
 import { readThenChain } from "./thenChain";
 import { readSpellFilter } from "./spellClass";
-import { readCounterAndChain } from "./counterAndChain";
-import { readDrawAndChain } from "./drawAndChain";
+import { readAndChain } from "./andChain";
 import { readThisTurnTrigger } from "./thisTurnTrigger";
 import {
     foldCoinFlipSeries,
@@ -8395,6 +8394,40 @@ function announcesTarget(node: unknown): boolean {
     return Object.values(node).some(announcesTarget);
 }
 
+/** True when `sentence` taps or untaps the ability's own subject. */
+function untapsOwnSubject(sentence: SentenceIR): boolean {
+    return (
+        sentence.role === "effect" &&
+        sentence.effect.kind === "tap-untap" &&
+        (sentence.effect.subject.kind === "self" ||
+            sentence.effect.subject.kind === "pronoun")
+    );
+}
+
+/** The instruction a sentence ends on: the last member of an ordered join. */
+function lastInstruction(effect: EffectSentenceIR): EffectSentenceIR {
+    if (effect.kind !== undefined) return effect;
+    const frame = effect.frames[effect.frames.length - 1];
+    const last =
+        frame?.frame === "inOrder"
+            ? frame.effects[frame.effects.length - 1]
+            : undefined;
+    return last === undefined ? effect : lastInstruction(last);
+}
+
+/** True when the last thing `sentence` did, it did to the source by name. */
+function actsOnSource(sentence: SentenceIR): boolean {
+    if (sentence.role !== "effect") return false;
+    const effect = lastInstruction(sentence.effect);
+    return (
+        (effect.kind === "counters" ||
+            effect.kind === "pump" ||
+            effect.kind === "grant-ability" ||
+            effect.kind === "tap-untap") &&
+        effect.subject.kind === "self"
+    );
+}
+
 /** True when `sentence` untaps the source and nothing else. */
 function untapsSource(sentence: SentenceIR | undefined): boolean {
     return (
@@ -8424,7 +8457,7 @@ function untappedSourceLedFollower(part: Rule<SentenceIR>): Rule<SentenceIR> {
  *  ability's own subject — the source, or what the site's "it" names. */
 function actsOnOwnSubject(sentence: SentenceIR | undefined): boolean {
     if (sentence?.role !== "effect") return false;
-    const { effect } = sentence;
+    const effect = lastInstruction(sentence.effect);
     return (
         (effect.kind === "counters" ||
             effect.kind === "pump" ||
@@ -10948,16 +10981,6 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         );
         if (recoloured !== null) return recoloured;
 
-        const counterChain = readCounterAndChain(span, (sentence) =>
-            sentenceRule.run(sentence, ctx)
-        );
-        if (counterChain !== null) return counterChain;
-
-        const drawChain = readDrawAndChain(span, (sentence) =>
-            sentenceRule.run(sentence, ctx)
-        );
-        if (drawChain !== null) return drawChain;
-
         // The whole sentence, by exactly one of its two readers (a frame
         // chain, the sentence table);
         // only when none reads it whole is it split at ", then" into two
@@ -11017,8 +11040,36 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         const chained = readThenChain(span, ctx, (tail) =>
             sentenceRule.run(capitalise(tail), ctx)
         );
+        if (chained?.ok) return chained;
+        // CR 608.2c — "and" is asked last: a sentence any reader owns whole,
+        // or a ", then" chain, never splits at an "and" inside it.
+        const joined = readAndChain(span, {
+            head: (half) => sentenceRule.run(half, ctx),
+            behind: (half, head) =>
+                pronounFollowerPart(sentenceRule)([head]).run(half, ctx),
+            actsOnSource,
+            source: SELF_MARKER,
+            namesReferent: (head) =>
+                announcesTarget(head) ||
+                actsOnOwnSubject(head) ||
+                untapsOwnSubject(head),
+            announcedPronoun: ANNOUNCED_PRONOUN_MARKER,
+            attachToEntered: () => {
+                const legal = attachableTypes(ctx as ParseContext);
+                return !legal.ok
+                    ? fail(legal.reason, span)
+                    : legal.value.join() !== "Creature"
+                      ? fail("only an Equipment's attach is read here", span)
+                      : ok({
+                            role: "effect" as const,
+                            effect: {
+                                frames: [{ frame: "attachToEntered" as const }],
+                            },
+                        });
+            },
+        });
+        if (joined?.ok) return joined;
         if (chained === null) return whole;
-        if (chained.ok) return chained;
         return frameOpened ? whole : deeperFailure(whole, chained);
     })
 );
@@ -14497,7 +14548,15 @@ function verbSentence(
         if (!subject.ok) return subject;
         if (
             !isAnnouncedCreatureOrPronoun(subject.value) &&
-            subject.value.kind !== "that-group"
+            subject.value.kind !== "that-group" &&
+            // CR 509.1b — the evasion of the ability's own source, or of the
+            // object the head's "it" names: one object, so nothing arrives
+            // later.
+            !(
+                combat[2] === "be blocked" &&
+                (subject.value.kind === "self" ||
+                    subject.value.kind === "pronoun")
+            )
         )
             return fail(
                 "a combat restriction names one announced creature (a sweep also binds later arrivals)",

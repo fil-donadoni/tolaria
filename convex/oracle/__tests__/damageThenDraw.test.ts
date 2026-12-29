@@ -60,7 +60,6 @@ describe("damage, then the controller's draw — refusals", () => {
     it.each([
         "When this creature enters, it deals 1 damage to you and draw a card.",
         "When this creature enters, it deals 1 damage to you and you draw that many cards.",
-        "When this creature enters, it deals 1 damage to you and you draw a card for each Rat you control.",
     ])("refuses %s", (line) => {
         expect(trigger("Creature — Human Rogue", line)).toBeUndefined();
     });
