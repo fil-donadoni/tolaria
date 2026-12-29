@@ -1118,7 +1118,7 @@ export interface TargetRequirement {
      *  `sourcePower` argument, so an unthreaded call resolves `"sourcePower"`
      *  to 0 rather than silently misreading an unrelated value.
      *
-     *  `{ sourceCounters: <kind> }` (issue #14673) resolves to the number of
+     *  `{ sourceCounters: <kind> }` resolves to the number of
      *  counters of that kind on the source permanent (CR 122.1): Wishing
      *  Well's "mana value equal to the number of coin counters on this
      *  artifact". Bound into the requirement by `applySourceDirectives` as the
@@ -1126,7 +1126,7 @@ export interface TargetRequirement {
      *  608.2b), from last known information if the source has left (CR
      *  608.2h). An unbound one matches nothing.
      *
-     *  `{ lifeGainedThisTurn: "controller" }` (issue #14352) resolves to the
+     *  `{ lifeGainedThisTurn: "controller" }` resolves to the
      *  life the ability's controller has gained this turn (CR 119.3): Moseo's
      *  "mana value X or less …, where X is the amount of life you gained this
      *  turn". Bound by `triggerTargetLegality` as a triggered ability's target
@@ -1446,7 +1446,9 @@ export interface TargetRequirement {
      *  `"spell-or-triggered-ability"` keeps spells and TRIGGERED (and delayed)
      *  abilities but no activated ones — "target triggered ability or ...
      *  spell"; pair it with `spellColorless` or `spellTypeFilter` for the
-     *  spell half's narrowing.
+     *  spell half's narrowing. `"triggered-ability"` keeps ONLY triggered
+     *  (and delayed) abilities — "copy target triggered ability you control"
+     *  (CR 707.10, Strionic Resonator).
      *  Abilities are legal
      *  targets ONLY under an explicit ability-admitting kind (`"activated-
      *  ability"` / `"ability"` / `"any"`). Mana abilities never use the stack
@@ -1457,6 +1459,7 @@ export interface TargetRequirement {
         | "activated-ability"
         | "ability"
         | "spell-or-triggered-ability"
+        | "triggered-ability"
         | "any";
     /** Restricts a stack-object target (`type: "spell"`) to objects whose
      *  SOURCE card types include at least one of these (CR 113.7a). An
@@ -8340,11 +8343,12 @@ export interface SpellContext {
      *  assigns the defender's piles at random — Melee hands the live choice to
      *  the attacker. No-op if there is no active combat. */
     enableAttackerChoosesBlocks: () => void;
-    /** Copies a spell on the stack (CR 707.10, Fork). Clones the target stack
-     *  item, inserts the copy directly above the original (so the copy
-     *  resolves first), and returns the copy's new stack id — or `null` if the
-     *  target is gone, isn't on the stack, or isn't an instant/sorcery spell
-     *  (copies of permanent spells / abilities are out of scope). The copy
+    /** Copies a spell or an ability on the stack (CR 707.10, Fork, Strionic
+     *  Resonator). Clones the target stack item, inserts the copy directly
+     *  above the original (so the copy resolves first), and returns the copy's
+     *  new stack id — or `null` if the target is gone or isn't on the stack. A
+     *  copy of an ability is itself an ability with the original's source and
+     *  targets, and emits no `SPELL_COPIED` (CR 707.10). The copy
      *  inherits the original's resolve, targets, and chosen X, is controlled by
      *  the controller of THIS resolving spell, and ceases to exist after
      *  resolving instead of going to a graveyard (CR 707.10a).
@@ -25300,7 +25304,9 @@ export type EffectOp =
       }
     /** CR 707.10 + CR 707.10c — "copy target instant or sorcery spell [you
      *  control]. You may choose new targets for the copy" (issue #8580): a
-     *  DIFFERENT spell, announced as a target, is copied onto the stack under
+     *  DIFFERENT spell — or a triggered ability, "copy target triggered
+     *  ability you control" (Strionic Resonator; a copy of an ability is
+     *  itself an ability) — announced as a target, is copied onto the stack under
      *  the resolving controller's control (CR 707.10 — the copy is controlled
      *  by the player under whose control it was put on the stack), above the
      *  resolving object so it resolves next. Routes through
@@ -25310,7 +25316,7 @@ export type EffectOp =
      *  set (CR 707.10c: only an effect that says so offers new ones).
      *  Skipped when the target already left the stack (CR 608.2b). What it
      *  deliberately does NOT do: copy the resolving spell itself
-     *  (`copyResolvingSpell`), copy an ability, name a copier other than the
+     *  (`copyResolvingSpell`), name a copier other than the
      *  resolving controller, or override the copy's colour (Fork's "except
      *  that the copy is red"). */
     | {

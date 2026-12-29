@@ -16,14 +16,14 @@
 //  - the DECISION ITSELF, which the diagnostics collector reads when the
 //    payload is ASSEMBLED — at dialog OPEN, because `BugReportDialog`
 //    memoises `collectDiagnosticPayload` on its `open` flag so the reporter
-//    consents to exactly what the gate previewed (issue #3255). The request is
+//    consents to exactly what the gate previewed. The request is
 //    written before the dialog opens, which is what puts the decision in that
 //    payload; a decision reported while the dialog is ALREADY open replaces
 //    what a later open would collect, not what the open dialog holds.
 //
 // It travels twice. `decision` is a PROJECTION, an allowlist like the rest of
 // `client-diagnostics.ts`, short enough to read on the report row. `evidence`
-// (issue #15034) is the decision whole, with the position it was taken on; the
+// is the decision whole, with the position it was taken on; the
 // server keeps it on a private row of its own, never in the public issue.
 
 import type { AiTraceRecord } from "./trace-store";

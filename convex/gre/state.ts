@@ -15983,7 +15983,8 @@ function normalizeDestroyAllFilter(
  *  `original` is the spell being copied; `creator` is the resolving stack item
  *  whose effect creates the copy (Fork's spell, the resolving spell itself for
  *  "copy this spell", or that spell's own cast trigger). Returns the copy's new
- *  stack id, or `null` when `original` is an ability (out of scope, CR 707.10).
+ *  stack id, or `null` when `original` is an ability (an ability's copy is
+ *  `cloneAbilityOntoStack`'s, CR 707.10).
  *  A copy of a permanent spell becomes a token as it resolves (CR 707.10f,
  *  `finalizeSpellResolution`).
  *
@@ -16092,14 +16093,51 @@ function cloneSpellOntoStack(
     if (modifications?.colorOverride) {
         copy.colorOverride = modifications.colorOverride;
     }
-    // Insert the copy directly above the original so it resolves first.
-    // `creator` (the copying spell) is the current top of the stack and is
-    // popped immediately after this resolve completes; inserting just below it
-    // leaves the copy as the new top.
+    insertCopyBelowCreator(state, copy, creator);
+    emitSpellCopiedEvent(state, copy, original, creator);
+    return copy.id;
+}
+
+/** Inserts a copy directly above the original so it resolves first.
+ *  `creator` (the copying object) is the current top of the stack and is
+ *  popped immediately after this resolve completes; inserting just below it
+ *  leaves the copy as the new top. */
+function insertCopyBelowCreator(
+    state: GameState,
+    copy: StackItem,
+    creator: StackItem
+): void {
     const selfIdx = state.stack.findIndex((s) => s.id === creator.id);
     const insertAt = selfIdx === -1 ? state.stack.length : selfIdx;
     state.stack.splice(insertAt, 0, copy);
-    emitSpellCopiedEvent(state, copy, original, creator);
+}
+
+/** CR 707.10 — copies an activated or triggered ability on the stack: "A copy
+ *  of a spell or ability copies both the characteristics of the spell or
+ *  ability and all decisions made for it, including modes, targets, the value
+ *  of X", and "A copy of an ability is itself an ability". So the copy keeps
+ *  the original's source (`triggerSourceId` / the source card), its trigger
+ *  event and its targets, and resolves through the same ability lookup — which
+ *  reads the source's last known information once it has left (CR 113.7a), so
+ *  the copy survives its source leaving the battlefield. It is controlled by
+ *  `creator`'s controller, the player under whose control it was put on the
+ *  stack (CR 707.10). No `SPELL_COPIED` is emitted: an ability is no spell. */
+function cloneAbilityOntoStack(
+    state: GameState,
+    original: StackItem,
+    creator: StackItem
+): string {
+    const copy: StackItem = structuredClone(original);
+    copy.id = allocInstanceId(state);
+    copy.isCopy = true;
+    // The copy starts its own resolution from step 0 and runs its own CR
+    // 608.2b legality gate (as `cloneSpellOntoStack` does).
+    delete copy.resolutionStep;
+    delete copy.collectedChoices;
+    delete copy.illegalTargetSlots;
+    copy.castById = creator.controllerId;
+    copy.controllerId = creator.controllerId;
+    insertCopyBelowCreator(state, copy, creator);
     return copy.id;
 }
 
@@ -16324,6 +16362,16 @@ function ownTargetGroups(spell: StackItem): {
 } {
     const cardId = (spell.card as { id?: string }).id;
     const def = cardId ? tryGetDefinition(cardId) : undefined;
+    // CR 707.10c — a copy of an ability retargets under the ABILITY's own
+    // requirement, never its source card's. Several groups have no positional
+    // recovery here (`resolvingTargetRequirement`), so only a lone group is
+    // offered.
+    if (!isSpellStackItem(spell)) {
+        const own = resolvingTargetRequirement(spell, def ?? undefined);
+        return {
+            requirements: own && !own.hasAdditionalGroups ? [own.req] : [],
+        };
+    }
     if (!def) return { requirements: [] };
     const kicked = stackItemTargetGatePaid(def, spell);
     const chosen = spell.chosenModeIds ?? [];
@@ -22730,6 +22778,10 @@ export function buildSpellContext(
                     ? item.castCopySnapshot
                     : undefined);
             if (!original) return null;
+            // CR 707.10 — "copy target triggered ability": a copy of an
+            // ability is itself an ability, put onto the stack the same way.
+            if (!isSpellStackItem(original))
+                return cloneAbilityOntoStack(state, original, item);
             return cloneSpellOntoStack(state, original, item, modifications);
         },
         copyResolvingSpell(modifications): string | null {

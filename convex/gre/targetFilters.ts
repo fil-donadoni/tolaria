@@ -1671,6 +1671,7 @@ const spellStackKindDescriptor = defineFilter<
     | "activated-ability"
     | "ability"
     | "spell-or-triggered-ability"
+    | "triggered-ability"
     | "any"
 >({
     lower: (req) => req.spellStackKind ?? "spell",
@@ -1685,11 +1686,16 @@ const spellStackKindDescriptor = defineFilter<
                 value === "activated-ability" ||
                 value === "ability" ||
                 value === "spell-or-triggered-ability" ||
+                value === "triggered-ability" ||
                 value === "any";
             if (isAbilityItem) {
                 if (!acceptsAbility) return "Target must be a spell";
                 if (value === "spell-or-triggered-ability" && item.abilityId) {
                     return "Target must be a spell or triggered ability";
+                }
+                // CR 113.3b / 113.3c — an activated ability is no triggered ability.
+                if (value === "triggered-ability" && item.abilityId) {
+                    return "Target must be a triggered ability";
                 }
                 if (value === "activated-ability" && !item.abilityId) {
                     return "Target must be an activated ability";
@@ -2304,6 +2310,7 @@ export type SpellFilterValues = Partial<{
         | "activated-ability"
         | "ability"
         | "spell-or-triggered-ability"
+        | "triggered-ability"
         | "any";
     controller: TargetRequirement["controller"];
     stackSourceTypeFilter: CardType[];

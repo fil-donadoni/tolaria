@@ -4918,6 +4918,7 @@ export type PendingTarget = {
         | "activated-ability"
         | "ability"
         | "spell-or-triggered-ability"
+        | "triggered-ability"
         | "any";
     /** Restricts a stack-object target to objects whose source card types
      *  include at least one of these (CR 113.7a). Propagated from
