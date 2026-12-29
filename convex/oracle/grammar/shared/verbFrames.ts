@@ -985,6 +985,14 @@ export type FrameIR =
            */
           readonly frame: "surveil";
           readonly count: number;
+          /**
+           * CR 701.25a + CR 400.7j — "If you put a card with mana value less
+           * than or equal to <amount> into your graveyard this way, put that
+           * card into your hand.": the sentence after a surveil 1, folded on
+           * by `assembleSentences`. The card it puts there returns when its
+           * mana value is at most the amount.
+           */
+          readonly toHandAtMost?: AmountIR;
       }
     | {
           /**
