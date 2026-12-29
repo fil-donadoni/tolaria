@@ -18,6 +18,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition, withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition } from "../../cards/types";
+import { activateAbilityOnState } from "../../gre/activation";
 import { resolveTopOfStack, type GameState } from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
@@ -138,6 +139,24 @@ describe("a compiled Sigarda on the battlefield (CR 101.2, CR 611.3a)", () => {
         targetRequirement: { type: "Creature", count: 1 },
         effects: [{ op: "sacrifice", target: { target: 0 } }],
     };
+    /** "Sacrifice this artifact: You gain 1 life." */
+    const SACRIFICE_COST: CardDefinition = {
+        id: "test-sacrifice-cost",
+        name: "Test Sacrifice Cost",
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Artifact"],
+        oracleText: "Sacrifice this artifact: You gain 1 life.",
+        activatedAbilities: [
+            {
+                id: "test-sacrifice-cost-gain",
+                cost: { sacrifice: true },
+                useStack: true,
+                oracleText: "Sacrifice this artifact: You gain 1 life.",
+                effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
+    };
     /** "Target player discards two cards." */
     const MIND_ROT = getDefinition("b91d355d-8409-4f0b-87ce-7590a8b9ebc0").id;
 
@@ -179,7 +198,10 @@ describe("a compiled Sigarda on the battlefield (CR 101.2, CR 611.3a)", () => {
         it(name, () =>
             withTemporaryDefinition(
                 { ...compiled(SIGARDA), id: SIGARDA_ID, rarity: "mythic" },
-                () => withTemporaryDefinition(SACRIFICE_TARGET, fn)
+                () =>
+                    withTemporaryDefinition(SACRIFICE_TARGET, () =>
+                        withTemporaryDefinition(SACRIFICE_COST, fn)
+                    )
             )
         );
     }
@@ -191,6 +213,28 @@ describe("a compiled Sigarda on the battlefield (CR 101.2, CR 611.3a)", () => {
 
     itWithSigarda("your own spell still makes you sacrifice", () => {
         expect(sacrificedBy("p1", true)).toBe(true);
+    });
+
+    itWithSigarda("you can still sacrifice to pay your own cost", () => {
+        const state = board(true);
+        state.players[0].battlefield.push(
+            makeInstance(SACRIFICE_COST.id, {
+                id: "p1-relic",
+                controllerId: "p1",
+                ownerId: "p1",
+            })
+        );
+        const life = state.players[0].life;
+        activateAbilityOnState(state, {
+            playerId: "p1",
+            cardInstanceId: "p1-relic",
+            abilityId: "test-sacrifice-cost-gain",
+        });
+        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+            "p1-relic",
+        ]);
+        resolveTopOfStack(state);
+        expect(state.players[0].life).toBe(life + 1);
     });
 
     itWithSigarda("an opponent's discard is not barred", () => {
