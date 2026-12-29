@@ -17930,6 +17930,7 @@
         {"id":"603.7b","line":"/** CR 603.7a / 603.7b — \"Until end of turn, whenever …\": printed on","sites":1,"status":"confirmed","ruleHash":"3935e375677c97cf"},
         {"id":"509.1b","line":"// declares (CR 509.1b), carried as a token static key so it survives the","sites":1,"status":"confirmed","ruleHash":"94e6e9ca8c3b0921"},
         {"id":"702.37e","line":"/** CR 702.37e — the morph cost of a FACE-DOWN permanent, i.e. \"what the","sites":1,"status":"baseline"},
+        {"id":"118.9","line":"describe(\"the free cast permission over the controller's hand (CR 118.9)\", () => {","sites":1,"status":"confirmed","ruleHash":"895e658bfd86a268"},
         {"id":"202.2","line":"* given color (CR 202.2). Used by Circle of Protection's \"source of your","sites":1,"status":"baseline"},
         {"id":"709.5d","line":"// battlefield with both doors locked (CR 709.5d — put there uncast),","sites":1,"status":"confirmed","ruleHash":"4d755dc75f3ad469"},
         {"id":"111","line":"// CR 111 / 707.2 — this entry places a TOKEN, not a card: `name` is then a","sites":1,"status":"baseline"},
