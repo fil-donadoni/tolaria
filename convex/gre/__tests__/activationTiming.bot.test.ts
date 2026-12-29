@@ -573,9 +573,8 @@ describe("selectRolloutMove — the reactive window is never muted (issue #1890)
     });
 
     it("the default policy does not DECLINE the activation", () => {
-        // The pin the blade entries structurally cannot provide: both of them
-        // assert ENUMERATION (the move is still offered, unpenalised), and the
-        // failure mode this guards is a CHOICE — the policy ranking `pass`
+        // The pin the test above cannot provide: it asserts that the move is
+        // unpenalised, and the failure mode this guards is a CHOICE — the policy ranking `pass`
         // strictly above an activation it is supposed to be neutral on.
         //
         // `selectRolloutMove` takes an EXACT-EQUALITY argmax: ties share the
@@ -1322,8 +1321,8 @@ describe("spendsStandingPermanent — a sacrifice-for-MANA outlet is excluded (C
 
 // ---------------------------------------------------------------------------
 // Issue #4238 — an animation or self-pump that buys a body unable to fight.
-// The blade `manland` entries pin the positions; these pin the arms a blade
-// spec cannot express (haste on the source) and the self-pump lifts.
+// The `manland` boards of `candidateBoards.helper.ts` pin the positions; these
+// pin the arms a scenario spec cannot express (haste on the source) and the self-pump lifts.
 // ---------------------------------------------------------------------------
 describe("body that cannot fight (issue #4238)", () => {
     const FACTORY_PUMP = "mishras-factory-pump";

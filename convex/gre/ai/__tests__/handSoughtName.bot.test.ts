@@ -4,12 +4,13 @@
  * decision over the names that hand can hold: the cards a reveal has shown,
  * and the decklist's unseen remainder in the worlds that deal it.
  *
- * REVEALED is a blade entry; DECKLIST leaves the root one name, so its board is
- * a sole-move one. This file names the mechanism.
+ * Every root name is right on both boards (`candidateBoards.helper.ts`,
+ * `soleMoveBoards.helper.ts`), so neither is a blade entry. This file names the
+ * mechanism.
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, runBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
 import { nameSoughtInHandOf } from "../handSoughtName";
@@ -19,7 +20,8 @@ import { tryGetDefinition } from "../../../cards";
 import { getCardByName } from "../../../cards/catalogue";
 import type { GameState, PendingChoice } from "../../state";
 import type { BladeScenario } from "../blade/types";
-import { namesOneOf } from "../blade/scenarioPredicates";
+import { namesCardInHand, namesOneOf } from "../blade/scenarioPredicates";
+import { candidateBoard } from "./candidateBoards.helper";
 import { soleMoveBoard } from "./soleMoveBoards.helper";
 
 const REVEALED =
@@ -27,28 +29,33 @@ const REVEALED =
 const DECKLIST =
     "Hand-sought name: Cabal Therapy names a nonland card of the known decklist";
 
+const EXPECT: Record<string, BladeScenario["expect"]> = {
+    [REVEALED]: {
+        predicate: (move, state) => namesCardInHand(move, state, "opp"),
+        describe:
+            "names a nonland card the revealed hand holds, never a decklist-only name",
+    },
+    [DECKLIST]: {
+        predicate: (move) =>
+            namesOneOf(move, ["Lightning Bolt", "Counterspell"]),
+        describe: "names a nonland card of the opponent's decklist",
+    },
+};
+
 function scenarioOf(label: string): BladeScenario {
-    if (label === DECKLIST) {
-        const { spec, setup, bot, deckKnowledge } = soleMoveBoard(label);
-        return {
-            label,
-            spec,
-            setup,
-            bot,
-            deckKnowledge,
-            budget: { iterations: 200 },
-            seeds: [0xb1ade, 1, 2, 3, 4],
-            tier: "must",
-            expect: {
-                predicate: (move) =>
-                    namesOneOf(move, ["Lightning Bolt", "Counterspell"]),
-                describe: "names a nonland card of the opponent's decklist",
-            },
-        };
-    }
-    const entry = findBladeScenario(label);
-    if (!entry) throw new Error(`No blade entry "${label}"`);
-    return entry;
+    const { spec, setup, bot, deckKnowledge } =
+        label === DECKLIST ? soleMoveBoard(label) : candidateBoard(label);
+    return {
+        label,
+        spec,
+        setup,
+        bot,
+        deckKnowledge,
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: EXPECT[label],
+    };
 }
 
 function nameWindow(label: string): { state: GameState; head: PendingChoice } {

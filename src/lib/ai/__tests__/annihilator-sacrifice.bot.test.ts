@@ -20,7 +20,8 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, tryGetDefinition } from "@convex/cards";
-import { buildBladeState } from "@convex/gre/ai/blade/build";
+import { candidateBoard } from "@convex/gre/ai/__tests__/candidateBoards.helper";
+import { buildPositionFromSpec } from "@convex/gre/ai/blade/build";
 import { findBladeScenario } from "@convex/gre/ai/blade/registry";
 import {
     withTemporaryDefinition,
@@ -234,7 +235,9 @@ describe("the fallback keeps the forced-sacrifice orders (CR 701.21a, issue #838
         "annihilator pair: rocks before creatures, basics before the dual, no lethal",
     ]) {
         it(label, () => {
-            const state = buildBladeState(findBladeScenario(label)!);
+            const { spec, setup } =
+                findBladeScenario(label) ?? candidateBoard(label);
+            const state = buildPositionFromSpec(spec, setup, label);
             const botId = state.players[0].id;
             const view = buildBotView(
                 projectPublicState(state, 1, botId),

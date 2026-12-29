@@ -14,30 +14,39 @@ import {
 } from "../blade/scenarioPredicates";
 import type { BladeScenario, BladeSeat, MoveMatcher } from "../blade/types";
 
-export type SoleMoveBoard = {
+/** A position a test reads without a search. */
+export type PositionBoard = {
     label: string;
-    /** Why every other move is absent, in one line. */
+    /** Why the candidate list is what the board claims, in one line. */
     reason: string;
     bot: BladeSeat;
     spec: ScenarioSpec;
     setup?: BladeScenario["setup"];
     deckKnowledge?: BladeScenario["deckKnowledge"];
+};
+
+/** What a matcher cannot say about a move. */
+export type MoveClaim = {
+    claim: string;
+    holds: (move: Move, state: GameState) => boolean;
+};
+
+export type BoardGroup<B extends PositionBoard> = {
+    mechanism: string;
+    boards: B[];
+};
+
+export type SoleMoveBoard = PositionBoard & {
     /** The one root move. */
     sole: MoveMatcher;
     /** The useless move the unpruned enumeration offers and the root drops.
      *  Absent: the move is never enumerated at all. */
     dropped?: MoveMatcher;
     /** What `sole` cannot say about the one move. */
-    also?: {
-        claim: string;
-        holds: (move: Move, state: GameState) => boolean;
-    };
+    also?: MoveClaim;
 };
 
-export const SOLE_MOVE_BOARDS: {
-    mechanism: string;
-    boards: SoleMoveBoard[];
-}[] = [
+export const SOLE_MOVE_BOARDS: BoardGroup<SoleMoveBoard>[] = [
     {
         mechanism: "the resolution would do nothing (dominance prune)",
         boards: [
@@ -863,11 +872,19 @@ export const SOLE_MOVE_BOARDS: {
     },
 ];
 
-/** The board of `label`; throws on an unknown one. */
-export function soleMoveBoard(label: string): SoleMoveBoard {
-    const found = SOLE_MOVE_BOARDS.flatMap((g) => g.boards).find(
-        (b) => b.label === label
-    );
-    if (!found) throw new Error(`No sole-move board "${label}"`);
+/** The board of `label` in `groups`; throws on an unknown one. */
+export function boardOf<B extends PositionBoard>(
+    groups: BoardGroup<B>[],
+    label: string
+): B {
+    const found = groups
+        .flatMap((g) => g.boards)
+        .find((b) => b.label === label);
+    if (!found) throw new Error(`No board "${label}"`);
     return found;
+}
+
+/** The sole-move board of `label`; throws on an unknown one. */
+export function soleMoveBoard(label: string): SoleMoveBoard {
+    return boardOf(SOLE_MOVE_BOARDS, label);
 }

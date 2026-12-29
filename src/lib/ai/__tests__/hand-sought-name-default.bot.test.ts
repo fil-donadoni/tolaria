@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from "vitest";
 import { projectPublicState } from "@convex/gameProjections";
-import { buildBladeState, findBladeScenario } from "@convex/gre/ai/blade";
 import { buildPositionFromSpec } from "@convex/gre/ai/blade/build";
 import { seatPlayerId } from "@convex/gre/ai/blade/matcher";
+import { candidateBoard } from "@convex/gre/ai/__tests__/candidateBoards.helper";
 import { soleMoveBoard } from "@convex/gre/ai/__tests__/soleMoveBoards.helper";
 import type { GameState } from "@convex/gre/state";
 import { buildBotView } from "../bot-view";
@@ -21,9 +21,8 @@ const DECKLIST =
     "Hand-sought name: Cabal Therapy names a nonland card of the known decklist";
 
 function revealed(): GameState {
-    const entry = findBladeScenario(REVEALED);
-    if (!entry) throw new Error(`No blade entry "${REVEALED}"`);
-    return buildBladeState(entry);
+    const { spec, setup } = candidateBoard(REVEALED);
+    return buildPositionFromSpec(spec, setup, REVEALED);
 }
 
 function unrevealed(): GameState {

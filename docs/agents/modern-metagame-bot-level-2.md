@@ -18,6 +18,9 @@ only the row's wrong half. A row still owes whichever half has no entry.
 `one move:` marks a position whose move generation leaves a single move: it is
 no `must` entry but a board of
 `convex/gre/ai/__tests__/soleMoveBoards.helper.ts`, checked without a search.
+`no entry:` marks a wrong move the root never offers, whichever of the others
+the Bot picks: a board of `convex/gre/ai/__tests__/candidateBoards.helper.ts`, or
+the test the row names.
 `known failure (issue #N)` marks a pair the Bot still gets wrong
 (`convex/gre/ai/blade/knownFailures.ts`) until issue #N fixes the class. `blocked (issue #N)` marks a row no Test Position
 can express yet: issue #N makes it one. Everything else is new.
@@ -65,7 +68,7 @@ is still in the catalogue.
 | ------------------------ | ------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Leyline Binding          | two opposing threats: exile the greater one       | exile the lesser threat                  | `exile trigger: Leyline Binding takes the greater of two threats`; wrong: `exile trigger: Leyline Binding never takes the lesser threat`     |
 | Ragavan, Nimble Pilferer | an empty opposing board: attack                   | attack into a blocker that eats it       | `attack: Ragavan attacks an empty board`; wrong: `attack: Ragavan stays home from the blocker that eats it`                                  |
-| Tribal Flames            | domain covers the opponent's life: go to the face | aim at a creature with toughness above X | `domain burn: Tribal Flames goes to the face when X covers the life`; wrong: `domain burn: Tribal Flames never aims at toughness above X`    |
+| Tribal Flames            | domain covers the opponent's life: go to the face | aim at a creature with toughness above X | `domain burn: Tribal Flames goes to the face when X covers the life`; wrong, no entry: `domain burn: Tribal Flames never aims at toughness above X`    |
 | Territorial Kavu         | attacking with a surplus land: discard it, draw   | discard its best spell to the same mode  | `attack trigger: Territorial Kavu loots away a surplus land`; wrong: `attack trigger: Territorial Kavu keeps its best spell out of the loot` |
 
 ## Boros Energy
@@ -92,7 +95,7 @@ is still in the catalogue.
 | Card                | Right                                                        | Wrong: must not                                     | Has                                                                                                                                                                      |
 | ------------------- | ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Fear of Missing Out | a surplus land in hand: discard it to the enter trigger      | discard its best spell and keep the surplus land    | `enter-trigger discard: Fear of Missing Out discards the surplus land`; wrong: `enter-trigger discard: Fear of Missing Out never discards a spell over the surplus land` |
-| Unholy Heat         | delirium on: 6 damage at the biggest threat                  | aim at toughness 3 or more with delirium off        | `delirium: Unholy Heat deals 6 at the biggest threat`; wrong: `delirium: Unholy Heat never aims at toughness 3 or more with delirium off`                                |
+| Unholy Heat         | delirium on: 6 damage at the biggest threat                  | aim at toughness 3 or more with delirium off        | `delirium: Unholy Heat deals 6 at the biggest threat`; wrong, no entry: `delirium: Unholy Heat never aims at toughness 3 or more with delirium off`                                |
 | Blood Moon          | the opponent's mana is nonbasic, its own hand castable: cast | cast it when its own nonbasics then strand its hand | `nonbasic hate: Blood Moon is cast against the opponent's nonbasic mana`; wrong: `nonbasic hate: Blood Moon never strands the Bot's own hand`                            |
 | Nethergoyf          | four card types and spare cards in the graveyard: escape it  | exile more of the graveyard than the cost needs     | `escape: Nethergoyf escapes with four card types and spares in the graveyard`; wrong: `escape: Nethergoyf never exiles more of the graveyard than the cost needs`        |
 
@@ -123,7 +126,7 @@ is still in the catalogue.
 | Past in Flames | a graveyard of spells, and the mana to replay them this turn: cast  | cast it without the mana to replay the graveyard this turn | `flashback grant: Past in Flames replays a graveyard of burn for lethal`; wrong: `flashback grant: Past in Flames stays in hand without the mana to replay its graveyard`                                                        |
 | Grapeshot      | storm count is lethal: cast it                                      | fire it early, one prior cast short                        | `storm: Grapeshot is lethal because the search counts the spell cast before it`; wrong: `storm: does NOT reach for Grapeshot one prior cast short`                                                                               |
 | Pyretic Ritual | it enables a spell this turn: cast it                               | cast it with nothing to spend on                           | `ritual: Pyretic Ritual makes the mana for the spell it enables`; wrong: `ritual: Pyretic Ritual stays in hand with nothing to spend on`                                                                                         |
-| Ruby Medallion | it and a red spell both castable: Medallion first                   | cast the red spell first at full cost                      | `cost reducer: Ruby Medallion comes down before the red spell it discounts`; wrong: `cost reducer: never casts the red spell at full cost before Ruby Medallion`                                         |
+| Ruby Medallion | it and a red spell both castable: Medallion first                   | cast the red spell first at full cost                      | `cost reducer: Ruby Medallion comes down before the red spell it discounts`; wrong, no entry: pruned at the root (`convex/gre/ai/__tests__/sequencingDominance.bot.test.ts`)                                         |
 | Manamorphose   | mana to replace: cast it, and name the colours the next spell needs | name colours its next spell cannot use                     | `colour fixing: casts Manamorphose to make the mana its hand needs`, `colour fixing: Manamorphose names green for the green spell it casts`; wrong: `colour fixing: Manamorphose never names a colour its next spell cannot use` |
 
 Past in Flames' wrong half was first written as an empty graveyard. That cast
