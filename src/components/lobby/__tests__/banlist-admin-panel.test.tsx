@@ -48,7 +48,7 @@ const BANLIST_ENTRIES: Record<string, BanlistEntry[]> = {
         { cardName: "Black Lotus", status: "banned" },
         { cardName: "Mana Crypt", status: "banned" },
         { cardName: "Time Vault", status: "banned" },
-        { cardName: "Mind's Desire", status: "banned" },
+        { cardName: "Mox Sapphire", status: "banned" },
         { cardName: "Library of Alexandria", status: "banned" },
         { cardName: "Dig Through Time", status: "banned" },
     ],

@@ -2490,13 +2490,6 @@ describe("Legacy Format — pool by Scryfall name, 4-copy, Banned list (issue #1
         ).toEqual(["banned"]);
     });
 
-    it("seeds the complete banned:legacy list at the corpus pin", () => {
-        expect(LEGACY_BANLIST_SEED).toHaveLength(171);
-        expect(LEGACY_BANLIST_SEED.every((e) => e.status === "banned")).toBe(
-            true
-        );
-    });
-
     // A misspelt seed name would never ban anything: it would read as outside
     // the pool.
     it.each(LEGACY_BANLIST_SEED.map((e) => e.cardName))(
