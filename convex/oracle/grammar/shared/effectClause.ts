@@ -58,6 +58,8 @@ import {
     frameOf,
     readFrameChain,
     readOwnPermanentChoice,
+    replacementBody,
+    withoutInstead,
     type FrameChainIR,
     type FrameIR,
     type GateConditionIR,
@@ -103,7 +105,6 @@ import {
     kickedConditionRule,
     kickedPermanentConditionRule,
     type ComparativeControlsIR,
-    type ConditionIR,
     type KickedRefIR,
     graveyardCardTypesRule,
     readSelfCounterThreshold,
@@ -892,7 +893,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "shuffle-hand-redraw",
     "shuffle-own-graveyard-into-library",
     "search-target-library",
-    "upgrade-if-controls",
 ] as const;
 
 /** CR 705.1 — one outcome of a coin flip: the clause AS PRINTED (the reveal
@@ -2824,26 +2824,6 @@ export type EffectSentenceIR =
           readonly flashback: boolean;
           readonly route: "exile" | "graveyard";
           readonly shuffle: boolean;
-      }
-    | {
-          /**
-           * CR 608.2c — "<base>. If you control a <A> and a <B>, <upgraded>
-           * instead.", or the same pair behind a graveyard count (spell
-           * mastery). Two printed sentences, one effect: the second REPLACES
-           * the first when every condition holds as the ability resolves, and
-           * leaves it alone otherwise. `upgraded` is the base effect with only
-           * its magnitude changed, sharing the base's subject objects — the
-           * replacement acts on the SAME announced target (CR 601.2c: it was
-           * chosen once, as the ability was put on the stack).
-           *
-           * Each condition is counted on its own, so one permanent that is
-           * both colours satisfies both ("a blue permanent and a black
-           * permanent" — a blue-black permanent is each of those).
-           */
-          readonly kind: "upgrade-if-controls";
-          readonly conditions: readonly UpgradeConditionIR[];
-          readonly base: EffectSentenceIR;
-          readonly upgraded: EffectSentenceIR;
       };
 
 /** `true` iff the two kind unions are the same set — either direction missing is `never`. */
@@ -3118,7 +3098,7 @@ export type SentenceIR =
      * body is the first half of a fold the NEXT sentence closes ("If you do,
      * draw a card."): the gate covers the fold, so `assembleSentences` folds
      * the body with its "If you do" first and gates the one effect they make
-     * (`leadingGateSentenceRule`, `verbFrames.ts`).
+     * (`gatedBody`, `verbFrames.ts`).
      */
     | {
           readonly role: "leading-gate";
@@ -3560,29 +3540,18 @@ export type SentenceIR =
     | { readonly role: "search-pile-route-chosen" }
     | { readonly role: "search-pile-shuffle" }
     /**
-     * CR 608.2c — "If <condition>, <effect> instead": the replacement half of
-     * an `upgrade-if-controls`, folded onto the effect in
-     * front of it by `assembleSentences`. `body` is the replacement clause
-     * WITHOUT "instead"; it is read against that effect, whose referents it
-     * reuses ("that creature", an elided damage recipient).
+     * CR 608.2c — "If <condition>, <instruction> instead": the replacement of
+     * the effect in front of it, folded onto it by `assembleSentences`. At
+     * least one reading of the instruction is there: `effect`, a whole effect
+     * of its own, and `elided`, its words when they may restate only a
+     * magnitude of that effect, whose referents they reuse ("that creature",
+     * an elided damage recipient, "them").
      */
     | {
           readonly role: "instead";
-          readonly conditions: readonly UpgradeConditionIR[];
-          readonly body: string;
-      }
-    /**
-     * CR 608.2c — "If that creature is white, <effect> instead": the
-     * replacement of the effect in front of it, on a condition about that
-     * effect's own object. `elided`: a damage clause naming no recipient,
-     * which is the one the sentence before announced.
-     */
-    | {
-          readonly role: "object-instead";
           readonly condition: GateConditionIR;
-          readonly replacement:
-              | { readonly effect: EffectSentenceIR }
-              | { readonly elided: string };
+          readonly effect?: EffectSentenceIR;
+          readonly elided?: string;
       }
     /**
      * CR 702.33e — "If it was kicked, <effect> instead": the replacement half of
@@ -6270,48 +6239,10 @@ export function assembleSentences(
             continue;
         }
         if (sentence.role === "instead") {
-            const previous = effects[effects.length - 1];
-            if (previous === undefined)
-                return {
-                    ok: false,
-                    reason: '"… instead" follows no effect it could replace',
-                };
-            const upgraded = readUpgrade(previous, sentence.body);
-            if (typeof upgraded === "string")
-                return { ok: false, reason: upgraded };
-            effects[effects.length - 1] = {
-                kind: "upgrade-if-controls",
-                conditions: sentence.conditions,
-                base: previous,
-                upgraded,
-            };
-            continue;
-        }
-        if (sentence.role === "object-instead") {
-            const previous = effects[effects.length - 1];
-            if (previous === undefined)
-                return {
-                    ok: false,
-                    reason: '"… instead" follows no effect it could replace',
-                };
-            const { replacement } = sentence;
-            const effect =
-                "effect" in replacement
-                    ? replacement.effect
-                    : readUpgrade(previous, replacement.elided);
-            if (typeof effect === "string")
-                return { ok: false, reason: effect };
-            effects[effects.length - 1] = {
-                frames: [
-                    {
-                        frame: "gate",
-                        condition: sentence.condition,
-                        effect,
-                        otherwise: previous,
-                        replaces: { elided: "elided" in replacement },
-                    },
-                ],
-            };
+            const replaced = foldReplacement(effects, sentence);
+            if (typeof replaced === "string")
+                return { ok: false, reason: replaced };
+            effects[effects.length - 1] = replaced;
             continue;
         }
         if (sentence.role === "mana-lifetime") {
@@ -8039,46 +7970,19 @@ export function kickedSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
             if (!parsed.ok) {
                 // CR 702.33e + CR 608.2c — "If this spell was kicked, it deals 4
                 // damage to each creature with flying and each player instead":
-                // the replacement half of a `replace-if-kicked`, read only when
-                // the whole tail is no sentence of its own (a "… instead" the
-                // inner grammar reads, Prohibit's re-bounded counter, keeps that
-                // reading), and folded onto the effect in front of it by
-                // `assembleSentences` (`foldKickedInstead` decides which pairs
-                // are one form).
-                const instead = span
-                    .slice(comma + 2)
-                    .match(SPELL_KICKED_INSTEAD);
-                if (instead !== null)
-                    return spellKickedInstead(
-                        inner,
-                        instead[1]!,
-                        condition.value,
-                        span,
-                        ctx
-                    );
-                // CR 702.33e + CR 608.2c — "If this spell was kicked, instead
-                // search your library for …": the same replacement with
-                // "instead" leading. Read for a library search alone, the one
-                // replacement the corpus prints this way that
-                // `foldKickedInstead` pairs (`isOwnLibrarySearchChain`). Any
-                // other tail keeps the inner rule's own refusal of "Instead …",
-                // so its gap is attributed exactly as before.
-                const leading = span
-                    .slice(comma + 2)
-                    .match(SPELL_KICKED_LEADING_INSTEAD);
-                if (leading === null) return parsed;
-                const replaced = spellKickedInstead(
-                    inner,
-                    leading[1]!,
-                    condition.value,
-                    span,
-                    ctx
-                );
-                return replaced.ok &&
-                    replaced.value.role === "kicked-instead" &&
-                    isOwnLibrarySearchChain(replaced.value.replacement)
-                    ? replaced
-                    : parsed;
+                // the replacement of the effect in front, read only when the
+                // whole tail is no sentence of its own (a "… instead" the inner
+                // grammar reads, Prohibit's re-bounded counter, keeps that
+                // reading).
+                const replacement = withoutInstead(span.slice(comma + 2));
+                return replacement === null
+                    ? parsed
+                    : spellKickedInstead(
+                          inner,
+                          replacement,
+                          condition.value,
+                          ctx
+                      );
             }
             // CR 608.2g — the offer of the exiled card, opened by the
             // condition (CR 702.166b "If this spell was bargained, you may cast
@@ -8117,34 +8021,33 @@ export function kickedSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
 
 /**
  * CR 702.33e — the spell-site "If this spell was kicked, <replacement>
- * instead", `replacement` read by the caller's own sentence rule. "It" is the
+ * instead": the shared follow-up on a paid cost (`followUpBody`). "It" is the
  * spell, and only as a damage source (`bindSourcePronoun`, CR 608.2h).
  */
 function spellKickedInstead(
     inner: Rule<SentenceIR>,
     clause: string,
-    kicked: KickedRefIR,
-    span: string,
+    cost: KickedRefIR,
     ctx: RuleContext
 ): RuleResult<SentenceIR> {
     const tail = bindSourcePronoun(clause);
-    const replacement = inner.run(capitalise(tail.span), ctx);
-    if (!replacement.ok) return replacement;
-    if (replacement.value.role !== "effect")
-        return fail(
-            `a kicked replacement is an effect, not a ${replacement.value.role}`,
-            span
-        );
-    if (tail.bound && replacement.value.effect.kind !== "deal-damage")
-        return fail(
-            '"it" after a kicked condition is the spell only as a damage source',
-            span
-        );
-    return ok({
-        role: "kicked-instead" as const,
-        kicked,
-        replacement: replacement.value.effect,
-    });
+    const read = replacementBody(
+        { kind: "cost-paid", cost },
+        tail.span,
+        inner,
+        clause,
+        ctx
+    );
+    return read.ok &&
+        tail.bound &&
+        read.value.role === "instead" &&
+        read.value.effect !== undefined &&
+        read.value.effect.kind !== "deal-damage"
+        ? fail(
+              '"it" after a kicked condition is the spell only as a damage source',
+              clause
+          )
+        : read;
 }
 
 const GIFT_PROMISED_INSTEAD = "If the gift was promised, instead ";
@@ -9659,13 +9562,6 @@ const CAST_EXILE_RIDER = new RegExp(`^${CAST_EXILE_RIDER_TEXT}$`);
  *  hand under a mana-value ceiling (`surveiled-card-to-hand`). */
 const SURVEILED_CARD_TO_HAND =
     /^If you put a card with mana value less than or equal to (.+) into your graveyard this way, put that card into your hand$/;
-const INSTEAD =
-    /^If (you control .+?|there are .+? in your graveyard), (?:instead (.+)|(.+) instead)$/;
-/** CR 608.2c — spell mastery's count, the one card filter the corpus prints in
- *  front of a magnitude replacement. */
-const GRAVEYARD_INSTANT_SORCERY_COUNT =
-    /^there are (\S+) or more instant and\/or sorcery cards in your graveyard$/;
-
 /** The window: "Look at [or Reveal] the top four cards of your library". */
 const LIBRARY_LOOK = /^(Look at|Reveal) the top (\S+) cards of your library$/;
 /** CR 107.3 + CR 401.4 — the window an X wide whose tail defines X: "Look at
@@ -11110,8 +11006,6 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             } satisfies SentenceIR);
         }
 
-        if (INSTEAD.test(span)) return insteadRule.run(span, ctx);
-
         const named = chosenNameSentence(span, ctx);
         if (named !== null) return named;
 
@@ -11467,19 +11361,6 @@ function readThenSentence(
     return rest.ok && rest.value.role === "effect" ? rest : null;
 }
 
-/** What an "… instead" replacement is gated on (CR 608.2c). */
-export type UpgradeConditionIR = ConditionIR | CardCountConditionIR;
-
-/**
- * CR 608.2c — the replacement sentence: "If you control a <A> and a <B>,
- * <body> instead", the one-clause "If you control a Bird, <body> instead",
- * or "If there are two or more instant and/or sorcery cards in your
- * graveyard, <body> instead".
- *
- * One or two controls clauses, each read by the shared `controlsRule`: the
- * shapes the printed cards of this family have, and "and" between two
- * singular "you control a …" clauses is the only conjunction read here.
- */
 /**
  * CR 608.2c — a whole sentence, by exactly one of its two readers: the Verb
  * Frame chain (`verbFrames.ts`) or the table of whole-sentence kinds
@@ -11568,54 +11449,6 @@ function deeperFailure(
     return b;
 }
 
-export const insteadRule: Rule<SentenceIR> = rule<SentenceIR>(
-    "instead if you control",
-    (span, ctx) => {
-        const match = span.match(INSTEAD);
-        if (match === null) return fail('not an "… instead" sentence', span);
-        const body = match[2] ?? match[3]!;
-        if (match[1]!.startsWith("there are ")) {
-            const count = match[1]!.match(GRAVEYARD_INSTANT_SORCERY_COUNT);
-            const atLeast = count === null ? null : readNumberWord(count[1]!);
-            if (atLeast === null || atLeast < 1)
-                return fail(
-                    `"${match[1]}" is not a graveyard count this rule reads`,
-                    span
-                );
-            return ok({
-                role: "instead" as const,
-                conditions: [
-                    {
-                        zone: "graveyard" as const,
-                        atLeast,
-                        types: ["Instant", "Sorcery"] as const,
-                    },
-                ],
-                body,
-            } satisfies SentenceIR);
-        }
-        const clauses = match[1]!
-            .slice("you control ".length)
-            .split(/ and (?=an? )/);
-        if (clauses.length > 2)
-            return fail(
-                '"instead" reads one or two "you control" clauses',
-                span
-            );
-        const conditions: ConditionIR[] = [];
-        for (const clause of clauses) {
-            const condition = controlsRule.run(`you control ${clause}`, ctx);
-            if (!condition.ok) return condition;
-            conditions.push(condition.value);
-        }
-        return ok({
-            role: "instead" as const,
-            conditions,
-            body,
-        } satisfies SentenceIR);
-    }
-);
-
 /**
  * CR 106.1 + CR 608.2c — the replacement sentence of a conditional ritual:
  * "Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your
@@ -11646,9 +11479,8 @@ export const addManaInsteadIfRule: Rule<SentenceIR> = rule<SentenceIR>(
  * Two printed forms, a sweep on BOTH sides: a destroy over a mass subject (a
  * wider reach when kicked), and a damage sweep over the identical recipient
  * sets (a larger amount when kicked). A replacement of another verb, or of a
- * single target, would have to say which object it keeps — the
- * `upgrade-if-controls` machinery for that shape does not apply here, so the
- * pair is refused rather than lowered to a guess.
+ * single target, would have to say which object it keeps, so the pair is
+ * refused rather than lowered to a guess.
  */
 function foldKickedInstead(
     previous: EffectSentenceIR,
@@ -11719,11 +11551,6 @@ function foldKickedBoundInstead(
 }
 
 const KICKED_INSTEAD = /^If it was kicked, (.+) instead$/;
-/** CR 702.33e — the spell-site replacement tail, after "If this spell was
- *  kicked, ". */
-const SPELL_KICKED_INSTEAD = /^(.+) instead$/;
-/** CR 702.33e — the same tail with "instead" leading it. */
-const SPELL_KICKED_LEADING_INSTEAD = /^instead (.+)$/;
 
 /**
  * CR 701.23a — "Search your library for <cards>, put <them> <somewhere>, then
@@ -11819,16 +11646,6 @@ const UPGRADE_DAMAGE = /^(.+) deals (\S+) damage$/;
  */
 const UPGRADE_DAMAGE_TO_ITSELF_TWICE =
     /^it deals twice that much damage to itself$/;
-/** CR 608.2c — a damage replacement read against the base it replaces: "<the
- *  source> deals N damage", naming no recipient, or "it deals twice that much
- *  damage to itself", restating the base's dealer and amount. */
-export function readsDamageAgainstBase(body: string): boolean {
-    const m = body.match(UPGRADE_DAMAGE);
-    return (
-        (m !== null && isSelfPhrase(m[1]!)) ||
-        UPGRADE_DAMAGE_TO_ITSELF_TWICE.test(body)
-    );
-}
 const UPGRADE_LIFE = /^(you|that player) (gain|gains|lose|loses) (\S+) life$/;
 const UPGRADE_LOOT = /^draw (\S+) cards?, then discard (\S+) cards?$/;
 /** CR 118.12a — "counter that spell unless its controller pays {4}": the
@@ -11836,13 +11653,114 @@ const UPGRADE_LOOT = /^draw (\S+) cards?, then discard (\S+) cards?$/;
 const UPGRADE_COUNTER_TAX =
     /^counter that spell unless its controller pays \{([1-9]\d*)\}$/;
 
+/** CR 401.4 — "put two of them into your hand and the rest on the bottom of
+ *  your library in any order": the looked-at cards split another way. */
+const UPGRADE_LIBRARY_ROUTE =
+    /^put (?:\S+) of them into your hand and the (?:rest|other) .+$/;
+
+/** CR 608.2c — whether a replacement's words may restate only a magnitude of
+ *  the effect they replace (`readUpgrade`). */
+export function readsAgainstBase(body: string): boolean {
+    const damage = body.match(UPGRADE_DAMAGE);
+    return (
+        (damage !== null && namesDealingSource(damage[1]!)) ||
+        [
+            UPGRADE_DAMAGE_TO_ITSELF_TWICE,
+            UPGRADE_PUMP,
+            UPGRADE_LIFE,
+            UPGRADE_LOOT,
+            UPGRADE_COUNTER_TAX,
+            UPGRADE_LIBRARY_ROUTE,
+        ].some((form) => form.test(body))
+    );
+}
+
+/** CR 120.1 — the source of the damage a replacement restates: named again, or
+ *  "it", which behind the source's own damage sentence is that source. */
+function namesDealingSource(word: string): boolean {
+    return word === "it" || isSelfPhrase(word);
+}
+
+/** Whether `effect` is one instruction, so that an "instead" behind it cannot
+ *  mean only a part of it. */
+function isOneInstruction(effect: EffectSentenceIR): boolean {
+    return effect.kind === undefined
+        ? effect.frames.length === 1 &&
+              effect.frames[0]!.frame !== "inOrder" &&
+              effect.frames[0]!.frame !== "gate"
+        : effect.kind !== "kicked" &&
+              effect.kind !== "replace-if-kicked" &&
+              effect.kind !== "conjunction" &&
+              effect.kind !== "optional";
+}
+
+/** Whether two effects give the same instructions, in magnitude or object
+ *  alone different. */
+function sameInstructions(a: EffectSentenceIR, b: EffectSentenceIR): boolean {
+    if (a.kind !== undefined || b.kind !== undefined) return a.kind === b.kind;
+    return (
+        a.frames.length === b.frames.length &&
+        a.frames.every(({ frame }, i) => frame === b.frames[i]!.frame)
+    );
+}
+
+/**
+ * CR 608.2c — fold "If <condition>, <instruction> instead" onto the effect in
+ * front of it. A clause that restates only a magnitude is read against that
+ * effect (`readUpgrade`); any other replaces it whole.
+ *
+ * WHICH effect a whole replacement stands for is printed nowhere: it is the
+ * one in front when nothing else is, or when both give the same instructions.
+ * Behind several effects, or one sentence of several, a different instruction
+ * could mean all of them or the last, and is refused.
+ */
+function foldReplacement(
+    effects: readonly EffectSentenceIR[],
+    sentence: Extract<SentenceIR, { role: "instead" }>
+): EffectSentenceIR | string {
+    const previous = effects[effects.length - 1];
+    if (previous === undefined)
+        return '"… instead" follows no effect it could replace';
+    if (previous.kind === undefined && previous.frames[0]!.frame === "gate")
+        return '"… instead" behind a conditional effect may replace either branch (CR 608.2c)';
+    const against =
+        sentence.elided === undefined
+            ? null
+            : readUpgrade(previous, sentence.elided);
+    const elided = against !== null && typeof against !== "string";
+    const effect = elided ? against : sentence.effect;
+    if (effect === undefined)
+        return typeof against === "string"
+            ? against
+            : '"… instead" reads no replacement';
+    if (
+        !elided &&
+        !sameInstructions(previous, effect) &&
+        (effects.length > 1 ||
+            (!isOneInstruction(previous) && isOneInstruction(effect)))
+    )
+        return '"… instead" does not say which of the instructions before it is replaced (CR 608.2c)';
+    return {
+        frames: [
+            {
+                frame: "gate",
+                condition: sentence.condition,
+                effect,
+                otherwise: previous,
+                replaces: { elided },
+            },
+        ],
+    };
+}
+
 /**
  * The replacement clause read AGAINST the effect it replaces (CR 608.2c).
  *
  * Each form changes only a magnitude and names the base effect's referent by
  * anaphora or ellipsis — "that creature gets +5/+5 …", "this enchantment
  * deals 3 damage" (to the same recipient), "that player loses 3 life", "you
- * gain 4 life", "draw two cards, then discard a card" — so the upgraded IR is
+ * gain 4 life", "draw two cards, then discard a card", "put two of them into
+ * your hand and the rest …" — so the upgraded IR is
  * the base IR with the new magnitude, keeping the base's subject OBJECTS
  * (lowering reads that identity as "the same announced target"). A referent
  * the base does not have, a different action or a different duration is a
@@ -11893,7 +11811,13 @@ function readUpgrade(
                 };
             }
             const m = body.match(UPGRADE_DAMAGE);
-            if (m === null || !isSelfPhrase(m[1]!))
+            if (
+                m === null ||
+                !namesDealingSource(m[1]!) ||
+                (m[1] === "it" &&
+                    (base.dealer !== undefined ||
+                        base.sourceIsActedOn !== undefined))
+            )
                 return `"${body}" does not upgrade the source's damage`;
             const amount = readAmount(m[2]!);
             if (amount === null) return `"${m[2]}" is not a damage amount`;
@@ -11939,8 +11863,30 @@ function readUpgrade(
                 unlessPays: { kind: "flat", amount: Number(m[1]) },
             };
         }
+        case "look-distribute": {
+            // CR 701.20e — the same cards looked at, split another way.
+            const read = UPGRADE_LIBRARY_ROUTE.test(body)
+                ? libraryHalf(capitalise(body), undefined)
+                : null;
+            if (
+                read === null ||
+                !read.ok ||
+                read.value.role !== "library-route" ||
+                read.value.route.kind !== "take" ||
+                base.route.kind !== "take"
+            )
+                return `"${body}" does not split a looked-at window another way`;
+            return foldLibraryRoute(
+                {
+                    role: "library-look",
+                    reveal: base.reveal,
+                    count: base.count,
+                },
+                read.value.route
+            );
+        }
         default:
-            return `"… instead" cannot replace a ${base.kind}`;
+            return `"… instead" does not restate a ${base.kind ?? "verb frame"}`;
     }
 }
 

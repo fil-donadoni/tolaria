@@ -64,13 +64,40 @@ describe("CR 608.2c — spell mastery magnitude replacement", () => {
 
     it.each([
         [
-            "a count of any card",
+            "any card",
             "Spell mastery — If there are two or more cards in your graveyard, Fiery Impulse deals 3 damage instead.",
+            undefined,
         ],
         [
             "another card type",
             "Spell mastery — If there are two or more creature cards in your graveyard, Fiery Impulse deals 3 damage instead.",
+            { type: ["Creature"] },
         ],
+    ])("counts %s", (_label, text, filter) => {
+        const outcome = compileCard(line2(text));
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toEqual([
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            ...(filter === undefined ? {} : { filter }),
+                        },
+                    },
+                    op: "ge",
+                    right: 2,
+                },
+                then: [{ op: "dealDamage", to: { target: 0 }, amount: 3 }],
+                else: [{ op: "dealDamage", to: { target: 0 }, amount: 2 }],
+            },
+        ]);
+    });
+
+    it.each([
         [
             "any player's graveyard",
             "Spell mastery — If there are two or more instant and/or sorcery cards in all graveyards, Fiery Impulse deals 3 damage instead.",
@@ -78,10 +105,6 @@ describe("CR 608.2c — spell mastery magnitude replacement", () => {
         [
             "no threshold word",
             "Spell mastery — If there are no instant and/or sorcery cards in your graveyard, Fiery Impulse deals 3 damage instead.",
-        ],
-        [
-            "an added effect, not a replacement",
-            "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, you gain 2 life instead.",
         ],
     ])("refuses %s", (_label, text) => {
         expect(compileCard(line2(text)).state).toBe("unparsed");

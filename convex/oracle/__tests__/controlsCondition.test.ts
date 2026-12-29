@@ -206,6 +206,43 @@ describe("golden fixtures (CR 603.4, CR 608.2c, CR 611.3a)", () => {
     });
 });
 
+// CR 608.2c — a clause that is no magnitude of the base is a whole effect of
+// its own, and replaces it as printed.
+describe("a replacement that is not the base with another number", () => {
+    it.each([
+        [
+            "another duration",
+            "Target creature gets +1/+1 until end of turn. If you control a blue permanent and a black permanent, that creature gets +5/+5 until your next turn instead.",
+            {
+                op: "pump",
+                target: { target: 0 },
+                power: 5,
+                toughness: 5,
+                duration: { phase: "untap", player: "controller" },
+            },
+        ],
+        [
+            "a loss for a gain",
+            "You gain 2 life. If you control a black permanent and a red permanent, you lose 4 life instead.",
+            { op: "loseLife", player: "controller", amount: 4 },
+        ],
+    ])("%s", (_what, oracleText, replacement) => {
+        const { effects } = compiled(
+            oracleCard({
+                name: "Test Card",
+                manaCost: "{2}{W}",
+                typeLine: "Sorcery",
+                oracleText,
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(effects).toMatchObject([
+            { op: "if", then: [{ op: "if", then: [replacement] }] },
+        ]);
+    });
+});
+
 describe("refused neighbours (fail-closed)", () => {
     it('refuses an "as long as" whose condition is neither "you control" nor "an opponent controls"', () => {
         const outcome = compileCard(
@@ -235,16 +272,8 @@ describe("refused neighbours (fail-closed)", () => {
 
     it.each([
         [
-            "a different duration",
-            "Target creature gets +1/+1 until end of turn. If you control a blue permanent and a black permanent, that creature gets +5/+5 until your next turn instead.",
-        ],
-        [
             '"that player" where the base effect named you',
             "You gain 2 life. If you control a black permanent and a red permanent, that player gains 4 life instead.",
-        ],
-        [
-            "a gain turned into a loss",
-            "You gain 2 life. If you control a black permanent and a red permanent, you lose 4 life instead.",
         ],
         [
             '"instead" with no effect in front of it',

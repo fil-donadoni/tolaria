@@ -110,13 +110,25 @@ describe("optional hand discard then (issue #5295)", () => {
         expect(out.state).toBe("unparsed");
     });
 
-    it("refuses a discard of a different card shape", () => {
+    it("asks for the printed number of cards", () => {
         const out = compileCard(
             gigapede(
                 "At the beginning of your upkeep, if this card is in your graveyard, you may discard two cards. If you do, return this card to your hand."
             )
         );
-        expect(out.state).toBe("unparsed");
+        expect(out.state).toBe("ready");
+        if (out.state !== "ready") return;
+        expect(out.definition.triggerDescriptors?.[0]?.effects?.[0]).toEqual(
+            expect.objectContaining({
+                op: "mayPay",
+                cost: {
+                    hand: {
+                        action: "discard",
+                        requirements: [{ filter: {}, count: 2 }],
+                    },
+                },
+            })
+        );
     });
 
     it("refuses 'return this card to your hand' off the graveyard zone", () => {
@@ -349,6 +361,52 @@ describe("optional hand discard at the spell site (issue #7222)", () => {
             toughness: undefined,
         });
 
+    it("asks for the printed number of cards", () => {
+        const out = compileCard(
+            sorcery("You may discard two cards. If you do, draw a card.")
+        );
+        expect(out.state).toBe("ready");
+        if (out.state !== "ready") return;
+        const [pay, gate] = discardToDraw(1);
+        expect(out.definition.effects).toEqual([
+            {
+                ...pay,
+                cost: {
+                    hand: {
+                        action: "discard",
+                        requirements: [{ filter: {}, count: 2 }],
+                    },
+                },
+                prompt: "Discard two cards?",
+            },
+            gate,
+        ]);
+    });
+
+    it("a 'When you do' behind it is a reflexive trigger, never the plain gate", () => {
+        const out = compileCard(
+            sorcery("You may discard a card. When you do, draw a card.")
+        );
+        expect(out.state).toBe("ready");
+        if (out.state !== "ready") return;
+        const [pay, gate] = discardToDraw(1);
+        expect(out.definition.effects).toEqual([
+            pay,
+            {
+                ...gate,
+                then: [
+                    {
+                        op: "reflexiveTrigger",
+                        oracleText: "When you do, draw a card.",
+                        effects: [
+                            { op: "draw", player: "controller", count: 1 },
+                        ],
+                    },
+                ],
+            },
+        ]);
+    });
+
     it.each([
         ["no 'If you do' behind it", "You may discard a card."],
         [
@@ -356,14 +414,6 @@ describe("optional hand discard at the spell site (issue #7222)", () => {
             "Draw a card. You may discard a card.",
         ],
         ["a plain sentence behind it", "You may discard a card. Draw a card."],
-        [
-            "a reflexive 'When you do' behind it",
-            "You may discard a card. When you do, draw a card.",
-        ],
-        [
-            "a different number of cards",
-            "You may discard two cards. If you do, draw a card.",
-        ],
         [
             "a random discard",
             "You may discard a card at random. If you do, draw a card.",

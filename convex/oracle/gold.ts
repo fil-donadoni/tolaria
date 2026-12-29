@@ -1592,7 +1592,7 @@ function normalisedAbilityLine(
     if (text === undefined) return undefined;
     const normalized = normalizeOracleText({ ...card, oracleText: text });
     if (!normalized.ok) return undefined;
-    const grouped = groupLines(normalized.text.lines);
+    const grouped = groupLines(normalized.text.lines, false);
     if (!grouped.ok || grouped.lines.length !== 1) return undefined;
     return grouped.lines[0];
 }

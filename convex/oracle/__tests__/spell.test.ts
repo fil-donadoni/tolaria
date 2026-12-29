@@ -287,17 +287,20 @@ describe("spell slot — modal spells (CR 700.2)", () => {
         "Choose one —\n• Destroy target artifact.\n• Destroy target land.";
 
     it("groups the bullets onto the clause above them before routing", () => {
-        const grouped = groupLines([
-            "Choose one —",
-            "• Destroy target artifact.",
-            "• Destroy target land.",
-        ]);
+        const grouped = groupLines(
+            [
+                "Choose one —",
+                "• Destroy target artifact.",
+                "• Destroy target land.",
+            ],
+            true
+        );
         expect(grouped.ok).toBe(true);
         if (grouped.ok) expect(grouped.lines).toEqual([MODAL]);
     });
 
     it("fails a bulleted line with no clause to attach to", () => {
-        const grouped = groupLines(["• Destroy target artifact."]);
+        const grouped = groupLines(["• Destroy target artifact."], true);
         expect(grouped.ok).toBe(false);
         if (!grouped.ok) expect(grouped.reason).toMatch(/CR 700\.2/);
     });
