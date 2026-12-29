@@ -468,16 +468,8 @@ describe("quoted ability — refusals", () => {
             "Creature spells you control with power 5 or greater can't be countered.",
         ],
         [
-            "a colour class of spells",
-            "Red spells you control can't be countered.",
-        ],
-        [
             "a class two card types name together",
             "Artifact creature spells you control can't be countered.",
-        ],
-        [
-            "a class named by what it is not",
-            "Noncreature spells you control can't be countered.",
         ],
         [
             "a gated ability on a set",

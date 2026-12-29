@@ -251,21 +251,21 @@ describe("attribution — one real card per slot names the sub-grammar that fail
         });
     });
 
-    it("static: a descriptor inside the static clause (Transcendent Envoy)", () => {
+    it("static: a descriptor inside the static clause (Herald of Kozilek)", () => {
         expect(
             attributionOf({
-                name: "Transcendent Envoy",
-                manaCost: "{1}{W}",
-                typeLine: "Enchantment Creature — Griffin",
+                name: "Herald of Kozilek",
+                manaCost: "{1}{U}{R}",
+                typeLine: "Creature — Eldrazi Drone",
                 oracleText:
-                    "Flying\nAura spells you cast cost {1} less to cast.",
-                power: "1",
-                toughness: "2",
+                    "Devoid (This card has no color.)\nColorless spells you cast cost {1} less to cast.",
+                power: "2",
+                toughness: "4",
             })
         ).toEqual({
             slot: "static",
             path: [STATIC_CLAUSE, DESCRIPTOR],
-            span: "Aura cards",
+            span: "Colorless cards",
         });
     });
 

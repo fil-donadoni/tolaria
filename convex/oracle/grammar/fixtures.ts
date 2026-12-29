@@ -105,6 +105,10 @@ const KASTRAL_TEXT =
 const DEWDROP_CURE_TEXT =
     "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nReturn up to two target creature cards each with mana value 2 or less from your graveyard to the battlefield. If the gift was promised, instead return up to three target creature cards each with mana value 2 or less from your graveyard to the battlefield.";
 
+const ALLOSAURUS_SHEPHERD_ABILITY =
+    "{4}{G}{G}: Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types.";
+const ALLOSAURUS_SHEPHERD_TEXT = `This spell can't be countered.\nGreen spells you control can't be countered.\n${ALLOSAURUS_SHEPHERD_ABILITY}`;
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -30412,6 +30416,75 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 zone: "graveyard",
                 controller: "any",
             },
+        },
+    },
+    // CR 613.4b + CR 205.1b — "each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types": a creature type added to every member of a sweep, which the canned smoke scenario does not read back.
+    {
+        rule: "setBasePT",
+        card: {
+            oracleId: "98295bdc-db58-4e1f-ad4c-63092aea207e",
+            name: "Allosaurus Shepherd",
+            manaCost: "{G}",
+            typeLine: "Creature — Elf Shaman",
+            oracleText: ALLOSAURUS_SHEPHERD_TEXT,
+            layout: "normal",
+            power: "1",
+            toughness: "1",
+            legalIn: ["legacy", "vintage", "commander"],
+            poolIn: ["legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Allosaurus Shepherd",
+            types: ["Creature"],
+            subtypes: ["Elf", "Shaman"],
+            manaCost: { G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText: ALLOSAURUS_SHEPHERD_TEXT,
+            cantBeCountered: true,
+            compiledStaticEffects: [
+                {
+                    kind: "spell-counter-immunity",
+                    id: "allosaurus-shepherd-spell-counter-immunity",
+                    oracleText: "Green spells you control can't be countered.",
+                    spells: { colors: ["G"] },
+                    controlledBy: "controller",
+                },
+            ],
+            activatedAbilities: [
+                {
+                    id: "allosaurus-shepherd-ability",
+                    oracleText: ALLOSAURUS_SHEPHERD_ABILITY,
+                    cost: { mana: { X: 4, G: 2 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature", subtype: "Elf" },
+                            },
+                            effects: [
+                                {
+                                    op: "setBasePT",
+                                    target: { ref: "$each" },
+                                    power: 5,
+                                    toughness: 5,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "addSubtype",
+                                    target: { ref: "$each" },
+                                    subtype: "Dinosaur",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
         },
     },
 ]);
