@@ -53,6 +53,11 @@ describe("blinkPose", () => {
 });
 
 describe("playBotReach on a blink spell", () => {
+    it("plays a creature whose enters trigger blinks its controller's own chosen permanents", () => {
+        const verdict = playBotReach(getCardByName("Yorion, Sky Nomad")!);
+        expect(verdict.outcome).toBe("played");
+    });
+
     it("plays Ephemerate against a creature whose enters trigger is worth replaying", () => {
         const verdict = playBotReach(getCardByName("Ephemerate")!);
         expect(verdict.outcome).toBe("played");

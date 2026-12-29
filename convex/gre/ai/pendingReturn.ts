@@ -99,6 +99,121 @@ export function blinkReturnedBindings(
     return exiled;
 }
 
+/** Whether `ops` is a non-empty list of `forEach`es over the bound set
+ *  `ref`, each doing nothing but `op` to `$each` (and, for a return, from
+ *  exile to the battlefield). */
+function eachMemberOnly(
+    ops: readonly EffectOp[],
+    ref: string,
+    verb: "exile" | "return"
+): boolean {
+    return (
+        ops.length > 0 &&
+        ops.every(
+            (op) =>
+                op.op === "forEach" &&
+                op.select.set === "bound" &&
+                op.select.ref === ref &&
+                op.effects.length > 0 &&
+                op.effects.every((e) =>
+                    verb === "exile"
+                        ? e.op === "exile" &&
+                          "ref" in e.target &&
+                          e.target.ref === "$each"
+                        : e.op === "moveZone" &&
+                          "target" in e &&
+                          "ref" in e.target &&
+                          e.target.ref === "$each" &&
+                          e.to === "battlefield" &&
+                          (e.from === undefined || e.from === "exile")
+                )
+        )
+    );
+}
+
+/** The `bind` names of `effects`' controller-chosen picks of its own
+ *  battlefield ("exile any number of other nonland permanents you own and
+ *  control") that a top-level `forEach` exiles one by one and a top-level
+ *  phase-boundary `delayedTrigger` of the SAME script, capturing the picks,
+ *  returns to the battlefield ("Return those cards to the battlefield at the
+ *  beginning of the next end step", CR 603.7a). The chooser's own permanents
+ *  only: a pick that may reach another player's (`allControllers`,
+ *  `zoneOwnerId`, `candidates`) is not one. */
+export function ownBlinkedPicks(effects: readonly EffectOp[]): Set<string> {
+    const out = new Set<string>();
+    for (let i = 0; i < effects.length; i++) {
+        const pick = effects[i];
+        if (
+            pick.op !== "choice" ||
+            pick.kind !== "choose-permanents" ||
+            pick.player !== "controller" ||
+            pick.zone !== "battlefield" ||
+            pick.bind === undefined ||
+            pick.allControllers !== undefined ||
+            (pick.zoneOwnerId !== undefined &&
+                pick.zoneOwnerId !== "controller") ||
+            pick.candidates !== undefined
+        ) {
+            continue;
+        }
+        const name = pick.bind;
+        const exiled = effects.some(
+            (op) => op.op === "forEach" && eachMemberOnly([op], name, "exile")
+        );
+        const returned = effects.some(
+            (op) => op.op === "delayedTrigger" && returnsCapturedPicks(op, name)
+        );
+        if (exiled && returned) out.add(name);
+    }
+    return out;
+}
+
+/** Whether `op` is one half of a blink of `picks` (`ownBlinkedPicks`): the
+ *  `forEach` that exiles them, or the delayed trigger that returns them. The
+ *  board the first takes off, the second puts back, so each reads nothing. */
+export function isOwnBlinkHalf(
+    op: EffectOp,
+    picks: ReadonlySet<string>
+): boolean {
+    if (picks.size === 0) return false;
+    if (op.op === "forEach") {
+        return (
+            op.select.set === "bound" &&
+            picks.has(op.select.ref) &&
+            eachMemberOnly([op], op.select.ref, "exile")
+        );
+    }
+    if (op.op !== "delayedTrigger") return false;
+    let returned = false;
+    picks.forEach((name) => {
+        if (returnsCapturedPicks(op, name)) returned = true;
+    });
+    return returned;
+}
+
+/** Whether `op` is a phase-boundary delayed trigger whose whole body returns
+ *  the picks bound as `name`, captured under any name. */
+function returnsCapturedPicks(
+    op: Extract<EffectOp, { op: "delayedTrigger" }>,
+    name: string
+): boolean {
+    if (!PHASE_BOUNDARY_TIMINGS.has(op.timing)) return false;
+    const captured = Object.entries(op.capture ?? {})
+        .filter(
+            ([, source]) =>
+                typeof source === "object" &&
+                source !== null &&
+                (("select" in source &&
+                    source.select.set === "bound" &&
+                    source.select.ref === name) ||
+                    ("ref" in source && source.ref === name))
+        )
+        .map(([alias]) => alias);
+    return captured.some((alias) =>
+        eachMemberOnly(op.effects, alias, "return")
+    );
+}
+
 /** The return of a phased-out permanent, at its controller's next untap step
  *  (CR 702.26a). Not an entering: no enters ability fires (CR 702.26d). */
 export const PHASE_IN_RETURN = "phase-in";
