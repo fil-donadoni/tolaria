@@ -123,6 +123,24 @@ function onlyAction(
     };
 }
 
+/** Battlefield permanent: its ability menu, its mana tap, and the special
+ *  actions printed on the card itself. */
+export function permanentActionSources(
+    card: {
+        canTurnFaceUp?: boolean;
+        unlockableHalves?: readonly unknown[];
+    },
+    activatableAbilityCount: number,
+    manaSourceActivatable: boolean | undefined
+): CardActionSources {
+    return {
+        activatableAbilityCount,
+        manaSourceActivatable,
+        canTurnFaceUp: card.canTurnFaceUp,
+        canUnlockHalf: (card.unlockableHalves?.length ?? 0) > 0,
+    };
+}
+
 /** Graveyard (CR 702.34 flashback, CR 113.6 graveyard abilities, CR 305.1
  *  land play): an activated ability wins; else a card with no `castKind` is a
  *  land play and one with a `castKind` a flashback-style cast. */

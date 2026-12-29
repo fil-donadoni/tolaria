@@ -2,7 +2,11 @@
 // Issues #9500, #10463 — the hovered element is classified by its live rect;
 // lit nodes skip the hovered card itself.
 import { describe, it, expect, afterEach } from "vitest";
-import { dockAnchorOf, litNodeRects } from "../card-preview-dock-dom";
+import {
+    dockAnchorOf,
+    keepClearRects,
+    litNodeRects,
+} from "../card-preview-dock-dom";
 
 afterEach(() => {
     document.body.innerHTML = "";
@@ -33,5 +37,18 @@ describe("litNodeRects (issue #9500)", () => {
             2
         );
         expect(litNodeRects(null, el)).toEqual([]);
+    });
+});
+
+describe("keepClearRects (issue #15124)", () => {
+    it("is the whole floating group a card sits in, and nothing for a card on its own", () => {
+        document.body.innerHTML = `
+            <div data-preview-keep-clear id="group"><i id="in"></i></div>
+            <i id="alone"></i>`;
+        const group = document.getElementById("group")!;
+        const box = new DOMRect(400, 100, 320, 150);
+        group.getBoundingClientRect = () => box;
+        expect(keepClearRects(document.getElementById("in")!)).toEqual([box]);
+        expect(keepClearRects(document.getElementById("alone")!)).toEqual([]);
     });
 });
