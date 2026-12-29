@@ -490,6 +490,39 @@ registerEmblemDefinition({
     ],
 });
 
+/** Elspeth, Sun's Champion −7 emblem (THS, issue #15233). A STATIC emblem
+ *  (CR 114.4, 611.3): "Creatures you control get +2/+2 and have flying." Two
+ *  owner-scoped effects with Sorin's predicate shape (CR 114.3 — the synthetic
+ *  source's controller is the emblem's owner): a layer-7c `pt-buff` and a
+ *  `keyword-grant`. Both are re-read by the layer pipeline, so a creature that
+ *  enters later is covered (CR 611.3a). */
+export const ELSPETH_SUNS_CHAMPION_EMBLEM_ID = "elspeth-suns-champion-emblem";
+
+registerEmblemDefinition({
+    id: ELSPETH_SUNS_CHAMPION_EMBLEM_ID,
+    name: "Elspeth, Sun's Champion emblem",
+    text: "Creatures you control get +2/+2 and have flying.",
+    // Scryfall print of the emblem card (set `tths`, layout `emblem`).
+    imagePrintId: "177c37bd-c53d-43b2-88c4-0b80d17a5744",
+    staticEffects: [
+        {
+            kind: "pt-buff",
+            applies: (target, source, ctx) =>
+                ctx.isCreature(target) &&
+                target.controllerId === source.controllerId,
+            power: 2,
+            toughness: 2,
+        },
+        {
+            kind: "keyword-grant",
+            applies: (target, source, ctx) =>
+                ctx.isCreature(target) &&
+                target.controllerId === source.controllerId,
+            keyword: "flying",
+        },
+    ],
+});
+
 /** Kaito, Bane of Nightmares +1 emblem (DSK, issue #3237): "Ninjas you control
  *  get +1/+1." An owner-scoped layer-7c `pt-buff` (CR 613.4c) with Sorin's
  *  predicate shape (CR 114.3 — the synthetic source's controller is the
