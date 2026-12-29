@@ -64,6 +64,7 @@ export const UI_SURFACE_FAMILIES: readonly string[] = [
     "limited",
     "draft",
     "game",
+    "coverage",
     // The design-system specimens: one dialog or one picker each, opened
     // alone (`Surface.specimen`).
     "dlg",

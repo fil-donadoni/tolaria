@@ -2,6 +2,7 @@
 // every logged-in user; for admins, the playable cards the Bot does not use.
 import type { CorpusCoverage } from "@convex/corpusCoverage";
 import PageContainer from "@/components/ui/page-container";
+import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
 import CorpusBotGapsPanel from "~/components/corpus/corpus-bot-gaps-panel";
 import CoverageFormatsPanel from "~/components/corpus/coverage-formats-panel";
 import CoverageTotalPanel from "~/components/corpus/coverage-total-panel";
@@ -21,6 +22,7 @@ export default function CoverageRoute() {
             title="Card coverage"
             subtitle="How many Magic cards work here. A card is complete when you can play it and the Bot has been seen using it."
         >
+            <SurfaceReadyMarker />
             <CoverageTotalPanel counts={COVERAGE.total} />
             <CoverageFormatsPanel formats={COVERAGE.formats} />
             {canViewAdminSection(user) && <CorpusBotGapsPanel />}
