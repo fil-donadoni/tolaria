@@ -452,7 +452,6 @@ export const quicksilverDagger = defineCard(() => ({
 // creature — the Plague Spores `additionalTargetRequirements` precedent; CR
 // 608.2b a target that became illegal is skipped while the other still
 // resolves.) Damage source defaults to the resolving spell itself.
-// hand-tail: Counter target spell and {self} deals 3 damage to target creature. (#4341)
 export const suffocatingBlast = defineCard(() => ({
     id: "c2a70297-2a7b-4a0c-ace5-cd61bfe6dafd", // APC 124
     rarity: "rare",

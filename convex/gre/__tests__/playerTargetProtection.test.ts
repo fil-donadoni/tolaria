@@ -179,7 +179,7 @@ describe("targeted 'target opponent' triggers honour player protection (CR 702.1
             announceTrigger(
                 state,
                 source,
-                "archon-of-cruelty-enters",
+                "archon-of-cruelty-trigger",
                 etbEvent(source)
             )
         ).toBe(false);

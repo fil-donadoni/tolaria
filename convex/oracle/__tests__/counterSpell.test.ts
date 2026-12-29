@@ -199,24 +199,6 @@ describe("the neighbours this rule refuses (fail-closed, ADR 0105 § 2)", () => 
         );
     });
 
-    // A second announced target: `TargetSlots` allows one per effect site
-    // (CR 601.2c), so the compound is refused rather than half-read. The
-    // printed text names the card; `compileCard` is what replaces it with the
-    // self marker, so the fixture goes in as printed.
-    it("refuses a counter with a second target — Suffocating Blast", () => {
-        expect(
-            refusedAt(
-                instant(
-                    "Suffocating Blast",
-                    "{1}{U}{U}{R}",
-                    "Counter target spell and Suffocating Blast deals 3 damage to target creature."
-                )
-            )
-        ).toBe(
-            "effect clause: Counter target spell and {self} deals 3 damage to target creature"
-        );
-    });
-
     // The Domain tax's PRICE is the literal {1} — the one amount printed. A
     // captured amount would be an accepted form with no fixture, and {0}
     // would lower to a counterspell that never counters.

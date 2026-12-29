@@ -194,8 +194,6 @@ export const clifftopLookout = defineCard(() => ({
 // (CR 115.1d, no controller clause); "and you gain 1 life" is a second op of
 // the same resolution. If the lone target is illegal on resolution the whole
 // ability is removed from the stack, so no life is gained (CR 608.2b).
-//
-// hand-tail: When this creature enters, put a +1/+1 counter on target creature and you gain 1 life. (#13476)
 export const sunshowerDruid = defineCard(() => ({
     id: "7740abc5-54e1-478d-966e-0fa64e727995",
     name: "Sunshower Druid",
@@ -216,7 +214,6 @@ export const sunshowerDruid = defineCard(() => ({
             targetRequirement: {
                 type: "Creature",
                 count: 1,
-                controller: "any",
             },
             effects: [
                 {

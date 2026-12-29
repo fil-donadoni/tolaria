@@ -410,10 +410,6 @@ describe("refusals — the neighbours stay unread", () => {
                 "You have no maximum hand size and don't lose the game for having 0 or less life."
             ),
         ],
-        [
-            "a draw that is not one, behind a life change",
-            sorcery("You lose 3 life and target player draws a card."),
-        ],
     ];
 
     it.each(REFUSED)("%s", (_why, card) => {

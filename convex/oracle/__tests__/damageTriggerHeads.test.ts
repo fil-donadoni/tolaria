@@ -391,18 +391,6 @@ describe("damage trigger heads — refusals (fail-closed, ADR 0105)", () => {
             )
         ).toBe(true);
     });
-
-    it("keeps the draw-and-discard conjunction pinned to the printed pair", () => {
-        const head = "Whenever this creature deals damage to an opponent, ";
-        for (const body of [
-            "you draw a card and that player discards a card.",
-            "you draw a card and target opponent discards a card.",
-            "you gain 1 life and that opponent discards a card.",
-            "you draw a card and that opponent loses 1 life.",
-        ]) {
-            expect(refused(creature("Test K", head + body)), body).toBe(true);
-        }
-    });
 });
 
 describe("damage trigger heads — goldens behind the damaged player (CR 120.3)", () => {

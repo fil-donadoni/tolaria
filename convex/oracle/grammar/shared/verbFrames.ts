@@ -834,8 +834,9 @@ export type FrameIR =
           /**
            * CR 701.3a + CR 301.5 — "attach this Equipment to it": the source
            * Equipment moves onto the permanent an earlier frame of the chain
-           * put onto the battlefield (the cloak's). Read only behind such a
-           * frame: a bare "it" with nothing entered names the site's object,
+           * put onto the battlefield (the cloak's), or the creature the
+           * first half of an "and" did (`andChain.ts`). Read only behind such
+           * an instruction: a bare "it" with nothing entered names the site's object,
            * which this frame never guesses.
            */
           readonly frame: "attachToEntered";
