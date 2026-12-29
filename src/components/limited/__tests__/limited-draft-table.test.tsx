@@ -276,6 +276,30 @@ describe("LimitedDraftTable Booster gestures — desktop regime (default, issue 
         );
     });
 
+    it.each([
+        ["a Pick", /^Pick .+/],
+        ["a Pick to Sideboard", "To sideboard"],
+    ])(
+        "%s the server fails shows a readable message, not Convex's envelope (issue #15050)",
+        async (_label, name) => {
+            const raw =
+                "[CONVEX M(limitedEvents:submitPick)] [Request ID: 992101d326ef259f] Server Error Called by client";
+            submitPickMock.mockRejectedValueOnce(new Error(raw));
+            const consoleError = vi
+                .spyOn(console, "error")
+                .mockImplementation(() => {});
+            const { getByRole, findByText, queryByText } = renderTable({
+                selectedPickId: "r0-p0-c0",
+            });
+            fireEvent.click(getByRole("button", { name }));
+            expect(
+                await findByText(/Your action was not applied — try again/)
+            ).toBeTruthy();
+            expect(queryByText(/CONVEX/)).toBeNull();
+            consoleError.mockRestore();
+        }
+    );
+
     it('with a selection, the header button reads "Pick <card>" and commits it', async () => {
         const { getByRole } = renderTable({ selectedPickId: "r0-p0-c0" });
         const btn = getByRole("button", { name: /^Pick .+/ });

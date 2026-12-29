@@ -9,6 +9,7 @@ import { useUserDecks } from "~/hooks/useUserDecks";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import { deckPayload } from "~/lib/deckTypes";
 import { storeSession } from "~/lib/session";
+import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import LimitedOpponentTile from "./limited-opponent-tile";
 
 /** "Play vs the Table" (PRD #1107 stories 24-25, ADR 0054/0055, issue
@@ -91,11 +92,7 @@ export default function LimitedVsAiPanel({
             storeSession(gameId, `${user._id}-p1`);
             void navigate({ to: "/game" });
         } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Failed to start the Match."
-            );
+            setError(extractMutationErrorMessage(err));
         } finally {
             setPendingSeat(null);
         }

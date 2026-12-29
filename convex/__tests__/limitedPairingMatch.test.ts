@@ -729,6 +729,31 @@ describe("startPairingMatch — bot pairing (PRD #1628 stories 11-12)", () => {
 });
 
 describe("startPairingMatch — the guards (PRD #1628, issue #1645 ACs)", () => {
+    it("a Bot whose deck is still being built is refused, in words production keeps (issue #15050)", async () => {
+        const fx = playingEvent({
+            eventId: "event-pending",
+            seed: 999,
+            gamesFormat: "bo1",
+            botSeat: true,
+        });
+        const stub = makeCtx("alice", fx.seeds);
+        await stub.ctx.db.patch("event-pending" as Id<"limitedEvents">, {
+            autoBuildRequestedAt: 1,
+        });
+
+        // A `ConvexError`'s `data` reaches the player; a plain `Error`'s
+        // message is stripped to "Server Error" in production.
+        await expect(
+            runStart(stub.ctx, {
+                eventId: "event-pending",
+                deck: fx.deckForSeat(0),
+            })
+        ).rejects.toMatchObject({
+            data: expect.stringMatching(/deck is not ready yet/),
+        });
+        expect(stub.rows("matches")).toHaveLength(0);
+    });
+
     it("cannot be started twice — the second call is refused", async () => {
         const fx = playingEvent({
             eventId: "event-g",

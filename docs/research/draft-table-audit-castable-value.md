@@ -107,8 +107,9 @@ finished. Against finishing all 31, seeds 1..16:
 CPU per seat (`process.cpuUsage`, on a loaded machine, so ratios only): base
 2.5 ms on a 45-card cube Pool and 12 ms on a 90-card one; all 31 finished,
 34 ms and 130 ms; six finalists, 22 ms and 80 ms.
-`freezeAutoBuiltDecks` builds every Bot seat in one mutation, so a 90-card cube
-Sealed event with seven Bots spends about half a second there.
+At the time every Bot seat was built in one mutation, so a 90-card cube Sealed
+event with seven Bots spent about half a second there. Since issue #15050 each
+seat is built in a scheduled mutation of its own (`buildAutoBuiltDecks`).
 
 ## Floors (seeds 1..8)
 

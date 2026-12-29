@@ -3528,7 +3528,9 @@ export const startPairingMatch = mutation({
                 opponentSeatIndex
             );
             if (!botDeck)
-                throw new Error("Your opponent's deck is not ready yet.");
+                throw new ConvexError(
+                    "Your opponent's deck is not ready yet. Try again in a moment."
+                );
             // Same seat model as `createSoloGame({ vsAi: true })` (ADR 0000):
             // the caller drives `-p1`, the brain drives `-p2`. The bot deck is
             // tagged `freeform` because it belongs to no user's own Seat — the

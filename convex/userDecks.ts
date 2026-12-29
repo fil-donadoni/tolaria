@@ -557,9 +557,16 @@ export const remove = mutation({
     args: { id: v.id("userDecks") },
     handler: async (ctx, args) => {
         const userId = await getCurrentUserId(ctx);
-        await assertOwnsDeck(ctx, args.id, userId);
+        const deck = await assertOwnsDeck(ctx, args.id, userId);
         await ctx.db.delete(args.id);
         await deleteDeckPool(ctx, args.id);
+        // A Dropped Seat's submitted deck stood in for its Auto-Built one:
+        // without it the seat is owed one, and only this write knows. A no-op
+        // for every other seat.
+        const eventId = deck.limitedEventId
+            ? ctx.db.normalizeId("limitedEvents", deck.limitedEventId)
+            : null;
+        if (eventId) await openPlayPhaseIfReady(ctx, eventId, Date.now());
         return null;
     },
 });
