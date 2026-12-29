@@ -4,7 +4,7 @@
 //
 //  1. GOLDENS — the five corpus cards that print it, one per kind of card.
 //  2. REFUSALS — the neighbours this rule must NOT read.
-//  3. ENGINE — two, one or no card enters, together, and the rest are bottomed.
+//  3. ENGINE — two, one or no card enters, and the rest are bottomed.
 
 import { describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
@@ -157,7 +157,7 @@ describe("refusals (fail-closed)", () => {
     });
 });
 
-describe("what enters (CR 608.2c, 614.12)", () => {
+describe("what enters (CR 608.2c)", () => {
     const testId = (id: string) => `test-up-to-two-${id}`;
     for (const [id, types, generic] of [
         ["small", ["Creature"], 3],
