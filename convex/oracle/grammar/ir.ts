@@ -15,6 +15,7 @@ import type {
     AlternativeCost,
     Color,
     BoardManaAmountSource,
+    EffectCardFilter,
     ManaCost,
     ModeSelection,
     PermanentFilter,
@@ -105,6 +106,11 @@ export interface KickerIR {
     /** CR 701.21a — "Sacrifice <N> <permanents>". */
     readonly sacrifice?: {
         readonly filter: PermanentFilter;
+        readonly count: number;
+    };
+    /** CR 701.9a — "Discard <N> <cards>": the cards leave the caster's hand. */
+    readonly discard?: {
+        readonly filter: EffectCardFilter;
         readonly count: number;
     };
     /** CR 702.33c — Multikicker: payable any number of times. */

@@ -667,7 +667,7 @@ describe("Kicker refusals — grammar", () => {
             "Kicker—Return a creature you control to its owner's hand.",
             "a return leg the cost grammar does not read",
         ],
-        ["Kicker—Discard a card.", "a discard leg with no kicker field"],
+        ["Kicker—Discard a card at random.", "a random discard leg"],
         ["Kicker—Sacrifice a land", "dashed form without its stop"],
         ["Multikicker—Sacrifice a land.", "a non-mana multikicker"],
     ])("refuses %s (%s)", (line) => {
