@@ -381,7 +381,7 @@ describe("one reader, two positions", () => {
     });
 
     it.each([
-        // Zero modes is a legal choice there (CR 700.2d); the announcement
+        // "Any number" prints no floor of one; the announcement
         // needs one.
         "choose any number instead.",
         "choose two instead.",
