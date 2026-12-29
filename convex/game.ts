@@ -271,7 +271,6 @@ import {
 } from "./limitedEvents";
 import type {
     ActivatedAbility,
-    TriggerStateView,
     AdditionalCostSpec,
     CardDefinition,
     CardType,
@@ -594,6 +593,8 @@ import {
     isTapLockedBySummoningSickness,
     manaGateBattlefields,
     manaGateStateView,
+    minimalManaGateView,
+    paymentBattlefields,
     resolvePendingTargetKind,
     pendingTargetSelfStackItemId,
 } from "./gre/constants";
@@ -1947,10 +1948,8 @@ export function tapSourceIntoPayment(
     // CR 602.5e — this tap pays a cost, so nobody has priority: an
     // `instantSpeedOnly` ability is skipped, and a source with no other is
     // refused.
-    const gateView: TriggerStateView = {
-        ...manaGateStateView(state),
-        paymentInProgress: true,
-    };
+    const payingBattlefields = paymentBattlefields(manaGateBattlefields(state));
+    const gateView = minimalManaGateView(payingBattlefields);
     const ability = getActivatedManaAbility(card, gateView);
     if (
         ability === null &&
@@ -2047,7 +2046,7 @@ export function tapSourceIntoPayment(
         manaTapTakesChoiceBranch(
             card,
             player.id,
-            manaTapBattlefields(state),
+            payingBattlefields,
             ability,
             manaChoiceIndex,
             state.continuousEffects
@@ -2063,7 +2062,7 @@ export function tapSourceIntoPayment(
         const resolved = resolveManaTapChoice(
             card,
             player.id,
-            manaTapBattlefields(state),
+            payingBattlefields,
             manaChoiceIndex,
             state.continuousEffects,
             state
@@ -2273,13 +2272,13 @@ export function tapSourceIntoPayment(
               multiColorAbility,
               player.battlefield,
               state.continuousEffects,
-              manaTapBattlefields(state)
+              payingBattlefields
           )
         : getDynamicManaProduced(
               card,
               player.battlefield,
               state.continuousEffects,
-              manaTapBattlefields(state)
+              payingBattlefields
           );
     // CR 605.1a (issue #3263) — the multi-colour shape contributes its WHOLE
     // `manaProduced` in one activation, exactly as
@@ -2292,7 +2291,7 @@ export function tapSourceIntoPayment(
                   manaColor,
                   player.battlefield,
                   state.continuousEffects,
-                  manaTapBattlefields(state)
+                  payingBattlefields
               ),
           } as ManaCost)
         : (dynamic ?? (multiColorAbility!.manaProduced as ManaCost));

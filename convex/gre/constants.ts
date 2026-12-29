@@ -2001,6 +2001,16 @@ export function manaGateBattlefields(
     }));
 }
 
+/** `rows` as a tap that pays a cost reads them, whether or not a payment window
+ *  is open yet: an auto-tap is planned with priority and spent on a cost. The
+ *  planner and the payment tap share it, so an option index means the same
+ *  option to both. */
+export function paymentBattlefields(
+    rows: ReadonlyArray<ManaBattlefield>
+): ReadonlyArray<ManaBattlefield> {
+    return rows.map((row) => ({ ...row, paymentInProgress: true as const }));
+}
+
 /** CR 605.3a / 117.1a — whether a cost is being paid (a spell's, an ability's,
  *  an attack's) or an effect waits on a player's answer, its own payment
  *  included. Mana abilities may still be activated there; nobody has priority,

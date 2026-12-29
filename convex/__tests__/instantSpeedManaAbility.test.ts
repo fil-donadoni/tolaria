@@ -23,6 +23,7 @@ import {
     tapUntap,
 } from "../game";
 import { getLegalActions } from "../gre/rules";
+import { specialActionPaymentPlan } from "../gre/specialActionPayment";
 import type { CardInstanceState, GameState } from "../gre/state";
 import {
     compiledDefinition,
@@ -40,6 +41,7 @@ const DIAMOND = compiledLionsEyeDiamond();
 const PLAINS = getCardByName("Plains");
 const ANGEL = getCardByName("Serra Angel");
 const BEARS = getCardByName("Grizzly Bears");
+const CYLIX = getCardByName("Mana Cylix");
 
 /** A compiled artifact whose only text is `oracleText`. */
 const compiledArtifact = (name: string, oracleText: string) =>
@@ -76,6 +78,7 @@ beforeAll(() => {
         PLAINS,
         ANGEL,
         BEARS,
+        CYLIX,
         PLAIN,
         CHOOSER,
         SACRIFICE,
@@ -242,18 +245,50 @@ describe.each(SOURCES)(
             expect(player.battlefield).toHaveLength(3);
         });
 
-        it("is counted towards no cast", () => {
-            // {3}{W}{W} with two Plains: three mana short without the source.
+        it("is in no auto-tap plan, which is made with priority and pays a cost", () => {
             const state = board(source().id);
             const player = state.players[0]!;
-            player.battlefield.push(own(PLAINS.id, "plains-c"));
-            if (amount < 3) player.battlefield.push(own(PLAINS.id, "plains-d"));
+            player.battlefield = [player.battlefield[0]!];
             expect(
-                getLegalActions(state, player, player.hand[0]!)
-            ).not.toContain("cast");
+                specialActionPaymentPlan(state, player, { X: 1 })
+            ).toBeNull();
         });
     }
 );
+
+/** The two a cast could count on: a sacrifice never is. */
+describe.each([
+    ["one output", () => PLAIN],
+    ["a choice", () => CHOOSER],
+] as const)("activate only as an instant: {T} with %s", (_label, source) => {
+    it("is counted towards no cast", () => {
+        // {3}{W}{W} with four Plains: one mana short without the source.
+        const state = board(source().id);
+        const player = state.players[0]!;
+        player.battlefield.push(
+            own(PLAINS.id, "plains-c"),
+            own(PLAINS.id, "plains-d")
+        );
+        expect(getLegalActions(state, player, player.hand[0]!)).not.toContain(
+            "cast"
+        );
+    });
+
+    it("does not fund another mana ability's cost, which a land beside it pays", async () => {
+        const state = board(source().id);
+        state.players[0]!.battlefield.push(own(CYLIX.id, "cylix"));
+        const { run, state: after } = mutate<TapArgs>(tapUntap, state, {
+            ...seat,
+            cardInstanceId: "cylix",
+            manaChoiceIndex: 0,
+        });
+        await run;
+        const permanents = after().players[0]!.battlefield;
+        const tapped = permanents.filter((c) => c.isTapped).map((c) => c.id);
+        expect(tapped).toHaveLength(2);
+        expect(tapped).not.toContain("source");
+    });
+});
 
 describe("a source with an unrestricted mana ability beside it", () => {
     it("pays with that one, and is not sacrificed", async () => {
