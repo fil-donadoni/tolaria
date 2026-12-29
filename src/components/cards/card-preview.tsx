@@ -28,6 +28,7 @@ import {
     dockWidth,
     type DockSide,
 } from "~/lib/card-preview-placement";
+import { isLand } from "~/lib/card-utils";
 import { initialPreviewFaces } from "~/lib/preview-face-count";
 import {
     dockAnchorOf,
@@ -147,6 +148,11 @@ export default function CardPreview({
     // Faces the dock will show at open (issue #13746); mirrored from
     // render so the dwell timer reads the current value.
     const dockFacesRef = useRef(1);
+    const isLandCard = cardInstance ? isLand(cardInstance) : false;
+    const isLandRef = useRef(isLandCard);
+    useEffect(() => {
+        isLandRef.current = isLandCard;
+    }, [isLandCard]);
 
     // Latest close handle, read by the singleton (one-open-at-a-time) from a
     // stable identity so open/close don't need it in their dep arrays. Closes
@@ -482,7 +488,7 @@ export default function CardPreview({
                 setImgLoaded(false);
                 setDockSide(
                     chooseDockSide(
-                        dockAnchorOf(cardEl),
+                        dockAnchorOf(cardEl, isLandRef.current),
                         dockWidth(dockFacesRef.current),
                         {
                             width: window.innerWidth,

@@ -17,6 +17,7 @@ import { GameContext } from "~/hooks/useGameContext";
 import { EngineViewAccessContext } from "~/hooks/engineViewAccessContext";
 import { makeManualGameContext } from "~/lib/manual-game-context";
 import type { Id } from "@convex/_generated/dataModel";
+import type { CardInstance } from "~/types/game";
 
 // Minimal GameContext value — the preview only reads it as a presence signal
 // (board vs lobby) and, when a cardInstance is supplied, for effective P/T.
@@ -47,6 +48,15 @@ const MANUAL_GAME_CTX = makeManualGameContext({
     allPlayers: [],
     onSwitchGame: () => {},
 });
+
+const FOREST = getCardByName("Forest")!;
+const FOREST_IN_PLAY = {
+    id: "land",
+    card: { id: FOREST.id },
+    controllerId: "p1",
+    ownerId: "p1",
+    types: ["Land"],
+} as unknown as CardInstance;
 
 function renderOnBoard(children: ReactNode = <div>face</div>) {
     return render(
@@ -127,7 +137,7 @@ describe("CardPreview — Arena click model (#332)", () => {
     describe("hover dock side (issues #8955, #10463)", () => {
         const dockSide = () =>
             dock()?.getAttribute("data-card-preview-dock-side");
-        function hoverCardAt(left: number) {
+        function hoverCardAt(left: number, landInPlay = false) {
             vi.stubGlobal("innerWidth", 1440);
             const spy = vi
                 .spyOn(HTMLElement.prototype, "getBoundingClientRect")
@@ -142,8 +152,25 @@ describe("CardPreview — Arena click model (#332)", () => {
                     y: 0,
                     toJSON: () => ({}),
                 } as DOMRect);
-            const { container } = renderOnBoard();
-            hoverEnter(container.firstElementChild as HTMLElement);
+            const { container } = landInPlay
+                ? render(
+                      <GameContext value={GAME_CTX}>
+                          <div data-arrow-anchor-permanent="land">
+                              <CardPreview
+                                  cardId={FOREST.id}
+                                  cardName={FOREST.name}
+                                  cardInstance={FOREST_IN_PLAY}
+                              >
+                                  <div>face</div>
+                              </CardPreview>
+                          </div>
+                      </GameContext>
+                  )
+                : renderOnBoard();
+            const root = container.firstElementChild as HTMLElement;
+            hoverEnter(
+                landInPlay ? (root.firstElementChild as HTMLElement) : root
+            );
             dwellPast();
             spy.mockRestore();
         }
@@ -151,6 +178,11 @@ describe("CardPreview — Arena click model (#332)", () => {
         it("card clear of the left band → dock opens on the left", () => {
             hoverCardAt(1300);
             expect(dockSide()).toBe("left");
+        });
+
+        it("land in play clear of both bands → dock opens on the right", () => {
+            hoverCardAt(600, true);
+            expect(dockSide()).toBe("right");
         });
 
         it("card under the left dock → dock flips to the right", () => {
