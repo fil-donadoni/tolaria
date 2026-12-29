@@ -24,6 +24,7 @@ import {
     PIONEER_BANLIST_SEED,
     STANDARD_BANLIST_SEED,
     LEGACY_BANLIST_SEED,
+    VINTAGE_BANLIST_SEED,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -157,7 +158,7 @@ describe("isFormatId — typed boundary guard (ADR 0036)", () => {
 
     it("rejects legacy and unknown strings", () => {
         expect(isFormatId("Freeform")).toBe(false); // legacy capitalized value
-        expect(isFormatId("vintage")).toBe(false);
+        expect(isFormatId("vintage-cube")).toBe(false);
         expect(isFormatId("")).toBe(false);
     });
 });
@@ -2107,7 +2108,7 @@ describe("resolveMatchFormat — tolerant reader for pre-ADR-0153 Matches", () =
     it("derives a missing one from the host's Deck Format", () => {
         expect(resolveMatchFormat(undefined, "premodern")).toBe("premodern");
         // An unknown string reads as Freeform, like `assertDeckLegal`.
-        expect(resolveMatchFormat(undefined, "vintage")).toBe("freeform");
+        expect(resolveMatchFormat(undefined, "vintage-cube")).toBe("freeform");
         expect(resolveMatchFormat(undefined, undefined)).toBeNull();
     });
 });
@@ -2589,5 +2590,159 @@ describe("Legacy Format — pool by Scryfall name, 4-copy, Banned list (issue #1
         expect(
             validateDeck(withOne("Opt"), "legacy").reasons.map((r) => r.code)
         ).toEqual(["copy-limit"]);
+    });
+});
+
+// --- Vintage ---------------------------------------------------------------
+//
+// Legacy's rules over `legalities.vintage`, plus a Restricted list: one copy
+// across main and sideboard together.
+describe("Vintage Format — pool by name, 4-copy, Banned and Restricted lists (issue #14415)", () => {
+    const card = (name: string): DeckCard => {
+        const def = tryGetCardByName(name);
+        if (!def) throw new Error(`${name} is not built`);
+        return { cardId: def.id, cardName: def.name };
+    };
+    const copies = (name: string, n: number): DeckCard[] =>
+        Array.from({ length: n }, () => card(name));
+    /** 4 Opt + 4 Duress + 52 Swamps; 4 Negate + 11 Swamps side. */
+    const base = (): ValidatableDeck => ({
+        cards: [
+            ...copies("Opt", 4),
+            ...copies("Duress", 4),
+            ...copies("Swamp", 52),
+        ],
+        sideboard: [...copies("Negate", 4), ...copies("Swamp", 11)],
+    });
+    /** Stand-ins resolved by name: most pool and banlist names are not built. */
+    const standIns = (
+        names: string[],
+        zone: "cards" | "sideboard" | "both" = "cards"
+    ): { deck: ValidatableDeck; resolve: ResolveCard } => {
+        const meta = new Map<string, string>();
+        // One id per NAME: copies of a card share a Card ID.
+        const mk = (name: string): DeckCard => {
+            const id = `stand-in-${name}`;
+            meta.set(id, name);
+            return { cardId: id, cardName: name };
+        };
+        const stood = names.map(mk);
+        const resolve: ResolveCard = (id) =>
+            meta.has(id)
+                ? {
+                      cardId: id,
+                      setCode: "tst",
+                      rarity: "rare",
+                      isBasic: false,
+                      name: meta.get(id)!,
+                  }
+                : resolveDeckCardMeta(id);
+        const deck = base();
+        if (zone === "cards") {
+            deck.cards = [...deck.cards.slice(0, 60 - stood.length), ...stood];
+        } else if (zone === "sideboard") {
+            deck.sideboard = [
+                ...deck.sideboard!.slice(0, 15 - stood.length),
+                ...stood,
+            ];
+        } else {
+            // First name in main, the rest in the sideboard.
+            deck.cards = [...deck.cards.slice(0, 59), stood[0]!];
+            deck.sideboard = [
+                ...deck.sideboard!.slice(0, 15 - (stood.length - 1)),
+                ...stood.slice(1),
+            ];
+        }
+        return { deck, resolve };
+    };
+    const codes = (r: { reasons: { code: string }[] }) =>
+        r.reasons.map((x) => x.code);
+
+    it("accepts a legal 60 + 15, and refuses 59 main or 16 side", () => {
+        expect(validateDeck(base(), "vintage")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+        expect(
+            validateDeck(
+                { ...base(), cards: base().cards.slice(0, 59) },
+                "vintage"
+            ).isLegal
+        ).toBe(false);
+    });
+
+    it("the seed holds both lists", () => {
+        expect(
+            VINTAGE_BANLIST_SEED.some(
+                (e) => e.cardName === "Chaos Orb" && e.status === "banned"
+            )
+        ).toBe(true);
+        expect(
+            VINTAGE_BANLIST_SEED.some(
+                (e) =>
+                    e.cardName === "Ancestral Recall" &&
+                    e.status === "restricted"
+            )
+        ).toBe(true);
+    });
+
+    // A misspelt seed name would never fire: it would read as outside the pool.
+    it.each(
+        VINTAGE_BANLIST_SEED.filter((e) => e.status === "banned").map(
+            (e) => e.cardName
+        )
+    )("bans %s and finds it in the pool", (name) => {
+        const { deck, resolve } = standIns([name]);
+        expect(codes(validateDeck(deck, "vintage", resolve))).toEqual([
+            "banned",
+        ]);
+    });
+
+    // One copy is legal; a second is refused, in main or split with the side.
+    it.each(
+        VINTAGE_BANLIST_SEED.filter((e) => e.status === "restricted").map(
+            (e) => e.cardName
+        )
+    )("restricts %s to one copy and finds it in the pool", (name) => {
+        const one = standIns([name]);
+        expect(validateDeck(one.deck, "vintage", one.resolve).isLegal).toBe(
+            true
+        );
+    });
+
+    it("refuses a second copy of a restricted card, in main", () => {
+        const { deck, resolve } = standIns(["Sol Ring", "Sol Ring"]);
+        expect(codes(validateDeck(deck, "vintage", resolve))).toEqual([
+            "restricted",
+        ]);
+    });
+
+    it("refuses a second copy split between main and sideboard", () => {
+        const { deck, resolve } = standIns(["Sol Ring", "Sol Ring"], "both");
+        expect(codes(validateDeck(deck, "vintage", resolve))).toEqual([
+            "restricted",
+        ]);
+    });
+
+    it("refuses a 5th copy", () => {
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Opt")];
+        expect(codes(validateDeck(deck, "vintage"))).toEqual(["copy-limit"]);
+    });
+
+    it("the injected DB banlist is the authority over the seed", () => {
+        const { deck, resolve } = standIns(["Sol Ring", "Sol Ring"]);
+        const lifted: BanlistOverride = {
+            banned: new Set(),
+            restricted: new Set(),
+        };
+        expect(validateDeck(deck, "vintage", resolve, lifted).isLegal).toBe(
+            true
+        );
+    });
+
+    it("a non-restricting Format ignores restricted names", () => {
+        const { deck, resolve } = standIns(["Opt", "Opt"]);
+        expect(codes(validateDeck(deck, "legacy", resolve))).toEqual([]);
     });
 });

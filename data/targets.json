@@ -195,6 +195,61 @@
             "source": "data/legacy-metagame-decks.json#rakdos-reanimator"
         },
         {
+            "id": "vintage-metagame",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json"
+        },
+        {
+            "id": "vintage-raker-shops",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#raker-shops"
+        },
+        {
+            "id": "vintage-esper-lurrus-control",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#esper-lurrus-control"
+        },
+        {
+            "id": "vintage-lurrus-breach",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#lurrus-breach"
+        },
+        {
+            "id": "vintage-dredge",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#dredge"
+        },
+        {
+            "id": "vintage-lurrus-po",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#lurrus-po"
+        },
+        {
+            "id": "vintage-oath-of-druids",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#oath-of-druids"
+        },
+        {
+            "id": "vintage-doomsday",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#vintage-doomsday"
+        },
+        {
+            "id": "vintage-counter-vine",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#counter-vine"
+        },
+        {
+            "id": "vintage-paradoxical-outcome",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#paradoxical-outcome"
+        },
+        {
+            "id": "vintage-stiflenought",
+            "kind": "deck-list",
+            "source": "data/vintage-metagame-decks.json#vintage-stiflenought"
+        },
+        {
             "id": "tier1-goblin",
             "kind": "deck-list",
             "source": "data/premodern-tier1-decks.json#goblin"

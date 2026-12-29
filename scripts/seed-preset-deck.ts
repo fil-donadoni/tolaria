@@ -130,6 +130,7 @@ import {
     readPioneerMetagameDecks,
     readStandardMetagameDecks,
     readLegacyMetagameDecks,
+    readVintageMetagameDecks,
     type MetagameDeckFile,
 } from "./premodern-metagame-import";
 import {
@@ -176,6 +177,8 @@ export const PRESET_SOURCES: readonly PresetSource[] = [
     },
     // The owner's Legacy metagame lists of 2026-12-24 (issue #14387).
     { format: "legacy", origin: "2026-12-24", read: readLegacyMetagameDecks },
+    // The owner's Vintage metagame lists of 2026-12-24 (issue #14415).
+    { format: "vintage", origin: "2026-12-24", read: readVintageMetagameDecks },
 ];
 
 /** One list, the file it came from, and how much of its 75 is playable. */
