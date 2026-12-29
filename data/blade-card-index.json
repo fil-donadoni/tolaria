@@ -843,6 +843,13 @@
             "needsSetup": false
         }
     ],
+    "Inkwell Leviathan": [
+        {
+            "label": "merged entry head: keeps Sun Titan to Mind Rot, discarding an off-colour Inkwell Leviathan",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Iron-Shield Elf": [
         {
             "label": "activation payoff: Iron-Shield Elf saves itself from removal on the stack",
