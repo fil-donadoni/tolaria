@@ -16,13 +16,14 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { collectTriggers } from "../triggers";
 import { checkStateBasedActions } from "../sba";
 import { applyAllCombatDamage } from "../phases";
-import { resolveFight, type GameState } from "../state";
+import { resolveFight, resolveTopOfStack, type GameState } from "../state";
 
 function register(
     id: string,
@@ -66,6 +67,16 @@ const BEAR = register(
         oracleText: "",
         power: "2",
         toughness: "2",
+    })
+);
+
+const SHOCK = register(
+    "test-15029-shock",
+    oracleCard({
+        name: "Test Shock",
+        manaCost: "{R}",
+        typeLine: "Instant",
+        oracleText: "Test Shock deals 2 damage to target creature.",
     })
 );
 
@@ -184,5 +195,39 @@ describe("combat damage: the blocked attacker dies to its blocker (CR 510.2 / 60
                     "mine"
         );
         expect(mineFired).toHaveLength(1);
+    });
+});
+
+describe("spell damage: a burn spell kills the creature (CR 120.3 / 603.10)", () => {
+    it("'a creature you control' fires for the creature the spell's lethal damage killed", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(YOURS.id, {
+                            id: "watcher",
+                            controllerId: "p1",
+                        }),
+                        makeInstance(BEAR.id, {
+                            id: "mine",
+                            controllerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        pushSpell(state, SHOCK.id, "p2", [{ type: "permanent", id: "mine" }]);
+        resolveTopOfStack(state);
+        const events = [...(state.pendingEvents ?? [])];
+        checkStateBasedActions(state);
+        expect(
+            state.players.flatMap((p) => p.battlefield).map((c) => c.id)
+        ).toEqual(["watcher"]);
+        const fired = [
+            ...state.stack,
+            ...collectTriggers(state, events),
+        ].filter((t) => t.triggerSourceId === "watcher");
+        expect(fired).toHaveLength(1);
     });
 });
