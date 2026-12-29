@@ -66,6 +66,7 @@ import { activationPreconditionViolation } from "@convex/gre/activationPrecondit
 import { exhaustGateOpen } from "@convex/gre/exhaust";
 import { sectionAbilityGateOpen } from "@convex/cards/abilities/activatedSectionGate";
 import { maxSpeedGateOpen } from "@convex/gre/speed";
+import { ownActivationGateOpen } from "@convex/gre/activationCondition";
 import { activationRestrictionViolation } from "@convex/gre/activationRestrictions";
 // CR 606 (issue #10318) — the shared loyalty authority. The client reads the
 // two STATE-ONLY clauses from it; the timing clause asks the engine's own
@@ -582,8 +583,12 @@ function clientManaAbilities(
             .filter(
                 (a) =>
                     stateView === undefined ||
-                    !a.canActivate ||
-                    a.canActivate(card as unknown as PermanentView, stateView)
+                    // CR 602.1b — closure or data (`activationCondition`).
+                    ownActivationGateOpen(
+                        a,
+                        card as unknown as PermanentView,
+                        stateView
+                    )
             )
             // CR 702.178a — a "Max speed —" mana ability exists only at max
             // speed; with no view, `findClientManaAbility`'s callers gate it.
@@ -671,9 +676,15 @@ export function hasManaAbility(
     if (hasIntrinsicLandMana(card)) return true;
     const ability = findClientManaAbility(card, stateView);
     if (!ability) return false;
-    if (ability.canActivate) {
+    if (ability.canActivate || ability.activationCondition) {
         const view: TriggerStateView = stateView ?? { players: [] };
-        if (!ability.canActivate(card as unknown as PermanentView, view)) {
+        if (
+            !ownActivationGateOpen(
+                ability,
+                card as unknown as PermanentView,
+                view
+            )
+        ) {
             return false;
         }
     }
@@ -748,9 +759,15 @@ export function getActivatedManaMenuEntry(
         abilities[0] ??
         null;
     if (!ability) return null;
-    if (ability.canActivate) {
+    if (ability.canActivate || ability.activationCondition) {
         const view: TriggerStateView = stateView ?? { players: [] };
-        if (!ability.canActivate(card as unknown as PermanentView, view)) {
+        if (
+            !ownActivationGateOpen(
+                ability,
+                card as unknown as PermanentView,
+                view
+            )
+        ) {
             return null;
         }
     }

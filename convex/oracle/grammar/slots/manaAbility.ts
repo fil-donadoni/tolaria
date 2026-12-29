@@ -86,7 +86,12 @@ import {
     boardManaFilterFromDescriptor,
     descriptorRule,
 } from "../shared/targetFilter";
-import type { ManaProductionIR, ManaRiderIR, SlotIR } from "../ir";
+import type {
+    ManaActivationClauseIR,
+    ManaProductionIR,
+    ManaRiderIR,
+    SlotIR,
+} from "../ir";
 
 export const MANA_ABILITY_SLOT = "mana-ability";
 
@@ -551,6 +556,61 @@ const NEXT_UNTAP_RETURN_RIDER =
     "During your next untap step, as you untap your permanents, return this land to its owner's hand";
 
 /**
+ * CR 602.1b — "Activate only if A or if B" after a production, the gated
+ * second mana ability of the Bastion lands: "Activate only if this land
+ * entered this turn or if you control a basic land." Each clause is read whole
+ * from {@link MANA_ACTIVATION_CLAUSES}; any other clause, either half alone or
+ * a third one refuses the sentence.
+ */
+const ACTIVATE_ONLY_IF_EITHER = /^Activate only if (.+) or if (.+)$/;
+
+/**
+ * The clauses a mana ability's "Activate only if" rider reads, each with the
+ * card types its self-reference needs:
+ * - CR 400.7 — "this land entered this turn", the source's entry stamp;
+ * - CR 205.4c — "you control a basic land", a land with the Basic supertype.
+ */
+const MANA_ACTIVATION_CLAUSES: ReadonlyMap<
+    string,
+    { readonly needs?: "Land"; readonly clause: ManaActivationClauseIR }
+> = new Map([
+    [
+        "this land entered this turn",
+        { needs: "Land", clause: { kind: "source-entered-this-turn" } },
+    ],
+    [
+        "you control a basic land",
+        {
+            clause: {
+                kind: "you-control-a",
+                filter: { types: ["Land"], supertypes: ["Basic"] },
+            },
+        },
+    ],
+]);
+
+/** The "Activate only if A or if B" rider, or `null` for any other span. */
+function readActivateOnlyIfEither(
+    span: string,
+    ctx: ParseContext
+): ManaRiderIR | null {
+    const match = ACTIVATE_ONLY_IF_EITHER.exec(span);
+    if (match === null) return null;
+    const clauses: ManaActivationClauseIR[] = [];
+    for (const text of [match[1]!, match[2]!]) {
+        const entry = MANA_ACTIVATION_CLAUSES.get(text);
+        if (entry === undefined) return null;
+        if (
+            entry.needs !== undefined &&
+            !ctx.typeLine.types.includes(entry.needs)
+        )
+            return null;
+        clauses.push(entry.clause);
+    }
+    return { kind: "activate-only-if-any", clauses };
+}
+
+/**
  * CR 605.1a — the rider sentence after a production this grammar reads, for
  * the production it follows. Fail-closed: the sentence must be one of the
  * four printed forms below; the painland damage form is owned by the CHOICE
@@ -590,6 +650,8 @@ function readManaRider(
                 kind: "sacrifice-without-counters",
                 counter: sacrifice[1]!,
             };
+        const gate = readActivateOnlyIfEither(span, ctx);
+        if (gate !== null) return gate;
         if (head.kind === "fixed") {
             const damage = readSelfDamageRider(span, ctx, ["land"]);
             if (damage !== null)

@@ -48,6 +48,7 @@ import { tryGetDefinition } from "../cards";
 // the castability probe exactly like a printed one.
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { exhaustGateOpen } from "./exhaust";
+import { ownActivationGateOpen } from "./activationCondition";
 import { sectionAbilityGateOpen } from "../cards/abilities/activatedSectionGate";
 import { maxSpeedGateOpen } from "./speed";
 import {
@@ -2955,9 +2956,13 @@ export function getManaTapOptionsDetailed(
             // merely one with an empty choice list). `source` carries effective
             // P/T like every row of the view (CR 613.4), so a gate reading its
             // own power is as trustworthy as one reading a neighbour's.
+            // The same holds for a restriction carried as data
+            // (`activationCondition`, CR 602.1b): `ownActivationGateOpen`
+            // reads both.
             if (
-                ability.canActivate &&
-                !ability.canActivate(
+                (ability.canActivate || ability.activationCondition) &&
+                !ownActivationGateOpen(
+                    ability,
                     battlefields
                         ? withEffectivePT(
                               card,
@@ -4132,7 +4137,11 @@ export function getActivatedManaAbility(
     ) {
         return null;
     }
-    if (ability.canActivate && state && !ability.canActivate(card, state)) {
+    // CR 602.1b — its own restriction, closure or data (`activationCondition`).
+    if (
+        state &&
+        !ownActivationGateOpen(ability, card as unknown as PermanentView, state)
+    ) {
         return null;
     }
     // CR 118.3 / 602.1a — an UNPAYABLE fixed counter-removal leg means there is

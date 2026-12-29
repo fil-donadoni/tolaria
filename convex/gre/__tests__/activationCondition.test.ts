@@ -218,7 +218,7 @@ describe("activationConditionHolds — the activation-time subset", () => {
                     count: {
                         zone: "battlefield",
                         controller: "controller",
-                        filter: { supertype: "Snow" },
+                        filter: { excludeSupertype: "Basic" },
                     },
                 },
                 op: "ge",
@@ -316,10 +316,8 @@ describe("activationCondition validation — resolution-only shapes fail at auth
         ).toEqual([expect.stringContaining("exactly one scope")]);
     });
 
-    it("rejects it on a mana ability, whose tap sites never read it", () => {
-        expect(validate(THRESHOLD, false)).toEqual([
-            expect.stringContaining("on a mana ability"),
-        ]);
+    it("accepts it on a mana ability, whose tap sites read it", () => {
+        expect(validate(THRESHOLD, false)).toEqual([]);
     });
 });
 
@@ -499,14 +497,15 @@ describe("battlefield activationCondition — validation (issue #5258)", () => {
         expect(validate(OPPONENT_MORE_LANDS)).toEqual([]);
     });
 
-    it("rejects a filter key the board view cannot read, and a non-literal value", () => {
+    it("rejects a non-literal supertype and a non-literal colour", () => {
         expect(
             validate({
                 left: {
                     count: {
                         zone: "battlefield",
                         controller: "controller",
-                        filter: { supertype: "Snow" },
+                        // CR 205.4a — one literal supertype, never a list.
+                        filter: { supertype: ["Snow"] },
                     },
                 },
                 op: "ge",

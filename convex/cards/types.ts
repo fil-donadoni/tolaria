@@ -2920,8 +2920,9 @@ export interface ActivatedAbility {
      *  by the activation mutations (`gre/activation.ts`, `game.ts`), the Bot
      *  (`enumerateAbilityMoves`, `hasFlexibleActivation`) and the client
      *  affordance (`getStackAbilities` and its graveyard / opponent-permanent
-     *  siblings in `src/lib/card-utils.ts`). Not accepted on a mana ability
-     *  (`useStack: false`): the mana-tap sites read `canActivate` only. */
+     *  siblings in `src/lib/card-utils.ts`). On a mana ability (`useStack:
+     *  false`) the mana-tap sites read it beside `canActivate`, through
+     *  `ownActivationGateOpen` (`convex/gre/activationCondition.ts`). */
     activationCondition?: ActivationCondition;
     /** CR 702.151a — "Activate only if this permanent is attached to a
      *  creature" (Reconfigure's unattach half), carried as DATA because the
@@ -26221,7 +26222,8 @@ export type ActivationConditionOperand =
     | ActivationSacrificedThisTurnOperand
     | ActivationEnteredThisTurnOperand
     | ActivationLifeLostThisTurnOperand
-    | ActivationSourcePowerOperand;
+    | ActivationSourcePowerOperand
+    | ActivationSourceEnteredThisTurnOperand;
 
 /** CR 400.7 — how many cards left the player's graveyard this turn, to any
  *  zone: "Activate only if three or more cards left your graveyard this turn"
@@ -26281,6 +26283,15 @@ export interface ActivationLifeLostThisTurnOperand {
  *  has no power (CR 208.3) and never satisfies the comparison. */
 export interface ActivationSourcePowerOperand {
     sourcePower: true;
+}
+
+/** CR 400.7 — whether the ability's source entered the battlefield this
+ *  turn, as 1 or 0: "Activate only if this land entered this turn" is `{
+ *  left: { sourceEnteredThisTurn: true }, op: "ge", right: 1 }`. Reads the
+ *  source's `enteredOnTurn` against the view's `turn`; either unknown reads 0
+ *  (an unknown entry stamp is not "entered this turn"). */
+export interface ActivationSourceEnteredThisTurnOperand {
+    sourceEnteredThisTurn: true;
 }
 
 /** Picks-nonempty predicate (issue #1287): true iff the named `choice` Op's
