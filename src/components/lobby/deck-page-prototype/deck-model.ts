@@ -197,6 +197,20 @@ export function useDeckModel(deck: LobbyDeck) {
                 sources: total(making),
             };
         }).filter((m) => m.pips > 0);
+        const colors = COLOR_ORDER.map((key) => {
+            const rows = spells.filter((r) => r.color === key);
+            const m = mana.find((x) => x.color === key);
+            return {
+                key,
+                rows,
+                perBucket: buckets.map((b) =>
+                    total(b.rows.filter((r) => r.color === key))
+                ),
+                /** null: not a colour of mana the deck asks for. */
+                pips: m ? m.pips : null,
+                sources: m ? m.sources : null,
+            };
+        }).filter((c) => c.rows.length > 0 || c.sources !== null);
         const byType = TYPE_ORDER.map((type) => ({
             type,
             rows: main.filter((r) => r.type === type),
@@ -218,6 +232,7 @@ export function useDeckModel(deck: LobbyDeck) {
                     : spells.reduce((n, r) => n + r.mv * r.count, 0) /
                       spellCount,
             mana,
+            colors,
             byType,
         };
     }, [deck.cards, deck.sideboard, resolve]);

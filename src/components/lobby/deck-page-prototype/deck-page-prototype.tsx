@@ -1,5 +1,6 @@
 // PROTOTYPE — throwaway. Question: what should /decks/$slug look like?
-// Piles | List (?view=) over shared stats; ?variant=0 is today's page.
+// Piles | List (?view=) over shared stats. ?variant=1|2|3 is the mana curve,
+// ?variant=0 is today's page.
 // The first round (A, B, C) is commit e8109b9049.
 import { useCallback, type ComponentProps } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -9,7 +10,9 @@ import DeckPage, { type DeckView } from "./deck-page";
 import ProtoSwitcher from "./proto-switcher";
 
 const ITEMS = [
-    { key: "new", name: "Piles / List + stats" },
+    { key: "1", name: "Slim columns" },
+    { key: "2", name: "One block per card" },
+    { key: "3", name: "One row per colour" },
     { key: "0", name: "Today" },
 ] as const;
 
@@ -23,10 +26,8 @@ export default function DeckPagePrototype(
         view?: unknown;
     };
     const view: DeckView = search.view === "list" ? "list" : "piles";
-    const variant =
-        search.variant === undefined || String(search.variant) !== "0"
-            ? "new"
-            : "0";
+    const asked = String(search.variant ?? "1");
+    const variant = ITEMS.find((i) => i.key === asked)?.key ?? "1";
     const navigate = useNavigate();
     const go = useCallback(
         (next: { variant?: string; view?: string }) =>
@@ -40,8 +41,8 @@ export default function DeckPagePrototype(
         [navigate, slug]
     );
     const change = useCallback(
-        (key: string) => go(key === "0" ? { variant: "0" } : {}),
-        [go]
+        (key: string) => go({ variant: key, view }),
+        [go, view]
     );
     const actions = (
         <>
@@ -71,7 +72,8 @@ export default function DeckPagePrototype(
                     onBack={onBack}
                     actions={actions}
                     view={view}
-                    onView={(v) => go({ view: v })}
+                    onView={(v) => go({ variant, view: v })}
+                    curve={variant}
                 />
             )}
             <ProtoSwitcher items={ITEMS} current={variant} onChange={change} />

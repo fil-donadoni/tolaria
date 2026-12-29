@@ -1,5 +1,5 @@
 // PROTOTYPE — throwaway. Mouse-over opens the shared preview beside the card;
-// a click or tap opens the shared Inspect Overlay, stepping through the list.
+// a TAP opens the shared Inspect Overlay, stepping through the list.
 import {
     useCallback,
     useEffect,
@@ -94,11 +94,26 @@ export function useCardReader({
         []
     );
 
-    const inspect = useCallback((cardId: string) => {
-        window.clearTimeout(timer.current);
-        setHovered(null);
-        setInspected(cardId);
+    // The full-screen read is the TOUCH read. With a preview column a tap fills
+    // the column; a mouse already has its preview on hover.
+    const touched = useRef(false);
+    useEffect(() => {
+        const onDown = (e: PointerEvent) => {
+            touched.current = e.pointerType !== "mouse";
+        };
+        document.addEventListener("pointerdown", onDown, true);
+        return () => document.removeEventListener("pointerdown", onDown, true);
     }, []);
+    const inspect = useCallback(
+        (cardId: string) => {
+            setCurrent(cardId);
+            if (!floating || !touched.current) return;
+            window.clearTimeout(timer.current);
+            setHovered(null);
+            setInspected(cardId);
+        },
+        [floating]
+    );
 
     const body = useMemo(
         () => (hovered && floating ? buildPreviewBody(hovered) : null),

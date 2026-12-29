@@ -16,7 +16,8 @@ import { useViewportWidth } from "~/hooks/useViewportWidth";
 import { useDeckModel, type Focus } from "./deck-model";
 import { INLINE_PX } from "./curve-columns";
 import DeckRail from "./deck-rail";
-import ManaCurve, { ColorLegend } from "./mana-curve";
+import ManaCurve, { type CurveKind } from "./mana-curve";
+import { jumpTo, litBucket, toggleBucket } from "./curve-focus";
 import { useCardReader } from "./use-card-reader";
 import DeckStatsSection from "./deck-stats-section";
 import ListView from "./list-view";
@@ -51,12 +52,14 @@ export default function DeckPage({
     actions,
     view,
     onView,
+    curve,
 }: {
     deck: LobbyDeck;
     onBack: () => void;
     actions: React.ReactNode;
     view: DeckView;
     onView: (view: DeckView) => void;
+    curve: CurveKind;
 }) {
     const model = useDeckModel(deck);
     const [focus, setFocus] = useState<Focus | null>(null);
@@ -64,7 +67,9 @@ export default function DeckPage({
     // Tailwind `lg`: from here the preview column is on screen.
     const width = useViewportWidth();
     const railed = width >= 1024;
-    const inline = view === "piles" && width >= INLINE_PX;
+    const phone = width < 768;
+    const aligned = view === "piles" && curve === "1";
+    const inline = aligned && width >= INLINE_PX;
     const reader = useCardReader({
         order: focus
             ? model.main.filter((r) => focus.ids.has(r.cardId))
@@ -126,9 +131,6 @@ export default function DeckPage({
                                     Maindeck
                                 </SideboardZoneLabel>
                             </div>
-                            <div className="max-md:hidden">
-                                <ColorLegend model={model} />
-                            </div>
                             {focus && (focus.inPlace || !railed) && (
                                 <Button
                                     variant="secondary"
@@ -140,12 +142,6 @@ export default function DeckPage({
                                 </Button>
                             )}
                             <span className="ml-auto flex items-center gap-3 type-secondary text-text-muted max-md:hidden">
-                                <span>
-                                    Average mana value{" "}
-                                    <strong className="text-parchment">
-                                        {model.average.toFixed(2)}
-                                    </strong>
-                                </span>
                                 <Button
                                     variant="ghost"
                                     size="regular"
@@ -162,9 +158,25 @@ export default function DeckPage({
                                 </Button>
                             </span>
                         </div>
-                        <ManaCurve {...shared} inline={inline} />
+                        <ManaCurve
+                            kind={curve}
+                            model={model}
+                            lit={litBucket(model, focus)}
+                            phone={phone}
+                            aligned={aligned}
+                            inline={inline}
+                            onPick={(i) =>
+                                phone && view === "piles"
+                                    ? jumpTo(i)
+                                    : toggleBucket(model, focus, setFocus, i)
+                            }
+                        />
                         {view === "piles" ? (
-                            <PilesView {...shared} inline={inline} />
+                            <PilesView
+                                {...shared}
+                                inline={inline}
+                                aligned={aligned}
+                            />
                         ) : (
                             <ListView {...shared} />
                         )}

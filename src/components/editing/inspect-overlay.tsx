@@ -1,5 +1,5 @@
 // surface-form: dialog
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { buildPreviewBody } from "~/lib/preview-body";
@@ -141,6 +141,66 @@ export default function InspectOverlay({
         (layout ?? (viewportMode === "portrait" ? "stacked" : "split")) ===
         "split";
 
+    const round = {
+        minHeight: "var(--control-h)",
+        minWidth: "var(--control-h)",
+    };
+    const step = (
+        label: string,
+        go: (() => void) | undefined,
+        icon: ReactNode
+    ) =>
+        onStep && (
+            <button
+                type="button"
+                aria-label={label}
+                disabled={!go}
+                onClick={() => go?.()}
+                style={round}
+                className="flex shrink-0 items-center justify-center rounded-full text-text-muted disabled:opacity-30"
+            >
+                {icon}
+            </button>
+        );
+    const switcher = (
+        <div
+            className={`flex items-center gap-1 ${split ? "" : "w-full justify-between"}`}
+        >
+            {step(
+                "Previous card",
+                onStep?.previous,
+                <ChevronLeft className="size-4" />
+            )}
+            {body.printedImageSrc && (
+                <CardPreviewModeToggle
+                    mode={viewMode}
+                    onChange={setMode}
+                    computedLabel="Oracle"
+                    printedLabel="Printed"
+                    showRulings={!!rulingsPrintId}
+                    className={split ? "shrink-0" : "min-w-0 flex-1"}
+                    compact
+                />
+            )}
+            {step(
+                "Next card",
+                onStep?.next,
+                <ChevronRight className="size-4" />
+            )}
+        </div>
+    );
+    const close = (
+        <button
+            type="button"
+            aria-label="Close inspect overlay"
+            onClick={onClose}
+            style={round}
+            className="flex shrink-0 items-center justify-center rounded-full text-text-muted"
+        >
+            <X className="size-4" />
+        </button>
+    );
+
     return createPortal(
         <div
             data-inspect-overlay
@@ -183,78 +243,29 @@ export default function InspectOverlay({
                     }
                 }}
             >
+                {/* PROTOTYPE: the header names the card and closes; stepping and
+                    the view switch share one centred row. Stacked, that row
+                    sits under the card, by the thumb. */}
                 <div
                     data-inspect-controls
-                    className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2 py-1.5"
+                    className={
+                        split
+                            ? "grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border-subtle py-1.5 pr-1.5 pl-4"
+                            : "flex shrink-0 items-center gap-2 border-b border-border-subtle py-1 pr-1 pl-4"
+                    }
                 >
-                    {onStep && (
-                        <button
-                            type="button"
-                            aria-label="Previous card"
-                            disabled={!onStep.previous}
-                            onClick={() => onStep.previous?.()}
-                            style={{
-                                minHeight: "var(--control-h)",
-                                minWidth: "var(--control-h)",
-                            }}
-                            className="flex shrink-0 items-center justify-center rounded-full text-text-muted disabled:opacity-30"
-                        >
-                            <ChevronLeft className="size-4" />
-                        </button>
-                    )}
-                    {/* v4 (ADR 0103 §4): Beleren stays confined to the card
-                        domain — this is dialog CHROME naming the card, not
-                        the card's own face, so it reads in the Geist
-                        display face like the rest of the chrome (the
-                        implicit `font-sans` default, no override). */}
-                    <div className="min-w-0 flex-1 truncate text-sm text-parchment">
+                    <div className="min-w-0 flex-1 truncate type-panel-title text-parchment">
                         {body.displayName}
                     </div>
-                    {body.printedImageSrc && (
-                        <CardPreviewModeToggle
-                            mode={viewMode}
-                            onChange={setMode}
-                            computedLabel="Oracle"
-                            printedLabel="Printed"
-                            showRulings={!!rulingsPrintId}
-                            className="mx-0 shrink-0"
-                            compact
-                        />
-                    )}
-                    {onStep && (
-                        <button
-                            type="button"
-                            aria-label="Next card"
-                            disabled={!onStep.next}
-                            onClick={() => onStep.next?.()}
-                            style={{
-                                minHeight: "var(--control-h)",
-                                minWidth: "var(--control-h)",
-                            }}
-                            className="flex shrink-0 items-center justify-center rounded-full text-text-muted disabled:opacity-30"
-                        >
-                            <ChevronRight className="size-4" />
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        aria-label="Close inspect overlay"
-                        onClick={onClose}
-                        style={{
-                            minHeight: "var(--control-h)",
-                            minWidth: "var(--control-h)",
-                        }}
-                        className="flex shrink-0 items-center justify-center rounded-full text-text-muted"
-                    >
-                        <X className="size-4" />
-                    </button>
+                    {split && switcher}
+                    <div className="justify-self-end">{close}</div>
                 </div>
 
                 <div
                     data-inspect-content={split ? "split" : "stacked"}
                     className={`flex min-h-0 flex-1 ${
                         split ? "flex-row" : "flex-col overflow-y-auto"
-                    }`}
+                    } ${viewMode === "printed" ? "gap-4 p-4" : ""}`}
                 >
                     {viewMode === "rulings" && rulingsPrintId ? (
                         <div className="min-w-0 flex-1 overflow-y-auto">
@@ -269,7 +280,7 @@ export default function InspectOverlay({
                                 imageId={body.printedImageId.id}
                                 face={body.printedImageId.face}
                                 alt={`${body.displayName} (printed)`}
-                                className="mx-auto max-h-full w-auto object-contain"
+                                className={`card-corner object-contain ${split ? "mx-auto max-h-full w-auto" : "w-full"}`}
                             />
                             {/* CR 712 (issue #3552) — the printed BACK of a
                                 double-faced card, beside the front in the
@@ -283,7 +294,7 @@ export default function InspectOverlay({
                                         body.otherFaceHalf.printedImageId.face
                                     }
                                     alt={`${body.otherFaceHalf.name} (printed ${body.otherFaceHalf.face} face)`}
-                                    className="mx-auto max-h-full min-w-0 w-auto object-contain"
+                                    className={`card-corner min-w-0 object-contain ${split ? "mx-auto max-h-full w-auto" : "w-full"}`}
                                     backFaceMarker
                                 />
                             )}
@@ -296,6 +307,15 @@ export default function InspectOverlay({
                         />
                     )}
                 </div>
+
+                {!split && (body.printedImageSrc || onStep) && (
+                    <div
+                        data-inspect-controls
+                        className="flex shrink-0 justify-center border-t border-border-subtle px-1 py-1.5"
+                    >
+                        {switcher}
+                    </div>
+                )}
 
                 {actions.length > 0 && (
                     <div className="flex shrink-0 flex-wrap gap-2 border-t border-border-subtle p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
