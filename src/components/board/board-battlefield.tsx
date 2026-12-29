@@ -19,15 +19,26 @@ import {
     isStackingDisabled,
 } from "~/lib/battlefield-stacks";
 import { useBattlefieldGrouping } from "~/hooks/useBattlefieldGrouping";
-import { attachmentHostName, attachmentLabel } from "~/lib/attachment";
+import {
+    attachmentHostName,
+    attachmentLabel,
+    attachmentsOf,
+} from "~/lib/attachment";
+import {
+    actionableRingClass,
+    cardHasLegalAction,
+    permanentActionSources,
+} from "~/lib/card-actionable";
+import { combatLift } from "~/lib/combat-lift";
+import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import { combatSlotZIndex } from "~/lib/combat-slot-z-index";
 import { toLayerState } from "~/lib/effective-stats";
 import SpatialZone, { type SpatialItem } from "./spatial-zone";
 import BoardBattlefieldCard from "./board-battlefield-card";
-import type { CardVisualState } from "~/types/battlefield";
+import type { AttachmentRow, CardVisualState } from "~/types/battlefield";
 import BattlefieldStack from "./battlefield-stack";
 import CombatPanels from "./combat-panels";
-import AttachedCardsCluster from "./attached-cards-cluster";
+import AttachmentPeek from "./attachment-peek";
 
 /** Two battlefield rows: creatures hold the combat line in FRONT (toward the
  *  midline), and everything noncreature — lands plus other permanents (artifacts
@@ -38,7 +49,6 @@ import AttachedCardsCluster from "./attached-cards-cluster";
  *  the VIEWER orientation (creatures nearest the top/midline); `SpatialZone`'s
  *  `mirror` flips it for the opponent so both players' creatures sit nearest the
  *  midline. */
-const NO_ATTACHMENTS: CardInstance[] = [];
 const CREATURES_CENTER_Y_FRAC = 0.28;
 const BACK_CENTER_Y_FRAC = 0.74;
 export type BandKey = "creatures" | "back";
@@ -199,6 +209,7 @@ export default function BoardBattlefield({
     // `useBattlefieldInteractionContext.ts` for why the hook itself, not its
     // result, is what's injected (issue #2166).
     const useInteraction = useBattlefieldInteractionHook();
+    const priorityWindowOpen = usePlainPriorityWindow();
     const {
         getVisualState,
         handleClick,
@@ -257,10 +268,8 @@ export default function BoardBattlefield({
     //
     // Keyed by the DIRECT host, never the root of the chain: with "enchant
     // enchantment" (Power Leak on Holy Strength on a bear) the middle link is
-    // itself attached, so `renderHostWithAuras` recurses and each Aura is drawn
-    // on the object it actually enchants. Flattening the chain onto the root
-    // creature would render Power Leak as if it enchanted the bear — visually
-    // wrong (and it reads that way in the pile dialog title too).
+    // itself attached, and each Aura must be captioned with the object it
+    // actually enchants. `attachmentsOf` walks the chain.
     const attachedAurasByHost = useMemo(() => {
         const map = new Map<string, CardInstance[]>();
         for (const p of allPlayers) {
@@ -319,6 +328,7 @@ export default function BoardBattlefield({
                 }
                 clickActsWithAbilities={clickActsWithAbilities}
                 compactCardHeight={compact?.cardHeight}
+                hasAttachments={attachedAurasByHost.has(card.id)}
                 layerState={layerState}
             />
         );
@@ -344,87 +354,76 @@ export default function BoardBattlefield({
         };
     }
 
-    /** Every card-instance id a host slot renders: the host plus its attached
-     *  auras / equipment, recursively (CR 303.4 allows an Aura on an Aura, and
-     *  `renderHostWithAuras` recurses the same way). They share the host's
-     *  placement, so a target arrow to an attachment lands on the cluster —
-     *  without this an enchanted permanent's aura had no anchor at all. Depth
-     *  is bounded exactly like the renderer so a cyclic `attachedTo` chain
-     *  can't spin. */
-    function slotAnchorIds(card: CardInstance, depth = 0): string[] {
-        const ids = [card.id];
-        if (depth >= 4) return ids;
-        for (const aura of attachedAurasByHost.get(card.id) ?? []) {
-            ids.push(...slotAnchorIds(aura, depth + 1));
-        }
-        return ids;
+    /** Every card-instance id a host slot renders: the host plus everything
+     *  attached to it. They share the host's placement, so a target arrow to an
+     *  attachment lands on the host — without this an enchanted permanent's
+     *  aura had no anchor at all. */
+    function slotAnchorIds(card: CardInstance): string[] {
+        return [
+            card.id,
+            ...attachmentsOf(card.id, attachedAurasByHost).map(
+                (a) => a.card.id
+            ),
+        ];
     }
 
-    /** Render a single host permanent with its attached auras (CR 303.4) as a
-     *  corner peek-stack BEHIND the host ({@link AttachedCardsCluster}): the
-     *  front aura sits in the top-left overhang and each further one peeks a
-     *  sliver behind it, with a ×N badge and a click-to-open pile dialog showing
-     *  every aura. Replaces the old cascade that hid all but the last aura. A
-     *  host is always "altered" per `groupBattlefield`, so it only ever appears
-     *  as a singleton group.
+    /** The host's attachments with what the board says about each now. */
+    function attachmentRows(host: CardInstance): AttachmentRow[] {
+        return attachmentsOf(host.id, attachedAurasByHost).map((entry) => {
+            const vs = getVisualState(entry.card);
+            const actionable = cardHasLegalAction(
+                priorityWindowOpen,
+                permanentActionSources(
+                    entry.card,
+                    getActivatable(entry.card).length,
+                    vs.manaActivatable
+                )
+            );
+            return {
+                ...entry,
+                hostName:
+                    attachmentHostName(entry.card, allPlayers) ?? "permanent",
+                ringClass: vs.ringClass || actionableRingClass(actionable),
+            };
+        });
+    }
+
+    /** Render a single host permanent with what is attached to it (CR 303.4
+     *  Auras, CR 301.5 Equipment): a corner peek BEHIND the host with the count
+     *  and the counters in front, opening into a spread of full cards
+     *  ({@link AttachmentPeek}, issue #15124). A host is always "altered" per
+     *  `groupBattlefield`, so it only ever appears as a singleton group.
      *
-     *  The peek members render the FULL interactive board card (`renderCard`),
-     *  not static art: an attached permanent stays targetable AND keeps its own
-     *  activated-ability menu (Lion Sash reconfigure / exile-from-graveyard,
-     *  Chromatic Armor) — folding it into inert art dropped those affordances.
-     *  The ×N badge still opens the pile dialog for a buried member, whose card
-     *  click routes to `handleClick` (targeting a specific aura, e.g.
-     *  Disenchant). The host itself stays fully interactive (rendered via
-     *  `renderCard` at z-10). */
-    function renderHostWithAuras(
-        card: CardInstance,
-        depth = 0
-    ): React.ReactNode {
-        const auras = attachedAurasByHost.get(card.id);
-        // CR 303.4 allows an Aura on an Aura (Power Leak enchants Holy
-        // Strength, which enchants a creature). Each member is therefore
-        // rendered as a host in its own right, carrying its OWN cluster — so
-        // the second-level Aura is both visible and visibly attached to the
-        // right object. Depth is bounded defensively: a cyclic `attachedTo`
-        // chain must never recurse forever.
-        if (depth >= 4) return renderCard(card);
-        // Issue #1735 review round 2 finding 5 — this used to be its own
-        // `tryGetDefinition(displayCardId(card))?.name ?? "permanent"` read
-        // (a face-down host stays the CR 708.2 sentinel on `card.card.id` for
-        // every viewer, controller included; the pile title is display-only),
-        // verbatim identical to `attachmentHostName` (`~/lib/attachment.ts`).
-        // `attachmentHostName` takes the ATTACHED card and resolves its
-        // host's name, so it is called on one of the auras (every member of
-        // `auras` shares this same host by construction) rather than on
-        // `card` itself — same result, one fewer copy of the expression.
-        const hostName = auras?.length
-            ? (attachmentHostName(auras[0], allPlayers) ?? "permanent")
-            : "permanent";
+     *  The spread's members render the FULL interactive board card
+     *  (`renderCard`), not static art: an attached permanent stays targetable
+     *  AND keeps its own activated-ability menu (Lion Sash reconfigure /
+     *  exile-from-graveyard, Chromatic Armor). Chains (an Aura on an Aura, CR
+     *  303.4) are flattened, each link captioned with its OWN host. */
+    function renderHost(card: CardInstance): React.ReactNode {
+        const rows = attachmentRows(card);
         // The tree shape is the SAME with zero and with one attachment (issue
         // #10466): a bare `renderCard(card)` for an unattached host and a
-        // wrapper + cluster for an attached one made React remount the host's
+        // wrapper + peek for an attached one made React remount the host's
         // card — image included — on every attach / detach, which reads as a
-        // flicker. An empty cluster renders nothing.
+        // flicker.
         return (
             <div className="relative w-full h-full">
-                <AttachedCardsCluster
-                    cards={auras ?? NO_ATTACHMENTS}
-                    renderMember={(member) =>
-                        renderHostWithAuras(member, depth + 1)
-                    }
-                    interactiveMembers
-                    pileTitle={`Attached to ${hostName}`}
-                    pileCaptionFor={(c) => attachmentLabel(c, allPlayers)}
-                    onPileCardClick={handleClick}
-                    // A nested level renders its members at 100% of their host
-                    // box — which is already the satellite size — so an Aura on
-                    // an Aura is the SAME size as the Aura it enchants, not a
-                    // compounding thumbnail. The overhang is scaled up to match
-                    // so the absolute step stays constant at every level.
-                    sizePct={depth === 0 ? undefined : 100}
-                    outPct={depth === 0 ? undefined : 20}
-                />
-                {/* Host paints above the peek-stack (which is z-0). */}
+                {rows.length > 0 && (
+                    <AttachmentPeek
+                        host={card}
+                        // Every first-level row shares this very host.
+                        hostName={rows[0].hostName}
+                        rows={rows}
+                        lift={combatLift(
+                            getVisualState(card).combatOffset,
+                            compact?.cardHeight
+                        )}
+                        renderCard={renderCard}
+                        onPileCardClick={handleClick}
+                        pileCaptionFor={(c) => attachmentLabel(c, allPlayers)}
+                    />
+                )}
+                {/* Host paints above the peek (which is z-0). */}
                 <div className="relative z-10 w-full h-full">
                     {renderCard(card)}
                 </div>
@@ -448,7 +447,7 @@ export default function BoardBattlefield({
             return {
                 key: group.key,
                 anchorIds: slotAnchorIds(host),
-                node: renderHostWithAuras(host),
+                node: renderHost(host),
                 // Lift a host with attached satellites over its neighbours so its
                 // corner peek-stack / ×N badge is not hidden behind them; lift a
                 // opponent creature in combat over the viewer's row (issue #13210).

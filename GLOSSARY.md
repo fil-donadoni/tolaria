@@ -1927,6 +1927,14 @@ _Avoid_: Cockatrice deck, free deck
 One thing an action did that a player should see happen — damage dealt, a permanent leaving the battlefield, a counter placed, a spell countered — declared by the engine as part of the action's outcome and played once by the client. The client never infers one from the difference between two snapshots. It is transient presentation data, not history: the snapshot stays the source of truth.
 _Avoid_: Game event (the engine's internal trigger input), event log (there is none), animation (what the client does with one), notification
 
+**Attachment Peek**:
+How the board shows the **Attachments** of a **Host** at rest: their corners behind it, and in front of them the count badge with every **Attachment**'s counters. It is art, not a control of the attachments: pointing at it or tapping it opens the **Attachment Spread**.
+_Avoid_: cluster (the cards a permanent holds in exile), stack (a zone), pile (the scrolling dialog)
+
+**Attachment Spread**:
+A **Host**'s **Attachments** laid out in full beside it, over the dimmed board, opened from the **Attachment Peek** (issue #15124). Each card is the real one: it opens its **Card Menu** and can be chosen as a target. When the screen cannot hold them all the scrolling pile opens instead.
+_Avoid_: fan (identical permanents sharing one footprint), pile, popover
+
 **Card Menu**:
 The form a question takes when it concerns ONE card: a menu anchored to that card, opened by a left click, listing its choices with their full text. One of the four surface forms, beside **Board Guidance**, **Focused Choice** and the ordinary dialog outside a game.
 _Avoid_: Context menu (the right click is the card preview), ability picker, popover, dropdown

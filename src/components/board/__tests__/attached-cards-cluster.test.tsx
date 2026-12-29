@@ -36,8 +36,7 @@ describe("AttachedCardsCluster — corner peek-stack + pile dialog", () => {
             <AttachedCardsCluster
                 cards={[]}
                 renderMember={member}
-                interactiveMembers
-                pileTitle="Attached"
+                pileTitle="Held in exile"
             />
         );
         expect(container.querySelector("button")).toBeNull();
@@ -49,8 +48,7 @@ describe("AttachedCardsCluster — corner peek-stack + pile dialog", () => {
             <AttachedCardsCluster
                 cards={cards}
                 renderMember={member}
-                interactiveMembers
-                pileTitle="Attached"
+                pileTitle="Held in exile"
             />
         );
         // Badge reflects all 7 though only a few slivers are painted.
@@ -63,14 +61,13 @@ describe("AttachedCardsCluster — corner peek-stack + pile dialog", () => {
             <AttachedCardsCluster
                 cards={cards}
                 renderMember={member}
-                interactiveMembers
-                pileTitle="Attached to Serra Angel"
+                pileTitle="Held in exile"
             />
         );
         fireEvent.click(getByText("×3"));
         // All three cards revealed in the dialog (grid layout).
         expect(
-            within(baseElement).getAllByText(/Attached to Serra Angel/).length
+            within(baseElement).getAllByText(/Held in exile/).length
         ).toBeGreaterThan(0);
         expect(
             baseElement.querySelector('[data-testid="card-image-x1"]')
@@ -83,13 +80,12 @@ describe("AttachedCardsCluster — corner peek-stack + pile dialog", () => {
         ).toBeTruthy();
     });
 
-    it("passive members (exile-held art) open the dialog when a sliver is clicked", () => {
+    it("opens the dialog when a sliver is clicked", () => {
         const cards = [makeCard("e1"), makeCard("e2")];
         const { baseElement, getAllByRole } = render(
             <AttachedCardsCluster
                 cards={cards}
                 renderMember={member}
-                interactiveMembers={false}
                 pileTitle="Held in exile"
             />
         );
@@ -104,47 +100,5 @@ describe("AttachedCardsCluster — corner peek-stack + pile dialog", () => {
         expect(
             baseElement.querySelector('[data-testid="card-image-e2"]')
         ).toBeTruthy();
-    });
-
-    it("prints the per-card 'Attached to: X' caption in the pile dialog", () => {
-        // The dialog TITLE names the cluster's host, but with an Aura on an
-        // Aura (Power Leak on Holy Strength) the members do NOT all enchant
-        // that host — each card must state its OWN host in words.
-        const cards = [makeCard("holy"), makeCard("leak")];
-        const hosts: Record<string, string> = {
-            holy: "Grizzly Bears",
-            leak: "Holy Strength",
-        };
-        const { getByText, baseElement } = render(
-            <AttachedCardsCluster
-                cards={cards}
-                renderMember={member}
-                interactiveMembers
-                pileTitle="Attached to Grizzly Bears"
-                pileCaptionFor={(c) => `Attached to: ${hosts[c.id]}`}
-            />
-        );
-        fireEvent.click(getByText("×2"));
-        expect(
-            within(baseElement).getByText("Attached to: Grizzly Bears")
-        ).toBeTruthy();
-        expect(
-            within(baseElement).getByText("Attached to: Holy Strength")
-        ).toBeTruthy();
-    });
-
-    it("interactive members (auras) do NOT wrap the sliver in a pile-opening button", () => {
-        const cards = [makeCard("au1"), makeCard("au2")];
-        const { getAllByRole } = render(
-            <AttachedCardsCluster
-                cards={cards}
-                renderMember={member}
-                interactiveMembers
-                pileTitle="Attached"
-            />
-        );
-        // Only the ×N badge opens the pile; the aura slivers keep their own
-        // board click (rendered by renderMember, no wrapper button).
-        expect(getAllByRole("button", { name: /open pile/ })).toHaveLength(1);
     });
 });

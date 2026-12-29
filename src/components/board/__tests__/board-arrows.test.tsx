@@ -423,7 +423,7 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
     it("a stack target arrow rests at normal strength; no veil while nothing is hovered", () => {
         const { container } = renderHoverBoard(HOVER_STACK, HOVER_ANCHORS);
         expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
     });
@@ -438,17 +438,17 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
             clientY: 18,
         });
         expect(
-            document.querySelector("[data-testid='arrow-focus-veil']")
+            document.querySelector("[data-testid='board-focus-veil']")
         ).toBeTruthy();
         const focus = document.querySelector(
-            "[data-testid='arrow-focus-arrows']"
+            "[data-testid='board-focus-arrows']"
         )!;
         expect(strengthOf(focus, "s1->permanent:perm:")).toBe("emphasized");
         const board = container.querySelector("[data-testid='board-arrows']")!;
         expect(strengthOf(board, "s1->permanent:perm:")).toBeUndefined();
 
         fireEvent.pointerLeave(getByTestId("board-root"));
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
         expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
@@ -488,7 +488,7 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
             clientY: 18,
         });
         expect(strengthOf(container, "block:blk->atk")).toBe("emphasized");
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
     });
@@ -541,5 +541,61 @@ describe("BoardArrows — hover stays live during a target choice (issue #9500)"
         expect(getByTestId("nodes").textContent).toBe("p2,pw1");
         fireEvent.pointerEnter(getByTestId("card-pw1"));
         expect(getByTestId("nodes").textContent).toBe("a1,p2,pw1");
+    });
+});
+
+describe("BoardArrows — an open attachment spread (issue #15124)", () => {
+    beforeEach(() => cleanup());
+
+    function GroupOpener() {
+        const channel = useArrowHighlight()!;
+        return (
+            <>
+                <button
+                    onClick={() => channel.setGroup(new Set(["host", "aura"]))}
+                >
+                    open
+                </button>
+                <output data-testid="targeting">
+                    {String(channel.targeting)}
+                </output>
+            </>
+        );
+    }
+    const board = (targets: ReadonlySet<string> | null) => (
+        <div data-board-root data-testid="board-root">
+            <ArrowAnchorProvider>
+                <ArrowHighlightProvider>
+                    <Publisher entries={HOVER_ANCHORS} />
+                    <NodesProbe />
+                    <GroupOpener />
+                    <BoardArrows
+                        stack={HOVER_STACK}
+                        targetingNodeIds={targets}
+                    />
+                </ArrowHighlightProvider>
+            </ArrowAnchorProvider>
+        </div>
+    );
+
+    it("lights host and attachments, adds what is hovered, and leaves the veil to the spread", () => {
+        const { getByText, getByTestId } = render(board(null));
+        fireEvent.click(getByText("open"));
+        expect(getByTestId("nodes").textContent).toBe("aura,host");
+        fireEvent.pointerMove(getByTestId("board-root"), {
+            clientX: 100,
+            clientY: 18,
+        });
+        expect(getByTestId("nodes").textContent).toBe("aura,host,perm,s1");
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
+            null
+        );
+    });
+
+    it("an open target choice lights its legal targets alone, and says it is open", () => {
+        const { getByText, getByTestId } = render(board(new Set(["aura"])));
+        fireEvent.click(getByText("open"));
+        expect(getByTestId("nodes").textContent).toBe("aura");
+        expect(getByTestId("targeting").textContent).toBe("true");
     });
 });

@@ -1,5 +1,5 @@
 // Issue #10466 — attaching Equipment to a host must not remount the host's card
-// (and so its image). `renderHostWithAuras` used to return a bare card for an
+// (and so its image). The renderer used to return a bare card for an
 // unattached host and wrapper + cluster for an attached one: a different tree
 // shape, so React unmounted and re-mounted the host on every attach.
 import { describe, it, expect, vi } from "vitest";
@@ -85,7 +85,7 @@ function permanent(id: string, extra: Partial<CardInstance>): CardInstance {
     } as CardInstance;
 }
 
-function ui(battlefield: CardInstance[]) {
+function ui(battlefield: CardInstance[], exile: CardInstance[] = []) {
     const player: Player = {
         id: "me",
         name: "me",
@@ -94,7 +94,7 @@ function ui(battlefield: CardInstance[]) {
         hand: [],
         library: { count: 0 },
         graveyard: [],
-        exile: [],
+        exile,
         battlefield,
         manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
     };
@@ -141,5 +141,32 @@ describe("board-battlefield host tree shape (issue #10466)", () => {
 
         rerender(ui([host]));
         expect(mounts.filter((id) => id === "host-1")).toHaveLength(1);
+    });
+});
+
+describe("a host with attachments AND cards held in exile (issue #15124)", () => {
+    const host = permanent("host-1", {});
+    const held = permanent("held-1", {
+        zone: "exile",
+        exiledByPermanentId: "host-1",
+    } as Partial<CardInstance>);
+    const equipment = permanent("equip-1", {
+        card: { id: "def-aura" },
+        types: ["Artifact"],
+        subtypes: ["Equipment"],
+        attachedTo: "host-1",
+    });
+    const heldPeek = (root: HTMLElement) =>
+        root.querySelector<HTMLElement>(
+            '[aria-label="1 attached — open pile"]'
+        )!.parentElement!.style;
+
+    it("gives each its own corner, so neither takes the other's click", () => {
+        const { container, rerender } = render(ui([host], [held]));
+        expect(heldPeek(container).left).toBe("-12%");
+
+        rerender(ui([host, equipment], [held]));
+        expect(heldPeek(container).left).toBe("");
+        expect(heldPeek(container).right).toBe("-12%");
     });
 });

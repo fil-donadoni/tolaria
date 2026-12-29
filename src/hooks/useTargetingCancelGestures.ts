@@ -13,6 +13,10 @@ const OVERLAY_SELECTORS = [
     '[data-slot="sheet-content"]',
 ].join(",");
 
+/** An open attachment spread takes Escape for itself, but not the right-click:
+ *  on its cards that still cancels, as on the rest of the board. */
+const ESCAPE_OWNERS = `${OVERLAY_SELECTORS},[data-attachment-spread]`;
+
 /** Escape or right-click backs out of an open target choice (issue #9163,
  *  Arena parity). Capture phase + `stopPropagation`, so the board's Escape →
  *  pause menu (`usePauseMenuHotkey`, bubble phase) and a card's context menu
@@ -28,16 +32,16 @@ export function useTargetingCancelGestures(
 
     useEffect(() => {
         if (!active) return;
-        const overlayOpen = () => !!document.querySelector(OVERLAY_SELECTORS);
+        const isOpen = (overlays: string) => !!document.querySelector(overlays);
         const onKeyDown = (e: KeyboardEvent) => {
             if (!matchesHotkey(e, HOTKEYS.cancel)) return;
-            if (isEditableTarget(e.target) || overlayOpen()) return;
+            if (isEditableTarget(e.target) || isOpen(ESCAPE_OWNERS)) return;
             e.preventDefault();
             e.stopPropagation();
             cancelRef.current();
         };
         const onContextMenu = (e: MouseEvent) => {
-            if (overlayOpen()) return;
+            if (isOpen(OVERLAY_SELECTORS)) return;
             e.preventDefault();
             e.stopPropagation();
             cancelRef.current();

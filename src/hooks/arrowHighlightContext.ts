@@ -1,4 +1,9 @@
-import { createContext, useContext } from "react";
+import {
+    createContext,
+    useContext,
+    type Dispatch,
+    type SetStateAction,
+} from "react";
 
 /** What is currently hovered: a specific arrow (`key`) or a board node such as
  *  a battlefield permanent (`nodeId`). `null` = nothing hovered. Either kind is
@@ -27,6 +32,15 @@ export type ArrowHighlightValue = {
     setSeed: (seed: ArrowHoverSeed) => void;
     nodes: ReadonlySet<string> | null;
     setNodes: (nodes: ReadonlySet<string> | null) => void;
+    /** A relationship with no arrow, held open: a host and its spread
+     *  attachments (issue #15124). Lit together with whatever is hovered; its
+     *  owner draws its own veil. One at a time: the last one opened. */
+    group: ReadonlySet<string> | null;
+    setGroup: Dispatch<SetStateAction<ReadonlySet<string> | null>>;
+    /** The viewer is choosing a target (written by the arrow overlay): the
+     *  board is already dimmed around the legal ones. */
+    targeting: boolean;
+    setTargeting: (targeting: boolean) => void;
 };
 
 export const ArrowHighlightContext = createContext<ArrowHighlightValue | null>(

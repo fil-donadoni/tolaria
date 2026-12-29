@@ -29,7 +29,11 @@ import {
     type DockSide,
 } from "~/lib/card-preview-placement";
 import { initialPreviewFaces } from "~/lib/preview-face-count";
-import { dockAnchorOf, litNodeRects } from "~/lib/card-preview-dock-dom";
+import {
+    dockAnchorOf,
+    keepClearRects,
+    litNodeRects,
+} from "~/lib/card-preview-dock-dom";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
 import CardPreviewAnchored from "./card-preview-anchored";
 import { previewSurfaceIsolationProps } from "./preview-surface-isolation";
@@ -484,7 +488,10 @@ export default function CardPreview({
                             width: window.innerWidth,
                             height: window.innerHeight,
                         },
-                        litNodeRects(litNodesRef.current, cardEl)
+                        [
+                            ...litNodeRects(litNodesRef.current, cardEl),
+                            ...keepClearRects(cardEl),
+                        ]
                     )
                 );
                 setShowHoverDock(true);

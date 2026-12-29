@@ -352,6 +352,11 @@
         },
         {
             "entity": "rawButton",
+            "file": "src/components/board/attachment-peek.tsx",
+            "reason": "the trigger is the count and counter badges themselves, as drawn in the approved prototype: a Button plate around them would hide the host"
+        },
+        {
+            "entity": "rawButton",
             "file": "src/components/board/cards-pile.tsx",
             "reason": "an art tile: the button is the card image itself (CARD_TILE_BUTTON_CLASS), not a labelled action"
         },

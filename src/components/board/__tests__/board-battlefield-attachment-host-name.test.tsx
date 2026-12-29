@@ -1,8 +1,8 @@
-// The corner peek-stack's pile title ("Attached to X") for an aura host is
-// computed IN `board-battlefield.tsx`'s own `renderHostWithAuras` — issue
+// The attachment spread's name ("Attached to X") for an aura host is
+// computed IN `board-battlefield.tsx`'s own `renderHost` — issue
 // #1735 review round 2 finding 5 found this had NO test at all despite the
-// landing commit's message, because `attached-cards-cluster.test.tsx` passes
-// `pileTitle` in as a literal prop and never exercises the computation that
+// landing commit's message, because the component test passes
+// the name in as a literal prop and never exercises the computation that
 // derives it. This file renders the REAL `BoardBattlefield` so the host-name
 // derivation actually runs, with a FACE-DOWN host (issue #1735's own case:
 // `card.card.id` stays the CR 708.2 sentinel for every viewer, including the
@@ -113,7 +113,7 @@ function renderBattlefield(battlefield: CardInstance[]) {
     );
 }
 
-describe("board-battlefield's aura-cluster pile title (issue #1735 review round 2 finding 5)", () => {
+describe("board-battlefield's attachment spread name (issue #1735 review round 2 finding 5)", () => {
     it("names a FACE-DOWN host by its real known card, not the sentinel or the bare fallback", () => {
         const host: CardInstance = {
             id: "host-1",
@@ -144,8 +144,10 @@ describe("board-battlefield's aura-cluster pile title (issue #1735 review round 
         const badge = getByText("×1");
         fireEvent.click(badge);
         expect(
-            baseElement.textContent?.includes("Attached to Mahamoti Djinn")
-        ).toBe(true);
+            baseElement
+                .querySelector("[data-attachment-spread]")
+                ?.getAttribute("aria-label")
+        ).toBe("Attached to Mahamoti Djinn");
         expect(baseElement.textContent?.includes("permanent")).toBe(false);
     });
 });
