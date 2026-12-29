@@ -762,9 +762,10 @@ function readGraveyardKind(
         for (const word of [pair[1]!, pair[2]!]) {
             const one = readGraveyardKind(word, span, ctx);
             if (!one.ok) return one;
-            if (one.value.types?.length !== 1)
+            const read = one.value.types ?? [];
+            if (read.length !== 1)
                 return fail(`"${word}" is not one card type`, span);
-            types.push(one.value.types[0]!);
+            types.push(...read);
         }
         return ok({ types });
     }
