@@ -948,6 +948,13 @@
             "needsSetup": false
         }
     ],
+    "Life from the Loam": [
+        {
+            "label": "graveyard return: casts Life from the Loam to get its lands back",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Lightning Bolt": [
         {
             "label": "cost-modifier pricing: Lightning Bolt takes Thalia taxing the bot's deck of noncreature one-drops, not the identical Youthful Knight (issue #10820)",
