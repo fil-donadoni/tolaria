@@ -21386,6 +21386,7 @@
         {"id":"701.43d","line":"// (CR 701.43d / 607.2h).","sites":1,"status":"baseline"},
         {"id":"110.4","line":"* a CARD noun; \"<Subtype> permanent card\" (CR 110.4 — a permanent card is any","sites":1,"status":"confirmed","ruleHash":"9904de1f23511a2f"},
         {"id":"120.3c","line":"it(\"credits the attacker the loyalty it removes, on the board term's own scale (CR 120.3c)\", () => {","sites":1,"status":"confirmed","ruleHash":"bd40a01d891255a8"},
+        {"id":"302.6","line":"// CR 302.6 — written on every permanent, not only on a creature: a land or","sites":1,"status":"confirmed","ruleHash":"c432b8106e4836fc"},
         {"id":"608.2f","line":"// The free spell is on top of the cascading creature (CR 608.2f), with","sites":1,"status":"baseline"},
         {"id":"701.9a","line":"// SACRIFICE-FOR-DISCARD reachability (CR 701.21a, CR 701.9a, issue","sites":1,"status":"confirmed","ruleHash":"153d9397b0a136ac"},
         {"id":"700.2a","line":"/** CR 700.2a / 602.2b (issue #1341, ADR 0094) — validates the modes an","sites":1,"status":"confirmed","ruleHash":"049e3399de407809"},

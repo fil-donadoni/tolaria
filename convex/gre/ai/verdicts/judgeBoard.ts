@@ -108,9 +108,9 @@ function permanentLine(
     }
     const flags: string[] = [];
     if (card.isTapped) flags.push("tapped");
-    if (card.isSummoningSick && card.types.includes("Creature")) {
-        flags.push("summoning sick");
-    }
+    // CR 302.6 — written on every permanent, not only on a creature: a land or
+    // an artifact may become one later in the turn (issue #13714).
+    if (card.isSummoningSick) flags.push("summoning sick");
     if (card.isAttacking) flags.push("attacking");
     if (card.isBlocking) flags.push("blocking");
     if (card.damageMarked) flags.push(`${card.damageMarked} damage marked`);
