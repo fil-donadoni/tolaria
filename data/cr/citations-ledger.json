@@ -18446,6 +18446,7 @@
         {"id":"305.7","line":"// (CR 305.7, layer 4 subtype-set).","sites":1,"status":"baseline"},
         {"id":"609.7a","line":"// CR 609.7a (issue #5601) — \"a source of your choice\". Unregistered,","sites":1,"status":"confirmed","ruleHash":"c4b346bfd25f7b0e"},
         {"id":"502.1","line":"// Optional-untap pass (CR 502.1; ATQ cluster E \"you may choose not to","sites":1,"status":"baseline"},
+        {"id":"208.2a","line":"* 208.2a — a `pt-cda` defines both values). */","sites":1,"status":"confirmed","ruleHash":"454f883c6a4adc2d"},
         {"id":"702.19b","line":"// CR 702.19b's first example: a 2/2 that can block an additional","sites":1,"status":"baseline"},
         {"id":"605.1a","line":"// CR 602.1 / 605.1a (issue #1124) — Abeyance's lock also hides a","sites":2,"status":"baseline"},
         {"id":"608.2","line":"/** Mid-resolution choices awaiting player input (CR 608.2, 101.4). FIFO:","sites":1,"status":"baseline"},
