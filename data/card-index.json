@@ -29250,6 +29250,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deafening Silence",
+        "scryfallId": "6072d9b0-d3c7-46f4-bd24-095bb13c4dea",
+        "oracleId": "6284ef01-d17d-4584-aecb-1b841ae638e5",
+        "firstSet": "eld",
+        "firstPrintId": "6072d9b0-d3c7-46f4-bd24-095bb13c4dea",
+        "firstPrintSet": "eld",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Deal Gone Bad",
         "scryfallId": "3359f13d-9946-49fa-b621-28b1ea714e55",
         "oracleId": "e9ede348-f1dc-45ba-9e31-3129ccc182d1",
@@ -40317,6 +40327,16 @@
         "firstPrintId": "a35a056c-1e38-416b-bf01-2a1762b08020",
         "firstPrintSet": "con",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Ethersworn Canonist",
+        "scryfallId": "2aebe7a8-b982-4be4-83ca-3594e8f606b4",
+        "oracleId": "ec3471ad-b65c-4e35-a7d1-68da9555a9ec",
+        "firstSet": "ala",
+        "firstPrintId": "2aebe7a8-b982-4be4-83ca-3594e8f606b4",
+        "firstPrintSet": "ala",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
