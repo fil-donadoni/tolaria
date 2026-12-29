@@ -14,6 +14,11 @@
  * holder's side, so the counted quantity is positive and the card does what
  * it says.
  *
+ * A count compared against a literal in an `if` ("if there are seven or more
+ * cards in your graveyard") is a condition, not an amount: the pose reaches
+ * the threshold the comparison asks, whatever it is, so the condition holds
+ * and the cast does something.
+ *
  * Read off the count's own filter through `sweepPermanentFilter`, the literal
  * mapping the latent hand term reads the board with; a filter it cannot read,
  * or one naming a game-state property (tapped, attacking, a token, entered
@@ -105,6 +110,55 @@ function holderCounts(
     return found;
 }
 
+/** The key one counted (zone, filter) pair is posed under. */
+function countKey(spec: EffectCountSpec): string {
+    return JSON.stringify([spec.zone, spec.filter ?? null]);
+}
+
+/** The matching cards a holder count must reach for a comparison against a
+ *  literal to hold (CR 608.2c — the condition is checked as the spell
+ *  resolves): `count >= N` and `N <= count` ask N, `count > N` and
+ *  `N < count` ask N + 1. Every such comparison under `node`, the largest per
+ *  key. An `eq`/`ne`/upper bound asks no surplus and stays at the handful. */
+function holderThresholds(
+    node: unknown,
+    found: Map<string, number> = new Map()
+): Map<string, number> {
+    if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) holderThresholds(node[i], found);
+        return found;
+    }
+    if (node === null || typeof node !== "object") return found;
+    const rec = node as Record<string, unknown>;
+    const holderCount = (side: unknown): EffectCountSpec | null => {
+        const count = (side as { count?: EffectCountSpec } | null)?.count;
+        return count !== null &&
+            typeof count === "object" &&
+            typeof count.zone === "string" &&
+            countsHolderZone(count)
+            ? count
+            : null;
+    };
+    const record = (spec: EffectCountSpec, need: number): void => {
+        const key = countKey(spec);
+        found.set(key, Math.max(found.get(key) ?? 0, need));
+    };
+    const left = holderCount(rec.left);
+    const right = holderCount(rec.right);
+    if (left && typeof rec.right === "number") {
+        if (rec.op === "ge") record(left, rec.right);
+        if (rec.op === "gt") record(left, rec.right + 1);
+    }
+    if (right && typeof rec.left === "number") {
+        if (rec.op === "le") record(right, rec.left);
+        if (rec.op === "lt") record(right, rec.left + 1);
+    }
+    const valueList = Object.values(rec);
+    for (let i = 0; i < valueList.length; i++)
+        holderThresholds(valueList[i], found);
+    return found;
+}
+
 /** The cheapest catalogue card the count's filter matches that can sit in
  *  `zone` — a permanent card for the battlefield (CR 110.4a) — with no
  *  ability of its own to act in the position. Keyword-only cards rank after
@@ -153,19 +207,21 @@ function countedCard(
 }
 
 /** The cards the position hands a card whose script counts the holder's own
- *  battlefield or graveyard: {@link COUNTED_CARDS} the count matches, in the
- *  counted zone, once per distinct count — or none. */
+ *  battlefield or graveyard: {@link COUNTED_CARDS} the count matches, or as
+ *  many as a comparison on it asks when that is more, in the counted zone,
+ *  once per distinct count — or none. */
 export function countedAmountPose(def: CardDefinition): ScenarioCard[] {
     const scripts = [
         def.effects ?? [],
         ...(def.modes ?? []).map((m) => m.effects ?? []),
     ];
     const counts = holderCounts(scripts);
+    const thresholds = holderThresholds(scripts);
     const seen = new Set<string>();
     const cards: ScenarioCard[] = [];
     for (let i = 0; i < counts.length; i++) {
         const { zone, filter } = counts[i];
-        const key = JSON.stringify([zone, filter ?? null]);
+        const key = countKey(counts[i]);
         if (seen.has(key)) continue;
         seen.add(key);
         const card = countedCard(zone, filter);
@@ -174,7 +230,7 @@ export function countedAmountPose(def: CardDefinition): ScenarioCard[] {
             name: card.name,
             owner: "me",
             zone,
-            count: COUNTED_CARDS,
+            count: Math.max(COUNTED_CARDS, thresholds.get(key) ?? 0),
         });
     }
     return cards;

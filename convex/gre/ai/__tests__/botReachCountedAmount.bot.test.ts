@@ -128,6 +128,59 @@ const SMALLEST_COUNT_BURN: CardDefinition = {
     ],
 };
 
+/** "Threshold — deals 5 damage to each creature without flying if there are
+ *  seven or more cards in your graveyard": the count is a condition, and the
+ *  pose must reach its threshold, not a fixed handful. */
+function thresholdSweep(
+    threshold: number,
+    op: "ge" | "gt" = "ge",
+    filter?: { isToken: true }
+): CardDefinition {
+    return {
+        id: `bot-reach-test:threshold-sweep-${op}-${threshold}${filter ? "-token" : ""}`,
+        name: `Bot Reach Threshold Sweep ${op} ${threshold}${filter ? " Token" : ""}`,
+        rarity: "common",
+        types: ["Sorcery"],
+        manaCost: { X: 3, R: 1 },
+        effects: [
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            ...(filter ? { filter } : {}),
+                        },
+                    },
+                    op,
+                    right: threshold,
+                },
+                then: [
+                    {
+                        op: "forEach",
+                        select: {
+                            set: "permanents",
+                            zone: "battlefield",
+                            filter: {
+                                type: "Creature",
+                                excludeAbility: "flying",
+                            },
+                        },
+                        effects: [
+                            {
+                                op: "dealDamage",
+                                amount: 5,
+                                to: { ref: "$each" },
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    } as CardDefinition;
+}
+
 describe("countedAmountPose (CR 608.2h)", () => {
     it("gives the holder Goblins for a count of the Goblins it controls", () => {
         const pose = countedAmountPose(GOBLIN_COUNT_BURN);
@@ -159,6 +212,25 @@ describe("countedAmountPose (CR 608.2h)", () => {
         });
     });
 
+    it("fills the holder's graveyard up to a condition's threshold (CR 608.2c)", () => {
+        for (const n of [7, 12]) {
+            const pose = countedAmountPose(thresholdSweep(n));
+            expect(pose).toHaveLength(1);
+            expect(pose[0]).toMatchObject({
+                owner: "me",
+                zone: "graveyard",
+                count: n,
+            });
+        }
+        expect(countedAmountPose(thresholdSweep(7, "gt"))[0]?.count).toBe(8);
+    });
+
+    it("keeps its handful for a threshold below it", () => {
+        expect(countedAmountPose(thresholdSweep(1))[0]?.count).toBe(
+            COUNTED_CARDS
+        );
+    });
+
     it("poses nothing for the smallest per-player count", () => {
         expect(countedAmountPose(SMALLEST_COUNT_BURN)).toEqual([]);
     });
@@ -181,6 +253,24 @@ describe("playBotReach on a holder-counted damage amount", () => {
         preloadDefinitions([ALL_PLAYERS_COUNT_DRAIN]);
         expect(playBotReach(ALL_PLAYERS_COUNT_DRAIN)).toEqual({
             outcome: "played",
+        });
+    }, 600_000);
+
+    it("plays a sweep whose threshold asks seven graveyard cards", () => {
+        const def = thresholdSweep(7);
+        preloadDefinitions([def]);
+        expect(playBotReach(def)).toEqual({ outcome: "played" });
+    }, 600_000);
+
+    it("reads never-chosen when the pose cannot meet the threshold: the harness's limit", () => {
+        // A count of TOKEN cards: no posed card is a token, so the condition
+        // stays unmet and the cast does nothing — not a claim about the Bot.
+        const def = thresholdSweep(7, "ge", { isToken: true });
+        preloadDefinitions([def]);
+        expect(countedAmountPose(def)).toEqual([]);
+        expect(playBotReach(def)).toMatchObject({
+            outcome: "ignored",
+            cause: "never-chosen",
         });
     }, 600_000);
 });
