@@ -6491,11 +6491,6 @@ export interface SpellContext {
      *  serves internal non-interactive plumbing plus the narrow allowlisted
      *  stragglers in `convex/cards/__tests__/drawPrimitiveGuard.test.ts`. */
     drawCards: (playerId: string, amount: number) => void;
-    /** CR 121.2b / 121.3 — whether an offer to have `playerId` draw `count`
-     *  cards can be taken (`gre/drawCaps.ts`). A `resolve()` body asks it
-     *  before offering a draw; the DSL's cost-free `mayPay` over a `draw` is
-     *  asked by the interpreter. */
-    canChooseToDraw: (playerId: string, count: number) => boolean;
     /** CR 614 / ADR 0061 — the suspend-capable draw seam, exposed for the DSL
      *  `draw` Op. `planDraw` computes the replacement plan for the drawing
      *  player's NEXT single draw (revealing the top card when an interactive

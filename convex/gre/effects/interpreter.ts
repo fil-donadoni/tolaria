@@ -10799,40 +10799,6 @@ function withCategorizedPhase<T extends object>(
  *  authored binding name, so it can never collide with one. */
 const CATEGORIZED_PICKS_BINDING = "$chooseCategorized:picks";
 
-/** CR 121.2b / 121.3 — a cost-free "you may draw N cards" whose draw can't
- *  happen in full can't be chosen: the offer is answered "no" and never raised.
- *  The offer IS a draw when the draw opens what a "yes" runs; an offer of
- *  another action that later draws ("you may discard a card. If you do, draw
- *  a card") stays open. The player asked about is the one who would draw,
- *  whoever chooses (CR 121.3a). Returns whether it answered. */
-function declinedUndrawableOffer(
-    ctx: SpellContext,
-    ops: readonly EffectOp[],
-    at: number
-): boolean {
-    const offer = ops[at];
-    if (offer.op !== "mayPay" || offer.cost !== undefined) return false;
-    if (ctx.recallChoice(offer.bind) !== undefined) return false;
-    for (let i = at + 1; i < ops.length; i++) {
-        const gate = ops[i];
-        if (
-            gate.op !== "if" ||
-            !("binding" in gate.predicate) ||
-            gate.predicate.binding !== offer.bind
-        )
-            continue;
-        const first = gate.then[0];
-        if (first?.op !== "draw") return false;
-        const drawer = resolvePlayerRef(ctx, first.player);
-        const count = resolveValue(ctx, first.count);
-        if (drawer === undefined || count === undefined) return false;
-        if (ctx.canChooseToDraw(drawer, count)) return false;
-        ctx.noteChoice(offer.bind, [MAYPAY_NO]);
-        return true;
-    }
-    return false;
-}
-
 /** Runs an Op list top to bottom (CR 608.2c) against a shared pre-order
  *  `cursor`, stopping at the first Op that suspends (propagating "suspend" so
  *  the caller — a branch's `if`, or the top-level `runEffectScript` — halts
@@ -10886,7 +10852,6 @@ function runOpList(
         // Checkpoint BEFORE executing (mirrors the engine's stepped-resolve
         // protocol): a suspension inside the Op resumes at THIS position.
         ctx.setScriptCheckpoint(myPos);
-        if (declinedUndrawableOffer(ctx, ops, i)) continue;
         // CR 614.12a / ADR 0100 D5 — an Op that puts a permanent onto the
         // battlefield may PARK it on an "as it enters" choice. The park happens
         // several frames below the executor (inside `createTokenPermanents` /

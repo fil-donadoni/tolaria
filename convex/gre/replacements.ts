@@ -1465,44 +1465,6 @@ export function drawFromEmptyLibraryWins(
     );
 }
 
-/** CR 121.3 / 121.2b — can `playerId` draw `count` cards now, as far as "can't
- *  draw" effects go? The one answer behind an optional draw's offer: every one
- *  of the individual draws (CR 121.2) must be allowed. Only a `prevent` outcome
- *  counts — a replacement (dredge, Hullbreacher) or an empty library does not
- *  stop the choice. Pure: nothing is drawn. */
-export function canDrawCards(
-    state: GameState,
-    playerId: string,
-    count: number
-): boolean {
-    const collected: ReplacementCandidate[] = [];
-    collectDrawCandidates(state, playerId, collected);
-    const limits = collected.filter(
-        (c): c is CardDrawCandidate =>
-            c.candidateClass === "draw-replacement" &&
-            c.effect.outcome.kind === "prevent"
-    );
-    if (limits.length === 0) return true;
-    const view = buildStateView(state);
-    const drawn = getPlayer(state, playerId).drawnThisTurn?.length ?? 0;
-    for (let i = 0; i < count; i++) {
-        const event: DrawReplacementEvent = {
-            kind: "draw",
-            drawingPlayer: playerId,
-            drawIndexThisTurn: drawn + i,
-            isTurnBasedDrawStepDraw: false,
-            requestedCount: count,
-        };
-        if (
-            limits.some((c) =>
-                c.effect.applies(event, buildPermanentView(c.source), view)
-            )
-        )
-            return false;
-    }
-    return true;
-}
-
 /** CR 616.1f — a count outcome resizes the draw rather than replacing it, so
  *  every applicable one applies; any other outcome is terminal. */
 export function isDrawCountOutcome(outcome: DrawReplacementOutcome): boolean {

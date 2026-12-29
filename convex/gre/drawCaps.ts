@@ -1,7 +1,7 @@
 // The per-turn draw cap (CR 121.2b) — "Each player can't draw more than one
 // card each turn". The one evaluator of the `draw-count-cap` static, read by
 // the draw seam (`planDrawStep`), by the raw draws of a replacement effect
-// (`buildApplyCtx`) and by the offer of an optional draw (`runOpList`).
+// (`buildApplyCtx`) and by the offer of an optional draw (`requestMayPay`).
 //
 // Not a replacement effect (CR 614.17): it is asked BEFORE the draw
 // replacements, because an event that can't happen can't be replaced
@@ -45,10 +45,12 @@ export function drawsLeftThisTurn(state: GameState, playerId: string): number {
     return Math.max(0, max - drawn);
 }
 
-/** CR 121.2b / 121.3 — whether an offer to have `playerId` draw `count` cards
- *  can be taken: every one of the draws must be able to happen, even though an
- *  INSTRUCTION to draw that many would be carried out in part. */
-export function canChooseToDraw(
+/** CR 121.3 / 121.2b — can `playerId` draw `count` cards now, as far as "can't
+ *  draw" effects go? The one answer behind an optional draw's offer: every one
+ *  of the individual draws must be allowed, even though an INSTRUCTION to draw
+ *  that many would be carried out in part. A replacement (dredge, Hullbreacher)
+ *  or an empty library does not stop the choice. */
+export function canDrawCards(
     state: GameState,
     playerId: string,
     count: number

@@ -510,7 +510,7 @@ import {
     revealForMiracle,
     drawnThisTurnCount,
 } from "./miracle";
-import { canChooseToDraw, drawsLeftThisTurn } from "./drawCaps";
+import { canDrawCards, drawsLeftThisTurn } from "./drawCaps";
 import { markReboundExiled, openReboundCastWindow } from "./rebound";
 import {
     applyDashReturn,
@@ -552,7 +552,6 @@ import {
     applyCounterPlacedReplacements,
     applyShieldCounterPrevention,
     applyUntapReplacements,
-    canDrawCards,
     applyDamageReplacements,
     applyDestroyReplacements,
     applyDiscardReplacements,
@@ -19469,9 +19468,6 @@ export function buildSpellContext(
                 });
                 offerStacklessMiracleReveal(state, playerId, drawnBefore);
             }
-        },
-        canChooseToDraw(playerId, count): boolean {
-            return canChooseToDraw(state, playerId, count);
         },
         planDraw(playerId, requestedCount, applied): DrawStepPlan {
             // CR 614.1a — the `draw` Op suspends on the armed look's keep
