@@ -22,7 +22,7 @@ export interface ModeSelectionFacts {
      *  considered while choosing modes). */
     kicked: boolean;
     /** Whether the cast pays the additional cost entry with this id
-     *  (CR 118.8b). */
+     *  (CR 607.2i). */
     additionalCostPaid: (costId: string) => boolean;
     /** Whether a count over the announcing player's zones holds. */
     comparison: (comparison: ActivationConditionComparison) => boolean;

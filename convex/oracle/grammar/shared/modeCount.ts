@@ -42,7 +42,7 @@ export const MODE_COUNT_UPGRADE = "mode count upgrade";
 
 /** A condition an announcement of modes can answer. */
 export type ModeCountConditionIR =
-    /** CR 118.8b — "this spell's additional cost was paid". */
+    /** CR 607.2i — "this spell's additional cost was paid". */
     | { readonly kind: "cost-paid"; readonly cost: KickedRefIR }
     /** CR 109.5 — "you control an artifact [and an enchantment]": one
      *  permanent matching each filter, the same one or not. */

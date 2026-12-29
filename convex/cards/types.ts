@@ -1956,7 +1956,7 @@ export interface ActivatedAbilityContext {
 export type ModeCountCondition =
     | { controls: PermanentFilter }
     | { kicked: true }
-    /** CR 118.8b — "if this spell's additional cost was paid": the payment of
+    /** CR 607.2i — "if this spell's additional cost was paid": the payment of
      *  the {@link KickerCost} entry with this id, declared in the same
      *  announcement. A cast's fact: an ability's announcement never has it. */
     | { additionalCostPaid: string }
