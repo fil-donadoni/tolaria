@@ -488,7 +488,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Legions of Lim-Dûl",
     "Leovold, Emissary of Trest",
     "Leshrac's Sigil",
-    "Lhurgoyf",
     "Library of Leng",
     "Lich",
     "Lifelace",
