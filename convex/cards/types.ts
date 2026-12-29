@@ -1118,7 +1118,7 @@ export interface TargetRequirement {
      *  `sourcePower` argument, so an unthreaded call resolves `"sourcePower"`
      *  to 0 rather than silently misreading an unrelated value.
      *
-     *  `{ sourceCounters: <kind> }` (issue #14673) resolves to the number of
+     *  `{ sourceCounters: <kind> }` resolves to the number of
      *  counters of that kind on the source permanent (CR 122.1): Wishing
      *  Well's "mana value equal to the number of coin counters on this
      *  artifact". Bound into the requirement by `applySourceDirectives` as the
@@ -1126,7 +1126,7 @@ export interface TargetRequirement {
      *  608.2b), from last known information if the source has left (CR
      *  608.2h). An unbound one matches nothing.
      *
-     *  `{ lifeGainedThisTurn: "controller" }` (issue #14352) resolves to the
+     *  `{ lifeGainedThisTurn: "controller" }` resolves to the
      *  life the ability's controller has gained this turn (CR 119.3): Moseo's
      *  "mana value X or less …, where X is the amount of life you gained this
      *  turn". Bound by `triggerTargetLegality` as a triggered ability's target
