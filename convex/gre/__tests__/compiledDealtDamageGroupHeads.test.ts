@@ -21,6 +21,7 @@ import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { collectTriggers } from "../triggers";
 import { checkStateBasedActions } from "../sba";
+import { applyAllCombatDamage } from "../phases";
 import { resolveFight, type GameState } from "../state";
 
 function register(
@@ -134,5 +135,54 @@ describe("group 'is dealt damage' heads over a creature lethal damage killed (CR
 
     it("a subtype narrowing reads the snapshot's subtypes", () => {
         expect(fired(BEAR_WATCHER)).toEqual(["mine"]);
+    });
+});
+
+describe("combat damage: the blocked attacker dies to its blocker (CR 510.2 / 603.10)", () => {
+    it("'a creature you control' fires for the attacker lethal combat damage killed", () => {
+        const state = makeState({
+            phase: "COMBAT_DAMAGE",
+            activePlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(YOURS.id, {
+                            id: "watcher",
+                            controllerId: "p1",
+                        }),
+                        makeInstance(BEAR.id, {
+                            id: "mine",
+                            controllerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        makeInstance(BEAR.id, {
+                            id: "theirs",
+                            controllerId: "p2",
+                        }),
+                    ],
+                }),
+            ],
+            combat: {
+                attackerIds: ["mine"],
+                confirmed: true,
+                blockerAssignments: { theirs: ["mine"] },
+                blockersConfirmed: true,
+            },
+            rngSeed: 1,
+        });
+        applyAllCombatDamage(state, { mine: { theirs: 2 } });
+        expect(
+            state.players.flatMap((p) => p.battlefield).map((c) => c.id)
+        ).toEqual(["watcher"]);
+        const mineFired = state.stack.filter(
+            (t) =>
+                t.triggerSourceId === "watcher" &&
+                (t.triggerEvent as { target?: { id: string } }).target?.id ===
+                    "mine"
+        );
+        expect(mineFired).toHaveLength(1);
     });
 });
