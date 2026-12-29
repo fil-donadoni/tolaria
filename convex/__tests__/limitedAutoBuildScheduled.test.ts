@@ -8,7 +8,7 @@
 // two transactions. No wall-clock here: the claim is how many decks one
 // mutation builds, read off the rows it stored.
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import {
     AUTO_BUILD_MAX_RECHECKS,
@@ -17,8 +17,10 @@ import {
     leaveLimitedEvent,
     openPlayPhaseIfReady,
     startLimitedEvent,
+    projectEventSummary,
     submitPick,
 } from "../limitedEvents";
+import { remove as removeDeck } from "../userDecks";
 import {
     makeInMemoryDb,
     type InMemoryRow,
@@ -156,7 +158,18 @@ async function expectDecksRequestedNotBuilt(t: Table, seatCount: number) {
         expect(seat.hasDeck).toBe(false);
     }
     expect(view.completed).toBe(false);
+    // The hub's list row counts the same decks as the event page.
+    const summary = await summaryOf(t);
+    expect(summary.seatsWithDeck).toBe(view.seatsWithDeck);
+    expect(summary.seats.some((s) => s.isBot && s.hasDeck)).toBe(false);
 }
+
+const summaryOf = (t: Table) =>
+    projectEventSummary(
+        t.ctx,
+        t.event() as unknown as Doc<"limitedEvents">,
+        "u1"
+    );
 
 /** Runs the build chain, checking that no step stores more than one deck. */
 async function buildOneSeatPerStep(t: Table) {
@@ -211,6 +224,7 @@ describe("the last pick of a Draft (1 human, 7 Bots)", () => {
             expect(seat.autoBuiltDeck!.cards.length).toBeGreaterThanOrEqual(40);
             expect(seat.hasDeck).toBe(true);
         }
+        expect((await summaryOf(t)).seatsWithDeck).toBe(7);
         // The human still owes a deck, so the table still waits.
         expect(t.event().status).toBe("started");
     });
@@ -254,6 +268,21 @@ describe("a Sealed table", () => {
 
         await t.drainBuilds(t.ctx);
         expect(t.decks()).toHaveLength(7);
+    });
+
+    it("deleting the deck a dropped Seat had submitted requests an Auto-Built one", async () => {
+        const t = openTable(openEvent("sealed", ["lea"], ["u1", "u2"]));
+        await start(t);
+        await t.drainBuilds(t.ctx);
+        const { seatIndex } = seatOf(t.tables, "u1");
+        await t.submitDeck(seatIndex);
+        Object.assign(t.tables.userDecks[0], { userId: "u1" });
+        await run(leaveLimitedEvent, t.ctx, { eventId: EVENT_ID });
+        expect(t.queued(BUILD_JOB)).toHaveLength(0);
+
+        await run(removeDeck, t.ctx, { id: `deck-${seatIndex}` });
+        await t.drainBuilds(t.ctx);
+        expect(t.decks().map((d) => d.seatIndex)).toContain(seatIndex);
     });
 
     it("running a build step twice stores one deck and leaves it unchanged", async () => {
@@ -342,6 +371,25 @@ describe("a lost build", () => {
         expect(t.event().status).toBe("started");
         await t.runNext(t.ctx, RECHECK_JOB);
         expect(t.event().status).toBe("playing");
+    });
+
+    it("one seat whose build always fails does not keep the others unbuilt", async () => {
+        const t = openTable(openEvent("sealed", ["lea"], ["u1"]));
+        await start(t);
+        const poisoned = (
+            t.queued(BUILD_JOB)[0].args.seatIndexes as number[]
+        )[0];
+        for (;;) {
+            const [build] = t.queued(BUILD_JOB);
+            if (build) {
+                // The poisoned seat's step dies and schedules nothing.
+                if ((build.args.seatIndexes as number[])[0] === poisoned)
+                    t.jobs.splice(t.jobs.indexOf(build), 1);
+                else await t.runNext(t.ctx, BUILD_JOB);
+            } else if (!(await t.runNext(t.ctx, RECHECK_JOB))) break;
+        }
+        expect(t.decks()).toHaveLength(6);
+        expect(t.decks().map((d) => d.seatIndex)).not.toContain(poisoned);
     });
 
     it("a build that never succeeds is asked for a bounded number of times, each later than the last", async () => {

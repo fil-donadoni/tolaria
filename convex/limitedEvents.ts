@@ -89,7 +89,10 @@ import {
     type GetAutoBuildCardMeta,
     type ResolveBasicLand,
 } from "./limited/autoBuild";
-import { computeEventCompletion } from "./limited/completion";
+import {
+    computeEventCompletion,
+    type IsAutoBuiltDeckPending,
+} from "./limited/completion";
 import { SCORER_VERSION } from "./limited/scorerVersion";
 import {
     applyPick,
@@ -1129,6 +1132,19 @@ async function seatsOwedAutoBuiltDeck(
     return undecided.filter((seatIndex) => !humanDecksBySeat.has(seatIndex));
 }
 
+/** Which auto-driven seats' decks are requested but not stored yet, for
+ *  `computeEventCompletion`. Never any on a legacy event. */
+function autoBuiltDeckPendingIn(
+    event: Doc<"limitedEvents">,
+    storedDecks: ReadonlyMap<number, AutoBuiltDeck>,
+    humanDecksBySeat: ReadonlyMap<number, HumanDeckView>
+): IsAutoBuiltDeckPending {
+    return (seatIndex) =>
+        event.autoBuildRequestedAt !== undefined &&
+        !storedDecks.has(seatIndex) &&
+        !humanDecksBySeat.has(seatIndex);
+}
+
 /** Schedules the build of every deck the event is owed, and builds none of
  *  them here: one Auto-Build is a large share of the 1 s a Convex mutation
  *  may compute for, so a whole table's never belongs to the write that made
@@ -1144,8 +1160,12 @@ async function requestAutoBuiltDecks(
     now: number,
     recheck = 0
 ): Promise<boolean> {
-    const seatIndexes = await seatsOwedAutoBuiltDeck(ctx, event);
-    if (seatIndexes.length === 0) return false;
+    const owed = await seatsOwedAutoBuiltDeck(ctx, event);
+    if (owed.length === 0) return false;
+    // Each recheck starts one seat further on: a chain stops at a step that
+    // fails, and one seat's failure must not keep the others unbuilt.
+    const first = recheck % owed.length;
+    const seatIndexes = [...owed.slice(first), ...owed.slice(0, first)];
     if (event.autoBuildRequestedAt === undefined) {
         await ctx.db.patch(event._id, { autoBuildRequestedAt: now });
     }
@@ -1425,10 +1445,7 @@ async function projectEventForViewer(
         event.seats,
         eventContext,
         (seatIndex) => humanDecksBySeat.has(seatIndex),
-        (seatIndex) =>
-            decksRequested &&
-            !storedDecks.has(seatIndex) &&
-            !humanDecksBySeat.has(seatIndex)
+        autoBuiltDeckPendingIn(event, storedDecks, humanDecksBySeat)
     );
     const base = projectLimitedEvent(
         hydrated,
@@ -1561,14 +1578,13 @@ async function buildSeatStrengthResolver(
     // as an empty deck and decide the bot-vs-bot pairings on nothing at all.
     // Loaded only when some auto-driven seat has no stored deck, and each
     // fallback deck is built lazily, on its first strength question.
-    // Never once decks are requested: the play phase opens on stored decks, and
-    // the one auto-driven seat without any (a Dropped Seat that submitted its
-    // own) concedes its pairings before strength is asked.
-    const needsFallback =
-        event.autoBuildRequestedAt === undefined &&
-        event.seats.some(
-            (seat) => isAutoDrivenSeat(seat) && !storedDecks.has(seat.seatIndex)
-        );
+    // Not gated on `autoBuildRequestedAt`: rounds normally open on stored decks,
+    // but a Drop can request the decks of a legacy event already playing and
+    // cascade its round in the same transaction. Those results are permanent,
+    // so they must never be drawn on an empty deck.
+    const needsFallback = event.seats.some(
+        (seat) => isAutoDrivenSeat(seat) && !storedDecks.has(seat.seatIndex)
+    );
     const fallbackSeats = needsFallback ? await hydrateSeats(ctx, event) : [];
     const buildSeatDeck = needsFallback
         ? await loadSeatDeckBuilder(ctx, event)
@@ -1811,7 +1827,8 @@ export function viewerMatchRecordFor(
 /** Projects one event for a LIST row — see `limitedEventSummaryValidator`.
  *
  *  Reads NOTHING beyond the event row itself and the (indexed, per-event)
- *  `userDecks` rows completion needs: no `limitedSeats`, no challenges, no
+ *  deck rows completion needs — `userDecks`, plus the stored Bot decks during
+ *  deckbuild: no `limitedSeats`, no challenges, no
  *  Auto-Build. That is the whole point — these two queries scan multiple
  *  events and re-run on every write to any of them, so anything they load per
  *  event is paid once per draft pick, per subscribed client. */
@@ -1823,14 +1840,23 @@ export async function projectEventSummary(
     const humanDecksBySeat = arePoolsDealt(event.status)
         ? await loadHumanDecksBySeat(ctx, event._id)
         : new Map<number, HumanDeckView>();
+    // Read only while a deck can still be pending: requested, and the rounds,
+    // which open on stored decks, not reached yet.
+    const maybePending =
+        event.autoBuildRequestedAt !== undefined &&
+        !areRoundsRunning(event.status) &&
+        !isEventConcluded(event.status);
     const completion = computeEventCompletion(
         event.seats,
-        {
-            type: event.type,
-            status: event.status,
-            draftCompletedAt: event.draftCompletedAt,
-        },
-        (seatIndex) => humanDecksBySeat.has(seatIndex)
+        autoBuildEventContext(event),
+        (seatIndex) => humanDecksBySeat.has(seatIndex),
+        maybePending
+            ? autoBuiltDeckPendingIn(
+                  event,
+                  await loadStoredAutoBuiltDecks(ctx, event._id),
+                  humanDecksBySeat
+              )
+            : undefined
     );
     return {
         _id: event._id,
