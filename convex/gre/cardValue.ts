@@ -646,7 +646,9 @@ export function dslLatentPieces(
      *  creature's ABILITY scripts are valued context-free, since their
      *  targets are chosen on a future board, not this one — except a
      *  creature whose own ETB sacrifices it (issue #5014), which is a spell
-     *  when hard-cast and reads this board. */
+     *  when hard-cast and reads this board. An ability's `if` predicates
+     *  are the other exception: they are read on this board
+     *  (`predicateHolds`), the one board a held card has. */
     board?: LatentLens,
     /** Issue #3406 — the latent unit prices the caller's evaluation runs at.
      *  Defaulted to the production vector for every caller that has no vector

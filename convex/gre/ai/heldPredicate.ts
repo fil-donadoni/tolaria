@@ -1,14 +1,15 @@
-// The board reading of an `if` predicate (CR 608.2c) for a card still in
-// hand: the hand term's lens (`ai/latentBoard.ts`) asks it, and `valueOp`'s
-// `if` (`ai/opValuers.ts`) prices a `then` branch whose condition reads false
-// at nothing. Without a board the `if` keeps its context-free reading, the
+// The board reading of an `if` predicate for a card still in hand. The
+// condition is checked when its instruction is followed (CR 608.2c); the hand
+// term's lens (`ai/latentBoard.ts`) asks it, and `valueOp`'s `if`
+// (`ai/opValuers.ts`) prices a `then` branch whose condition reads false at
+// nothing. Without a board the `if` keeps its context-free reading, the
 // `then` branch at full value.
 //
 // The board asked is the one the card leaves behind once cast: a permanent
-// card on its caster's battlefield (CR 603.6a — an enters trigger resolves
-// with its source there), any card off its caster's hand. What the card's own
-// script does BEFORE the check (lands it fetches, tokens an earlier clause
-// makes) is not read: the reading is the board as it stands.
+// card on its caster's battlefield (CR 603.6a — its enters ability triggers
+// once it is on the battlefield), any card off its caster's hand. What the
+// card's own script does BEFORE the check (lands it fetches, tokens an
+// earlier clause makes) is not read: the reading is the board as it stands.
 //
 // Only a comparison of operands the board answers exactly is read — a
 // literal, a life total, an unfiltered zone size, a battlefield count whose

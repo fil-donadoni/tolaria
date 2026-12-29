@@ -593,8 +593,9 @@ function latentBoardFor(
         },
         contextFreeLatentLens(weights.latent)
     );
-    // CR 608.2c — a held card's `if` is read on the board it is held
-    // against (`ai/heldPredicate.ts`).
+    // A held card's `if`, checked when its instruction is followed
+    // (CR 608.2c), is read on the board it is held against
+    // (`ai/heldPredicate.ts`).
     if (card.zone === "hand") {
         lens.predicateHolds = heldPredicateReader(state, player.id, card, def);
     }

@@ -1,5 +1,6 @@
-// A held card's conditional clause (`if`, CR 608.2c) is read on the board it
-// is held against: the hand term (`cardValue` under `handLatentLens`, the
+// A held card's conditional clause (`if`) is checked when its instruction is
+// followed, in the order written (CR 608.2c); in hand it is read on the board
+// it is held against: the hand term (`cardValue` under `handLatentLens`, the
 // lens `evaluate` prices a hand card with) asks the predicate of that board,
 // with the held card moved where casting it puts it — onto its caster's
 // battlefield for a permanent, off the hand either way. A condition false on
@@ -216,7 +217,7 @@ function heldWorth(def: CardDefinition, board: Board | undefined): number {
     return cardValue(state, held, lens);
 }
 
-describe("a held card's `if` reads the board it is held against (CR 608.2c)", () => {
+describe("a held card's `if`, checked when its instruction is followed (CR 608.2c), reads the board it is held against", () => {
     it("a sorcery's gated clause is worth less on a board where its condition is false", () => {
         withDefs(() => {
             const holds = heldWorth(SORCERY_GATED, {
