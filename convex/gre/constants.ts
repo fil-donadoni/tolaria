@@ -48,7 +48,11 @@ import { tryGetDefinition } from "../cards";
 // the castability probe exactly like a printed one.
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { exhaustGateOpen } from "./exhaust";
-import { ownActivationGateOpen } from "./activationCondition";
+import {
+    hasOwnActivationGate,
+    instantSpeedGateOpen,
+    ownActivationGateOpen,
+} from "./activationCondition";
 import { sectionAbilityGateOpen } from "../cards/abilities/activatedSectionGate";
 import { maxSpeedGateOpen } from "./speed";
 import {
@@ -860,9 +864,14 @@ export function getActivatedManaProduced(
  *  sacrifice ability (Lion's Eye Diamond) is NOT: it resolves through the
  *  unified choice branch, which already handles a tap-less cost.
  *
- *  CR 113.1 / 611.2a — POST-LAYER effective set, like every other mana probe. */
+ *  CR 113.1 / 611.2a — POST-LAYER effective set, like every other mana probe.
+ *
+ *  `state` gates an `instantSpeedOnly` ability (CR 602.5e), the convention
+ *  {@link getActivatedManaAbility} follows: every site that ACTIVATES what this
+ *  returns passes one. */
 export function getFixedSacrificeManaAbility(
-    card: CardInstanceState
+    card: CardInstanceState,
+    state?: Pick<TriggerStateView, "paymentInProgress">
 ): ActivatedAbility | null {
     return (
         getEffectiveActivatedAbilities(card).find(
@@ -873,7 +882,8 @@ export function getFixedSacrificeManaAbility(
                 !!a.manaProduced &&
                 !a.manaChoices &&
                 !a.getManaChoices &&
-                !a.manaColorSource
+                !a.manaColorSource &&
+                (state === undefined || instantSpeedGateOpen(a, state))
         )?.ability ?? null
     );
 }
@@ -1007,6 +1017,8 @@ export type ManaBattlefield = {
      *  speed —" (CR 702.178a, `maxSpeedGateOpen`). Absent reads as no speed:
      *  the gated ability is no tap option. */
     speed?: number;
+    /** {@link isPaymentInProgress}, the same on every row. */
+    paymentInProgress?: true;
     /** The board's real layer input: the `GameState` itself on the server, the
      *  client's `toLayerState` on the wire. A layer read through it is literally
      *  `getEffectivePT`'s, emblems and until-boundary entries included. */
@@ -1134,22 +1146,25 @@ export function getDynamicManaProduced(
  *  `getActivatedManaColor`, `getActivatedManaProduced` and
  *  `getDynamicManaProduced`, so those three never name different abilities.
  *  When `getBasicLandMana` DOES name the colour, the tap is the intrinsic
- *  ability (CR 305.6) and `getFixedManaAmount` ignores this one's count. */
+ *  ability (CR 305.6) and `getFixedManaAmount` ignores this one's count.
+ *
+ *  An `instantSpeedOnly` ability is named only when it is the sole one: with
+ *  priority two options route a tap through the choice branch, and during a
+ *  payment (CR 602.5e) the other ability is the only one left. */
 export function fixedOutputManaAbility(
     card: CardInstanceState
 ): ActivatedAbility | null {
-    return (
-        getEffectiveActivatedAbilities(card).find(
-            // ADR 0039 / CR 605.1a — a one-shot mana ability is paid by
-            // TAPPING and/or SACRIFICING its source, and the sacrifice-ONLY
-            // shape (Eldrazi Spawn's "Sacrifice this token: Add {C}.") is a
-            // fixed-output mana ability exactly like a {T} one.
-            ({ ability: a }) =>
-                (a.cost.tap || a.cost.sacrifice) &&
-                !a.useStack &&
-                !!a.manaProduced
-        )?.ability ?? null
+    const fixed = getEffectiveActivatedAbilities(card).filter(
+        // ADR 0039 / CR 605.1a — a one-shot mana ability is paid by
+        // TAPPING and/or SACRIFICING its source, and the sacrifice-ONLY
+        // shape (Eldrazi Spawn's "Sacrifice this token: Add {C}.") is a
+        // fixed-output mana ability exactly like a {T} one.
+        ({ ability: a }) =>
+            (a.cost.tap || a.cost.sacrifice) && !a.useStack && !!a.manaProduced
     );
+    const named =
+        fixed.find(({ ability: a }) => !a.instantSpeedOnly) ?? fixed[0];
+    return named?.ability ?? null;
 }
 
 /** CR 608.2h — the count behind `ability.manaAmountSource` right now, or null
@@ -1971,6 +1986,7 @@ function manaCostKey(mana: ManaCost): string {
 export function manaGateBattlefields(
     state: GameState
 ): ReadonlyArray<ManaBattlefield> {
+    const paymentInProgress = isPaymentInProgress(state);
     return state.players.map((p) => ({
         playerId: p.id,
         battlefield: p.battlefield,
@@ -1980,8 +1996,40 @@ export function manaGateBattlefields(
         drawnThisTurn: p.drawnThisTurn,
         leftGraveyardThisTurn: p.leftGraveyardThisTurn,
         ...(p.speed !== undefined ? { speed: p.speed } : {}),
+        ...(paymentInProgress ? { paymentInProgress } : {}),
         layers: state,
     }));
+}
+
+/** `rows` as a tap that pays a cost reads them, whether or not a payment window
+ *  is open yet: an auto-tap is planned with priority and spent on a cost. The
+ *  planner and the payment tap share it, so an option index means the same
+ *  option to both. */
+export function paymentBattlefields(
+    rows: ReadonlyArray<ManaBattlefield>
+): ReadonlyArray<ManaBattlefield> {
+    return rows.map((row) => ({ ...row, paymentInProgress: true as const }));
+}
+
+/** CR 605.3a / 117.1a — whether a cost is being paid (a spell's, an ability's,
+ *  an attack's) or an effect waits on a player's answer, its own payment
+ *  included. Mana abilities may still be activated there; nobody has priority,
+ *  so one that asks for it may not (`instantSpeedGateOpen`). Shared by the
+ *  server and the client, which holds the same fields. */
+export function isPaymentInProgress(state: {
+    pendingCast?: unknown;
+    pendingActivation?: unknown;
+    fundedActivation?: unknown;
+    pendingChoices?: readonly unknown[];
+    combat?: { pendingAttackManaTax?: unknown };
+}): boolean {
+    return (
+        !!state.pendingCast ||
+        !!state.pendingActivation ||
+        !!state.fundedActivation ||
+        (state.pendingChoices?.length ?? 0) > 0 ||
+        !!state.combat?.pendingAttackManaTax
+    );
 }
 
 /** The {@link minimalManaGateView} of a whole `GameState`, for a mana-ability
@@ -2049,6 +2097,9 @@ export function minimalManaGateView(
         // CR 400.7 — read with the source's `enteredOnTurn` stamp by a mana
         // ability gated on "this land entered this turn".
         ...(layerView.turn !== undefined ? { turn: layerView.turn } : {}),
+        ...(battlefields[0]?.paymentInProgress
+            ? { paymentInProgress: true as const }
+            : {}),
         ptIsEffective: true,
     };
 }
@@ -2199,41 +2250,6 @@ export function tapsSourceOffTheToggle(
  *  a count above any reachable hand size: the payer clamps to the hand, so every
  *  card is discarded and the random order is moot. */
 export const DISCARD_HAND_COUNT = 99;
-
-/** The one cost shape {@link isHandDiscardManaCost} admits, over the cost's own
- *  keys: a leg added to `ActivatedAbility["cost"]` later stays out until someone
- *  reviews it here. */
-const HAND_DISCARD_MANA_COST_LEGS: ReadonlySet<string> = new Set([
-    "sacrifice",
-    "discardAtRandom",
-]);
-
-/** Is this mana ability's WHOLE cost "Discard your hand, Sacrifice this"?
- *  Paying it spends the source and the hand and nothing else, and the hand part
- *  costs nothing once {@link handDiscardCostsNothing} says so — which is the
- *  only condition an automatic plan may reach for it under. */
-export function isHandDiscardManaCost(cost: ActivatedAbility["cost"]): boolean {
-    if (cost.sacrifice !== true) return false;
-    if ((cost.discardAtRandom ?? 0) < DISCARD_HAND_COUNT) return false;
-    const entries2 = Object.entries(cost);
-    for (let i = 0; i < entries2.length; i++) {
-        const [leg, value] = entries2[i];
-        if (value === undefined || value === false) continue;
-        if (!HAND_DISCARD_MANA_COST_LEGS.has(leg)) return false;
-    }
-    return true;
-}
-
-/** CR 601.2a / 601.2g — mana abilities are activated with the spell already on
- *  the stack, so a hand holding only the card being cast discards nothing. The
- *  engine keeps that card in hand until the cast commits, which is why the
- *  question names it. */
-export function handDiscardCostsNothing(
-    player: { hand: readonly { id: string }[] },
-    castCardId: string
-): boolean {
-    return player.hand.every((c) => c.id === castCardId);
-}
 
 /** CR 602.1 / 118.3 / 118.5 (issue #3455) — does this activation cost carry a
  *  FILTERED GIVE-UP leg: "Sacrifice a creature" / "Sacrifice a Goblin" /
@@ -2830,10 +2846,7 @@ export function manaTapSacrificingAbility(
         card,
         controllerId,
         battlefields,
-        {
-            requireTap: true,
-            admitHandDiscard: true,
-        }
+        { requireTap: true }
     );
     // A plan with no index taps a single-option source (`manaTapNeedsChoice`),
     // so index 0 is the option it names.
@@ -2865,10 +2878,6 @@ export function getManaTapOptionsDetailed(
     opts?: {
         requireTap?: boolean;
         boardScan?: ManaBoardScan;
-        /** Under `requireTap`, also admit {@link isHandDiscardManaCost}. Set by
-         *  a plan for a cast whose hand it will not cost anything, and by the
-         *  readers that resolve an index such a plan already named. */
-        admitHandDiscard?: boolean;
     },
     /** CR 613 (PRD #2064 S6) — the Continuous Effects Registry, for the layer-7
      *  read behind a board-conditional `manaAmount`. See `manaLayerView`. */
@@ -2933,16 +2942,13 @@ export function getManaTapOptionsDetailed(
             // allow-list. It still never auto-commits a sacrifice-only source
             // (discarding the hand to LED is a strategic choice, never an
             // auto-payment) or any other resource-spending leg (life, loyalty,
-            // counters, discard, exile, …) — short of `admitHandDiscard`, the
-            // cast that has no hand left to lose to it.
+            // counters, discard, exile, …).
             if (requireTap) {
-                if (
-                    !isAutoPayableManaAbilityCost(ability.cost) &&
-                    !(
-                        opts?.admitHandDiscard &&
-                        isHandDiscardManaCost(ability.cost)
-                    )
-                ) {
+                // CR 602.5e — a plan pays a cost, and nobody has priority
+                // then. No index moves: the manual list drops the ability too
+                // for as long as that cost is being paid.
+                if (ability.instantSpeedOnly) continue;
+                if (!isAutoPayableManaAbilityCost(ability.cost)) {
                     if (manualListAdmitsManaAbilityCost(ability.cost))
                         requireTapRefusedManualOption = true;
                     continue;
@@ -2957,10 +2963,10 @@ export function getManaTapOptionsDetailed(
             // P/T like every row of the view (CR 613.4), so a gate reading its
             // own power is as trustworthy as one reading a neighbour's.
             // The same holds for a restriction carried as data
-            // (`activationCondition`, CR 602.1b): `ownActivationGateOpen`
-            // reads both.
+            // (`activationCondition`, CR 602.1b) or as timing
+            // (`instantSpeedOnly`): `ownActivationGateOpen` reads them all.
             if (
-                (ability.canActivate || ability.activationCondition) &&
+                hasOwnActivationGate(ability) &&
                 !ownActivationGateOpen(
                     ability,
                     battlefields
@@ -4125,7 +4131,10 @@ export function getActivatedManaAbility(
                 // reached, or the "Solved" section of an unsolved Case.
                 sectionAbilityGateOpen(a, card) &&
                 (state === undefined ||
-                    maxSpeedGateOpen(a, card, state.players))
+                    (maxSpeedGateOpen(a, card, state.players) &&
+                        // CR 602.5e — skipped while a cost is being paid, so
+                        // an unrestricted ability beside it is still found.
+                        instantSpeedGateOpen(a, state)))
         )?.ability ?? null;
     if (!ability) return null;
     // CR 602.5 / 605.1a — a mana ability an `activation-restriction` static
@@ -4184,9 +4193,8 @@ export function getActivatedManaAbility(
  *  (`getProducibleManaOptions` / `getProducibleManaUnits`, `gre/rules.ts`):
  *  those pass `requireTap: true` so the AUTO-tap planner can never commit a
  *  sacrifice-only source on the player's behalf — auto-sacrificing a token, or
- *  discarding a hand to Lion's Eye Diamond, is a decision the planner has no
- *  standing to make. `admitHandDiscard` is the one exception: a cast with no
- *  other card left in hand has nothing to decide about. */
+ *  losing a hand to its discard leg, is a decision the planner has no standing
+ *  to make. */
 export function manaAbilityPaidWithoutTapping(
     card: CardInstanceState,
     state?: TriggerStateView

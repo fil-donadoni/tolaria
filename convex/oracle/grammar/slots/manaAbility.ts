@@ -355,6 +355,36 @@ const chosenColorByCount: Rule<ManaProductionIR> = rule(
 );
 
 /**
+ * CR 608.2d + CR 118.12a — "Choose a color. Add one mana of that color unless
+ * any player pays {1}" (Rhystic Cave): the pick, then the payment that stops
+ * the mana. The cost is a printed mana cost without {X}; life ("pays 5 life"),
+ * another payer ("unless an opponent pays") and any other amount of mana are
+ * other sentences and stay refused.
+ */
+const CHOSEN_COLOR_UNLESS_ANY_PLAYER_PAYS =
+    /^Choose a color\. Add one mana of that color unless any player pays (.+)$/;
+
+const chosenColorUnlessAnyPlayerPays: Rule<ManaProductionIR> = rule(
+    "mana of a chosen color unless any player pays",
+    (span, ctx) => {
+        const m = CHOSEN_COLOR_UNLESS_ANY_PLAYER_PAYS.exec(span);
+        if (m === null)
+            return fail(
+                'effect is not "Choose a color. Add one mana of that color unless any player pays …"',
+                span
+            );
+        const cost = manaSymbols.run(m[1]!, ctx);
+        if (!cost.ok) return cost;
+        if (typeof cost.value.X === "string")
+            return fail("the payment has no announced {X}", m[1]!);
+        return ok({
+            kind: "chosen-color-unless-any-player-pays" as const,
+            cost: cost.value,
+        });
+    }
+);
+
+/**
  * CR 106.7 — "one mana of any type that a land you control could produce"
  * (Reflecting Pool, Naga Vitalist): the offered set is every TYPE of mana the
  * described permanents could produce when the ability resolves, colourless
@@ -497,10 +527,9 @@ const DRAW_RIDER = "Draw a card";
 const ONCE_PER_TURN_RIDER = "Activate only once each turn";
 
 /**
- * CR 605.3a — "Activate only as an instant." (Lion's Eye Diamond): a mana
- * ability is activatable any time its controller has priority or is paying a
- * cost, so the restriction is already the engine's behaviour and lowers to no
- * field. Read, not skipped, so the sentence is accounted for.
+ * CR 602.5e — "Activate only as an instant." (Lion's Eye Diamond): the
+ * ability's own `instantSpeedOnly` gate. It takes away what CR 605.3a gives
+ * every other mana ability, activation while a cost is being paid.
  */
 const INSTANT_ONLY_RIDER = "Activate only as an instant";
 
@@ -670,12 +699,31 @@ function readManaRider(
 const DOUBLE_UNSPENT_SPAN =
     "Double the amount of each type of unspent mana you have";
 
+/** {@link chosenColorUnlessAnyPlayerPays} with its rider sentence, or `null`.
+ *  The rider is part of the form: offering players a payment while a cost is
+ *  being paid has no resolution to suspend, so only an ability CR 602.5e keeps
+ *  out of payments is read. */
+function readContestedColor(
+    span: string,
+    ctx: ParseContext
+): ManaProductionIR | null {
+    const rider = `. ${INSTANT_ONLY_RIDER}`;
+    if (!span.endsWith(rider)) return null;
+    const head = chosenColorUnlessAnyPlayerPays.run(
+        span.slice(0, -rider.length),
+        ctx
+    );
+    return head.ok ? readManaRider(head.value, INSTANT_ONLY_RIDER, ctx) : null;
+}
+
 /** CR 106.1 / 605.1a — the effect half: "Add <mana>". */
 const addEffect: Rule<ManaProductionIR> = rule("add effect", (span, ctx) => {
     if (span === DOUBLE_UNSPENT_SPAN)
         return ok<ManaProductionIR>({ kind: "double-unspent" });
     const counted = chosenColorByCount.run(span, ctx);
     if (counted.ok) return counted;
+    const contested = readContestedColor(span, ctx as ParseContext);
+    if (contested !== null) return ok(contested);
     if (!span.startsWith("Add "))
         return fail('effect does not begin with "Add "', span);
     const body = span.slice("Add ".length);

@@ -171,16 +171,16 @@ describe("summoning sickness and a tap-less cost (CR 302.6, issue #2021)", () =>
 });
 
 describe("the choice-based sacrifice ability is untouched (CR 605.1a)", () => {
-    it("Lion's Eye Diamond still resolves through the choice branch", () => {
-        // LED's cost is sacrifice-only too, but it declares `manaChoices`, so
-        // it belongs on the unified choice branch — the new fixed-sacrifice
-        // path deliberately does not claim it (it would ignore the index).
-        const { state, player, id } = boardWith("Lion's Eye Diamond");
-        const led = player.battlefield.find((c) => c.id === id)!;
+    it("Wild Cantor resolves through the choice branch", () => {
+        // Its cost is sacrifice-only too, but it declares `manaChoices`, so it
+        // belongs on the unified choice branch: the fixed-sacrifice path would
+        // ignore the index.
+        const { state, player, id } = boardWith("Wild Cantor");
+        const cantor = player.battlefield.find((c) => c.id === id)!;
 
-        tapSourceIntoPayment(state, player, led, 2, []); // index 2 = {B}
+        tapSourceIntoPayment(state, player, cantor, 2, []); // index 2 = {B}
 
-        expect(player.manaPool.B).toBe(3);
+        expect(player.manaPool.B).toBe(1);
         expect(player.graveyard.find((c) => c.id === id)).toBeDefined();
     });
 });

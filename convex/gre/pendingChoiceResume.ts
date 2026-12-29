@@ -6,6 +6,7 @@
 
 import { choiceStackItem } from "./choiceStackItem";
 import {
+    activatedAbilityOfItem,
     isResolutionSuspendedOnChoice,
     resolveTopOfStack,
     type GameState,
@@ -73,6 +74,16 @@ export function handPriorityOn(
     }
 }
 
+/** Who activated the mana ability about to resume at the top of the stack, or
+ *  null when the resuming object is anything else. */
+function resolvingManaAbilityActivator(state: GameState): string | null {
+    const top = state.stack[state.stack.length - 1];
+    if (!top) return null;
+    return activatedAbilityOfItem(top)?.useStack === false
+        ? top.castById
+        : null;
+}
+
 /** The resolve/priority epilogue. Call after {@link dequeueHead}: while
  *  another choice is still queued the resolution stays suspended on it;
  *  otherwise the top of the stack resumes and priority is handed on. */
@@ -84,8 +95,18 @@ export function resumeAfterChoice(
         state.priorityPlayerId = state.pendingChoices![0].playerId;
         return;
     }
+    const activatorId = resolvingManaAbilityActivator(state);
+    // CR 117.3c / 605.3b — an activated mana ability never used the stack, so
+    // its activator still has priority and no pass is undone. Set before the
+    // resolution: a trigger it puts on the stack moves priority itself.
+    if (activatorId !== null) state.priorityPlayerId = activatorId;
     resolveTopOfStack(state);
-    handPriorityOn(state, options.pendingTargetHandoff);
+    if (
+        activatorId === null ||
+        state.pendingTarget ||
+        (state.pendingChoices?.length ?? 0) > 0
+    )
+        handPriorityOn(state, options.pendingTargetHandoff);
     if (options.stateBasedActions) sweepUnlessResolutionSuspended(state);
 }
 

@@ -11,6 +11,7 @@ import {
     manaTapOptionCarriesSoughtRider,
     manaTapOptionSpendsUnplannedResource,
     MANA_COLORS,
+    paymentBattlefields,
     primaryManaTapOptions,
     normalizedHybridPips,
 } from "./constants";
@@ -321,6 +322,7 @@ export function buildAutoTapSources(
     sourceOptions?: AutoTapSourceOptions
 ): AutoTapSource[] {
     const sources: AutoTapSource[] = [];
+    const paymentRows = battlefields && paymentBattlefields(battlefields);
     for (let i = 0; i < battlefield.length; i++) {
         const card = battlefield[i];
         if (card.isTapped) continue;
@@ -353,7 +355,10 @@ export function buildAutoTapSources(
         const options = getManaTapOptionsDetailed(
             card,
             card.controllerId,
-            battlefields ?? [{ playerId: card.controllerId, battlefield }],
+            paymentRows ??
+                paymentBattlefields([
+                    { playerId: card.controllerId, battlefield },
+                ]),
             undefined,
             undefined,
             replacements

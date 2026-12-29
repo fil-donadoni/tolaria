@@ -191,7 +191,8 @@ function decisionOptionsOf(
         );
     const indexFreeAbility = needIndex
         ? null
-        : (getFixedSacrificeManaAbility(perm) ?? first);
+        : (getFixedSacrificeManaAbility(perm, manaGateStateView(state)) ??
+          first);
     const options: DecisionOption[] = [];
     for (let index = 0; index < detailed.length; index++) {
         const opt = detailed[index];

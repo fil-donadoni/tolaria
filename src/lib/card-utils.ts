@@ -66,7 +66,11 @@ import { activationPreconditionViolation } from "@convex/gre/activationPrecondit
 import { exhaustGateOpen } from "@convex/gre/exhaust";
 import { sectionAbilityGateOpen } from "@convex/cards/abilities/activatedSectionGate";
 import { maxSpeedGateOpen } from "@convex/gre/speed";
-import { ownActivationGateOpen } from "@convex/gre/activationCondition";
+import {
+    hasOwnActivationGate,
+    instantSpeedGateOpen,
+    ownActivationGateOpen,
+} from "@convex/gre/activationCondition";
 import { activationRestrictionViolation } from "@convex/gre/activationRestrictions";
 // CR 606 (issue #10318) — the shared loyalty authority. The client reads the
 // two STATE-ONLY clauses from it; the timing clause asks the engine's own
@@ -100,6 +104,7 @@ import {
     getActivatedManaAbility,
     isSpellStackItem,
     isScriptedTapManaAbility,
+    tapsSourceOffTheToggle,
     isTapOtherTapManaAbilityCost,
     normalizedHybridPips,
     pendingTargetSelfStackItemId,
@@ -215,20 +220,23 @@ export type ManaGatePlayer = {
     leftGraveyardThisTurn?: number;
     /** CR 702.179b — read by a "Max speed —" mana ability (CR 702.178a). */
     speed?: number;
+    /** `isPaymentInProgress`, stamped by {@link withManaLayers}. */
+    paymentInProgress?: true;
     layers?: LayerStateView;
 };
 
 /** The client's twin of `manaGateBattlefields`: every player with the board's
  *  layer input attached, so each mana helper handed the result reads effective
  *  P/T (CR 613.4) with emblems and until-boundary entries included, the inputs
- *  a client player alone does not carry. */
+ *  a client player alone does not carry, and whether a cost is being paid. */
 export function withManaLayers<P extends LayerPlayersInput[number]>(
     players: readonly P[],
     activePlayerId: string | undefined,
     emblems: EmblemInstance[] | undefined,
     continuousEffects: readonly ContinuousEffect[] | undefined,
-    turn?: number
-): Array<P & { layers: LayerStateView }> {
+    turn?: number,
+    paymentInProgress = false
+): Array<P & { layers: LayerStateView; paymentInProgress?: true }> {
     const layers: LayerStateView = {
         ...toLayerState(
             players,
@@ -238,7 +246,11 @@ export function withManaLayers<P extends LayerPlayersInput[number]>(
             turn
         ),
     };
-    return players.map((p) => ({ ...p, layers }));
+    return players.map((p) => ({
+        ...p,
+        layers,
+        ...(paymentInProgress ? { paymentInProgress } : {}),
+    }));
 }
 
 export function toManaBattlefields(
@@ -583,7 +595,7 @@ function clientManaAbilities(
             .filter(
                 (a) =>
                     stateView === undefined ||
-                    // CR 602.1b — closure or data (`activationCondition`).
+                    // CR 602.1b — its own restriction, every encoding.
                     ownActivationGateOpen(
                         a,
                         card as unknown as PermanentView,
@@ -676,7 +688,7 @@ export function hasManaAbility(
     if (hasIntrinsicLandMana(card)) return true;
     const ability = findClientManaAbility(card, stateView);
     if (!ability) return false;
-    if (ability.canActivate || ability.activationCondition) {
+    if (hasOwnActivationGate(ability)) {
         const view: TriggerStateView = stateView ?? { players: [] };
         if (
             !ownActivationGateOpen(
@@ -759,7 +771,7 @@ export function getActivatedManaMenuEntry(
         abilities[0] ??
         null;
     if (!ability) return null;
-    if (ability.canActivate || ability.activationCondition) {
+    if (hasOwnActivationGate(ability)) {
         const view: TriggerStateView = stateView ?? { players: [] };
         if (
             !ownActivationGateOpen(
@@ -1062,8 +1074,10 @@ function needsExplicitManaMenuEntry(a: ActivatedAbility): boolean {
         !!a.cost.mana ||
         (!a.cost.tap && !a.cost.sacrifice) ||
         // CR 605.1a — "{T}, Tap an untapped creature you control" (Springleaf
-        // Drum) names a creature to tap: never a silent tap toggle.
-        isTapOtherTapManaAbilityCost(a.cost)
+        // Drum) names a creature to tap, and a {T} ability whose mana only its
+        // script knows (Rhystic Cave) has no tap option: never a silent tap
+        // toggle.
+        tapsSourceOffTheToggle(a)
     );
 }
 
@@ -2265,6 +2279,9 @@ export function buildTriggerStateView(
     turnWindow?: {
         stack?: TriggerStateView["stack"];
         priorityPlayerId?: string;
+        /** CR 602.5e — `isPaymentInProgress` of the wire state. Omitted, an
+         *  "Activate only as an instant" mana ability reads as activatable. */
+        paymentInProgress?: boolean;
     },
     /** CR 119.3 — life lost by each player this turn, the wire
      *  `GameState.lifeLostThisTurn`. Omitted, an "Activate only if an opponent
@@ -2355,6 +2372,9 @@ export function buildTriggerStateView(
         ...(turnWindow?.stack !== undefined ? { stack: turnWindow.stack } : {}),
         ...(turnWindow?.priorityPlayerId !== undefined
             ? { priorityPlayerId: turnWindow.priorityPlayerId }
+            : {}),
+        ...(turnWindow?.paymentInProgress
+            ? { paymentInProgress: true as const }
             : {}),
     };
 }
@@ -2828,7 +2848,8 @@ export function isActivationTimingAllowed(
  *  entirely and offered Vivi Ornitier's "only during your turn" ability on
  *  the opponent's turn. */
 export function isCardActivationTimingAllowed(
-    ability: Parameters<typeof isActivationTimingAllowed>[0],
+    ability: Parameters<typeof isActivationTimingAllowed>[0] &
+        Pick<ActivatedAbility, "instantSpeedOnly">,
     card: {
         activationsThisTurn?: Readonly<Record<string, number>>;
         hasAttackedThisTurn?: boolean;
@@ -2838,6 +2859,9 @@ export function isCardActivationTimingAllowed(
     phase: Phase | undefined,
     stateView: TriggerStateView | undefined
 ): boolean {
+    // CR 602.5e — "activate only as an instant" pays for nothing.
+    if (stateView !== undefined && !instantSpeedGateOpen(ability, stateView))
+        return false;
     return isActivationTimingAllowed(
         ability,
         turnOwnerId,

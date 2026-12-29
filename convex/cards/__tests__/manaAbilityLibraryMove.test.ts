@@ -42,6 +42,8 @@ const LIBRARY_FREE_FIELDS: ReadonlySet<string> = new Set([
     "activationCondition",
     "controllerTurnOnly",
     "oncePerTurn",
+    // CR 602.5e — when it may be activated.
+    "instantSpeedOnly",
     // CR 702.178a — a gate on whether the ability exists ("Max speed —").
     "requiresMaxSpeed",
     // CR 702.177a — exhaust, a gate on activating it again.
@@ -142,6 +144,11 @@ function touchesLibrary(op: Record<string, unknown>): boolean {
 
 const STACKLESS_OPS: ReadonlySet<string> = new Set([
     "addMana",
+    // A color pick, an offered payment and the branch on its answer: choices,
+    // and every Op they hold is checked on its own.
+    "optionChoice",
+    "mayPay",
+    "if",
     ...MANA_ABILITY_EFFECT_OPS,
 ]);
 
