@@ -114,7 +114,12 @@ function board(opts: {
 }
 
 function discardIt(state: GameState, id = "m"): void {
-    expect(discardToGraveyard(state, "p1", id, { kind: "effect" })).toBe(true);
+    expect(
+        discardToGraveyard(state, "p1", id, {
+            kind: "effect",
+            controllerId: "p1",
+        })
+    ).toBe(true);
 }
 
 const graveyardCard = (state: GameState, id = "m") =>
@@ -315,7 +320,7 @@ describe("Mayhem (CR 702.187)", () => {
                 const state = board({ defId: MAYHEM_CREATURE.id });
                 discardIt(state);
                 expect(canCast(state)).toBe(true);
-                state.phase = "COMBAT_DECLARE_ATTACKERS";
+                state.phase = "DECLARE_ATTACKERS";
                 expect(canCast(state)).toBe(false);
             });
         });
@@ -394,7 +399,7 @@ describe("Mayhem (CR 702.187)", () => {
                 expect(canPlay(spent)).toBe(false);
 
                 const combat = landBoard();
-                combat.phase = "COMBAT_DECLARE_ATTACKERS";
+                combat.phase = "DECLARE_ATTACKERS";
                 expect(canPlay(combat)).toBe(false);
 
                 const later = landBoard();
