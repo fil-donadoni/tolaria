@@ -1,8 +1,10 @@
 ---
 title: The Constructed zones test's "unrelated re-render" edits the search box, not the deck name
 discoveredBy: 1623
-status: draft
+status: declined
 confidence: medium
+declinedReason: >
+    The test went with the old Constructed builder (issue #15196).
 ---
 
 **What is wrong.** `deck-builder-zones.test.tsx`'s mounted-drag test claims to

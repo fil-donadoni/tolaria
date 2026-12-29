@@ -56,4 +56,22 @@ describe("CardTilesSection — card tile specimens", () => {
             expect(states).toContain(s);
         }
     });
+
+    it("shows the deck card's click rule: pointing leaves the selection, a click moves it", () => {
+        const { container } = render(<CardTilesSection />);
+        openSpecimen(container, "deck-card");
+        const cards = [
+            ...container.querySelectorAll<HTMLElement>("button[aria-label]"),
+        ].filter((b) => /^\d+ /.test(b.getAttribute("aria-label")!));
+        const selected = () =>
+            cards.map((c) => c.getAttribute("aria-current")).indexOf("true");
+        const before = selected();
+        fireEvent.pointerEnter(cards[1]);
+        fireEvent.mouseOver(cards[1]);
+        fireEvent.focus(cards[1]);
+        expect(selected()).toBe(before);
+        fireEvent.click(cards[1]);
+        expect(selected()).toBe(1);
+        expect(cards[2].getAttribute("aria-label")).toMatch(/, not legal$/);
+    });
 });

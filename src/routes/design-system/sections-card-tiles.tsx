@@ -5,6 +5,8 @@ import {
     CARD_TILE_SIZES,
 } from "@/components/cards/cardTileVariants";
 import DraftAutopickBadge from "@/components/limited/draft-room/draft-autopick-badge";
+import DeckCardTile from "@/components/lobby/deck-page/deck-card-tile";
+import DeckReaderSpecimen from "./deck-reader-specimen";
 import { Section, Specimen, Where } from "./lib";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
 import { PRINT } from "./specimen-fixtures";
@@ -134,6 +136,33 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
                         );
                     })}
                 </div>
+            </Specimen>
+        ),
+    },
+    {
+        slug: "deck-card",
+        label: "Deck card: only a click selects",
+        file: "lobby/deck-page/deck-card-tile.tsx",
+        render: () => (
+            <Specimen
+                label="Pointing lifts a card, only a click moves the ring; the last one is not legal"
+                tone="next"
+            >
+                <DeckReaderSpecimen>
+                    {(rows, reader) => (
+                        <div className="flex flex-wrap items-start gap-6 p-2">
+                            {rows.slice(0, 3).map((row, i) => (
+                                <div key={row.cardId} className="w-32">
+                                    <DeckCardTile
+                                        row={row}
+                                        reader={reader}
+                                        extras={{ illegal: i === 2 }}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </DeckReaderSpecimen>
             </Specimen>
         ),
     },
