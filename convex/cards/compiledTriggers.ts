@@ -1516,8 +1516,9 @@ export interface TriggerDescriptor {
     /**
      * CR 113.6b — the zone the ability functions from, when not the
      * battlefield. "At the beginning of your upkeep, if this card is in your
-     * graveyard, …" (Gigapede, Genesis): the printed intervening-if IS the
-     * zone, so it is carried here rather than as a `condition`. Only the
+     * graveyard, …" (Gigapede, Genesis): the printed intervening-if names the
+     * zone, and is ALSO the `self-in-graveyard` condition, which CR 603.4
+     * checks again as the ability resolves. Only the
      * heads whose factory takes a zone (`zonedHead`): phase, non-self
      * `entered`, `card-milled`, non-self `spell-cast` and
      * `attacks-unblocked` (a graveyard only for the last three), and

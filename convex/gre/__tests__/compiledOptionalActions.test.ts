@@ -27,6 +27,7 @@ import {
 
 const FOREST = "6f1c8cb0-38eb-408b-94e8-16db83999b3b";
 const GRIZZLY_BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
+const HYPNOTIC_SPECTER = "b43b900f-2d9b-442b-9699-058483604ec9";
 
 function compiled(name: keyof typeof OPTIONAL_ACTION_CARDS): CardDefinition {
     const outcome = compileCard(oracleCard(OPTIONAL_ACTION_CARDS[name]));
@@ -121,6 +122,92 @@ describe("Ichorid — a black creature card other than this card", () => {
             const p1 = state.players[0]!;
             expect(ids(p1.graveyard)).toEqual(["self", "green"]);
             expect(p1.battlefield).toHaveLength(0);
+        });
+    });
+});
+
+describe('"if this card is in your graveyard", checked again on resolution (CR 603.4)', () => {
+    const ichorid = compiled("Ichorid");
+    const genesis = compiled("Genesis");
+
+    /** p1's upkeep with `graveyard`, its triggers on the stack. */
+    function upkeepTriggers(graveyard: CardInstanceState[]): GameState {
+        const state = makeState({
+            players: [
+                makePlayer("p1", { graveyard, library: library() }),
+                makePlayer("p2"),
+            ],
+        });
+        state.pendingEvents = [
+            { type: "PHASE_BEGIN", phase: "UPKEEP", activePlayerId: "p1" },
+        ];
+        processPendingActionTriggers(state);
+        return state;
+    }
+
+    it("an Ichorid exiled to pay for another one offers nothing", () => {
+        withTemporaryDefinition(ichorid, () => {
+            const state = upkeepTriggers([
+                card(ichorid.id, "a", "graveyard"),
+                card(ichorid.id, "b", "graveyard"),
+                card(HYPNOTIC_SPECTER, "specter", "graveyard"),
+            ]);
+            expect(state.stack).toHaveLength(2);
+            const first = state.stack[state.stack.length - 1]!.triggerSourceId!;
+            const second = first === "a" ? "b" : "a";
+            resolveTopOfStack(state);
+            applyMayPaySubmit(state, {
+                playerId: "p1",
+                accept: true,
+                graveyardIds: [second],
+            });
+            const p1 = state.players[0]!;
+            expect(ids(p1.battlefield)).toEqual([first]);
+            expect(state.stack.map((i) => i.triggerSourceId)).toEqual([second]);
+
+            resolveTopOfStack(state);
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            expect(state.stack).toHaveLength(0);
+            expect(ids(p1.graveyard)).toEqual(["specter"]);
+            expect(ids(p1.exile)).toEqual([second]);
+        });
+    });
+
+    /** Genesis's trigger aimed at the Bears, resolved after `respond`. */
+    function genesisResolved(respond: (state: GameState) => void): GameState {
+        const state = upkeepTriggers([
+            card(genesis.id, "genesis", "graveyard"),
+            card(GRIZZLY_BEARS, "bears", "graveyard"),
+        ]);
+        const trigger = state.stack[state.stack.length - 1]!;
+        expect(trigger.triggerSourceId).toBe("genesis");
+        trigger.targets = [
+            { type: "graveyard-card", id: "bears", playerId: "p1" },
+        ];
+        respond(state);
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    it("Genesis still in the graveyard offers its payment", () => {
+        withTemporaryDefinition(genesis, () => {
+            const state = genesisResolved(() => {});
+            expect(state.pendingChoices?.[0]?.kind).toBe("may-pay");
+        });
+    });
+
+    it("Genesis exiled in response: no payment offered, no card returned", () => {
+        withTemporaryDefinition(genesis, () => {
+            const state = genesisResolved(({ players }) => {
+                const p1 = players[0]!;
+                const [gone] = p1.graveyard.splice(0, 1);
+                p1.exile.push({ ...gone!, zone: "exile" });
+            });
+            const p1 = state.players[0]!;
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            expect(state.stack).toHaveLength(0);
+            expect(ids(p1.graveyard)).toEqual(["bears"]);
+            expect(p1.hand).toHaveLength(0);
         });
     });
 });

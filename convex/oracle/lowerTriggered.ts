@@ -1256,8 +1256,9 @@ export function lowerCondition(
             };
         }
         case "self-in-graveyard":
-            // CR 404.2 — the bare zone is lowered by the caller, never as a
-            // predicate; the pile-order clause is the predicate beside it.
+            // CR 404.2 — the bare form needs the graveyard zone beside it, so
+            // the triggered-ability caller lowers it; any other caller has no
+            // zone to give it. The pile-order clause is a predicate of its own.
             if (condition.creatureCardAbove === true)
                 return { kind: "graveyard-creature-above" };
             return "a graveyard-zone condition is not a board predicate";
@@ -1507,9 +1508,10 @@ export function lowerTriggeredAbility(input: {
         input.condition?.kind === "self-in-graveyard" ||
         input.untilEndOfTurn === true ||
         input.effects.some(returnsSelfFromGraveyard);
-    // Only the "if this card is in your graveyard" condition IS the zone; any
-    // other intervening-if still lowers to a predicate.
-    const zoneCondition =
+    // CR 603.4 — the bare "if this card is in your graveyard" names the zone
+    // AND is checked again as the ability resolves, so it is carried beside the
+    // zone. Any other intervening-if lowers through `lowerCondition`.
+    const bareZoneCondition =
         input.condition?.kind === "self-in-graveyard" &&
         input.condition.creatureCardAbove !== true;
     // CR 113.6b — an "enters" head on ANOTHER permanent (scope not `self`) also
@@ -1672,10 +1674,11 @@ export function lowerTriggeredAbility(input: {
     // CR 603.8 — a state head's state is the descriptor's condition.
     const conditionIR =
         input.head.kind === "state" ? input.head.condition : input.condition;
-    const condition =
-        conditionIR !== undefined && !zoneCondition
-            ? lowerCondition(conditionIR, input.head, input.kickers ?? [])
-            : undefined;
+    const condition: TriggerCondition | string | undefined = bareZoneCondition
+        ? { kind: "self-in-graveyard" }
+        : conditionIR !== undefined
+          ? lowerCondition(conditionIR, input.head, input.kickers ?? [])
+          : undefined;
     if (typeof condition === "string") return { ok: false, reason: condition };
     const narrowing = counterNarrowing(input.head);
     // The descriptor holds ONE condition, and a union or "<self> or another"

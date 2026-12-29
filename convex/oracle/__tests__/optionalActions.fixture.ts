@@ -31,6 +31,16 @@ export const OPTIONAL_ACTION_CARDS = {
         power: "3",
         toughness: "1",
     },
+    Genesis: {
+        oracleId: "15afdd88-05fc-4335-8a55-c6ee702f3bef",
+        name: "Genesis",
+        manaCost: "{4}{G}",
+        typeLine: "Creature — Incarnation",
+        oracleText:
+            "At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2}{G}. If you do, return target creature card from your graveyard to your hand.",
+        power: "4",
+        toughness: "4",
+    },
     "Highway Robbery": {
         oracleId: "df020a47-1784-479b-9882-be77b7f30950",
         name: "Highway Robbery",
@@ -212,6 +222,50 @@ export const OPTIONAL_ACTION_GOLDENS = {
             },
         ],
     },
+    Genesis: {
+        name: "Genesis",
+        types: ["Creature"],
+        subtypes: ["Incarnation"],
+        manaCost: { X: 4, G: 1 },
+        power: 4,
+        toughness: 4,
+        oracleText: OPTIONAL_ACTION_CARDS.Genesis.oracleText,
+        triggerDescriptors: [
+            {
+                id: "genesis-trigger",
+                oracleText: OPTIONAL_ACTION_CARDS.Genesis.oracleText,
+                head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                condition: { kind: "self-in-graveyard" },
+                zone: "graveyard",
+                targetRequirement: {
+                    type: "Creature",
+                    count: 1,
+                    zone: "graveyard",
+                    controller: "you",
+                },
+                effects: [
+                    {
+                        op: "mayPay",
+                        player: "controller",
+                        cost: { X: 2, G: 1 },
+                        prompt: "You may pay {2}{G}. If you do, return target creature card from your graveyard to your hand",
+                        bind: "$paid1",
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: "$paid1" },
+                        then: [
+                            {
+                                op: "moveZone",
+                                target: { target: 0 },
+                                to: "hand",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    },
     Ichorid: {
         name: "Ichorid",
         types: ["Creature"],
@@ -235,6 +289,7 @@ export const OPTIONAL_ACTION_GOLDENS = {
                 oracleText:
                     "At the beginning of your upkeep, if this card is in your graveyard, you may exile a black creature card other than this card from your graveyard. If you do, return this card to the battlefield.",
                 head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                condition: { kind: "self-in-graveyard" },
                 zone: "graveyard",
                 effects: [
                     {
