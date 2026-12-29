@@ -12576,11 +12576,11 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                 },
                             },
                             prompt: "Exile eight cards from your graveyard?",
-                            bind: "$paid2",
+                            bind: "$paid1",
                         },
                         {
                             op: "if",
-                            predicate: { binding: "$paid2" },
+                            predicate: { binding: "$paid1" },
                             then: [
                                 {
                                     op: "becomePrepared",
@@ -12644,11 +12644,11 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                 },
                             },
                             prompt: "Exile two cards from your graveyard?",
-                            bind: "$paid2",
+                            bind: "$paid1",
                         },
                         {
                             op: "if",
-                            predicate: { binding: "$paid2" },
+                            predicate: { binding: "$paid1" },
                             then: [
                                 {
                                     op: "counters",
@@ -12704,11 +12704,11 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                 },
                             },
                             prompt: "Exile two cards from your graveyard?",
-                            bind: "$paid2",
+                            bind: "$paid1",
                         },
                         {
                             op: "if",
-                            predicate: { binding: "$paid2" },
+                            predicate: { binding: "$paid1" },
                             then: [
                                 {
                                     op: "reflexiveTrigger",
@@ -31385,6 +31385,726 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                             player: "controller",
                                             from: "library",
                                             to: "graveyard",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 118.12 — "You may <action>. If you do, …", the actions whose evidence
+    // is a pick the canned plan does not run: a tap (one, then two), a card
+    // out of exile, blight, a return to hand, a card from hand to the library.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "05c42b13-5125-477c-991f-692c4e22bc53",
+            name: "Redcap Raiders",
+            manaCost: "{2}{R}",
+            typeLine: "Creature — Goblin Warrior",
+            oracleText:
+                "Whenever this creature attacks, you may tap an untapped non-Human creature you control. If you do, this creature gets +1/+1 and gains trample until end of turn.",
+            power: "3",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Redcap Raiders",
+            types: ["Creature"],
+            subtypes: ["Goblin", "Warrior"],
+            manaCost: { X: 2, R: 1 },
+            power: 3,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature attacks, you may tap an untapped non-Human creature you control. If you do, this creature gets +1/+1 and gains trample until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "redcap-raiders-trigger",
+                    oracleText:
+                        "Whenever this creature attacks, you may tap an untapped non-Human creature you control. If you do, this creature gets +1/+1 and gains trample until end of turn.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Tap an untapped non-Human creature you control?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: {
+                                        type: "Creature",
+                                        excludeSubtype: "Human",
+                                        tapped: false,
+                                    },
+                                    count: 1,
+                                    prompt: "Tap an untapped non-Human creature you control.",
+                                    bind: "$tapped1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$tapped1" },
+                                    effects: [
+                                        {
+                                            op: "tapUntap",
+                                            action: "tap",
+                                            target: { ref: "$each" },
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$tapped1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "pump",
+                                            target: { ref: "$source" },
+                                            power: 1,
+                                            toughness: 1,
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                        {
+                                            op: "grantAbility",
+                                            target: { ref: "$source" },
+                                            ability: "trample",
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "41f3acbf-6092-435f-a5af-4d80dd6e1aef",
+            name: "Raff, Weatherlight Stalwart",
+            manaCost: "{W}{U}",
+            typeLine: "Legendary Creature — Human Wizard",
+            oracleText:
+                "Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.\n{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.",
+            power: "1",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Raff, Weatherlight Stalwart",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Wizard"],
+            manaCost: { W: 1, U: 1 },
+            power: 1,
+            toughness: 3,
+            oracleText:
+                "Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.\n{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.",
+            activatedAbilities: [
+                {
+                    id: "raff-weatherlight-stalwart-ability",
+                    oracleText:
+                        "{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.",
+                    cost: { mana: { X: 3, W: 2 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "pump",
+                                    target: { ref: "$each" },
+                                    power: 1,
+                                    toughness: 1,
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "vigilance",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "raff-weatherlight-stalwart-trigger",
+                    oracleText:
+                        "Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { types: ["Instant", "Sorcery"] },
+                    },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            type: "Creature",
+                                            tapped: false,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 2,
+                            },
+                            then: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Tap two untapped creatures you control?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "choose-permanents",
+                                            player: "controller",
+                                            zone: "battlefield",
+                                            filter: {
+                                                type: "Creature",
+                                                tapped: false,
+                                            },
+                                            count: 2,
+                                            prompt: "Tap two untapped creatures you control.",
+                                            bind: "$tapped1",
+                                        },
+                                        {
+                                            op: "forEach",
+                                            select: {
+                                                set: "bound",
+                                                ref: "$tapped1",
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "tapUntap",
+                                                    action: "tap",
+                                                    target: { ref: "$each" },
+                                                },
+                                            ],
+                                        },
+                                        {
+                                            op: "if",
+                                            predicate: {
+                                                picksNonEmpty: {
+                                                    ref: "$tapped1",
+                                                },
+                                            },
+                                            then: [
+                                                {
+                                                    op: "draw",
+                                                    player: "controller",
+                                                    count: 1,
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "1cf82e44-99dd-48d3-a272-8df9835ebc0d",
+            name: "Ruin Processor",
+            manaCost: "{7}",
+            typeLine: "Creature — Eldrazi Processor",
+            oracleText:
+                "When you cast this spell, you may put a card an opponent owns from exile into that player's graveyard. If you do, you gain 5 life.",
+            power: "7",
+            toughness: "8",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ruin Processor",
+            types: ["Creature"],
+            subtypes: ["Eldrazi", "Processor"],
+            manaCost: { X: 7 },
+            power: 7,
+            toughness: 8,
+            oracleText:
+                "When you cast this spell, you may put a card an opponent owns from exile into that player's graveyard. If you do, you gain 5 life.",
+            triggerDescriptors: [
+                {
+                    id: "ruin-processor-trigger",
+                    oracleText:
+                        "When you cast this spell, you may put a card an opponent owns from exile into that player's graveyard. If you do, you gain 5 life.",
+                    head: { kind: "spell-cast", scope: "self" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Put a card an opponent owns from exile into that player's graveyard?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-exile-card",
+                                    player: "controller",
+                                    zone: "exile",
+                                    zoneOwnerId: "opponent",
+                                    count: 1,
+                                    prompt: "Put a card an opponent owns from exile into that player's graveyard.",
+                                    bind: "$picked1",
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$picked1" },
+                                    player: "opponent",
+                                    from: "exile",
+                                    to: "graveyard",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$picked1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "gainLife",
+                                            player: "controller",
+                                            amount: 5,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "6b087ae1-1412-4dd9-9b96-3b45be52d386",
+            name: "Sourbread Auntie",
+            manaCost: "{2}{R}{R}",
+            typeLine: "Creature — Goblin Warrior",
+            oracleText:
+                "When this creature enters, you may blight 2. If you do, create two 1/1 black and red Goblin creature tokens. (To blight 2, put two -1/-1 counters on a creature you control.)",
+            power: "4",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Sourbread Auntie",
+            types: ["Creature"],
+            subtypes: ["Goblin", "Warrior"],
+            manaCost: { X: 2, R: 2 },
+            power: 4,
+            toughness: 3,
+            oracleText:
+                "When this creature enters, you may blight 2. If you do, create two 1/1 black and red Goblin creature tokens. (To blight 2, put two -1/-1 counters on a creature you control.)",
+            triggerDescriptors: [
+                {
+                    id: "sourbread-auntie-trigger",
+                    oracleText:
+                        "When this creature enters, you may blight 2. If you do, create two 1/1 black and red Goblin creature tokens.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Blight 2?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: { type: "Creature" },
+                                    count: 1,
+                                    prompt: "Put 2 -1/-1 counters on a creature you control.",
+                                    bind: "$chosen1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$chosen1" },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "-1/-1",
+                                            target: { ref: "$each" },
+                                            count: 2,
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$chosen1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "createToken",
+                                            token: {
+                                                name: "Goblin",
+                                                types: ["Creature"],
+                                                subtypes: ["Goblin"],
+                                                power: 1,
+                                                toughness: 1,
+                                                colors: ["B", "R"],
+                                            },
+                                            controller: "controller",
+                                            count: 2,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "8bf8e846-9d10-4dbc-a379-df37bb9fb6d4",
+            name: "Temur Sabertooth",
+            manaCost: "{2}{G}{G}",
+            typeLine: "Creature — Cat",
+            oracleText:
+                "{1}{G}: You may return another creature you control to its owner's hand. If you do, this creature gains indestructible until end of turn.",
+            power: "4",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Temur Sabertooth",
+            types: ["Creature"],
+            subtypes: ["Cat"],
+            manaCost: { X: 2, G: 2 },
+            power: 4,
+            toughness: 3,
+            oracleText:
+                "{1}{G}: You may return another creature you control to its owner's hand. If you do, this creature gains indestructible until end of turn.",
+            activatedAbilities: [
+                {
+                    id: "temur-sabertooth-ability",
+                    oracleText:
+                        "{1}{G}: You may return another creature you control to its owner's hand. If you do, this creature gains indestructible until end of turn.",
+                    cost: { mana: { X: 1, G: 1 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Return another creature you control to its owner's hand?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: {
+                                        type: "Creature",
+                                        excludeSource: true,
+                                    },
+                                    count: 1,
+                                    prompt: "Return another creature you control to its owner's hand.",
+                                    bind: "$bounce1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$bounce1" },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$each" },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$bounce1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "grantAbility",
+                                            target: { ref: "$source" },
+                                            ability: "indestructible",
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c596b847-4e05-4279-8675-b4e39cb3dc91",
+            name: "Manhole Missile",
+            manaCost: "{1}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "Manhole Missile deals 3 damage to target creature. You may put a card from your hand on the bottom of your library. If you do, draw a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Manhole Missile",
+            types: ["Instant"],
+            manaCost: { X: 1, R: 1 },
+            oracleText:
+                "Manhole Missile deals 3 damage to target creature. You may put a card from your hand on the bottom of your library. If you do, draw a card.",
+            effects: [
+                { op: "dealDamage", amount: 3, to: { target: 0 } },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    count: { min: 0, max: 1 },
+                    prompt: "You may put a card from your hand on the bottom of your library.",
+                    bind: "$picked",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$picked" },
+                    player: "controller",
+                    from: "hand",
+                    to: "library",
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: "$picked" } },
+                    then: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "137de343-e3d0-4ccb-b8fc-680024387367",
+            name: "Ulamog's Reclaimer",
+            manaCost: "{4}{U}",
+            typeLine: "Creature — Eldrazi Processor",
+            oracleText:
+                "Devoid (This card has no color.)\nWhen this creature enters, you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand.",
+            power: "2",
+            toughness: "5",
+            layout: "normal",
+        },
+        expected: {
+            name: "Ulamog's Reclaimer",
+            types: ["Creature"],
+            subtypes: ["Eldrazi", "Processor"],
+            manaCost: { X: 4, U: 1 },
+            power: 2,
+            toughness: 5,
+            oracleText:
+                "Devoid (This card has no color.)\nWhen this creature enters, you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand.",
+            staticAbilities: ["devoid"],
+            triggerDescriptors: [
+                {
+                    id: "ulamog-s-reclaimer-trigger",
+                    oracleText:
+                        "When this creature enters, you may put a card an opponent owns from exile into that player's graveyard. If you do, return target instant or sorcery card from your graveyard to your hand.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: ["Instant", "Sorcery"],
+                        count: 1,
+                        zone: "graveyard",
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Put a card an opponent owns from exile into that player's graveyard?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-exile-card",
+                                    player: "controller",
+                                    zone: "exile",
+                                    zoneOwnerId: "opponent",
+                                    count: 1,
+                                    prompt: "Put a card an opponent owns from exile into that player's graveyard.",
+                                    bind: "$picked1",
+                                },
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$picked1" },
+                                    player: "opponent",
+                                    from: "exile",
+                                    to: "graveyard",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$picked1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "moveZone",
+                                            target: { target: 0 },
+                                            to: "hand",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "20c3c8ab-e996-462e-a1f6-87421fc3ee55",
+            name: "Warren Torchmaster",
+            manaCost: "{1}{R}",
+            typeLine: "Creature — Goblin Warrior",
+            oracleText:
+                "At the beginning of combat on your turn, you may blight 1. When you do, target creature gains haste until end of turn. (To blight 1, put a -1/-1 counter on a creature you control.)",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Warren Torchmaster",
+            types: ["Creature"],
+            subtypes: ["Goblin", "Warrior"],
+            manaCost: { X: 1, R: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "At the beginning of combat on your turn, you may blight 1. When you do, target creature gains haste until end of turn. (To blight 1, put a -1/-1 counter on a creature you control.)",
+            triggerDescriptors: [
+                {
+                    id: "warren-torchmaster-trigger",
+                    oracleText:
+                        "At the beginning of combat on your turn, you may blight 1. When you do, target creature gains haste until end of turn.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Blight 1?",
+                            bind: "$may2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may2" },
+                            then: [
+                                {
+                                    op: "choice",
+                                    kind: "choose-permanents",
+                                    player: "controller",
+                                    zone: "battlefield",
+                                    filter: { type: "Creature" },
+                                    count: 1,
+                                    prompt: "Put a -1/-1 counter on a creature you control.",
+                                    bind: "$chosen1",
+                                },
+                                {
+                                    op: "forEach",
+                                    select: { set: "bound", ref: "$chosen1" },
+                                    effects: [
+                                        {
+                                            op: "counters",
+                                            action: "add",
+                                            counter: "-1/-1",
+                                            target: { ref: "$each" },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        picksNonEmpty: { ref: "$chosen1" },
+                                    },
+                                    then: [
+                                        {
+                                            op: "reflexiveTrigger",
+                                            oracleText:
+                                                "When you do, target creature gains haste until end of turn.",
+                                            targetRequirement: {
+                                                type: "Creature",
+                                                count: 1,
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "grantAbility",
+                                                    target: { target: 0 },
+                                                    ability: "haste",
+                                                    duration: {
+                                                        phase: "end-of-turn",
+                                                    },
+                                                },
+                                            ],
                                         },
                                     ],
                                 },

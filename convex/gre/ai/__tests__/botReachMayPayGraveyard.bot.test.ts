@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
+import type { CardDefinition } from "../../../cards/types";
 import { playBotReach } from "../botReach";
 import { mayPayGraveyardPose } from "../botReachMayPayGraveyard";
 import { graveyardLegProbe } from "../../__tests__/fixtures/mayPayGraveyardLegProbe.fixture";
@@ -14,6 +15,37 @@ describe("mayPayGraveyardPose", () => {
     it("poses a basic land card for a basic-land-card graveyard leg", () => {
         expect(mayPayGraveyardPose(graveyardLegProbe)).toEqual([
             { name: "Forest", owner: "me", zone: "graveyard", count: 1 },
+        ]);
+    });
+
+    it("poses another card for a leg that rules out its own source", () => {
+        const recursive = {
+            ...graveyardLegProbe,
+            triggeredAbilities: [],
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        graveyard: {
+                            action: "exile-chosen",
+                            filter: { type: "Creature", color: "B" },
+                            count: 1,
+                            excludeSource: true,
+                        },
+                    },
+                    prompt: "Exile another black creature card?",
+                    bind: "$paid",
+                },
+            ],
+        } as CardDefinition;
+        expect(mayPayGraveyardPose(recursive)).toEqual([
+            {
+                name: "Hypnotic Specter",
+                owner: "me",
+                zone: "graveyard",
+                count: 1,
+            },
         ]);
     });
 

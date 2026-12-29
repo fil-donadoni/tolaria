@@ -343,9 +343,11 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
         expect(gate.then.map((e) => e.op)).toEqual(["gainLife"]);
     });
 
-    it("an optional action that leaves no evidence it was paid is refused by name: a draw", () => {
+    it("an optional action that leaves no evidence it was paid is refused by name: a mill", () => {
+        // CR 701.17b — a library too short cannot be milled, so the answer
+        // alone does not say it happened.
         for (const text of [
-            "When this creature enters, you may draw a card. If you do, discard a card.",
+            "When this creature enters, you may mill a card. If you do, discard a card.",
         ]) {
             const outcome = compileCard(creature("Probe", text));
             expect(outcome.state, text).toBe("unparsed");

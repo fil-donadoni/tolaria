@@ -4121,6 +4121,11 @@ function isMayPayCost(value: unknown): boolean {
             ) {
                 return false;
             }
+            // "other than this card" is the flag; the instance list is the
+            // interpreter's to write.
+            if ("excludeSource" in leg && leg.excludeSource !== true)
+                return false;
+            if ("excludeInstanceIds" in leg) return false;
             // A may-pay entry carries ONE picker (`requestMayPay`): a
             // graveyard leg beside a permanent or hand leg could never be
             // picked alongside them, so the accept would be unanswerable.

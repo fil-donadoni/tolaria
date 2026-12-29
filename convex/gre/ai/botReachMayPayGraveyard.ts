@@ -22,8 +22,15 @@ import { tryGetCardByName } from "../../cards";
 import { mayPayGraveyardCandidates } from "../state";
 
 /** Graveyard bodies tried in order, the first matching the leg's filter is
- *  posed: a basic land, a creature, an artifact creature, an enchantment. */
-const GRAVEYARD_BODIES = ["Forest", "Grizzly Bears", "Ornithopter", "Castle"];
+ *  posed: a basic land, a creature, an artifact creature, an enchantment, a
+ *  black creature. */
+const GRAVEYARD_BODIES = [
+    "Forest",
+    "Grizzly Bears",
+    "Ornithopter",
+    "Castle",
+    "Hypnotic Specter",
+];
 
 /** Every may-pay graveyard leg in the card's scripts, at any depth. */
 function graveyardLegs(
@@ -52,6 +59,14 @@ function graveyardLegs(
     return out;
 }
 
+function withoutSourceExclusion(
+    leg: NonNullable<CostLegs["graveyard"]>
+): NonNullable<CostLegs["graveyard"]> {
+    if (leg.action === "exile") return leg;
+    const { excludeSource: _source, ...rest } = leg;
+    return rest;
+}
+
 /** The graveyard cards the position hands a card whose script offers a
  *  may-pay graveyard leg, or none. */
 export function mayPayGraveyardPose(def: CardDefinition): ScenarioCard[] {
@@ -59,7 +74,10 @@ export function mayPayGraveyardPose(def: CardDefinition): ScenarioCard[] {
     // as `triggerDescriptors`, a hand-written one as
     // `triggeredAbilities`, and the leg is the same either way.
     const legs = graveyardLegs(def);
-    return legs.flatMap((leg) => {
+    return legs.flatMap((printed) => {
+        // "other than this card" rules out the source, which the
+        // position holds elsewhere: every posed body is another card.
+        const leg = withoutSourceExclusion(printed);
         const name = GRAVEYARD_BODIES.find((body) => {
             const card = tryGetCardByName(body);
             return (
