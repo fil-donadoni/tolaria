@@ -14,7 +14,8 @@
  *     refused: the card being cast is on the stack by then (CR 601.2a), and
  *     the engine announces modes with it still in the zone it is cast from. An
  *     instant or sorcery is no permanent card (CR 110.4), so that count is
- *     exact all the same;
+ *     exact all the same. A spell face of a permanent card cast from the
+ *     graveyard would count itself: no card prints this condition there;
  *   - a triggered ability: every one of them but the cost, which is a fact
  *     about a cast.
  */

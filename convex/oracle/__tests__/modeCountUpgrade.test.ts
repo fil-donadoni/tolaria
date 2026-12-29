@@ -348,9 +348,10 @@ describe("one reader, two positions", () => {
     const upgrade = (
         condition: string,
         at: "spell" | "trigger",
-        tail = "you may choose both instead."
+        tail = "you may choose both instead.",
+        modeCount = 2
     ) =>
-        modeCountUpgradeRule(at, 2).run(
+        modeCountUpgradeRule(at, modeCount).run(
             `Choose one. If ${condition}, ${tail}`,
             parseContext()
         );
@@ -388,7 +389,8 @@ describe("one reader, two positions", () => {
         "you may choose one or more instead.",
         "choose three instead.",
     ])("refuses the count %s", (tail) => {
-        expect(upgrade("you control an artifact", "spell", tail).ok).toBe(
+        // Three modes, so "two" is not refused for want of a third.
+        expect(upgrade("you control an artifact", "spell", tail, 3).ok).toBe(
             false
         );
     });

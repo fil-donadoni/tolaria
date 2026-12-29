@@ -334,8 +334,8 @@ export function abilityOpsOf(state: GameState, move: Move): string[] {
     return [CLOSURE_OPS];
 }
 
-/** Every `op` name under `node`. An `if`'s `predicate`, an
- *  `activationCondition` and a `modeSelection` hold comparisons whose comparator is also spelled
+/** Every `op` name under `node`. An `if`'s `predicate` and an
+ *  `activationCondition` hold comparisons whose comparator is also spelled
  *  `op`, never Effect Ops — skipped, as `convex/oracle/gates.ts` skips them. */
 function collectOpNames(node: unknown, into: Set<string>): void {
     if (Array.isArray(node)) {
@@ -350,7 +350,6 @@ function collectOpNames(node: unknown, into: Set<string>): void {
         const key = keys[i];
         if (record.op === "if" && key === "predicate") continue;
         if (key === "activationCondition") continue;
-        if (key === "modeSelection") continue;
         collectOpNames(record[key], into);
     }
 }
