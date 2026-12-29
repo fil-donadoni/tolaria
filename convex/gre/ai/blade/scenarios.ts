@@ -6426,10 +6426,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // holding the Ballista has to be `opp` for this to be the OPPONENT's
         // end step from the bot's point of view. The built board hands priority
         // to the active player; one `pass` walks it to the bot (CR 513.1).
-        setup: [
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
+        setup: [{ kind: "pass", seat: "me" }],
         bot: "opp",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
@@ -6461,10 +6458,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             libraryCount: 20,
             life: { me: 1, opp: 20 },
         },
-        setup: [
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
+        setup: [{ kind: "pass", seat: "me" }],
         bot: "opp",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
@@ -10447,10 +10441,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             landCount: 5,
             libraryCount: 20,
         },
-        setup: [
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
+        setup: [{ kind: "pass", seat: "me" }],
         bot: "opp",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
@@ -10489,10 +10480,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             landCount: 5,
             libraryCount: 20,
         },
-        setup: [
-            { kind: "pass", seat: "me" },
-            { kind: "pass", seat: "opp" },
-        ],
+        setup: [{ kind: "pass", seat: "me" }],
         bot: "opp",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
@@ -41446,7 +41434,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: {
             predicate: (move) =>
-                move.kind === "replacement-order" &&
+                move?.kind === "replacement-order" &&
                 move.optionId.endsWith("|dredge"),
             describe: "dredges (option ending |dredge)",
         },
@@ -41481,7 +41469,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: {
             predicate: (move) =>
-                move.kind === "replacement-order" &&
+                move?.kind === "replacement-order" &&
                 move.optionId === "draw-normally",
             describe: "draws normally (option draw-normally)",
         },
