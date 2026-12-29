@@ -119,7 +119,7 @@
  */
 
 import { readNumberWord, YOUR_SPEED } from "./quantity";
-import { readSpellClasses, readSpellFilter } from "./spellClass";
+import { isEachSpell, readSpellClasses, readSpellFilter } from "./spellClass";
 import {
     graveyardCastForLifeRule,
     playFromLibraryTopRule,
@@ -290,7 +290,7 @@ export type StaticClauseIR =
      *  countered". `spells` absent: every spell. */
     | {
           readonly kind: "spell-counter-immunity";
-          readonly spells?: Pick<CompiledSpellFilter, "types" | "subtypes">;
+          readonly spells?: Omit<CompiledSpellFilter, "controller">;
           readonly controlledBy: "any-player" | "controller";
       }
     /**
@@ -1988,9 +1988,9 @@ const SPELLS_CANT_BE_COUNTERED =
  * "Spells you control can't be countered." (Hexing Squelcher), "Creature
  * spells can't be countered." (Gaea's Herald). CR 701.6a + CR 101.2: a counter
  * aimed at a covered spell does nothing. The class is the shared spell-class
- * reader's (`spellClass.ts`), kept only when it is card types or creature types:
- * a colour, an exclusion, a power or a keyword is refused, as is a sentence
- * naming abilities too, a duration, or a second effect.
+ * reader's (`spellClass.ts`), whole: types, subtypes, colours ("Green spells
+ * you control") and an excluded type. A power or a keyword is refused, as is a
+ * sentence naming abilities too, a duration, or a second effect.
  */
 const spellsCantBeCounteredRule: Rule<StaticClauseIR> = pattern(
     "spells can't be countered",
@@ -2000,32 +2000,17 @@ const spellsCantBeCounteredRule: Rule<StaticClauseIR> = pattern(
         // singular noun never reaches this pattern.
         const spells = readSpellFilter(match[1]!);
         if (!spells.ok) return spells;
-        const { types, subtypes, ...rest } = spells.value;
-        if (Object.keys(rest).length > 0)
+        // Whose spells they are is `controlledBy`: a "you cast" head is not
+        // this sentence.
+        const { controller, ...named } = spells.value;
+        if (controller !== undefined)
             return fail(
-                "a class of spells named by more than its types has no fixture",
-                match[1]!
-            );
-        // The filter's lists are any-of: "instant and sorcery spells" is one,
-        // "artifact creature spells" is both at once.
-        if (
-            (types?.length ?? 0) + (subtypes?.length ?? 0) > 1 &&
-            !match[1]!.includes(" and ")
-        )
-            return fail(
-                "stacked spell types are an intersection the filter cannot express",
+                'the spells are "you control", not "you cast"',
                 match[1]!
             );
         return ok({
             kind: "spell-counter-immunity" as const,
-            ...(types !== undefined || subtypes !== undefined
-                ? {
-                      spells: {
-                          ...(types !== undefined ? { types } : {}),
-                          ...(subtypes !== undefined ? { subtypes } : {}),
-                      },
-                  }
-                : {}),
+            ...(Object.keys(named).length > 0 ? { spells: named } : {}),
             controlledBy:
                 match[2] === undefined
                     ? ("any-player" as const)
@@ -2110,7 +2095,7 @@ export const fullTextEffectRule: Rule<StaticClauseIR> = rule(
 
 // ── Frame: cost modifier (CR 601.2f) ───────────────────────────────────────
 
-const COST_MODIFIER = /^(.+) cost \{(\d+)\} (more|less) to cast$/;
+const COST_MODIFIER = /^(.+?) (costs?) ((?:\{[^{}]+\})+) (more|less) to cast$/;
 
 /**
  * CR 606.3 (issue #3339) — "You may activate the loyalty abilities of <this>
@@ -2131,13 +2116,30 @@ export const costModifierRule: Rule<StaticClauseIR> = pattern(
     "cost modifier",
     COST_MODIFIER,
     (match): RuleResult<StaticClauseIR> => {
-        const spells = readSpellFilter(match[1]!);
+        const [, head, verb, printed, direction] = match;
+        const spells = readSpellFilter(head!);
         if (!spells.ok) return spells;
+        if ((verb === "costs") !== isEachSpell(head!))
+            return fail("the verb's number is not its subject's", match[0]!);
+        const generic = printed!.match(/^\{(\d+)\}$/);
+        if (generic !== null)
+            return ok({
+                kind: "cost-modifier" as const,
+                spells: spells.value,
+                direction: direction as "more" | "less",
+                amount: Number(generic[1]),
+            });
+        // CR 118.7b — a coloured REDUCTION spills onto generic mana, and the
+        // cards printing one add a sentence saying it doesn't.
+        if (direction === "less")
+            return fail("a coloured reduction is not read here", printed!);
+        const amount = readFixedAmount(printed!);
+        if (!amount.ok) return amount;
         return ok({
             kind: "cost-modifier" as const,
             spells: spells.value,
-            direction: match[3] as "more" | "less",
-            amount: Number(match[2]),
+            direction: "more" as const,
+            amount: amount.value,
         });
     }
 );
@@ -2268,7 +2270,7 @@ export const targetsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
                 'not "This spell costs {N} less to cast if it targets a …"',
                 span
             );
-        const reduction = readFixedReduction(match[1]!);
+        const reduction = readFixedAmount(match[1]!);
         if (!reduction.ok) return reduction;
         const phrase = `target ${match[2]!}`;
         const spell = narrowedStackRequirement(phrase);
@@ -2291,9 +2293,9 @@ export const targetsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
 const TARGETS_SELF_COST_REDUCTION =
     /^This spell costs ((?:\{[^{}]+\})+) less to cast if it targets an? (.+)$/;
 
-/** CR 118.7a-c — a printed reduction amount: a fixed number of generic mana, of
- *  coloured mana, or both. A variable, hybrid or Phyrexian amount is refused. */
-function readFixedReduction(printed: string): RuleResult<ManaCost> {
+/** CR 118.7a-c / 601.2f — a printed amount a cost is reduced or increased by: a
+ *  fixed number of generic mana, of coloured mana, or both. A variable, hybrid or Phyrexian amount is refused. */
+function readFixedAmount(printed: string): RuleResult<ManaCost> {
     const read = readManaCost(printed);
     if (!read.ok) return fail(read.reason, read.fragment);
     const { cost } = read;
@@ -2301,7 +2303,7 @@ function readFixedReduction(printed: string): RuleResult<ManaCost> {
         Object.keys(cost).length === 0 ||
         Object.values(cost).some((amount) => typeof amount !== "number")
     )
-        return fail(`${printed} is not a fixed reduction`, printed);
+        return fail(`${printed} is not a fixed amount of mana`, printed);
     return ok(cost);
 }
 
@@ -2348,7 +2350,7 @@ export const nthSpellCostReductionRule: Rule<StaticClauseIR> = rule(
             );
         if (nth > 1 && (types?.length ?? 0) > 1)
             return fail("a later spell of a union of types", match[2]!);
-        const reduction = readFixedReduction(match[3]!);
+        const reduction = readFixedAmount(match[3]!);
         if (!reduction.ok) return reduction;
         const generic = reduction.value.X;
         const each =

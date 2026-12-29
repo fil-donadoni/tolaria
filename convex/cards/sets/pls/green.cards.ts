@@ -654,33 +654,6 @@ export const rootGreevil = defineCard(() => ({
     ],
 }));
 
-// Thornscape Familiar — {1}{G} Creature — Insect, 2/1. "Red spells and
-// white spells you cast cost {1} less to cast." (CR 601.2f `cost-modifier`
-// static effect, two-colour `appliesToSpell` filter — Nightscape Familiar's
-// own two-colour shape (`pls/black.cards.ts`) with R/W in place of U/R.)
-export const thornscapeFamiliar = defineCard(() => ({
-    id: "76c6e426-6165-4f8e-8766-de768ae13452", // PLS 95
-    name: "Thornscape Familiar",
-    rarity: "common",
-    oracleText: "Red spells and white spells you cast cost {1} less to cast.",
-    manaCost: { X: 1, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Insect"],
-    power: 2,
-    toughness: 1,
-    staticEffects: [
-        {
-            kind: "cost-modifier",
-            appliesToSpell: (card, ctx, effectSource) =>
-                effectSource !== undefined &&
-                card.controllerId === effectSource.controllerId &&
-                (ctx.getColors(card).includes("R") ||
-                    ctx.getColors(card).includes("W")),
-            costReduction: { X: 1 },
-        },
-    ],
-}));
-
 // ─────────────────────────────────────────────────────────────────────────────
 // PLS C4 — source-scoped prevention shields (#1955, parent PRD #1935).
 // ─────────────────────────────────────────────────────────────────────────────
