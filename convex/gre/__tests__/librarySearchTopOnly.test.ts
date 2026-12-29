@@ -193,7 +193,7 @@ describe("an opponent searches only the top four cards (CR 701.23f)", () => {
         }));
 });
 
-describe("Doomsday under a narrowed search (CR 701.23d, CR 701.13a)", () => {
+describe("Doomsday searches four cards and exiles the rest (CR 701.23d, CR 701.13a)", () => {
     it("finds the four it looked at, exiles the rest, and asks for no fifth card", () => {
         const state = board();
         const head = cast(state, DOOMSDAY, "p2")!;
