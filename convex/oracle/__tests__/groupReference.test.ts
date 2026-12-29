@@ -4,7 +4,7 @@
 //
 //  1. GOLDEN — one real corpus card per accepted form, compiled whole. The
 //     forms the smoke planner cannot stage have theirs in
-//     `grammar/fixtures.ts` (Day of Black Sun, Breaching Leviathan, Wrap in Flames, …).
+//     `grammar/fixtures.ts` (Day of Black Sun, Breaching Leviathan, …).
 //  2. POSITIONS — the reference is one shared piece: the same words lower the
 //     same way behind a group spell, several targets, a trigger.
 //  3. REFUSALS — the pronoun and the noun name nothing they were not acted on.
