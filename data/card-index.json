@@ -11074,6 +11074,16 @@
         "source": "compiled"
     },
     {
+        "name": "Biblioplex Kraken",
+        "scryfallId": "1f69f0bf-6626-4418-9335-b79d75c99df1",
+        "oracleId": "a1bdba37-f034-412f-8395-adbaed95ad11",
+        "firstSet": "j22",
+        "firstPrintId": "1f69f0bf-6626-4418-9335-b79d75c99df1",
+        "firstPrintSet": "j22",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Big Bertha",
         "scryfallId": "bca1d8ba-69a5-4246-bfb8-150d72206c18",
         "oracleId": "32654ffa-b869-4f8b-a153-4242e8f9d92e",
@@ -21979,6 +21989,16 @@
         "firstPrintId": "037cb79c-163d-4b36-bd93-954eca8fe26e",
         "firstPrintSet": "dmu",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Clockwork Droid",
+        "scryfallId": "9b4fa6d0-dc2d-4903-bbba-6cf83be2b187",
+        "oracleId": "0aa875dc-89ae-4e7a-b10d-aadde8e2b95c",
+        "firstSet": "who",
+        "firstPrintId": "9b4fa6d0-dc2d-4903-bbba-6cf83be2b187",
+        "firstPrintSet": "who",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
