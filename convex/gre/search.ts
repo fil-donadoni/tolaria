@@ -261,6 +261,7 @@ import { abilityIsDenialExchange } from "./ai/denialExchange";
 import { abilityIsDrainExchange } from "./ai/drainExchange";
 import { abilityIsDrawExchange } from "./ai/drawExchange";
 import { ownsLibraryWin } from "./ai/libraryPile";
+import { drawFromEmptyLibraryWins } from "./replacements";
 import { abilityIsLifeGainExchange } from "./ai/lifeGainExchange";
 import { abilityIsRemovalExchange } from "./ai/removalExchange";
 import { assertNever } from "./assertNever";
@@ -2265,7 +2266,12 @@ const LIBRARY_WIN_TRIES = 4;
  *  (`ownsLibraryWin`), the default policy plays that ONE turn on a clone. A win
  *  it reaches is the leaf, paying the game time it took; anything else leaves
  *  the boundary's own score standing, so no other line gains a turn of
- *  development over its rivals. Draws nothing from `rng` anywhere else. */
+ *  development over its rivals. Draws nothing from `rng` anywhere else.
+ *
+ *  Not where the board already turns a draw from an empty library into a win
+ *  (Jace, Wielder of Mysteries): the decking terms price the approach to that
+ *  one, and a second reading ties the line that empties the library with every
+ *  line that could still do it next turn. */
 function horizonLeaf(
     state: GameState,
     botId: string,
@@ -2284,7 +2290,11 @@ function horizonLeaf(
     )
         return leaf;
     const bot = getPlayer(state, botId);
-    if (bot.library.length >= weights.deckingHorizon || !ownsLibraryWin(bot))
+    if (
+        bot.library.length >= weights.deckingHorizon ||
+        !ownsLibraryWin(bot) ||
+        drawFromEmptyLibraryWins(state, botId)
+    )
         return leaf;
     for (let i = 0; i < LIBRARY_WIN_TRIES; i++) {
         const played = cloneGameState(state);

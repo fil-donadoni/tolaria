@@ -163,6 +163,10 @@ of development over its rivals and the invariant of Amendment I holds for every
 line that does not win. Everywhere else the search draws and scores exactly as
 before.
 
+It is not read where the board already wins on a draw from an empty library
+(Jace, Wielder of Mysteries): the decking terms price that approach, and the
+second reading tied emptying the library now with emptying it a turn later.
+
 Known optimism: the tries keep the best of several playouts, so an opponent who
 answers in only some of them is read as not answering.
 
