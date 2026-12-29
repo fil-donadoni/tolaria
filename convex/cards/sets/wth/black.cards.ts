@@ -74,8 +74,12 @@ export const doomsday = defineCard(() => ({
             const gyIds = ctx.getGraveyardCards(me).map((c) => c.id);
             // CR 701.23d — "five cards", a quantity with no stated quality, so
             // the searcher must find five (or as many as possible).
-            const total = Math.min(5, libIds.length + gyIds.length);
-            const libMax = Math.min(total, libIds.length);
+            // CR 701.23f — a narrowed search finds only among the library's top
+            // cards; "exile the rest" below still reads the whole library.
+            const findable = (ctx.getLibrarySearchWindow(me, me) ?? libIds)
+                .length;
+            const total = Math.min(5, findable + gyIds.length);
+            const libMax = Math.min(total, findable);
             const libMin = Math.max(0, total - gyIds.length);
 
             // The library half is raised even with an empty library, matching

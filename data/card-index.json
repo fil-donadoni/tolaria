@@ -7822,6 +7822,14 @@
         "source": "compiled"
     },
     {
+        "name": "Aven Mindcensor",
+        "scryfallId": "5b8ede8a-5317-4662-b964-a9bd202a4aab",
+        "oracleId": "d9517c5d-66d0-4178-96fb-a8c04f311ad8",
+        "firstSet": "fut",
+        "firstPrintId": "5b8ede8a-5317-4662-b964-a9bd202a4aab",
+        "firstPrintSet": "fut"
+    },
+    {
         "name": "Aven of Enduring Hope",
         "scryfallId": "02c1310c-1b54-42dd-bf24-889770fa2ded",
         "oracleId": "e8291185-9d87-4aa2-b7ba-d4946e5a082f",

@@ -9265,6 +9265,23 @@ export interface SpellContext {
         toughness?: number;
     }>;
 
+    /** CR 701.23f — the cards of `ownerId`'s library a search by `searcherId`
+     *  may look at when the search is narrowed to the top cards, top first;
+     *  `undefined` when it is the whole library. A body that sizes its pick
+     *  from the library reads it: `requestChoice` already narrows what a
+     *  search offers. */
+    getLibrarySearchWindow: (
+        searcherId: string,
+        ownerId: string
+    ) => string[] | undefined;
+    /** The same cards for a search that asks no choice, fixed from here to the
+     *  library's next shuffle: until then every search of it in this resolution
+     *  is one search (CR 701.23h), so the cards found must not let deeper ones
+     *  in. */
+    beginLibrarySearch: (
+        searcherId: string,
+        ownerId: string
+    ) => string[] | undefined;
     /** Characteristics of every card in `playerId`'s library, read from the
      *  card registry (CR 108.1). Mirrors `getHandCards`; used to precompute the
      *  `candidateIds` allow-list of a filtered `search-library` choice (CR
@@ -12911,6 +12928,12 @@ export interface StaticPlayerGuard {
      *  opponent of the guard's protected player, finds nothing. Read by
      *  `isOpponentSearchProhibited` (`convex/gre/permanentGuard.ts`). */
     opponentsCantSearch?: boolean;
+    /** CR 614.1a / CR 701.23f — "If an opponent would search a library, that
+     *  player searches the top N cards of that library instead": the N. The
+     *  narrowed player is the one who SEARCHES, whoever owns the library, and
+     *  the narrowed search is still a search. Read by `librarySearchTopCount`
+     *  (`convex/gre/permanentGuard.ts`). */
+    opponentsSearchTopOnly?: number;
     /** Whose shroud this is. Defaults to `"controller"` (the source
      *  permanent's controller — "You have shroud", read directly off the
      *  card that grants it). `"chosen-player"` mirrors

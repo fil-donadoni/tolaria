@@ -375,11 +375,21 @@ function overlayKnownLibraryCards(
     // finding 4). Sharing the engine's derivation is also what keeps this from
     // becoming a third parallel answer to "what does this viewer know", which
     // is the drift `libraryKnownRuns.ts` exists to prevent.
+    //
+    // A search narrowed to the library's top cards (CR 701.23f) is the same
+    // case on the `librarySearch` channel. Only its chooser is sent that field,
+    // so its presence names the viewer for the callers that pass none.
+    const looker =
+        viewerId ?? (player.librarySearch ? headChoice?.playerId : undefined);
     const peekTop =
-        viewerId === undefined
+        looker === undefined
             ? 0
-            : openPeekTopCount(headChoice, player.id, viewerId);
-    const peek: KnownLibraryCard[] = (player.libraryPeek ?? [])
+            : openPeekTopCount(headChoice, player.id, looker);
+    const peek: KnownLibraryCard[] = (
+        player.librarySearch ??
+        player.libraryPeek ??
+        []
+    )
         .slice(0, peekTop)
         .map((card, index): KnownLibraryCard => ({ index, card }));
     // Peek entries WIN at a colliding index. Concatenating two sources can
@@ -502,8 +512,14 @@ export function projectedToGameState(
             // continuous top reveal, issue #1095) are overlaid onto the result
             // at their exact indices, so the bot never searches a top card it
             // can plainly see is a different card.
+            //
+            // A NARROWED search (`searchTopCount`, CR 701.23f) exposes only the
+            // top cards: they are overlaid the same way, so the library keeps
+            // its real size.
             library:
-                p.librarySearch ??
+                (state.pendingChoices?.[0]?.searchTopCount === undefined
+                    ? p.librarySearch
+                    : undefined) ??
                 overlayKnownLibraryCards(
                     (() => {
                         const cardIds = knowledgeFor(deckKnowledge, p.id);

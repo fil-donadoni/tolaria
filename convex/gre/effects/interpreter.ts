@@ -3694,11 +3694,15 @@ function extremeByStat(
  *  two cards" with one card in hand discards one, CR 701.9b). `zoneOwnerId`
  *  is the owner of the zone being read — the chooser by default, but a
  *  different player when the Op's `zoneOwnerId` field is set (issue #920 —
- *  "target player reveals their hand, YOU choose a card from it"). */
+ *  "target player reveals their hand, YOU choose a card from it").
+ *  `librarySearcherId` names the player SEARCHING a library, whose look may be
+ *  narrowed to its top cards (CR 701.23f): still a search, so still
+ *  `wholeZone`. */
 function choiceCandidates(
     ctx: SpellContext,
     op: ChoicePool,
-    zoneOwnerId: string
+    zoneOwnerId: string,
+    librarySearcherId?: string
 ): ChoicePoolResult {
     // Fail closed if a script bypassed the validator: a restriction that
     // cannot be applied here must leave NO candidate, never the whole zone.
@@ -3883,16 +3887,18 @@ function choiceCandidates(
         // explicit `candidateIds` allow-list via the shared `matchesCardFilter`
         // matcher (mirrors `countSet`'s graveyard branch). No filter — every
         // card in the library is eligible (Vampiric Tutor, Entomb).
-        if (!op.filter) {
-            return {
-                available: ctx.getLibraryCards(zoneOwnerId).length,
-                wholeZone: true,
-            };
+        const looked =
+            librarySearcherId === undefined
+                ? undefined
+                : ctx.getLibrarySearchWindow(librarySearcherId, zoneOwnerId);
+        const libraryCards = ctx.getLibraryCards(zoneOwnerId);
+        if (!op.filter && looked === undefined) {
+            return { available: libraryCards.length, wholeZone: true };
         }
         const filter = op.filter;
-        const ids = ctx
-            .getLibraryCards(zoneOwnerId)
-            .filter((c) => matchesCardFilter(ctx, c, filter))
+        const ids = libraryCards
+            .filter((c) => looked === undefined || looked.includes(c.id))
+            .filter((c) => !filter || matchesCardFilter(ctx, c, filter))
             .map((c) => c.id);
         return { available: ids.length, candidateIds: ids, wholeZone: true };
     }
@@ -5655,8 +5661,17 @@ export const OP_EXECUTORS: {
                           : zone === "graveyard"
                             ? ctx.getGraveyardCards(playerId)
                             : ctx.getExileCards(playerId);
+                // CR 701.23f — sweeping a library for a description searches
+                // it, so a narrowed searcher finds only among its top cards.
+                const looked =
+                    zone === "library"
+                        ? ctx.beginLibrarySearch(ctx.controller, playerId)
+                        : undefined;
                 for (let k = 0; k < cards.length; k++) {
                     const card = cards[k];
+                    if (looked !== undefined && !looked.includes(card.id)) {
+                        continue;
+                    }
                     if (matchesCardFilter(ctx, card, op.filter)) {
                         ctx.moveCardById(playerId, card.id, zone, op.to);
                     }
@@ -9225,7 +9240,12 @@ export const OP_EXECUTORS: {
             available: poolSize,
             candidateIds: poolIds,
             wholeZone,
-        } = choiceCandidates(ctx, op, zoneOwnerId);
+        } = choiceCandidates(
+            ctx,
+            op,
+            zoneOwnerId,
+            op.kind === "search-library" ? playerId : undefined
+        );
         // CR 701.23a / 701.20a (issue #3808) — a CATEGORISED library pick
         // ("a land card of each basic land type"; "a creature card, a land
         // card, and a noncreature, nonland card"). The categories are

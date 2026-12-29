@@ -127,7 +127,8 @@ export function orderTopAnswerIsPublic(
  *  — the fateseal split (CR 701.29, Jace's +2: the controller looks into the
  *  target player's library).
  *
- *  Only the kinds whose `candidateIds` ARE the top N qualify. `reorder-library`
+ *  Only the kinds whose `candidateIds` ARE the top N qualify, plus a library
+ *  search narrowed to the top cards, which carries its own count. `reorder-library`
  *  and `divide-piles` also expose a peek, but their candidates may sit anywhere
  *  in the library (`gameProjections.ts` says so where it builds
  *  `peekCandidateIds`), so they are not a top RUN and this function's index
@@ -148,6 +149,10 @@ export function openPeekTopCount(
         case "look-distribute":
         case "draw-look-keep":
             return choice.candidateIds?.length ?? 0;
+        // CR 701.23f — a search narrowed to the top cards looks at that run;
+        // an ordinary one sees the whole library, which is not a top run.
+        case "search-library":
+            return choice.searchTopCount ?? 0;
         default:
             return 0;
     }
