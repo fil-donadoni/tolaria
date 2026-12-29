@@ -4053,9 +4053,9 @@ function routeRevealedFromLibrary(
  *  `revealAndCategorize`): no picker opened, so this is the only place the
  *  looked-at cards are shown. `reveal: "window"` reveals them to every player
  *  (CR 701.20a); otherwise it was a look, shown to `lookerId` alone
- *  (CR 701.20e, issue #15146). Raised on a single-execution no-suspend path,
- *  so it never double-pops, and it grants no persistent Card Knowledge
- *  (ADR 0026): that stays with the cards' destination. */
+ *  (CR 701.20e, issue #15146). The path runs once, with no choice to resume
+ *  from, so the dialog never double-pops. It grants no persistent Card
+ *  Knowledge (ADR 0026): that stays with the cards' destination. */
 function notifyNothingKept(
     ctx: SpellContext,
     lookerId: string,
