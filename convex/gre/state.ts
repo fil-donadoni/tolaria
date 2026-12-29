@@ -3413,13 +3413,14 @@ function isTargetStillLegal(
                 return false;
             const player = state.players.find((p) => p.id === target.id);
             // CR 608.2b + CR 611.2a — …or one who gained hexproof, hexproof
-            // from a quality or shroud until end of turn in response, read
-            // through the SAME predicate the announcement gates use. With no
+            // from a quality or shroud until end of turn in response, or a
+            // permanent's static hexproof, read through the SAME predicate the announcement gates use. With no
             // item there is no source to narrow by: naming the player as the
             // controller keeps only the source-free half, shroud.
             if (
                 player &&
                 playerKeywordBarsTargeting(
+                    state,
                     player,
                     item
                         ? stackItemGuardSource(item)
@@ -7914,6 +7915,10 @@ export function runDamageReplacement(
     // prevention, CR 614.9), and skipping it under `unredirectable` would stop
     // Divine Presence's clamp, which is neither.
     const locks = { unpreventable, unredirectable };
+    // CR 113.7 — the source of a triggered ability on the stack.
+    const sourcePermanentId = state.stack.find(
+        (st) => st.id === sourceInstanceId
+    )?.triggerSourceId;
     // CR 616.1 (issue #11835) — what the loop needs to apply a downstream
     // candidate (a transient damage entry, a recipient-keyed CR 615 shield,
     // protection) the affected player picks ahead of its rank.
@@ -7933,6 +7938,7 @@ export function runDamageReplacement(
             kind: "damage",
             sourceInstanceId,
             sourceControllerId,
+            ...(sourcePermanentId === undefined ? {} : { sourcePermanentId }),
             sourceColors: desc.colors,
             sourceTypes: desc.types,
             sourceSubtypes: desc.subtypes,

@@ -171,7 +171,6 @@ interface Accumulator {
     /** CR 601.2f — the spell's own cost reduction. */
     selfCostReduction: SelfCostReduction | undefined;
     damagePreventionCounterRemoval: boolean;
-    preventsDamageToController: boolean;
     damageLifeFloor: DamageLifeFloor | undefined;
     /** CR 614.1a — compiled replacement descriptors, in line order. */
     compiledReplacements: CompiledReplacementEffect[];
@@ -1083,8 +1082,6 @@ function lowerLine(
             acc.triggerDescriptors.push(...(out.triggeredAbilities ?? []));
             if (out.damagePreventionCounterRemoval === true)
                 acc.damagePreventionCounterRemoval = true;
-            if (out.preventsDamageToController === true)
-                acc.preventsDamageToController = true;
             if (out.damageLifeFloor !== undefined)
                 acc.damageLifeFloor = out.damageLifeFloor;
             acc.compiledReplacements.push(...(out.replacements ?? []));
@@ -1860,7 +1857,6 @@ export function lowerCard(
         handExileCostReduction: undefined,
         selfCostReduction: undefined,
         damagePreventionCounterRemoval: false,
-        preventsDamageToController: false,
         damageLifeFloor: undefined,
         compiledReplacements: [],
         extraLandDrops: 0,
@@ -2123,9 +2119,6 @@ export function lowerCard(
     // CR 615 — likewise a closure pair; `expandDefinition` rebuilds it.
     if (acc.damagePreventionCounterRemoval)
         definition.damagePreventionCounterRemoval = true;
-    // CR 615 — likewise a closure; `expandDefinition` rebuilds it.
-    if (acc.preventsDamageToController)
-        definition.preventsDamageToController = true;
     // CR 614.1a — likewise a closure; `expandDefinition` rebuilds it.
     if (acc.damageLifeFloor !== undefined)
         definition.damageLifeFloor = acc.damageLifeFloor;

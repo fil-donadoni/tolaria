@@ -18,11 +18,13 @@
 
 import { hasMaxSpeed } from "../gre/speed";
 import type { CompiledStaticCondition } from "./compiledStatics";
+import { matchesPermanentFilter } from "./filters";
 import type {
     CardDefinition,
     DamageReplacementEvent,
     DrawReplacementEffect,
     DrawReplacementOutcome,
+    PermanentFilter,
     PermanentView,
     ReplacementEffect,
     ReplacementStateView,
@@ -84,6 +86,23 @@ export type CompiledReplacementEffect =
           /** "to a permanent or player" / "to an opponent" / "to an opponent
            *  or a permanent an opponent controls". */
           readonly recipient: DamageRecipientScope;
+          readonly condition?: CompiledReplacementCondition;
+      }
+    /**
+     * CR 615.1a — "Prevent all [combat | noncombat] damage that would be dealt
+     * [to <parties>] [and dealt by <parties>]." Rebuilds into an
+     * `eventKind: "damage"` prevention that consumes the event. `damage`
+     * absent is every damage. The event matches when its recipient is one of
+     * `to` OR its source is one of `by`, which is what "dealt to and dealt by"
+     * says; at least one of the two is present.
+     */
+    | {
+          readonly kind: "damage-prevention";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly damage?: "combat" | "noncombat";
+          readonly to?: readonly DamageParty[];
+          readonly by?: readonly DamageParty[];
           readonly condition?: CompiledReplacementCondition;
       }
     /**
@@ -195,6 +214,32 @@ export interface DamageMultiplySource {
      *  a spell included (CR 109.2c). */
     readonly subtype?: string;
 }
+
+/** Who a `damage-prevention` shields, or whose damage it prevents. Closed. */
+export type DamageParty =
+    /** CR 109.5 — the controller of the permanent carrying the effect. */
+    | { readonly kind: "you" }
+    /** CR 201.5 — the permanent itself. */
+    | { readonly kind: "self" }
+    /** CR 303.4b / 301.5a — the enchanted or equipped creature. */
+    | { readonly kind: "host" }
+    /** CR 611.3a — whatever permanents match as the damage would be dealt. */
+    | { readonly kind: "permanents"; readonly filter: PermanentFilter };
+
+/** The `PermanentFilter` fields a {@link DamageParty} may carry: the ones
+ *  `ReplacementStateView` answers. The grammar refuses any other. */
+export const DAMAGE_PARTY_FILTER_FIELDS: ReadonlySet<string> = new Set([
+    "types",
+    "requireTypes",
+    "excludeTypes",
+    "subtypes",
+    "excludeSubtypes",
+    "colors",
+    "controllerRelation",
+    "isAttacking",
+    "excludeSource",
+    "isToken",
+]);
 
 /** Whom the damage would be dealt to, read against the effect's controller. */
 export type DamageRecipientScope =
@@ -352,6 +397,93 @@ export function compiledDamageMultiplyReplacement(
                       kind: "modified",
                       event: { ...event, amount: event.amount * factor },
                   },
+    };
+}
+
+/** Whether the permanent `id` is `party`, as the damage would be dealt
+ *  (CR 611.3a). A permanent the battlefield no longer holds matches no set. */
+function isPermanentParty(
+    party: DamageParty,
+    id: string,
+    self: PermanentView,
+    state: ReplacementStateView
+): boolean {
+    switch (party.kind) {
+        case "you":
+            return false;
+        case "self":
+            return id === self.id;
+        case "host":
+            return id === self.attachedTo;
+        case "permanents": {
+            const playerList = state.players;
+            for (let i = 0; i < playerList.length; i++) {
+                const card = playerList[i].battlefield.find((c) => c.id === id);
+                if (card === undefined) continue;
+                return matchesPermanentFilter(
+                    {
+                        ...card,
+                        // CR 508.1k — an attacking creature, off the live combat.
+                        isAttacking:
+                            state.combat?.attackerIds.includes(id) === true,
+                    },
+                    party.filter,
+                    {
+                        selfInstanceId: self.id,
+                        selfControllerId: self.controllerId,
+                    }
+                );
+            }
+            return false;
+        }
+        default: {
+            const never: never = party;
+            throw new Error(`no damage party ${JSON.stringify(never)}`);
+        }
+    }
+}
+
+/** CR 615.1a — the rebuilt static prevention: damage of the named kind, to
+ *  one of the shielded parties or from one of the muzzled ones, is not
+ *  dealt. */
+export function compiledDamagePrevention(
+    descriptor: Extract<
+        CompiledReplacementEffect,
+        { kind: "damage-prevention" }
+    >
+): ReplacementEffect {
+    const { damage, to = [], by = [], condition } = descriptor;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "damage",
+        damageEffectKind: "prevention",
+        appliesTo: (event, self, state) => {
+            if (event.kind !== "damage") return false;
+            // CR 120.2a / 120.2b — dealt as a result of combat, or not.
+            if (
+                damage !== undefined &&
+                event.isCombat !== (damage === "combat")
+            )
+                return false;
+            if (!replacementConditionHolds(condition, self, state))
+                return false;
+            const { target } = event;
+            const recipient =
+                target.type === "player"
+                    ? target.id === self.controllerId &&
+                      to.some((party) => party.kind === "you")
+                    : target.type === "permanent" &&
+                      to.some((party) =>
+                          isPermanentParty(party, target.id, self, state)
+                      );
+            if (recipient) return true;
+            const source = event.sourcePermanentId ?? event.sourceInstanceId;
+            return by.some((party) =>
+                isPermanentParty(party, source, self, state)
+            );
+        },
+        replace: () => ({ kind: "consumed" }),
     };
 }
 
@@ -550,6 +682,8 @@ function compiledReplacementEffect(
             return compiledDamageBonusReplacement(descriptor);
         case "damage-multiply":
             return compiledDamageMultiplyReplacement(descriptor);
+        case "damage-prevention":
+            return compiledDamagePrevention(descriptor);
         case "token-count":
             return compiledTokenCountReplacement(descriptor);
         case "counter-count":
