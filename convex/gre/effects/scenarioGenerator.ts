@@ -111,6 +111,7 @@ import {
     stackSpellSeedFor,
     type StackSpellSeed,
 } from "./scenarioStackSpell";
+import { planHandPickReads } from "./scenarioHandPickReads";
 
 /** The two fixed seats every generated scenario uses: p1 casts, p2 is the
  *  opponent / target owner. CR 102.2 — a two-player game. */
@@ -17012,6 +17013,20 @@ export function planSmokeBranches(
 ): SmokeBranchPlans {
     const auraReturn = planAuraReturn(authored, host);
     if (auraReturn !== null) return { plans: auraReturn, skipped: [] };
+    // Hand picks read by later Ops (`scenarioHandPickReads.ts`): a spell's
+    // seats are the canned two, its base board the empty scenario.
+    const handPicks =
+        host.site === "spell"
+            ? planHandPickReads(authored, {
+                  seats: { controller: CASTER_ID, opponent: OPPONENT_ID },
+                  leftoverCardId: FILLER_CARD_ID,
+                  buildBase: () => {
+                      const built = buildScenario(emptyRequirements(host));
+                      return "skip" in built ? null : built;
+                  },
+              })
+            : null;
+    if (handPicks !== null) return handPicks;
     const effects = flattenNestedSacrificeGates(authored);
     const legacy = (): SmokeBranchPlans => ({
         plans: [
