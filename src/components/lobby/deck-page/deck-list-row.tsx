@@ -25,7 +25,7 @@ export default function DeckListRow({
                 {...edit?.drag}
                 variant="ghost"
                 size="regular"
-                aria-label={`${row.count} ${row.name}`}
+                aria-label={`${row.count} ${row.name}${edit?.illegal ? ", not legal" : ""}`}
                 data-dimmed={dimmed || undefined}
                 className={cn(
                     "relative h-9 w-full justify-start gap-3 overflow-hidden px-2 max-md:h-11",
@@ -44,6 +44,13 @@ export default function DeckListRow({
                         objectPosition="object-[50%_30%]"
                     />
                 </span>
+                {edit?.illegal && (
+                    <span
+                        aria-hidden
+                        data-illegal
+                        className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-danger bg-danger/40"
+                    />
+                )}
                 <span className="relative w-5 text-right text-text-muted tabular-nums">
                     {row.count}
                 </span>

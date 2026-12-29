@@ -35,6 +35,7 @@ export default function ResultTile({
                               ? "reduced"
                               : "gained"
                     }
+                    illegal={editor.illegal(row.name)}
                     draggable
                     onDragStart={() => editor.setDrag({ row, from: "search" })}
                     onDragEnd={() => editor.setDrag(null)}

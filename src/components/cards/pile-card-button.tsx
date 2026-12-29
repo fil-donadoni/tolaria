@@ -26,6 +26,7 @@ export default function PileCardButton({
     count,
     current = false,
     badge = "same",
+    illegal = false,
     className,
     ...button
 }: Omit<ComponentProps<"button">, "type" | "style" | "children" | "name"> & {
@@ -36,6 +37,8 @@ export default function PileCardButton({
     current?: boolean;
     /** The ×N badge's tone; `null` draws no badge and no pile. */
     badge?: keyof typeof BADGE_TONE | null;
+    /** The format refuses this card: a red edge and a red veil, all over it. */
+    illegal?: boolean;
 }) {
     return (
         <div className="group/tile">
@@ -50,6 +53,13 @@ export default function PileCardButton({
                 style={{ boxShadow: pileEdgeShadow(badge ? count : 1) }}
             >
                 <SideboardCardImage cardId={cardId} name={name} />
+                {illegal && (
+                    <span
+                        aria-hidden
+                        data-illegal
+                        className="pointer-events-none absolute inset-0 card-corner border-3 border-danger bg-danger/40"
+                    />
+                )}
                 {badge && (
                     <span
                         data-copy-badge={badge}

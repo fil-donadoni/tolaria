@@ -17,7 +17,9 @@ export default function DeckCardTile({
     /** One copy on its own (the sample hand): no pile, no badge. */
     single?: boolean;
 }) {
-    const edit = useDeckCardEdit(row, "tile");
+    const editing = useDeckCardEdit(row, "tile");
+    // A card of the sample hand is drawn, not edited.
+    const edit = single ? null : editing;
     const tile = (
         <PileCardButton
             {...reader.cardProps(row)}
@@ -26,8 +28,9 @@ export default function DeckCardTile({
             name={row.name}
             count={row.count}
             badge={single ? null : edit?.illegal ? "reduced" : "same"}
+            illegal={edit?.illegal}
             current={reader.current?.cardId === row.cardId}
-            aria-label={`${single ? 1 : row.count} ${row.name}`}
+            aria-label={`${single ? 1 : row.count} ${row.name}${edit?.illegal ? ", not legal" : ""}`}
             data-dimmed={dimmed || undefined}
             className={dimmed ? "brightness-35 saturate-50" : undefined}
         />
