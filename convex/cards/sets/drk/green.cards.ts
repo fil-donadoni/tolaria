@@ -296,6 +296,7 @@ export const peopleOfTheWoods = defineCard(() => ({
     staticEffects: [
         {
             kind: "pt-cda",
+            defines: "toughness",
             applies: EFFECT_AFFECTS_SELF,
             compute: (source, state) => {
                 let forests = 0;
