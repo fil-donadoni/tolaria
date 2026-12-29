@@ -1624,6 +1624,20 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 101.2 — the same player-scoped guard, by the actions it bars.
+        case "opponents-cant-cause":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "player-guard",
+                            id: nextId("opponents-cant-cause"),
+                            opponentsCantCause: clause.actions,
+                        },
+                    ],
+                },
+            };
         // CR 119.7 / 611.3a — the each-player life-gain lock is already the
         // engine's own JSON-pure effect (`StaticPlayerRestriction` carries no
         // predicate).
