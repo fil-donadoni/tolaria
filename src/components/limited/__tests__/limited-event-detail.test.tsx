@@ -250,6 +250,28 @@ describe("LimitedEventDetail — unseated creator Start (issue #5665)", () => {
         await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1));
     });
 
+    it("a start that times out shows a readable message, not Convex's envelope (issue #15050)", async () => {
+        startMock.mockRejectedValueOnce(
+            new Error(
+                "[CONVEX M(limitedEvents:startLimitedEvent)] [Request ID: 1] Server Error Function execution timed out (maximum duration: 1s) Called by client"
+            )
+        );
+        const consoleError = vi
+            .spyOn(console, "error")
+            .mockImplementation(() => {});
+        eventMock.mockReturnValue(
+            makeEvent({ status: "open", createdBy: "user-1" })
+        );
+        render(<LimitedEventDetail eventId={"event-1" as never} />);
+        fireEvent.click(document.querySelector('[data-hero-cta="start"]')!);
+
+        expect(
+            await screen.findByText(/The server took too long/)
+        ).toBeTruthy();
+        expect(screen.queryByText(/CONVEX/)).toBeNull();
+        consoleError.mockRestore();
+    });
+
     it("a seated creator starts immediately, no dialog", async () => {
         eventMock.mockReturnValue(
             makeEvent({ status: "open", createdBy: "user-1" })

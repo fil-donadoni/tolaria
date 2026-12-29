@@ -5,14 +5,16 @@
 // Owner rule (2026-11-08): a review never changes a choice already made. The
 // deck is DECIDED once, when the seat's Pool is final (Sealed: Pools dealt;
 // Draft: draft completed) or, for a seat that drops after that, when it drops
-// — and stored. Every later reader (round pairing strength, the pairing Match
+// — and stored, by a scheduled build of its own (`buildAutoBuiltDecks`). Every later reader (round pairing strength, the pairing Match
 // hookup in `convex/game.ts`, the event view, the archive) reads this row, so
 // an Admin edit to a Card Profile or a Pick Rating after Pool-final never
 // reaches a deck already built.
 //
-// Legacy tolerance: an event whose Pools were final BEFORE this table existed
-// has no rows; its readers fall back to on-demand computation
-// (`convex/limitedEvents.ts`'s `autoBuildSeatDeck`). No backfill — a backfill
+// A missing row means one of two things, told apart by the event's
+// `autoBuildRequestedAt`. Present: the deck is PENDING, and readers say so.
+// Absent: a legacy event, whose Pools were final BEFORE this table existed; its
+// readers fall back to on-demand computation (`convex/limitedEvents.ts`'s
+// `loadSeatDeckBuilder`). No backfill — a backfill
 // would itself build with TODAY's profiles, which is no more "the deck decided
 // back then" than the fallback is.
 import type { Id } from "./_generated/dataModel";

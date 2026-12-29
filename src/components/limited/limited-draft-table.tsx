@@ -28,6 +28,7 @@ import DeckZonePeek from "~/components/deckbuilder/deck-zone-peek";
 import ActionSheet from "~/components/ui/action-sheet";
 import type { DeckZoneSelection } from "~/components/deckbuilder/deckZoneSelection";
 import { cardBase } from "~/lib/cardSizing";
+import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import { useDraftKeyboardPicks } from "~/hooks/useDraftKeyboardPicks";
 import { HOTKEYS } from "~/lib/hotkeys";
 import LimitedDraftPack from "./limited-draft-pack";
@@ -308,9 +309,7 @@ export default function LimitedDraftTable({
         try {
             await submitPick({ eventId, pickId });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Something went wrong."
-            );
+            setError(extractMutationErrorMessage(err));
         } finally {
             setPending(false);
         }
@@ -431,9 +430,7 @@ export default function LimitedDraftTable({
                 });
             }
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Something went wrong."
-            );
+            setError(extractMutationErrorMessage(err));
         } finally {
             setPending(false);
         }

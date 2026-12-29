@@ -40,6 +40,7 @@ import LimitedEventDraftProgress from "./limited-event-draft-progress";
 import { packSourceForEvent } from "~/lib/limited/limitedHub";
 import { limitedEventHero } from "~/lib/limited/limitedEventHero";
 import { OPEN_DECKLISTS_JOIN_WARNING } from "~/lib/openDecklists";
+import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import {
     arePoolsDealt,
     areDraftPicksLegal,
@@ -210,9 +211,7 @@ export default function LimitedEventDetail({
         try {
             await run();
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Something went wrong."
-            );
+            setError(extractMutationErrorMessage(err));
         } finally {
             setPending(false);
         }

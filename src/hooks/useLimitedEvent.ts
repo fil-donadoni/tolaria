@@ -10,6 +10,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { usePageVisible } from "~/hooks/usePageVisible";
+import { extractMutationErrorMessage } from "~/lib/mutation-error";
 
 // Limited Event skeleton + Sealed flow (PRD #1107, ADR 0054/0055, issue
 // #1110). Thin wrapper hooks over `convex/limitedEvents.ts`'s
@@ -196,9 +197,7 @@ export function useJoinLimitedEvent(
             await join({ eventId });
             onJoined(eventId);
         } catch (err) {
-            setJoinError(
-                err instanceof Error ? err.message : "Failed to join event."
-            );
+            setJoinError(extractMutationErrorMessage(err));
         } finally {
             setJoinPendingEventId(null);
         }
