@@ -2,6 +2,7 @@ import {
     offBoardSourceCandidates,
     type OffBoardSourceCandidate,
 } from "./gre/damageSourceChoice";
+import { redactHiddenPicks } from "./gre/hiddenPicks";
 import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
     CardInstanceState,
@@ -876,6 +877,28 @@ function projectBattlefieldCard(
     return decorate(slimmed);
 }
 
+/** The hand and library cards of `state` whose identity `players`, their
+ *  projection, withholds from the viewer. Read off the projected zones, so
+ *  what a player may see is decided in one place. */
+function withheldCardIds(
+    state: GameState,
+    players: readonly PublicPlayer[]
+): ReadonlySet<string> {
+    const withheld = new Set<string>();
+    for (const player of state.players) {
+        for (const card of player.hand) withheld.add(card.id);
+        for (const card of player.library) withheld.add(card.id);
+    }
+    for (const player of players) {
+        for (const card of player.hand) if (card) withheld.delete(card.id);
+        for (const { card } of player.library.known) withheld.delete(card.id);
+        for (const card of player.librarySearch ?? []) withheld.delete(card.id);
+        for (const card of player.libraryPeek ?? []) withheld.delete(card.id);
+        for (const card of player.revealedHand ?? []) withheld.delete(card.id);
+    }
+    return withheld;
+}
+
 /** Projects one STACK item for a given viewer (CR 702.37c / 708.2, issues
  *  #2705 / #1735). Exactly the battlefield rule, applied to the zone that had
  *  no rule at all: a face-down morph spell sits on the stack for a whole
@@ -902,6 +925,9 @@ function projectBattlefieldCard(
  *  controller keeps seeing their own card and the opponent does not. */
 function projectStackItem(
     item: StackItem,
+    /** The hand and library cards this projection hides ({@link
+     *  withheldCardIds}); asked only for an object holding answers. */
+    withheld: () => ReadonlySet<string>,
     viewerId: string,
     /** CR 724.4 (ADR 0181) — see `projectBattlefieldCard`. */
     knowers: readonly string[] = [viewerId]
@@ -909,9 +935,11 @@ function projectStackItem(
     const slimmed = slimCard(item);
     if (slimmed.collectedChoices) {
         // CR 101.1 over 101.4b — another player's hidden number stays hidden.
-        slimmed.collectedChoices = redactSecretNumbers(
-            slimmed.collectedChoices,
-            knowers
+        // CR 101.4a — so does a picked card the viewer cannot see now.
+        slimmed.collectedChoices = redactHiddenPicks(
+            item,
+            redactSecretNumbers(slimmed.collectedChoices, knowers),
+            withheld()
         );
     }
     if (!item.faceDown) return slimmed;
@@ -2356,6 +2384,9 @@ export function projectPublicState(
         };
     });
 
+    let withheldIds: ReadonlySet<string> | undefined;
+    const withheld = () => (withheldIds ??= withheldCardIds(state, players));
+
     // The wire form: a `$`-led key is refused by Convex as a query value
     // (`gre/reservedFieldNames.ts`); `projectedToGameState` reads it back.
     return escapeReservedFieldNames({
@@ -2383,7 +2414,7 @@ export function projectPublicState(
         // (`publicViewNeedsLifeSeries`), which holds because of this gate.
         lifeSeries: endOfGameOnly(state, state.lifeSeries),
         stack: state.stack.map((item) =>
-            projectStackItem(item, viewerId, knowers)
+            projectStackItem(item, withheld, viewerId, knowers)
         ),
         // CR 603.3b / ADR 0058 — the off-stack simultaneous-trigger batch is
         // public (the triggers are going on the stack); slim it like `stack` so
@@ -2398,7 +2429,7 @@ export function projectPublicState(
         // the face-down permanent that is its source. A bare `slimCard` sent
         // that permanent's real card id straight to the opponent.
         pendingTriggerBatch: state.pendingTriggerBatch?.map((i) =>
-            projectStackItem(i, viewerId, knowers)
+            projectStackItem(i, withheld, viewerId, knowers)
         ),
         // CR 702.50a — an epic trigger's spell is a full stack item; the raw
         // spread would ship its fat card def.
@@ -2410,6 +2441,7 @@ export function projectPublicState(
                                 ...t,
                                 spellToCopy: projectStackItem(
                                     t.spellToCopy,
+                                    withheld,
                                     viewerId
                                 ),
                             }

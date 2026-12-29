@@ -123535,6 +123535,14 @@
         "source": "compiled"
     },
     {
+        "name": "Stronghold Gambit",
+        "scryfallId": "0d18050e-9aad-471e-a6ae-66e5fa2bbb6f",
+        "oracleId": "797bb53d-b111-41fe-95d7-64cb0f833b22",
+        "firstSet": "nem",
+        "firstPrintId": "0d18050e-9aad-471e-a6ae-66e5fa2bbb6f",
+        "firstPrintSet": "nem"
+    },
+    {
         "name": "Stronghold Machinist",
         "scryfallId": "d3567b4e-6e31-40b0-83ea-4a2a58bd637c",
         "oracleId": "50bbbb39-4709-478f-bb51-716c7e4f8323",
