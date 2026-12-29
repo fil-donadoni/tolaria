@@ -13,6 +13,7 @@ import { getCardByName } from "../../cards";
 import { enumerateMoves, onlyPassIsLegal } from "../moves";
 import type { Move } from "../moves";
 import { applyMoveInSearch } from "../search";
+import { describeMove } from "../describeMove";
 import { buildPositionFromSpec } from "../ai/blade/build";
 import { findBladeScenario } from "../ai/blade/registry";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
@@ -119,6 +120,9 @@ describe("Lion's Eye Diamond — in response to a spell that replaces the hand (
             cardInstanceId: idOf(state, "Lion's Eye Diamond"),
             manaChoiceIndex: 4,
         });
+        expect(describeMove(moves[0]!, state)).toBe(
+            "{G}{G}{G} from Lion's Eye Diamond"
+        );
     });
 
     it("a spender deeper in the library than the draw reaches still counts: the order is hidden", () => {

@@ -42,6 +42,7 @@ import type { ActivatedAbility, ManaCost } from "../../cards/types";
 import type { CardInstanceState, GameState, PlayerState } from "../state";
 import {
     discardToGraveyard,
+    emitPermanentTapped,
     payDiscardAtRandomCost,
     processPendingActionTriggers,
     removePermanentTo,
@@ -429,9 +430,15 @@ function activatePriorityOnly(
         processPendingActionTriggers(state);
         return;
     }
-    const credited = Object.entries(
-        replaceProducedManaColor(state, player.id, option.mana ?? {})
+    const produced = replaceProducedManaColor(
+        state,
+        player.id,
+        option.mana ?? {}
     );
+    const credited = Object.entries(produced);
+    // CR 605.1a — "tapped for mana", as `tapUntap` emits it before any
+    // sacrifice moves the source.
+    emitPermanentTapped(state, perm, true, produced);
     if (ability.cost.sacrifice) {
         removePermanentTo(state, perm.id, "graveyard", "sacrifice");
     } else if (ability.cost.tap) {
