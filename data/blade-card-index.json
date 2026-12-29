@@ -793,7 +793,7 @@
     ],
     "Hour of Promise": [
         {
-            "label": "held condition: casts Hour of Promise for its lands with no Desert out",
+            "label": "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand",
             "tier": "must",
             "needsSetup": false
         }

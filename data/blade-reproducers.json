@@ -4764,10 +4764,15 @@
         "landCount": 0,
         "libraryCount": 20
     },
-    "held condition: casts Hour of Promise for its lands with no Desert out": {
+    "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand": {
         "cards": [
             {
                 "name": "Hour of Promise",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Craw Wurm",
                 "owner": "me",
                 "zone": "hand"
             },
