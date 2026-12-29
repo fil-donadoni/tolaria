@@ -132,6 +132,16 @@ describe("kicked entry rider counting the discarded card's mana value (CR 614.1c
         ).toMatch(/discarded card/);
     });
 
+    it("refuses the rider beside an alternative cost that also gives a card up (CR 608.2h)", () => {
+        expect(
+            refusal([
+                "You may exile a blue card from your hand rather than pay this spell's mana cost.",
+                KICKER_LINE,
+                RIDER,
+            ])
+        ).toMatch(/another cost/);
+    });
+
     it.each([
         "If this creature was kicked, it enters with flying and with X +1/+1 counters on it, where X is the sacrificed creature's mana value.",
         "If this creature was kicked, it enters with flying and with X +1/+1 counters on it, where X is the discarded card's power.",
