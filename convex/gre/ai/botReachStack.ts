@@ -7,7 +7,8 @@
  * (`spellTypeFilter`), "noncreature" (`spellExcludeTypeFilter`), "activated or
  * triggered ability" (`spellStackKind`), "that targets a land you control"
  * (`spellTargetsPermanentFilter`), "with mana value 1 or less" (`mvFilter`),
- * "blue" (`colorFilter`), "white or black" (`colorFilterAny`) — found no legal
+ * "blue" (`colorFilter`), "white or black" (`colorFilterAny`), "colorless"
+ * (`spellColorless`), "with a single target" (`spellSingleTarget`) — found no legal
  * target, the engine refused a HUMAN the cast too, and the verdict read
  * `position-unmodelled`: a limit of the harness, never a fact about the Bot.
  * The stack learns the shape instead, the way `targetPose` does for a
@@ -142,9 +143,19 @@ function spellFits(name: string, req: TargetRequirement): boolean {
     const colors = getCardColors(def);
     const anyColor = asArray(req.colorFilterAny);
     const mv = manaValue(def.manaCost);
+    // CR 115.7 — "target spell with a single target": the stacked spell must
+    // announce exactly one target. Only `CREATURE_TARGETING_SPELL` is posed
+    // with targets (`stackPose`), aimed at the holder, which also meets "if
+    // that target is you": a single-target candidate is that spell.
+    const singleTarget =
+        req.spellSingleTarget === true ||
+        req.spellSingleTargetingController === true;
     return (
+        (!singleTarget || def.targetRequirement?.count === 1) &&
         (wanted.length === 0 || wanted.some((t) => def.types.includes(t))) &&
         !excluded.some((t) => def.types.includes(t)) &&
+        // CR 105.2c — a colourless object has no colour.
+        (req.spellColorless !== true || colors.length === 0) &&
         (req.colorFilter === undefined || colors.includes(req.colorFilter)) &&
         (anyColor.length === 0 || anyColor.some((c) => colors.includes(c))) &&
         // The holder announces X (CR 601.2b), so a bound of X is read as the

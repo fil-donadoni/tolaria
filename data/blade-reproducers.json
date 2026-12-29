@@ -901,6 +901,46 @@
         "libraryCount": 20
     },
     "colour fixing: Manamorphose names green for the green spell it casts": null,
+    "colourless counter: Consign to Memory counters the opponent's Juggernaut": {
+        "cards": [
+            {
+                "name": "Consign to Memory",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4,
+                "tapped": true
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "opp",
+        "priority": "me",
+        "passCount": 1,
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20,
+        "stack": [
+            {
+                "kind": "spell",
+                "name": "Juggernaut",
+                "controller": "opp"
+            }
+        ]
+    },
     "combo: activates Splinter Twin on enchanted Deceiver Exarch": {
         "cards": [
             {
