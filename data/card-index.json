@@ -68941,6 +68941,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lavinia, Azorius Renegade",
+        "scryfallId": "c497d496-1232-4614-93b0-9864fa93c29f",
+        "oracleId": "81ba3a33-0e04-4f68-9a42-1dd717733b57",
+        "firstSet": "rna",
+        "firstPrintId": "c497d496-1232-4614-93b0-9864fa93c29f",
+        "firstPrintSet": "rna",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Law-Rune Enforcer",
         "scryfallId": "a3d39238-e21d-4345-84c8-648ef3a66703",
         "oracleId": "bd13392e-e72a-4dbb-ba9d-68f68e47e30e",
