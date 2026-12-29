@@ -11333,18 +11333,6 @@ function checkOpListRefs(
                 JSON.stringify(entry.player ?? null)
             );
         }
-        // CR 701.25a — a surveil fills the surveiling PLAYER's graveyard, so
-        // `scryReorder.bindAll` is a public-zone set exactly as a mill's is.
-        if (
-            entry.op === "scryReorder" &&
-            typeof entry.bindAll === "string" &&
-            newlyDeclared.has(entry.bindAll)
-        ) {
-            publicZoneBindings.set(
-                entry.bindAll,
-                JSON.stringify(entry.player ?? null)
-            );
-        }
         // CR 701.8a — a destroy puts each card into ITS OWNER's graveyard:
         // `destroy.bindAll` holds only cards that arrived in one.
         if (

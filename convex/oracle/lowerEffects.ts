@@ -9448,14 +9448,60 @@ function lowerFrameChain(
             // CR 701.25a — look at the top N, any number into the graveyard,
             // the rest back on top in any order: `scryReorder` to the
             // graveyard.
-            case "surveil":
-                ops.push({
-                    op: "scryReorder",
-                    player: "controller",
-                    count: frame.count,
-                    destination: "graveyard",
-                });
+            case "surveil": {
+                if (frame.toHandAtMost === undefined) {
+                    ops.push({
+                        op: "scryReorder",
+                        player: "controller",
+                        count: frame.count,
+                        destination: "graveyard",
+                    });
+                    break;
+                }
+                // CR 701.25a + CR 400.7j — "If you put a card with mana value
+                // less than or equal to <amount> into your graveyard this way,
+                // put that card into your hand": `bindAll` holds the card the
+                // surveil put there, and its mana value is read off the
+                // graveyard (CR 202.3). Nothing put there sums to 0 and the
+                // move then finds no card (CR 608.2b).
+                const atMost = lowerAmount(frame.toHandAtMost, site);
+                if (!atMost.ok) return atMost;
+                const surveiled = walk.nextBind("surveiled");
+                ops.push(
+                    {
+                        op: "scryReorder",
+                        player: "controller",
+                        count: frame.count,
+                        destination: "graveyard",
+                        bindAll: surveiled,
+                    },
+                    {
+                        op: "if",
+                        predicate: {
+                            left: {
+                                sum: {
+                                    of: { ref: surveiled },
+                                    read: "manaValue",
+                                    zone: "graveyard",
+                                    player: "controller",
+                                },
+                            },
+                            op: "le",
+                            right: atMost.value,
+                        },
+                        then: [
+                            {
+                                op: "moveZone",
+                                cards: { ref: surveiled },
+                                player: "controller",
+                                from: "graveyard",
+                                to: "hand",
+                            },
+                        ],
+                    }
+                );
                 break;
+            }
             // CR 701.9a — every card in the controller's hand, no choice: the
             // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).
             case "discardHand":

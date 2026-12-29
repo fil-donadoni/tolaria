@@ -68,6 +68,7 @@ const DECLARATIONS = [
     "revealUntilMatch.bind:picks",
     "removeAnyCounter.bindCount:number",
     "sacrifice.bind:snapshot",
+    "scryReorder.bindAll:picks",
     "selectAtRandom.bind:picks",
     "tapUntap.bind:snapshot",
     "vote.bind:picks",
@@ -165,7 +166,7 @@ describe("Op Schema binding declarations — derived from the tagged rows (issue
         ).toBeGreaterThan(0);
     });
 
-    // Only `mill.bindAll` fills a PUBLIC zone (CR 701.17); `moveZone.bindAll`
+    // `mill.bindAll` fills a PUBLIC zone (CR 701.17); `moveZone.bindAll`
     // is the same picks family but may be a face-down exile (CR 406.3), so it
     // must never source a "from among them" pick — the ref pass keeps the
     // public-zone registration per Op, not per family.

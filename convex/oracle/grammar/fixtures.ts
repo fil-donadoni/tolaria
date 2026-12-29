@@ -23937,6 +23937,83 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.25a + CR 400.7j — the card a surveil 1 put into the graveyard,
+    // back to hand when its mana value is at most the life gained this turn:
+    // `scryReorder.bindAll` names it, `sum` reads its mana value (issue #15045).
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "a139eb7f-3853-490c-a839-35d0e5aed7b5",
+            name: "Enlightened Confidant",
+            manaCost: "{1}{W}",
+            typeLine: "Creature — Kor Cleric",
+            oracleText:
+                "Lifelink\nAt the beginning of your end step, if you gained life this turn, surveil 1. If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Enlightened Confidant",
+            types: ["Creature"],
+            subtypes: ["Kor", "Cleric"],
+            manaCost: { X: 1, W: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Lifelink\nAt the beginning of your end step, if you gained life this turn, surveil 1. If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand.",
+            staticAbilities: ["lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "enlightened-confidant-trigger",
+                    oracleText:
+                        "At the beginning of your end step, if you gained life this turn, surveil 1. If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand.",
+                    head: { kind: "phase", phase: "END_STEP", scope: "your" },
+                    condition: {
+                        kind: "life-changed-this-turn",
+                        player: "you",
+                        directions: ["gained"],
+                        combine: "any",
+                    },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 1,
+                            destination: "graveyard",
+                            bindAll: "$surveiled1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    sum: {
+                                        of: { ref: "$surveiled1" },
+                                        read: "manaValue",
+                                        zone: "graveyard",
+                                        player: "controller",
+                                    },
+                                },
+                                op: "le",
+                                right: {
+                                    lifeGainedThisTurn: { of: "controller" },
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$surveiled1" },
+                                    player: "controller",
+                                    from: "graveyard",
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 613.4c + CR 406.2 — quoted per-other static, X counted off the opponents' exiles (issue #14598).
     {
         rule: "create token",
