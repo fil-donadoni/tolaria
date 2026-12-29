@@ -3427,6 +3427,13 @@ export type SentenceIR =
      * nothing.
      */
     | { readonly role: "cast-exile-rider" }
+    /**
+     * CR 701.25a + CR 400.7j — "If you put a card with mana value less than or
+     * equal to <amount> into your graveyard this way, put that card into your
+     * hand.": folded onto the surveil 1 before it by `assembleSentences`;
+     * after anything else "this way" names no surveil.
+     */
+    | { readonly role: "surveiled-card-to-hand"; readonly atMost: AmountIR }
     /** CR 401.4 — "Put the rest <where>.", the last of the three. */
     | { readonly role: "library-rest"; readonly rest: LibraryRestIR }
     /** The per-category pick of a revealed window (see `LibraryRouteIR`
@@ -3908,6 +3915,34 @@ function withCastExileRider(
             { ...last, exilesOnResolve: true },
         ],
     };
+}
+
+const SURVEILED_CARD_UNBOUND =
+    '"If you put a card … into your graveyard this way" follows no surveil 1';
+
+/** CR 701.25a — `previous` with its closing surveil 1 returning the card it
+ *  put into the graveyard, or null when it does not end in one. "That card"
+ *  is one card: a surveil of more leaves "a card" ambiguous. */
+function withSurveiledCardToHand(
+    previous: EffectSentenceIR | undefined,
+    atMost: AmountIR
+): EffectSentenceIR | null {
+    return foldIntoChain(previous, (chain) => {
+        const last = chain.frames[chain.frames.length - 1];
+        if (
+            last?.frame !== "surveil" ||
+            last.count !== 1 ||
+            last.toHandAtMost !== undefined
+        )
+            return null;
+        return {
+            ...chain,
+            frames: [
+                ...chain.frames.slice(0, -1),
+                { ...last, toHandAtMost: atMost },
+            ],
+        };
+    });
 }
 
 type LibraryTopExileFrame = Extract<FrameIR, { frame: "moveZone" }> & {
@@ -6041,6 +6076,16 @@ export function assembleSentences(
             const played = { ...previous, play: sentence.play };
             effects[effects.length - 1] =
                 optional === null ? played : { ...optional, effect: played };
+            continue;
+        }
+        if (sentence.role === "surveiled-card-to-hand") {
+            const folded = withSurveiledCardToHand(
+                effects[effects.length - 1],
+                sentence.atMost
+            );
+            if (folded === null)
+                return { ok: false, reason: SURVEILED_CARD_UNBOUND };
+            effects[effects.length - 1] = folded;
             continue;
         }
         if (sentence.role === "cast-exile-rider") {
@@ -9396,6 +9441,10 @@ const PAIR_FIGHT = "Then those creatures fight each other";
 const CAST_EXILE_RIDER_TEXT =
     "If that spell would be put into your graveyard, exile it instead";
 const CAST_EXILE_RIDER = new RegExp(`^${CAST_EXILE_RIDER_TEXT}$`);
+/** CR 701.25a + CR 400.7j — the card a surveil put into the graveyard, back to
+ *  hand under a mana-value ceiling (`surveiled-card-to-hand`). */
+const SURVEILED_CARD_TO_HAND =
+    /^If you put a card with mana value less than or equal to (.+) into your graveyard this way, put that card into your hand$/;
 const INSTEAD =
     /^If (you control .+?|there are .+? in your graveyard), (?:instead (.+)|(.+) instead)$/;
 /** CR 608.2c — spell mastery's count, the one card filter the corpus prints in
@@ -10830,6 +10879,16 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             return ok({
                 role: "cast-exile-rider" as const,
             } satisfies SentenceIR);
+
+        const surveiled = span.match(SURVEILED_CARD_TO_HAND);
+        if (surveiled !== null) {
+            const atMost = whereXAmount(surveiled[1]!, ctx);
+            if (!atMost.ok) return atMost;
+            return ok({
+                role: "surveiled-card-to-hand" as const,
+                atMost: atMost.value,
+            } satisfies SentenceIR);
+        }
 
         if (INSTEAD.test(span)) return insteadRule.run(span, ctx);
 

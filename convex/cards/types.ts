@@ -22663,8 +22663,9 @@ export type EffectOp =
      *  `"library-bottom"`, a Surveil = `"graveyard"`). `player` names whose
      *  library (the resolving controller, an announced target slot, or a forEach
      *  `$each`); `count` is how many top cards to look at (a non-positive count
-     *  or an empty library is a no-op, CR 608.2b). No `bind` — the pick is
-     *  consumed internally by `orderTop`, not read by a later Op. */
+     *  or an empty library is a no-op, CR 609.3). The pick itself is
+     *  consumed internally by `orderTop`; only its outcome is bindable
+     *  (`bindAll`). */
     | {
           op: "scryReorder";
           player: EffectPlayerRef;
@@ -22684,6 +22685,16 @@ export type EffectOp =
            *  the owner's library. Omitted = the library owner chooses (ordinary
            *  Scry / Surveil / Ponder). */
           chooser?: EffectPlayerRef;
+          /** CR 701.25a + CR 400.7j — the cards this surveil put into the
+           *  graveyard, as a PICKS binding (`mill.bindAll`'s shape): "If you
+           *  put a card … into your graveyard this way, put that card into
+           *  your hand" (Enlightened Confidant, issue #15045). Holds only cards
+           *  that arrived there: a kept card, a card already in the graveyard,
+           *  and one a CR 614 replacement sent elsewhere are not "put into
+           *  your graveyard this way". `destination: "graveyard"` only
+           *  (validator-enforced). Uncaptured when nothing arrived, so every
+           *  reader skips (CR 609.3). */
+          bindAll?: string;
       }
     /** CR 701.17 — mill: move the top `count` cards of a player's
      *  library into their graveyard. A thin declarative skin over the existing
