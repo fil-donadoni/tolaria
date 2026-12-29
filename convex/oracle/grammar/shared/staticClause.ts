@@ -1426,10 +1426,8 @@ function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
         return (
             condition.kind === "graveyard-count" &&
             condition.atLeast === Number(descend[1]) &&
-            condition.subtypes === undefined &&
-            condition.types !== undefined &&
-            condition.types.length === PERMANENT_TYPES.length &&
-            PERMANENT_TYPES.every((t) => condition.types!.includes(t))
+            [...(condition.types ?? [])].sort().join() ===
+                [...PERMANENT_TYPES].sort().join()
         );
     if (word === "Threshold")
         return (
