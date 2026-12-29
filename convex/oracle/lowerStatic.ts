@@ -2218,6 +2218,12 @@ function lowerStaticCondition(
                 condition: {
                     kind: "graveyard-count",
                     atLeast: condition.atLeast,
+                    ...(condition.types !== undefined && {
+                        types: condition.types,
+                    }),
+                    ...(condition.subtypes !== undefined && {
+                        subtypes: condition.subtypes,
+                    }),
                 },
             };
         case "source-has-counter":

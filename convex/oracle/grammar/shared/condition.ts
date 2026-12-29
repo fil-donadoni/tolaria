@@ -35,6 +35,7 @@ import { SELF_MARKER } from "../../normalize";
 import { castProvenanceRule, opensCastProvenance } from "./castProvenance";
 import { isSelfPhrase } from "./cost";
 import { readNumberWord } from "./quantity";
+import { SPELL_SUBTYPES } from "./subtypes";
 import {
     type DescriptorIR,
     descriptorRule,
@@ -42,7 +43,7 @@ import {
 } from "./targetFilter";
 import type { CastProvenanceTest } from "../../../cards/castProvenance";
 import type { PermanentFilter } from "../../../cards/filters";
-import type { ManaCost } from "../../../cards/types";
+import type { CardType, ManaCost } from "../../../cards/types";
 
 export const CONDITION = "condition";
 
@@ -662,6 +663,16 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
 export type GraveyardCountIR = {
     readonly kind: "graveyard-count";
     readonly atLeast: number;
+} & GraveyardKindIR;
+
+/**
+ * CR 404.1 — the kind of card a graveyard count reads ("creature cards",
+ * "an Elf card"): only cards of one of `types`, or with one of `subtypes`,
+ * are counted. Never both; neither is every card.
+ */
+export type GraveyardKindIR = {
+    readonly types?: readonly CardType[];
+    readonly subtypes?: readonly string[];
 };
 
 /**
@@ -691,27 +702,85 @@ export type StaticConditionIR =
     | LifeChangedThisTurnIR
     | SourceHasCounterIR;
 
-const GRAVEYARD_COUNT = /^there are (\S+) or more cards in your graveyard$/;
+const GRAVEYARD_COUNT =
+    /^there (?:are (\S+) or more (?:(.+) )?cards|is an? (.+) card) in your graveyard$/;
 
 /**
- * `"there are seven or more cards in your graveyard"` — a number word from
- * one up; "one or more" is not how the corpus prints a threshold, and a
- * numeral is a form nobody prints.
+ * `"there are seven or more cards in your graveyard"`, `"there are two or
+ * more instant and/or sorcery cards in your graveyard"`, `"there is an Elf
+ * card in your graveyard"` — a count over the controller's graveyard (CR
+ * 404.1), of every card or of one kind (`readGraveyardKind`). "There is a"
+ * is the same count at one, and names a kind: the bare "a card" is a form
+ * nobody prints. "N or more" takes a number word from two up: "one or more"
+ * is printed as "there is a", and a numeral is a form nobody prints.
  */
 export const graveyardCountRule: Rule<GraveyardCountIR> = rule(
     "graveyard count",
-    (span) => {
+    (span, ctx) => {
         const match = span.match(GRAVEYARD_COUNT);
         if (match === null)
             return fail("not a graveyard-count condition", span);
-        const atLeast = /^[a-z]+$/.test(match[1]!)
-            ? readNumberWord(match[1]!)
+        const kindWords = match[2] ?? match[3];
+        const kind: RuleResult<GraveyardKindIR> =
+            kindWords === undefined
+                ? ok({})
+                : readGraveyardKind(kindWords, span, ctx);
+        if (!kind.ok) return kind;
+        if (match[1] === undefined)
+            return ok({
+                kind: "graveyard-count" as const,
+                atLeast: 1,
+                ...kind.value,
+            });
+        const atLeast = /^[a-z]+$/.test(match[1])
+            ? readNumberWord(match[1])
             : null;
         if (atLeast === null || atLeast < 2)
             return fail(`"${match[1]}" is not a card-count threshold`, span);
-        return ok({ kind: "graveyard-count" as const, atLeast });
+        return ok({ kind: "graveyard-count" as const, atLeast, ...kind.value });
     }
 );
+
+/** CR 205.2a — "instant and/or sorcery": a card of either type. */
+const TYPE_AND_OR_TYPE = /^([a-z]+) and\/or ([a-z]+)$/;
+
+/**
+ * CR 205.2a + CR 205.3 + CR 110.4a — the kind a graveyard count names: one
+ * card type ("creature"), "permanent" (CR 110.4a's six types), two card types
+ * joined by "and/or" (a card of either), or one subtype ("Elf", "Desert") —
+ * a spell type ("Lesson", CR 205.3k) among them. Anything else ("historic",
+ * "colorless creature", "nonland", a subtype pair) is refused.
+ */
+function readGraveyardKind(
+    words: string,
+    span: string,
+    ctx: RuleContext
+): RuleResult<GraveyardKindIR> {
+    const pair = words.match(TYPE_AND_OR_TYPE);
+    if (pair !== null) {
+        const types: CardType[] = [];
+        for (const word of [pair[1]!, pair[2]!]) {
+            const one = readGraveyardKind(word, span, ctx);
+            if (!one.ok) return one;
+            if (one.value.types?.length !== 1)
+                return fail(`"${word}" is not one card type`, span);
+            types.push(one.value.types[0]!);
+        }
+        return ok({ types });
+    }
+    if (SPELL_SUBTYPES.has(words)) return ok({ subtypes: [words] });
+    const read = descriptorRule.run(`${words} card`, ctx);
+    if (!read.ok) return fail(`"${words}" is not a kind of card`, span);
+    const { types, subtypes, card, ...rest } = read.value;
+    if (
+        card !== true ||
+        Object.keys(rest).length > 0 ||
+        (types === undefined) === (subtypes === undefined) ||
+        (subtypes !== undefined && subtypes.length !== 1)
+    )
+        return fail(`"${words}" is not a kind of card`, span);
+    return ok(types !== undefined ? { types } : { subtypes: subtypes! });
+}
 
 /** A tally over your graveyard, by a number word from two up: "one or more"
  *  and a numeral are forms no threshold prints. */

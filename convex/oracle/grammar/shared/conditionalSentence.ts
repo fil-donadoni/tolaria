@@ -161,8 +161,9 @@ export function unlessConditionSentenceRule(
         if (match[2]!.startsWith("there are ")) {
             const count = graveyardCountRule.run(match[2]!, ctx);
             if (!count.ok) return count;
+            const { kind: _, ...bound } = count.value;
             return gatedBody(
-                { kind: "graveyard-below", atLeast: count.value.atLeast },
+                { kind: "graveyard-below", ...bound },
                 match[1]!,
                 inner,
                 span,

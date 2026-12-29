@@ -205,6 +205,7 @@ import type {
     ManaCost,
     TargetRequirement,
 } from "../../../cards/types";
+import { PERMANENT_TYPES } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
 import { SELF_MARKER } from "../../normalize";
 import { BASIC_LAND_TYPES } from "../../typeLine";
@@ -1416,10 +1417,26 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
 // ── Frame: conditional self P/T (CR 611.3a) ────────────────────────────────
 
 /** CR 207.2c — whether `condition` is the one the ability word heads:
- *  Threshold a graveyard count, Metalcraft "you control three or more
- *  artifacts", Infusion "you gained life this turn". */
+ *  Threshold a graveyard count, Descend N "N or more permanent cards in your
+ *  graveyard" (CR 110.4a), Metalcraft "you control three or more artifacts",
+ *  Infusion "you gained life this turn". */
 function abilityWordNames(word: string, condition: StaticConditionIR): boolean {
-    if (word === "Threshold") return condition.kind === "graveyard-count";
+    const descend = word.match(/^Descend (\d+)$/);
+    if (descend !== null)
+        return (
+            condition.kind === "graveyard-count" &&
+            condition.atLeast === Number(descend[1]) &&
+            condition.subtypes === undefined &&
+            condition.types !== undefined &&
+            condition.types.length === PERMANENT_TYPES.length &&
+            PERMANENT_TYPES.every((t) => condition.types!.includes(t))
+        );
+    if (word === "Threshold")
+        return (
+            condition.kind === "graveyard-count" &&
+            condition.types === undefined &&
+            condition.subtypes === undefined
+        );
     if (word === "Metalcraft")
         return (
             condition.kind === "controls" &&
@@ -1441,8 +1458,8 @@ const SOURCE_HAS_COUNTER = /^(.+) has an? ([a-z]+) counter on (?:it|him|her)$/;
  * CR 611.3a — the condition an "as long as" names, in front of its static or
  * behind it: a controls count (`staticControlsRule`) or a life-this-turn
  * phrase (CR 119.3). One reader for both word orders, so a condition one of
- * them accepts is never refused by the other. The graveyard count is not here:
- * it is printed behind its ability word only.
+ * them accepts is never refused by the other. The graveyard count is the
+ * shared one (`graveyardCountRule`), of every card or of one kind.
  */
 function readStaticCondition(
     span: string,
@@ -1460,11 +1477,13 @@ function readStaticCondition(
         span.startsWith("an opponent controls ")
     )
         return staticControlsRule.run(span, ctx);
+    if (/^there (?:are|is) /.test(span))
+        return graveyardCountRule.run(span, ctx);
     return lifeChangedAsLongAsRule.run(span, ctx);
 }
 
 const SELF_STATIC_AS_LONG_AS =
-    /^(?:(Threshold|Infusion|Metalcraft) \u2014 )?(.+?) ((?:gets|has) .+) as long as (.+)$/;
+    /^(?:(Threshold|Infusion|Metalcraft|Descend [48]) \u2014 )?(.+?) ((?:gets|has) .+) as long as (.+)$/;
 
 /**
  * "This creature gets +1/+1 as long as you control a blue creature.", "This
@@ -1547,6 +1566,8 @@ export const graveyardThresholdStaticRule: Rule<StaticClauseIR> = rule(
             return fail('not "Threshold — As long as <count>, <static>"', span);
         const condition = graveyardCountRule.run(head[1]!, ctx);
         if (!condition.ok) return condition;
+        if (!abilityWordNames("Threshold", condition.value))
+            return fail('"Threshold" does not name this condition', span);
         const body = head[2]!;
         const self = body.match(SELF_PUMP_UNBLOCKABLE);
         if (self !== null && isSelfPhrase(uncapitalise(self[1]!))) {
@@ -1583,7 +1604,7 @@ export const graveyardThresholdStaticRule: Rule<StaticClauseIR> = rule(
 
 // ── Frame: a static ability behind "As long as …" (CR 611.3a) ─────────────
 
-const AS_LONG_AS = /^As long as ([^,]+), (.+)$/;
+const AS_LONG_AS = /^(?:(Descend [48]) \u2014 )?As long as ([^,]+), (.+)$/;
 
 /**
  * "As long as you've lost life this turn, this creature has flying and
@@ -1602,9 +1623,15 @@ const asLongAsStaticRule: Rule<StaticClauseIR> = rule(
         const head = span.match(AS_LONG_AS);
         if (head === null)
             return fail('not "As long as <condition>, <static>"', span);
-        const condition = readStaticCondition(head[1]!, ctx);
+        const condition = readStaticCondition(head[2]!, ctx);
         if (!condition.ok) return condition;
-        const body = head[2]!;
+        // CR 207.2c — the ability word heads the one condition it names.
+        if (
+            head[1] !== undefined &&
+            !abilityWordNames(head[1], condition.value)
+        )
+            return fail(`"${head[1]}" does not name this condition`, span);
+        const body = head[3]!;
         const self = body.match(SELF_PREDICATE);
         if (self !== null && isSelfPhrase(uncapitalise(self[1]!))) {
             const effects = readPumpAndKeywords(

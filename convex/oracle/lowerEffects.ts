@@ -74,6 +74,7 @@ import { equipAbility } from "../cards/abilities/equipment";
 import { printManaCost } from "./manaCost";
 import { learnOps } from "../cards/abilities/learn";
 import type {
+    GraveyardKindIR,
     KickedRefIR,
     SelfCounterThresholdIR,
 } from "./grammar/shared/condition";
@@ -12054,9 +12055,7 @@ function gatePredicate(
         }
         case "graveyard-below":
             return lowered({
-                left: {
-                    count: { zone: "graveyard", controller: "controller" },
-                },
+                left: graveyardKindCount(condition),
                 op: "lt",
                 right: condition.atLeast,
             });
@@ -12301,9 +12300,7 @@ function gatePredicate(
             );
         case "graveyard-at-least":
             return lowered({
-                left: {
-                    count: { zone: "graveyard", controller: "controller" },
-                },
+                left: graveyardKindCount(condition),
                 op: "ge",
                 right: condition.atLeast,
             });
@@ -13064,6 +13061,22 @@ export function countFilterOf(
             );
     }
     return lowered(out);
+}
+
+/** CR 404.1 — the cards in the controller's graveyard a count reads: every
+ *  card, or those of one of `types` / with one of `subtypes`. */
+function graveyardKindCount(kind: GraveyardKindIR): EffectValue {
+    const filter: EffectCardFilter = {
+        ...(kind.types !== undefined && { type: [...kind.types] }),
+        ...(kind.subtypes !== undefined && { subtype: [...kind.subtypes] }),
+    };
+    return {
+        count: {
+            zone: "graveyard",
+            controller: "controller",
+            ...(Object.keys(filter).length > 0 && { filter }),
+        },
+    };
 }
 
 /** CR 608.2h — the subject is one announced creature ("target creature you

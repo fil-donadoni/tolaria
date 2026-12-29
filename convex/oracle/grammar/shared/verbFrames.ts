@@ -227,6 +227,7 @@ import {
     controlsRule,
     isCounterKind,
     type ConditionIR,
+    type GraveyardKindIR,
     type KickedRefIR,
 } from "./condition";
 import { keywordVocabulary } from "./keywordVocabulary";
@@ -1679,9 +1680,13 @@ export type GateConditionIR =
            *  condition does NOT hold. */
           readonly unless?: true;
       }
-    /** CR 608.2c + CR 404.1 — "<effect> unless there are N or more cards in
-     *  your graveyard": fewer than `atLeast` cards as the ability resolves. */
-    | { readonly kind: "graveyard-below"; readonly atLeast: number }
+    /** CR 608.2c + CR 404.1 — "<effect> unless there are N or more [<kind>]
+     *  cards in your graveyard": fewer than `atLeast` of them as the ability
+     *  resolves. */
+    | ({
+          readonly kind: "graveyard-below";
+          readonly atLeast: number;
+      } & GraveyardKindIR)
     /** CR 102.2 + CR 608.2h — "<effect> for each opponent who <state>", with
      *  the one opponent of a two-player game. */
     | { readonly kind: "opponent-who"; readonly state: OpponentStateIR }
@@ -1743,8 +1748,12 @@ export type GateConditionIR =
       }
     /** CR 401.1 — "if your library has no cards in it". */
     | { readonly kind: "library-empty" }
-    /** CR 404.1 — "if there are seven or more cards in your graveyard". */
-    | { readonly kind: "graveyard-at-least"; readonly atLeast: number }
+    /** CR 404.1 — "if there are seven or more cards in your graveyard", "if
+     *  there is an Elf card in your graveyard". */
+    | ({
+          readonly kind: "graveyard-at-least";
+          readonly atLeast: number;
+      } & GraveyardKindIR)
     /** CR 109.5 + CR 102.2 — "if an opponent controls more lands than you". */
     | {
           readonly kind: "opponent-controls-more";
