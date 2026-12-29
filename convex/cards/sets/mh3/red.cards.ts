@@ -154,7 +154,7 @@ export const detectivesPhoenix = defineCard(() => ({
 //   • "Instant and sorcery spells you cast cost {1} less to cast": the
 //     `cost-modifier` static (CR 601.2f), the Urza, Lord Protector shape.
 //   • "Whenever you cast an instant or sorcery spell during your turn, flip a
-//     coin" (CR 705.2): a `spell-cast` head with `duringYourTurn`, the active
+//     coin" (CR 705.2): a `spell-cast` head with `duringTurnOf: "you"`, the active
 //     player being Ral's controller; lose → Ral deals 1 damage to you, win → "you may
 //     exile Ral. If you do, return him to the battlefield transformed" (CR
 //     712.11a), an `optionChoice` whose accept mode is `exileAndReturnTransformed`.
@@ -199,7 +199,7 @@ export const ralMonsoonMage = defineCard(() => ({
                 kind: "spell-cast",
                 scope: "you",
                 filter: { types: ["Instant", "Sorcery"] },
-                duringYourTurn: true,
+                duringTurnOf: "you",
             },
             effects: [
                 {

@@ -748,7 +748,15 @@ export type TriggerHeadIR =
            *  counters on this <permanent>": the counter kind whose tally on
            *  the source the spell's mana value must equal. */
           readonly manaValueEqualsSourceCounters?: string;
+          /** CR 603.2 + 102.1 — "… during your turn / an opponent's turn /
+           *  their turn": whose turn it must be (the active player) as the
+           *  spell is cast — the ability's controller, an opponent of theirs,
+           *  or the caster. Part of the trigger event, never re-checked. */
+          readonly duringTurnOf?: CastTurnWindow;
       };
+
+/** Whose turn a cast head's "during … turn" names (CR 102.1). */
+export type CastTurnWindow = "you" | "opponent" | "caster";
 
 /**
  * CR 603.2 + 105.2 — "whenever <caster> casts a <colour> spell" and its
@@ -2239,6 +2247,47 @@ function matchManaValueEqualsCountersHead(span: string): TriggerHeadIR | null {
 }
 
 /**
+ * CR 603.2 + 102.1 — "<cast head> during your turn" / "during an opponent's
+ * turn" / "during their turn": the active player as the spell is cast, a fact
+ * of the trigger event read once and never re-checked, narrowing whichever
+ * caster-scoped cast head the rest of the span reads (caster, colour, type,
+ * zone cast from). Each window is read only behind the callers the corpus
+ * prints it with: "your turn" behind "you cast" and "an opponent casts", "an
+ * opponent's turn" behind "you cast", and "their turn" — the caster's own —
+ * behind "an opponent casts". The self scope (the spell cast IS the source), an ordinal ("their
+ * second spell during their turn" counts within a window this head does not
+ * keep) and a second window stay unread.
+ */
+const CAST_TURN_WINDOW_SUFFIXES: readonly (readonly [
+    string,
+    CastTurnWindow,
+    readonly ("you" | "opponent" | "any")[],
+])[] = [
+    [" during your turn", "you", ["you", "opponent"]],
+    [" during an opponent's turn", "opponent", ["you"]],
+    [" during their turn", "caster", ["opponent"]],
+];
+
+function matchCastTurnWindowHead(span: string): TriggerHeadIR | null {
+    const lower = span.toLowerCase();
+    for (const [suffix, window, scopes] of CAST_TURN_WINDOW_SUFFIXES) {
+        if (!lower.endsWith(suffix)) continue;
+        const head = readHead(span.slice(0, -suffix.length));
+        if (
+            head === null ||
+            head.kind !== "spell-cast" ||
+            head.scope === "self" ||
+            !scopes.includes(head.scope) ||
+            head.duringTurnOf !== undefined ||
+            head.nthSpellThisTurn !== undefined
+        )
+            return null;
+        return { ...head, duringTurnOf: window };
+    }
+    return null;
+}
+
+/**
  * One trigger condition, read whole: the exact rows, then the shared subject,
  * then the one-subject event union. `null` when no reading accepts the span.
  *
@@ -2281,6 +2330,9 @@ function readHead(span: string): TriggerHeadIR | null {
                 manaValueAtLeast: Number(castFloor[1]),
             },
         };
+    // CR 603.2 — a cast head narrowed by whose turn it is.
+    const turnWindow = matchCastTurnWindowHead(span);
+    if (turnWindow !== null) return turnWindow;
     // CR 601.2a — a cast head narrowed by the zone the spell was cast from.
     const fromZone = matchCastFromZoneHead(span);
     if (fromZone !== null) return fromZone;

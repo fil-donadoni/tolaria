@@ -1349,13 +1349,13 @@ describe("Trigger Descriptor vocabulary for batch 02 (issue #12697)", () => {
 
     // CR 603.2 — "whenever you cast … during your turn": the caster's spell
     // fires it only while the controller is the active player.
-    it("spell-cast duringYourTurn: only a spell cast on your turn fires it (CR 603.2)", () => {
+    it("spell-cast duringTurnOf you: only a spell cast on your turn fires it (CR 603.2)", () => {
         const def = watcher({
             head: {
                 kind: "spell-cast",
                 scope: "you",
                 filter: { types: ["Instant", "Sorcery"] },
-                duringYourTurn: true,
+                duringTurnOf: "you",
             },
             effects: DRAW,
         });

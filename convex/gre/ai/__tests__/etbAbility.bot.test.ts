@@ -739,6 +739,7 @@ describe("a merged own-entry head fired by the entry is credited in flight (issu
         const attacked = cloneGameState(s);
         attacked.stack[0].triggerEvent = {
             type: "ATTACKERS_DECLARED",
+            attackingPlayerId: me,
             attackerIds: [attacked.stack[0].triggerSourceId!],
         } as GameEvent;
         expect(evaluate(attacked, me)).toBe(evaluate(bare, me));
