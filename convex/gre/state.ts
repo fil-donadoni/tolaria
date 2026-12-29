@@ -24733,14 +24733,14 @@ export function buildSpellContext(
                 };
             });
         },
+        getLibrarySearchTopCount(searcherId: string): number | undefined {
+            return librarySearchTopCount(state, searcherId);
+        },
         // CR 108.1 — library card characteristics from the registry. Mirrors
         // `getHandCards`; used to precompute the `candidateIds` allow-list for a
         // filtered `search-library` choice (Transmute Artifact: artifact cards;
         // issue #677 — a fetchland's "search for a BASIC land card" reads
         // `supertypes`; Natural Order's "a green creature card" reads `colors`).
-        getLibrarySearchTopCount(searcherId: string): number | undefined {
-            return librarySearchTopCount(state, searcherId);
-        },
         getLibraryCards(playerId: string): Array<{
             id: string;
             name: string;
