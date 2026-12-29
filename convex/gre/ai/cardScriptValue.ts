@@ -69,7 +69,12 @@ import {
 import { activationCostPrice } from "./activationCostPrice";
 import type { CardInstanceState } from "../state";
 import type { OpValue, ValueTag } from "./featureBasis";
-import { firesOnOwnDeparture, isEtbAbility, phaseHeadOf } from "./triggerHead";
+import {
+    firesOnOwnDeparture,
+    firesOnOwnEntryAtAll,
+    isEtbAbility,
+    phaseHeadOf,
+} from "./triggerHead";
 
 /** A real `effects[]` script wins outright; otherwise fall back to the
  *  `aiEffects` valuation-only shadow script (issue #1431) — both are walked
@@ -663,8 +668,10 @@ function optionalToController(ability: ActivatedAbility): boolean {
  *  battlefield, what it did is already in the state it left behind.
  *
  *  `"realized"` reads every ability EXCEPT the ETB Abilities (plus the
- *  delayed-trigger templates); `"etb"` reads the ETB Abilities alone. The
- *  latent reader sums the two at different discounts. */
+ *  delayed-trigger templates); `"etb"` reads the ETB Abilities alone, plus
+ *  the entry of a merged own-entry head ("enters or attacks",
+ *  `firesOnOwnEntryAmongOthers`), which `"realized"` reads as well for its
+ *  other event. The latent reader sums the two at different discounts. */
 type AbilitySelection = "realized" | "etb" | "standing";
 
 function abilityScriptOpValue(
@@ -728,7 +735,14 @@ function abilityScriptOpValue(
         // realized worth. Only a classified self-entry counts as spent: an
         // unclassified trigger stays realized (fail-closed, the census in
         // `etbAbilityCensus.bot.test.ts` keeps the catalogue classified).
-        if (isEtbAbility(ability) !== (selection === "etb")) continue;
+        // A merged own-entry head ("enters or attacks") is read by BOTH:
+        // its entry on the latent face, its other event as a standing ability.
+        if (
+            selection === "etb"
+                ? !firesOnOwnEntryAtAll(ability)
+                : isEtbAbility(ability)
+        )
+            continue;
         // Issue #5145 — an ability whose cost sacrifices or exiles its OWN source is
         // consumed by use: the permanent and the effect it buys are one asset,
         // so reading the ability as STANDING worth would charge the permanent's
@@ -1047,7 +1061,9 @@ function etbGrounding(
  *  evaluation credits it here (`evaluate.ts`, `etbAbilitiesInFlight`) — at its
  *  full, context-free script value, the gate decided on `self` (the stack
  *  item's snapshot of its source: an evoked one pays its sacrifice). 0 for an
- *  unknown ability or one that is not an ETB Ability. */
+ *  unknown ability or one that never fires on its own entry
+ *  (`firesOnOwnEntryAtAll`; the caller decides whether a merged head's
+ *  waiting firing is its entry). */
 export function dslEtbAbilityInFlightValue(
     def: ExpandedCardDefinition,
     abilityId: string,
@@ -1064,7 +1080,7 @@ export function dslEtbAbilityInFlightValue(
     const ability = (def.triggeredAbilities ?? []).find(
         (a) => a.id === abilityId
     );
-    if (ability === undefined || !isEtbAbility(ability)) return 0;
+    if (ability === undefined || !firesOnOwnEntryAtAll(ability)) return 0;
     const script = effectiveScript(ability);
     const etbCtx = etbGrounding(ctx, ability);
     const raw = script

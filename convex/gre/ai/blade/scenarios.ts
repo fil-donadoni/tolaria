@@ -23789,6 +23789,48 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #12526, Bot Gap `never-chosen › Sorcery target:player › scryReorder`. CR 701.22a scry / CR 701.29a fateseal: the Glare reorders the opponent's top three for the Bot, then hands the opponent the same reorder of the Bot's library, so it nets nothing. The `scryReorder` valuer credited both halves, pricing the card in hand at two scries (60), above Shock (45) and a sixth Mountain; Mind Rot's discard sheds the least valuable cards first (CR 701.9b), so it kept the Glare. Signed by who decides the order, the Glare reads zero and goes with the spare land. Five lands in play keep the Mountain off the land-light floor.",
     },
     {
+        label: "merged entry head: keeps Sun Titan to Mind Rot, discarding an off-colour Inkwell Leviathan",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "the lands in play produce the rival's colour",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Sun Titan", owner: "me", zone: "hand" },
+                { name: "Inkwell Leviathan", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "hand" },
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                },
+                { name: "Mind Rot", owner: "opp", zone: "hand" },
+                { name: "Swamp", owner: "opp", zone: "battlefield", count: 3 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "opp",
+            turn: 5,
+            libraryCount: 20,
+        },
+        setup: [
+            { kind: "cast", card: "Mind Rot", by: "opp", target: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Inkwell Leviathan" }],
+        },
+        note: "Issue #15156. Sun Titan's \"whenever this creature enters or attacks\" is one merged own-entry head (ADR 0182): its entry is certain once the card resolves, so the latent reading prices it at full worth and the attack at the standing discount. Priced whole at the discount, Sun Titan in hand read below Inkwell Leviathan, and Mind Rot's discard (CR 701.9b, the player's choice) kept the {U}{U} Leviathan on six Plains while throwing away the Titan they cast next turn.",
+    },
+    {
         // ISSUE #5496 — the Bot pointed its own kicked Thunderscape
         // Battlemage's "target player discards two cards" at ITSELF. A
         // trigger's targets are answered by a standalone `submit-target`
