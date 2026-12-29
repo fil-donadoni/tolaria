@@ -12,8 +12,9 @@ the **Evaluation**'s seams for one **Audit Theme**, writes **Minimal Pairs** for
 what it suspects the Brain cannot read, runs every pair through the real search
 at its declared budget on several seeds, and hands the reviewer an **Audit
 Review** holding only the pairs that came out wrong. Each reviewed pair leaves
-by one of two doors, by its kind (ADR 0149 §3): a forced-loss pair becomes a
-`stretch` **Test Position** with its cause classified (ADR 0070 §2); a
+by one of two doors, by its kind (ADR 0149 §3): a pair ten expert players would
+answer alike becomes two **Test Positions**, the red one a **Known Failure** with
+its cause's issue (ADR 0070 Amendment I); a
 preference pair becomes a **Verdict** the reviewer attests (ADR 0124 §5, ADR
 0128), read by the Weight Fit. A diagnosed cause is one issue; a pair with no
 cause waits under the umbrella; nothing becomes a rule at the root.
@@ -57,8 +58,8 @@ three measurements, never one number (PRD issue #4920, user story 22).
 bun run blade:audit-census
 ```
 
-prints one row per **Audit Theme** — pairs, red (`stretch`) and green (`must`)
-members, issues named — from `BladeScenario.audit.theme` (ADR 0149 §5, the
+prints one row per **Audit Theme** — pairs, red (listed in
+`knownFailures.ts`) and green members, issues named — from `BladeScenario.audit.theme` (ADR 0149 §5, the
 closed list in `convex/gre/ai/blade/auditThemes.ts`). With no argument,
 propose the least-covered theme: fewest pairs, ties broken toward the corpus
 census's collection targets (`docs/research/verdict-corpus-coverage.md`:
@@ -165,7 +166,7 @@ suspect tested by its measurement, not by argument:
 
 | Suspect                                           | Measurement                                                                                                                                                                              | Cause it names                                      |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Rules** — the right move does not work          | play the expected move, drain the Stack (`doors.md` § Settled reading): does the board end where the CR says (`bun run cr <id>`)? If not, the Bot's pick is right in this engine         | an engine defect — the Engine door, never a stretch |
+| **Rules** — the right move does not work          | play the expected move, drain the Stack (`doors.md` § Settled reading): does the board end where the CR says (`bun run cr <id>`)? If not, the Bot's pick is right in this engine         | an engine defect — the Engine door, never an entry  |
 | **Enumeration** — the right move is never offered | `enumerateMoves(state, botId)` (`convex/gre/moves.ts`) on the built anchor position: is the expected move in the list? Is it legal at all?                                               | a Move never enumerated (a rules or enumerator gap) |
 | **Evaluation** — the evaluator cannot see the gap | `evaluateBreakdown` (`convex/gre/evaluate.ts`) of the SETTLED position after the expected move vs the observed one (`doors.md` § Settled reading): near-equal or inverted = blind        | a missing Evaluation term, or a blind probe         |
 | **Valuer sign** — no opinion on the announcement  | `OP_VALUERS` / `OP_BENEFICENCE` (`convex/gre/ai/opValuers.ts`) for the Ops in the card's script: an absent beneficence row reads `"neutral"`; a valuer at the `base + MV` floor is blind | a blind valuer, a missing `aiEffects` shadow        |
@@ -173,9 +174,9 @@ suspect tested by its measurement, not by argument:
 The position is the one the runner builds (`buildBladeLoadState`,
 `runner.ts`); the scratch spec can print all three for a label. A pair whose
 evidence fits none of the three is a search bound, not a knowledge gap: re-run
-at a higher budget and record what ADR 0070 §2 asks (`passesAt`, or `sweptTo`
-with the budget at which it still failed) — cause `branching`, `horizon` or
-`hidden-information` (`doors.md` § Budget sweep); a blind term is `valuation`, no `passesAt`.
+at a higher budget and record for the issue the budget that clears it, or the
+highest at which it still failed — cause `branching`, `horizon` or
+`hidden-information` (`doors.md` § Budget sweep); a blind term is `valuation`.
 **A pair with no measurement behind its cause is "undiagnosed"** — say so;
 it is not a worse row, it is an honest one.
 
@@ -196,16 +197,16 @@ reviewer's word per row:
 - **Discriminant** — `<kind>: <detail>`.
 - **observed move (seeds n/m)** — the Bot's pick, with the seeds it took it on
   over the seeds run.
-- **kind** — `forced` (in the anchor the wrong move loses something the rules force — a creature, the game — AND in the half the expected move is the only one that does not, ADR 0070 §1: both entries will sit in the registry) or `preference` (better, not forced, on either side). Written as the agent's proposal; the reviewer's word decides.
+- **kind** — `must` (on BOTH halves ten expert players would give the expected answer for the same reason, ADR 0070 Amendment I: both entries will sit in the registry) or `preference` (better, but on either half an expert could defend another move). Written as the agent's proposal; the reviewer's word decides.
 - **cause** — the suspect and its measurement in six words, or `undiagnosed`.
 - **proposed issue** — `new: <cause>`, `new engine: <defect>` (a Rules row),
   `existing: issue #N`, or `—`. One issue per CAUSE: rows sharing it share the cell.
 
 Ties and dropped suspicions follow the table, one line each, outside it.
 
-The reviewer answers one word per row: `ok` (the kind stands), `forced` /
+The reviewer answers one word per row: `ok` (the kind stands), `must` /
 `preference` (reclassified: the pair changes door), `reject` (lands nowhere).
-On a forced-loss row `ok` is the human decision Admission needs, given early
+On a `must` row `ok` is the Admission
 (GLOSSARY.md Audit Review); on a preference row it is the **Attestation** the
 Verdict will carry. **Nothing below runs before every row has its word.**
 No word (the owner left, the session is unattended) → the table is the whole
@@ -222,13 +223,14 @@ per line (the planner's blast radius); card names in issue bodies are Scryfall
 links — `docs/agents/issue-tracker.md` § Card names are Scryfall links,
 `bun run card:link "<Card Name>"`.
 
-**Forced door** (`forced` + `ok`, or reclassified `forced`): the pair enters
-`convex/gre/ai/blade/scenarios.ts` — anchor as a `stretch` entry carrying
-`audit: { theme }`, `beyondBudget.cause` from step 5 and `issue #N` in
-`beyondBudget.note`; half as its `pairOf` entry, `must` (green on every seed at budget). **Both are shown to bite** (ADR 0070 §1, `doors.md` § Forced door; say so in the PR); `auditEntryProblems` reds a bare one. The issue is
-filed FIRST so the note can name it. It is red in-tree, report-only
-(`test:blade:stretch`); the fix PR promotes it to `must` and removes
-`beyondBudget` in one diff. All forced pairs of the session land in **one PR**
+**Must door** (`must` + `ok`, or reclassified `must`): the pair enters
+`convex/gre/ai/blade/scenarios.ts` — the anchor carrying `audit: { theme }`, the
+half as its `pairOf` entry (green on every seed at budget) — and the anchor's
+label enters `convex/gre/ai/blade/knownFailures.ts` with its issue. **Both are
+shown to bite** (ADR 0070 §1, `doors.md` § Must door; say so in the PR). The
+issue is filed FIRST so the row can name it. The entry runs in every blade run
+and must fail until the fix PR deletes the row. All `must` pairs of the session
+land in **one PR**
 (branch, PR body with the review table and the words, `bun run land:ready`).
 
 **Preference door** (`preference` + `ok`, or reclassified `preference`): the
@@ -258,9 +260,9 @@ acceptance: those entries pass as `must` at their declared budget and
 `blade:robustness` classifies them `robust`. **No `ready-for-agent`**: the
 owner labels what the queue takes.
 
-**Undiagnosed** (`ok` on an `undiagnosed` row): the entry lands `stretch` with the cause the budget sweep measured, `cause undiagnosed` and `issue #4920` in its note, and the pair is appended to the umbrella's `## Undiagnosed pairs` block — never a ticket (`doors.md` § Undiagnosed pairs).
+**Undiagnosed** (`ok` on an `undiagnosed` row): the entry lands with `cause undiagnosed` in its note and issue 4920 on its known-failure row, and the pair is appended to the umbrella's `## Undiagnosed pairs` block — never a ticket (`doors.md` § Undiagnosed pairs).
 
-**Done when:** every row's word has had its action; the session's PR — forced pairs, the promotion's diff, or both — is handed off; preference Verdicts are attested, promoted and fitted; every cause issue is parented and read back, every engine issue banded; the undiagnosed block is appended.
+**Done when:** every row's word has had its action; the session's PR — `must` pairs, the promotion's diff, or both — is handed off; preference Verdicts are attested, promoted and fitted; every cause issue is parented and read back, every engine issue banded; the undiagnosed block is appended.
 
 ## 8. Report
 

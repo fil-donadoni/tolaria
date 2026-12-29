@@ -683,15 +683,19 @@ The component that computes the **Bot**'s next move. Distinct from authority: th
 _Avoid_: AI engine, solver
 
 **Test Position**:
-A **Verdict** frozen into a test: the position, a fixed seed, a fixed search budget and the move expected of the **Brain** — or the move it must avoid. It belongs to a tier: _must_, which the gate requires, or _stretch_, which it does not yet. A position enters _must_ only by **Admission**, and only when the wrong move loses something **forced by the rules** — a creature, the game — never merely "worse on average"; a thin-margin position is never admitted. The **Brain**'s correctness floor, as **Held-out Agreement** is its strength number. A **Verdict** in no tier is only a **Verdict**.
+A **Verdict** frozen into a test: the position, a fixed seed, a fixed search budget and the move expected of the **Brain** — or the move it must avoid. There is one tier, _must_. A position enters it only by **Admission**: ten expert players would give the same answer for the same reason, never merely "worse on average". Whether the **Brain** plays it today is not part of the question: one it gets wrong is a **Known Failure**. The **Brain**'s correctness floor, as **Held-out Agreement** is its strength number. A **Verdict** never admitted is only a **Verdict**.
 _Avoid_: Blade Scenario (the former name), AI test, benchmark position, puzzle
 
+**Known Failure**:
+A **Test Position** the **Brain** gets wrong today, listed with the issue that owns the fix. The list is held to its claim at every run: a listed position must fail, and the day it passes its row is deleted. It says nothing about the position, whose answer stays the only one; it is a debt of the **Brain**.
+_Avoid_: Stretch (the tier it replaces), expected failure, skipped test, flaky
+
 **Admission**:
-A human's decision that a **Test Position** joins the _must_ tier, made by looking at the board against the forced-loss criterion. Tooling only proposes — an **Admission Candidate** is a **Verdict** attested by enough people whose answer has stayed satisfied across successive **Weight Fits** — and never admits. Distinct from **Promotion**, which is automatic and widens what the **Weight Fit** reads: a promoted **Verdict** teaches the **Evaluation**, an admitted one binds the gate.
+A human's decision that a **Test Position** joins the _must_ tier, made by looking at the board with one question: would ten expert players all give this answer, for the same reason? The reason is their experience of the game, not only what the rules force. Tooling only proposes — an **Admission Candidate** is a **Verdict** attested by enough people whose answer has stayed satisfied across successive **Weight Fits** — and never admits. Distinct from **Promotion**, which is automatic and widens what the **Weight Fit** reads: a promoted **Verdict** teaches the **Evaluation**, an admitted one binds the gate.
 _Avoid_: Promotion (that is the lock's word), approval, graduation
 
 **Admission Candidate**:
-A locked **Verdict** — a whole **Minimal Pair**, never one half — that `verdicts:promote` proposes for an **Admission** look: attested explicitly by enough distinct people (or by the owner alone), kept satisfied by the **Weight Fit** across enough consecutive **Promotions** (its **Promotion Streak**), at no **Contested Position**, and picked correctly by the whole **Brain** on every seed. Every bar is a number in `tolaria.config.json` § admission. The forced-loss check stays the reviewer's.
+A locked **Verdict** — a whole **Minimal Pair**, never one half — that `verdicts:promote` proposes for an **Admission** look: attested explicitly by enough distinct people (or by the owner alone), kept satisfied by the **Weight Fit** across enough consecutive **Promotions** (its **Promotion Streak**), at no **Contested Position**, and picked correctly by the whole **Brain** on every seed. Every bar is a number in `tolaria.config.json` § admission. Whether ten expert players would agree stays the reviewer's check.
 _Avoid_: admitted, must candidate
 
 **Promotion Streak**:
@@ -830,11 +834,11 @@ A blade expectation naming the moves the Bot must never play in a position, what
 _Avoid_: Forbidden, forbidden move, never-move
 
 **Rule of Engagement**:
-What a `must` or **Must-not** entry stands for, stated in words that name no card — "never chump-block when the damage is not lethal". Not a rule of the game: something the Bot must or must not do, and the **Playbook Policy** must never propose against. The entry is its test: a given position, a certain answer. A rule can also be written for a theme no `must` entry covers (a combat trick, playing around a counterspell): its test is then a `stretch` entry the owner reviewed, promoted to `must` once the Bot plays it.
+What a `must` or **Must-not** entry stands for, stated in words that name no card — "never chump-block when the damage is not lethal". Not a rule of the game: something the Bot must or must not do, and the **Playbook Policy** must never propose against. The entry is its test: a given position, a certain answer. A rule can also be written for a theme no `must` entry covers (a combat trick, playing around a counterspell): its test is then an entry the owner reviewed, a **Known Failure** until the Bot plays it.
 _Avoid_: Engine rule, Play Guideline (the judge's text), heuristic, constraint
 
 **Parallel Scenario**:
-A position written from a **Rule of Engagement** with other cards and another board, in which the same rule decides the move. The **Playbook Policy** is fitted on Parallel Scenarios, never on the `must`, **Must-not** or `stretch` entry they come from, which stays the test the fit must pass: the Policy learns the concept, not the example.
+A position written from a **Rule of Engagement** with other cards and another board, in which the same rule decides the move. The **Playbook Policy** is fitted on Parallel Scenarios, never on the `must` or **Must-not** entry they come from, which stays the test the fit must pass: the Policy learns the concept, not the example.
 _Avoid_: Variant (a `must` variant changes only what does not matter), augmentation, Synthetic Verdict (judged from a played game)
 
 **Separability Gate**:
@@ -1358,7 +1362,7 @@ The artifact that makes a **Bot Finding** admissible and actionable: a blade ent
 _Avoid_: Repro steps, test case, scenario alone (a scenario is one kind of reproducer)
 
 **Bot Audit**:
-A session in which an agent reads the **Evaluation**'s seams for one **Audit Theme**, writes **Minimal Pairs** for what it suspects the **Brain** cannot read, runs them through the real search, and hands the reviewer only the pairs that came out wrong. Each reviewed pair leaves by one of two doors, by its kind: a pair whose wrong move loses something forced by the rules becomes a **Test Position** in the _stretch_ tier with its cause classified, waiting for the fix that promotes it; a pair that is only a preference becomes a **Verdict** the reviewer attests, read by the **Weight Fit**. A diagnosed cause is an issue; a pair with no cause waits under the programme's umbrella; nothing becomes a rule at the root. Distinct from the Bot-play sweep, which measures cards, and from the seed-noise measurement of the _must_ tier, which measures positions already admitted.
+A session in which an agent reads the **Evaluation**'s seams for one **Audit Theme**, writes **Minimal Pairs** for what it suspects the **Brain** cannot read, runs them through the real search, and hands the reviewer only the pairs that came out wrong. Each reviewed pair leaves by one of two doors, by its kind: a pair ten expert players would answer alike becomes two **Test Positions**, the half the **Brain** gets wrong a **Known Failure** naming its cause's issue until the fix; a pair that is only a preference becomes a **Verdict** the reviewer attests, read by the **Weight Fit**. A diagnosed cause is an issue; a pair with no cause waits under the programme's umbrella; nothing becomes a rule at the root. Distinct from the Bot-play sweep, which measures cards, and from the seed-noise measurement of the _must_ tier, which measures positions already admitted.
 _Avoid_: Bot review, blade audit, robustness audit (that is the seed-noise measurement), sweep (that is per card), QA session
 
 **Audit Theme**:
@@ -1366,7 +1370,7 @@ A **Decision Class** crossed with one family of mechanics — declaring blockers
 _Avoid_: Topic, area, category, mechanic alone (a mechanic spans several decisions)
 
 **Audit Review**:
-The reviewer's pass over a **Bot Audit**'s wrong pairs, one row each, and the word given on every row. On a forced-loss pair the word is the human decision **Admission** will need, given early, so the fix that turns the pair green promotes it without a second look; on a preference pair the word is the **Attestation** its **Verdict** carries. A pair the reviewer reclassifies changes door; a pair the reviewer rejects lands nowhere.
+The reviewer's pass over a **Bot Audit**'s wrong pairs, one row each, and the word given on every row. On a pair with one answer the word is the **Admission** itself; on a preference pair the word is the **Attestation** its **Verdict** carries. A pair the reviewer reclassifies changes door; a pair the reviewer rejects lands nowhere.
 _Avoid_: Approval, sign-off, batch confirm
 
 **Card Retirement**:

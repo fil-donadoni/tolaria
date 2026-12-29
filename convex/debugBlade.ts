@@ -6,6 +6,7 @@ import { getLatestGameState, saveGameState } from "./gameStateStore";
 import { withStatePrintIds } from "./deckStore";
 import { widenGameDefinitionManifests } from "./definitionManifest";
 import type { GameState } from "./gre/state";
+import { KNOWN_FAILURES } from "./gre/ai/blade/knownFailures";
 import { BLADE_SCENARIOS } from "./gre/ai/blade/registry";
 import { resolveBladeLoadState } from "./gre/ai/blade/runner";
 import { describeExpectation } from "./gre/ai/blade/matcher";
@@ -17,7 +18,7 @@ import { describeExpectation } from "./gre/ai/blade/matcher";
 
 /**
  * List the code-side blade-scenario registry (issue #1432, PRD #1423):
- * metadata only (`label`/`tier`/`note`), never the `spec` — the browser
+ * metadata only (`label`/`note`/…), never the `spec` — the browser
  * loader below resolves the `spec` server-side by label, so the registry —
  * not the client — stays the sole source of what gets applied to a board.
  * Admin-gated like every other debug endpoint (issue #768).
@@ -27,7 +28,6 @@ export const debugListBladeScenarios = query({
     returns: v.array(
         v.object({
             label: v.string(),
-            tier: v.union(v.literal("must"), v.literal("stretch")),
             note: v.optional(v.string()),
             /** The entry's declared ITERATIONS budget (issue #3443). Shown in
              *  the panel so a bot that does not make the play can be told
@@ -39,24 +39,21 @@ export const debugListBladeScenarios = query({
              *  developer knows what the position is asking before they load
              *  it. */
             expectation: v.string(),
-            /** The `beyondBudget` verdict's cause + note, when the entry
-             *  carries one: this position is KNOWN not to be solved at its
-             *  declared budget, which is the other reason the Bot may sit on
-             *  its hands after a load. */
-            beyondBudget: v.optional(v.string()),
+            /** The issue of the entry's `knownFailures.ts` row, when it has
+             *  one: the Bot is KNOWN to get this position wrong, which is
+             *  the other reason it may sit on its hands after a load. */
+            knownFailure: v.optional(v.number()),
         })
     ),
     handler: async (ctx) => {
         await assertIsAdmin(ctx);
         return BLADE_SCENARIOS.map((s) => ({
             label: s.label,
-            tier: s.tier,
             note: s.note,
             budget: s.budget.iterations,
             expectation: describeExpectation(s.expect),
-            beyondBudget: s.beyondBudget
-                ? `${s.beyondBudget.cause}: ${s.beyondBudget.note}`
-                : undefined,
+            knownFailure: KNOWN_FAILURES.find((k) => k.label === s.label)
+                ?.issue,
         }));
     },
 });

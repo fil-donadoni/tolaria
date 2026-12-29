@@ -14,21 +14,22 @@
  * registry carried before the field. A pair belongs to the theme of its half,
  * else of its anchor; a pair neither member of which carries `audit.theme`
  * belongs to no audit and is not counted. Red / green count the pair's
- * MEMBERS by tier: `stretch` = red (the Bot is wrong now), `must` = green.
- * The issues are the `issue #N` refs the members' notes name (closed ones
- * included: an offline read cannot tell). Red / green count distinct entries,
- * so an anchor with several halves is one red. A pair whose anchor names no
- * entry is dangling and not counted. Only the first `PAIRED WITH` partner of a
- * note is read.
+ * MEMBERS: red = listed in `knownFailures.ts` (the Bot is wrong now), green =
+ * every other one. The issues are the `issue #N` refs the members' notes name
+ * and those of their known-failure rows (closed ones included: an offline read
+ * cannot tell). Red / green count distinct entries, so an anchor with several halves
+ * is one red. A pair whose anchor names no entry is dangling and not counted.
+ * Only the first `PAIRED WITH` partner of a note is read.
  */
 
 import { AUDIT_THEME_LIST, type AuditTheme } from "./auditThemes";
+import { KNOWN_FAILURES, type KnownFailure } from "./knownFailures";
 import type { BladeScenario } from "./types";
 
 /** The slice of a registry entry the census reads. */
 export type CensusScenario = Pick<
     BladeScenario,
-    "label" | "tier" | "note" | "pairOf" | "audit" | "beyondBudget"
+    "label" | "note" | "pairOf" | "audit"
 >;
 
 export type AuditCensusRow = {
@@ -72,8 +73,10 @@ function issuesNamedBy(text: string | undefined): number[] {
  *  themes included so the least-covered ground is visible. */
 export function auditCensus(
     scenarios: readonly CensusScenario[],
-    themes: readonly AuditTheme[] = AUDIT_THEME_LIST
+    themes: readonly AuditTheme[] = AUDIT_THEME_LIST,
+    knownFailures: readonly KnownFailure[] = KNOWN_FAILURES
 ): AuditCensusRow[] {
+    const issueOfRed = new Map(knownFailures.map((k) => [k.label, k.issue]));
     const byLabel = new Map(scenarios.map((s) => [s.label, s]));
     const members = new Map<AuditTheme, Map<string, CensusScenario>>(
         themes.map((theme) => [theme, new Map()])
@@ -95,12 +98,10 @@ export function auditCensus(
         const all = [...(members.get(theme) ?? new Map()).values()];
         const refs = new Set(
             all.flatMap((m) =>
-                issuesNamedBy(m.note).concat(
-                    issuesNamedBy(m.beyondBudget?.note)
-                )
+                issuesNamedBy(m.note).concat(issueOfRed.get(m.label) ?? [])
             )
         );
-        const red = all.filter((m) => m.tier === "stretch").length;
+        const red = all.filter((m) => issueOfRed.has(m.label)).length;
         return {
             theme,
             pairs: pairs.get(theme) ?? 0,

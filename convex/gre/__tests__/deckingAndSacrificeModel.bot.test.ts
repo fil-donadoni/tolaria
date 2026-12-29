@@ -52,7 +52,7 @@ function board(
         },
         bot: "me",
         budget: { iterations: 1 },
-        tier: "stretch",
+        tier: "must",
         expect: { moves: [{ kind: "pass" }] },
     });
 }
@@ -575,7 +575,7 @@ describe("the rollout policy reads a storm copy's new target (CR 707.10c)", () =
             },
             bot: "me",
             budget: { iterations: 1 },
-            tier: "stretch",
+            tier: "must",
             expect: { moves: [{ kind: "pass" }] },
         });
         const me = seatPlayerId(state, "me");

@@ -1255,11 +1255,9 @@ const CONCENTRATED_TRICK: BladeScenario = {
     // attack (the RED reverted out of issue #8027). At 800 it holds 12/12.
     budget: { iterations: 800 },
     seeds: [0xb1ade, 1, 2],
-    // Report-only: this entry lives in a test file, is never enumerated by the
-    // blade suite (`registry.ts` is its only source), and one of the two arms
-    // below is asserted to FAIL it. `must` would read as a registry claim it
-    // is not making.
-    tier: "stretch",
+    // Not a registry entry: it lives in this file, the blade suite never
+    // enumerates it, and one of the two arms below is asserted to FAIL it.
+    tier: "must",
     expect: { mustNot: [{ kind: "declare-attackers", card: "Hill Giant" }] },
 };
 

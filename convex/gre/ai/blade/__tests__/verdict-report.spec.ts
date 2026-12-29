@@ -11,8 +11,7 @@
 //       BLADE_VERDICTS=1 bunx vitest run --config vitest.blade.config.ts \
 //         convex/gre/ai/blade/__tests__/verdict-report.spec.ts
 //
-//     Options: BLADE_VERDICTS_TIER=must|stretch|all (default all),
-//     BLADE_VERDICTS_LABEL=<substring> (filter entries),
+//     Options: BLADE_VERDICTS_LABEL=<substring> (filter entries),
 //     BLADE_VERDICTS_OUT=<path>.json (write rows + pairs + text).
 //
 // It lives HERE, as a blade `*.spec.ts`, and not under `scripts/`: importing
@@ -42,7 +41,7 @@ describe("verdict report formatting (issue #3400)", () => {
             gaps: [
                 {
                     label: "some predicate entry",
-                    tier: "stretch",
+                    tier: "must",
                     reason: "predicate",
                     detail: "the move leaves the trick up",
                 },
@@ -70,12 +69,9 @@ const RUN = ENV.BLADE_VERDICTS === "1";
 
 describe.runIf(RUN)("verdict report (runner)", () => {
     it("lowers the registry to verdicts and reports every Eval Pair", async () => {
-        const tier = ENV.BLADE_VERDICTS_TIER ?? "all";
         const label = ENV.BLADE_VERDICTS_LABEL;
         const scenarios = BLADE_SCENARIOS.filter(
-            (s) =>
-                (tier === "all" || s.tier === tier) &&
-                (!label || s.label.includes(label))
+            (s) => !label || s.label.includes(label)
         );
         const t0 = performance.now();
         // The committed corpus (issue #3584): the registry, then the Verdict
@@ -101,7 +97,6 @@ describe.runIf(RUN)("verdict report (runner)", () => {
                 JSON.stringify(
                     {
                         meta: {
-                            tier,
                             label: label ?? null,
                             entries: scenarios.length,
                             verdicts: verdicts.length,

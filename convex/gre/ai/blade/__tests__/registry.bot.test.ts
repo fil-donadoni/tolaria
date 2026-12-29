@@ -35,53 +35,22 @@ describe("audit entries are honest about themselves (ADR 0149, issue #4923)", ()
         }
     });
 
-    const base = { label: "probe", tier: "stretch" as const };
     const theme = AUDIT_THEME_LIST[0];
 
     it("reds on a theme outside the closed list", () => {
         const audit = { theme: "not a theme" as AuditTheme };
-        const problems = auditEntryProblems({ ...base, tier: "must", audit });
+        const problems = auditEntryProblems({ label: "probe", audit });
         expect(problems).toHaveLength(1);
         expect(problems[0]).toContain("not in AUDIT_THEMES");
     });
 
-    it("reds on an audit stretch entry with no beyondBudget.cause", () => {
-        const problems = auditEntryProblems({ ...base, audit: { theme } });
-        expect(problems.some((p) => p.includes("beyondBudget.cause"))).toBe(
-            true
-        );
-    });
-
-    it("reds on an audit stretch entry whose note names no issue", () => {
-        const problems = auditEntryProblems({
-            ...base,
-            audit: { theme },
-            beyondBudget: { cause: "valuation", note: "blind term" },
-        });
-        expect(problems).toHaveLength(1);
-        expect(problems[0]).toContain("issue #N");
-    });
-
-    it("accepts a classified audit stretch entry naming its issue", () => {
+    it("accepts a theme of the closed list", () => {
         expect(
-            auditEntryProblems({
-                ...base,
-                audit: { theme },
-                beyondBudget: {
-                    cause: "valuation",
-                    note: "blind term, issue #4923",
-                },
-            })
-        ).toEqual([]);
-    });
-
-    it("owes a must audit entry neither cause nor issue", () => {
-        expect(
-            auditEntryProblems({ ...base, tier: "must", audit: { theme } })
+            auditEntryProblems({ label: "probe", audit: { theme } })
         ).toEqual([]);
     });
 
     it("ignores entries without `audit`", () => {
-        expect(auditEntryProblems(base)).toEqual([]);
+        expect(auditEntryProblems({ label: "probe" })).toEqual([]);
     });
 });

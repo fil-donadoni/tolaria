@@ -4,12 +4,7 @@
  * merge; the entries file is data and merges by union.
  */
 
-import type {
-    BladeScenario,
-    BladeSeat,
-    BladeSetupStep,
-    MoveMatcher,
-} from "./types";
+import type { BladeScenario, BladeSeat, BladeSetupStep } from "./types";
 import type { Discriminant } from "../verdicts/types";
 import type { GameState } from "../../state";
 import type { Move } from "../../moves";
@@ -592,25 +587,6 @@ export function mayAttackAgain(
             m.kind === "declare-attackers" &&
             m.attackerIds.some((a) => ids.has(a))
     );
-}
-
-/** Issue #4765 — a TIMING measurement written as a `predicate`, never as
- *  `moves` / `mustNot`. Those two shapes lower to a Verdict, and a Verdict
- *  enters the weight fit (`weightFit.bot.test.ts`): a report-only entry would
- *  then move `DEFAULT_EVAL_WEIGHTS`, i.e. change behaviour. PRD #4754 records
- *  why timing must not reach the fit at all — the fit cannot express it, and
- *  the first promotion bent unrelated weights (issue #4761). `expected` is the
- *  same name-based matcher a `moves` entry would carry; `hold` asserts the
- *  bot chose something OTHER than it (the `mustNot` shape). */
-export function timingMeasurement(
-    expected: MoveMatcher,
-    hold = false
-): BladeScenario["expect"] {
-    return {
-        predicate: (move, state) =>
-            move === null ? hold : matchesMove(state, move, expected) !== hold,
-        describe: `${hold ? "does NOT choose" : "chooses"} ${expected.kind} ${expected.card ?? ""}${expected.target ? ` → ${expected.target}` : ""}`,
-    };
 }
 
 /** Issue #10631 — the declaration names EXACTLY these creatures: every one of

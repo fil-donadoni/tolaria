@@ -900,9 +900,10 @@ useVsAiDriver (hook)          gate sul tick, guardia in volo, firma per-seq
   l'ordinamento, ma il materiale sopravvissuto discrimina ancora dentro la banda.
 
 **Blade** (`convex/gre/ai/blade/`, ADR 0070) è la suite di **posizioni di
-correttezza** del bot: scenari con una risposta giusta nota. Due tier —
-`blade-must` blocca il merge, `blade-stretch` è report-only. Ha un workflow CI
-separato, perché un fallimento lì significa "il bot è peggiorato", non "una regola
+correttezza** del bot: scenari a cui dieci giocatori esperti darebbero la stessa
+risposta. Un solo tier, `must`; ciò che il bot oggi sbaglia è elencato in
+`knownFailures.ts` con la sua issue, e deve fallire finché la riga resta. Ha un
+workflow CI separato, perché un fallimento lì significa "il bot è peggiorato", non "una regola
 si è rotta".
 
 ### 8.5 Il Bot Drafter (ADR 0065 / 0072 / 0073)
@@ -1108,8 +1109,7 @@ un comando che il gate locale già esegue — `lint.yml` è un sottoinsieme di
 `check:all`, `test.yml` è esattamente `bun run test`.
 
 L'unica cosa che i workflow coprivano e il locale no era la suite blade: ora è
-la terza gamba di `bun run test` (tier `must`; lo `stretch` resta manuale e
-report-only).
+la terza gamba di `bun run test`.
 
 **Conseguenza operativa: il gate locale è l'unico gate.** Niente può essere
 lasciato "alla CI", il merge-train usa sempre la corsia locale, e le vie di

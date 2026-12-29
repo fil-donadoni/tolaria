@@ -1,4 +1,4 @@
-# /bot-audit — templates for the doors (forced, preference, engine)
+# /bot-audit — templates for the doors (must, preference, engine)
 
 Reached from `SKILL.md` step 3 (the scratch spec and the entry shape), step
 5 (the settled reading, the budget sweep) and step 7 (everything else). Nothing here runs before the reviewer's word on
@@ -33,11 +33,7 @@ anchor carries `classification`, the half carries `pairOf` and never its own
     bot: "me",
     budget: { iterations: 400 }, // declared BEFORE tuning, production range (ADR 0070 §2)
     seeds: [0xb1ade, 1, 2], // K ≥ 3 (ADR 0070 §3)
-    tier: "stretch",
-    beyondBudget: {
-        cause: "valuation", // or branching | horizon | hidden-information, with passesAt / sweptTo
-        note: "audit <theme>: <seam>:<symbol> does not read <factor>; issue #N",
-    },
+    tier: "must", // red today: its label goes in knownFailures.ts with issue #N
     audit: { theme: "<theme key, verbatim>" },
     expect: { mustNot: [{ kind: "<move kind>", card: "<Card>" }] },
     note: "<why this position; the expected move; the measurement that named the cause>",
@@ -62,15 +58,13 @@ anchor carries `classification`, the half carries `pairOf` and never its own
 What the guards hold an entry to:
 
 - `auditEntryProblems` (`convex/gre/ai/blade/auditThemes.ts`): the theme is a
-  key of `AUDIT_THEMES`; a `stretch` audit entry carries `beyondBudget.cause`
-  and `issue #N` in `beyondBudget.note`. The registry-integrity suite (shard
-  0 of `test:blade`) runs it over every entry.
-- `BeyondBudget` (`convex/gre/ai/blade/types.ts`): `valuation` carries no
-  `passesAt`; `branching` / `hidden-information` carry the `passesAt` that
-  clears them; `horizon` carries `passesAt` or, behind a loop, `sweptTo`.
+  key of `AUDIT_THEMES`. The registry-integrity suite (shard 0 of
+  `test:blade`) runs it over every entry.
+- `convex/gre/ai/blade/knownFailures.ts`: a row `{ label, issue }` for the entry
+  the Bot gets wrong. A listed entry must fail; a row naming no entry is red.
 - `pairDiff.ts` (`convex/gre/ai/verdicts/`): the two specs differ by the
   Discriminant only, or the half is dropped from the corpus with a `pair` gap.
-- An undiagnosed forced pair still owes a `cause` (`BeyondBudget.cause` is required, and `auditEntryProblems` rejects an audit `stretch` entry without one). The cause is the budget SWEEP's reading, never a default: passes above budget → `branching` / `horizon` with `passesAt`; never passes up to the sweep → `valuation` (ADR 0070 §2: a position with no passing budget), the sweep recorded in the note. The note says `cause undiagnosed` — no term named — and names the umbrella, `issue #4920`.
+- An undiagnosed pair records its budget SWEEP in the entry's note (the budget that clears it, or the highest that does not), with the words `cause undiagnosed` — no term named; its known-failure row names the umbrella, issue #4920.
 
 ## The scratch spec — step 3 and step 4, never committed
 
@@ -178,35 +172,32 @@ logged on every phase change.
 
 A red anchor is rerun alone above its declared budget: the scratch template
 reads `AUDIT_ITERS` over `entry.budget.iterations`, so run
-`AUDIT_ITERS=1200` then `4000` with `-t "<label>"`. The reading follows
-`BeyondBudget` (`convex/gre/ai/blade/types.ts`), enforced by
-`convex/gre/ai/blade/__tests__/bladeShardRunner.helper.ts`:
+`AUDIT_ITERS=1200` then `4000` with `-t "<label>"`. The reading goes in
+the cause issue:
 
-- **Green at some budget** → that budget is `passesAt` (it must exceed the
-  declared one); the cause is `branching`, `hidden-information` or
-  `horizon`, whichever step 5 measured.
-- **Red at every budget, step 5 named a blind term** → `valuation`, no
-  `passesAt`, no `sweptTo`.
+- **Green at some budget** → write that budget; the cause is `branching`,
+  `hidden-information` or `horizon`, whichever step 5 measured.
+- **Red at every budget, step 5 named a blind term** → `valuation`.
 - **Red at every budget, the payoff behind a LOOP** (ADR 0102: identical
-  activations between the position and the payoff) → `horizon` with
-  `sweptTo` = the highest budget run, above the declared one.
+  activations between the position and the payoff) → `horizon`,
+  with the highest budget run.
 - **Red at every budget, anything else** → no cause yet: sweep higher, or go
-  back to step 5. `branching` and `hidden-information` always carry
-  `passesAt`; never write `sweptTo` for them.
+  back to step 5. `branching` and `hidden-information` always have a budget
+  that clears them.
 
-## Forced door — the registry PR
+## Must door — the registry PR
 
-1. File the cause issue first (§ Issue template) so the note can name it.
+1. File the cause issue first (§ Issue template) so the row can name it.
 2. Append both entries to `BLADE_SCENARIOS` (`convex/gre/ai/blade/scenarios.ts`)
-   with the issue number in the anchor's `beyondBudget.note`.
-3. Run what the diff reaches: `bunx vitest run --project bot-node convex/gre/ai/blade/__tests__/registry.bot.test.ts` (`auditEntryProblems` and the pair guards), `bun run test:blade` (the `must` tier — the half sits in whichever shard `bladeShardOf` assigns it) and `bun run test:blade:stretch` (the anchor's report line). **Bite** (ADR 0070 §1): run the half once with `moves` and `mustNot` swapped and see it red; then commit the real one. Delete the scratch spec.
-4. One PR for all forced pairs of the session: the Audit Review table and the
+   and the anchor's row to `KNOWN_FAILURES`
+   (`convex/gre/ai/blade/knownFailures.ts`).
+3. Run what the diff reaches: `bunx vitest run --project bot-node convex/gre/ai/blade/__tests__/registry.bot.test.ts` (`auditEntryProblems` and the pair guards), `bun run test:blade` (each entry sits in whichever shard `bladeShardOf` assigns it). **Bite** (ADR 0070 §1): run the half once with `moves` and `mustNot` swapped and see it red; then commit the real one. Delete the scratch spec.
+4. One PR for all `must` pairs of the session: the Audit Review table and the
    words in its body, then `bun run land:ready <PR#>` and
    `bun run gate:wait <PR#>` as `/next-ticket` § 5 asks.
 
-The fix PR, later, promotes the anchor to `must` and removes `beyondBudget` in
-the same diff; `test:blade:stretch` prints the promotion hint when the fix
-has landed for another reason.
+The fix PR, later, deletes the row; if the fix lands for another reason, the
+anchor's test is red until somebody deletes it.
 
 ## Preference door — the reviewer's own hand
 
@@ -246,7 +237,7 @@ report names the Discriminant no term reads → ONE issue per such Discriminant
 (§ Issue template, kind `preference`). `not-fitted` (a timing pair, a rebuild
 error) → the fit said nothing: the search checks it instead (`formatTimingSection`), and it is not an issue from this door.
 
-`verdicts:promote` rewrites the Verdict Lock and `convex/gre/ai/evalWeights.ts` together, and runs the blade `must` tier on the rewritten weights: commit that diff as its own commit on the audit's branch (`docs/guides/verdict-store.md` § Promote the corpus — both in one PR). It rides in the session's PR, which exists even when no forced pair does.
+`verdicts:promote` rewrites the Verdict Lock and `convex/gre/ai/evalWeights.ts` together, and runs the blade suite on the rewritten weights: commit that diff as its own commit on the audit's branch (`docs/guides/verdict-store.md` § Promote the corpus — both in one PR). It rides in the session's PR, which exists even when no `must` pair does.
 
 **The reviewer may skip the Verdict and ask for the issue outright** ("open a
 Bot issue"): that word is the decision. File it per § Issue template, kind
@@ -257,8 +248,7 @@ Bot issue"): that word is the decision. File it per § Issue template, kind
 
 A Rules row (SKILL.md step 5) is an engine defect the audit found: the Bot's
 pick is right inside this engine, so the pair is not a Bot gap and enters no
-registry — none of the four `BeyondBudget` causes names a rules defect, and a
-`stretch` entry would report the engine's wrong as the Bot's.
+registry — a known failure would report the engine's wrong as the Bot's.
 
 1. Print every rule the issue cites (`bun run cr <id>`) before citing it.
 2. Bound the defect with one CONTROL measurement: what the same zone change
@@ -302,20 +292,20 @@ PRD issue #4920 — Bot Audit (ADR 0149). Theme `<theme>`, audit of <date>.
 
 <Suspect> — <the measurement>: `<seam>:<symbol>` does not read <factor>, so
 <expected move> and <observed move> score <Δ> apart at <budget> iterations
-(seeds n/m). Kind: forced | preference (<the reviewer's word>).
+(seeds n/m). Kind: must | preference (<the reviewer's word>).
 
 ## Test Positions
 
-- "audit: <theme-slug>: <anchor label>" (`stretch`, cause `<cause>`)
-- "audit: <theme-slug>: <half label>" (`must`)
+- "audit: <theme-slug>: <anchor label>" (known failure, cause `<cause>`)
+- "audit: <theme-slug>: <half label>"
 
 <!-- a preference issue lists the pair's Verdict notes instead:
      `bot-audit <date> <theme>: <row label>` — its reproducer is the Verdict -->
 
 ## Acceptance
 
-- [ ] Every entry above passes as `must` at its declared budget on every
-      declared seed, `beyondBudget` removed in the fix PR.
+- [ ] Every entry above passes at its declared budget on every declared seed,
+      its row in `knownFailures.ts` deleted in the fix PR.
 - [ ] `bun run blade:robustness` classifies each `robust`.
 - [ ] The fix names the CLASS (no card name in an identifier, ADR 0102) and
       the `/bot-change` seam row it touched.
@@ -332,8 +322,8 @@ labels). The owner applies `ready-for-agent`; the audit never does.
 
 ## Undiagnosed pairs — the umbrella's block
 
-An `undiagnosed` row the reviewer keeps lands `stretch` with
-`note: cause undiagnosed` and `issue #4920` in its `beyondBudget.note`, and
+An `undiagnosed` row the reviewer keeps lands with `cause undiagnosed` in its
+note and issue 4920 on its known-failure row, and
 is appended under the umbrella's `## Undiagnosed pairs` heading (create the
 heading at the body's end the first time):
 

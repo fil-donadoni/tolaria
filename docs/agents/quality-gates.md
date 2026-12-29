@@ -1134,14 +1134,14 @@ nothing (46.8s seeded vs 46.4s cold), so it is not seeded.
 ## Why the suites are three separate invocations
 
 `bun run test` = `test:app` (everything not `*.bot.test.ts`, ~580 files) →
-`test:bot` (ISMCTS/eval/driver/self-play) → `test:blade` (must tier, own
+`test:bot` (ISMCTS/eval/driver/self-play) → `test:blade` (own
 config, sharded over `BLADE_SHARDS` spec files `blade.shard-N.spec.ts`, twelve
 since issue #12635; the first split, issue #4482, into four: 334 s
 serial in one file → 127 s on 4 workers, both at load ≈ 15, 2026-09-24, same 164
 tests green; the old "~42 s" was stale). The blade config reads
 `TOLARIA_VITEST_WORKERS`, so the RAM cap holds. `test:bot` is a separate
-invocation so heavy episodes get an uncontended run. Blade's stretch tier stays report-only and manual
-(`bun run test:blade:stretch`).
+invocation so heavy episodes get an uncontended run. An entry the Bot gets wrong
+runs too: `knownFailures.ts` lists it, and it is red the day it passes.
 
 ### Timeouts are hang guards; perf assertions live in the `perf` project
 

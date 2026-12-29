@@ -91,7 +91,7 @@ Such a row still owes its missing half. Everything else is new.
 | Underworld Breach  | a graveyard that pays escape: cast it and escape                                                                            | cast it with nothing to escape, then die to the sacrifice                                    |     |
 | Bolas's Citadel    | life to spare, a live top card: play from the top                                                                           | pay life down to lethal                                                                      |     |
 | Dark Ritual        | it enables a spell this turn: cast it                                                                                       | cast it with nothing to spend on                                                             | yes |
-| Thassa's Oracle    | the alternate win is on: cast it; with Demonic Consultation, respond to its trigger naming a card the library does not hold | Demonic Consultation first, into a possible counterspell (issue #8709: `stretch`, see below) | yes |
+| Thassa's Oracle    | the alternate win is on: cast it; with Demonic Consultation, respond to its trigger naming a card the library does not hold | Demonic Consultation first, into a possible counterspell (issue #8709, see below) | yes |
 | Flash              | a fatty in hand: cast it for the enter effect                                                                               | cast it for a body it cannot pay or use                                                      | yes |
 | Oath of Druids     | the opponent has more creatures: cast it                                                                                    | cast it when it feeds only the opponent                                                      |     |
 | Natural Order      | a poor green creature: sacrifice it for the strongest                                                                       | sacrifice a stronger creature for a weaker one                                               |     |
@@ -99,10 +99,8 @@ Such a row still owes its missing half. Everything else is new.
 | Walking Ballista   | shoot to close the game                                                                                                     | shoot off counters with no gain                                                              | yes |
 
 Thassa's Oracle + Demonic Consultation (issue #8709): the response to the
-trigger and the empty-library name are `must`. The order against an opponent
-who MAY hold a counterspell is `stretch`: the search still prefers Consultation
-first, a gap that widens with budget (suspected opponent strategy fusion in
-the search's shared opponent node, followed in its own issue). Against a list
+trigger, the empty-library name and the order against an opponent who MAY hold
+a counterspell each have their entry, and the Bot plays all three. Against a list
 of only counterspells neither order wins, the Bot names a card still in its
 library, and the two orders tie, so that position pins nothing.
 

@@ -332,7 +332,6 @@ export function formatCompletion(completion: TargetCompletion): string {
 /** The slice of a blade entry `mustCoveredCards` reads — structural, so this
  *  module stays pure and the caller alone decides to load the registry. */
 export interface BladeEntryShape {
-    readonly tier: string;
     readonly expect: {
         readonly moves?: ReadonlyArray<{
             readonly kind: string;
@@ -358,15 +357,15 @@ const PLAYING_KINDS: ReadonlySet<string> = new Set([
  * "these are all acceptable best plays" shape), so a card is proved played
  * only when EVERY alternative names it: the intersection over the matchers,
  * where a matcher of a kind that plays nothing (a pass, a block) names no
- * card. A `mustNot` or predicate expectation asserts nothing positive, and a
- * `stretch` entry is report-only.
+ * card. A `mustNot` or predicate expectation asserts nothing positive. The
+ * caller leaves out the known failures (`convex/gre/ai/blade/knownFailures.ts`):
+ * an entry the Bot gets wrong shows nothing played.
  */
 export function mustCoveredCards(
     scenarios: readonly BladeEntryShape[]
 ): Set<string> {
     const names = new Set<string>();
     for (const entry of scenarios) {
-        if (entry.tier !== "must") continue;
         const matchers = entry.expect.moves ?? [];
         if (matchers.length === 0) continue;
         const named = matchers.map((matcher) =>

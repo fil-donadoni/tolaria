@@ -15,8 +15,8 @@ rule (ADR 0124).
 
 `Has` names an existing `must` entry by its label. An entry marked `wrong:` pins
 only the row's wrong half. A row still owes whichever half has no entry.
-`stretch (issue #N)` marks a pair the Bot still gets wrong: report-only until
-issue #N fixes the class. `blocked (issue #N)` marks a row no Test Position
+`known failure (issue #N)` marks a pair the Bot still gets wrong
+(`convex/gre/ai/blade/knownFailures.ts`) until issue #N fixes the class. `blocked (issue #N)` marks a row no Test Position
 can express yet: issue #N makes it one. Everything else is new.
 
 A card in several lists sits under the deck it defines most. Every card here is
@@ -69,7 +69,7 @@ is still in the catalogue.
 
 | Card               | Right                                                    | Wrong: must not                                          | Has                                                                                                                                                            |
 | ------------------ | -------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guide of Souls     | {E}{E}{E} on attack: pay it on the attacker that stays   | pay it on a token sacrificed at end step                 | stretch (issue #9796): `energy: Guide of Souls grows the attacker that stays`; wrong: `energy: Guide of Souls never grows the attacker sacrificed at end step` |
+| Guide of Souls     | {E}{E}{E} on attack: pay it on the attacker that stays   | pay it on a token sacrificed at end step                 | `energy: Guide of Souls grows the attacker that stays`; wrong: `energy: Guide of Souls never grows the attacker sacrificed at end step` |
 | Ocelot Pride       | no blocker that eats it: attack, gain life, make the Cat | attack into a blocker that kills it through first strike | `attack: Ocelot Pride attacks past no blocker that eats it`; wrong: `attack: Ocelot Pride stays home from the first striker that kills it`                     |
 | Galvanic Discharge | pay exactly the energy that kills the target             | pay all the energy into a target that needs less         | `energy: Galvanic Discharge pays exactly the energy that kills`; wrong: `energy: Galvanic Discharge never pays all into a target that needs less`              |
 | Goblin Bombardment | a creature about to die anyway: sacrifice it for damage  | sacrifice a creature with no combat around it            | `sacrifice outlet: Goblin Bombardment takes the blocked creature before it dies`; wrong: `sacrifice outlet: keeps the creature with no combat around it`       |
@@ -120,7 +120,7 @@ is still in the catalogue.
 | Past in Flames | a graveyard of spells, and the mana to replay them this turn: cast  | cast it without the mana to replay the graveyard this turn | `flashback grant: Past in Flames replays a graveyard of burn for lethal`; wrong: `flashback grant: Past in Flames stays in hand without the mana to replay its graveyard`                                                        |
 | Grapeshot      | storm count is lethal: cast it                                      | fire it early, one prior cast short                        | `storm: Grapeshot is lethal because the search counts the spell cast before it`; wrong: `storm: does NOT reach for Grapeshot one prior cast short`                                                                               |
 | Pyretic Ritual | it enables a spell this turn: cast it                               | cast it with nothing to spend on                           | `ritual: Pyretic Ritual makes the mana for the spell it enables`; wrong: `ritual: Pyretic Ritual stays in hand with nothing to spend on`                                                                                         |
-| Ruby Medallion | it and a red spell both castable: Medallion first                   | cast the red spell first at full cost                      | stretch (issue #10645): `cost reducer: Ruby Medallion comes down before the red spell it discounts`; wrong: `cost reducer: never casts the red spell at full cost before Ruby Medallion`                                         |
+| Ruby Medallion | it and a red spell both castable: Medallion first                   | cast the red spell first at full cost                      | `cost reducer: Ruby Medallion comes down before the red spell it discounts`; wrong: `cost reducer: never casts the red spell at full cost before Ruby Medallion`                                         |
 | Manamorphose   | mana to replace: cast it, and name the colours the next spell needs | name colours its next spell cannot use                     | `colour fixing: casts Manamorphose to make the mana its hand needs`, `colour fixing: Manamorphose names green for the green spell it casts`; wrong: `colour fixing: Manamorphose never names a colour its next spell cannot use` |
 
 Past in Flames' wrong half was first written as an empty graveyard. That cast

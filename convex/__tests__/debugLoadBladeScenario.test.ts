@@ -474,7 +474,7 @@ describe("debugLoadBladeScenario — the seat under test lands on the live Bot (
         expect(loaded.activePlayerId).toBe(HUMAN_SEAT);
     });
 
-    // The acceptance sweep: EVERY entry, `must` and `stretch` alike. A single
+    // The acceptance sweep: EVERY entry. A single
     // hand-picked entry proves the mirror flips; only the sweep proves the
     // loaded position is one the live Bot will actually act on — which is the
     // property the developer is relying on when they click the row.

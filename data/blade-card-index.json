@@ -555,11 +555,6 @@
             "label": "cheat into play: casts for a body that pays on the way out",
             "tier": "must",
             "needsSetup": false
-        },
-        {
-            "label": "cheat into play: the reported Worldspine Wurm position",
-            "tier": "stretch",
-            "needsSetup": false
         }
     ],
     "Flickerwisp": [
@@ -790,11 +785,6 @@
             "needsSetup": true
         },
         {
-            "label": "stretch: attacks with a lone 3/3 into an empty board",
-            "tier": "stretch",
-            "needsSetup": false
-        },
-        {
             "label": "training: swings both for the lethal only the counter provides",
             "tier": "must",
             "needsSetup": false
@@ -1010,11 +1000,6 @@
         {
             "label": "source of your choice: shields itself from the burn spell on the stack, not an idle red creature",
             "tier": "must",
-            "needsSetup": true
-        },
-        {
-            "label": "stretch: Chrome Mox imprints a card rather than nothing",
-            "tier": "stretch",
             "needsSetup": true
         },
         {
@@ -1677,13 +1662,6 @@
             "needsSetup": true
         }
     ],
-    "Shivan Oasis": [
-        {
-            "label": "land tempo pair: plays the enters-tapped land on an idle turn",
-            "tier": "stretch",
-            "needsSetup": false
-        }
-    ],
     "Shock": [
         {
             "label": "counter placement: tutors the burn spell over a one-counter pump with no counter replacement",
@@ -1807,16 +1785,6 @@
             "label": "colour denial: destroys the only source of a colour the opponent is visibly using",
             "tier": "must",
             "needsSetup": false
-        },
-        {
-            "label": "informed colour denial: the decklist, not the board, picks which land dies",
-            "tier": "stretch",
-            "needsSetup": false
-        },
-        {
-            "label": "informed colour denial: the same board demands the OTHER land on the mirrored decklist",
-            "tier": "stretch",
-            "needsSetup": false
         }
     ],
     "Strip Mine": [
@@ -1927,11 +1895,6 @@
         {
             "label": "held answer: counters Stone Rain with Teferi's Response when the opponent has no cards left",
             "tier": "must",
-            "needsSetup": true
-        },
-        {
-            "label": "reachability: counters an opponent's land-targeting activation with Teferi's Response",
-            "tier": "stretch",
             "needsSetup": true
         }
     ],
@@ -2192,13 +2155,6 @@
         {
             "label": "coin flip: casts Winter Sky for the win at even odds when the game's real flip will lose",
             "tier": "must",
-            "needsSetup": false
-        }
-    ],
-    "Wistfulness": [
-        {
-            "label": "hybrid evoke: evokes Wistfulness on two Forests to exile an opposing artifact",
-            "tier": "stretch",
             "needsSetup": false
         }
     ],

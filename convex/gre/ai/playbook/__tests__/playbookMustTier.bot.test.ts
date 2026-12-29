@@ -350,14 +350,9 @@ describe("the must tier as the suite (issue #13842)", () => {
         label: `${store.label} (accepts all)`,
         expect: { predicate: () => true, describe: "anything" },
     };
-    const notMust: BladeScenario = {
-        ...store,
-        label: `${store.label} (a stretch entry)`,
-        tier: "stretch",
-    };
 
     it("lowers every must and Must-not original, the held-out fifth included, no variant", () => {
-        const out = mustSuiteExport([store, heldOut, mustNot, all, notMust], {
+        const out = mustSuiteExport([store, heldOut, mustNot, all], {
             catalogueVersion: "test",
         });
         expect(out.entries.map((e) => e.verdictId)).toEqual([

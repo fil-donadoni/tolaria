@@ -19,8 +19,7 @@
 //     The candidate keys are left out on purpose: they are the enumerator's
 //     spelling on one build, and a rewording would reshuffle the split.
 //
-// THE OVERRIDE. A Test Position — a `must` or `stretch` blade registry entry
-// — is fit-side by RULE, never by hash: the registry's own derived Verdicts
+// THE OVERRIDE. A Test Position — a blade registry entry — is fit-side by RULE, never by hash: the registry's own derived Verdicts
 // (`source: "registry"`), and any store Verdict about the same scenario as a
 // registry entry (a human admitted that position to the gate). The override is
 // keyed on the registry's ENTRIES, not on the Verdicts they lower to, so an
@@ -111,8 +110,8 @@ export function heldOutBucketOf(
     return parseInt(digits, 16) % modulus;
 }
 
-/** The scenario keys of every Test Position in the registry — `must` and
- *  `stretch` alike, whether or not the entry lowers to a Verdict. */
+/** The scenario keys of every Test Position in the registry, whether or not
+ *  the entry lowers to a Verdict. */
 export function testPositionKeysOf(
     scenarios: readonly BladeScenario[]
 ): Set<string> {

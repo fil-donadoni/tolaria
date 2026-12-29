@@ -39,11 +39,10 @@ const GAME = "game1" as Id<"games">;
 
 const ENTRY = {
     label: "stifles its own trigger",
-    tier: "must" as const,
     note: "Guards issue #1427.",
     budget: 4000,
     expectation: "one of: cast-spell card=Stifle",
-    beyondBudget: undefined as string | undefined,
+    knownFailure: undefined as number | undefined,
 };
 
 function renderPanel(rows: (typeof ENTRY)[] = [ENTRY]) {
@@ -67,31 +66,32 @@ describe("DebugBladeScenarios — the entry's budget is on the row (issue #3443)
         expect(screen.getByText("4000")).toBeTruthy();
     });
 
-    it("puts the expectation, the note and the beyond-budget verdict in `title`, not the layout", () => {
-        renderPanel([
-            {
-                ...ENTRY,
-                beyondBudget: "horizon: the payoff sits behind a loop",
-            },
-        ]);
+    it("puts the expectation, the note and the known failure's issue in `title`, not the layout", () => {
+        renderPanel([{ ...ENTRY, knownFailure: 1234 }]);
         const title = screen
             .getByRole("button", { name: /stifles its own trigger/ })
             .getAttribute("aria-description");
         expect(title).toContain("one of: cast-spell card=Stifle");
         expect(title).toContain("4000 iterations");
-        expect(title).toContain("horizon: the payoff sits behind a loop");
+        expect(title).toContain("Known failure — issue #1234");
         expect(title).toContain("Guards issue #1427.");
         // …and none of it is rendered text: the list is 149 rows inside a
         // phone-width sheet.
         expect(screen.queryByText(/one of: cast-spell/)).toBeNull();
     });
 
-    it("omits the beyond-budget line for an entry that carries no verdict", () => {
+    it("marks a known failure on the row", () => {
+        renderPanel([{ ...ENTRY, knownFailure: 1234 }]);
+        expect(screen.getByText("fails")).toBeTruthy();
+    });
+
+    it("says nothing of a known failure for an entry the Bot plays", () => {
         renderPanel();
+        expect(screen.queryByText("fails")).toBeNull();
         const title = screen
             .getByRole("button", { name: /stifles its own trigger/ })
             .getAttribute("aria-description");
-        expect(title).not.toContain("Beyond budget");
+        expect(title).not.toContain("Known failure");
     });
 });
 

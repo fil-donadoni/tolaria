@@ -8858,8 +8858,7 @@ export function selectRootMove(
     // MEASURED on the issue-#3293 pair at the production budget: cheating a
     // Vaultborn Tyrant in for {1}{U} settles at +201.6 material against
     // declining, and `pass` still won on `mechanism: material-tiebreak` with
-    // both edges inside `OUTCOME_EPS` — which is why that half of the pair
-    // shipped `stretch` with a `beyondBudget` block naming this exact artifact.
+    // both edges inside `OUTCOME_EPS`.
     //
     // Same gate as the hold, so the two are one rule read in both directions:
     // `reachesOnlyOwnSideThroughChoice` keeps it to an announcement whose whole

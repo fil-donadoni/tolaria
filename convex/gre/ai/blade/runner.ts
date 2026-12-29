@@ -62,7 +62,7 @@ import {
 import { rootMarginReading } from "./census";
 import { findBladeScenario } from "./registry";
 import { applyBladeRevisit, applyBladeSetup } from "./setup";
-import type { BeyondBudget, BladeScenario } from "./types";
+import type { BladeScenario } from "./types";
 
 /** Thrown when a blade entry's declared `bot` seat does not hold the
  *  decision at search start (issue #1522) — modeled on `BladeSetupError`
@@ -365,25 +365,7 @@ export type BladeResult = {
     /** One-line failure summary, ready to hand to `expect(...).toBe(true)` as
      *  its message. Empty when `ok`. */
     failureMessage: string;
-    /** Carried straight through from the entry (ADR 0070 §2) so the stretch
-     *  report can print WHY the position needs more than its declared budget
-     *  without re-reading the registry. Absent when the entry declares none. */
-    beyondBudget?: BeyondBudget;
 };
-
-/** One line, ready to print: the classified cause of a beyond-budget entry.
- *  Exported so both the stretch report and its test render it identically.
- *  `passesAt` is absent for `cause: "valuation"` (issue #1518) — a mis-valued
- *  subtree that converges AWAY from the right move as budget rises — and for
- *  a `horizon` entry whose payoff sits behind a LOOP (ADR 0102, issue #3138),
- *  where the fix is the CR 733 shortcut Move rather than a bigger budget.
- *  Both then carry `sweptTo` instead, the ceiling actually searched. */
-export function describeBeyondBudget(b: BeyondBudget): string {
-    const passes = b.passesAt
-        ? `passes at ${b.passesAt.iterations} iterations`
-        : "does not pass at any measured budget";
-    return `beyond budget [${b.cause}] — ${passes}; ${b.note}`;
-}
 
 /** The seeds an entry runs at — its declared list, or the default seed. */
 export function bladeScenarioSeeds(scenario: BladeScenario): number[] {
@@ -442,8 +424,8 @@ function checkExpectation(
 
 /**
  * Run one blade scenario at every declared seed. Never throws on a failed
- * expectation (the caller decides whether a failure is blocking — `must` — or
- * report-only — `stretch`); it DOES throw on a malformed entry (unknown card
+ * expectation (the caller reads the verdict against `knownFailures.ts`); it
+ * DOES throw on a malformed entry (unknown card
  * name, a matcher name with no instance in the built state, empty seed list,
  * a seat that owes no action), which is an authoring bug, not a bot result.
  */
@@ -618,8 +600,5 @@ function runBladeScenarioInner(
         failureMessage: failures
             .map((f) => `seed ${f.seed}: ${f.reason}`)
             .join("; "),
-        ...(scenario.beyondBudget
-            ? { beyondBudget: scenario.beyondBudget }
-            : {}),
     };
 }

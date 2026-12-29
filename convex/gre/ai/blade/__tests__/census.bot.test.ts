@@ -26,28 +26,19 @@ import {
 const ENTRIES: CensusEntry[] = [
     {
         label: "cheap a",
-        tier: "must",
         budget: { iterations: 200 },
         seeds: [1, 2],
     },
     {
         label: "costly b",
-        tier: "must",
         budget: { iterations: 1000 },
         seeds: [1, 2, 3],
     },
-    { label: "default seed c", tier: "must", budget: { iterations: 400 } },
-    {
-        label: "stretch d",
-        tier: "stretch",
-        budget: { iterations: 5000 },
-        seeds: [1],
-    },
+    { label: "default seed c", budget: { iterations: 400 } },
 ];
 
 function meta(over: Partial<CensusMeta> = {}): CensusMeta {
     return {
-        tier: "must",
         variant: null,
         match: null,
         iterations: null,
@@ -84,33 +75,31 @@ function row(
 }
 
 describe("blade census — selection and job list", () => {
-    it("selects the tier, then the exact labels, then the regex", () => {
-        const must = selectCensusEntries(ENTRIES, { tier: "must" });
-        expect(must.map((e) => e.label)).toEqual([
+    it("selects every entry, then the exact labels, then the regex", () => {
+        const all = selectCensusEntries(ENTRIES, {});
+        expect(all.map((e) => e.label)).toEqual([
             "cheap a",
             "costly b",
             "default seed c",
         ]);
         const exact = selectCensusEntries(ENTRIES, {
-            tier: "must",
             entries: ["costly b"],
         });
         expect(exact.map((e) => e.label)).toEqual(["costly b"]);
-        const re = selectCensusEntries(ENTRIES, { tier: "must", match: "^c" });
+        const re = selectCensusEntries(ENTRIES, { match: "^c" });
         expect(re.map((e) => e.label)).toEqual(["cheap a", "costly b"]);
     });
 
-    it("refuses an exact label the tier does not hold", () => {
+    it("refuses an exact label no entry carries", () => {
         expect(() =>
             selectCensusEntries(ENTRIES, {
-                tier: "must",
-                entries: ["stretch d"],
+                entries: ["no such d"],
             })
-        ).toThrow(/no must entry labelled "stretch d"/);
+        ).toThrow(/no entry labelled "no such d"/);
     });
 
     it("lists one job per (entry, seed), costliest budget first, ids in that order", () => {
-        const config = { tier: "must" as const };
+        const config = {};
         const jobs = buildCensusJobs(
             selectCensusEntries(ENTRIES, config),
             config
@@ -126,7 +115,7 @@ describe("blade census — selection and job list", () => {
     });
 
     it("overrides every budget with --iterations", () => {
-        const config = { tier: "must" as const, iterations: 2000 };
+        const config = { iterations: 2000 };
         const jobs = buildCensusJobs(
             selectCensusEntries(ENTRIES, config),
             config
@@ -138,18 +127,15 @@ describe("blade census — selection and job list", () => {
         const empty = [
             {
                 label: "no seeds",
-                tier: "must",
                 budget: { iterations: 100 },
                 seeds: [],
             },
         ];
-        expect(() => buildCensusJobs(empty, { tier: "must" })).toThrow(
-            /empty seed list/
-        );
+        expect(() => buildCensusJobs(empty, {})).toThrow(/empty seed list/);
     });
 
     it("partitions the job list into disjoint, exhaustive slices", () => {
-        const config = { tier: "must" as const };
+        const config = {};
         const jobs = buildCensusJobs(
             selectCensusEntries(ENTRIES, config),
             config
@@ -328,6 +314,22 @@ describe("blade census — correctness, performance, saturation", () => {
             "green over 1, red under 1, green under 2, red over 2"
         );
         expect(text).toMatch(/lab proxy/);
+    });
+
+    it("counts a known failure apart: its red is no news", () => {
+        const known = [
+            { label: "red fast", issue: 1 },
+            { label: "green fast", issue: 1 },
+        ];
+        const arm = { meta: meta(), rows: ROWS };
+        expect(censusReadings(ROWS, 5000, known).correctness.redEntries).toBe(
+            1
+        );
+        const text = formatCensusSummary(arm, known);
+        expect(text).toContain("red entries 1 (2 seeds)");
+        expect(text).toContain("known failures 2: 1 still failing, 1 passing");
+        expect(text).not.toContain("RED red fast");
+        expect(formatCensusSummary(arm, [])).not.toContain("known failures");
     });
 
     it("recomputes the readings of merged slices from the joined rows", () => {

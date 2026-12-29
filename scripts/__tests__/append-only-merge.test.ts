@@ -233,7 +233,7 @@ describe("append-only merge driver (real git)", () => {
     it("with the driver, two edits of one existing line still conflict", () => {
         useAttribute(APPEND_ONLY_MERGE_DRIVER_NAME);
         const r = divergeAndRebase(
-            list(entry("X", "stretch")),
+            list(entry("X", "predicate")),
             list(entry("X", "must-not"))
         );
         expect(r.status).not.toBe(0);

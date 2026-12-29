@@ -2,24 +2,13 @@
  * Blade-scenario suite — the shared runner behind the shard spec files
  * (issue #1427, PRD #1423; sharded by issue #4482).
  *
- * NOT part of `bun run test:app`. Run the suite with:
- *   bun run test:blade           → `must` tier, real assertions, BLOCKING
- *   bun run test:blade:stretch   → `stretch` tier, report-only, manual. Every
- *                                   scenario's own verdict is printed, never
- *                                   asserted (only that it ran: one result
- *                                   row per declared seed, issue #4769) —
- *                                   with one exception: a
- *                                   `beyondBudget` entry's claim ("still fails
- *                                   at its declared budget") IS asserted here,
- *                                   so a bot improvement surfaces as a red
- *                                   stretch check plus a promotion hint, never
- *                                   as a red `must` check (issue #1517).
- *
- * The tier is selected by the `BLADE_TIER` env var (default `must`) so both
- * modes share one runner and one config — see `vitest.blade.config.ts`.
+ * NOT part of `bun run test:app`. Run the suite with `bun run test:blade`.
+ * Every entry is asserted: one that is not in `knownFailures.ts` must pass at
+ * its declared budget, one that is must fail, and is red with "delete its row"
+ * the day it passes (ADR 0070 §2).
  *
  * Each `blade.shard-N.spec.ts` calls `registerBladeShard(N)`: shard N runs the
- * entries `bladeShardOf` assigns it (`../shard.ts`), so the tier spreads over
+ * entries `bladeShardOf` assigns it (`../shard.ts`), so the registry spreads over
  * the config's workers instead of running serially in one file. Shard 0 also
  * carries the registry-integrity and determinism suites — they are cheap and
  * need to run exactly once.
@@ -28,29 +17,25 @@
 import { describe, expect, it } from "vitest";
 import {
     BLADE_SCENARIOS,
-    bladeScenarioSeeds,
     bladeScenariosForTier,
-    describeBeyondBudget,
     findBladeScenario,
     runBladeScenario,
-    type BladeTier,
 } from "..";
+import {
+    bladeVerdictProblem,
+    isKnownFailure,
+    knownFailureProblems,
+} from "../knownFailures";
+import { BLADE_LINES } from "../lines";
+import { BLADE_SEQUENCES } from "../sequences";
 import { BLADE_SHARDS, bladeShardSlice } from "../shard";
 import { resolveBladeVariant } from "../variant";
 import { playbookOfEnv } from "./playbookFiles.helper";
 import { mustTierSidesOf, type MustTierSide } from "../../playbook/split";
 
-const TIER = (process.env.BLADE_TIER ?? "must") as BladeTier;
-
-if (TIER !== "must" && TIER !== "stretch") {
-    throw new Error(
-        `BLADE_TIER must be "must" or "stretch" (got "${process.env.BLADE_TIER}").`
-    );
-}
-
 // Optional SEARCH-VARIANT leg (issue #2684):
 //   BLADE_VARIANT=<name from LADDER_VARIANTS> bun run test:blade
-// runs every entry of the tier with that variant installed. This is how a
+// runs every entry with that variant installed. This is how a
 // ladder candidate answers "all `must` entries still green with the knob ON",
 // which is an acceptance criterion of every strength experiment and was
 // previously unanswerable without hand-editing the runner.
@@ -62,7 +47,7 @@ if (TIER !== "must" && TIER !== "stretch") {
 //
 // One name is SYNTHETIC rather than a registry entry (issue #3399, the
 // root-rule moratorium): `BLADE_VARIANT=no-rule:<mechanism>[,<mechanism>]`
-// turns the named root rules off for every entry of the tier. That is half
+// turns the named root rules off for every entry. That is half
 // the moratorium's removal test — "`must` stays green without rule X" — and
 // it deliberately does NOT live in `LADDER_VARIANTS`: that would be one
 // registry entry per rule, each of which would then have to be remembered and
@@ -108,15 +93,16 @@ const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
 const MUST_SIDE = process.env.BLADE_MUST_SIDE as MustTierSide | undefined;
 if (
     MUST_SIDE !== undefined &&
-    (TIER !== "must" || (MUST_SIDE !== "held-out" && MUST_SIDE !== "store"))
+    MUST_SIDE !== "held-out" &&
+    MUST_SIDE !== "store"
 ) {
     throw new Error(
-        `BLADE_MUST_SIDE must be "held-out" or "store", on the must tier (got "${MUST_SIDE}", tier "${TIER}").`
+        `BLADE_MUST_SIDE must be "held-out" or "store" (got "${MUST_SIDE}").`
     );
 }
 const MUST_SIDES = MUST_SIDE ? mustTierSidesOf(BLADE_SCENARIOS) : null;
 
-const tierScenarios = bladeScenariosForTier(TIER).filter(
+const tierScenarios = bladeScenariosForTier("must").filter(
     (s) => MUST_SIDES === null || MUST_SIDES.get(s.label) === MUST_SIDE
 );
 
@@ -126,6 +112,10 @@ const VARIANT_SUFFIX =
     (MUST_SIDE
         ? ` [must ${MUST_SIDE === "held-out" ? "held-out fifth" : "store side"}: ${tierScenarios.length} entries]`
         : "");
+
+/** A run under a variant or a Playbook: the known-failures list claims what
+ *  the production search does, so it is not held to its rows here. */
+const EXPERIMENT = Boolean(VARIANT || PLAYBOOK);
 
 /**
  * vitest's "no timeout" (issue #6567): a blade verdict depends on `iterations`
@@ -165,79 +155,16 @@ export function registerBladeShard(shard: number): void {
                 }
             });
 
-            it("no `must` entry claims to be beyond its budget (ADR 0070 §2)", () => {
-                // A `must` entry passes at its declared, production-range budget by
-                // definition. Recording a beyond-budget cause on one would mean the
-                // blocking tier is green only above production — the exact thing the
-                // budget rule exists to prevent.
-                for (const s of BLADE_SCENARIOS) {
-                    if (s.tier !== "must") continue;
-                    expect(
-                        s.beyondBudget,
-                        `${s.label}: a beyond-budget entry belongs in the stretch tier`
-                    ).toBeUndefined();
-                }
-            });
-
-            it("a beyond-budget entry classifies its cause with a budget it actually exceeds", () => {
-                // Shape only — cheap, no search. Safe to run in BOTH the blocking
-                // `must` job and the report-only `stretch` job. The behavior-
-                // dependent part (does it really still fail at `budget`?) lives in
-                // the stretch-tier loop below (issue #1517) — running a real ISMCTS
-                // search here, unconditionally, is what let a bot IMPROVEMENT redden
-                // the blocking job.
-                for (const s of BLADE_SCENARIOS) {
-                    if (!s.beyondBudget) continue;
-                    expect(
+            it("every known failure names an entry, once, with its issue", () => {
+                expect(
+                    knownFailureProblems(
                         [
-                            "branching",
-                            "horizon",
-                            "hidden-information",
-                            "valuation",
-                        ],
-                        `${s.label}: unknown beyond-budget cause`
-                    ).toContain(s.beyondBudget.cause);
-                    if (s.beyondBudget.passesAt) {
-                        expect(
-                            s.beyondBudget.passesAt.iterations,
-                            `${s.label}: passesAt must exceed the declared budget`
-                        ).toBeGreaterThan(s.budget.iterations);
-                    } else {
-                        // Omitting `passesAt` is honest for exactly two causes.
-                        // `valuation` (issue #1518): a mis-valued subtree converges
-                        // AWAY from the right move as budget rises, so there is no
-                        // passing budget to record — the type says so, no measurement
-                        // could. `horizon` (ADR 0102, issue #3138): when the payoff
-                        // sits behind a LOOP, ~40 plies of identical activations
-                        // separate the position from lethal and what clears it is the
-                        // CR 733 shortcut Move (PRD #2687), not more iterations.
-                        // `branching` and `hidden-information` name a genuine compute
-                        // shortfall that more search eventually clears, so they must
-                        // carry the budget that clears it.
-                        expect(
-                            ["valuation", "horizon"],
-                            `${s.label}: omitting passesAt is only valid for cause "valuation" or "horizon"`
-                        ).toContain(s.beyondBudget.cause);
-                        // ...and `horizon` still owes a NUMBER (issue #3138 review).
-                        // "No budget clears this" is a claim about a search that was
-                        // run; `valuation` is the one cause whose type doc discharges
-                        // that claim a priori. Everything else must name the highest
-                        // budget it actually swept, or an entry written with no sweep
-                        // at all is green — `note` is the field this spec deliberately
-                        // refuses to check, so it cannot be the evidence.
-                        if (s.beyondBudget.cause !== "valuation") {
-                            expect(
-                                s.beyondBudget.sweptTo?.iterations,
-                                `${s.label}: omitting passesAt on cause "${s.beyondBudget.cause}" requires sweptTo — the highest budget swept, which must exceed the declared budget`
-                            ).toBeGreaterThan(s.budget.iterations);
-                        }
-                    }
-                    // The `note` is deliberately left unasserted. No mechanical check
-                    // distinguishes "names the missing knowledge" from 20+ characters
-                    // of filler, and the old `note.length > 20` only pretended to —
-                    // the honesty check below (stretch tier only) is what actually
-                    // enforces the claim, not a string length.
-                }
+                            ...BLADE_SCENARIOS,
+                            ...BLADE_LINES,
+                            ...BLADE_SEQUENCES,
+                        ].map((e) => e.label)
+                    )
+                ).toEqual([]);
             });
 
             it("no entry's verdict carries a wall-clock ceiling (issue #6567)", ({
@@ -246,8 +173,7 @@ export function registerBladeShard(shard: number): void {
                 const entries = task.file.tasks
                     .filter(
                         (t) =>
-                            t.type === "suite" &&
-                            t.name.includes(` ${TIER} tier`)
+                            t.type === "suite" && t.name.includes(" must tier")
                     )
                     .flatMap((t) => (t.type === "suite" ? t.tasks : []));
                 expect(entries.length).toBeGreaterThan(0);
@@ -343,9 +269,9 @@ export function registerBladeShard(shard: number): void {
         });
     }
 
-    describe(`blade suite — ${TIER} tier${VARIANT_SUFFIX} — shard ${shard + 1}/${BLADE_SHARDS}`, () => {
+    describe(`blade suite — must tier${VARIANT_SUFFIX} — shard ${shard + 1}/${BLADE_SHARDS}`, () => {
         if (scenarios.length === 0) {
-            it(`has no ${TIER} scenarios in this shard`, () => {
+            it("has no scenarios in this shard", () => {
                 expect(scenarios).toHaveLength(0);
             });
         }
@@ -358,70 +284,14 @@ export function registerBladeShard(shard: number): void {
                     "search",
                     PLAYBOOK
                 );
-                if (TIER === "stretch") {
-                    // Report-only: a stretch entry documents a position the bot is
-                    // not expected to solve yet. Print the verdict, never fail on
-                    // it — the verdict is the report line, not the test status.
-                    // What IS asserted is that the entry ran to completion: one
-                    // result row per declared seed, in order (issue #4769). Every
-                    // project runs with `requireAssertions`, so without this an
-                    // entry with no `beyondBudget` claim failed whatever its
-                    // verdict, and the tier's exit code carried no information.
-                    expect(result.seeds.map((s) => s.seed)).toEqual(
-                        bladeScenarioSeeds(scenario)
-                    );
-                    const verdict = result.ok ? "PASS" : "FAIL";
-                    const detail = result.ok
-                        ? result.seeds
-                              .map(
-                                  (s) => `seed ${s.seed}: ${s.moveDescription}`
-                              )
-                              .join("; ")
-                        : result.failureMessage;
+                const problem = bladeVerdictProblem(scenario.label, result, {
+                    experiment: EXPERIMENT,
+                });
+                if (EXPERIMENT && isKnownFailure(scenario.label))
                     console.log(
-                        `[blade:stretch] ${verdict} ${scenario.label} — ${detail}`
+                        `[blade:known-failure] ${result.ok ? "PASS" : "FAIL"} ${scenario.label}`
                     );
-                    // ADR 0070 §2 — a beyond-budget entry names WHY it needs more
-                    // than production search, and the report prints that cause.
-                    // "needs more iterations" is never an accepted verdict; each
-                    // cause names a missing piece of bot knowledge instead.
-                    if (result.beyondBudget) {
-                        console.log(
-                            `[blade:stretch]   ↳ ${describeBeyondBudget(result.beyondBudget)}`
-                        );
-                    }
-                    if (scenario.beyondBudget) {
-                        // THE CLAIM ITSELF (issue #1487 review finding #2, moved
-                        // off the blocking job by issue #1517). Reuses the
-                        // `result` already computed above — no second search —
-                        // and only ever runs here, in the report-only stretch
-                        // job, never in the blocking must job.
-                        //
-                        // An entry the bot now solves at its declared budget
-                        // means the stretch report would otherwise keep printing
-                        // a FALSE "beyond budget [...]" verdict, destroying
-                        // exactly the honesty the classification exists to
-                        // provide — so surface it as a promotion signal, then
-                        // assert the claim: at `budget`, the entry must
-                        // genuinely FAIL. `continue-on-error` on the stretch job
-                        // means this can go red here without ever blocking a
-                        // merge. When it does, the BOT GOT BETTER — delete the
-                        // entry's `beyondBudget` block (and consider promoting it
-                        // to `must`); never relax this assertion or raise the
-                        // budget to keep it green.
-                        if (result.ok) {
-                            console.log(
-                                `[blade:stretch]   ↳ PROMOTION HINT — "${scenario.label}" now passes at its declared budget (${scenario.budget.iterations} iterations) — consider promoting it to \`must\` and deleting its \`beyondBudget\` block.`
-                            );
-                        }
-                        expect(
-                            result.ok,
-                            `${scenario.label}: declares beyondBudget but PASSES at ${scenario.budget.iterations} iterations — the claim is stale, remove \`beyondBudget\``
-                        ).toBe(false);
-                    }
-                    return;
-                }
-                expect(result.ok, result.failureMessage).toBe(true);
+                expect(problem, problem).toBe("");
             });
         }
     });

@@ -2,7 +2,7 @@
  * The blade flip census, pure half: the job list, its slices, the rows a run
  * writes, the merge of slices and the diff of two arms.
  *
- * A census arm runs every entry of a tier under one search variant. Its unit
+ * A census arm runs every entry under one search variant. Its unit
  * of work is one (entry, seed) pair: a blade entry's seeds are independent
  * searches, so a pool of workers claiming pairs from one list finishes in
  * total work / workers, where the fixed-shard suite (`shard.ts`) waits for
@@ -12,7 +12,7 @@
  * `convex/game.ts` and with it `lib.dom` into the `scripts` tsconfig project,
  * and `scripts/blade-census.ts` imports this module. The runner that reads the
  * real registry is `__tests__/census.spec.ts`; it hands entries in through the
- * structural `CensusEntry`.
+ * structural `CensusEntry`. `knownFailures.ts` is as free of it.
  *
  * Verdicts depend on `iterations` and seeds only. `ms` is reported for
  * planning and for the performance and saturation readings
@@ -26,11 +26,15 @@ import {
     type RolloutWidth,
     type RolloutWidthSummary,
 } from "../rolloutWidth";
+import {
+    isKnownFailure,
+    KNOWN_FAILURES,
+    type KnownFailure,
+} from "./knownFailures";
 
 /** What the job list reads of a blade entry. */
 export type CensusEntry = {
     label: string;
-    tier: string;
     budget: { iterations: number };
     seeds?: number[];
 };
@@ -38,7 +42,6 @@ export type CensusEntry = {
 /** The options of one census arm, as `blade:census` writes them for its
  *  workers (`config.json` in the work directory). */
 export type CensusConfig = {
-    tier: "must" | "stretch";
     /** A `LADDER_VARIANTS` name or `no-rule:<mechanism>`; absent = base. */
     variant?: string;
     /** A JS regular expression matched against the label. */
@@ -195,7 +198,6 @@ export function rowIterations(r: CensusRow): number {
 }
 
 export type CensusMeta = {
-    tier: string;
     variant: string | null;
     match: string | null;
     iterations: number | null;
@@ -232,18 +234,18 @@ export function parseSlice(spec: string): { index: number; count: number } {
 }
 
 /** The entries of `scenarios` the config selects, in registry order. Throws
- *  on a label in `entries` the tier does not hold. */
+ *  on a label in `entries` no entry carries. */
 export function selectCensusEntries<E extends CensusEntry>(
     scenarios: readonly E[],
     config: CensusConfig
 ): E[] {
-    let selected = scenarios.filter((s) => s.tier === config.tier);
+    let selected = scenarios.slice();
     if (config.entries) {
         const byLabel = new Map(selected.map((s) => [s.label, s]));
         const missing = config.entries.filter((l) => !byLabel.has(l));
         if (missing.length > 0) {
             throw new Error(
-                `census: no ${config.tier} entry labelled ${missing.map((l) => JSON.stringify(l)).join(", ")}`
+                `census: no entry labelled ${missing.map((l) => JSON.stringify(l)).join(", ")}`
             );
         }
         const wanted = new Set(config.entries);
@@ -299,6 +301,8 @@ export type CensusEntryVerdict = {
     label: string;
     iterations: number;
     ok: boolean;
+    /** Listed in `knownFailures.ts`: its red is no news. */
+    known: boolean;
     redSeeds: number[];
     moves: string[];
     ms: number;
@@ -306,7 +310,8 @@ export type CensusEntryVerdict = {
 
 /** Group rows by (label, iterations), registry-agnostic. */
 export function censusVerdicts(
-    rows: readonly CensusRow[]
+    rows: readonly CensusRow[],
+    knownFailures: readonly KnownFailure[] = KNOWN_FAILURES
 ): CensusEntryVerdict[] {
     const byKey = new Map<string, CensusEntryVerdict>();
     const rList = rows.slice().sort((a, b) => a.id - b.id);
@@ -319,6 +324,7 @@ export function censusVerdicts(
                 label: r.label,
                 iterations: r.iterations,
                 ok: true,
+                known: isKnownFailure(r.label, knownFailures),
                 redSeeds: [],
                 moves: [],
                 ms: 0,
@@ -337,7 +343,7 @@ export function censusVerdicts(
 }
 
 /** Merge slice results into one arm. Throws when two slices hold the same
- *  job id or disagree on the arm (tier, variant, budget override). */
+ *  job id or disagree on the arm (variant, budget override). */
 export function mergeCensusResults(
     parts: readonly CensusResult[]
 ): CensusResult {
@@ -348,7 +354,6 @@ export function mergeCensusResults(
     for (let i = 0; i < parts.length; i++) {
         const p = parts[i];
         const fieldList = [
-            "tier",
             "variant",
             "iterations",
             "match",
@@ -406,6 +411,7 @@ export type CensusReadings = {
     note: string;
     correctness: {
         entries: number;
+        /** Red entries that are not a known failure (`knownFailures.ts`). */
         redEntries: number;
         /** Searches run: fail-fast skips are not rows of any reading. */
         rows: number;
@@ -458,9 +464,10 @@ function distribution(values: readonly number[]): CensusDistribution {
  *  the threshold when its `ms` is strictly above it. */
 export function censusReadings(
     rows: readonly CensusRow[],
-    thresholdMs: number
+    thresholdMs: number,
+    knownFailures: readonly KnownFailure[] = KNOWN_FAILURES
 ): CensusReadings {
-    const verdicts = censusVerdicts(rows);
+    const verdicts = censusVerdicts(rows, knownFailures);
     const ran = rows.filter((r) => !r.skipped);
     const over = (r: CensusRow) => r.ms > thresholdMs;
     const count = (p: (r: CensusRow) => boolean) => ran.filter(p).length;
@@ -469,7 +476,7 @@ export function censusReadings(
         note: CENSUS_MS_NOTE,
         correctness: {
             entries: verdicts.length,
-            redEntries: verdicts.filter((v) => !v.ok).length,
+            redEntries: verdicts.filter((v) => !v.ok && !v.known).length,
             rows: ran.length,
             redRows: count((r) => !r.ok),
         },
@@ -688,19 +695,29 @@ export function formatCensusReadings(r: CensusReadings): string[] {
 }
 
 /** The human summary of one arm: totals, timing, the readings when
- *  attached, every red entry. */
-export function formatCensusSummary(result: CensusResult): string {
-    const verdicts = censusVerdicts(result.rows);
-    const red = verdicts.filter((v) => !v.ok);
+ *  attached, every red entry. A known failure is counted on its own line: the
+ *  weekly census reports `red entries` as news. */
+export function formatCensusSummary(
+    result: CensusResult,
+    knownFailures: readonly KnownFailure[] = KNOWN_FAILURES
+): string {
+    const verdicts = censusVerdicts(result.rows, knownFailures);
+    const red = verdicts.filter((v) => !v.ok && !v.known);
+    const known = verdicts.filter((v) => v.known);
     const redSeeds = red.reduce((n, v) => n + v.redSeeds.length, 0);
     const m = result.meta;
     const lines = [
-        `blade:census tier=${m.tier} variant=${m.variant ?? "base"}` +
+        `blade:census variant=${m.variant ?? "base"}` +
             (m.iterations ? ` iterations=${m.iterations}` : "") +
             (m.match ? ` match=/${m.match}/` : "") +
             (m.failFast ? " fail-fast" : "") +
             (m.sha ? ` sha=${m.sha.slice(0, 10)}` : ""),
         `entries ${verdicts.length}, jobs ${result.rows.length}, red entries ${red.length} (${redSeeds} seeds)`,
+        ...(known.length > 0
+            ? [
+                  `known failures ${known.length}: ${known.filter((v) => !v.ok).length} still failing, ${known.filter((v) => v.ok).length} passing`,
+              ]
+            : []),
         `wall ${formatMs(m.wallMs)}, cpu ${formatMs(m.cpuMs)}, workers ${m.workers}`,
     ].concat(result.readings ? formatCensusReadings(result.readings) : []);
     for (let i = 0; i < red.length; i++) {

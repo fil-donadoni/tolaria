@@ -26,9 +26,9 @@ import {
 } from "../deckKnowledge";
 import { determinize } from "../determinize";
 import { searchWithTrace } from "../search";
-import { findBladeScenario } from "../ai/blade/registry";
 import { bladeDeckKnowledge, buildBladeState } from "../ai/blade/runner";
 import { seatPlayerId } from "../ai/blade/matcher";
+import type { BladeScenario } from "../ai/blade/types";
 import { makeRng } from "../rng";
 import { observedOpponentColors } from "../ai/observedColors";
 import { observedColorCoverage } from "../ai/colorCoverage";
@@ -177,8 +177,44 @@ describe("determinize — a blinded world carries no decklist knowledge (issue #
 });
 
 describe("searchWithTrace — the ROOT carries the stamp, so the trace reports the informed reading (issue #3533)", () => {
-    const LABEL =
-        "informed colour denial: the decklist, not the board, picks which land dies";
+    /** Two basics that tie on the board; only the decklist of {2}{B} creatures
+     *  says which colour the opponent needs. The Golem is a colourless clock. */
+    const SCENARIO: BladeScenario = {
+        label: "the decklist, not the board, picks which land dies",
+        spec: {
+            cards: [
+                { name: "Stone Rain", owner: "me", zone: "hand", count: 2 },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                {
+                    name: "Obsianus Golem",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Swamp", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            libraryCount: 20,
+        },
+        bot: "me",
+        deckKnowledge: [
+            { seat: "opp", cards: Array(20).fill("Scathe Zombies") },
+        ],
+        budget: { iterations: 60 },
+        tier: "must",
+        expect: {
+            moves: [
+                { kind: "cast-spell", card: "Stone Rain", target: "Swamp" },
+            ],
+        },
+    };
 
     /** The opponent-seat `colorCoverage` the trace prints for each Stone Rain
      *  target, keyed by the target's name. Read off `CandidateTrace.eval`,
@@ -188,8 +224,7 @@ describe("searchWithTrace — the ROOT carries the stamp, so the trace reports t
     function coverageByTarget(
         knowledge: DeckKnowledgeBySeat | undefined
     ): Record<string, number> {
-        const scenario = findBladeScenario(LABEL)!;
-        const state = buildBladeState(scenario);
+        const state = buildBladeState(SCENARIO);
         const botId = seatPlayerId(state, "me");
         const { trace } = searchWithTrace(
             state,
@@ -207,9 +242,8 @@ describe("searchWithTrace — the ROOT carries the stamp, so the trace reports t
     }
 
     it("informed: the two land targets no longer price the same", () => {
-        const scenario = findBladeScenario(LABEL)!;
-        const built = buildBladeState(scenario);
-        const informed = bladeDeckKnowledge(built, scenario);
+        const built = buildBladeState(SCENARIO);
+        const informed = bladeDeckKnowledge(built, SCENARIO);
         const seen = coverageByTarget(informed);
         // The bot's own Mountains are legal targets too; the two that matter
         // are the opponent's materially identical basics.

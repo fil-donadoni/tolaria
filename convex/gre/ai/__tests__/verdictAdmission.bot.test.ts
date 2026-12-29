@@ -327,7 +327,7 @@ describe("Admission Candidates — the proposer writes nothing", () => {
         expect(contested.size).toBe(0);
         const text = formatAdmissionProposal(p);
         expect(text).toContain("eligible for an Admission look");
-        expect(text).toContain("the forced-loss check is the reviewer's");
+        expect(text).toContain("the check is the reviewer's");
         expect(text).not.toMatch(/\badmit (it|this|these)\b/i);
     });
 

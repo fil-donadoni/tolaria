@@ -18,11 +18,9 @@
 // candidate yields no move at all, which reads exactly like "the bot chose to
 // pass".
 //
-// The blade entry for this position ("reachability: counters an opponent's
-// land-targeting activation with Teferi's Response") sits at `stretch`: the
-// MOVE is enumerated — asserted below — but the search still prefers passing,
-// a valuation gap recorded on that entry's `beyondBudget`. Reachability and
-// preference are separate claims and only the first is made here.
+// The MOVE is enumerated — asserted below — but the search still prefers
+// passing, a valuation gap. Reachability and preference are separate claims
+// and only the first is made here.
 
 import { describe, expect, it } from "vitest";
 import { enumerateMoves } from "../moves";

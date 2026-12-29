@@ -340,7 +340,7 @@ export function assertCurrentExpectationKeys(expect: BladeExpectation): void {
 }
 
 /** One-line, stable, human-readable rendering of a matcher — used in failure
- *  messages and the stretch report. */
+ *  messages. */
 export function describeMatcher(matcher: MoveMatcher): string {
     const parts: string[] = [matcher.kind];
     if (matcher.card) parts.push(`card=${matcher.card}`);

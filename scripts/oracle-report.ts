@@ -125,12 +125,12 @@ import {
 import { buildCoverageContext, closureOracleIds } from "./lib/coverage-context";
 import {
     formatCompletion,
-    mustCoveredCards,
     targetCompleted,
     type BotPlayCard,
     type BotPlayUnavailable,
     type BotPlayVerdicts,
 } from "./lib/target-completed";
+import { loadBladeMustCovered } from "./lib/blade-must-covered";
 import { corpusNameIndex } from "./lib/card-names";
 import {
     buildFrameBacklog,
@@ -421,8 +421,7 @@ async function botPlayVerdicts(
         return {
             missing: `${reportPath} carries no verdicts for Target \`${id}\` — it was not among the Targets \`bot:reach\` measured (pass --target ${id} to it)`,
         };
-    const { BLADE_SCENARIOS } = await import("../convex/gre/ai/blade/registry");
-    return { cards, mustCovered: mustCoveredCards(BLADE_SCENARIOS) };
+    return { cards, mustCovered: await loadBladeMustCovered() };
 }
 
 /**

@@ -60,7 +60,7 @@ REPORTED as a missing term. `RootDecisionMechanism` is FROZEN behind
 `ROOT_RULE_ALLOWLIST` (`convex/gre/ai/decisionTelemetry.ts`). Until
 `data/prototype-gate-read.json` exists (ADR 0187 Amendment III) the freeze
 covers any hand-written weight or preference (root rule, rollout priority, dominance prune, hand-picked
-constant); a bug, a Bot Gap, a `must` forced loss and a missing QUANTITY still
+constant); a bug, a Bot Gap, a red `must` entry and a missing QUANTITY still
 get code. Run no `verdicts:promote` (it refuses): player Verdicts outside the
 lock are the exam, sealed by `bun run verdicts:seal`.
 
@@ -188,8 +188,10 @@ the Batch Gate skips on a non-Bot diff (§ Gate).
    blade entry must travel in git with the change it guards, be reviewable in a
    diff, and reproduce on any machine with no deployment. Fixed `iterations`
    (never `timeMs` — wall-clock makes it machine-dependent) + explicit seeds ⇒
-   byte-identical chosen move. Tier `must` gates (§ Gate); `stretch` is
-   report-only for positions the bot isn't expected to solve yet.
+   byte-identical chosen move. An
+   entry is admitted when ten expert players would give the same answer (ADR
+   0070 Amendment I), whether or not the Bot plays it: one it gets wrong gets a
+   row in `blade/knownFailures.ts` with its issue, and the fix deletes the row.
 2. **Then a unit test on the decision function** — `selectRootMove`,
    the valuer, the candidate generator — with a hand-built state. Deterministic,
    sub-second, and it names the actual mechanism.

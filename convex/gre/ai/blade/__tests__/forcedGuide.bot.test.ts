@@ -294,8 +294,8 @@ describe("forced guide — the prior is forced, the pick is still the search's",
         bot: "me",
         budget: { iterations: 400 },
         seeds: [DEFAULT_BLADE_SEED, 1, 2],
-        tier: "stretch",
-        cause: "a losing move, forced to show the search refuses it",
+        // A losing move, forced to show the search refuses it.
+        tier: "must",
         steps: [
             {
                 expect: [

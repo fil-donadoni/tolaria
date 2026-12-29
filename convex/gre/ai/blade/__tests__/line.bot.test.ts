@@ -29,13 +29,13 @@ describe("blade Lines — registry integrity", () => {
         expect(new Set(labels).size).toBe(labels.length);
     });
 
-    it("a stretch Line owes its cause, a must Line carries none", () => {
-        expect(lineEntryProblems({ ...LINE, tier: "stretch" })).toEqual([
-            "a `stretch` Line writes the cause it cannot be followed yet",
+    it("reds on a Line with no decision, and on a budget that is no iteration count", () => {
+        expect(lineEntryProblems({ ...LINE, steps: [] })).toEqual([
+            "a Line names no decision",
         ]);
-        expect(lineEntryProblems({ ...LINE, cause: "horizon" })).toEqual([
-            "a `must` Line is followed, so it carries no cause",
-        ]);
+        expect(
+            lineEntryProblems({ ...LINE, budget: { iterations: 0 } })
+        ).toEqual(["the budget is a positive iteration count"]);
     });
 });
 

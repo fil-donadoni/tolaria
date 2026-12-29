@@ -205,8 +205,8 @@ describe("Dash — Bot move enumeration (CR 702.109a, issue #1964)", () => {
 // round 2 went on to DELETE that entry as vacuous (mutation-tested with the
 // whole `moves.ts` dash-enumeration branch stubbed out, it still passed
 // identically to the unmutated registry), so it no longer exists in
-// `registry.ts`. The surviving "dashes Ragavan for the lethal attack" entry
-// lands in the win/loss band instead (CLAUDE.md's "banded so a win dominates
+// `registry.ts`. The "dashes Ragavan for the lethal attack" entry (out of the
+// registry too, issue #13714) landed in the win/loss band instead (CLAUDE.md's "banded so a win dominates
 // material") — the WIN dominates regardless of this term's sign, not an
 // invisible term. Neither measurement is evidence the sign is unreachable by
 // a leaf; both are evidence it did not decide THOSE positions at THOSE

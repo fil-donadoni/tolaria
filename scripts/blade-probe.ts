@@ -11,15 +11,16 @@
  * declared and double budget; the robustness audit's classification with the
  * deciding mechanism of every run; the same count under `--variant` (a
  * discriminating pair reads "base N/N, variant 0/N"); the rollout width of
- * the position. The last line is the `must` admission: ROBUST and at least
- * 19 of 20 seeds at the declared budget.
+ * the position. The last line says whether the Bot plays it reliably: ROBUST
+ * and at least 19 of 20 seeds at the declared budget. Admission does not
+ * depend on it (ADR 0070 §1).
  *
  * Thin like `blade-census.ts`: the registry cannot be loaded from a `scripts/`
  * entry, so the runs happen in the pooled worker spec
  * `convex/gre/ai/blade/__tests__/probe.spec.ts`; this script spawns the pool,
  * waits and prints `formatProbeReport` over the rows.
  *
- * Exit 0: the probe completed (an unadmitted entry is the answer, not a
+ * Exit 0: the probe completed (an unreliable entry is the answer, not a
  * failure). Exit 2: a worker crashed or a cell wrote no row.
  */
 import { spawnSync } from "node:child_process";

@@ -54,8 +54,9 @@ see the end of the loop at all.
 
 1. **`comboAnnotations.ts` is deleted.** No per-card or per-combo boost layer
    exists in the evaluation or the reward. The Twin/Exarch blade entries that
-   are still `stretch` stay `stretch` with cause `horizon` until the shortcut
-   lands, then become `must`. (Corrected when this was carried out, issue
+   were still `stretch` stayed `stretch` with cause `horizon` until the shortcut
+   landed, then became `must` (the tier itself is gone since: ADR 0070 Amendment
+   I). (Corrected when this was carried out, issue
    #3138: this said "the **three** Twin/Exarch entries", but only two are
    `stretch` — issue #2469 had already promoted the granted-Grizzly-Bears
    entry to `must`, and it stays green through the deletion: blade `must`

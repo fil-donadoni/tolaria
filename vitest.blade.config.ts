@@ -15,22 +15,18 @@ import { reporterOption } from "./scripts/lib/vitest-reporters";
  * regression as its own signal. It used to be gated by its own CI job
  * (`.github/workflows/blade.yml`); since the Actions workflows were removed
  * (no minutes on the plan, and with no branch protection they gated nothing)
- * the must tier is the third leg of `bun run test` — the only gate left is the
- * local one, so anything blocking has to live inside it. The stretch tier is
- * report-only and stays manual: `bun run test:blade:stretch`.
+ * it is the third leg of `bun run test`, and Scheduled Health runs it.
  *
  * The spec files are named `*.spec.ts` (not `*.test.ts`) precisely so the root
  * `vitest.config.ts` node project — which includes `convex/**\/*.test.ts` —
  * never picks them up, and they live under a `__tests__/` directory so the
  * Convex bundler ignores them like every other test module under `convex/`.
  *
- * Run:  bun run test:blade          (must tier — blocking)
- *       bun run test:blade:stretch  (stretch tier — report-only)
+ * Run:  bun run test:blade
  *
- * A search VARIANT leg (issue #2684) is opt-in through the environment, the
- * same way the tier is:
+ * A search VARIANT leg (issue #2684) is opt-in through the environment:
  *       BLADE_VARIANT=no-action-priors bun run test:blade
- * installs that `LADDER_VARIANTS` entry around every entry of the tier. Unset
+ * installs that `LADDER_VARIANTS` entry around every entry. Unset
  * (the default, and what `bun run test` runs) touches the variant module state
  * not at all.
  */
@@ -41,7 +37,7 @@ const alias = {
     "@convex": path.resolve(__dirname, "convex"),
 };
 
-// Worker cap (issue #4482): the must tier is sharded over `BLADE_SHARDS` spec
+// Worker cap (issue #4482): the registry is sharded over `BLADE_SHARDS` spec
 // files (`__tests__/blade.shard-N.spec.ts`, twelve since issue #12635), so the
 // pool size decides the wall.
 // Same knob and default as `vitest.config.ts`: the heavy tier (`bun run test`,

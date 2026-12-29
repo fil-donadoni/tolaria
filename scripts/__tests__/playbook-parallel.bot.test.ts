@@ -230,14 +230,14 @@ describe("playbook:parallel — a rule and its Specs in, entries out (issue #138
     });
 
     it("refuses every scenario of a rule naming no must entry", async () => {
-        const stretch = BLADE_SCENARIOS.find((s) => s.tier === "stretch");
-        for (const origin of ["no such entry", stretch?.label ?? "-"]) {
-            const { admission } = await runCommand({ ...RULE, origin });
-            expect(admission.entries).toEqual([]);
-            expect(
-                parallelRefusalCounts(admission.refusals)["unknown-origin"]
-            ).toBe(RULE.scenarios.length);
-        }
+        const { admission } = await runCommand({
+            ...RULE,
+            origin: "no such entry",
+        });
+        expect(admission.entries).toEqual([]);
+        expect(
+            parallelRefusalCounts(admission.refusals)["unknown-origin"]
+        ).toBe(RULE.scenarios.length);
     });
 
     it("counts an unanswered judge apart from a contradicting one", async () => {

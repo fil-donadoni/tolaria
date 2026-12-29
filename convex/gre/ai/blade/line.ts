@@ -415,18 +415,12 @@ export function runBladeLine(
 }
 
 /** What makes a Line entry malformed before it runs: an empty Line, a
- *  `stretch` Line with no cause, a `must` Line carrying one. */
+ *  decision with no expected move, a budget that is no iteration count. */
 export function lineEntryProblems(line: BladeLine): string[] {
     const out: string[] = [];
     if (line.steps.length === 0) out.push("a Line names no decision");
     if (line.steps.some((s) => s.expect.length === 0)) {
         out.push("a decision names no expected move");
-    }
-    if (line.tier === "stretch" && !line.cause?.trim()) {
-        out.push("a `stretch` Line writes the cause it cannot be followed yet");
-    }
-    if (line.tier === "must" && line.cause !== undefined) {
-        out.push("a `must` Line is followed, so it carries no cause");
     }
     if (
         !Number.isInteger(line.budget.iterations) ||
