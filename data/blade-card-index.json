@@ -247,6 +247,13 @@
             "needsSetup": true
         }
     ],
+    "Consign to Memory": [
+        {
+            "label": "colourless counter: Consign to Memory counters the opponent's Juggernaut",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Containment Priest": [
         {
             "label": "flash permanent NEGATIVE CONTROL: casts Containment Priest as the only surviving block",

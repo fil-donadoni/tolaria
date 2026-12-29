@@ -142,9 +142,18 @@ function spellFits(name: string, req: TargetRequirement): boolean {
     const colors = getCardColors(def);
     const anyColor = asArray(req.colorFilterAny);
     const mv = manaValue(def.manaCost);
+    // CR 115.7 — "target spell with a single target": the stacked spell must
+    // announce exactly one target (the pose aims the one it gives at the
+    // holder, which also meets "if that target is you").
+    const singleTarget =
+        req.spellSingleTarget === true ||
+        req.spellSingleTargetingController === true;
     return (
+        (!singleTarget || def.targetRequirement?.count === 1) &&
         (wanted.length === 0 || wanted.some((t) => def.types.includes(t))) &&
         !excluded.some((t) => def.types.includes(t)) &&
+        // CR 105.2c — a colourless object has no colour.
+        (req.spellColorless !== true || colors.length === 0) &&
         (req.colorFilter === undefined || colors.includes(req.colorFilter)) &&
         (anyColor.length === 0 || anyColor.some((c) => colors.includes(c))) &&
         // The holder announces X (CR 601.2b), so a bound of X is read as the
