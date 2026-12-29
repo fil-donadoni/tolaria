@@ -28771,7 +28771,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // graveyards carry the spent cards a long game leaves, which is what made
     // the exile's target a coin flip.
     {
-        label: "discriminating pair: holds Emperor of Bones' Adapt in main 1 for the beginning-of-combat exile of Atraxa",
+        label: "deferral: holds Emperor of Bones' Adapt in main 1 for the beginning-of-combat exile of Atraxa",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -31657,10 +31657,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         // The flashback spell (issue #10219) is in the BOT's graveyard and the
-        // opponent's is empty. Naming the
-        // opponent exiles nothing (a pure loss of the artifact); naming the
-        // bot exiles its own reachable card. Neither is a gain: pass.
-        label: "discriminating pair: graveyard-exile artifact keeps the bot's own reachable graveyard (issue #10219)",
+        // opponent's is empty. Naming the opponent exiles nothing (a pure loss
+        // of the artifact); naming the bot exiles its own reachable card.
+        // Neither is a gain: pass.
+        label: "graveyard-exile artifact: keeps the bot's own reachable graveyard (issue #10219)",
         classification: { kind: "absolute" },
         spec: {
             cards: [
