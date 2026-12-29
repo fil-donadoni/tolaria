@@ -52,6 +52,11 @@ const BANLIST_ENTRIES: Record<string, BanlistEntry[]> = {
         { cardName: "Library of Alexandria", status: "banned" },
         { cardName: "Dig Through Time", status: "banned" },
     ],
+    vintage: [
+        { cardName: "Chaos Orb", status: "banned" },
+        { cardName: "Black Lotus", status: "restricted" },
+        { cardName: "Sol Ring", status: "restricted" },
+    ],
     standard: [
         { cardName: "Badgermole Cub", status: "banned" },
         { cardName: "Cori-Steel Cutter", status: "banned" },
@@ -68,6 +73,7 @@ const BANLIST_META: Record<string, BanlistMeta> = {
     pioneer: { syncedAt: null, source: null },
     standard: { syncedAt: null, source: null },
     legacy: { syncedAt: null, source: null },
+    vintage: { syncedAt: null, source: null },
 };
 
 vi.mock("convex/react", () => ({
@@ -133,14 +139,15 @@ describe("BanlistAdminPanel (issue #1146)", () => {
         expect(getByText("Standard")).toBeTruthy();
         expect(getByText("5 banned, 0 restricted")).toBeTruthy();
         expect(getByText("Legacy")).toBeTruthy();
-        expect(getByText("6 banned, 0 restricted")).toBeTruthy();
+        expect(getByText("Vintage")).toBeTruthy();
+        expect(getByText("1 banned, 2 restricted")).toBeTruthy();
     });
 
     it("shows a never-synced state and a last-synced timestamp per format", () => {
         const { getByText, getAllByText } = render(<BanlistAdminPanel />);
         // Every Format but Old School has never been synced in this fixture.
         expect(getAllByText("Never synced (showing seed data)")).toHaveLength(
-            5
+            6
         );
         expect(
             getByText(`Last synced ${new Date(1700000000000).toLocaleString()}`)
@@ -162,7 +169,7 @@ describe("BanlistAdminPanel (issue #1146)", () => {
         const buttons = getAllByText("Sync from Scryfall").map(
             (el) => el.closest("button") as HTMLButtonElement
         );
-        expect(buttons).toHaveLength(6);
+        expect(buttons).toHaveLength(7);
         fireEvent.click(buttons[0]);
 
         await waitFor(() =>
@@ -173,8 +180,9 @@ describe("BanlistAdminPanel (issue #1146)", () => {
         ) as HTMLButtonElement;
         expect(pendingButton.disabled).toBe(true);
         // Every other row's Sync button is untouched.
-        expect(getAllByText("Sync from Scryfall")).toHaveLength(5);
+        expect(getAllByText("Sync from Scryfall")).toHaveLength(6);
         expect(buttons.slice(1).map((b) => b.disabled)).toEqual([
+            false,
             false,
             false,
             false,
@@ -184,7 +192,7 @@ describe("BanlistAdminPanel (issue #1146)", () => {
 
         resolveSync({ added: ["New Ban"], removed: [] });
         await waitFor(() =>
-            expect(getAllByText("Sync from Scryfall")).toHaveLength(6)
+            expect(getAllByText("Sync from Scryfall")).toHaveLength(7)
         );
     });
 
@@ -219,8 +227,8 @@ describe("BanlistAdminPanel (issue #1146)", () => {
         const viewButtons = getAllByText("View cards").map(
             (el) => el.closest("button") as HTMLButtonElement
         );
-        // One per DB-backed format (Premodern, Old School, Modern, Pioneer, Standard, Legacy).
-        expect(viewButtons).toHaveLength(6);
+        // One per DB-backed format (Premodern, Old School, Modern, Pioneer, Standard, Legacy, Vintage).
+        expect(viewButtons).toHaveLength(7);
 
         // Open the Old School pile: 1 banned (Amulet of Quoz), 1 restricted
         // (Time Walk). The dialog renders into a portal, so assert via `screen`.

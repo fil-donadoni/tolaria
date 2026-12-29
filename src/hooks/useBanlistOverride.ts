@@ -49,6 +49,7 @@ export function useBanlistOverridesByFormat(): Partial<
     const pioneer = useBanlistOverride("pioneer");
     const standard = useBanlistOverride("standard");
     const legacy = useBanlistOverride("legacy");
+    const vintage = useBanlistOverride("vintage");
     return useMemo(
         () => ({
             premodern,
@@ -57,7 +58,8 @@ export function useBanlistOverridesByFormat(): Partial<
             pioneer,
             standard,
             legacy,
+            vintage,
         }),
-        [premodern, oldSchool, modern, pioneer, standard, legacy]
+        [premodern, oldSchool, modern, pioneer, standard, legacy, vintage]
     );
 }

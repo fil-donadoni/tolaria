@@ -71,8 +71,7 @@ export function selectRefreshCandidates(
             out.push({ pr, reason: "conflicting", overlap });
             continue;
         }
-        if (overlap.length === 0 || !pr.labels.includes(MANUAL_LABEL))
-            continue;
+        if (overlap.length === 0 || !pr.labels.includes(MANUAL_LABEL)) continue;
         if (pr.labels.includes(MERGIFY_QUEUED_LABEL)) {
             opts.onSkip?.(pr, "base-touched: in the merge queue, skipped");
         } else {
