@@ -188,10 +188,9 @@ the Batch Gate skips on a non-Bot diff (§ Gate).
    blade entry must travel in git with the change it guards, be reviewable in a
    diff, and reproduce on any machine with no deployment. Fixed `iterations`
    (never `timeMs` — wall-clock makes it machine-dependent) + explicit seeds ⇒
-   byte-identical chosen move. An
-   entry is admitted when ten expert players would give the same answer (ADR
-   0070 Amendment I), whether or not the Bot plays it: one it gets wrong gets a
-   row in `blade/knownFailures.ts` with its issue, and the fix deletes the row.
+   byte-identical chosen move. Admitted when
+   ten experts would agree (ADR 0070); one the Bot fails is
+   a row of `knownFailures.ts` until fixed.
 2. **Then a unit test on the decision function** — `selectRootMove`,
    the valuer, the candidate generator — with a hand-built state. Deterministic,
    sub-second, and it names the actual mechanism.

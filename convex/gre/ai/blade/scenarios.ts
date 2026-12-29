@@ -9761,10 +9761,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #2686) — the positive-control
         // half.
         //
-        // The right-hand half of the Minimal Pair its `pairOf` declares
-        // (issue #5108). Neither half is meaningful alone: a bot that
-        // never activates Zuran Orb passes the other, and a bot that always
-        // activates it passes this one. Only the pair distinguishes a bot that
+        // The right-hand half of the Minimal Pair its `pairOf` declares.
+        // Neither half is meaningful alone: a bot that never activates Zuran
+        // Orb passes the other, and a bot that always activates it passes this
+        // one. Only the pair distinguishes a bot that
         // prices the land — and only the OTHER half bears the `manaDevelopment`
         // term this ticket ships.
         //
@@ -9774,14 +9774,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // Titania's own PERMANENT_LEFT trigger (CR 603.10) — a 5/3 Elemental
         // token worth far more than the land.
         //
-        // WHY IT MOVED WINDOW (issue #2939).
-        // As shipped by #2686 this position sat in the bot's own precombat main
+        // WHY IT MOVED WINDOW.
+        // As first shipped this position sat in the bot's own precombat main
         // and did not hold, because "activate now" and "activate later"
         // converged at the turn-boundary horizon and the root pick was seed
-        // noise (measured 10/12) — the "search cannot price timing" ceiling
-        // #2687 tracks.
+        // noise (measured 10/12): the search cannot price timing.
         //
-        // #2939 supplies that timing discipline from the tie-break side rather
+        // The timing discipline comes from the tie-break side rather
         // than from search depth, and it settles the question the other way for
         // the ORIGINAL window: with the land still tapping for mana until the
         // moment it is given up, the bot's own main phase is the WRONG window,
@@ -9789,8 +9788,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // was, this entry would have asserted a play the engine has since
         // decided is a mistake. So the position moves to the window where the
         // conversion IS right — the opponent's end step (CR 513.1) — keeping
-        // the pair's axis (does Titania pay the land off?) exactly as #2686
-        // drew it, and only the window changes. There it is deterministic on
+        // the pair's axis (does Titania pay the land off?) exactly as it
+        // was, and only the window changes. There it is deterministic on
         // all 3 of its original seeds at its original 400-iteration budget.
         //
         // The seats invert for the forced reason every reactive entry inverts
@@ -13625,7 +13624,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Half 2 of the discriminating pair — PAIRED WITH "self-tap source: does NOT activate a {T} ability its OTHER lands cannot pay". One extra Plains is the ONLY difference between the halves. The predicate asserts the tap plan, not just the choice: before issue #3081 a plan on this board could still name the temple (minimum-cardinality selection prefers the source it is already committed to), and such a plan is exactly what got the activation discarded at commit for a source the plan itself had tapped.',
     },
 
-    // ── A controller-chosen sacrifice is a COST (issue #3292) ─────────────
+    // ── A controller-chosen sacrifice is a COST ───────────────────────────
     // A DISCRIMINATING PAIR on the SIGN of a picks-set `sacrifice`. The Op is
     // the same in both positions; what differs is WHO picks the permanents.
     // The value model used to price every bare-picks sacrifice as an edict
@@ -13657,7 +13656,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // the identical loss and loses to the branch that already paid it.
     //
     // The second slice made the REFUSAL leaf-decisive instead of leaving it to
-    // that mean: issue #3194's self-confined hold already fires on a cast whose
+    // that mean: the self-confined hold already fires on a cast whose
     // whole reach is the mover's own side and whose settled margin drops, and it
     // was measured INERT here for a reason unrelated to Flash — its confinement
     // probe counted the state-level bookkeeping a self-inflicted death writes

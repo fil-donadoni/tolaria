@@ -1,6 +1,6 @@
 /**
  * Audit census — themes × pairs × red/green × issues, a typed read of the
- * registry (ADR 0149 §5, issue #4925, PRD issue #4920).
+ * registry (ADR 0149 §5, issue #4925).
  *
  * What a Bot Audit has covered, per Audit Theme (`auditThemes.ts`), read from
  * the registry entries and never from a hand-kept ledger. Pure: takes the
@@ -9,7 +9,7 @@
  * `convex/game.ts` and with it `lib.dom`, which reds the `scripts` project).
  *
  * A PAIR is two entries: an anchor and its right-hand half. Pairs are read
- * from the `pairOf` field (issue #4796) where an entry carries it, and from
+ * from the `pairOf` field (ADR 0148) where an entry carries it, and from
  * the `PAIRED WITH "<label>"` prose of `note` otherwise — the prose the
  * registry carried before the field. A pair belongs to the theme of its half,
  * else of its anchor; a pair neither member of which carries `audit.theme`
