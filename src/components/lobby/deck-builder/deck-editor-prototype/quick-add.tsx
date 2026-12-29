@@ -1,7 +1,9 @@
 // PROTOTYPE — "4 bolt", Enter. Also finds what the deck already plays.
 import { Plus, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { FORMAT_RULES } from "@convex/formats";
 import { foldCardName } from "@convex/cards/textNormalize";
+import FeaturedDeckArt from "~/components/lobby/featured-deck-art";
 import { Button } from "~/components/ui/button";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { formatOracleText } from "~/lib/oracle-text";
@@ -14,13 +16,10 @@ const SHOWN = 8;
 
 export default function QuickAdd({
     editor,
-    onPeek,
     onSearch,
     up = false,
 }: {
     editor: ProtoEditor;
-    /** The highlighted card, for the preview column. */
-    onPeek: (row: DeckRow | null) => void;
     /** Carries the typed words over to the full search. */
     onSearch: (text: string) => void;
     /** Opens upwards, above a bar at the bottom of a phone. */
@@ -56,10 +55,6 @@ export default function QuickAdd({
             .slice(0, SHOWN)
             .map(({ r }) => rowOf(r));
     }, [rows, want, colors, fits, copies, rowOf]);
-    const lit = found[at];
-    useEffect(() => {
-        if (lit) onPeek(lit);
-    }, [lit, onPeek]);
     const type = (next: string) => {
         setTyped(next);
         setAt(0);
@@ -95,7 +90,6 @@ export default function QuickAdd({
                             add(found[at], e.shiftKey ? "side" : "main");
                     } else if (e.key === "Escape") {
                         type("");
-                        onPeek(null);
                     }
                 }}
             />
@@ -109,6 +103,12 @@ export default function QuickAdd({
                         up ? "bottom-full mb-2" : "top-full mt-2"
                     )}
                 >
+                    {found.length === 0 && rows && (
+                        <p className="px-3 py-2 type-body text-text-muted">
+                            No {FORMAT_RULES[editor.format].label} card has this
+                            name.
+                        </p>
+                    )}
                     <ul
                         id="quick-add-list"
                         role="listbox"
@@ -135,22 +135,32 @@ export default function QuickAdd({
                                             )
                                         }
                                         className={cn(
-                                            "w-full justify-start gap-3 rounded-none pointer-coarse:h-11",
+                                            "relative overflow-hidden w-full justify-start gap-3 rounded-none pointer-coarse:h-11",
                                             i === at &&
                                                 "bg-accent-soft text-parchment"
                                         )}
                                     >
-                                        <span className="min-w-0 flex-1 truncate text-left type-body">
+                                        <span
+                                            aria-hidden
+                                            className="absolute inset-y-0 right-0 w-2/5 opacity-35 [mask-image:linear-gradient(to_right,transparent,black)]"
+                                        >
+                                            <FeaturedDeckArt
+                                                featuredCardId={row.cardId}
+                                                className="size-full"
+                                                objectPosition="object-[50%_30%]"
+                                            />
+                                        </span>
+                                        <span className="relative min-w-0 flex-1 truncate text-left type-body">
                                             {row.name}
                                         </span>
                                         {main + side > 0 && (
-                                            <span className="type-secondary text-success-strong tabular-nums">
+                                            <span className="relative type-secondary text-success-strong tabular-nums">
                                                 {main > 0 && `${main} in deck`}
                                                 {main > 0 && side > 0 && ", "}
                                                 {side > 0 && `${side} side`}
                                             </span>
                                         )}
-                                        <span className="type-body">
+                                        <span className="relative type-body">
                                             {formatOracleText(row.cost)}
                                         </span>
                                     </Button>

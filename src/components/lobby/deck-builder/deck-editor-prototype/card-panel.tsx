@@ -16,7 +16,15 @@ export default function CardPanel({
     reader: DeckCardReader;
     row: DeckRow | undefined;
 }) {
-    if (!row) return null;
+    if (!row)
+        return (
+            <Panel
+                density="comfortable"
+                className="flex aspect-[488/680] items-center justify-center text-center type-body text-text-muted"
+            >
+                Click a card to see it here and change it.
+            </Panel>
+        );
     return (
         <div className="flex min-h-0 flex-col gap-3">
             <SideboardCardPreview

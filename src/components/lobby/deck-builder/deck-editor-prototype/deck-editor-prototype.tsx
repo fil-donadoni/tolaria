@@ -8,6 +8,7 @@ import DeckBuilder from "../deck-builder";
 import { DeckEditContext } from "./deck-card-edit";
 import DropTargets from "./drop-targets";
 import ProtoSwitcher from "./proto-switcher";
+import SavedDeckPage from "./saved-deck-page";
 import { useProtoEditor } from "./use-proto-editor";
 import VariantA from "./variant-a";
 import VariantB from "./variant-b";
@@ -34,8 +35,8 @@ export default function DeckEditorPrototype(
     const { variant } = useSearch({ strict: false }) as { variant?: unknown };
     // Held here too: today's editor rewrites the query string and drops it.
     const [picked, setPicked] = useState(variant);
-    const asked = String(picked ?? "A").toUpperCase();
-    const key = ITEMS.find((i) => i.key === asked)?.key ?? "A";
+    const asked = String(picked ?? "B").toUpperCase();
+    const key = ITEMS.find((i) => i.key === asked)?.key ?? "B";
     const navigate = useNavigate();
     const change = useCallback(
         (next: string) => {
@@ -49,6 +50,16 @@ export default function DeckEditorPrototype(
         [navigate]
     );
     const editor = useProtoEditor(props);
+    const [done, setDone] = useState(false);
+    const lobby = () => void navigate({ to: "/" });
+    if (done)
+        return (
+            <SavedDeckPage
+                editor={editor}
+                onBack={lobby}
+                onEdit={() => setDone(false)}
+            />
+        );
     const Variant = key === "0" ? null : VARIANTS[key];
     return (
         <DeckEditContext.Provider value={Variant ? editor : null}>
@@ -56,7 +67,9 @@ export default function DeckEditorPrototype(
                 <Variant
                     key={key}
                     editor={editor}
-                    onClose={() => props.onClose(props.initialIdentity)}
+                    onClose={() =>
+                        editor.model.size > 0 ? setDone(true) : lobby()
+                    }
                 />
             ) : (
                 <DeckBuilder {...props} sinks={NO_SAVE} onDelete={undefined} />

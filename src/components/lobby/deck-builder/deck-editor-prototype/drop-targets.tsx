@@ -22,7 +22,7 @@ export default function DropTargets({ editor }: { editor: ProtoEditor }) {
         editor.setDrag(null);
     };
     return (
-        <div className="pointer-events-none fixed inset-x-0 top-28 z-40 flex justify-center gap-3">
+        <div className="pointer-events-none fixed inset-x-0 top-28 z-modal flex justify-center gap-3">
             {TARGETS.filter(
                 (t) =>
                     t.key !== drag.from &&

@@ -15,6 +15,7 @@ import { buildDeckPageModel } from "~/lib/deck-page/deckPageModel";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { toDeckRows } from "~/lib/deck-page/deckRows";
 import { deckCardLookup, useDeckCardShapeResolver } from "~/lib/deckCardShape";
+import { nextDeckName } from "~/lib/userDecks";
 import type { DeckCard } from "~/types/game";
 import type DeckBuilder from "../deck-builder";
 import {
@@ -35,11 +36,14 @@ type Card = Pick<DeckRow, "cardId" | "name" | "definitionId">;
 const NONE = { main: 0, side: 0 };
 
 export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
-    const { initialDeck, defaultFormat, fullCatalogue } = props;
+    const { initialDeck, initialDeckList, defaultFormat, fullCatalogue } =
+        props;
     const [format, setFormat] = useState<FormatId>(
         initialDeck?.format ?? defaultFormat ?? "freeform"
     );
-    const [name, setName] = useState(initialDeck?.name ?? "New deck");
+    const [name, setName] = useState(
+        () => initialDeck?.name ?? nextDeckName(initialDeckList)
+    );
     const [art, setArt] = useState(initialDeck?.featuredCardId ?? null);
     const [history, setHistory] = useState<Working[]>(() => [
         { main: initialDeck?.cards ?? [], side: initialDeck?.sideboard ?? [] },
@@ -216,6 +220,13 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
     return {
         setFormat,
         isNew: !initialDeck,
+        minMain: FORMAT_RULES[format].minMain,
+        /** Cards still missing, when that is all that makes the deck illegal. */
+        missing:
+            legality.reasons.length > 0 &&
+            legality.reasons.every((r) => r.code === "size-min")
+                ? FORMAT_RULES[format].minMain - deck.main.length
+                : 0,
         format,
         name,
         setName,

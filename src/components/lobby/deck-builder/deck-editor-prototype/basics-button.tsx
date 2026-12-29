@@ -21,7 +21,9 @@ const BASICS: readonly [DeckColorKey, string][] = [
 
 export default function BasicsButton({ editor }: { editor: ProtoEditor }) {
     const { model } = editor;
-    const room = Math.max(0, 60 - model.size);
+    // Two cards in five are lands: 24 of 60, 16 of 40.
+    const target = Math.round((editor.minMain || 60) * 0.4);
+    const room = Math.max(0, target - model.landCount);
     const pips = model.mana.reduce((n, m) => n + m.pips, 0);
     // Largest remainder, so the split always adds up to the room left.
     const shares = model.mana.map((m) => ({
@@ -78,9 +80,9 @@ export default function BasicsButton({ editor }: { editor: ProtoEditor }) {
                         }
                     >
                         {plan.length > 0
-                            ? `Fill to 60: ${plan.map(([c, n]) => `${split.get(c)} ${n}`).join(", ")}`
+                            ? `Up to ${target} lands: ${plan.map(([c, n]) => `${split.get(c)} ${n}`).join(", ")}`
                             : room === 0
-                              ? "The maindeck has its 60 cards"
+                              ? `The deck has its ${target} lands`
                               : "Add spells to get a suggested split"}
                     </Button>
                 </div>

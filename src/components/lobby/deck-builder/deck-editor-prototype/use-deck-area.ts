@@ -1,10 +1,10 @@
 // PROTOTYPE — the deck page's own view state, plus the editor's hotkeys.
 import { useEffect, useMemo, useState } from "react";
 import type { GroupingKind } from "@convex/deckLayout";
-import { useDeckCardReader } from "~/hooks/useDeckCardReader";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import { deckBands } from "~/lib/deck-page/deckPageGroups";
 import type { DeckFocus } from "~/lib/deck-page/deckPageTypes";
+import { useCardSelection } from "./use-card-selection";
 import type { ProtoEditor } from "./use-proto-editor";
 
 export type AreaView = "piles" | "list" | "text";
@@ -29,9 +29,12 @@ export function useDeckArea(
         [bands]
     );
     const column = width >= columnFrom;
-    const reader = useDeckCardReader({ order, column });
+    const owned = useMemo(() => [...model.main, ...model.side], [model]);
+    const reader = useCardSelection({ order, owned, column });
+    // At rest the preview shows the deck art, as on the deck page; a new deck has none.
+    const [resting] = useState(editor.art);
 
-    // "/" goes to the search; + − S act on the card under the pointer.
+    // "/" goes to the search; + − S act on the selected card.
     const { current } = reader;
     const { add, remove, move, copies, undo } = editor;
     useEffect(() => {
@@ -82,10 +85,7 @@ export function useDeckArea(
         column,
         phone: width < 768,
         width,
-        shown:
-            current ??
-            model.main.find((r) => r.cardId === editor.art) ??
-            [...model.main, ...model.side][0],
+        shown: current ?? owned.find((r) => r.cardId === resting),
     };
 }
 export type DeckAreaState = ReturnType<typeof useDeckArea>;

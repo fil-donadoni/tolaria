@@ -44,8 +44,7 @@ export default function PileCardButton({
                 type="button"
                 className={cn(
                     "relative block w-full card-corner transition-[translate,scale,filter] duration-(--motion-base) ease-(--motion-ease-standard) select-none [-webkit-touch-callout:none] group-hover/tile:-translate-y-1",
-                    current &&
-                        "lg:ring-2 lg:ring-accent lg:ring-offset-2 lg:ring-offset-surface",
+                    current && "outline-2 outline-offset-2 outline-accent",
                     className
                 )}
                 style={{ boxShadow: pileEdgeShadow(badge ? count : 1) }}

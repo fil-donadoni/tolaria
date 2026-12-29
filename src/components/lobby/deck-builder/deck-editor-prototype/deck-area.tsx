@@ -8,10 +8,10 @@ import DeckPilesView from "~/components/lobby/deck-page/deck-piles-view";
 import ZoneGroupingSelect from "~/components/deckbuilder/zone-grouping-select";
 import ZoneSplitCreaturesToggle from "~/components/deckbuilder/zone-split-creatures-toggle";
 import { Button } from "~/components/ui/button";
-import EmptyState from "~/components/ui/empty-state";
 import SegmentedControl from "~/components/ui/segmented-control";
 import { toggleBucketFocus } from "~/lib/deck-page/deckFocus";
 import BasicsButton from "./basics-button";
+import StartPanel from "./start-panel";
 import TextView from "./text-view";
 import type { AreaView, DeckAreaState } from "./use-deck-area";
 import type { ProtoEditor } from "./use-proto-editor";
@@ -46,6 +46,15 @@ export default function DeckArea({
     const { view, focus, setFocus, bands, reader } = area;
     const View = view === "list" ? DeckListView : DeckPilesView;
     const bucket = focus?.bucket;
+    const empty = model.main.length + model.side.length === 0;
+    if (empty && view !== "text")
+        return (
+            <StartPanel
+                editor={editor}
+                onSearch={onFind}
+                onPaste={() => area.setView("text")}
+            />
+        );
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-md:gap-x-3">
@@ -108,12 +117,9 @@ export default function DeckArea({
                 </div>
             )}
             {view === "text" ? (
-                <TextView editor={editor} />
-            ) : model.main.length + model.side.length === 0 ? (
-                <EmptyState
-                    className="py-16 text-center"
-                    message="No cards yet."
-                    description="Add one from the search, or paste a list in Text."
+                <TextView
+                    editor={editor}
+                    onDone={() => area.setView("piles")}
                 />
             ) : (
                 <View bands={bands} focus={focus} reader={reader} />

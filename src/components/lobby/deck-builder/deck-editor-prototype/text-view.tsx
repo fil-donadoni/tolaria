@@ -22,11 +22,19 @@ function distance(a: string, b: string): number {
     return prev[b.length];
 }
 
-export default function TextView({ editor }: { editor: ProtoEditor }) {
-    const current = deckToText({
+export default function TextView({
+    editor,
+    onDone,
+}: {
+    editor: ProtoEditor;
+    onDone: () => void;
+}) {
+    const isEmpty = editor.deck.main.length + editor.deck.side.length === 0;
+    const written = deckToText({
         cards: editor.deck.main,
         sideboard: editor.deck.side,
     });
+    const current = isEmpty ? "" : written;
     const [text, setText] = useState(current);
     const { rows } = useSearchIndex();
     const parsed = useMemo(
@@ -56,6 +64,9 @@ export default function TextView({ editor }: { editor: ProtoEditor }) {
         <div className="grid gap-4 md:grid-cols-2">
             <Textarea
                 aria-label="Decklist"
+                placeholder={
+                    "Deck\n4 Lightning Bolt\n20 Mountain\n\nSideboard\n2 Pyroblast"
+                }
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 spellCheck={false}
@@ -104,16 +115,19 @@ export default function TextView({ editor }: { editor: ProtoEditor }) {
                 <Button
                     className="self-start"
                     disabled={text === current}
-                    onClick={() =>
+                    onClick={() => {
                         editor.change(() => ({
                             main: parsed.cards,
                             side: parsed.sideboard,
-                        }))
-                    }
+                        }));
+                        onDone();
+                    }}
                 >
                     {doubts.length > 0
-                        ? `Replace the deck, skip ${doubts.length} ${doubts.length === 1 ? "line" : "lines"}`
-                        : "Replace the deck"}
+                        ? `${isEmpty ? "Add these cards" : "Replace the deck"}, skip ${doubts.length} ${doubts.length === 1 ? "line" : "lines"}`
+                        : isEmpty
+                          ? "Add these cards"
+                          : "Replace the deck"}
                 </Button>
             </Panel>
         </div>

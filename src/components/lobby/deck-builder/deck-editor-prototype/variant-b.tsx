@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetContent } from "~/components/ui/sheet";
-import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import DeckFiltersButton from "../deck-filters-button";
 import { describeActiveFilters } from "../filterTags";
 import CardPanel from "./card-panel";
@@ -30,12 +29,10 @@ export default function VariantB({
     onClose: () => void;
 }) {
     const area = useDeckArea(editor, { columnFrom: 1024, opening: "piles" });
-    const [peek, setPeek] = useState<DeckRow | null>(null);
     const [open, setOpen] = useState(false);
     const quick = (
         <QuickAdd
             editor={editor}
-            onPeek={setPeek}
             up={area.phone}
             onSearch={(words) => {
                 editor.setText(words);
@@ -60,36 +57,27 @@ export default function VariantB({
                             {browse}
                         </div>
                         <span className="type-secondary text-text-muted max-xl:hidden">
-                            Point at a card: <kbd>+</kbd> <kbd>−</kbd> copies,{" "}
+                            Selected card: <kbd>+</kbd> <kbd>−</kbd> copies,{" "}
                             <kbd>S</kbd> sideboard
                         </span>
                     </div>
                 )}
                 <div className="flex gap-8">
-                    <div
-                        className="flex min-w-0 flex-1 flex-col gap-10"
-                        // The card under the pointer wins over the one last typed.
-                        onPointerOver={(e) => {
-                            if (
-                                (e.target as Element).closest(
-                                    "[data-deck-card]"
-                                )
-                            )
-                                setPeek(null);
-                        }}
-                    >
+                    <div className="flex min-w-0 flex-1 flex-col gap-10">
                         <DeckArea
                             editor={editor}
                             area={area}
                             curve
                             onFind={() => setOpen(true)}
                         />
-                        <div>
-                            <h2 className="mb-3 type-section-title text-parchment">
-                                Stats
-                            </h2>
-                            <DeckStatsView editor={editor} area={area} />
-                        </div>
+                        {editor.model.size > 0 && (
+                            <div>
+                                <h2 className="mb-3 type-section-title text-parchment">
+                                    Stats
+                                </h2>
+                                <DeckStatsView editor={editor} area={area} />
+                            </div>
+                        )}
                     </div>
                     {area.column && (
                         <aside className="w-80 shrink-0">
@@ -97,7 +85,7 @@ export default function VariantB({
                                 <CardPanel
                                     editor={editor}
                                     reader={area.reader}
-                                    row={peek ?? area.shown}
+                                    row={area.shown}
                                 />
                             </div>
                         </aside>
@@ -110,7 +98,12 @@ export default function VariantB({
                     {browse}
                 </DeckBar>
             )}
-            <Sheet open={open} onOpenChange={setOpen} modal={false}>
+            <Sheet
+                open={open}
+                onOpenChange={setOpen}
+                modal={false}
+                disablePointerDismissal
+            >
                 <SheetContent
                     side={area.phone ? "bottom" : "left"}
                     title="Card search"

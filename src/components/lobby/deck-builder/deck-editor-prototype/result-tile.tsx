@@ -19,18 +19,12 @@ export default function ResultTile({
 }) {
     const row = editor.rowOf(entry);
     const { main, side } = editor.copies(entry.name);
-    const props = reader.cardProps(row);
     return (
         <div className="flex flex-col gap-1.5">
             <div className="group/edit relative">
                 <PileCardButton
-                    {...props}
-                    // Mouse and keyboard add; a finger looks (the button adds).
-                    onClick={(e) => {
-                        const how = (e.nativeEvent as PointerEvent).pointerType;
-                        if (how === "touch") props.onClick(e);
-                        else editor.add(row, "main");
-                    }}
+                    {...reader.cardProps(row)}
+                    current={reader.current?.cardId === row.cardId}
                     cardId={row.cardId}
                     name={row.name}
                     count={main + side}
@@ -44,7 +38,7 @@ export default function ResultTile({
                     draggable
                     onDragStart={() => editor.setDrag({ row, from: "search" })}
                     onDragEnd={() => editor.setDrag(null)}
-                    aria-label={`Add ${entry.name}, ${main} in the maindeck, ${side} in the sideboard`}
+                    aria-label={`${entry.name}, ${main} in the maindeck, ${side} in the sideboard`}
                 />
                 <RowStepper
                     editor={editor}

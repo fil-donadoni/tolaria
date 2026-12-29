@@ -22,6 +22,8 @@ export default function RowStepper({
         <span
             className={cn(
                 "pointer-events-none absolute z-10 flex items-center rounded-full bg-surface-elevated text-parchment opacity-0 shadow-resting ring-1 ring-border-strong transition-opacity duration-(--motion-base) group-focus-within/edit:pointer-events-auto group-focus-within/edit:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100 pointer-coarse:hidden",
+                n === 0 &&
+                    "pointer-events-auto bg-accent text-surface-base opacity-100 ring-accent",
                 shape === "tile" ? "top-1 -right-2.5" : "inset-y-1 right-1"
             )}
         >
@@ -52,7 +54,12 @@ export default function RowStepper({
             )}
             <Button
                 variant="ghost"
-                size="icon-small"
+                size={n === 0 ? "icon-regular" : "icon-small"}
+                className={
+                    n === 0
+                        ? "text-surface-base hover:text-surface-base"
+                        : undefined
+                }
                 aria-label={`Add one ${row.name}`}
                 onClick={() => editor.add(row, zone)}
             >
