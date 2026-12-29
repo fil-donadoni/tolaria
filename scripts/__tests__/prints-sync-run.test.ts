@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 // Bootstrap planning for `prints:sync` (issue #5414, issue #7690): empty or
 // stale Card Prints tables make a token render the placeholder, silently.
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
     batchBuckets,

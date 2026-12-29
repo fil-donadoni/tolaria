@@ -48,8 +48,11 @@ printed card's definition. Three facts made that shape untenable:
    loads. There is no committed lockfile, since nothing builds from the data.
    Only the reviewed rarity override file lives in the repo.
 4. **Each print row carries its Token Prints** (Scryfall `all_parts`): the
-   same-edition token when one was printed, otherwise the one Scryfall pairs it
-   with. This replaces `convex/cards/generated/token-prints.json`. The
+   same-edition token when one was printed, otherwise the printing of the same
+   token (same `oracle_id`) released closest in time to the creating printing,
+   before or after (ties: the earlier, then the lower print id; digital-only
+   and oversized printings only when nothing else exists). Scryfall's own
+   fallback is the NEWEST printing, so the sync chooses (issue #15149). This replaces `convex/cards/generated/token-prints.json`. The
    printing whose id is the definition id has no row (§2), so its Token Prints
    live in a small side table, `definitionTokenPrints` (`cardId`,
    `tokenPrints`), written by the same sync only for definitions whose own
