@@ -178,6 +178,14 @@ import {
     type ImpulseWindowIR,
 } from "./impulsePlay";
 import {
+    foldTopCardRuns,
+    printsTopCardOffer,
+    readTopCardIfYouDo,
+    readTopCardSentence,
+    type TopCardStepIR,
+    type TopCardWindowIR,
+} from "./topCardSentence";
+import {
     EXILED_CARD_TO_HAND,
     readExiledCardOffer,
     type ExiledCardOfferIR,
@@ -2605,12 +2613,7 @@ export type EffectSentenceIR =
            * on top) or a route with no window is refused.
            */
           readonly kind: "reveal-top-to-hand";
-          readonly lifeLoss: boolean;
-          readonly route?: {
-              readonly filter: EffectCardFilter;
-              readonly to: UntilRouteDestination;
-              readonly fallback: UntilRouteDestination;
-          };
+          readonly life?: "lose" | "gain";
       }
     | {
           /**
@@ -2901,21 +2904,6 @@ export type LibraryRouteIR =
            */
           readonly kind: "split-hand-bottom-exile";
           readonly play?: ImpulseWindowIR;
-      }
-    | {
-          /**
-           * CR 701.20e + CR 608.2c — "Look at the top card of your library. If
-           * it's a land card, you may put it onto the battlefield tapped.
-           * Otherwise, put it into your hand.": the window is that one card.
-           * `otherwise` is the fallback sentence, which covers a land the
-           * controller declined too; with none the card stays where it is.
-           * Two or three printed sentences, one effect, folded by
-           * `assembleSentences`.
-           */
-          readonly kind: "top-card-onto-battlefield";
-          readonly filter: EffectCardFilter;
-          readonly tapped: boolean;
-          readonly otherwise?: "hand";
       }
     | {
           /**
@@ -3374,6 +3362,9 @@ export type SentenceIR =
     | {
           readonly role: "then-chain";
           readonly effects: readonly EffectSentenceIR[];
+          /** CR 608.2c — ", then [you may] reveal the top card of your
+           *  library": the chain ends on a window the next sentence reads. */
+          readonly topCard?: TopCardWindowIR;
       }
     /** The window half of a `dig-named-to-hand` (see there). */
     | { readonly role: "named-dig"; readonly count: AmountIR }
@@ -3450,32 +3441,10 @@ export type SentenceIR =
     /** CR 401.4 — "Put the chosen cards into your hand and the rest <where>.":
      *  the route of a pick that only chose (the `color-pair` axis). */
     | { readonly role: "chosen-route"; readonly rest: LibraryRestIR }
-    /** CR 701.20a — "Reveal the top card of your library", the window of a `reveal-top-route`. */
-    | { readonly role: "reveal-top-window" }
-    /** CR 400.7 — "If it's a <type> card, put it <where>", its matching route. */
-    | {
-          readonly role: "reveal-top-if";
-          readonly filter: EffectCardFilter;
-          readonly to: UntilRouteDestination;
-      }
-    /** CR 400.7 — "Otherwise, put it <where>", its fallback route. */
-    | {
-          readonly role: "reveal-top-otherwise";
-          readonly to: UntilRouteDestination;
-      }
-    /** CR 701.20e — "Look at the top card of your library", the window of a
-     *  `top-card-onto-battlefield` route. */
-    | { readonly role: "look-top-window" }
-    /** CR 608.2c — "If it's a land card, you may put it onto the battlefield
-     *  [tapped]", its offer. */
-    | {
-          readonly role: "look-top-offer";
-          readonly filter: EffectCardFilter;
-          readonly tapped: boolean;
-      }
-    /** "If you don't put the card onto the battlefield, put it into your
-     *  hand", its fallback in the wording that names the choice. */
-    | { readonly role: "look-top-unless-put" }
+    /** CR 701.20 — the opening of a `topCard` run (`topCardSentence.ts`). */
+    | { readonly role: "top-card-window"; readonly window: TopCardWindowIR }
+    /** One sentence behind it. */
+    | { readonly role: "top-card-step"; readonly step: TopCardStepIR }
     /** CR 406.3 — the walk half of an offered `reveal-until` (see there). */
     | { readonly role: "exile-until"; readonly filter: EffectCardFilter }
     /** CR 608.2g — the offer half of an offered `reveal-until` (see there). */
@@ -4174,18 +4143,6 @@ export function assembleSentences(
     // CR 701.20a — a reveal-until window waits for the sentence that routes it.
     let revealUntil: Extract<SentenceIR, { role: "reveal-until" }> | null =
         null;
-    // CR 701.20a — a revealed top card waits for its "If it's …" route, then
-    // its "Otherwise" route.
-    let revealTop:
-        | { readonly stage: "window" }
-        | {
-              readonly stage: "routed";
-              readonly filter: EffectCardFilter;
-              readonly to: UntilRouteDestination;
-          }
-        | null = null;
-    // CR 701.20e — a looked-at top card waits for the offer to put it.
-    let lookTop = false;
     // CR 603.3d — the head player's choice waits for the optional reveal and
     // its routing: "chosen" → "window" (holding the filter).
     let firstPlayerReveal:
@@ -4278,7 +4235,9 @@ export function assembleSentences(
         SentenceIR,
         { role: "chosen-player-if" }
     > | null = null;
-    const gated = foldLeadingGates(sentences, opts);
+    const folded = foldTopCardRuns(sentences);
+    if (typeof folded === "string") return { ok: false, reason: folded };
+    const gated = foldLeadingGates(folded, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     for (const sentence of gated) {
         if (combatDamageWatch) {
@@ -5612,116 +5571,13 @@ export function assembleSentences(
                 nameRead = true;
             }
         }
-        if (revealTop !== null) {
-            if (revealTop.stage === "window") {
-                if (sentence.role !== "reveal-top-if")
-                    return {
-                        ok: false,
-                        reason: 'a revealed top card is not followed by "If it\'s a <type> card, put it …"',
-                    };
-                revealTop = {
-                    stage: "routed",
-                    filter: sentence.filter,
-                    to: sentence.to,
-                };
-                continue;
-            }
-            if (sentence.role !== "reveal-top-otherwise")
-                return {
-                    ok: false,
-                    reason: 'a revealed top card\'s route is not followed by "Otherwise, put it …"',
-                };
-            effects.push({
-                kind: "reveal-top-to-hand",
-                lifeLoss: false,
-                route: {
-                    filter: revealTop.filter,
-                    to: revealTop.to,
-                    fallback: sentence.to,
-                },
-            });
-            revealTop = null;
-            continue;
-        }
-        if (lookTop) {
-            if (sentence.role !== "look-top-offer")
-                return {
-                    ok: false,
-                    reason: 'a looked-at top card is not followed by "If it\'s a land card, you may put it onto the battlefield"',
-                };
-            lookTop = false;
-            effects.push({
-                kind: "look-distribute",
-                reveal: false,
-                count: { kind: "fixed", value: 1 },
-                route: {
-                    kind: "top-card-onto-battlefield",
-                    filter: sentence.filter,
-                    tapped: sentence.tapped,
-                },
-            });
-            continue;
-        }
-        if (sentence.role === "look-top-window") {
-            if (
-                restrictions.length > 0 ||
-                window !== null ||
-                piles !== null ||
-                revealUntil !== null
-            )
-                return {
-                    ok: false,
-                    reason: "a look at the top card follows an unfinished sentence run",
-                };
-            lookTop = true;
-            continue;
-        }
-        if (sentence.role === "look-top-offer")
-            return {
-                ok: false,
-                reason: "an offer to put the top card follows no look at it",
-            };
         if (
-            sentence.role === "look-top-unless-put" ||
-            (sentence.role === "reveal-top-otherwise" && sentence.to === "hand")
-        ) {
-            const offered = effects[effects.length - 1];
-            if (
-                offered?.kind !== "look-distribute" ||
-                offered.route.kind !== "top-card-onto-battlefield" ||
-                offered.route.otherwise !== undefined
-            )
-                return {
-                    ok: false,
-                    reason: "a top card's fallback route follows no offer to put it",
-                };
-            effects[effects.length - 1] = {
-                ...offered,
-                route: { ...offered.route, otherwise: "hand" as const },
-            };
-            continue;
-        }
-        if (sentence.role === "reveal-top-window") {
-            if (
-                restrictions.length > 0 ||
-                window !== null ||
-                piles !== null ||
-                revealUntil !== null
-            )
-                return {
-                    ok: false,
-                    reason: "a top-card reveal follows an unfinished sentence run",
-                };
-            revealTop = { stage: "window" };
-            continue;
-        }
-        if (
-            sentence.role === "reveal-top-if" ||
-            sentence.role === "reveal-top-otherwise"
+            sentence.role === "top-card-window" ||
+            sentence.role === "top-card-step"
         )
             return {
                 ok: false,
-                reason: "a top-card route follows no revealed top card",
+                reason: "a sentence about the top card reached assembly unfolded",
             };
         if (sentence.role === "exile-until") {
             if (restrictions.length > 0 || window !== null || piles !== null)
@@ -5833,7 +5689,7 @@ export function assembleSentences(
             };
         if (
             sentence.role === "effect" &&
-            isManaValueLifeLoss(sentence.effect) &&
+            isManaValueLifeChange(sentence.effect) &&
             effects[effects.length - 1]?.kind === "reveal-top-to-hand"
         ) {
             // CR 608.2c — "its mana value" reads the card the sentence before
@@ -5842,10 +5698,12 @@ export function assembleSentences(
             const previous = effects[effects.length - 1]!;
             if (
                 previous.kind === "reveal-top-to-hand" &&
-                !previous.lifeLoss &&
-                previous.route === undefined
+                previous.life === undefined
             ) {
-                effects[effects.length - 1] = { ...previous, lifeLoss: true };
+                effects[effects.length - 1] = {
+                    ...previous,
+                    life: sentence.effect.action,
+                };
                 continue;
             }
         }
@@ -6872,12 +6730,7 @@ export function assembleSentences(
             ok: false,
             reason: "an exile-until walk is not followed by the offer to cast its card",
         };
-    if (lookTop)
-        return {
-            ok: false,
-            reason: "a look at the top card is not followed by what happens to it",
-        };
-    if (revealUntil !== null || revealTop !== null || piles !== null)
+    if (revealUntil !== null || piles !== null)
         return {
             ok: false,
             reason: "a library reveal is not followed by where its cards go",
@@ -7002,14 +6855,16 @@ function isExileThatCard(sentence: SentenceIR): boolean {
     );
 }
 
-/** CR 119.3 — "You lose life equal to its mana value": the tail of a reveal-top-to-hand. */
-function isManaValueLifeLoss(effect: EffectSentenceIR): boolean {
+/** CR 119.3 — "You lose life equal to its mana value" / "You gain life equal to
+ *  that card's mana value": the tail of a reveal-top-to-hand. */
+function isManaValueLifeChange(
+    effect: EffectSentenceIR
+): effect is Extract<EffectSentenceIR, { kind: "life" }> {
     return (
         effect.kind === "life" &&
-        effect.action === "lose" &&
         effect.player.kind === "you" &&
         effect.amount.kind === "acted-on-characteristic" &&
-        effect.amount.noun === "it" &&
+        (effect.amount.noun === "it" || effect.amount.noun === "card") &&
         effect.amount.characteristic === "manaValue"
     );
 }
@@ -7816,6 +7671,7 @@ export function optionalSentenceRule(
         if (
             printsAmongPick(capitalise(probe)) ||
             printsRevealedPickOffer(capitalise(probe)) ||
+            printsTopCardOffer(capitalise(probe)) ||
             printsCategoryPick(probe)
         )
             return inner.run(capitalise(probe), ctx);
@@ -9578,27 +9434,6 @@ const LIBRARY_LOOK_TWICE_X =
 /** CR 701.20a — "Reveal the top card of your library and put that card into your hand". */
 const REVEAL_TOP_TO_HAND =
     /^Reveal the top card of your library and put that card into your hand$/;
-/** CR 701.20a — the window of a `reveal-top-route`. */
-const REVEAL_TOP_WINDOW = /^Reveal the top card of your library$/;
-/** CR 400.7 — its matching route: only the card types the corpus prints. */
-const REVEAL_TOP_IF =
-    /^If it's (a land|an artifact) card, put it (into your hand|onto the battlefield|into your graveyard)$/;
-/** CR 400.7 — its fallback route. */
-const REVEAL_TOP_OTHERWISE =
-    /^Otherwise, put it (into your hand|onto the battlefield|into your graveyard)$/;
-const REVEAL_TOP_DESTINATIONS = new Map<string, UntilRouteDestination>([
-    ["into your hand", "hand"],
-    ["onto the battlefield", "battlefield"],
-    ["into your graveyard", "graveyard"],
-]);
-/** CR 701.20e — the window of a `top-card-onto-battlefield` route. */
-const LOOK_TOP_WINDOW = "Look at the top card of your library";
-/** CR 608.2c — its offer: a land, the one card type with a fixture. */
-const LOOK_TOP_OFFER =
-    /^If it's a land card, you may put it onto the battlefield( tapped)?$/;
-/** Its fallback, in the wording that names the choice. */
-const LOOK_TOP_UNLESS_PUT =
-    "If you don't put the card onto the battlefield, put it into your hand";
 /** The fallback of a card revealed from among a window ("it"). */
 const REVEALED_PICK_UNLESS_PUT =
     "If you don't put it onto the battlefield, put it into your hand";
@@ -10944,6 +10779,10 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 role: "hand-pick-route" as const,
                 route: handRoute,
             } satisfies SentenceIR);
+        const topCardIfYouDo = readTopCardIfYouDo(span, (sentence) =>
+            sentenceRule.run(sentence, ctx)
+        );
+        if (topCardIfYouDo !== null) return topCardIfYouDo;
         const ifYouDo = span.match(IF_YOU_DO);
         if (ifYouDo !== null) {
             const inner = sentenceRule.run(capitalise(ifYouDo[1]!), ctx);
@@ -12524,34 +12363,10 @@ function libraryHalf(span: string, ctx: unknown) {
             reveal: false,
             count: { kind: "scaled-x" as const, times: 2 },
         } satisfies SentenceIR);
-    if (REVEAL_TOP_WINDOW.test(span))
-        return ok({ role: "reveal-top-window" as const } satisfies SentenceIR);
-    if (span === LOOK_TOP_WINDOW)
-        return ok({ role: "look-top-window" as const } satisfies SentenceIR);
-    const topOffer = span.match(LOOK_TOP_OFFER);
-    if (topOffer !== null)
-        return ok({
-            role: "look-top-offer" as const,
-            filter: { type: "Land" },
-            tapped: topOffer[1] !== undefined,
-        } satisfies SentenceIR);
-    if (span === LOOK_TOP_UNLESS_PUT)
-        return ok({
-            role: "look-top-unless-put" as const,
-        } satisfies SentenceIR);
-    const topIf = span.match(REVEAL_TOP_IF);
-    if (topIf !== null)
-        return ok({
-            role: "reveal-top-if" as const,
-            filter: { type: topIf[1] === "a land" ? "Land" : "Artifact" },
-            to: REVEAL_TOP_DESTINATIONS.get(topIf[2]!)!,
-        } satisfies SentenceIR);
-    const topOtherwise = span.match(REVEAL_TOP_OTHERWISE);
-    if (topOtherwise !== null)
-        return ok({
-            role: "reveal-top-otherwise" as const,
-            to: REVEAL_TOP_DESTINATIONS.get(topOtherwise[1]!)!,
-        } satisfies SentenceIR);
+    const topCard = readTopCardSentence(span, ctx, (sentence) =>
+        sentenceRule.run(sentence, ctx)
+    );
+    if (topCard !== null) return topCard;
     const exileWalk = span.match(EXILE_UNTIL);
     if (exileWalk !== null)
         return ok({
@@ -13180,7 +12995,7 @@ function verbSentence(
 
     // ── reveal the top card into hand (CR 701.20a) ─────────────────────────
     if (REVEAL_TOP_TO_HAND.test(span))
-        return ok({ kind: "reveal-top-to-hand" as const, lifeLoss: false });
+        return ok({ kind: "reveal-top-to-hand" as const });
 
     // ── choose a creature type (CR 205.3m) ─────────────────────────────────
     // An EXACT match, not a prefix: the whole sentence is the instruction, and

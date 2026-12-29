@@ -131,32 +131,12 @@ describe("Reveal top route — refusals", () => {
     it.each([
         ["window alone", "Reveal the top card of your library."],
         [
-            "no Otherwise (the card stays on top)",
-            "Reveal the top card of your library. If it's a land card, put it onto the battlefield.",
-        ],
-        [
-            "unfinished route after another effect",
-            "Draw a card. Reveal the top card of your library. If it's a land card, put it onto the battlefield.",
-        ],
-        [
             "route without a window",
             "If it's a land card, put it onto the battlefield. Otherwise, put it into your hand.",
         ],
         [
             "Otherwise without a route",
             "Reveal the top card of your library. Otherwise, put it into your hand.",
-        ],
-        [
-            "optional fallback (Otherwise, you may …)",
-            "Reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, you may put it into your graveyard.",
-        ],
-        [
-            "fallback to the library",
-            "Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it on the bottom of your library.",
-        ],
-        [
-            "a type the corpus never prints here",
-            "Reveal the top card of your library. If it's a sorcery card, put it into your hand. Otherwise, put it into your graveyard.",
         ],
     ])("refuses %s", (_label, text) => {
         expect(spell(text).state).toBe("unparsed");

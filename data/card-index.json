@@ -5460,6 +5460,16 @@
         "source": "compiled"
     },
     {
+        "name": "Archghoul of Thraben",
+        "scryfallId": "0cf81c9d-ddb2-470e-8a4a-590049713e95",
+        "oracleId": "575ffeb4-6d12-4f69-bcc9-15db325daac1",
+        "firstSet": "vow",
+        "firstPrintId": "0cf81c9d-ddb2-470e-8a4a-590049713e95",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Archive Arbiter",
         "scryfallId": "024bce1e-a5f3-4292-bc17-d0355a5d65e1",
         "oracleId": "36cb3d18-019c-464d-b591-8c87e1b81f31",
@@ -7248,6 +7258,16 @@
         "source": "compiled"
     },
     {
+        "name": "Augury Adept",
+        "scryfallId": "4ba392e1-f310-4496-9d29-99a8783cc0f3",
+        "oracleId": "be5a65fd-0d06-4771-bee7-0e42cc9871da",
+        "firstSet": "shm",
+        "firstPrintId": "4ba392e1-f310-4496-9d29-99a8783cc0f3",
+        "firstPrintSet": "shm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Augury Owl",
         "scryfallId": "42b8b752-086c-4d7c-a0a2-e359819c550e",
         "oracleId": "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
@@ -8825,6 +8845,16 @@
         "firstPrintId": "3741e62a-4b86-46ff-a7df-a8ceaf3b9a0c",
         "firstPrintSet": "bfz",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Baneful Omen",
+        "scryfallId": "2bff6e03-b6af-4f54-b365-9a6db2dbb595",
+        "oracleId": "dc1711cf-c62b-436b-ba35-56bef8ef14d0",
+        "firstSet": "roe",
+        "firstPrintId": "2bff6e03-b6af-4f54-b365-9a6db2dbb595",
+        "firstPrintSet": "roe",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -17440,6 +17470,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cabaretti Ascendancy",
+        "scryfallId": "9738d616-b38f-4968-89d6-805ae368e2d4",
+        "oracleId": "c35c39be-6db4-4a80-ace1-07932d1bb460",
+        "firstSet": "snc",
+        "firstPrintId": "9738d616-b38f-4968-89d6-805ae368e2d4",
+        "firstPrintSet": "snc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cabaretti Charm",
         "scryfallId": "08f33c8a-8e93-4296-964b-da132a854b3b",
         "oracleId": "36d8b701-f5dc-42c0-9869-268f8149cbd1",
@@ -17683,6 +17723,16 @@
         "firstPrintId": "ef30a570-b988-42e8-8910-41fe39ffa260",
         "firstPrintSet": "gtc",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Call of the Wild",
+        "scryfallId": "a742bc7c-7f0d-4dff-b229-f16d54fe1347",
+        "oracleId": "882ee72e-2149-4778-a81c-8bf09beb5d66",
+        "firstSet": "wth",
+        "firstPrintId": "a742bc7c-7f0d-4dff-b229-f16d54fe1347",
+        "firstPrintSet": "wth",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -22798,6 +22848,16 @@
         "source": "compiled"
     },
     {
+        "name": "Coiling Oracle",
+        "scryfallId": "55a6ba2a-b372-4b15-9a1e-09b41316eab7",
+        "oracleId": "69fd4ddf-9ed8-4c56-bef3-9944daf05e4f",
+        "firstSet": "dis",
+        "firstPrintId": "55a6ba2a-b372-4b15-9a1e-09b41316eab7",
+        "firstPrintSet": "dis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Coiling Rebirth",
         "scryfallId": "96d5de3e-0440-4dd1-899c-ab40c0752343",
         "oracleId": "27a91ebd-39f4-432d-b6cc-cd86b4a3979a",
@@ -24873,6 +24933,16 @@
         "firstPrintId": "4401911c-bfb0-4c94-9fc1-49198ccecc94",
         "firstPrintSet": "chk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Counterbalance",
+        "scryfallId": "c329ff2b-0331-4934-a8df-870dd7bf402b",
+        "oracleId": "088dfd02-c0e0-41d1-9923-efe023fb2ad1",
+        "firstSet": "csp",
+        "firstPrintId": "c329ff2b-0331-4934-a8df-870dd7bf402b",
+        "firstPrintSet": "csp",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -30318,6 +30388,16 @@
         "source": "compiled"
     },
     {
+        "name": "Delver of Secrets // Insectile Aberration",
+        "scryfallId": "11bf83bb-c95b-4b4f-9a56-ce7a1816307a",
+        "oracleId": "edd531b9-f615-4399-8c8c-1c5e18c4acbf",
+        "firstSet": "isd",
+        "firstPrintId": "11bf83bb-c95b-4b4f-9a56-ce7a1816307a",
+        "firstPrintSet": "isd",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Demanding Dragon",
         "scryfallId": "31b73282-6207-4207-8b9c-86a8f9a263a2",
         "oracleId": "c8f1e3bd-bbf0-4750-b054-03553fc61850",
@@ -34990,6 +35070,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dryad Greenseeker",
+        "scryfallId": "30171803-1e7b-430b-a0de-2dfd2f1115ac",
+        "oracleId": "5c43c1d7-1899-45c1-992b-443873890d78",
+        "firstSet": "m19",
+        "firstPrintId": "30171803-1e7b-430b-a0de-2dfd2f1115ac",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dryad of the Ilysian Grove",
         "scryfallId": "6d964876-194b-49f1-8e74-cfe9269f2c62",
         "oracleId": "bdbde5d0-f5e4-44da-b27c-b4ad6f374cc9",
@@ -37437,6 +37527,16 @@
         "firstPrintId": "616cfb94-3faf-44fe-bf04-e90643765e48",
         "firstPrintSet": "ltr",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Elven Farsight",
+        "scryfallId": "73d135b2-d2b8-499c-84d9-824370c19ccc",
+        "oracleId": "04b35e95-2963-4a0a-bd1c-d516cda2dd37",
+        "firstSet": "ltr",
+        "firstPrintId": "73d135b2-d2b8-499c-84d9-824370c19ccc",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -63420,6 +63520,16 @@
         "firstPrintSet": "fem"
     },
     {
+        "name": "Ink Dissolver",
+        "scryfallId": "6e1bf0ad-f718-4118-9e9b-19041cfbb5cf",
+        "oracleId": "a138ca33-6ea4-468e-9cfb-c908ee62c516",
+        "firstSet": "mor",
+        "firstPrintId": "6e1bf0ad-f718-4118-9e9b-19041cfbb5cf",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Inkfathom Divers",
         "scryfallId": "cce7ce6e-0d84-4d66-a1dd-26ddac73d47b",
         "oracleId": "dbdf3c82-b0fc-479c-acce-f7e60be3a2b1",
@@ -64506,6 +64616,16 @@
         "firstSet": "hob",
         "firstPrintId": "370e09c2-36c5-4662-8350-1db798afad3e",
         "firstPrintSet": "hob",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Iron Lad, Diverging Destiny",
+        "scryfallId": "355e7197-2f20-43b6-9305-73c4e1fd4a3c",
+        "oracleId": "3e715032-0d21-441b-b2d4-c91084728718",
+        "firstSet": "msh",
+        "firstPrintId": "355e7197-2f20-43b6-9305-73c4e1fd4a3c",
+        "firstPrintSet": "msh",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -68486,6 +68606,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kithkin Zephyrnaut",
+        "scryfallId": "8671abe8-4333-4b23-a87e-58bcc65deef2",
+        "oracleId": "f69e9629-a7f7-4241-bf0c-c8def7d19d66",
+        "firstSet": "mor",
+        "firstPrintId": "8671abe8-4333-4b23-a87e-58bcc65deef2",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Kitnap",
         "scryfallId": "085be5d1-fd85-46d1-ad39-a8aa75a06a96",
         "oracleId": "a1bd1e83-40ac-449f-838c-ef308f275a5d",
@@ -70393,6 +70523,16 @@
         "firstSet": "chk",
         "firstPrintId": "99625787-f184-48a5-a678-e30b7024c7bb",
         "firstPrintSet": "chk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Lantern of Revealing",
+        "scryfallId": "2f43d21a-4400-4770-95a9-ce074ee68232",
+        "oracleId": "00e25126-b807-4753-ba63-9a533755e5ce",
+        "firstSet": "clb",
+        "firstPrintId": "2f43d21a-4400-4770-95a9-ce074ee68232",
+        "firstPrintSet": "clb",
         "rarity": "common",
         "source": "compiled"
     },
@@ -72837,6 +72977,16 @@
         "source": "compiled"
     },
     {
+        "name": "Llanowar Empath",
+        "scryfallId": "bf831ed3-d3ae-43ac-82ca-4984c05dde86",
+        "oracleId": "0f71416c-e244-48b4-acbe-2a8ef540db0f",
+        "firstSet": "fut",
+        "firstPrintId": "bf831ed3-d3ae-43ac-82ca-4984c05dde86",
+        "firstPrintSet": "fut",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Llanowar Envoy",
         "scryfallId": "1a667bba-ecf0-4212-8ca3-75d4db6abce2",
         "oracleId": "6f096e98-d351-4050-90ed-4c6f12e129d6",
@@ -74308,6 +74458,16 @@
         "firstPrintId": "002715a3-b84f-40ba-8fa9-6b2854626f4d",
         "firstPrintSet": "p02",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Lurking Predators",
+        "scryfallId": "e864c824-89a1-41f6-9481-83b2284471e0",
+        "oracleId": "15fbb7b1-c62d-4f82-9f35-2c10299779f4",
+        "firstSet": "m10",
+        "firstPrintId": "e864c824-89a1-41f6-9481-83b2284471e0",
+        "firstPrintSet": "m10",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -82121,6 +82281,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mudbutton Clanger",
+        "scryfallId": "bc5e2771-ae35-4aff-a92d-7fc7f3ca915f",
+        "oracleId": "b57e13ac-12fc-4b6a-9ca4-3ffb60c6b6ad",
+        "firstSet": "mor",
+        "firstPrintId": "bc5e2771-ae35-4aff-a92d-7fc7f3ca915f",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Mudbutton Torchrunner",
         "scryfallId": "50575eab-6c23-4f63-9667-458416c5caa5",
         "oracleId": "045b2b84-96bd-46fb-8aae-a33968e741c7",
@@ -82953,6 +83123,16 @@
         "firstSet": "ons",
         "firstPrintId": "829069cf-7e63-4443-b679-65ad15d6ca5e",
         "firstPrintSet": "ons",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "N'Yami-Class Mother Ship",
+        "scryfallId": "3ae767c5-fc28-4d9f-9e5a-ee28735f4054",
+        "oracleId": "5dec1b09-4df0-4e9b-9dca-b80134be3343",
+        "firstSet": "msc",
+        "firstPrintId": "3ae767c5-fc28-4d9f-9e5a-ee28735f4054",
+        "firstPrintSet": "msc",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -84704,6 +84884,16 @@
         "firstPrintId": "71f9252d-241f-45ea-9d80-663150963b59",
         "firstPrintSet": "mh3",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nightshade Schemers",
+        "scryfallId": "af9a61cd-3a26-4142-83ce-9c41cdb16eb4",
+        "oracleId": "fd7b0b56-2f55-4933-bedc-e7711dbdd556",
+        "firstSet": "mor",
+        "firstPrintId": "af9a61cd-3a26-4142-83ce-9c41cdb16eb4",
+        "firstPrintSet": "mor",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -95097,6 +95287,16 @@
         "firstSet": "ice",
         "firstPrintId": "88040748-ad76-4b9a-bd4e-87e5980e9816",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Pyroclast Consul",
+        "scryfallId": "17a1c7c8-1acd-4219-a272-69e855517a74",
+        "oracleId": "095ec64c-390a-4d21-a29c-590e0147938e",
+        "firstSet": "mor",
+        "firstPrintId": "17a1c7c8-1acd-4219-a272-69e855517a74",
+        "firstPrintSet": "mor",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Pyroclastic Elemental",
@@ -105503,6 +105703,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sarinth Steelseeker",
+        "scryfallId": "d96761b2-eb9c-4963-a496-ba53a01f4b17",
+        "oracleId": "dacf7f0d-9ce2-4e28-98a5-e7ec270a4c83",
+        "firstSet": "bro",
+        "firstPrintId": "d96761b2-eb9c-4963-a496-ba53a01f4b17",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sarkhan Unbroken",
         "scryfallId": "192452f8-93c2-4a20-a52b-0093741a9e45",
         "oracleId": "1d37b453-f10c-42f2-8390-626a8a8eb27c",
@@ -112014,6 +112224,16 @@
         "firstPrintId": "bf5b23da-9ba8-4b43-a5c9-51e1fc253913",
         "firstPrintSet": "sth",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sifter Wurm",
+        "scryfallId": "5dbaf7e3-e2fc-4399-aa83-c13df43008a0",
+        "oracleId": "ed36b1f6-2922-46a9-b48d-b9ebedb9a142",
+        "firstSet": "hou",
+        "firstPrintId": "5dbaf7e3-e2fc-4399-aa83-c13df43008a0",
+        "firstPrintSet": "hou",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -119597,6 +119817,16 @@
         "firstSet": "khm",
         "firstPrintId": "e0b99299-bf84-4654-a331-e4406768b33c",
         "firstPrintSet": "khm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Squeaking Pie Grubfellows",
+        "scryfallId": "81290ae9-9217-482a-ae1a-be1a0ef47b5d",
+        "oracleId": "bb4107f8-817c-43b2-b64c-f3b4c64eb3f0",
+        "firstSet": "mor",
+        "firstPrintId": "81290ae9-9217-482a-ae1a-be1a0ef47b5d",
+        "firstPrintSet": "mor",
         "rarity": "common",
         "source": "compiled"
     },
@@ -128061,6 +128291,16 @@
         "source": "compiled"
     },
     {
+        "name": "Territory Culler",
+        "scryfallId": "9c249aa6-c65c-4572-8e2e-c3899638ecce",
+        "oracleId": "a075a37b-beb6-409d-b5b6-d291921cdef0",
+        "firstSet": "mh3",
+        "firstPrintId": "9c249aa6-c65c-4572-8e2e-c3899638ecce",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Terror",
         "scryfallId": "21004958-2c7e-4a55-bc80-411c4d780106",
         "oracleId": "b81f041d-98db-4408-9472-c483e4a502bc",
@@ -132903,6 +133143,16 @@
         "source": "compiled"
     },
     {
+        "name": "Track Down",
+        "scryfallId": "b41b6c8a-bd76-4b69-ae72-4c8acac379b4",
+        "oracleId": "8f28b65b-4b73-4080-9cdc-d236ad99f39c",
+        "firstSet": "m21",
+        "firstPrintId": "b41b6c8a-bd76-4b69-ae72-4c8acac379b4",
+        "firstPrintSet": "m21",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tracker",
         "scryfallId": "35ffc69e-26f2-434f-8c89-2df108dd984a",
         "oracleId": "86260d53-a68e-43cb-88ba-6a97c0b2f4f4",
@@ -133349,6 +133599,16 @@
         "firstSet": "inv",
         "firstPrintId": "977f0f82-0542-40c9-9a48-73077941dbd1",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Traveling Botanist",
+        "scryfallId": "890b11b4-777a-4f1e-8c4d-21c5ebbfb0a2",
+        "oracleId": "14934ab0-41ab-44f8-bb28-2b0457eb6f5f",
+        "firstSet": "tdm",
+        "firstPrintId": "890b11b4-777a-4f1e-8c4d-21c5ebbfb0a2",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Traveling Minister",
@@ -140425,6 +140685,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vivien's Grizzly",
+        "scryfallId": "37f2571b-6756-462c-9e71-3121fa458160",
+        "oracleId": "6dbd0764-4bfe-4a58-905d-aeee70ceb798",
+        "firstSet": "war",
+        "firstPrintId": "37f2571b-6756-462c-9e71-3121fa458160",
+        "firstPrintSet": "war",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Vivify",
         "scryfallId": "f8b5e7ed-a0ab-48f6-8f69-56a8bd115007",
         "oracleId": "7b58e277-a969-4c7f-8143-ee4f6bd1e3ed",
@@ -142234,6 +142504,16 @@
         "firstPrintId": "217281d9-a8f4-4e7a-987f-7ece0ae15eba",
         "firstPrintSet": "con",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wandering Graybeard",
+        "scryfallId": "ea5c82f9-4bc5-4326-92c0-d2aa4b4838a5",
+        "oracleId": "ea7d5ada-78ac-405b-887e-b262e4935bd3",
+        "firstSet": "mor",
+        "firstPrintId": "ea5c82f9-4bc5-4326-92c0-d2aa4b4838a5",
+        "firstPrintSet": "mor",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -145647,6 +145927,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Winnower Patrol",
+        "scryfallId": "a47bed84-5a4a-4f16-af6c-789c542ce3a7",
+        "oracleId": "41618227-a1c9-41e2-b567-7dfb493974c4",
+        "firstSet": "mor",
+        "firstPrintId": "a47bed84-5a4a-4f16-af6c-789c542ce3a7",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Winter Blast",
         "scryfallId": "fb846366-2105-4999-8af1-a11687f42e17",
         "oracleId": "594827de-e85f-4aac-b0e6-d92878f0f26c",
@@ -146234,6 +146524,16 @@
         "firstPrintId": "7dbeced9-d27d-476c-92d4-3c14d8a40458",
         "firstPrintSet": "tle",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wolf-Skull Shaman",
+        "scryfallId": "804ef999-0d44-420e-ad0c-a6dcf8e9c392",
+        "oracleId": "c29724c7-dc2e-4a66-8371-449fd012d429",
+        "firstSet": "mor",
+        "firstPrintId": "804ef999-0d44-420e-ad0c-a6dcf8e9c392",
+        "firstPrintSet": "mor",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -148704,6 +149004,16 @@
         "firstPrintId": "8d5cd0be-4337-4aba-a4f6-5adab7735a73",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Zoologist",
+        "scryfallId": "be645675-d263-42c4-9e71-f98cf4c2aab5",
+        "oracleId": "878e4e3b-c546-4174-906e-6fe8e64d9d41",
+        "firstSet": "ody",
+        "firstPrintId": "be645675-d263-42c4-9e71-f98cf4c2aab5",
+        "firstPrintSet": "ody",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
