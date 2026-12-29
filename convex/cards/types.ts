@@ -19555,7 +19555,11 @@ export type EffectSumValue = {
     sum: {
         of: EffectRef;
         read: "manaValue";
-        zone: "graveyard" | "hand";
+        /** `"discarded"` — where the card a `discard` Op took actually went:
+         *  the graveyard, or the exile zone a replacement sent it to instead
+         *  (CR 614.6 — madness, Rest in Peace). It was discarded either way
+         *  (CR 702.35a). */
+        zone: "graveyard" | "hand" | "discarded";
         player: EffectPlayerRef;
     };
 };
@@ -19719,7 +19723,12 @@ export type EffectCaptureSource =
     | EffectTargetRef
     | EffectRef
     | string
-    | { select: EffectListSelector };
+    | { select: EffectListSelector }
+    /** `reflexiveTrigger` only — a NUMBER worked out as the ability is created
+     *  and read back in its body as `{ ref }` (CR 608.2h): "damage equal to
+     *  the discarded card's mana value" cannot be asked at resolution, when
+     *  the card may have left the zone the discard put it in. */
+    | { value: EffectValue };
 
 // --- Structural construct: forEach (ADR 0045, issue #807) ---
 //
@@ -25676,6 +25685,11 @@ export type EffectOp =
            *  (CR 603.3d) — read by the body as `{ target: 0 }`. Omitted for a
            *  non-targeted reflexive ability. */
           targetRequirement?: TargetRequirement;
+          /** CR 202.3 + CR 603.3d — "target … with mana value less than or
+           *  equal to the mana value of the discarded card": the ceiling on
+           *  the announced target's mana value, worked out as the ability is
+           *  created and frozen into its `targetRequirement`. */
+          targetManaValueAtMost?: EffectValue;
           /** The reflexive body — a nested Effect Script run when the
            *  trigger resolves. */
           effects: EffectOp[];
@@ -26387,8 +26401,9 @@ export interface EffectPicksMatchFilterPredicate {
     /** Where `player` holds the picked cards: the graveyard (default — a
      *  discard's destination) or the hand (issue #4550, Cursed Scroll: a card
      *  revealed at random from hand is still IN hand when "if that card has
-     *  the chosen name" is asked, CR 701.20a reveals without moving). */
-    zone?: "graveyard" | "hand";
+     *  the chosen name" is asked, CR 701.20a reveals without moving), or
+     *  `"discarded"` — `EffectSumValue`'s: wherever the discard put them. */
+    zone?: "graveyard" | "hand" | "discarded";
 }
 
 /** Bound-object-matches-filter predicate (Minsc & Boo): true iff the SNAPSHOT

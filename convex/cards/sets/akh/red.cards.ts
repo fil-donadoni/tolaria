@@ -23,8 +23,6 @@ import { defineCard } from "../../types";
 // ability". Modelled as a `PERMANENT_EXERTED` trigger matching this permanent's
 // own id, which is exactly that scope — no other permanent's exert, and no
 // exert paid as an activation cost elsewhere on the board, can fire it.
-//
-// hand-tail: "You may exert this creature as it attacks. When you do, it deals 4 damage to target non-Dragon creature an opponent controls." (#4195)
 export const glorybringer = defineCard(() => ({
     id: "3277ad99-5682-4baa-b106-de15721876a6",
     name: "Glorybringer",

@@ -2301,12 +2301,18 @@ function isPlayerCountersValue(value: unknown): boolean {
  *  a BARE PICKS ref (no `.property` — the same `isBarePicksRef` shape
  *  `discard`'s `cards` and `mayPay`'s `manaCostOf` accept), `read` and `zone`
  *  are closed vocabularies naming the characteristic and lookup axes
- *  (`zone`: `"graveyard"` | `"hand"`), and `player` is a PLAYER selector saying whose zone the ids are looked
+ *  (`zone`: `BOUND_CARD_ZONES`), and `player` is a PLAYER selector saying whose zone the ids are looked
  *  up in. `of` is family-checked as a PICKS position by the ordered ref pass
  *  (the `keyHint === "sum"` case in `collectRefUses`) — needed because the bare
  *  key `of` means an OBJECT everywhere else in the value grammar
  *  (`counters`/`manaValue`), and a picks binding read as an object snapshot is
  *  exactly the family mismatch that pass exists to catch. */
+const BOUND_CARD_ZONES: ReadonlySet<unknown> = new Set([
+    "graveyard",
+    "hand",
+    "discarded",
+]);
+
 function isSumValue(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
@@ -2318,7 +2324,7 @@ function isSumValue(value: unknown): boolean {
     if (!allowed.every((k) => k in s)) return false;
     if (!Object.keys(s).every((k) => allowed.includes(k))) return false;
     if (s.read !== "manaValue") return false;
-    if (s.zone !== "graveyard" && s.zone !== "hand") return false;
+    if (!BOUND_CARD_ZONES.has(s.zone)) return false;
     return isBarePicksRef(s.of) && isPlayerRef(s.player);
 }
 
@@ -4360,9 +4366,7 @@ function isPredicate(value: unknown): boolean {
             isBareRef(obj.picksMatchFilter) &&
             isPlayerRef(obj.player) &&
             isCardFilter(obj.filter) &&
-            (obj.zone === undefined ||
-                obj.zone === "hand" ||
-                obj.zone === "graveyard")
+            (obj.zone === undefined || BOUND_CARD_ZONES.has(obj.zone))
         );
     }
     // targetMatchesGraveyardFilter form (issue #2385) — an OBJECT SELECTOR
@@ -5091,7 +5095,18 @@ function isReflexiveCaptureMap(value: unknown): boolean {
             (isNonEmptyString(v) ||
                 isTargetRef(v) ||
                 isBareRef(v) ||
-                (isRefValue(v) && !isEventRefValue(v)))
+                (isRefValue(v) && !isEventRefValue(v)) ||
+                isValueCaptureSource(v))
+    );
+}
+
+/** SHAPE of a `{ value: <EffectValue> }` capture (CR 608.2h). */
+function isValueCaptureSource(value: unknown): boolean {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        Object.keys(value).join() === "value" &&
+        isEffectValue((value as { value: unknown }).value)
     );
 }
 
@@ -8684,11 +8699,17 @@ const OP_SCHEMAS: OpSchemaTable = {
         optional: {
             capture: isReflexiveCaptureMap,
             targetRequirement: isInlineTargetRequirement,
+            targetManaValueAtMost: isEffectValue,
         },
-        check: (entry) =>
-            Array.isArray(entry.effects) && entry.effects.length === 0
+        check: (entry) => [
+            ...(Array.isArray(entry.effects) && entry.effects.length === 0
                 ? ['field "effects" must be a non-empty Op list']
-                : [],
+                : []),
+            ...(entry.targetManaValueAtMost !== undefined &&
+            entry.targetRequirement === undefined
+                ? ['"targetManaValueAtMost" needs a "targetRequirement"']
+                : []),
+        ],
     },
     // CR 104.2a (issue #1066) — designate the winning player, through the
     // SAME `state.gameOver` seam State-Based Actions use.
@@ -10416,6 +10437,7 @@ function reflexiveCaptureBindingKind(
     declared: ReadonlyMap<string, BindingKind>
 ): BindingKind {
     if (typeof source === "object" && source !== null) {
+        if ("value" in source) return "number";
         const ref = (source as Record<string, unknown>).ref;
         if (typeof ref === "string") {
             if (ref.includes(".")) return "player"; // `.controller` capture
@@ -10893,6 +10915,20 @@ function checkOpListRefs(
                         entry.op === "reflexiveTrigger"
                     );
                 }
+            }
+            if (entry.op === "reflexiveTrigger") {
+                // CR 608.2h — read as the ability is created, in this scope.
+                collectRefUses(
+                    entry.targetManaValueAtMost,
+                    "targetManaValueAtMost",
+                    uses
+                );
+                const captured = Object.values(
+                    (capture ?? {}) as Record<string, unknown>
+                );
+                for (let i2 = 0; i2 < captured.length; i2++)
+                    if (isValueCaptureSource(captured[i2]))
+                        collectRefUses(captured[i2], "value", uses);
             }
             if (entry.op === "delayedTrigger") {
                 checkGraveyardCardCaptureReads(entry, at, errors, eventScope);

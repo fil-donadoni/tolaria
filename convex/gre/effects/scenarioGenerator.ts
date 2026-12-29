@@ -2166,6 +2166,13 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
                 );
             return;
         }
+        // CR 603.3d — a target group announced later: its `count` says how many
+        // targets, not how much of anything, so it is no amount to size.
+        if (key === "targetRequirement") {
+            const { count: _targets, ...filters } = node as TargetRequirement;
+            walk(filters, null);
+            return;
+        }
         const record = node as Record<string, unknown>;
         if (typeof record.ref === "string") {
             // The exile-bound activated-ability grant target is named by the

@@ -38,6 +38,7 @@ export const GRAMMAR_BLAME_FILES: Readonly<Record<string, string>> = {
     "keyword-line": `${GRAMMAR}/slots/keywordLine.ts`,
     "mana-ability": `${GRAMMAR}/slots/manaAbility.ts`,
     "alternative-cost": `${GRAMMAR}/slots/alternativeCost.ts`,
+    "exert-offer": `${GRAMMAR}/slots/exertOffer.ts`,
     [NO_SLOT]: `${GRAMMAR}/router.ts`,
     // Sub-grammars.
     "effect clause": `${GRAMMAR}/shared/effectClause.ts`,
