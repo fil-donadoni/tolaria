@@ -25699,6 +25699,14 @@ export function buildSpellContext(
             const cap = poolTotal + sourceTotal;
             let best = -1;
             for (let x = 0; x <= cap; x++) {
+                // CR 601.2e / 202.3e — an X that makes the spell's mana value
+                // a forbidden one is not offered; every larger X is too.
+                if (
+                    castProhibitionReason(controllerId, handCard, state, x) !==
+                    undefined
+                ) {
+                    break;
+                }
                 const cost = normalizeManaCost(def.manaCost ?? {}, {
                     chosenX: x,
                 });
@@ -25875,8 +25883,12 @@ export function buildSpellContext(
             // per-player turn lock are all honoured with no second
             // implementation to drift.
             if (
-                castProhibitionReason(controllerId, subjectView, state) !==
-                undefined
+                castProhibitionReason(
+                    controllerId,
+                    subjectView,
+                    state,
+                    free ? undefined : chosenX
+                ) !== undefined
             ) {
                 return false; // forbidden — not played (CR 601.3a / 117.3)
             }
