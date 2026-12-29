@@ -2319,8 +2319,8 @@ export const joinLimitedEvent = mutation({
  *  - **Started**: the Seat is **Dropped** (`dropSeat`, GLOSSARY.md) — it keeps
  *    its User and nickname for standings and never comes back. Whatever the
  *    table was waiting on from that Seat is resolved server-side at once:
- *    a Draft's remaining Picks go through the Bot Drafter's pick logic
- *    (`runBotAutoPicks` drives any `isAutoDrivenSeat`), a missing deck counts
+ *    a Draft's remaining Picks go through the Bot Drafter's pick logic, in
+ *    scheduled mutations (`runAutoDrivenPicks`), a missing deck counts
  *    as Auto-Built (`computeEventCompletion`), and in the Play Phase the
  *    undecided pairing concedes and the round cascades (`dropSeatInPlay`).
  *  - **Concluded** (`isEventConcluded`) or already dropped: a no-op.
@@ -2349,22 +2349,15 @@ export const leaveLimitedEvent = mutation({
         }
 
         const now = Date.now();
-        if (
-            event.type === "draft" &&
-            areDraftPicksLegal(event.status) &&
-            event.draftCompletedAt === undefined &&
-            // Table intro (issue #9167): nothing is dealt yet, so there is no
-            // pick to run. Only mark the seat; `endDraftIntro` deals to it as
-            // an auto-driven seat. Running the pick loop now would stamp
-            // `draftRound` and end the intro with every pack empty.
-            !isDraftIntroPending(event)
-        ) {
-            await dropSeatInDraft(ctx, event, user._id, now);
-        } else {
-            await ctx.db.patch(args.eventId, {
-                seats: asDbSeats(dropSeat(event.seats, user._id, now)),
-                updatedAt: now,
-            });
+        await ctx.db.patch(args.eventId, {
+            seats: asDbSeats(dropSeat(event.seats, user._id, now)),
+            updatedAt: now,
+        });
+        if (isDraftUnderway(event)) {
+            // No pick is made here (issue #15273): when the last human leaves,
+            // what remains is the whole table's Draft.
+            await scheduleAutoDrivenPicks(ctx, args.eventId);
+            return null;
         }
         // Deckbuild: the dropped Seat now counts as holding a deck, which may
         // be the last thing the table waited on. Self-gating otherwise.
@@ -2377,69 +2370,122 @@ export const leaveLimitedEvent = mutation({
     },
 });
 
-/** Drops a Seat mid-Draft: marks it, then runs every auto-driven seat's
- *  pending pick (the dropped Seat's current pack, queued packs and every pack
- *  passed to it later) so the table never waits on it. Same transaction
- *  shape as `submitPick`. */
-async function dropSeatInDraft(
-    ctx: MutationCtx,
-    event: Doc<"limitedEvents">,
-    userId: string,
-    now: number
-): Promise<void> {
-    if (event.seed === undefined) {
-        throw new Error(
-            "This event has no RNG seed — it wasn't started via startLimitedEvent."
-        );
-    }
-    const hydratedSeats = dropSeat(await hydrateSeats(ctx, event), userId, now);
-    const cubePool = await loadCubePool(ctx, event);
-    const timerConfig = buildTimerConfig(event.timerEnabled, now);
-    const { getPickRating, getCardProfile } = await loadEventPickLookups(
-        ctx,
-        event
-    );
-    const cardResolvers = await loadEventCardResolvers(ctx, event.packSlots);
-    const botChoosePick = makeBotChoosePick(
-        getPickRating,
-        getCardProfile,
-        cardResolvers.getCardEvalMeta
-    );
-    const observePack = makeObservePack(
-        event.packSlots,
-        cubePool,
-        getPickRating,
-        getCardProfile,
-        cardResolvers.getCardEvalMeta
-    );
-    const afterPicks = runBotAutoPicks(
-        hydratedSeats,
-        event.draftRound ?? 0,
-        event.draftPacksRemaining ?? event.seats.length,
-        event.packSlots,
-        event.seed,
-        getRuntimeBoosterConfig,
-        cardResolvers.resolveCardMeta,
-        botChoosePick,
-        false,
-        timerConfig,
-        cubePool,
-        observePack
-    );
-    await saveSeats(ctx, event._id, afterPicks.seats, {
-        draftRound: afterPicks.draftRound,
-        draftPacksRemaining: afterPicks.draftPacksRemaining,
-        updatedAt: now,
-        ...(afterPicks.completed ? { draftCompletedAt: now } : {}),
-    });
-    await scheduleSeatTimers(
-        ctx,
-        event._id,
-        event.timerEnabled,
-        now,
-        afterPicks.timerUpdates
+/** A Draft whose picks are being made: dealt, not completed, not closed. False
+ *  during the table intro (issue #9167), when no pack exists yet: running the
+ *  pick loop then would stamp `draftRound` and end the intro with every pack
+ *  empty. `endDraftIntro` deals to a Seat dropped by then as auto-driven. */
+function isDraftUnderway(event: Doc<"limitedEvents">): boolean {
+    return (
+        event.type === "draft" &&
+        areDraftPicksLegal(event.status) &&
+        event.draftCompletedAt === undefined &&
+        !isDraftIntroPending(event)
     );
 }
+
+/** Picks one mutation makes for auto-driven Seats when no human pick paces
+ *  them (issue #15273). Above the 28 that a round's deal already causes at a
+ *  full table with one human (its 7 Bots pick 1, 2 … 7 times before every pack
+ *  is waiting on the human), so that table never needs a second step. */
+export const AUTO_DRIVEN_PICKS_PER_STEP = 32;
+
+/** Delay of the spare `runAutoDrivenPicks` chain. Convex does not retry a
+ *  scheduled mutation that failed, and a table with no human left has nobody
+ *  to notice; long enough for the first chain to have ended. */
+const AUTO_DRIVEN_PICKS_RETRY_MS = 60_000;
+
+/** Hands an auto-driven Seat's pending picks to scheduled mutations. */
+async function scheduleAutoDrivenPicks(
+    ctx: MutationCtx,
+    eventId: Id<"limitedEvents">
+): Promise<void> {
+    for (const delayMs of [0, AUTO_DRIVEN_PICKS_RETRY_MS]) {
+        await ctx.scheduler.runAfter(
+            delayMs,
+            internal.limitedEvents.runAutoDrivenPicks,
+            { eventId }
+        );
+    }
+}
+
+/** Makes up to `AUTO_DRIVEN_PICKS_PER_STEP` of the picks no player will make
+ *  (a Bot Drafter's, a Dropped Seat's), then schedules itself for the rest, so
+ *  the table never waits on them and no transaction plays a whole Draft. The
+ *  state alone decides what is left: running a step twice, or beside another
+ *  chain, makes no pick twice. Same transaction shape as `submitPick`. */
+export const runAutoDrivenPicks = internalMutation({
+    args: { eventId: v.id("limitedEvents") },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const event = await ctx.db.get(args.eventId);
+        if (!event || !isDraftUnderway(event)) return null;
+        if (event.seed === undefined) {
+            throw new Error(
+                "This event has no RNG seed — it wasn't started via startLimitedEvent."
+            );
+        }
+        const now = Date.now();
+        const hydratedSeats = await hydrateSeats(ctx, event);
+        const cubePool = await loadCubePool(ctx, event);
+        const { getPickRating, getCardProfile } = await loadEventPickLookups(
+            ctx,
+            event
+        );
+        const cardResolvers = await loadEventCardResolvers(
+            ctx,
+            event.packSlots
+        );
+        const afterPicks = runBotAutoPicks(
+            hydratedSeats,
+            event.draftRound ?? 0,
+            event.draftPacksRemaining ?? event.seats.length,
+            event.packSlots,
+            event.seed,
+            getRuntimeBoosterConfig,
+            cardResolvers.resolveCardMeta,
+            makeBotChoosePick(
+                getPickRating,
+                getCardProfile,
+                cardResolvers.getCardEvalMeta
+            ),
+            false,
+            buildTimerConfig(event.timerEnabled, now),
+            cubePool,
+            makeObservePack(
+                event.packSlots,
+                cubePool,
+                getPickRating,
+                getCardProfile,
+                cardResolvers.getCardEvalMeta
+            ),
+            AUTO_DRIVEN_PICKS_PER_STEP
+        );
+        await saveSeats(ctx, event._id, afterPicks.seats, {
+            draftRound: afterPicks.draftRound,
+            draftPacksRemaining: afterPicks.draftPacksRemaining,
+            updatedAt: now,
+            ...(afterPicks.completed ? { draftCompletedAt: now } : {}),
+        });
+        await scheduleSeatTimers(
+            ctx,
+            event._id,
+            event.timerEnabled,
+            now,
+            afterPicks.timerUpdates
+        );
+        if (afterPicks.picksPending) {
+            await ctx.scheduler.runAfter(
+                0,
+                internal.limitedEvents.runAutoDrivenPicks,
+                { eventId: args.eventId }
+            );
+            return null;
+        }
+        // The Draft may have just completed: requests the owed decks.
+        await openPlayPhaseIfReady(ctx, args.eventId, now);
+        return null;
+    },
+});
 
 /** Play Phase half of a Drop: concedes every undecided pairing of a Dropped
  *  Seat (`concedeDroppedPairings`), finishes the Match bound behind each one
@@ -2642,7 +2688,8 @@ async function dealDraftRound0(
         false,
         timerConfig,
         cubePool,
-        observePack
+        observePack,
+        AUTO_DRIVEN_PICKS_PER_STEP
     );
     // The frozen pool goes in its own row, not on the event
     // (`convex/limitedCubePoolStore.ts`).
@@ -2658,10 +2705,9 @@ async function dealDraftRound0(
         ...dealt.timerUpdates,
         ...afterBots.timerUpdates,
     ]);
-    // An ALL-BOT table finishes here: `runBotAutoPicks` drives the whole draft
-    // to `draftCompletedAt` in this same mutation. Self-gating, so a no-op for
-    // a table with a human still to build.
-    await openPlayPhaseIfReady(ctx, eventId, now);
+    // Only a table with no human left has more: the rest of its whole Draft,
+    // whose last step requests the decks.
+    if (afterBots.picksPending) await scheduleAutoDrivenPicks(ctx, eventId);
 }
 
 /** An event whose table-intro countdown has not yet dealt round 0 (issue
@@ -3014,6 +3060,10 @@ export const submitPick = mutation({
         const seatIndex = event.seats.findIndex((s) => s.userId === user._id);
         if (seatIndex === -1) {
             throw new Error("You do not have a Seat in this event.");
+        }
+        // Its packs stay on the Seat until a scheduled step picks from them.
+        if (isDroppedSeat(event.seats[seatIndex])) {
+            throw new Error("You dropped from this event.");
         }
 
         // FULL hydration: the pure engine passes packs between seats, so it

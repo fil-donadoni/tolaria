@@ -588,7 +588,7 @@ export type ObservePack = (
     round: number
 ) => SeatSignalState;
 
-/** Result of running every pending Bot Drafter pick to exhaustion. */
+/** Result of running the pending Bot Drafter picks. */
 export interface RunBotAutoPicksResult {
     seats: LimitedEventSeat[];
     draftRound: number;
@@ -600,6 +600,9 @@ export interface RunBotAutoPicksResult {
      *  empties the round and the next one deals straight into human seats
      *  too) — accumulated across every `applyPick` call this loop makes. */
     timerUpdates: SeatTimerUpdate[];
+    /** `maxPicks` stopped the loop with an auto-driven Seat still holding a
+     *  pack: the caller owes another run. Never true of an unbounded one. */
+    picksPending: boolean;
 }
 
 /** Safety bound on the auto-pick loop below — comfortably above any real
@@ -608,6 +611,11 @@ export interface RunBotAutoPicksResult {
  *  pass-direction/queue bookkeeping surfaces as a loud thrown error instead
  *  of a silent infinite loop hanging the mutation. */
 const MAX_AUTO_PICK_ITERATIONS = 10_000;
+
+/** An auto-driven Seat holding a pack: a pick no player will make. */
+function owesAutoPick(seat: LimitedEventSeat): boolean {
+    return isAutoDrivenSeat(seat) && (seat.currentPack?.length ?? 0) > 0;
+}
 
 /** Runs every Bot Drafter seat's pick to exhaustion (PRD #1107 stories 8, 9,
  *  27: "a pack reaches a bot seat, the pick happens server-side... a draft
@@ -630,7 +638,11 @@ const MAX_AUTO_PICK_ITERATIONS = 10_000;
  *  the very last pick of the whole draft). Without it, a draft finishing on
  *  a human pick would have its `completed: true` silently dropped here: the
  *  loop below finds no bot with a pending pack (correctly — the draft is
- *  over) and would otherwise return `completed: false` regardless. */
+ *  over) and would otherwise return `completed: false` regardless.
+ *
+ *  `maxPicks` bounds one call (issue #15273): with no human left to hold a
+ *  pack, "to exhaustion" is the rest of the whole Draft. Splitting a run
+ *  changes no pick: everything the loop reads is in the state it returns. */
 export function runBotAutoPicks(
     seats: readonly LimitedEventSeat[],
     draftRound: number,
@@ -647,7 +659,8 @@ export function runBotAutoPicks(
      *  so dropping it here would break the singleton invariant on its own. */
     cubePool?: readonly string[],
     /** Issue #3737: see `applyPick`. */
-    observePack?: ObservePack
+    observePack?: ObservePack,
+    maxPicks = Infinity
 ): RunBotAutoPicksResult {
     let curSeats: readonly LimitedEventSeat[] = seats;
     let round = draftRound;
@@ -662,11 +675,8 @@ export function runBotAutoPicks(
     const packsSeenBySeat = new Map<number, (readonly DraftPackCard[])[]>();
 
     for (let i = 0; i < MAX_AUTO_PICK_ITERATIONS; i++) {
-        if (completed) break;
-        const seatIndex = curSeats.findIndex(
-            (s) =>
-                isAutoDrivenSeat(s) && s.currentPack && s.currentPack.length > 0
-        );
+        if (completed || i >= maxPicks) break;
+        const seatIndex = curSeats.findIndex(owesAutoPick);
         if (seatIndex === -1) break;
 
         const seat = curSeats[seatIndex];
@@ -709,6 +719,7 @@ export function runBotAutoPicks(
         draftPacksRemaining: remaining,
         completed,
         timerUpdates,
+        picksPending: !completed && curSeats.some(owesAutoPick),
     };
 }
 

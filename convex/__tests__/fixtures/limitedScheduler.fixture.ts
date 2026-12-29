@@ -7,6 +7,7 @@ import type { MutationCtx } from "../../_generated/server";
 import {
     buildAutoBuiltDecks,
     recheckAutoBuiltDecks,
+    runAutoDrivenPicks,
 } from "../../limitedEvents";
 
 export interface ScheduledJob {
@@ -22,10 +23,12 @@ type Registered = {
 
 export const BUILD_JOB = "limitedEvents:buildAutoBuiltDecks";
 export const RECHECK_JOB = "limitedEvents:recheckAutoBuiltDecks";
+export const PICKS_JOB = "limitedEvents:runAutoDrivenPicks";
 
 const HANDLERS: Record<string, unknown> = {
     [BUILD_JOB]: buildAutoBuiltDecks,
     [RECHECK_JOB]: recheckAutoBuiltDecks,
+    [PICKS_JOB]: runAutoDrivenPicks,
 };
 
 export interface LimitedScheduler {
