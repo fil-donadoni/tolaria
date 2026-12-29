@@ -14,6 +14,12 @@
  * input is never mutated (the function clones internally).
  */
 
+import {
+    isOffBoardSourceId,
+    isOnBoardSource,
+    offBoardSourceId,
+    sourceKeyInstanceId,
+} from "./damageSourceIdentity";
 import { DASH_RETURN_TRIGGER_ID, WARP_EXILE_TRIGGER_ID } from "./warp";
 import { delayedHeadEvents } from "./delayedTriggerHead";
 import {
@@ -2136,13 +2142,21 @@ function seedDamageShields(
     const id = (ref: ScenarioZoneObjectRef, what: string) =>
         resolveScenarioZoneRef(state, ref, mySeatId, `damageShields.${what}`)
             .id;
+    // CR 609.7a — a shield names its source by key: a card off the battlefield
+    // is the object that left it, or a card a waiting effect refers to.
+    const source = (ref: ScenarioZoneObjectRef, what: string): string => {
+        const instanceId = id(ref, what);
+        return isOnBoardSource(state, instanceId)
+            ? instanceId
+            : offBoardSourceId(instanceId);
+    };
     const recipient = (r: ScenarioShieldRecipient, what: string) =>
         r.type === "player"
             ? { type: "player" as const, id: seat(r.seat) }
             : { type: "permanent" as const, id: id(r.ref, what) };
     if (shields.preventionEffects) {
         state.preventionEffects = shields.preventionEffects.map((e) => ({
-            sourceInstanceId: id(e.source, "preventionEffects"),
+            sourceInstanceId: source(e.source, "preventionEffects"),
             playerId: seat(e.player),
             duration: duration(e.duration),
             ...(e.match ? { match: structuredClone(e.match) } : {}),
@@ -2189,7 +2203,7 @@ function seedDamageShields(
                 match: {
                     ...(e.source
                         ? {
-                              sourceInstanceId: id(
+                              sourceInstanceId: source(
                                   e.source,
                                   "playerDamagePrevention"
                               ),
@@ -2220,7 +2234,7 @@ function seedDamageShields(
                 ...(e.sources
                     ? {
                           sourceIds: e.sources.map((ref) =>
-                              id(ref, "sourcePreventionShields")
+                              source(ref, "sourcePreventionShields")
                           ),
                       }
                     : {}),
@@ -2265,7 +2279,7 @@ function seedDamageShields(
                     case "prevent-from-source-gain-life":
                         return {
                             kind: e.kind,
-                            sourceInstanceId: id(e.source, what),
+                            sourceInstanceId: source(e.source, what),
                             playerId: seat(e.player),
                             duration: duration(e.duration),
                             ...(e.origin !== undefined
@@ -2283,7 +2297,7 @@ function seedDamageShields(
                         return {
                             kind: e.kind,
                             ...(e.source
-                                ? { sourceInstanceId: id(e.source, what) }
+                                ? { sourceInstanceId: source(e.source, what) }
                                 : {}),
                             targetInstanceId: id(e.target, what),
                             redirectTo: recipient(e.redirectTo, what),
@@ -2301,7 +2315,7 @@ function seedDamageShields(
                     case "reflect-to-source-controller":
                         return {
                             kind: e.kind,
-                            sourceInstanceId: id(e.source, what),
+                            sourceInstanceId: source(e.source, what),
                             playerId: seat(e.player),
                             remaining: e.remaining,
                             duration: duration(e.duration),
@@ -2377,6 +2391,14 @@ function lowerDamageShields(
         if (out === undefined || out === "absent") throw new Unnamed();
         return out;
     };
+    /** A shield's source key (CR 609.7a). An object that left the battlefield
+     *  while a NEW one answers to its id has no zone to be named by. */
+    const sourceRef = (key: string): ScenarioZoneObjectRef => {
+        const instanceId = sourceKeyInstanceId(key);
+        if (isOffBoardSourceId(key) && isOnBoardSource(state, instanceId))
+            throw new Unnamed();
+        return ref(instanceId);
+    };
     const seat = (id: string): "me" | "opp" => {
         if (!isPlayer(id)) throw new Unnamed();
         return seatOf(id);
@@ -2414,7 +2436,7 @@ function lowerDamageShields(
         const list = state.preventionEffects;
         if (!nonEmpty(list)) return undefined;
         return list.map((e) => ({
-            source: ref(e.sourceInstanceId),
+            source: sourceRef(e.sourceInstanceId),
             player: seat(e.playerId),
             duration: duration(e.duration),
             ...(e.match ? { match: structuredClone(e.match) } : {}),
@@ -2454,7 +2476,7 @@ function lowerDamageShields(
         return list.map((e) => ({
             player: seat(e.playerId),
             ...(e.match.sourceInstanceId !== undefined
-                ? { source: ref(e.match.sourceInstanceId) }
+                ? { source: sourceRef(e.match.sourceInstanceId) }
                 : {}),
             ...(e.match.sourceStaticAbility !== undefined
                 ? { sourceStaticAbility: e.match.sourceStaticAbility }
@@ -2480,7 +2502,7 @@ function lowerDamageShields(
         const list = state.sourcePreventionShields;
         if (!nonEmpty(list)) return undefined;
         return list.map((e) => ({
-            ...(e.sourceIds ? { sources: e.sourceIds.map(ref) } : {}),
+            ...(e.sourceIds ? { sources: e.sourceIds.map(sourceRef) } : {}),
             ...(e.match ? { match: structuredClone(e.match) } : {}),
             ...(e.combatOnly !== undefined ? { combatOnly: e.combatOnly } : {}),
             ...(e.recipientPlayerId !== undefined
@@ -2525,7 +2547,7 @@ function lowerDamageShields(
                     case "prevent-from-source-gain-life":
                         return {
                             kind: e.kind,
-                            source: ref(e.sourceInstanceId),
+                            source: sourceRef(e.sourceInstanceId),
                             player: seat(e.playerId),
                             duration: duration(e.duration),
                             ...(e.origin !== undefined
@@ -2543,7 +2565,7 @@ function lowerDamageShields(
                         return {
                             kind: e.kind,
                             ...(e.sourceInstanceId !== undefined
-                                ? { source: ref(e.sourceInstanceId) }
+                                ? { source: sourceRef(e.sourceInstanceId) }
                                 : {}),
                             target: ref(e.targetInstanceId),
                             redirectTo: recipient(e.redirectTo),
@@ -2561,7 +2583,7 @@ function lowerDamageShields(
                     case "reflect-to-source-controller":
                         return {
                             kind: e.kind,
-                            source: ref(e.sourceInstanceId),
+                            source: sourceRef(e.sourceInstanceId),
                             player: seat(e.playerId),
                             remaining: e.remaining,
                             duration: duration(e.duration),

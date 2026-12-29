@@ -32,6 +32,7 @@
 // TWO PLAYERS is what the Bot plays; with more, every seat that is not
 // `seatId` adds into `opp`.
 
+import { sourceKeyInstanceId } from "../../damageSourceIdentity";
 import { tryGetDefinition } from "../../../cards/registry";
 import { MECHANICS_REGISTRY } from "../../../cards/mechanicsRegistry";
 import {
@@ -601,7 +602,7 @@ function addShields(run: Run, state: GameState, seatId: string): void {
                 seatId,
                 grid,
                 "source",
-                effects[i].sourceInstanceId,
+                sourceKeyInstanceId(effects[i].sourceInstanceId),
                 undefined,
                 sideOf(effects[i].playerId, seatId)
             );
@@ -618,7 +619,7 @@ function addShields(run: Run, state: GameState, seatId: string): void {
                 seatId,
                 grid,
                 "source",
-                source,
+                sourceKeyInstanceId(source),
                 undefined,
                 sideOf(shields[i].playerId, seatId)
             );

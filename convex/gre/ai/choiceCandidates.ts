@@ -32,6 +32,7 @@
 // `search-library` (CR 701.23 fetchlands / tutors, issue #1429). Later tranches
 // register here against this same contract.
 
+import { abilitySourceKey, isOffBoardSourceId } from "../damageSourceIdentity";
 import { SECRET_NUMBER_SAMPLE_MAX } from "../numberBinding";
 import { choiceStackItem } from "../choiceStackItem";
 import { matchesPermanentFilter } from "../../cards/filters";
@@ -89,7 +90,7 @@ import {
 import { respondToShortcutOnState } from "../shortcut";
 import { exileCastPermitted } from "../castCost";
 import { getLegalActions } from "../rules";
-import { isCreature, isLand } from "../constants";
+import { isCreature, isLand, isSpellStackItem } from "../constants";
 import {
     asEntersDiscardPays,
     isLandDropOpen,
@@ -3898,7 +3899,7 @@ const graveyardExileCandidates: ChoiceCandidateGenerator = (state, choice) => {
  *  after, each in the pool's topmost-spell-first order — it never filters.
  *  Two permanents of one identity are one answer; a spell keys on its stack
  *  position as well, since two copies of one spell can aim at different
- *  things. No `hint`: a pick gives up and gains no material of its own. */
+ *  things, and so does the departed source of an ability on the stack. No `hint`: a pick gives up and gains no material of its own. */
 const pickSourceCandidates: ChoiceCandidateGenerator = (state, choice) => {
     const chooserId = choice.playerId;
     const pool = eligibleZonePickCards(state, choice);
@@ -3910,10 +3911,15 @@ const pickSourceCandidates: ChoiceCandidateGenerator = (state, choice) => {
     for (let i = 0; i < ordered.length; i++) {
         const card = ordered[i];
         if (out.length >= CHOICE_TOP_K) break;
-        const stackIndex = state.stack.findIndex((s) => s.id === card.id);
+        const offBoard = isOffBoardSourceId(card.id);
+        const stackIndex = state.stack.findIndex((s) =>
+            offBoard
+                ? !isSpellStackItem(s) && abilitySourceKey(state, s) === card.id
+                : s.id === card.id && isSpellStackItem(s)
+        );
         const identity =
-            stackIndex >= 0
-                ? `spell@${stackIndex} ${card.controllerId === chooserId ? "mine" : "theirs"}:${stableCardIdentity(card)}`
+            stackIndex >= 0 || offBoard
+                ? `${offBoard ? "departed" : "spell"}@${stackIndex} ${card.controllerId === chooserId ? "mine" : "theirs"}:${stableCardIdentity(card)}`
                 : sidedPickIdentity(state, card, chooserId);
         if (seen.has(identity)) continue;
         seen.add(identity);

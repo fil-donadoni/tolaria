@@ -3648,8 +3648,8 @@ function choiceCandidates(
         return { available: 0, candidateIds: [], wholeZone: false };
     }
     if (op.zone === "battlefield-or-stack") {
-        // CR 609.7a (issue #5601) — "a source of your choice": every
-        // permanent and every spell on the stack, narrowed by the printed
+        // CR 609.7a (issue #5601) — "a source of your choice": the
+        // pool of `gre/damageSourceChoice.ts`, narrowed by the printed
         // qualifier, decided ONCE as the choice is raised and carried as the
         // explicit allow-list the submit validator, the client and the Bot
         // all read. Never a target (CR 115.1): the pool ignores shroud,

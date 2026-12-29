@@ -339,7 +339,12 @@ import type {
     FilterMatchContext,
     SpellFilter,
 } from "../cards/filters";
-import { damageSourceChoiceIds } from "./damageSourceChoice";
+import { damageSourceCard, damageSourceChoiceIds } from "./damageSourceChoice";
+import {
+    damageEventSourceKey,
+    retireDamageSource,
+    shieldNamesDamageSource,
+} from "./damageSourceIdentity";
 import { castProhibitionReason } from "../cards/castRestrictions";
 import { applyEpicAbilities } from "./epic";
 import { applyParadigmAbilities, createParadigmCopy } from "./paradigm";
@@ -1679,27 +1684,26 @@ export function queueExtraCombat(state: GameState): void {
 
 /** CR 609.7b (issue #5601) — does the damage source still have the property a
  *  "<colour|type> source of your choice" shield was created for? Read as the
- *  source would deal damage, from the LIVE object: the permanent (an
- *  activated ability's damage is its permanent's), else the spell on the
- *  stack (a resolving spell is still there while it deals damage). Colours
- *  are the layer-5 read (`STATIC_EFFECT_CTX.getColors`) and an OR-set
- *  (CR 202.2). A source with no object left to read (LKI is not modelled)
- *  keeps the id-keyed choice. */
+ *  source would deal damage, from the object itself: the permanent (an
+ *  ability's damage is its permanent's), the spell on the stack (a resolving
+ *  spell is still there while it deals damage), else its last known
+ *  information (CR 608.2h). Colours are the layer-5 read
+ *  (`STATIC_EFFECT_CTX.getColors`) and an OR-set (CR 202.2). A source nothing
+ *  is known of keeps the id-keyed choice. */
 function preventionMatchHolds(
     state: GameState,
     sourceInstanceId: string,
     match: NonNullable<GameState["preventionEffects"]>[number]["match"]
 ): boolean {
     if (!match) return true;
-    const live =
-        state.players
-            .flatMap((p) => p.battlefield)
-            .find((c) => c.id === sourceInstanceId) ??
-        state.stack.find((s) => s.id === sourceInstanceId);
-    if (!live) return true;
-    if (match.cardType && !live.types.includes(match.cardType)) return false;
+    const source = damageSourceCard(
+        state,
+        damageEventSourceKey(state, sourceInstanceId)
+    );
+    if (!source) return true;
+    if (match.cardType && !source.types.includes(match.cardType)) return false;
     if (match.colors && match.colors.length > 0) {
-        const colors = STATIC_EFFECT_CTX.getColors(live);
+        const colors = STATIC_EFFECT_CTX.getColors(source);
         if (!match.colors.some((c) => colors.includes(c))) return false;
     }
     return true;
@@ -1747,8 +1751,12 @@ export function preventionEffectCovers(
     playerId: string
 ): boolean {
     return (
-        effect.sourceInstanceId === sourceInstanceId &&
         effect.playerId === playerId &&
+        shieldNamesDamageSource(
+            state,
+            effect.sourceInstanceId,
+            sourceInstanceId
+        ) &&
         preventionMatchHolds(state, sourceInstanceId, effect.match)
     );
 }
@@ -1979,7 +1987,7 @@ export function findSourcePreventionShield(
         ) {
             continue;
         }
-        if (sourceShieldArmsMatch(shield, sourceInstanceId, liveSource))
+        if (sourceShieldArmsMatch(state, shield, sourceInstanceId, liveSource))
             return shield;
     }
     return undefined;
@@ -1991,11 +1999,17 @@ export function findSourcePreventionShield(
  *  several shields scans the board once. The combat gate, the list half and
  *  the CR 615.12 lock are the caller's. */
 function sourceShieldArmsMatch(
+    state: SourcePreventionStateView,
     shield: SourceDamagePreventionShield,
     sourceInstanceId: string,
     liveSource: () => PermanentView | undefined
 ): boolean {
-    if (shield.sourceIds?.includes(sourceInstanceId)) return true;
+    if (
+        shield.sourceIds?.some((key) =>
+            shieldNamesDamageSource(state, key, sourceInstanceId)
+        )
+    )
+        return true;
     const match = shield.match;
     if (!match) return false;
     const card = liveSource();
@@ -2027,7 +2041,7 @@ export function sourceShieldCoversEvent(
     // CR 510 — a combat-only shield ignores non-combat damage entirely.
     if (shield.combatOnly && !isCombat) return false;
     if (shield.recipientPlayerId !== undefined) return false;
-    return sourceShieldArmsMatch(shield, sourceInstanceId, () => {
+    return sourceShieldArmsMatch(state, shield, sourceInstanceId, () => {
         const playerList = state.players;
         for (let i = 0; i < playerList.length; i++) {
             const live = playerList[i].battlefield.find(
@@ -2059,7 +2073,7 @@ export function recipientKeyedSourceShieldCovers(
         recipient.id !== shield.recipientPlayerId
     )
         return false;
-    return sourceShieldArmsMatch(shield, sourceInstanceId, () =>
+    return sourceShieldArmsMatch(state, shield, sourceInstanceId, () =>
         state.players
             .flatMap((p) => p.battlefield)
             .find((c) => c.id === sourceInstanceId)
@@ -2374,6 +2388,7 @@ export function applyPlayerDamagePrevention(
         if (skip?.has(s)) continue;
         if (
             !playerDamagePreventionCovers(
+                state,
                 s,
                 playerId,
                 sourceInstanceId,
@@ -2396,6 +2411,7 @@ type PlayerDamagePreventionEntry = NonNullable<
  *  `sourceInstanceId` to `playerId`: its player, a use left, and its match
  *  (a specific source, a source keyword, or unconditional)? */
 export function playerDamagePreventionCovers(
+    state: GameState,
     shield: PlayerDamagePreventionEntry,
     playerId: string,
     sourceInstanceId: string,
@@ -2405,7 +2421,11 @@ export function playerDamagePreventionCovers(
     if (shield.playerId !== playerId) return false;
     if (
         shield.match.sourceInstanceId !== undefined &&
-        shield.match.sourceInstanceId !== sourceInstanceId
+        !shieldNamesDamageSource(
+            state,
+            shield.match.sourceInstanceId,
+            sourceInstanceId
+        )
     )
         return false;
     return (
@@ -13709,6 +13729,7 @@ function stageReanimatedOnBattlefield(
     dropDelayedCapturesOfNewObject(state, card.id, {
         resolvingItemPopped: false,
     });
+    retireDamageSource(state, card.id);
     forgetDamageToEnteringObject(state, card.id);
     unattachFromEnteringObject(state, card.id);
     card.zone = "battlefield";
@@ -28111,6 +28132,9 @@ export function removeFromZone(
 ): CardInstanceState {
     const card = takeCastCard(player, cardInstanceId, from);
     card.zone = "stack";
+    // CR 400.7 — the spell is a new object: a shield that named the permanent
+    // or spell this card used to be does not follow it.
+    retireDamageSource(state, card.id);
     // CR 112.2 / 108.4 (issue #3000) — the card becomes a SPELL here, and a
     // spell's controller is the player who put it on the stack, never its
     // owner. The field is inherited from the zone object, so without this

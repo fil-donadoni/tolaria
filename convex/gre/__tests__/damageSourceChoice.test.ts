@@ -264,7 +264,7 @@ describe("pick-source — the CR 609.7a source pool (issue #5601)", () => {
             "Card is not an eligible choice"
         );
         expect(() => submit(state, ["p2"])).toThrow(
-            "Not a permanent or a spell on the stack"
+            "Not a source of damage that can be chosen"
         );
         expect(state.preventionEffects).toBeUndefined();
     });
