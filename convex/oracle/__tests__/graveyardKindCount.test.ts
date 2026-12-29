@@ -328,6 +328,11 @@ describe("refusals — the kinds the count does not read", () => {
             "a mixed and/or pair",
             "This creature gets +2/+2 as long as there are two or more Dragon and/or Lesson cards in your graveyard.",
         ],
+        // Each side of "and/or" is one card type, not a set of them.
+        [
+            "an and/or pair over a set of types",
+            "This creature gets +2/+2 as long as there are two or more permanent and/or instant cards in your graveyard.",
+        ],
         // Flow State: two kinds, each counted once — another form.
         [
             "two kinds at once",
