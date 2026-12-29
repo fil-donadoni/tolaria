@@ -16,7 +16,7 @@
 //       - "If that creature had power 2 or less" behind an exile-until-leaves
 //         (Driftgloom Coyote — `that creature gate`);
 //       - "If this spell was cast from anywhere other than your hand"
-//         (Otterball Antics — `leading gate`).
+//         (Otterball Antics — `conditional follow-up`).
 //  2. REFUSALS — the neighbours each rule must NOT read.
 //
 // The engine halves: `gre/__tests__/compiledAttackerCounterTrigger.test.ts`,
@@ -26,7 +26,8 @@ import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
-import { LEADING_GATE, THAT_CREATURE_GATE } from "../grammar/shared/verbFrames";
+import { FOLLOW_UP } from "../grammar/shared/followUpSentence";
+import { THAT_CREATURE_GATE } from "../grammar/shared/verbFrames";
 import type { OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
 
@@ -260,7 +261,7 @@ describe("'If you control that creature' gate — golden (CR 608.2c, CR 110.2)",
 describe("gates behind GOLDEN_FIXTURES rows (CR 608.2h, CR 601.2a)", () => {
     for (const [name, rule] of [
         ["Driftgloom Coyote", THAT_CREATURE_GATE],
-        ["Otterball Antics", LEADING_GATE],
+        ["Otterball Antics", FOLLOW_UP],
     ] as const) {
         it(`${name}: a \`${rule}\` fixture, reaching ready with exactly its expected definition`, () => {
             const fixture = GOLDEN_FIXTURES.find((f) => f.card.name === name);

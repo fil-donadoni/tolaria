@@ -343,20 +343,27 @@ describe("mass P/T — refusals (fail-closed, ADR 0105)", () => {
 });
 
 describe("mass P/T — upgrades (CR 608.2c)", () => {
-    it("refuses a flat '+5/+5 instead' over a per-basic-land-type base — the flag would eat the magnitude", () => {
-        expect(
-            refused(
-                oracleCard({
-                    name: "Test Upgrade",
-                    manaCost: "{1}{U}",
-                    typeLine: "Enchantment",
-                    oracleText:
-                        "At the beginning of your upkeep, if you control a blue or black permanent, target creature gets +1/+1 until end of turn for each basic land type among lands you control. If you control a blue permanent and a black permanent, that creature gets +5/+5 until end of turn instead.",
-                    power: undefined,
-                    toughness: undefined,
-                })
+    it("a flat '+5/+5 instead' over a per-basic-land-type base keeps its own magnitude", () => {
+        const outcome = compileCard(
+            spell(
+                "Test Upgrade",
+                "Target creature gets +1/+1 until end of turn for each basic land type among lands you control. If you control a blue permanent, that creature gets +5/+5 until end of turn instead."
             )
-        ).toBe(true);
+        );
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(outcome.definition.effects).toMatchObject([
+            {
+                op: "if",
+                then: [{ op: "pump", power: 5, toughness: 5 }],
+                else: [
+                    {
+                        op: "pump",
+                        power: { domain: { of: "controller" } },
+                        toughness: { domain: { of: "controller" } },
+                    },
+                ],
+            },
+        ]);
     });
 });
 

@@ -45,14 +45,14 @@ function creature(oracleText: string, typeLine = "Creature — Rabbit Warrior") 
 }
 
 describe("golden — leading gate (CR 608.2c)", () => {
-    for (const name of [
-        "Rabbit Response",
-        "Take Out the Trash",
-        "Splash Portal",
-    ]) {
+    for (const [name, rule] of [
+        ["Rabbit Response", "conditional follow-up"],
+        ["Take Out the Trash", "conditional follow-up"],
+        ["Splash Portal", "leading gate"],
+    ] as const) {
         it(`${name} compiles to its fixture`, () => {
             const row = fixture(name);
-            expect(row.rule).toBe("leading gate");
+            expect(row.rule).toBe(rule);
             const outcome = compileCard(row.card);
             expect(outcome.state).toBe("ready");
             if (outcome.state === "unparsed") return;
@@ -113,7 +113,7 @@ describe("golden — leading gate (CR 608.2c)", () => {
 describe("golden — one-clause counter-tax upgrade (CR 608.2c + CR 118.12a)", () => {
     it("Dazzling Denial compiles to its fixture", () => {
         const row = fixture("Dazzling Denial");
-        expect(row.rule).toBe("instead if you control");
+        expect(row.rule).toBe("conditional follow-up");
         const outcome = compileCard(row.card);
         expect(outcome.state).toBe("ready");
         if (outcome.state === "unparsed") return;

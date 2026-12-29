@@ -336,6 +336,12 @@ export interface SiteOptions {
      */
     readonly costSacrificeFilter?: PermanentFilter;
     /**
+     * CR 118.8 + CR 608.2h — the site is a spell whose one additional cost is
+     * discarding exactly one card, readable as `costVictimMatchesFilter`: the
+     * stack item keeps one snapshot of a card given up as a cost.
+     */
+    readonly costDiscardedCard?: true;
+    /**
      * CR 608.2n — the site is a spell's own text (an instant or sorcery
      * resolving), so "shuffle this spell into its owner's library" has a card
      * on the stack to move. Absent = an ability's text: its stack item is no
@@ -2200,7 +2206,7 @@ export class TargetSlots {
 /**
  * CR 601.2c — the SAME announced targets, read a second time.
  *
- * An `upgrade-if-controls` lowers its base effect and its upgraded twin, and
+ * An "instead" that restates a magnitude lowers its base effect and a twin, and
  * both name the one target the ability announced. The twin is lowered through
  * these slots: each allocation must be the requirement the base allocated at
  * that position, and gets the base's index back — never a second slot.
@@ -6614,8 +6620,6 @@ function lowerSentenceBody(
                     : []),
             ]);
         }
-        case "upgrade-if-controls":
-            return lowerUpgrade(sentence, walk, site);
         case "mill": {
             // CR 701.17a — the top cards of the player's library go to their
             // graveyard. No `bind` unless a pick reads the milled cards back
@@ -9223,7 +9227,7 @@ function lowerFrameChain(
                 // The condition first: it reads the creature the sentence
                 // before introduced, which the gated sentence forgets.
                 if (frame.replaces !== undefined) {
-                    const replaced = lowerObjectReplacement(
+                    const replaced = lowerReplacement(
                         frame,
                         frame.replaces.elided,
                         walk,
@@ -9231,6 +9235,22 @@ function lowerFrameChain(
                     );
                     if (!replaced.ok) return replaced;
                     ops.push(...replaced.value);
+                    break;
+                }
+                if (frame.condition.kind === "all-of") {
+                    const joined = conditionPredicates(
+                        frame.condition,
+                        walk,
+                        site
+                    );
+                    if (!joined.ok) return joined;
+                    const inner = gatedSentence(frame.effect, walk, site);
+                    if (!inner.ok) return inner;
+                    if (frame.otherwise !== undefined)
+                        return unlowerable(
+                            'an "Otherwise" behind two joined conditions is not read (CR 608.2c)'
+                        );
+                    ops.push(...nestedIfs(joined.value, inner.value));
                     break;
                 }
                 const predicate = gatePredicate(frame.condition, walk, site);
@@ -11406,6 +11426,31 @@ function lowerMoveFrame(
                 frame.withCounter === undefined
             )
                 return lowered([{ op: "exile", target: site.conditionObject }]);
+            // CR 608.2c + CR 701.13a — "Tap target creature. … exile that
+            // creature": the permanent an earlier sentence announced, still on
+            // the battlefield.
+            if (
+                to.zone === "exile" &&
+                (subject.kind === "that-creature" ||
+                    subject.kind === "pronoun") &&
+                site.antecedents?.card === undefined &&
+                frame.withCounter === undefined
+            ) {
+                const announced = objectSelector(subject, slots, site);
+                const group = soleObjectGroup(slots);
+                if (
+                    announced.ok &&
+                    "target" in announced.value &&
+                    group !== null
+                ) {
+                    const op: Extract<EffectOp, { op: "exile" }> = {
+                        op: "exile",
+                        target: announced.value,
+                    };
+                    walk.actedOn = { op, requirement: group.requirement };
+                    return lowered([op]);
+                }
+            }
             // CR 701.13a — the target shape's `moveZone` re-derives a departed
             // object in a graveyard and SKIPS a battlefield one bound for
             // exile or a graveyard: the source, "that creature" or the
@@ -12614,6 +12659,33 @@ function gatePredicate(
                 right: 1,
             });
         }
+        // CR 118.8b + CR 607 — the linked cost's own payment record.
+        case "cost-paid": {
+            if (site.resolvingSpell !== true)
+                return unlowerable(
+                    "a paid optional cost names no resolving spell (CR 702.33e)"
+                );
+            const paid = kickedValue(condition.cost, site.kickers ?? []);
+            return paid.ok
+                ? lowered({ left: paid.value, op: "ge", right: 1 })
+                : paid;
+        }
+        case "cost-victim-was":
+            return costVictimPredicate(condition, site);
+        case "city-blessing":
+            return lowered({ hasCityBlessing: "controller" });
+        // CR 102.1 — `"opponent"` is the one opponent of a two-player game.
+        case "active-player":
+            return lowered({
+                isActivePlayer:
+                    condition.who === "you" ? "controller" : "opponent",
+            });
+        case "land-entered-this-turn":
+            return lowered({ landEnteredThisTurn: "controller" });
+        case "all-of":
+            return unlowerable(
+                "two joined conditions are not one predicate (CR 608.2c)"
+            );
         // CR 608.2c — the source's own creature type, read as it resolves.
         case "self-is":
             return lowered({
@@ -13048,13 +13120,112 @@ function actsOnObject(op: EffectOp, object: EffectObjectSelector): boolean {
 }
 
 /**
- * CR 608.2c — "<base>. If that creature is white, <effect> instead.": exactly
- * one of the two happens, and which is decided before either does, so the
- * condition and the replacement read the announced target as the base's own
- * announcement left it. Refused when the base may have handled an object
- * nearer than that target, or when an earlier sentence moved it.
+ * CR 118.8 + CR 608.2h — "the discarded card wasn't a land card": the quality
+ * read off the one snapshot the stack item keeps of what a cost gave up.
+ * Refused where the site's costs give up no such object, or may give up more
+ * than one.
  */
-function lowerObjectReplacement(
+function costVictimPredicate(
+    condition: Extract<GateConditionIR, { kind: "cost-victim-was" }>,
+    site: SiteOptions
+): Lowered<EffectPredicate> {
+    const types = site.costSacrificeFilter?.types;
+    const paid =
+        condition.victim === "discarded card"
+            ? site.costDiscardedCard === true
+            : site.costSacrificedCreature === true ||
+              (types?.length === 1 && types[0] === "Creature");
+    if (!paid)
+        return unlowerable(
+            `"the ${condition.victim}" names nothing this object's costs give up (CR 608.2h)`
+        );
+    if (condition.negated !== true)
+        return lowered({
+            costVictimMatchesFilter: creatureQualityFilter(condition.quality),
+        });
+    const { quality } = condition;
+    return quality.is === "card-type" && quality.types.length === 1
+        ? lowered({
+              costVictimMatchesFilter: { excludeType: quality.types[0]! },
+          })
+        : unlowerable(
+              `"wasn't" is read of one card type, not of a ${quality.is}`
+          );
+}
+
+/** CR 608.2c — a condition as the predicates that must all hold: "and" joins
+ *  two, and nothing else is more than one. */
+function conditionPredicates(
+    condition: GateConditionIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectPredicate[]> {
+    const parts =
+        condition.kind === "all-of" ? condition.conditions : [condition];
+    const predicates: EffectPredicate[] = [];
+    for (const part of parts) {
+        const read = gatePredicate(part, walk, site);
+        if (!read.ok) return read;
+        predicates.push(read.value);
+    }
+    return lowered(predicates);
+}
+
+/**
+ * CR 608.2c — `then` when every predicate holds, else `otherwise`. The
+ * predicate vocabulary has no conjunction and no fifth construct to add one
+ * (ADR 0045), so the conjunction is the nesting: `if A { if B { then } else
+ * { otherwise } } else { otherwise }`. `if` branches see a CLONE of the
+ * bindings in scope (`validateEffectScript`), so a bind inside the repeated
+ * script is legal in each.
+ */
+function nestedIfs(
+    predicates: readonly EffectPredicate[],
+    then: EffectOp[],
+    otherwise?: EffectOp[]
+): EffectOp[] {
+    let script = then;
+    for (const predicate of [...predicates].reverse())
+        script = [
+            {
+                op: "if",
+                predicate,
+                then: script,
+                ...(otherwise === undefined
+                    ? {}
+                    : { else: structuredClone(otherwise) }),
+            },
+        ];
+    return script;
+}
+
+/** Whether a condition asks about an object an earlier sentence named, rather
+ *  than about a player, the resolving spell or its source. */
+function asksAboutEarlierObject(condition: GateConditionIR): boolean {
+    switch (condition.kind) {
+        case "that-creature-is":
+        case "that-creature-power":
+        case "that-creature-had-power":
+        case "that-creature-not-legendary":
+        case "that-object-was":
+        case "you-control-that-creature":
+            return true;
+        default:
+            return false;
+    }
+}
+
+/**
+ * CR 608.2c — "<base>. If <condition>, <effect> instead.": exactly one of the
+ * two happens, and which is decided before either does, so the condition and
+ * the replacement read the announced targets as the base's own announcement
+ * left them. The replacement announces none of its own: a spell's targets are
+ * chosen before its condition is read (CR 601.2c).
+ *
+ * A condition about the base's own object is refused when the base may have
+ * handled one nearer than its target, or when an earlier sentence moved it.
+ */
+function lowerReplacement(
     frame: Extract<FrameIR, { frame: "gate" }>,
     elided: boolean,
     walk: SentenceWalk,
@@ -13062,13 +13233,14 @@ function lowerObjectReplacement(
 ): Lowered<EffectOp[]> {
     if (frame.otherwise === undefined)
         return unlowerable('"instead" replaces no effect (CR 608.2c)');
-    if (
+    const aboutObject = asksAboutEarlierObject(frame.condition);
+    const objectHandled =
         walk.actedOn !== null ||
         walk.introduced !== null ||
         walk.gatedRemoval ||
         walk.groupMoved ||
-        walk.handledAnother
-    )
+        walk.handledAnother;
+    if (aboutObject && objectHandled)
         return unlowerable(
             '"instead" on a condition about an object an earlier sentence may have moved (CR 608.2h)'
         );
@@ -13079,7 +13251,7 @@ function lowerObjectReplacement(
     // CR 608.2c — "instead" upgrades the effect on the target, printed as the
     // one effect of the sentence that announced it. Behind any other sentence
     // it would replace the wrong half.
-    if (announced === from || base.value.length !== 1)
+    if (aboutObject && (announced === from || base.value.length !== 1))
         return unlowerable(
             '"instead" follows a sentence other than the single effect it replaces (CR 608.2c)'
         );
@@ -13088,14 +13260,15 @@ function lowerObjectReplacement(
             ? site
             : { ...site, antecedents: laterAntecedents(site.antecedents) };
     const replacing = walk.insteadOf();
-    replacing.handledAnother = !base.value.every(leavesAnnouncedObjectNearest);
-    const predicate = gatePredicate(frame.condition, replacing, later);
-    if (!predicate.ok) return predicate;
+    replacing.handledAnother =
+        objectHandled || !base.value.every(leavesAnnouncedObjectNearest);
+    const predicates = conditionPredicates(frame.condition, replacing, later);
+    if (!predicates.ok) return predicates;
     const replay = walk.replaying(from);
     const effect = lowerSentence(
         frame.effect,
         elided ? replay : replacing,
-        elided ? site : gatedSite(frame, predicate.value, later)
+        elided ? site : gatedSite(frame, predicates.value[0]!, later)
     );
     if (!effect.ok) return effect;
     if (
@@ -13108,14 +13281,7 @@ function lowerObjectReplacement(
     // Whichever half ran may have moved the target (CR 400.7).
     if (effect.value.some(movesAnnouncedObject) || replacing.actedOn !== null)
         walk.gatedRemoval = true;
-    return lowered([
-        {
-            op: "if",
-            predicate: predicate.value,
-            then: effect.value,
-            else: base.value,
-        },
-    ]);
+    return lowered(nestedIfs(predicates.value, effect.value, base.value));
 }
 
 /** CR 608.2h — "that creature" or "it" may be something other than the target
@@ -13405,80 +13571,6 @@ function lowerExiledCreatureCards(
             })
         ),
     ]);
-}
-
-/**
- * CR 608.2c — "<base>. If you control a <A> and a <B>, <upgraded> instead."
- *
- * The replacement is decided as the ability RESOLVES, so it is an `if` over
- * `count` predicates (one per controls clause, each "at least one", read off
- * the controller's battlefield — CR 109.5's "you") rather than a CR 603.4
- * intervening-if. There is no conjunction in the predicate vocabulary and no
- * fifth construct to add one (ADR 0045), so the conjunction is the nesting:
- * `if A { if B { upgraded } else { base } } else { base }`. The base script
- * appears once per `else`; `if` branches see a CLONE of the bindings in scope
- * (`validateEffectScript`), so a bind inside it is legal in both.
- */
-function lowerUpgrade(
-    sentence: Extract<EffectSentenceIR, { kind: "upgrade-if-controls" }>,
-    walk: SentenceWalk,
-    site: SiteOptions
-): Lowered<EffectOp[]> {
-    const from = walk.targets.requirements().length;
-    const base = lowerSentence(sentence.base, walk, site);
-    if (!base.ok) return base;
-    const replay = walk.replaying(from);
-    const upgraded = lowerSentence(sentence.upgraded, replay, site);
-    if (!upgraded.ok) return upgraded;
-    if (replay.targets.consumed() !== walk.targets.requirements().length)
-        return unlowerable(
-            "the replacement does not name every target its base effect did (CR 601.2c)"
-        );
-    const predicates: EffectPredicate[] = [];
-    for (const condition of sentence.conditions) {
-        if ("zone" in condition) {
-            // CR 608.2c + CR 404.1 — the controller's own graveyard, counted
-            // as the spell resolves (it is still on the stack, CR 608.2n).
-            predicates.push({
-                left: {
-                    count: {
-                        zone: condition.zone,
-                        controller: "controller",
-                        ...(condition.types === undefined
-                            ? {}
-                            : { filter: { type: [...condition.types] } }),
-                    },
-                },
-                op: "ge",
-                right: condition.atLeast,
-            });
-            continue;
-        }
-        const filter = countFilterOf(condition.filter, { subtypes: true });
-        if (!filter.ok) return filter;
-        predicates.push({
-            left: {
-                count: {
-                    zone: "battlefield",
-                    controller: "controller",
-                    filter: filter.value,
-                },
-            },
-            op: "ge",
-            right: condition.atLeast,
-        });
-    }
-    let script: EffectOp[] = upgraded.value;
-    for (const predicate of [...predicates].reverse())
-        script = [
-            {
-                op: "if",
-                predicate,
-                then: script,
-                else: structuredClone(base.value),
-            },
-        ];
-    return lowered(script);
 }
 
 /**

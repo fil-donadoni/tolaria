@@ -1,21 +1,24 @@
 /**
  * Shared sub-grammar: THE CONDITION OF A LATER SENTENCE (CR 608.2c) — what
- * "Then if <condition>, <effect>" and "[Then ]<effect> if <condition>" ask
- * about, read once behind both positions and every slot
- * (`conditionGateSentenceRule`, `conditionalSentence.ts`).
+ * "If <condition>, <effect> [instead]" and "[Then ]<effect> if <condition>"
+ * ask about, read once behind both positions and every slot
+ * (`followUpSentenceRule`, `conditionGateSentenceRule`).
  *
  * It is read as the spell or ability resolves, after the sentence before it
  * has been carried out. An intervening "if" (CR 603.4), checked as the ability
  * would trigger too, is another position with a reader of its own
  * (`condition.ts`); the clauses the two share are read by the same rules.
  *
- * Three subjects:
+ * Five subjects:
  *
  *   - a player's state: a life total, a hand, a library, a graveyard, and the
  *     comparison with the one opponent (CR 102.2);
  *   - what the players control: the shared controls clauses;
  *   - one object: how many counters of a kind it has, or its power. Which
- *     object "it" names is the lowering's to say, and to refuse.
+ *     object "it" names is the lowering's to say, and to refuse;
+ *   - the resolving spell: the zone it was cast from, an optional cost paid,
+ *     and the one card or creature given up to pay a cost;
+ *   - two of the above joined by "and", where one verb governs both.
  *
  * Fail-closed: a clause none of them reads is no condition, and the sentence
  * goes back to the reader it had.
@@ -35,11 +38,17 @@ import {
     comparativeControlsRule,
     graveyardCountRule,
     isCounterKind,
+    kickedConditionRule,
     powerBoundControlsRule,
 } from "./condition";
+import type { CardType } from "../../../cards/types";
 import { subjectRule, type SubjectIR } from "./effectClause";
 import { readNumberWord } from "./quantity";
-import type { GateConditionIR } from "./verbFrames";
+import {
+    readCreatureQuality,
+    type CostVictimQualityIR,
+    type GateConditionIR,
+} from "./verbFrames";
 
 export const RESOLUTION_CONDITION = "resolution condition";
 
@@ -251,6 +260,149 @@ const totalPowerConditionRule: Rule<GateConditionIR> = pattern(
         ok({ kind: "total-power" as const, atLeast: Number(match[1]) })
 );
 
+// ── The turn and a player's designation ───────────────────────────────────
+
+/** The states printed in exactly one wording. */
+const STATED_CONDITIONS: ReadonlyMap<string, GateConditionIR> = new Map<
+    string,
+    GateConditionIR
+>([
+    // CR 702.131c — ascend's designation.
+    ["you have the city's blessing", { kind: "city-blessing" }],
+    // CR 102.1 + CR 102.2 — the active player is one of the two.
+    ["it's your turn", { kind: "active-player", who: "you" }],
+    ["it's not your turn", { kind: "active-player", who: "opponent" }],
+    // CR 207.2c — what the landfall ability word asks on a spell.
+    [
+        "you had a land enter the battlefield under your control this turn",
+        { kind: "land-entered-this-turn" },
+    ],
+    // CR 601.2a — the zone the resolving spell was cast from.
+    [
+        "this spell was cast from a graveyard",
+        { kind: "cast-from", zone: "graveyard" },
+    ],
+    ["this spell was cast from your hand", { kind: "cast-from", zone: "hand" }],
+    [
+        "this spell was cast from anywhere other than your hand",
+        { kind: "cast-not-from-hand" },
+    ],
+]);
+
+const statedConditionRule: Rule<GateConditionIR> = rule(
+    "stated condition",
+    (span): RuleResult<GateConditionIR> => {
+        const stated = STATED_CONDITIONS.get(span.replace(/’/g, "'"));
+        return stated === undefined
+            ? fail(`"${span}" is not a state this grammar reads`, span)
+            : ok(stated);
+    }
+);
+
+// ── What the spell or ability was paid with ───────────────────────────────
+
+/** CR 702.33d — "this spell was kicked", "evidence was collected": the shared
+ *  kicked clause, whose own span carries the "if". */
+const costPaidRule: Rule<GateConditionIR> = rule(
+    "optional cost paid",
+    (span, ctx): RuleResult<GateConditionIR> => {
+        const paid = kickedConditionRule.run(`if ${span}`, ctx);
+        return paid.ok
+            ? ok({ kind: "cost-paid" as const, cost: paid.value })
+            : paid;
+    }
+);
+
+const COST_VICTIM =
+    /^the (discarded card|sacrificed creature) (was|wasn(?:'|’)t) (.+)$/;
+
+/** CR 205.2a — a card type of a card, which no zone narrows. */
+const CARD_TYPE_CARD =
+    /^an? (artifact|creature|enchantment|instant|land|planeswalker|sorcery) card$/;
+
+function readVictimQuality(
+    victim: "discarded card" | "sacrificed creature",
+    words: string
+): RuleResult<CostVictimQualityIR> {
+    if (victim === "discarded card") {
+        const type = words.match(CARD_TYPE_CARD)?.[1];
+        return type === undefined
+            ? fail(`"${words}" is not one card type of a card`, words)
+            : ok({
+                  is: "card-type" as const,
+                  types: [
+                      (type.charAt(0).toUpperCase() +
+                          type.slice(1)) as CardType,
+                  ],
+              });
+    }
+    const quality = readCreatureQuality(words);
+    if (!quality.ok) return quality;
+    const read = quality.value;
+    return read.is === "subtype" ||
+        read.is === "card-type" ||
+        read.is === "legendary"
+        ? ok(read)
+        : fail(`"${words}" is not kept of a cost's victim`, words);
+}
+
+/** CR 118.8 + CR 608.2h — "the discarded card wasn't a land card", "the
+ *  sacrificed creature was a Giant". */
+const costVictimRule: Rule<GateConditionIR> = rule(
+    "cost victim quality",
+    (span): RuleResult<GateConditionIR> => {
+        const match = span.match(COST_VICTIM);
+        if (match === null) return fail("not about a cost's victim", span);
+        const victim = match[1] as "discarded card" | "sacrificed creature";
+        const quality = readVictimQuality(victim, match[3]!);
+        if (!quality.ok) return quality;
+        return ok({
+            kind: "cost-victim-was" as const,
+            victim,
+            quality: quality.value,
+            ...(match[2] === "was" ? {} : { negated: true as const }),
+        });
+    }
+);
+
+// ── Two conditions under one verb ─────────────────────────────────────────
+
+/** "you control an A and a B" / "there is an A card and a B card in your
+ *  graveyard", its two noun phrases apart. */
+const TWO_CONTROLLED = /^you control (an? .+?) and (an? .+)$/;
+const TWO_IN_GRAVEYARD =
+    /^there is (an? .+? card) and (an? .+? card) in your graveyard$/;
+
+/** Both halves of a joined condition, each read by the rule that reads it
+ *  alone. */
+const bothRule: Rule<GateConditionIR> = rule(
+    "two conditions",
+    (span, ctx): RuleResult<GateConditionIR> => {
+        const controlled = span.match(TWO_CONTROLLED);
+        const buried = span.match(TWO_IN_GRAVEYARD);
+        const halves =
+            controlled !== null
+                ? [controlled[1]!, controlled[2]!].map((half) =>
+                      controlsConditionRule.run(`you control ${half}`, ctx)
+                  )
+                : buried !== null
+                  ? [buried[1]!, buried[2]!].map((half) =>
+                        graveyardAtLeastRule.run(
+                            `there is ${half} in your graveyard`,
+                            ctx
+                        )
+                    )
+                  : null;
+        if (halves === null) return fail("not two joined conditions", span);
+        const conditions: GateConditionIR[] = [];
+        for (const half of halves) {
+            if (!half.ok) return half;
+            conditions.push(half.value);
+        }
+        return ok({ kind: "all-of" as const, conditions });
+    }
+);
+
 /** The one reader of the condition, without the "if" that introduces it. */
 export const resolutionConditionRule: Rule<GateConditionIR> = oneOf(
     RESOLUTION_CONDITION,
@@ -266,5 +418,9 @@ export const resolutionConditionRule: Rule<GateConditionIR> = oneOf(
         objectCountersRule,
         objectPowerRule,
         totalPowerConditionRule,
+        statedConditionRule,
+        costPaidRule,
+        costVictimRule,
+        bothRule,
     ]
 );

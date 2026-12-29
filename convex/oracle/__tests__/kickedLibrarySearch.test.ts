@@ -132,20 +132,8 @@ describe("kicked library search — goldens (CR 702.33e, CR 701.23a)", () => {
 describe("kicked library search — refusals stay fail-closed", () => {
     const refused: readonly [string, string][] = [
         [
-            "a leading 'instead' is read for a library search only",
-            "Kicker {2}\nDestroy all artifacts. If this spell was kicked, instead destroy all creatures.",
-        ],
-        [
             "another player's library is not the controller's own search (Sadistic Sacrament)",
             "Kicker {7}\nSearch target player's library for up to three cards, exile them, then that player shuffles. If this spell was kicked, instead search that player's library for up to fifteen cards, exile them, then that player shuffles.",
-        ],
-        [
-            "the kicked find put into a different zone is another form",
-            "Kicker {2}\nSearch your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them into your hand, then shuffle.",
-        ],
-        [
-            "the kicked find put onto the battlefield tapped is another form",
-            "Kicker {2}\nSearch your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them onto the battlefield tapped, then shuffle.",
         ],
         [
             "a search the kicked sentence does not finish is not a replacement (Aang's Journey)",
@@ -157,4 +145,23 @@ describe("kicked library search — refusals stay fail-closed", () => {
             expect(compileCard(probe(text)).state).toBe("unparsed");
         });
     }
+});
+
+describe("kicked replacement — each branch keeps its own words (CR 608.2c)", () => {
+    it("the kicked find goes where its own sentence puts it", () => {
+        const outcome = compileCard(
+            probe(
+                "Kicker {2}\nSearch your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them into your hand, then shuffle."
+            )
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toMatchObject([
+            {
+                op: "if",
+                then: [{ op: "choice" }, { to: "hand" }, {}],
+                else: [{ op: "choice" }, { to: "battlefield" }, {}],
+            },
+        ]);
+    });
 });

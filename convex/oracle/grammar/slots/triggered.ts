@@ -79,9 +79,9 @@ import {
     type TriggerHeadIR,
 } from "../shared/triggerHead";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
+import { followUpSentenceRule } from "../shared/followUpSentence";
 import { modeCountUpgradeRule } from "../shared/modeCount";
 import {
-    abilityControlsGateRule,
     castProvenanceGateRule,
     trailingGateSentenceRule,
     controllerLifeGateRule,
@@ -97,8 +97,8 @@ export const TRIGGERED_SLOT = "triggered";
 
 /** One tail sentence: the shared effect sentence, read at trigger casing. */
 /** CR 608.2c — a later sentence may be gated on the controller still
- *  controlling the creature an earlier one targeted, on what else the
- *  controller controls (CR 109.5), or on their life total (CR 119.1). */
+ *  controlling the creature an earlier one targeted, on their life total
+ *  or on any condition `followUpSentenceRule` reads. */
 const triggerGatesRule = (inner: Rule<SentenceIR>): Rule<SentenceIR> =>
     resolutionCountGateRule(
         thatCreatureGateRule(controllerLifeGateRule(inner))
@@ -108,7 +108,7 @@ const ungatedSentence: Rule<SentenceIR> = trailingGateSentenceRule(
 );
 const firstSentence = triggerGatesRule(ungatedSentence);
 const gatedSentence = triggerGatesRule(
-    abilityControlsGateRule(castProvenanceGateRule(ungatedSentence))
+    castProvenanceGateRule(followUpSentenceRule(ungatedSentence))
 );
 
 /** CR 603.4 — a lowercase "if …" opens the clause right behind the head: an

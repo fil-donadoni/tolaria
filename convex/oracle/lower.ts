@@ -1255,6 +1255,9 @@ function lowerLine(
                               acc.additionalCosts.sacrificeFilter,
                       }
                     : {}),
+                ...(discardsExactlyOneCard(acc)
+                    ? { costDiscardedCard: true as const }
+                    : {}),
             });
             if (!body.ok) return body.reason;
             acc.spellSentences = sentences;
@@ -1791,6 +1794,25 @@ function announcesX(
     );
 }
 
+/**
+ * CR 118.8 + CR 608.2h — whether the spell's additional cost is discarding
+ * exactly one card and nothing else, so "the discarded card" names one card.
+ */
+function discardsExactlyOneCard(acc: {
+    additionalCosts?: NonNullable<CardDefinition["additionalCosts"]>;
+}): boolean {
+    const costs = acc.additionalCosts;
+    return (
+        costs?.discard?.count === 1 &&
+        Object.values(costs).filter((leg) => leg !== undefined).length === 1
+    );
+}
+
+/** Whether a script reads the snapshot of a cost's victim (CR 608.2h). */
+function readsCostVictim(ops: readonly EffectOp[] | undefined): boolean {
+    return JSON.stringify(ops ?? []).includes('"costVictimMatchesFilter"');
+}
+
 /** What the draw-skip choice names: the replaced draw (CR 614.1a) or the
  *  replaced step (CR 614.10). */
 const OPTIONAL_DRAW_SKIP_WORDING = {
@@ -2197,6 +2219,19 @@ export function lowerCard(
                 fragment: rider.line,
             };
     }
+    // CR 608.2h — a cost printed below the spell text shares the cast's one
+    // snapshot too.
+    if (
+        readsCostVictim(acc.spellEffects) &&
+        (acc.alternativeCosts !== undefined ||
+            acc.kickers !== undefined ||
+            acc.bargain !== undefined)
+    )
+        return {
+            ok: false,
+            reason: "a cost's victim beside another optional or alternative cost (CR 608.2h)",
+            fragment: card.name,
+        };
     // CR 608.2h — "the discarded card" is the kicker's one hand-leg card
     // only while no other cost of the card gives a card up: an additional or
     // alternative cost's card would share (or take) the cast's one snapshot.

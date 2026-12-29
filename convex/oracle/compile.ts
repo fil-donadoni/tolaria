@@ -574,7 +574,10 @@ function routeCardLines(card: OracleCard):
 
     // CR 700.2 — a bulleted mode list is part of the clause above it, not a
     // line of its own (`grammar/lineGroups.ts`).
-    const grouped = groupLines(normalized.text.lines);
+    const grouped = groupLines(
+        normalized.text.lines,
+        typeLine.parsed.types.some((t) => t === "Instant" || t === "Sorcery")
+    );
     if (!grouped.ok) {
         return {
             ok: false,
