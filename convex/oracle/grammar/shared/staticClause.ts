@@ -575,7 +575,7 @@ export type StaticClauseIR =
     | {
           readonly kind: "mana-value-cast-lock";
           readonly casters: "any" | "opponent";
-          readonly spells: Pick<CompiledSpellFilter, "types" | "excludeTypes">;
+          readonly excludeType: CardType;
           readonly bound: CastManaValueBound;
       }
     /** CR 601.3 + CR 307.1 — "Each opponent can cast spells only any time
@@ -5964,10 +5964,10 @@ const OPPONENTS_CANT_CAST_ABOVE_THEIR_LANDS =
  * greater than the number of lands that player controls." (Lavinia, Azorius
  * Renegade.) CR 601.3: a prohibition on beginning to cast a class of spells,
  * bounded by mana value (CR 202.3). The class is the shared spell-class
- * reader's, kept only when it is ONE card type or its exclusion. A lower range
+ * reader's, kept only when it is the exclusion of ONE card type. A lower range
  * ("3 or less"), a parity ("even mana values"), a chosen number or another
  * count ("the number of turns they have begun") matches neither sentence and
- * stays refused, as does an unnamed class.
+ * stays refused, as does an unnamed class or a positive type.
  */
 const manaValueCastLockRule: Rule<StaticClauseIR> = rule(
     "mana-value cast lock",
@@ -5979,22 +5979,16 @@ const manaValueCastLockRule: Rule<StaticClauseIR> = rule(
             return fail("not the mana-value cast lock template", span);
         const filter = readSpellFilter(named);
         if (!filter.ok) return filter;
-        const { types, excludeTypes, ...rest } = filter.value;
-        if (
-            Object.keys(rest).length > 0 ||
-            (types?.length ?? 0) + (excludeTypes?.length ?? 0) !== 1
-        )
+        const { excludeTypes, ...rest } = filter.value;
+        if (Object.keys(rest).length > 0 || excludeTypes?.length !== 1)
             return fail(
-                "a class of spells named by more than one card type has no fixture",
+                "a class of spells other than one excluded card type has no fixture",
                 named
             );
         return ok({
             kind: "mana-value-cast-lock" as const,
             casters: atLeast ? ("any" as const) : ("opponent" as const),
-            spells: {
-                ...(types !== undefined ? { types } : {}),
-                ...(excludeTypes !== undefined ? { excludeTypes } : {}),
-            },
+            excludeType: excludeTypes[0]!,
             bound: atLeast
                 ? { atLeast: Number(atLeast[2]) }
                 : { greaterThan: "lands-caster-controls" as const },

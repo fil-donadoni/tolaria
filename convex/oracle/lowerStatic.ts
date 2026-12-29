@@ -1155,7 +1155,7 @@ export function lowerStaticClause(
                             oracleText,
                             manaValueLock: {
                                 casters: clause.casters,
-                                spells: clause.spells,
+                                excludeType: clause.excludeType,
                                 bound: clause.bound,
                             },
                         },

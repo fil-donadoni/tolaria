@@ -4947,7 +4947,7 @@ function enumerateCastMovesFromZone(
     // so those variants differ only in the CARDS they spend: the exile cost
     // `planCastCostPicks` prices below, or the discard the sandbox charges
     // through `applyAdditionalCostLegForSearch`.
-    const xValues: (number | undefined)[] = xLockedToZero
+    const announceableXValues: (number | undefined)[] = xLockedToZero
         ? [0]
         : hasX ||
             flashbackExileX !== undefined ||
@@ -4955,6 +4955,16 @@ function enumerateCastMovesFromZone(
             payXLifeCeiling !== undefined
           ? Array.from({ length: xCeiling + 1 }, (_, i) => i)
           : [undefined];
+    // CR 601.2e / 202.3e — the castability gate judged the spell at X = 0;
+    // `announceCast` refuses an X whose mana value a lock forbids, so it is
+    // never enumerated. Card-level, not per variant: a Kicker's own X
+    // (`kickerXValues`) is outside the mana cost and moves no mana value.
+    const xValues = announceableXValues.filter(
+        (x) =>
+            x === undefined ||
+            x === 0 ||
+            castProhibitionReason(player.id, card, state, x) === undefined
+    );
 
     // CR 107.4f — a Phyrexian cost ({B/P}, {U/P}) is paid pip-by-pip with mana
     // or 2 life. The Bot takes the most-life affordable split (the canonical
@@ -5150,16 +5160,7 @@ function enumerateCastMovesFromZone(
                       kickerPayments
                   )
                 : xValues;
-        // CR 601.2e / 202.3e — the castability gate judged the spell at X = 0;
-        // `announceCast` refuses an X whose mana value a lock forbids, so it is
-        // never enumerated.
-        const castableXValues = variantXValues.filter(
-            (x) =>
-                x === undefined ||
-                x === 0 ||
-                castProhibitionReason(player.id, card, state, x) === undefined
-        );
-        const pricedVariants = castableXValues.flatMap((x) =>
+        const pricedVariants = variantXValues.flatMap((x) =>
             costPricings.flatMap((pricing) =>
                 hoistedCostPickList.map((hoistedCostPicks) => ({
                     x,

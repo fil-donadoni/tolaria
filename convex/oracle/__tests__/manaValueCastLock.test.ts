@@ -88,7 +88,7 @@ describe("mana-value cast lock — golden fixtures (CR 601.3, 202.3)", () => {
                         oracleText: LAVINIA_LOCK,
                         manaValueLock: {
                             casters: "opponent",
-                            spells: { excludeTypes: ["Creature"] },
+                            excludeType: "Creature",
                             bound: { greaterThan: "lands-caster-controls" },
                         },
                     },
@@ -106,7 +106,7 @@ describe("mana-value cast lock — golden fixtures (CR 601.3, 202.3)", () => {
                 oracleText: TEEG_MANA_VALUE_LINE,
                 manaValueLock: {
                     casters: "any",
-                    spells: { excludeTypes: ["Creature"] },
+                    excludeType: "Creature",
                     bound: { atLeast: 4 },
                 },
             },
@@ -139,6 +139,8 @@ describe("mana-value cast lock — refusals (fail-closed)", () => {
         "Each opponent can't cast noncreature spells with mana value greater than the number of lands you control.",
         "Blue noncreature spells with mana value 4 or greater can't be cast.",
         "Goblin spells with mana value 4 or greater can't be cast.",
+        "Artifact spells with mana value 4 or greater can't be cast.",
+        "Noncreature, nonartifact spells with mana value 4 or greater can't be cast.",
         "Artifact and enchantment spells with mana value 4 or greater can't be cast.",
         "Spells with mana value 4 or greater can't be cast.",
         "Noncreature spells with mana value 4 or greater can't be cast this turn.",

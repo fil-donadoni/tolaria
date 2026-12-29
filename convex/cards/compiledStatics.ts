@@ -658,10 +658,9 @@ export type CompiledStaticEffect =
           readonly controllerOnly?: true;
           readonly manaValueLock?: {
               readonly casters: "any" | "opponent";
-              readonly spells: Pick<
-                  CompiledSpellFilter,
-                  "types" | "excludeTypes"
-              >;
+              /** CR 205.2a — "noncreature spells": the one card type the
+               *  locked class excludes. */
+              readonly excludeType: CardType;
               readonly bound: CastManaValueBound;
           };
       }
@@ -1624,20 +1623,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 };
             }
             if (descriptor.manaValueLock !== undefined) {
-                const { casters, spells, bound } = descriptor.manaValueLock;
+                const { casters, excludeType, bound } =
+                    descriptor.manaValueLock;
                 return {
                     kind: "cast-mana-value-lock",
                     id: descriptor.id,
                     oracleText: descriptor.oracleText,
                     players: { relation: casters },
-                    spells: {
-                        ...(spells.types !== undefined
-                            ? { types: [...spells.types] }
-                            : {}),
-                        ...(spells.excludeTypes !== undefined
-                            ? { excludeTypes: [...spells.excludeTypes] }
-                            : {}),
-                    },
+                    spells: { excludeTypes: excludeType },
                     bound,
                 };
             }

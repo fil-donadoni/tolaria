@@ -51622,6 +51622,7 @@
         {"id":"601.3","line":"// CR 601.3 / 608.2g — playable from exile until end of turn: the","sites":1,"status":"baseline"},
         {"id":"115.1","line":"it(\"admits a triggered ability beside the typed spell when the kind does (CR 115.1)\", () => {","sites":1,"status":"confirmed","ruleHash":"2feba56fa1398f08"},
         {"id":"614.1a","line":"/** CR 614.1a — \"damage that would reduce your life total to less than N","sites":1,"status":"confirmed","ruleHash":"ca07410f64122ff2"},
+        {"id":"205.2a","line":"/** CR 205.2a — \"noncreature spells\": the one card type the","sites":1,"status":"confirmed","ruleHash":"d8b1aeb6ec6f41f4"},
         {"id":"702.34a","line":"describe(\"non-mana flashback cost (CR 702.34a / 118.5)\", () => {","sites":1,"status":"baseline"},
         {"id":"614.9","line":"// `unredirectable` (CR 614.9 — \"dealt instead to another permanent or player\").","sites":1,"status":"baseline"},
         {"id":"707.10","line":"* (never cast, CR 707.10) is absent; reset at the start of each turn","sites":1,"status":"confirmed","ruleHash":"93f552bc236a7cd2"},
