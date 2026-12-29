@@ -14,7 +14,6 @@ import SideboardZoneLabel from "~/components/board/sideboarding/sideboard-zone-l
 import DeckExportButton from "~/components/lobby/deck-builder/deck-export-button";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import { useDeckModel, type Focus } from "./deck-model";
-import { INLINE_PX } from "./curve-columns";
 import DeckRail from "./deck-rail";
 import ManaCurve, { type CurveKind } from "./mana-curve";
 import { jumpTo, litBucket, toggleBucket } from "./curve-focus";
@@ -68,8 +67,6 @@ export default function DeckPage({
     const width = useViewportWidth();
     const railed = width >= 1024;
     const phone = width < 768;
-    const aligned = view === "piles" && curve === "1";
-    const inline = aligned && width >= INLINE_PX;
     const reader = useCardReader({
         order: focus
             ? model.main.filter((r) => focus.ids.has(r.cardId))
@@ -163,8 +160,6 @@ export default function DeckPage({
                             model={model}
                             lit={litBucket(model, focus)}
                             phone={phone}
-                            aligned={aligned}
-                            inline={inline}
                             onPick={(i) =>
                                 phone && view === "piles"
                                     ? jumpTo(i)
@@ -172,11 +167,7 @@ export default function DeckPage({
                             }
                         />
                         {view === "piles" ? (
-                            <PilesView
-                                {...shared}
-                                inline={inline}
-                                aligned={aligned}
-                            />
+                            <PilesView {...shared} />
                         ) : (
                             <ListView {...shared} />
                         )}

@@ -77,7 +77,7 @@ export const COLOR_BG: Record<ColorKey, string> = {
     B: "bg-mana-black",
     R: "bg-mana-red",
     G: "bg-mana-green",
-    M: "bg-chart-cat-4",
+    M: "bg-mana-multi",
     C: "bg-border-strong",
 };
 export const COLOR_NAME: Record<ColorKey, string> = {

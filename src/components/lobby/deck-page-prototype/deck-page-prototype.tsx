@@ -1,7 +1,7 @@
 // PROTOTYPE — throwaway. Question: what should /decks/$slug look like?
-// Piles | List (?view=) over shared stats. ?variant=1|2|3 is the mana curve,
+// Piles | List (?view=) over shared stats. ?variant=1a|1b|1c is the mana curve,
 // ?variant=0 is today's page.
-// The first round (A, B, C) is commit e8109b9049.
+// Earlier rounds: A, B, C in e8109b9049; curves 1, 2, 3 in 95c9a0d274.
 import { useCallback, type ComponentProps } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import DeckDetail from "~/components/lobby/deck-detail";
@@ -10,9 +10,9 @@ import DeckPage, { type DeckView } from "./deck-page";
 import ProtoSwitcher from "./proto-switcher";
 
 const ITEMS = [
-    { key: "1", name: "Slim columns" },
-    { key: "2", name: "One block per card" },
-    { key: "3", name: "One row per colour" },
+    { key: "1a", name: "Plate" },
+    { key: "1b", name: "Ivory" },
+    { key: "1c", name: "Symbols" },
     { key: "0", name: "Today" },
 ] as const;
 
@@ -26,8 +26,8 @@ export default function DeckPagePrototype(
         view?: unknown;
     };
     const view: DeckView = search.view === "list" ? "list" : "piles";
-    const asked = String(search.variant ?? "1");
-    const variant = ITEMS.find((i) => i.key === asked)?.key ?? "1";
+    const asked = String(search.variant ?? "1a");
+    const variant = ITEMS.find((i) => i.key === asked)?.key ?? "1a";
     const navigate = useNavigate();
     const go = useCallback(
         (next: { variant?: string; view?: string }) =>
