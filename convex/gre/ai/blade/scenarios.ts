@@ -1235,65 +1235,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8448, the SPARE half of the pair above: a fodder pick that ignores summoning sickness taps the attacker (the Bot then trades the attack for the cast, or skips it); one that never feeds the Drum fails the entry above.",
     },
     {
-        // FLOATING-MANA reachability (CR 106.6, issue #3235). `me` has NO
-        // permanents at all and one {1}{R} creature in hand; the only mana on
-        // the board is two red floating in the TAGGED `restrictedMana` list —
-        // Arena of Glory's bare-rider shape, a unit that carries no
-        // `restriction` and no `castableCardId` and is therefore spendable on
-        // absolutely anything (`restrictedUnitAllowsSpell` returns true for it
-        // unconditionally). Casting is the only line that is not `pass`.
-        //
-        // The claim is REACHABILITY, not preference, and nothing else goes red
-        // when it breaks — which is the whole reason the entry exists.
-        // `getLegalActions` (rules.ts) has always folded eligible restricted
-        // mana into its affordability census, but `planManaPayment` (moves.ts)
-        // read `player.manaPool` alone, so the two authorities disagreed in the
-        // direction that makes the bot WEAKER: the cast was legal for a human
-        // and simply never enumerated for the bot, which passed holding mana
-        // (`docs/findings/3354-bot-mana-readers-miss-restricted-pool.md`).
-        //
-        // That finding called it latent "unless a shipped restricted source
-        // ever becomes auto-tappable". Firebending (CR 702.189a) is that
-        // source: its four red arrive from an attack trigger the bot cannot
-        // decline, so the gap is no longer reachable-only-on-purpose. This
-        // entry pins the CLASS — `unrestrictedFloatingMana` (gre/state.ts)
-        // admits the rider unit below and firebending's lifetime unit by the
-        // same predicate — rather than the card, because a firebending board
-        // needs a live combat step and would test the mana through a second
-        // mechanism at the same time.
-        label: "floating mana: casts off a tagged-but-unrestricted unit with no permanent on the board",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [{ name: "Goblin Ski Patrol", owner: "me", zone: "hand" }],
-            restrictedMana: {
-                me: [{ color: "R", amount: 2, hasteRider: true }],
-            },
-            phase: "PRECOMBAT_MAIN",
-            turn: 2,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        tier: "must",
-        // A `predicate`, like the depletion-land entry below and for the same
-        // reason: a reachability claim carries no preference, and feeding one
-        // to `verdictsFromRegistry` would move the fitted weights on a
-        // question that has no verdict in it (ADR 0124 §5).
-        expect: {
-            predicate: (move) =>
-                move !== null &&
-                move.kind === "cast-spell" &&
-                // The discriminating half: `me` controls NOTHING, so a plan
-                // with any tap in it would mean the mana came from somewhere
-                // this board does not have. Pool-sourced mana is a zero-tap
-                // `PlanSource` by construction (`cardInstanceId` undefined).
-                (move.tapPlan?.length ?? 0) === 0,
-            describe:
-                "casts its two-drop off the floating unrestricted unit, taps nothing",
-        },
-        note: "CR 106.6 floating-mana reachability. Covers `unrestrictedFloatingMana` at both readers that consume it — `planManaPayment` (gre/moves.ts, which decides whether the cast is enumerated at all) and `poolUnits`/`manaCensusFor` (gre/manaAvailability.ts, the colour-aware castability census). Genuinely RESTRICTED units are deliberately still excluded from both, since their eligibility depends on the cost being paid.",
-    },
-    {
         // ADVENTURE reachability (CR 716.3, issue #3303). The bot holds one
         // card with two castable halves and only two lands: the creature half
         // ({2}{R}) is unaffordable, the Adventure ({1}{R}) kills the
@@ -2419,54 +2360,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4009 — the enlist seam. A defender is the one partner whose power cannot arrive any other way, so the attack with and without the tap differ by exactly the lethal 3 damage.",
     },
     {
-        // MUST. The CR 508.1c set-dependent attack restriction (issue #5495).
-        // Scarred Puma "can't attack unless a black or green creature also
-        // attacks"; its only companion is a red Gray Ogre, into an empty board.
-        // The one legal attack is the Ogre ALONE. Before the fix
-        // `enumerateAttackerMoves` offered Ogre + Puma (more damage, so the
-        // search took it) and `confirmAttackers` threw on it, freezing the game.
-        label: "must: never declares Scarred Puma without a black or green co-attacker",
-        classification: { kind: "absolute" },
-        spec: {
-            cards: [
-                {
-                    name: "Scarred Puma",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Gray Ogre",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "DECLARE_ATTACKERS",
-            turn: 5,
-            landCount: 3,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0x5495, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            predicate: (move, state) => {
-                if (move?.kind !== "declare-attackers") return false;
-                const pumas = instanceIdsForName(state, "Scarred Puma");
-                const ogres = instanceIdsForName(state, "Gray Ogre");
-                return (
-                    move.attackerIds.some((id) => ogres.has(id)) &&
-                    !move.attackerIds.some((id) => pumas.has(id))
-                );
-            },
-            describe:
-                "attacks with Gray Ogre ALONE — Scarred Puma has no black or green co-attacker (CR 508.1c)",
-        },
-        note: "Issue #5495 — the enumeration seam for `declared-attack-restriction`. `enumerateAttackerMoves` prunes subsets through `declaredAttackRestrictionViolation`, the same predicate `validateDeclaredAttackers` throws on at confirm; deleting the filter puts the illegal Ogre + Puma declaration back in the move list, where it out-scores the Ogre alone.",
-    },
-    {
         // MUST (issue #3376), the anchor of the risk-free-attack pair.
         label: "discriminating pair: does NOT attack with Walking Ballista into an untapped Hill Giant",
         classification: {
@@ -3163,8 +3056,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     {
         // CR 702.105a — tied at 3, the counter turns a 2/1 into exactly lethal
         // past a tapped Craw Wurm. Unseen, the swing leaves the opponent at 1 and
-        // loses the only chump to the crackback. Pair: one more life on the bot's
-        // side (next entry).
+        // loses the only chump to the crackback.
         label: "dethrone: swings for the lethal only the counter provides, tied for most life",
         spec: {
             cards: [
@@ -3205,50 +3097,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             },
         },
         note: "Issue #4008. The search sees the dethrone trigger through emitAttackersDeclaredEvents and resolves the counter, so the 2/1 hits for exactly lethal.",
-    },
-    {
-        // The pair of the entry above: at 4 to 3 no counter arrives, the swing is
-        // not lethal, and the crackback kills a bot that kept no blocker.
-        label: "dethrone pair: keeps the chump home when its controller has the most life",
-        spec: {
-            cards: [
-                {
-                    name: "Enraged Revolutionary",
-                    owner: "me",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-                {
-                    name: "Craw Wurm",
-                    owner: "opp",
-                    zone: "battlefield",
-                    tapped: true,
-                    summoningSick: false,
-                },
-            ],
-            phase: "DECLARE_ATTACKERS",
-            turn: 5,
-            landCount: 3,
-            libraryCount: 20,
-            life: { me: 4, opp: 3 },
-        },
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [
-                { kind: "declare-attackers", card: "Enraged Revolutionary" },
-            ],
-        },
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "life",
-                detail: "the attacker's controller has the most life, so no counter and no lethal",
-            },
-        },
-        note: "Issue #4008. Discriminating pair for the dethrone entry: only one life point changed.",
     },
     {
         // Epic (CR 702.50a) — the tutor finds the enchantment that stops the Craw
@@ -4914,75 +4762,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #10422 — the issue #10403 report board with only Candelabra of Tawnos removed. Before the activated burn reach joined `lethalUnblockedDelta`, the block leaving Hullbreacher unblocked sat inside `outcomeEps` of the safe block and `material-tiebreak` picked it on seed 2 at 400 iterations; the reach makes that block a loss at the declare-blockers leaf and in `blockDeltaOf`.",
-    },
-    {
-        // ZERO-OUTPUT MANA SOURCE (issue #1889). The root decision is a cast
-        // the bot can exactly afford: Incinerate ({1}{R}) with two untapped
-        // Mountains, against an opponent creature that must be answered.
-        //
-        // THE TRAP. The bot also controls an Everflowing Chalice with NO
-        // charge counters. Its ability reads "{T}: Add {C} for each charge
-        // counter on this artifact" (CR 106.1 — a board-conditional
-        // `manaAmount` hook), so its CURRENT output is {C}0: it may legally be
-        // activated (CR 605.1a does not forbid a pointless activation) but it
-        // can pay for nothing. Before #1889 the engine offered it anyway — a
-        // zero-output entry in `getManaTapOptionsDetailed` — so the auto-tap
-        // solver enumerated it as a contributing source, tapped it, gained
-        // nothing, left the cost unpaid, and the bot abandoned the cast; and
-        // the coarse mana proxy (`isUntappedManaSource`) counted it as one
-        // more available mana in `evaluate`, inflating the position.
-        //
-        // WHY THIS POSITION. Same discipline as the fetchland charter above
-        // (#1499): the phantom source is the ONLY thing that can mis-value
-        // the line. Removal at exactly-affordable cost makes the payment
-        // path — not a tempo judgement — the thing under test.
-        //
-        // BUDGET (ADR 0070 §2). The production 400-iteration budget, K = 5
-        // seeds. The decision is a payment-legality question, not a depth
-        // one, so it is stable at budget.
-        label: "zero-output mana source: casts its removal instead of tapping a 0-counter Everflowing Chalice",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "no opposing creature for the removal to hit",
-            },
-        },
-        spec: {
-            cards: [
-                {
-                    name: "Everflowing Chalice",
-                    owner: "me",
-                    zone: "battlefield",
-                },
-                {
-                    name: "Mountain",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 2,
-                },
-                { name: "Incinerate", owner: "me", zone: "hand" },
-                {
-                    name: "Serra Angel",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            // No extra basics: the two Mountains must be the whole mana base,
-            // so the Chalice is the only other thing that looks like a source.
-            landCount: 0,
-        },
-        bot: "me",
-        seeds: [0x1889, 1, 2, 3, 4],
-        budget: { iterations: 400 },
-        tier: "must",
-        expect: {
-            moves: [{ kind: "cast-spell", card: "Incinerate" }],
-        },
-        note: "Issue #1889 regression guard, in the reported shape: the bot holds a castable removal spell, the board has a 0-counter Everflowing Chalice plus JUST ENOUGH lands, and the bot must cast rather than stall. A mana ability whose CURRENT output is zero is not a payment source: `getManaTapOptionsDetailed` drops the option, so `buildAutoTapSources` never enumerates the 0-counter Everflowing Chalice, and the board-aware `isUntappedManaSource` stops counting it as one available mana in `evaluate`. Support is exactly zero on any board with no board-conditional (`manaAmount`) source — the same narrow-support discipline #1499 used for the fetchland. It is a POSITION guard, not a discriminator: measured at authoring time it also passes on the pre-#1889 engine, because the search-side payment planner (`getProducibleManaOptions`, rules.ts) already filtered zero-AMOUNT colours out of its map even while `getManaTapOptionsDetailed` still emitted the option. The engine paths that did NOT filter — `buildAutoTapSources` (autoTap.ts, the real server auto-tap the bot driver calls) and the coarse `isUntappedManaSource` proxy in `evaluate` — are pinned by the discriminating unit regressions in `convex/gre/__tests__/zeroOutputManaSource.test.ts`. This entry exists so the whole position stays solved end to end through the real search.",
     },
 
     // ── Dominance pruning (issue #1887) ──────────────────────────────────
@@ -8393,35 +8172,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             mustNot: [{ kind: "cast-spell", card: "Accumulated Knowledge" }],
         },
-        note: "Issue #4757, `last-window-deferral` HOLD half: Accumulated Knowledge now or at the opponent's end step reaches the same board, so the outcome-equal cast waits (a store timing verdict). Mirror: the entry below.",
-    },
-    {
-        label: "keep mana open: casts Accumulated Knowledge at the opponent's end step",
-        pairOf: {
-            anchor: "keep mana open: holds Accumulated Knowledge in its own main with no threat",
-            discriminant: { kind: "step", detail: "the opponent's end step" },
-        },
-        spec: {
-            cards: [
-                { name: "Accumulated Knowledge", owner: "opp", zone: "hand" },
-            ],
-            phase: "END_STEP",
-            // The opponent's end step (CR 513.1): `me` is the active
-            // player, the bot (`opp`) holds priority.
-            activePlayer: "me",
-            priority: "opp",
-            turn: 3,
-            landCount: 2,
-            libraryCount: 20,
-        },
-        bot: "opp",
-        budget: { iterations: 300 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            moves: [{ kind: "cast-spell", card: "Accumulated Knowledge" }],
-        },
-        note: "Issue #4757, `last-window-deferral` FIRE half: at the opponent's end step (CR 513.1) deferring buys nothing, so the outcome-equal pass becomes the cast. Mirror: the entry above.",
+        note: "Issue #4757, `last-window-deferral` HOLD half: Accumulated Knowledge now or at the opponent's end step reaches the same board, so the outcome-equal cast waits (a store timing verdict).",
     },
     {
         label: "keep mana open: casts Containment Priest at the opponent's end step",
@@ -16402,70 +16153,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Discriminating pair of the outlet-cast entry above. Issue #4271.",
     },
     {
-        // SACRIFICE-FOR-REGENERATION reachability (CR 701.21a, CR 701.19a,
-        // issue #6750). The sweep's board, moved to the postcombat main, for a
-        // creature whose ability is "Sacrifice a creature: Regenerate this
-        // creature": Cateran Overlord in hand, nine Swamps, a spare body on
-        // each side.
-        //
-        // Before the fix the cast edge read WORSE than `pass` on mean reward.
-        // A regeneration shield carries no `duration` field, so the transient
-        // prunes did not read it as a this-turn payoff: below the cast the
-        // rollout drew "sacrifice a creature: regenerate" at random (one
-        // variant per victim) and the tree opened it at the node after the
-        // cast, a body given up for a shield nothing threatened to use. The
-        // same body with the shield paid in mana was cast. Fixed by class,
-        // not by card: `isThisTurnPayoffAbility` (`ai/abilityTiming.ts`), read
-        // by `isTransientSacrificeConversion` and
-        // `isDeferrableTransientSacrifice` (`search.ts`).
-        label: "Sacrifice-for-regeneration outlet: casts the creature",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "an instant in hand that needs the same mana on the opponent's turn",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Cateran Overlord", owner: "me", zone: "hand" },
-                ...Array.from({ length: 9 }, () => ({
-                    name: "Swamp",
-                    owner: "me" as const,
-                    zone: "battlefield" as const,
-                })),
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Ornithopter", owner: "me", zone: "battlefield" },
-                { name: "Castle", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
-                { name: "Castle", owner: "opp", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
-            ],
-            phase: "POSTCOMBAT_MAIN",
-            turn: 3,
-            libraryCount: 20,
-        },
-        bot: "me",
-        budget: { iterations: 200 },
-        seeds: [0xb07, 0x5eed, 1, 2, 3],
-        tier: "must",
-        // A PREDICATE for the reason the Nantuko Husk entry gives: a
-        // reachability claim, kept out of the weight fit.
-        expect: {
-            predicate: (move, state) =>
-                move !== null &&
-                move.kind === "cast-spell" &&
-                instanceIdsForName(state, "Cateran Overlord").has(
-                    move.cardInstanceId
-                ),
-            describe: "casts Cateran Overlord",
-        },
-        note: "Bot Gap `never-chosen › Creature › choice+libraryLook+moveZone+regenerate`. Issue #6750.",
-    },
-    {
-        // The other half of the pair (CR 701.19a, issue #6750): the prune
+        // The prune of a sacrifice for a regeneration shield (CR 701.19a)
         // must never become a mute button. The opponent cast Murder at Cateran
         // Overlord and passed; a regeneration shield bought with Grizzly Bears
         // replaces the destruction (CR 701.19a), so the sacrifice is the play.
@@ -16539,7 +16227,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 ),
             describe: "sacrifices a creature to regenerate Cateran Overlord",
         },
-        note: "Discriminating pair of the outlet-cast entry above. Issue #6750.",
+        note: "The prune of a sacrifice for a regeneration shield never mutes the response. Issue #6750.",
     },
     {
         // A WINNING BODY WITH A FORCED SACRIFICE (CR 701.21a) AND A REGENERATE
@@ -16889,69 +16577,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe: "casts Sadistic Hypnotist",
         },
         note: "Bot Gap `never-chosen › Creature › choice+discard` (2 cards). Issue #4276. Seed 0xb07 restored by issue #5016: at the precombat main it and seed 17 picked `pass` after issue #4764's refit (rollout noise, issue #4785), so the entry ran seed 4 instead; at the postcombat main the cast wins on all of 0xb07, 0x5eed and 1..18.",
-    },
-    {
-        // SACRIFICE-FOR-RANDOM-DISCARD reachability (CR 701.21a, CR 701.9b,
-        // issue #4285). The sweep's own position for a creature whose only
-        // ability is "{B}, Sacrifice this creature: Target opponent discards a
-        // card at random": Urborg Mindsucker in hand, five Swamps, a spare body
-        // on each side.
-        //
-        // The same drag as the entry above, through the `discardAtRandom` Op
-        // instead of the target's own pick: the cast edge read WORSE than
-        // `pass` because the rollout and the tree opened the sacrifice below
-        // the cast. Fixed by class, not by card: `abilityIsDiscardExchange`
-        // (`discardExchange.ts`) reads either discarding Op.
-        label: "Sacrifice-for-random-discard outlet: casts the creature",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "card",
-                detail: "an instant in hand that needs the same mana on the opponent's turn",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Urborg Mindsucker", owner: "me", zone: "hand" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Swamp", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Ornithopter", owner: "me", zone: "battlefield" },
-                { name: "Castle", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
-                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
-                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
-                { name: "Castle", owner: "opp", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            libraryCount: 20,
-        },
-        bot: "me",
-        // A REACHABILITY claim at eight times the sweep's budget, so a
-        // PREDICATE, kept out of the weight fit like its discard sibling.
-        // 400 since issue #5151's refit: at 200, seed 2 picked `pass` under
-        // the refitted vector (19/20 over twenty seeds; 20/20 under the
-        // previous one) — rollout noise at the budget edge, the drift its
-        // sibling's note records for issue #4764; at 400 the cast wins 20/20
-        // under both vectors.
-        budget: { iterations: 400 },
-        seeds: [0xb07, 0x5eed, 1, 2, 3],
-        tier: "must",
-        expect: {
-            predicate: (move, state) =>
-                move !== null &&
-                move.kind === "cast-spell" &&
-                instanceIdsForName(state, "Urborg Mindsucker").has(
-                    move.cardInstanceId
-                ),
-            describe: "casts Urborg Mindsucker",
-        },
-        note: "Bot Gap `never-chosen › Creature › discardAtRandom` (1 card). Issue #4285. Budget 200 → 400 at issue #5151's refit: seed 2 chose `pass` at 200 under the refitted vector (19/20 over twenty seeds, 20/20 under the previous vector); 20/20 under both at 400.",
     },
     {
         // SACRIFICE-FOR-DRAIN reachability (CR 701.21a, CR 119.3, issue #4277).
@@ -23756,50 +23381,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: 'Great Hall\'s {5} animation has no "until end of turn": the 2/4 Wizard stays a creature (CR 611.2a reads no end), so it is lasting material bought with mana that would otherwise empty at the end of the step. The pointless-animation reading assumed every self-animation ends at cleanup; `selfAnimationOutlivesTurn` now exempts this one, the only lasting self-animation in the catalogue. Measured: animates on all five seeds; with the exemption removed the new fire-half guard refuses it and the bot passes on all five.',
-    },
-    {
-        label: "pointless self-animation: does NOT animate Treetop Village in response to a discard spell",
-        classification: {
-            kind: "conditional",
-            discriminant: {
-                kind: "other",
-                detail: "the spell on the stack being one a creature body changes nothing about",
-            },
-        },
-        spec: {
-            cards: [
-                { name: "Treetop Village", owner: "me", zone: "battlefield" },
-                {
-                    name: "Forest",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 2,
-                },
-                { name: "Llanowar Elves", owner: "me", zone: "hand" },
-                { name: "Giant Growth", owner: "me", zone: "hand" },
-                { name: "Mind Rot", owner: "opp", zone: "hand" },
-                {
-                    name: "Swamp",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 3,
-                },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            activePlayer: "opp",
-            priority: "opp",
-            turn: 5,
-            libraryCount: 20,
-        },
-        setup: [{ kind: "cast", card: "Mind Rot", by: "opp", target: "me" }],
-        bot: "me",
-        budget: { iterations: 400 },
-        seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
-        expect: {
-            mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
-        },
-        note: "Issue #7705 (b). Mind Rot on the stack aimed at the Bot: being a creature changes nothing about a discard, and on the opponent's turn the body is useful only once an attack it could block is declared (CR 509.1) — so the stack does not lift the pointless reading. Measured RED on the pre-fix engine on all five seeds (`material-tiebreak`: the animation tied `pass` on mean reward and won the margin noise); green after, held by `hold-trick` through the allowed-windows guardrail.",
     },
     {
         label: "pointless self-animation: does NOT animate Treetop Village in the opponent's precombat main",

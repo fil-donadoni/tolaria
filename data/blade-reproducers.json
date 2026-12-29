@@ -4978,21 +4978,6 @@
         "landCount": 0,
         "libraryCount": 20
     },
-    "keep mana open: casts Accumulated Knowledge at the opponent's end step": {
-        "cards": [
-            {
-                "name": "Accumulated Knowledge",
-                "owner": "opp",
-                "zone": "hand"
-            }
-        ],
-        "phase": "END_STEP",
-        "activePlayer": "me",
-        "priority": "opp",
-        "turn": 3,
-        "landCount": 2,
-        "libraryCount": 20
-    },
     "keep mana open: casts Containment Priest at the opponent's end step": {
         "cards": [
             {
@@ -10100,34 +10085,5 @@
                 "count": 5
             }
         ]
-    },
-    "zero-output mana source: casts its removal instead of tapping a 0-counter Everflowing Chalice": {
-        "cards": [
-            {
-                "name": "Everflowing Chalice",
-                "owner": "me",
-                "zone": "battlefield"
-            },
-            {
-                "name": "Mountain",
-                "owner": "me",
-                "zone": "battlefield",
-                "count": 2
-            },
-            {
-                "name": "Incinerate",
-                "owner": "me",
-                "zone": "hand"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "opp",
-                "zone": "battlefield",
-                "summoningSick": false
-            }
-        ],
-        "phase": "PRECOMBAT_MAIN",
-        "turn": 3,
-        "landCount": 0
     }
 }

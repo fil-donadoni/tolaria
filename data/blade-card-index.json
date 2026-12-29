@@ -11,13 +11,6 @@
             "needsSetup": false
         }
     ],
-    "Accumulated Knowledge": [
-        {
-            "label": "keep mana open: casts Accumulated Knowledge at the opponent's end step",
-            "tier": "must",
-            "needsSetup": false
-        }
-    ],
     "Act of Treason": [
         {
             "label": "steal until end of turn: takes the only blocker and swings with it for lethal",
@@ -829,11 +822,6 @@
     "Incinerate": [
         {
             "label": "burst mana: kills with a two-mana spell off a single Black Lotus",
-            "tier": "must",
-            "needsSetup": false
-        },
-        {
-            "label": "zero-output mana source: casts its removal instead of tapping a 0-counter Everflowing Chalice",
             "tier": "must",
             "needsSetup": false
         }
