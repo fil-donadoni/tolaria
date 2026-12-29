@@ -497,6 +497,7 @@ import {
 import type { LayerStateView } from "./layers";
 import {
     anyDamageUnpreventableStatic,
+    isDamagePreventedByNamedSourceStatic,
     type UnpreventableStateView,
 } from "./combatDamagePrevention";
 import {
@@ -8029,6 +8030,12 @@ export function runDamageReplacement(
                 unpreventable,
                 sourceColors
             ) ||
+            isDamagePreventedByNamedSourceStatic(
+                state,
+                sourceInstanceId,
+                target,
+                unpreventable
+            ) ||
             recipientKeyedSourceShieldPrevents(
                 state,
                 sourceInstanceId,
@@ -8076,6 +8083,12 @@ export function runDamageReplacement(
             isCombat,
             unpreventable,
             sourceColors
+        ) ||
+        isDamagePreventedByNamedSourceStatic(
+            state,
+            sourceInstanceId,
+            transient.target,
+            unpreventable
         ) ||
         recipientKeyedSourceShieldPrevents(
             state,
