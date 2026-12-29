@@ -170,7 +170,7 @@ export function tokenizeQuery(text: string): string[] {
 export const MIN_TEXT_QUERY_LENGTH = 3;
 
 /** Single shared gate for the whole text query (name + aggregated oracle text).
- *  Both `hasAnyFilter` (idle) and `matchesText` (constraint) route through this
+ *  Both `hasAnyFilter` (idle) and `textQueryTokens` (constraint) route through this
  *  so they can never disagree about whether the query is active. */
 export function isTextActive(text: string): boolean {
     return text.trim().length >= MIN_TEXT_QUERY_LENGTH;
@@ -193,14 +193,11 @@ function entryTypeFold(entry: CardIndexEntry): string {
     return fold;
 }
 
-function matchesText(entry: CardIndexEntry, text: string): boolean {
-    // Below the 3-char gate the text query is inert — other filters still
-    // apply, but the text never constrains results.
-    if (!isTextActive(text)) return true;
-    // Fold accents so "ifh-bi" matches "Ifh-B/ff Efreet". The index carries
-    // pre-folded fields; the query is folded here.
-    const tokens = tokenizeQuery(foldAccents(text.toLowerCase()));
-    if (tokens.length === 0) return true;
+/** Whether the card says every token: in its name, rules or type line. */
+export function entrySaysAll(
+    entry: CardIndexEntry,
+    tokens: readonly string[]
+): boolean {
     return tokens.every(
         (t) =>
             entry.nameFold.includes(t) ||
@@ -345,7 +342,7 @@ function rowPassesCheapFilters(
         return false;
     if (textTokens.length > 0) {
         // A catalogue row carries no oracle text, so the name and the type
-        // line are the only fields `matchesText` can match on — mirror
+        // line are the only fields `entrySaysAll` can match on — mirror
         // exactly that branch (the entry's type fold is built from the same
         // type line, see `makeCatalogueEntry`).
         const typeFold = foldAccents(row.typeLine.toLowerCase());
@@ -358,8 +355,9 @@ function rowPassesCheapFilters(
     return matchesColors(colors, filters);
 }
 
-/** The folded, tokenised text query, or `[]` when the query is inert. */
-function textQueryTokens(text: string): string[] {
+/** The folded, tokenised text query, or `[]` when the query is inert. Accents
+ *  fold so "ifh-bi" finds "Ifh-Bíff Efreet". */
+export function textQueryTokens(text: string): string[] {
     if (!isTextActive(text)) return [];
     return tokenizeQuery(foldAccents(text.toLowerCase()));
 }
@@ -509,7 +507,7 @@ export function useCardSearch(
                         : undefined
                 ) &&
                 matchesCube(e.cardId, e.name, cubeIds) &&
-                matchesText(e, filters.text) &&
+                entrySaysAll(e, textTokens) &&
                 matchesColors(e.colors, filters) &&
                 matchesTypes(e, filters.types, filters.typeMode) &&
                 matchesManaValue(e.manaValue, filters.manaValues) &&

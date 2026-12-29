@@ -9,7 +9,7 @@ function tokens(query: string): string[] {
 }
 
 // A card matches when every token is a substring of its folded name, which is
-// what `matchesText` does for the name field.
+// what `entrySaysAll` does for the name field.
 function findsName(query: string, name: string): boolean {
     const fold = foldAccents(name.toLowerCase());
     return tokens(query).every((t) => fold.includes(t));

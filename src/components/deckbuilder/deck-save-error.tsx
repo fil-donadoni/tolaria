@@ -5,6 +5,8 @@ import { convexErrorData } from "~/lib/mutation-error";
 interface DeckSaveErrorProps {
     error: unknown;
     onLeave: () => void;
+    /** The button that saves again. */
+    retry?: string;
 }
 
 /**
@@ -12,7 +14,11 @@ interface DeckSaveErrorProps {
  * the server keeps refusing would otherwise trap the player on this screen, so
  * leaving without it is offered explicitly.
  */
-export default function DeckSaveError({ error, onLeave }: DeckSaveErrorProps) {
+export default function DeckSaveError({
+    error,
+    onLeave,
+    retry = "Done",
+}: DeckSaveErrorProps) {
     return (
         <Banner tone="danger" role="alert" className="shrink-0">
             <span className="flex flex-wrap items-center gap-2">
@@ -20,7 +26,7 @@ export default function DeckSaveError({ error, onLeave }: DeckSaveErrorProps) {
                     Your latest changes are not saved.{" "}
                     {convexErrorData(error) ??
                         "The server could not save them."}{" "}
-                    Press Done to try again.
+                    Press {retry} to try again.
                 </span>
                 <Button
                     size="large"

@@ -11,7 +11,7 @@ import {
 } from "../useCardSearch";
 import type { FullCatalogueRow } from "~/lib/fullCatalogue";
 
-// The text predicate (`matchesText`) is module-private; we exercise it through
+// The text predicate is module-private; we exercise it through
 // the same surfaces production code uses — `isTextActive` (the shared gate),
 // `hasAnyFilter` (idle detection), and a tiny re-implementation-free filter
 // pass mirroring `useCardSearch`'s combined predicate via the public helpers.

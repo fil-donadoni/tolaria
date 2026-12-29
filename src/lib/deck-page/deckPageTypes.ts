@@ -12,6 +12,8 @@ export interface DeckRow {
     /** The chosen printing (`DeckCard.cardId`). */
     cardId: string;
     definitionId?: string;
+    /** This printing was picked for this deck (`DeckCard.printChosen`). */
+    printChosen?: true;
     name: string;
     count: number;
     /** False when neither the registry nor the catalogue can describe the
