@@ -643,6 +643,10 @@ export interface GateInput {
     readonly plannedMechanics: readonly string[];
     /** Keywords GRANTED whose implementation is definition-level (issue #2700). */
     readonly ungrantableKeywords: readonly string[];
+    /** The printed back face of a card whose FRONT face `definition` is
+     *  (CR 712.2): each face is gated alone, and a front that returns itself
+     *  transformed is smoked against the face it turns to. */
+    readonly backFace?: CompiledDefinition["backFace"];
     /** The golden fixtures whose forms clear a card-dependent skip. Omitted
      *  in production — the registry is the only source; a test passes its
      *  own to exercise a fixture that does not exist yet. */
@@ -890,7 +894,9 @@ export function runGates(input: GateInput): GateResult {
         const covered = fixtureForms(input.fixtures ?? GOLDEN_FIXTURES);
         const seen = new Set<string>();
         for (const { skip, form } of cardDependentSkips(
-            definition,
+            input.backFace === undefined
+                ? definition
+                : { ...definition, backFace: input.backFace },
             rebuiltTriggers,
             covered
         )) {

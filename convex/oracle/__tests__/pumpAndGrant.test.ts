@@ -5,8 +5,8 @@
 //  1. GOLDENS — real corpus cards compiled whole: an announced target (Sure
 //     Strike) and the source itself behind an activated cost (Pardic Lancer).
 //     Both effects name the SAME selector: the subject is announced once.
-//     Overload's `$each` body (Weapon Surge) is a `GOLDEN_FIXTURES` row,
-//     compared whole by `goldenFixtures.test.ts`; here it must reach `ready`.
+//     Overload's `$each` body (Weapon Surge) must reach `ready`: the smoke
+//     scenario runs it.
 //     A keyword PAIR (Daring Leap) is one grant per keyword, printed order.
 //     A GROUP subject ("creatures you control get +1/+1 and gain vigilance",
 //     Dawnfeather Eagle; "Raccoons you control …", Brambleguard Veteran)
@@ -172,7 +172,7 @@ describe("pump and grant — goldens (CR 613.4c, CR 613.1f, CR 611.2a)", () => {
         );
     });
 
-    it("Weapon Surge: the overload sweep reaches ready through its golden fixture", () => {
+    it("Weapon Surge: the overload sweep reaches ready", () => {
         expect(
             compiled(instant("Weapon Surge", "{R}", WEAPON_SURGE)).state
         ).toBe("ready");

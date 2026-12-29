@@ -198,6 +198,9 @@ export interface SmokeSourceSpec {
      *  sits in that zone of its owner's when the ability resolves. Present only
      *  with `onBattlefieldAtResolution: false` and no `departedTo`. */
     readonly resolvesFrom?: SmokeSourceZone;
+    /** The host's printed back face. The seeded source carries it only where
+     *  the script turns it to that face (`analyseSourceTransform`). */
+    readonly backFace?: CardDefinition["backFace"];
 }
 
 /** The zones off the battlefield an ability's own card can be seeded in. */
@@ -626,6 +629,7 @@ export function abilityHost(
         activatedAbilities?: readonly { effects?: readonly EffectOp[] }[];
         triggeredAbilities?: readonly { effects?: readonly EffectOp[] }[];
         triggerDescriptors?: readonly { effects?: readonly EffectOp[] }[];
+        backFace?: CardDefinition["backFace"];
     },
     onBattlefieldAtResolution: boolean,
     /** An ACTIVATED ability announces its X (CR 107.3a); a triggered one does
@@ -681,6 +685,9 @@ export function abilityHost(
             definition.staticAbilities.length === 0
                 ? {}
                 : { keywords: definition.staticAbilities }),
+            ...(definition.backFace === undefined
+                ? {}
+                : { backFace: definition.backFace }),
             onBattlefieldAtResolution: onBattlefield,
             ...(departedTo === undefined ? {} : { departedTo }),
             ...(resolvesFrom !== undefined &&
@@ -853,6 +860,9 @@ export interface Scenario {
      *  (`recordSlotBinding`); absent when no analysed Op binds one. The
      *  `delayedTrigger` assertor predicts a `$b.controller` capture from it. */
     slotBindings?: Readonly<Record<string, number>>;
+    /** The one token each `createToken` binding names (`recordMadeToken`);
+     *  absent when none. Read by the `attach` assertor. */
+    madeTokens?: Readonly<Record<string, CreateTokenOp["token"]>>;
     /** The announced graveyard-card slot each `bind` of a modelled
      *  `moveZone` to the battlefield names (`returnedSlotBindings`); absent
      *  when none. The `delayedTrigger` assertor pins a capture of one to the
@@ -1444,7 +1454,10 @@ function countBankFlags(
 function sourceCardId(
     source: SmokeSourceSpec,
     /** The host keywords the seeded source carries (`sourceKeywords`). */
-    keywords: readonly string[] = []
+    keywords: readonly string[] = [],
+    /** The back face the seeded source turns to, when the script transforms
+     *  it (`analyseSourceTransform`). */
+    backFace?: SmokeSourceSpec["backFace"]
 ): string {
     const types = source.types.slice();
     const subtypes = (source.subtypes ?? []).slice();
@@ -1457,11 +1470,12 @@ function sourceCardId(
     // the cost is generic mana worth the host's printed mana value
     // (CR 202.3), or the {C} of a source whose host gave no cost.
     const printed = source.manaValue;
-    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}${printed === undefined ? "" : `|mv${printed}`}${keywords.length === 0 ? "" : `|kw:${keywords.join(",")}`}`;
+    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}${printed === undefined ? "" : `|mv${printed}`}${keywords.length === 0 ? "" : `|kw:${keywords.join(",")}`}${backFace === undefined ? "" : `|back:${backFace.name}`}`;
     registerTokenDefinition({
         id,
         name: id,
         rarity: "common",
+        ...(backFace === undefined ? {} : { backFace }),
         manaCost:
             printed === undefined
                 ? { C: 1 }
@@ -1706,6 +1720,12 @@ interface Requirements {
     /** The hand count sets, by the player whose hand is banked
      *  (`settleHandCounts`). */
     handCounts: HandCount[];
+    /** The tokens the script itself makes, by the binding naming each
+     *  (`recordMadeToken`). */
+    madeTokens: Map<string, CreateTokenOp["token"]>;
+    /** The `exileAndReturnTransformed` of `$source` the run models
+     *  (`analyseSourceTransform`). */
+    sourceTransform?: SourceTransformOp;
     /** The `bind` names an analysed Op snapshots an announced permanent slot
      *  under, by binding (`recordSlotBinding`) — what a delayed trigger's
      *  `$b.controller` capture is predicted from. */
@@ -1946,14 +1966,14 @@ function recordMilledSet(
 }
 
 /**
- * CR 701.17a — a script whose ONE Op is "<player> mills N cards": held
- * WITHOUT the `mill` row's skip, so the real mill runs on a library seeded
- * `LIBRARY_DEPTH` deep and `seededMillAssertion` reads the top N cards into
- * the graveyard. Only on the top-level walk, for the controller, an opponent,
- * a targeted player or the firing event's player, and a literal count the
- * seeded library holds or an announced X (CR 107.3a). Any other shape —
- * another Op beside it, a binding, a runtime player or amount — returns false
- * and keeps the row's skip, whose argument walk still names a runtime count.
+ * CR 701.17a — a top-level "<player> mills N cards", alone or beside Ops that
+ * move no card (`MILL_COMPANION_OPS`): held WITHOUT the `mill` row's skip, so
+ * the real mill runs on a library seeded `LIBRARY_DEPTH` deep and
+ * `seededMillAssertion` reads the top N cards into the graveyard. Only for the
+ * controller, an opponent, a targeted player or the firing event's player, and
+ * a count the scenario sizes (`isSeededMillCount`). Any other shape — a
+ * binding, a runtime player or amount — returns false and keeps the row's
+ * skip, whose argument walk still names a runtime count.
  */
 function recordSeededMill(
     op: Extract<EffectOp, { op: "mill" }>,
@@ -1962,7 +1982,8 @@ function recordSeededMill(
     // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
     if (
         !req.sweepsRun ||
-        req.scriptLength !== 1 ||
+        !req.topLevelOps.has(op) ||
+        !millStandsAlone(op, req) ||
         !("player" in op) ||
         !("count" in op) ||
         !holdsOnlyKeys(op, ["player", "count"]) ||
@@ -1974,6 +1995,28 @@ function recordSeededMill(
     analyseValue(op.count, req);
     req.millingPlayers.add(assertionPlayerId(op.player));
     return true;
+}
+
+/** The Ops a seeded mill may sit beside: they change a life total or a counter
+ *  tally, so none moves a card into or out of the library and graveyard the
+ *  mill's assertion reads, nor a permanent a mill count counts. An allowlist,
+ *  so a new Op stays out until it is read. */
+const MILL_COMPANION_OPS: ReadonlySet<EffectOp["op"]> = new Set([
+    "gainLife",
+    "loseLife",
+    "dealDamage",
+    "counters",
+]);
+
+/** Whether the script's other Ops neither disturb what `op` mills nor read the
+ *  graveyard it fills. */
+function millStandsAlone(op: EffectOp, req: Requirements): boolean {
+    return [...req.topLevelOps].every(
+        (other) =>
+            other === op ||
+            (MILL_COMPANION_OPS.has(other.op) &&
+                !JSON.stringify(other).includes('"graveyard"'))
+    );
 }
 
 /** The players a seeded mill names: the controller, an opponent, a targeted
@@ -1994,17 +2037,16 @@ function isSeededMillPlayer(
     );
 }
 
-/** A mill count the seeded library sizes: a literal it holds, or a chosen-cost
- *  X the host announces (`SMOKE_CHOSEN_X`, below `LIBRARY_DEPTH`). */
+/** A mill count the scenario sizes: a literal the seeded library holds, or any
+ *  amount `analyseValue` raises no skip on — an announced X (CR 107.3a), a
+ *  count set, the firing event's number. Asked of a scratch record, so a
+ *  refused count leaves nothing behind. */
 function isSeededMillCount(count: EffectValue, req: Requirements): boolean {
     if (typeof count === "number")
         return Number.isInteger(count) && count >= 1 && count <= LIBRARY_DEPTH;
-    return (
-        req.host.xAnnounced &&
-        typeof count === "object" &&
-        "X" in count &&
-        holdsOnlyKeys(count, ["X"])
-    );
+    const probe = emptyRequirements(req.host);
+    analyseValue(count, probe);
+    return probe.skips.length === 0;
 }
 
 /** CR 701.17a — the top `count` cards of the seeded library left it and are in
@@ -2863,9 +2905,15 @@ function analyseValue(
     if (!req.countSets.some((spec) => JSON.stringify(spec) === key))
         req.countSets.push(value.count);
     // A count set's own controller may itself be a ref — unmodelable, save the
-    // iterated player of a players sweep, whose zone is seeded on each side.
+    // iterated player of a players sweep, whose zone is seeded on each side,
+    // and the player the seeded firing event names, whose zone is banked.
     const c = value.count.controller;
-    if (
+    const eventController =
+        typeof c === "object" && c !== null && "ref" in c
+            ? eventPlayerFor(req, c.ref)
+            : undefined;
+    if (eventController !== undefined) recordEventPlayer(req, eventController);
+    else if (
         typeof c === "object" &&
         c !== null &&
         "ref" in c &&
@@ -3291,6 +3339,18 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
         }),
     },
+    // CR 510.2 — "whenever a creature you control deals combat damage to a
+    // player" names the creature that dealt it.
+    DAMAGE_DEALT: {
+        damageSource: (subjectId) => ({
+            type: "DAMAGE_DEALT",
+            sourceInstanceId: subjectId,
+            sourceControllerId: CASTER_ID,
+            target: { type: "player", id: OPPONENT_ID },
+            amount: SMOKE_EVENT_AMOUNT,
+            isCombat: true,
+        }),
+    },
     // CR 701.3a — "whenever this Equipment becomes attached to a creature"
     // names the creature the source became attached to.
     PERMANENT_ATTACHED: {
@@ -3582,6 +3642,15 @@ const EVENT_PLAYER_BUILDERS: Partial<
             permanentSubtypes: ["Forest"],
             forMana: true,
             manaProduced: { G: 1 },
+        }),
+    },
+    // CR 701.23a — "whenever an opponent searches their library, that player
+    // …": the player who searched.
+    LIBRARY_SEARCHED: {
+        playerId: (playerId) => ({
+            type: "LIBRARY_SEARCHED",
+            playerId,
+            libraryOwnerId: playerId,
         }),
     },
     // CR 603.10a — "that creature's controller": the player who controlled
@@ -4815,8 +4884,9 @@ const ATTACH_SKIP_CODE = "unmodelled-object-or-zone";
  * Every other form keeps a skip:
  * - an explicit `attachment` (issue #3248) — the attached object is not
  *   `$source`;
- * - a `ref` target (a just-created token, a reanimated card) — the object
- *   does not exist before the script runs;
+ * - a `ref` target (a reanimated card) — the object does not exist before
+ *   the script runs — unless it names the one creature token the script itself
+ *   created (`recordMadeToken`), which the assertor finds by its kind;
  * - a requirement whose controller is not "you", or unknown — nothing says
  *   which battlefield the creature may sit on;
  * - a host that is no Equipment, or an Equipment that is also a creature
@@ -4850,6 +4920,20 @@ function analyseAttach(op: AttachOp, req: Requirements): void {
         );
         return;
     }
+    const source = seedableSource(req);
+    const equips =
+        source !== undefined &&
+        (source.subtypes ?? []).includes("Equipment") &&
+        !source.types.includes("Creature");
+    if (
+        equips &&
+        "ref" in op.target &&
+        req.madeTokens.has(op.target.ref) &&
+        holdsOnlyKeys(op, ["target"])
+    ) {
+        req.sourceSubject = true;
+        return;
+    }
     if (!("target" in op.target)) {
         skip(
             `attaches to ${JSON.stringify(op.target)} — an object the script itself names, not an announced slot the canned scenario seeds`
@@ -4862,12 +4946,7 @@ function analyseAttach(op: AttachOp, req: Requirements): void {
         );
         return;
     }
-    const source = seedableSource(req);
-    if (
-        source === undefined ||
-        !(source.subtypes ?? []).includes("Equipment") ||
-        source.types.includes("Creature")
-    ) {
+    if (!equips) {
         skip(
             "attaches a $source that is no non-creature Equipment on the battlefield — the seeded source could not equip (CR 301.5c)"
         );
@@ -4876,6 +4955,127 @@ function analyseAttach(op: AttachOp, req: Requirements): void {
     recordSlot(req, op.target.target, "permanent");
     req.casterSlots.add(op.target.target);
     req.sourceSubject = true;
+}
+
+/** CR 111.1 — records the binding of a top-level `createToken` that makes
+ *  exactly one fixed-size creature under the caster's control, so a later
+ *  `attach` to it names an object the assertor can find (`tokenMatcher`). */
+function recordMadeToken(op: CreateTokenOp, req: Requirements): void {
+    if (
+        op.bind !== undefined &&
+        req.topLevelOps.has(op) &&
+        op.count === undefined &&
+        op.controller === "controller" &&
+        op.attachTo === undefined &&
+        op.token.types.includes("Creature") &&
+        typeof op.token.power === "number" &&
+        typeof op.token.toughness === "number"
+    )
+        req.madeTokens.set(op.bind, op.token);
+}
+
+/** CR 701.3a — the source ends attached to the one token of the bound kind.
+ *  Null when the binding names no recorded token. */
+function attachToMadeTokenAssertion(
+    ref: string,
+    scenario: Scenario
+): Assertion | null {
+    const token = scenario.madeTokens?.[ref];
+    const sourceId = scenario.sourcePermanentId;
+    if (token === undefined || sourceId === undefined) return null;
+    const isToken = tokenMatcher(token);
+    return {
+        label: `attach source ${sourceId} to the ${token.name} token ${ref}`,
+        check: (post) => {
+            const board = findPlayer(post, CASTER_ID).battlefield;
+            const attachedTo = board.find((c) => c.id === sourceId)?.attachedTo;
+            const made = board.filter(isToken);
+            return {
+                ok: made.length === 1 && attachedTo === made[0]!.id,
+                detail: `attachedTo ${attachedTo}, matching tokens [${made.map((c) => c.id).join(", ")}]`,
+            };
+        },
+    };
+}
+
+/** The counter a source that will come back transformed is seeded with: the
+ *  object that returns is a new one, so it has none (CR 400.7). */
+const TRANSFORM_WITNESS_COUNTER = "charge";
+
+type SourceTransformOp = Extract<EffectOp, { op: "exileAndReturnTransformed" }>;
+
+/**
+ * CR 712.11a — "exile it, then return it to the battlefield transformed under
+ * its owner's control": the one form the canned run reads back moves `$source`
+ * itself, seeded with the host's OWN back face, when nothing else in the script
+ * names the source (it comes back a new object, CR 400.7). True when it took the Op;
+ * false leaves the Op's table skip.
+ */
+function analyseSourceTransform(
+    op: SourceTransformOp,
+    req: Requirements
+): boolean {
+    // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
+    if (!("target" in op) || !isSourceRef(op.target)) return false;
+    if (!holdsOnlyKeys(op, ["target", "controller"])) return false;
+    if (op.controller !== undefined && op.controller !== "controller")
+        return false;
+    if (!req.topLevelOps.has(op) || req.sourceRefCount !== 1) return false;
+    if (seedableSource(req)?.backFace === undefined) return false;
+    req.sourceTransform = op;
+    req.sourceSubject = true;
+    return true;
+}
+
+/** A count set or sweep sized on boards the source leaves and re-enters as
+ *  another kind would be a guess: it raises the skip the Op's own argument
+ *  walk gives a `$source` it does not model. */
+function settleSourceTransform(req: Requirements): void {
+    const op = req.sourceTransform;
+    if (
+        op === undefined ||
+        (req.sweeps.length === 0 && req.countSets.length === 0)
+    )
+        return;
+    req.skips.push({
+        code: "source-or-each-subject",
+        reason: `Op "${op.op}" acts on $source — covered by the card's own per-card test`,
+        op,
+    });
+}
+
+/** The source is on its owner's battlefield as a new object showing its back
+ *  face: that face's type line and printed size, no seeded counter. Null for any other Op. */
+function sourceTransformAssertion(
+    op: EffectOp,
+    scenario: Scenario
+): Assertion | null {
+    const back = scenario.sourceSpec?.backFace;
+    const sourceId = scenario.sourcePermanentId;
+    if (
+        op.op !== "exileAndReturnTransformed" ||
+        back === undefined ||
+        sourceId === undefined
+    )
+        return null;
+    return {
+        label: `source ${sourceId} returns transformed as "${back.name}"`,
+        check: (post) => {
+            const card = findPlayer(post, CASTER_ID).battlefield.find(
+                (c) => c.id === sourceId
+            );
+            return {
+                ok:
+                    card?.transformed === true &&
+                    (card.counters?.[TRANSFORM_WITNESS_COUNTER] ?? 0) === 0 &&
+                    sameMembers(card.types, back.types) &&
+                    sameMembers(card.subtypes, back.subtypes ?? []) &&
+                    card.power === back.power &&
+                    card.toughness === back.toughness,
+                detail: `transformed ${card?.transformed}, ${card?.types.join(" ")} ${card?.power}/${card?.toughness}`,
+            };
+        },
+    };
 }
 
 type CreateTokenCopyOp = Extract<EffectOp, { op: "createTokenCopy" }>;
@@ -5948,14 +6148,25 @@ function analysePickSacrifice(op: SacrificeOp, req: Requirements): boolean {
     return true;
 }
 
+/** "Sacrifice ANOTHER creature": the pick never offers the ability's source, so
+ *  a source seeded for a later Op is no candidate of it. */
+function pickSparesSource({ choice }: ChoicePermanentPick): boolean {
+    const filter = choice.filter as { excludeSource?: unknown } | undefined;
+    return filter?.excludeSource === true;
+}
+
 /** Whether another part of the script seeds or moves a permanent the
  *  chooser's battlefield holds: a sweep, a permanent target slot, a seeded
- *  source or `$event` subject, a battlefield count set. The pick's candidates
- *  would then not be the seeded ones alone. */
-function chooserBoardTouchedElsewhere(req: Requirements): boolean {
+ *  source the pick could take (`pickSparesSource`) or `$event` subject, a
+ *  battlefield count set. The pick's candidates would then not be the seeded
+ *  ones alone. */
+function chooserBoardTouchedElsewhere(
+    pick: ChoicePermanentPick,
+    req: Requirements
+): boolean {
     return (
         req.sweeps.length > 0 ||
-        req.sourceSubject ||
+        (req.sourceSubject && !pickSparesSource(pick)) ||
         req.eventSubject !== undefined ||
         [...req.targetSlots.values()].some((kind) => kind === "permanent") ||
         req.countSets.some((spec) => spec.zone === "battlefield")
@@ -5970,7 +6181,10 @@ function settleChoicePermanents(req: Requirements): void {
     if (req.choicePermanents.size === 0) return;
     const raised: SmokeSkip[][] = [];
     req.choicePermanents.forEach((pick, bind) => {
-        if (pick.actedBy !== undefined && !chooserBoardTouchedElsewhere(req))
+        if (
+            pick.actedBy !== undefined &&
+            !chooserBoardTouchedElsewhere(pick, req)
+        )
             return;
         req.choicePermanents.delete(bind);
         if (pick.fallback !== undefined) {
@@ -8010,6 +8224,11 @@ function analyseOp(op: EffectOp, req: Requirements): void {
     }
     if (op.op === "createTokenCopy" && analyseSourceTokenCopy(op, req)) return;
     if (op.op === "payVariableMana" && admitVariablePayment(op, req)) return;
+    if (
+        op.op === "exileAndReturnTransformed" &&
+        analyseSourceTransform(op, req)
+    )
+        return;
     if (isScenarioSkipped(op)) {
         // `mill` is a table row; its `bindAll` is what a later land-inclusive
         // grant may name (`isMilledCardGrant`). Recorded without reading a
@@ -8773,6 +8992,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // back, and what it does not model it skips under its own
             // reason. A targeted / ref controller is not modelled — skip and
             // let the card's own per-card test cover it.
+            recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
             if (
@@ -9098,6 +9318,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleHandCounts(req);
     settleSlotMoves(req);
     settleSourceMove(req);
+    settleSourceTransform(req);
     if (req.skips.length > 0) return { skip: req.skips };
 
     // A permanent target lives on the OPPONENT's battlefield (so destroy/exile
@@ -9539,21 +9760,36 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         }
         sourcePermanentId = SOURCE_PERMANENT_ID;
         p1Bf.push(
-            makeInstance(sourceCardId(source, req.sourceKeywords), {
-                id: SOURCE_PERMANENT_ID,
-                controllerId: CASTER_ID,
-                ownerId: CASTER_ID,
-                zone: "battlefield",
-                isSummoningSick: false,
-                isTapped: req.sourceTapAction === "untap",
-                ...(req.hostSubject ? { attachedTo: HOST_PERMANENT_ID } : {}),
-                ...(sourceCounters === undefined
-                    ? {}
-                    : { counters: sourceCounters }),
-                ...(req.readsSourceChosenX === true
-                    ? { chosenXOnCast: SMOKE_CHOSEN_X }
-                    : {}),
-            })
+            makeInstance(
+                sourceCardId(
+                    source,
+                    req.sourceKeywords,
+                    req.sourceTransform === undefined
+                        ? undefined
+                        : source.backFace
+                ),
+                {
+                    id: SOURCE_PERMANENT_ID,
+                    controllerId: CASTER_ID,
+                    ownerId: CASTER_ID,
+                    zone: "battlefield",
+                    isSummoningSick: false,
+                    isTapped: req.sourceTapAction === "untap",
+                    ...(req.hostSubject
+                        ? { attachedTo: HOST_PERMANENT_ID }
+                        : {}),
+                    ...(sourceCounters === undefined
+                        ? {}
+                        : { counters: sourceCounters }),
+                    // Lost on the way through exile (CR 400.7).
+                    ...(req.sourceTransform === undefined
+                        ? {}
+                        : { counters: { [TRANSFORM_WITNESS_COUNTER]: 1 } }),
+                    ...(req.readsSourceChosenX === true
+                        ? { chosenXOnCast: SMOKE_CHOSEN_X }
+                        : {}),
+                }
+            )
         );
     }
     // CR 113.6b — a source that resolves from its owner's graveyard or hand
@@ -9741,7 +9977,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     const seatCounts = countedSweepSeats(req, sweeps, [...p1Bf, ...p2Bf]);
     const collision = crossPlayerCountCollision(
-        req.countSets,
+        req,
         [...p1Bf, ...p2Bf].filter(
             (card) => seatCounts?.seatIds.has(card.id) !== true
         ),
@@ -9891,6 +10127,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ? {}
             : { exiledGraveyards }),
         ...(heldBundles === undefined ? {} : { heldBundles }),
+        ...(req.madeTokens.size === 0
+            ? {}
+            : { madeTokens: Object.fromEntries(req.madeTokens) }),
         ...(req.slotBindings.size === 0
             ? {}
             : { slotBindings: Object.fromEntries(req.slotBindings) }),
@@ -10019,6 +10258,21 @@ const FOR_EACH_UNMODELLED: ScenarioSkipRow = {
 };
 
 /** What the body does to each member, as the assertor observes it. */
+type CombatRestrictionFlag =
+    | "cantAttackThisTurn"
+    | "cantBlockThisTurn"
+    | "cantBeBlockedThisTurn";
+
+/** The flag each per-creature `restrictCombat` restriction sets. A
+ *  restriction with no row (a game-wide one, a must-block) is unplanned. */
+const COMBAT_RESTRICTION_FLAGS: Readonly<
+    Record<string, CombatRestrictionFlag | undefined>
+> = {
+    "cant-attack": "cantAttackThisTurn",
+    "cant-block": "cantBlockThisTurn",
+    "cant-be-blocked": "cantBeBlockedThisTurn",
+};
+
 type SweepOutcome =
     | {
           readonly kind: "destroy" | "sacrifice" | "bounce" | "tap" | "untap";
@@ -10054,6 +10308,9 @@ type SweepOutcome =
      *  with a "this turn" duration (CR 514.2), until the cleanup step. */
     | { readonly kind: "lifeLock"; readonly gameLong: boolean }
     | { readonly kind: "grant"; readonly ability: string }
+    /** CR 508.1c / 509.1b — a "this turn" combat restriction, read back off
+     *  the member's own flag. */
+    | { readonly kind: "restrict"; readonly flag: CombatRestrictionFlag }
     /** A body of several Ops, each a modification the member keeps beside the
      *  others ("get +1/+0 and gain deathtouch"): every part shows on a member
      *  and none on a bystander. */
@@ -10407,6 +10664,15 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 holdsOnlyKeys(body, ["target", "ability", "duration"])
                 ? { kind: "grant", ability: body.ability }
                 : null;
+        case "restrictCombat": {
+            const flag = COMBAT_RESTRICTION_FLAGS[body.restriction];
+            return flag !== undefined &&
+                "target" in body &&
+                isEachRef(body.target) &&
+                holdsOnlyKeys(body, ["restriction", "target"])
+                ? { kind: "restrict", flag }
+                : null;
+        }
         default:
             return null;
     }
@@ -10518,21 +10784,40 @@ function playerBodyOutcome(
     }
 }
 
-/** CR 613.1f / 613.4c — a body of several Ops the sweep reads together: at most
- *  one pump and any number of different keyword grants, in any order, each on
- *  `$each`. Any other list is null: its Ops may undo or move what another one is
- *  read off. */
+/** What a part of a several-Op body is read off, or null for a part that
+ *  cannot be read beside another: each keyword and each restriction flag is its
+ *  own, while a pump and `+1/+1` counters both show in P/T (CR 613.4c). */
+function compoundPartSurface(part: SweepOutcome | null): string | null {
+    switch (part?.kind) {
+        case "grant":
+            return `keyword ${part.ability}`;
+        case "restrict":
+            return part.flag;
+        case "pump":
+            return "P/T";
+        case "counters":
+            return typeof part.amount === "number" ? "P/T" : null;
+        default:
+            return null;
+    }
+}
+
+/** CR 613.1f / 613.4c — a body of several Ops the sweep reads together, in any
+ *  order, each on `$each` and each read off its own surface
+ *  (`compoundPartSurface`). Any other list is null: its Ops may undo or move
+ *  what another one is read off. */
 function compoundBodyOutcome(body: readonly EffectOp[]): SweepOutcome | null {
     const parts: SweepOutcome[] = [];
-    const granted = new Set<string>();
+    const surfaces = new Set<string>();
     for (let i = 0; i < body.length; i++) {
         const part = permanentBodyOutcome(body[i]!);
-        if (part?.kind === "grant" && !granted.has(part.ability))
-            granted.add(part.ability);
-        else if (part?.kind !== "pump") return null;
+        const surface = compoundPartSurface(part);
+        if (part === null || surface === null || surfaces.has(surface))
+            return null;
+        surfaces.add(surface);
         parts.push(part);
     }
-    return granted.size >= parts.length - 1 ? { kind: "all", parts } : null;
+    return { kind: "all", parts };
 }
 
 /** The outcomes that leave a member on the battlefield, where it shows them. */
@@ -10541,6 +10826,7 @@ const IN_PLACE_OUTCOMES: ReadonlySet<SweepOutcome["kind"]> = new Set([
     "counters",
     "grant",
     "pump",
+    "restrict",
     "tap",
     "untap",
 ]);
@@ -10565,7 +10851,8 @@ function outcomeReadableOn(
         return outcome.parts.every((p) => outcomeReadableOn(p, members));
     if (outcome.kind === "pump")
         return creatures && toughness + outcome.toughness > 0;
-    if (outcome.kind === "counters") return creatures;
+    if (outcome.kind === "counters" || outcome.kind === "restrict")
+        return creatures;
     if (outcome.kind === "damage")
         return (
             creatures &&
@@ -11213,10 +11500,11 @@ function planTargetSweep(
         spec = specs.members[0]!;
         outcome = { kind: "destroy" };
     } else {
-        if (op.effects.length !== 1) return null;
         const body = op.effects[0]!;
-        if (body.op === "attach") return planEventSubjectAttach(op, body, req);
-        outcome = permanentBodyOutcome(body);
+        if (op.effects.length > 1) outcome = compoundBodyOutcome(op.effects);
+        else if (body.op === "attach")
+            return planEventSubjectAttach(op, body, req);
+        else outcome = permanentBodyOutcome(body);
     }
     if (outcome === null || !outcomeReadableOn(outcome, [spec])) return null;
     if (outcome.kind === "damage") analyseValue(outcome.amount, req);
@@ -11872,6 +12160,13 @@ function sweepCheckFor(
                 );
             };
         }
+        case "restrict":
+            return (post, hit) => {
+                const card = sweepPermanent(post, id);
+                return (
+                    card !== undefined && (card[outcome.flag] === true) === hit
+                );
+            };
         // CR 701.3a — a member ends attached to the event's creature; a
         // bystander stays attached to nothing.
         case "attachToEventSubject":
@@ -12564,29 +12859,63 @@ function countScopeHolds(
 
 /** A battlefield-wide count set (CR 403.1) reads every seat, so a permanent
  *  another part of the script seeded (a target, a pick, a sweep member, a
- *  sibling count's bank) would join the bank `predictAmount` sizes. Skips when one might, so the
- *  prediction is never a guess; the seeded `$source` is `sourceContributesTo`'s. */
+ *  sibling count's bank) would join the bank `predictAmount` sizes. In a script
+ *  that counts the firing event's player's board, or mills by a count, the same
+ *  holds for every battlefield count on its own seat, and for a permanent
+ *  another Op creates there. Skips when one might, so the prediction is never a
+ *  guess; the seeded `$source` is `sourceContributesTo`'s. */
 function crossPlayerCountCollision(
-    specs: readonly EffectCountSpec[],
+    req: Requirements,
     battlefield: readonly CardInstanceState[],
     banks: ReadonlyMap<EffectCountSpec, ReadonlySet<CardInstanceState>>
 ): SmokeSkip | undefined {
-    const collides = specs.some(
+    const specs = req.countSets.filter((spec) => spec.zone === "battlefield");
+    const countsEventPlayer = specs.some(
         (spec) =>
-            spec.acrossAllPlayers === true &&
-            spec.zone === "battlefield" &&
-            battlefield.some(
+            spec.controller !== undefined &&
+            eventPlayerRefOf(spec.controller) !== undefined
+    );
+    const everySeat =
+        countsEventPlayer ||
+        [...req.topLevelOps].some(
+            (op) => op.op === "mill" && typeof op.count !== "number"
+        );
+    const collides =
+        (countsEventPlayer &&
+            [...req.topLevelOps].some(createsForAnotherSeat)) ||
+        specs.some((spec) => {
+            if (!everySeat && spec.acrossAllPlayers !== true) return false;
+            // A seat `countScopeHolds` does not decide (the event's player, a
+            // targeted one) is the opponent's: EVENT_PLAYER_ID.
+            const holds =
+                countScopeHolds(spec) ??
+                ((id: string) => id === EVENT_PLAYER_ID);
+            return battlefield.some(
                 (card) =>
+                    holds(card.controllerId) &&
                     banks.get(spec)?.has(card) !== true &&
                     card.id !== SOURCE_PERMANENT_ID &&
                     seededPermanentMayCount(card, spec.filter)
-            )
-    );
+            );
+        });
     if (!collides) return undefined;
     return {
         code: "runtime-amount",
         reason: `a battlefield-wide count set would also see a permanent the script seeds for another Op — the predicted count would be a guess`,
     };
+}
+
+/** Whether `node` holds an Op that puts a permanent onto the battlefield, not
+ *  plainly under the caster's control. */
+function createsForAnotherSeat(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    const fields = node as Record<string, unknown>;
+    if (
+        (fields.op === "createToken" || fields.to === "battlefield") &&
+        fields.controller !== "controller"
+    )
+        return true;
+    return Object.values(fields).some(createsForAnotherSeat);
 }
 
 /** Whether a seeded permanent could be counted by `filter`: its combat role
@@ -13993,7 +14322,8 @@ const OP_ASSERTORS: AssertorTable = {
     // skipped upstream (returns null defensively here).
     attach(rawOp, scenario) {
         const op = rawOp as AttachOp;
-        if (!("target" in op.target)) return null;
+        if ("ref" in op.target)
+            return attachToMadeTokenAssertion(op.target.ref, scenario);
         if (op.attachment !== undefined && !("target" in op.attachment))
             return null;
         const hostId = scenario.targetPermanentIds[op.target.target];
@@ -15664,6 +15994,11 @@ function planWith(
             assertions.push(copied);
             continue;
         }
+        const transformed = sourceTransformAssertion(op, built);
+        if (transformed !== null) {
+            assertions.push(transformed);
+            continue;
+        }
         const paid = variablePaymentAssertion(op, built, built.state);
         if (paid !== null) {
             assertions.push(paid);
@@ -15835,6 +16170,7 @@ function emptyRequirements(
         milledPickBindings: new Set(),
         pendingMills: new Map(),
         handCounts: [],
+        madeTokens: new Map(),
         slotBindings: new Map(),
         returnedSlotBindings: new Map(),
     };

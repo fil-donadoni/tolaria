@@ -3594,60 +3594,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 613.1f + CR 611.2a — "gets +1/+0 and gains first strike until end of
-    // turn" under Overload: the pump and the `grantAbility` share one body of
-    // the announced-set sweep, a two-Op body the canned scenario does not seed
-    // (a one-Op pump body runs).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "2c46bc05-1133-4eaf-8865-eb8a1d880bd9",
-            name: "Weapon Surge",
-            manaCost: "{R}",
-            typeLine: "Instant",
-            oracleText:
-                'Target creature you control gets +1/+0 and gains first strike until end of turn.\nOverload {1}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            layout: "normal",
-        },
-        expected: {
-            name: "Weapon Surge",
-            types: ["Instant"],
-            manaCost: { R: 1 },
-            oracleText:
-                'Target creature you control gets +1/+0 and gains first strike until end of turn.\nOverload {1}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            overload: {
-                id: "overload",
-                description: "Overload {1}{R}",
-                mana: { X: 1, R: 1 },
-            },
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "pump",
-                            target: { ref: "$each" },
-                            power: 1,
-                            toughness: 0,
-                            duration: { phase: "end-of-turn" },
-                        },
-                        {
-                            op: "grantAbility",
-                            target: { ref: "$each" },
-                            ability: "first strike",
-                            duration: { phase: "end-of-turn" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: {
-                type: "Creature",
-                count: 1,
-                controller: "you",
-            },
-        },
-    },
     // "Untap up to three lands": a sweep over the set a `choice` just bound. The
     // canned scenario answers no choice, so the bound set stays unseeded and
     // this row is the evidence the clause is emitted as written.
@@ -14764,98 +14710,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 715.2b + CR 712.11a — a Saga's final chapter returning it transformed: `exileAndReturnTransformed` on
-    // `$source`, which the canned smoke scenario does not stage for a chapter.
-    {
-        rule: "chapter",
-        card: {
-            name: "Era of Enlightenment // Hand of Enlightenment",
-            manaCost: "",
-            typeLine: "Enchantment — Saga // Enchantment Creature — Human Monk",
-            oracleText: "",
-            oracleId: "a6d646e8-0d84-489b-a46a-3bd5b1141864",
-            layout: "transform",
-            faces: [
-                {
-                    name: "Era of Enlightenment",
-                    manaCost: "{1}{W}",
-                    typeLine: "Enchantment — Saga",
-                    oracleText:
-                        "(As this Saga enters and after your draw step, add a lore counter.)\nI — Scry 2.\nII — You gain 2 life.\nIII — Exile this Saga, then return it to the battlefield transformed under your control.",
-                    colors: ["W"],
-                },
-                {
-                    name: "Hand of Enlightenment",
-                    manaCost: "",
-                    typeLine: "Enchantment Creature — Human Monk",
-                    oracleText: "First strike",
-                    power: "2",
-                    toughness: "2",
-                    colors: ["W"],
-                },
-            ],
-        },
-        expected: {
-            name: "Era of Enlightenment",
-            types: ["Enchantment"],
-            subtypes: ["Saga"],
-            manaCost: {
-                X: 1,
-                W: 1,
-            },
-            oracleText:
-                "(As this Saga enters and after your draw step, add a lore counter.)\nI — Scry 2.\nII — You gain 2 life.\nIII — Exile this Saga, then return it to the battlefield transformed under your control.",
-            chapterAbilities: [
-                {
-                    chapters: [1],
-                    oracleText: "I — Scry 2.",
-                    effects: [
-                        {
-                            op: "scryReorder",
-                            player: "controller",
-                            count: 2,
-                            destination: "library-bottom",
-                        },
-                    ],
-                },
-                {
-                    chapters: [2],
-                    oracleText: "II — You gain 2 life.",
-                    effects: [
-                        {
-                            op: "gainLife",
-                            player: "controller",
-                            amount: 2,
-                        },
-                    ],
-                },
-                {
-                    chapters: [3],
-                    oracleText:
-                        "III — Exile this Saga, then return it to the battlefield transformed under your control.",
-                    effects: [
-                        {
-                            op: "exileAndReturnTransformed",
-                            target: {
-                                ref: "$source",
-                            },
-                            controller: "controller",
-                        },
-                    ],
-                },
-            ],
-            backFace: {
-                name: "Hand of Enlightenment",
-                types: ["Enchantment", "Creature"],
-                subtypes: ["Human", "Monk"],
-                power: 2,
-                toughness: 2,
-                colors: ["W"],
-                staticAbilities: ["first strike"],
-                oracleText: "First strike",
-            },
-        },
-    },
     // CR 608.2c + CR 601.2i — the trailing cast gate reads the spells an
     // opponent cast this turn, which the canned smoke scenario (nothing cast
     // before the spell resolves) cannot size; and CR 611.2c — "You and
@@ -25928,58 +25782,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // Counted set (issue #14499): a MILL of X, X the creatures with a keyword — a filter and a mill count the smoke planner cannot size.
-    {
-        rule: "effect clause",
-        card: {
-            name: "Coral Colony",
-            manaCost: "{1}{U}",
-            typeLine: "Creature — Wall",
-            oracleText:
-                "Defender\n{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender. (To mill a card, a player puts the top card of their library into their graveyard.)",
-            power: "1",
-            toughness: "4",
-            oracleId: "5e186931-992b-491c-bffc-6877a613d5c3",
-            layout: "normal",
-        },
-        expected: {
-            name: "Coral Colony",
-            types: ["Creature"],
-            subtypes: ["Wall"],
-            manaCost: { X: 1, U: 1 },
-            power: 1,
-            toughness: 4,
-            oracleText:
-                "Defender\n{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender. (To mill a card, a player puts the top card of their library into their graveyard.)",
-            staticAbilities: ["defender"],
-            activatedAbilities: [
-                {
-                    id: "coral-colony-ability",
-                    oracleText:
-                        "{1}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender.",
-                    cost: { mana: { X: 1, U: 1 }, tap: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "mill",
-                            player: { target: 0 },
-                            count: {
-                                count: {
-                                    zone: "battlefield",
-                                    controller: "controller",
-                                    filter: {
-                                        type: ["Creature"],
-                                        hasAbility: "defender",
-                                    },
-                                },
-                            },
-                        },
-                    ],
-                    targetRequirement: { type: "player", count: 1 },
-                },
-            ],
-        },
-    },
     // Counted set (issue #14499): a PUMP over a sweep, one step per member of the controller's set.
     {
         rule: "effect clause",
@@ -26179,49 +25981,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                 },
                             },
                             destination: "library-bottom",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // Counted set (issue #14499): DAMAGE to the head's player, counted over THEIR permanents, "they" being that player.
-    {
-        rule: "effect clause",
-        card: {
-            name: "Karma",
-            manaCost: "{2}{W}{W}",
-            typeLine: "Enchantment",
-            oracleText:
-                "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
-            oracleId: "fac4da47-f0b2-4b57-9703-e0ed100d3499",
-            layout: "normal",
-        },
-        expected: {
-            name: "Karma",
-            types: ["Enchantment"],
-            manaCost: { X: 2, W: 2 },
-            oracleText:
-                "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
-            triggerDescriptors: [
-                {
-                    id: "karma-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
-                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: {
-                                count: {
-                                    zone: "battlefield",
-                                    controller: {
-                                        ref: "$event.activePlayerId",
-                                    },
-                                    filter: { subtype: "Swamp" },
-                                },
-                            },
-                            to: { player: { ref: "$event.activePlayerId" } },
                         },
                     ],
                 },
@@ -27375,47 +27134,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 509.1b — a combat restriction on each announced target named back.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "b46efd59-eda7-4fe6-ace7-67ca8f6c088d",
-            name: "Wrap in Flames",
-            manaCost: "{3}{R}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Wrap in Flames deals 1 damage to each of up to three target creatures. Those creatures can't block this turn.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Wrap in Flames",
-            types: ["Sorcery"],
-            manaCost: { X: 3, R: 1 },
-            oracleText:
-                "Wrap in Flames deals 1 damage to each of up to three target creatures. Those creatures can't block this turn.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        { op: "dealDamage", amount: 1, to: { ref: "$each" } },
-                    ],
-                },
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "restrictCombat",
-                            restriction: "cant-block",
-                            target: { ref: "$each" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: { min: 0, max: 3 } },
-        },
-    },
     // CR 502.3 — the one-shot untap lock on each member of a set named back.
     {
         rule: "effect clause",
@@ -27537,81 +27255,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-        },
-    },
-    // CR 613.1f — a grant to each announced target named back.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "c792229b-4a0f-48d5-93e5-60bd4cae9c42",
-            name: "Bretagard Stronghold",
-            manaCost: "",
-            typeLine: "Land",
-            oracleText:
-                "This land enters tapped.\n{T}: Add {G}.\n{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Bretagard Stronghold",
-            types: ["Land"],
-            oracleText:
-                "This land enters tapped.\n{T}: Add {G}.\n{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
-            activatedAbilities: [
-                {
-                    id: "bretagard-stronghold-mana",
-                    oracleText: "{T}: Add {G}.",
-                    cost: { tap: true },
-                    useStack: false,
-                    manaProduced: { G: 1 },
-                },
-                {
-                    id: "bretagard-stronghold-ability-2",
-                    oracleText:
-                        "{G}{W}{W}, {T}, Sacrifice this land: Put a +1/+1 counter on each of up to two target creatures you control. They gain vigilance and lifelink until end of turn. Activate only as a sorcery.",
-                    cost: { mana: { W: 2, G: 1 }, tap: true, sacrifice: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "forEach",
-                            select: { set: "targets" },
-                            effects: [
-                                {
-                                    op: "counters",
-                                    action: "add",
-                                    counter: "+1/+1",
-                                    target: { ref: "$each" },
-                                    count: 1,
-                                },
-                            ],
-                        },
-                        {
-                            op: "forEach",
-                            select: { set: "targets" },
-                            effects: [
-                                {
-                                    op: "grantAbility",
-                                    target: { ref: "$each" },
-                                    ability: "vigilance",
-                                    duration: { phase: "end-of-turn" },
-                                },
-                                {
-                                    op: "grantAbility",
-                                    target: { ref: "$each" },
-                                    ability: "lifelink",
-                                    duration: { phase: "end-of-turn" },
-                                },
-                            ],
-                        },
-                    ],
-                    targetRequirement: {
-                        type: "Creature",
-                        count: { min: 0, max: 2 },
-                        controller: "you",
-                    },
-                    sorcerySpeedOnly: true,
-                },
-            ],
-            entersTapped: true,
         },
     },
     // CR 611.2a — the same grant until its controller's next turn.

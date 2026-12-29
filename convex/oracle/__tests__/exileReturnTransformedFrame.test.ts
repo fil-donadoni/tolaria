@@ -189,3 +189,45 @@ describe("exile-return-transformed frame — refusals", () => {
         ]);
     });
 });
+
+describe("the front face is gated against the back it turns to (CR 712.11a)", () => {
+    const FLIP =
+        "Whenever this creature deals combat damage to a player, you may exile it, then return it to the battlefield transformed under its owner's control.";
+    const front = {
+        name: "Front",
+        manaCost: "{3}{B}",
+        typeLine: "Creature — Human",
+        oracleText: FLIP,
+        power: "4",
+        toughness: "3",
+    };
+
+    it("a two-faced card whose front turns itself over is ready", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Front // Back",
+                oracleText: "",
+                typeLine:
+                    "Creature — Human // Enchantment Creature — Nightmare",
+                layout: "transform",
+                faces: [
+                    front,
+                    {
+                        name: "Back",
+                        manaCost: "",
+                        typeLine: "Enchantment Creature — Nightmare",
+                        oracleText: "Menace",
+                        power: "7",
+                        toughness: "7",
+                        colors: ["B"],
+                    },
+                ],
+            })
+        );
+        expect(outcome.state).toBe("ready");
+    });
+
+    it("the same text on a card with one face stays withheld", () => {
+        expect(compileCard(oracleCard(front)).state).toBe("quarantine");
+    });
+});
