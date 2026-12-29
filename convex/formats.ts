@@ -1928,7 +1928,7 @@ type SeededConstructedFormatId = Extract<
 
 /**
  * The validator shared by the seeded name-map constructed Formats (Modern,
- * Pioneer, Standard): size (≥60 main, ≤15 side) + Scryfall pool membership
+ * Pioneer, Standard, Legacy, Vintage): size (≥60 main, ≤15 side) + Scryfall pool membership
  * (`ORACLE_LEGAL_NAMES[format]`) + the 4-copy limit + the Banned list. When
  * `banlist` is injected (the DB list, live-resolved), its `banned` set is the
  * authority; absent, the Format's `BANLIST_SEEDS` row by name.
