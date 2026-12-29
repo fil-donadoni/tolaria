@@ -216,7 +216,7 @@ export const saheeliSublimeArtificer = defineCard(() => ({
 //   • −3 — "Return target card from your graveyard to your hand." Regrowth's
 //     graveyard-card target + `moveZone` to hand.
 //
-// hand-tail: "Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents." (#2607)
+// hand-tail: +1: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into your graveyard. (#2607)
 export const tamiyoCollectorOfTales = defineCard(() => ({
     id: "76776b24-a2e1-4590-88e7-8a421baf2fc4",
     name: "Tamiyo, Collector of Tales",
