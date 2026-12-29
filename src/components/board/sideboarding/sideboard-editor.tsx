@@ -1,8 +1,11 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { PublicMatch } from "@convex/matches";
+import CardPreviewAnchored from "~/components/cards/card-preview-anchored";
+import { useDismissFloatingPreview } from "~/hooks/useDismissFloatingPreview";
 import useSessionPreviewView from "~/hooks/useSessionPreviewView";
 import useSideboardDrag from "~/hooks/useSideboardDrag";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
+import { buildDeckPreviewBody } from "~/lib/deckPreviewBody";
 import { setMaindeckCount, type SideboardSplit } from "~/lib/deckSideboard";
 import {
     buildSideboardPool,
@@ -26,6 +29,8 @@ import SideboardZonePane from "./sideboard-zone-pane";
 /** From this viewport width (Tailwind `xl`) the Sideboard cascades in two
  *  columns. */
 const WIDE_SIDEBOARD_PX = 1280;
+/** Tailwind `lg`: from here the inspector is on screen. */
+const INSPECTOR_PX = 1024;
 
 /**
  * The Sideboarding window's body (issue #9820): the deck as the player
@@ -33,8 +38,9 @@ const WIDE_SIDEBOARD_PX = 1280;
  * beside it, the board's preview + explicit moves in an inspector (≥ lg), the
  * Changes row above and the Ready dock below.
  *
- * Gestures: click / tap = one copy to the other zone, Shift+click = every
- * copy; drag (mouse, or a sideways swipe on touch) onto the other zone, its
+ * Gestures: a click selects a card and never moves it (issue #15196); its hover
+ * button or a tap = one copy to the other zone, Shift+click = every copy; drag
+ * (mouse, or a sideways swipe on touch) onto the other zone, its
  * "All N" pad or with Shift for every copy; long-press on touch opens the
  * Inspect Overlay. A card sits in a zone only while it has copies there.
  */
@@ -77,11 +83,18 @@ export default function SideboardEditor({
     const [focusId, setFocusId] = useState<string | undefined>(undefined);
     const [inspectId, setInspectId] = useState<string | null>(null);
     const [view, setView] = useSessionPreviewView();
-    const wideSide = useViewportWidth() >= WIDE_SIDEBOARD_PX;
+    const width = useViewportWidth();
+    const wideSide = width >= WIDE_SIDEBOARD_PX;
+    const inspector = width >= INSPECTOR_PX;
+    // Without the inspector a clicked card shows its preview beside it.
+    const [floating, setFloating] = useState(false);
+    const anchorRef = useRef<HTMLElement | null>(null);
+    const closeFloating = () => setFloating(false);
+    useDismissFloatingPreview(floating, closeFloating);
 
     const move = (cardId: string, to: SideboardZone, all: boolean) => {
         if (locked) return;
-        setFocusId(cardId);
+        closeFloating();
         onSplitChange((s) => moveCopies(s, cardId, to, all));
     };
     const {
@@ -111,8 +124,12 @@ export default function SideboardEditor({
         : undefined;
     const tiles: SideboardTileHandlers = {
         focusId: focus?.cardId,
-        onFocus: (id) => {
-            if (!drag) setFocusId(id);
+        onPick: (id, by, card) => {
+            setFocusId(id);
+            if (inspector) return;
+            anchorRef.current = card;
+            setFloating(by === "mouse");
+            if (by === "key") setInspectId(id);
         },
         onMove: move,
         onDragStart: startDrag,
@@ -135,7 +152,8 @@ export default function SideboardEditor({
                     Tap: move 1 · swipe sideways: drag · hold: read
                 </span>
                 <span className="ml-auto hidden type-secondary text-text-disabled md:inline">
-                    Click or drag: 1 copy · Shift or drop on “All”: every copy
+                    Click: read · button or drag: 1 copy · Shift or drop on
+                    “All”: every copy
                 </span>
             </div>
             <div
@@ -224,6 +242,16 @@ export default function SideboardEditor({
             />
             {drag && dragRow && (
                 <SideboardDragGhost drag={drag} row={dragRow} />
+            )}
+            {floating && !inspector && !drag && focus && (
+                <CardPreviewAnchored
+                    key={focus.cardId}
+                    {...buildDeckPreviewBody(focus.cardId)}
+                    size="md"
+                    anchorRef={anchorRef}
+                    view={view}
+                    onViewChange={setView}
+                />
             )}
             {inspectRow && (
                 <SideboardInspect

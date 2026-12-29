@@ -10,7 +10,11 @@ import {
 } from "~/lib/deck-page/deckFocus";
 import { deckBands } from "~/lib/deck-page/deckPageGroups";
 import { buildDeckPageModel } from "~/lib/deck-page/deckPageModel";
-import type { DeckFocus } from "~/lib/deck-page/deckPageTypes";
+import { illegalCardNames } from "~/lib/deck-page/illegalCards";
+import type {
+    DeckCardExtrasFor,
+    DeckFocus,
+} from "~/lib/deck-page/deckPageTypes";
 import { useDeckCardShapeResolver } from "~/lib/deckCardShape";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import {
@@ -75,6 +79,10 @@ export default function DeckPageBody({
         () => deckBands(model, grouping, split),
         [model, grouping, split]
     );
+    const extras = useMemo((): DeckCardExtrasFor => {
+        const refused = illegalCardNames(deck.reasons);
+        return (row) => ({ illegal: refused.has(row.name) });
+    }, [deck.reasons]);
     const inPlace = focus?.bucket !== undefined;
     const order = useMemo(() => {
         if (focus && focus.bucket === undefined)
@@ -146,7 +154,12 @@ export default function DeckPageBody({
                                 onPick={pickBucket}
                             />
                         )}
-                        <View bands={bands} focus={focus} reader={reader} />
+                        <View
+                            bands={bands}
+                            focus={focus}
+                            reader={reader}
+                            extras={extras}
+                        />
                     </div>
                     {model.size > 0 && (
                         <div className={cn(tab !== "stats" && "max-md:hidden")}>

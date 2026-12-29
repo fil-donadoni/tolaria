@@ -69,6 +69,7 @@ const storedDeckCardValidator = v.object({
 const reasonValidator = v.object({
     code: v.string(),
     message: v.string(),
+    cardName: v.optional(v.string()),
 });
 
 const lobbyPresetValidator = v.object({

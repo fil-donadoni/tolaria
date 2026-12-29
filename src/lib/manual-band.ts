@@ -55,8 +55,7 @@ export type CatalogueRowLookup = (
  * here: the catalogue asset keeps ONE representative printing per card
  * (`scripts/fetch-full-catalogue.mjs` — it groups by `oracle_id` and emits the
  * best print), while a Tabletop deck may hold ANY Scryfall printing (the
- * builder's edition dropdown lists them all, fetched live —
- * `result-card.tsx`). A card built from a non-representative printing
+ * editor's printing picker lists them all, fetched live). A card built from a non-representative printing
  * therefore missed the lookup entirely and fell to the back row of the
  * battlefield no matter its type. The name resolves it, and the name is
  * already on the card.

@@ -194,11 +194,11 @@ describe("the two views and their groups", () => {
             "Other: 1 Unprinted Thing",
         ]);
         // Duress first: the column rests on the deck's first card.
-        fireEvent.focus(card("1 Duress"));
+        press(card("1 Duress"), "mouse");
         expect(screen.getByTestId("sideboard-preview").textContent).toContain(
             "Duress"
         );
-        fireEvent.focus(card("1 Unprinted Thing"));
+        press(card("1 Unprinted Thing"), "mouse");
         expect(screen.getByTestId("sideboard-preview").textContent).toContain(
             "Unprinted Thing"
         );
@@ -214,27 +214,40 @@ describe("the two views and their groups", () => {
 describe("reading a card", () => {
     const column = () => screen.getByTestId("sideboard-preview");
 
-    it("with the preview column, pointing at a card fills it", () => {
+    const beside = () => document.querySelector("[data-card-preview-anchored]");
+    const pointAt = (el: HTMLElement) => {
+        fireEvent.pointerEnter(el, { pointerType: "mouse" });
+        fireEvent.focus(el);
+        act(() => void vi.advanceTimersByTime(500));
+    };
+
+    it("with the preview column a click fills it, and pointing never does", () => {
+        vi.useFakeTimers();
         renderAt(WIDE);
-        fireEvent.pointerEnter(card("2 Pernicious Deed"), {
-            pointerType: "mouse",
-        });
+        press(card("2 Pernicious Deed"), "mouse");
+        pointAt(card("4 Forest"));
         expect(column().textContent).toContain("Pernicious Deed");
-        expect(
-            document.querySelector("[data-card-preview-anchored]")
-        ).toBeNull();
+        expect(beside()).toBeNull();
+        expect(card("2 Pernicious Deed").getAttribute("aria-current")).toBe(
+            "true"
+        );
     });
 
-    it("without it, pointing opens the preview beside the card", () => {
+    it("without it a click opens the preview beside the card, until Escape or a press elsewhere", () => {
         vi.useFakeTimers();
         renderAt(TABLET);
-        fireEvent.pointerEnter(card("2 Pernicious Deed"), {
-            pointerType: "mouse",
-        });
-        act(() => void vi.advanceTimersByTime(500));
-        expect(
-            document.querySelector("[data-card-preview-anchored]")!.textContent
-        ).toContain("Pernicious Deed");
+        pointAt(card("4 Forest"));
+        expect(beside()).toBeNull();
+        press(card("2 Pernicious Deed"), "mouse");
+        pointAt(card("4 Forest"));
+        expect(beside()!.textContent).toContain("Pernicious Deed");
+        fireEvent.pointerDown(beside()!);
+        expect(beside()).not.toBeNull();
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        expect(beside()).toBeNull();
+        press(card("2 Pernicious Deed"), "mouse");
+        fireEvent.pointerDown(document.body);
+        expect(beside()).toBeNull();
     });
 
     it.each([WIDE, TABLET])(
@@ -286,6 +299,42 @@ describe("reading a card", () => {
         // A key press clicks with `detail` 0 and no pointer.
         fireEvent.click(card("3 Duress"), { detail: 0 });
         expect(overlay()).not.toBeNull();
+    });
+});
+
+describe("a card its format refuses (issue #15196)", () => {
+    const illegal = {
+        ...DECK,
+        isLegal: false,
+        reasons: [
+            { code: "size-min", message: "Maindeck has 13 cards." },
+            {
+                code: "copy-limit",
+                message: "Too many copies of Duress.",
+                cardName: "Duress",
+            },
+        ],
+    } as LobbyDeck;
+    const marked = () =>
+        [...document.querySelectorAll("[data-illegal]")].map((el) =>
+            el.closest("button")!.getAttribute("aria-label")
+        );
+
+    it.each(["piles", "list"] as const)("is marked in %s", (view) => {
+        renderAt(WIDE, { deck: illegal, view });
+        expect(marked()).toEqual([
+            "3 Duress, not legal",
+            "1 Duress, not legal",
+        ]);
+    });
+
+    it("is not marked in the sample hand, nor is any card of a deck only too small", () => {
+        renderAt(WIDE, { deck: { ...illegal, cards: entries("Duress", 7) } });
+        const hand = screen.getByRole("region", { name: "Sample hand" });
+        expect(hand.querySelector("[data-illegal]")).toBeNull();
+        expect(
+            within(hand).getAllByRole("button", { name: "1 Duress" })
+        ).toHaveLength(7);
     });
 });
 

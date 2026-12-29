@@ -4,7 +4,7 @@ import type { FormatId } from "@convex/formats";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import DeckBuilder from "~/components/lobby/deck-builder/deck-builder";
+import DeckEditor from "~/components/lobby/deck-builder/editor/deck-editor";
 import DetachedPoolDeckBuilder from "~/components/deckbuilder/detached-pool-deck-builder";
 import { Button } from "~/components/ui/button";
 import LoadingScreen from "~/components/ui/loading-screen";
@@ -12,7 +12,9 @@ import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import ErrorState from "~/components/ui/error-state";
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import { Panel } from "~/components/ui/panel";
+import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
+import { usePreferredPrints } from "~/hooks/usePreferredPrints";
 import {
     useUserDecks,
     useUserDeckMutations,
@@ -111,6 +113,17 @@ export default function DeckBuilderRoute({
     // (available cards) is shown, with no catalogue cross-reference.
     const fullCatalogue = useFullCatalogue();
 
+    // Known before the editor opens: whose unsaved deck this device keeps, and
+    // the printings the user prefers (issue #15196).
+    const user = useCurrentUser();
+    const prints = usePreferredPrints();
+    const closeEditor = (savedId: string | null) =>
+        void navigate(
+            savedId
+                ? { to: "/decks/$slug", params: { slug: savedId } }
+                : { to: "/" }
+        );
+
     // Above the early returns — the hook must run on every render.
     useDocumentTitle(
         deckBuilderTitle(
@@ -125,7 +138,7 @@ export default function DeckBuilderRoute({
     // data has arrived, so `check:ui` may measure it (issue #3644).
     if (mode === "edit") {
         if (kind === "preset") {
-            if (editingPreset === undefined) {
+            if (editingPreset === undefined || !user || !prints.loaded) {
                 return <LoadingScreen />;
             }
             if (editingPreset === null) {
@@ -156,14 +169,17 @@ export default function DeckBuilderRoute({
             return (
                 <>
                     <SurfaceReadyMarker />
-                    <DeckBuilder
+                    <DeckEditor
+                        key={editingPreset.presetId}
                         kind="preset"
                         initialDeck={presetDeck}
                         initialIdentity={editingPreset.presetId}
                         initialDeckList={[]}
                         sinks={sinks}
                         fullCatalogue={fullCatalogue}
-                        onClose={() => void navigate({ to: "/" })}
+                        userId={user._id}
+                        prints={prints}
+                        onClose={closeEditor}
                     />
                 </>
             );
@@ -203,26 +219,21 @@ export default function DeckBuilderRoute({
                 />
             );
         }
+        if (!user || !prints.loaded) return <LoadingScreen />;
         return (
             <>
                 <SurfaceReadyMarker />
-                <DeckBuilder
+                <DeckEditor
+                    key={userDeck.userDeckId}
                     kind="user"
                     initialDeck={userDeck}
                     initialIdentity={userDeck.userDeckId}
                     initialDeckList={userDecks}
                     sinks={sinks}
                     fullCatalogue={fullCatalogue}
-                    onClose={(savedId) => {
-                        if (savedId) {
-                            void navigate({
-                                to: "/decks/$slug",
-                                params: { slug: savedId },
-                            });
-                        } else {
-                            void navigate({ to: "/" });
-                        }
-                    }}
+                    userId={user._id}
+                    prints={prints}
+                    onClose={closeEditor}
                     onDelete={async () => {
                         setDeleting(true);
                         await remove({ id: slug as Id<"userDecks"> });
@@ -233,54 +244,27 @@ export default function DeckBuilderRoute({
         );
     }
 
-    // ---- Preset create mode (admin only; server-gated by assertIsAdmin) ----
-    // The new preset's slug is derived from its name server-side on first save.
-    // On close we return to the lobby, where the reactive `api.decks.list` query
-    // already shows the freshly created preset.
-    if (kind === "preset") {
-        return (
-            <>
-                <SurfaceReadyMarker />
-                <DeckBuilder
-                    kind="preset"
-                    mode="create"
-                    initialDeck={null}
-                    initialIdentity={null}
-                    initialDeckList={[]}
-                    sinks={sinks}
-                    fullCatalogue={fullCatalogue}
-                    onClose={() => void navigate({ to: "/" })}
-                />
-            </>
-        );
-    }
-
-    if (userDecks === undefined) {
+    // ---- Create mode. A preset (admin only; server-gated by assertIsAdmin)
+    // gets its slug from its name, server-side, on Save. ----
+    if (userDecks === undefined || !user || !prints.loaded) {
         return <LoadingScreen />;
     }
 
     return (
         <>
             <SurfaceReadyMarker />
-            <DeckBuilder
-                kind="user"
+            <DeckEditor
+                kind={kind}
                 mode="create"
                 defaultFormat={defaultFormat}
                 initialDeck={null}
                 initialIdentity={null}
-                initialDeckList={userDecks}
+                initialDeckList={kind === "preset" ? [] : userDecks}
                 sinks={sinks}
                 fullCatalogue={fullCatalogue}
-                onClose={(savedId) => {
-                    if (savedId) {
-                        void navigate({
-                            to: "/decks/$slug",
-                            params: { slug: savedId },
-                        });
-                    } else {
-                        void navigate({ to: "/" });
-                    }
-                }}
+                userId={user._id}
+                prints={prints}
+                onClose={closeEditor}
             />
         </>
     );

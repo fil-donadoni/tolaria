@@ -8,6 +8,7 @@ import PageContainer from "~/components/ui/page-container";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import { usePageVisible } from "~/hooks/usePageVisible";
+import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks, useUserDeckMutations } from "~/hooks/useUserDecks";
 import { canEditPresets } from "~/lib/adminGating";
 import { findDeckBySlug } from "~/lib/deckLookup";
@@ -16,7 +17,7 @@ import {
     saveDeckPageView,
     type DeckPageView,
 } from "~/lib/deckViewPrefs";
-import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
+import type { LobbyDeck } from "~/lib/deckTypes";
 import { clearDeckPresetId, getStoredDeckPresetId } from "~/lib/session";
 
 export default function DeckDetailRoute() {
@@ -32,10 +33,11 @@ export default function DeckDetailRoute() {
     const user = useCurrentUser();
     const isAdmin = canEditPresets(user);
 
-    const allDecks = useMemo<LobbyDeck[]>(() => {
-        const presets = (presetDecks ?? []).map((d) => toPresetLobbyDeck(d));
-        return [...(userDecks ?? []), ...presets];
-    }, [presetDecks, userDecks]);
+    const presets = usePresetLobbyDecks(presetDecks);
+    const allDecks = useMemo<LobbyDeck[]>(
+        () => [...(userDecks ?? []), ...presets],
+        [presets, userDecks]
+    );
 
     const deck = useMemo(
         () => findDeckBySlug(slug, allDecks),

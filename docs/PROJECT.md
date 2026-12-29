@@ -743,7 +743,7 @@ per il riduttore vero.
 src/
 ├── components/
 │   ├── board/          # ~120 componenti: battlefield, mano, stack, combat, controller
-│   ├── deckbuilder/    # builder unificato a colonne (ADR 0075)
+│   ├── deckbuilder/    # builder Limited a colonne (ADR 0075); l'editor Constructed è in lobby/deck-builder/editor (ADR 0193)
 │   ├── limited/        # draft, sealed, event
 │   ├── draft-lab/      # replay draft client-only (ADR 0074)
 │   ├── admin/          # preset, banlist, cubi, rating, profili

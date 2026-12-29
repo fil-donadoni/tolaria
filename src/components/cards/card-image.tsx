@@ -54,8 +54,7 @@ type CardImageProps = {
      * Opt-in native lazy loading (`loading="lazy"`) for the art `<img>`.
      * Defaults to `false` so shared in-game usages — the battlefield mounts
      * CardImage thousands of times per render — keep fetching art eagerly and
-     * their behavior is unchanged. The deck-builder search grid (ResultCard)
-     * sets it so off-screen results only fetch art as they near the viewport.
+     * their behavior is unchanged. A long grid sets it so off-screen results only fetch art as they near the viewport.
      */
     lazy?: boolean;
     /**

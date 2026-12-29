@@ -1,7 +1,13 @@
 import type { CSSProperties } from "react";
 import { PILE_PEEK_PX } from "~/components/cards/pile-card-button";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
-import type { DeckFocus, DeckGroup } from "~/lib/deck-page/deckPageTypes";
+import { SIDEBOARD_GROUP } from "~/lib/deck-page/deckPageGroups";
+import type {
+    DeckCardExtrasFor,
+    DeckFocus,
+    DeckGroup,
+    DeckGroupExtras,
+} from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
 import DeckCardTile from "./deck-card-tile";
 import DeckGroupHeader from "./deck-group-header";
@@ -14,6 +20,8 @@ export default function DeckPileGroup({
     flat,
     focus,
     reader,
+    extras,
+    groupExtras = {},
 }: {
     /** The element the curve scrolls to. */
     id: string;
@@ -21,15 +29,24 @@ export default function DeckPileGroup({
     flat: boolean;
     focus: DeckFocus | null;
     reader: DeckCardReader;
+    extras?: DeckCardExtrasFor;
+    groupExtras?: DeckGroupExtras;
 }) {
+    const zone = group.key === SIDEBOARD_GROUP ? "side" : "main";
     return (
         <section
             id={id}
             data-deck-group
+            {...groupExtras.drop}
             aria-label={group.title}
-            className={cn("scroll-mt-36", flat && "md:col-span-full")}
+            className={cn(
+                "scroll-mt-36",
+                flat && "md:col-span-full",
+                groupExtras.over &&
+                    "rounded-md outline-2 outline-offset-4 outline-accent outline-dashed"
+            )}
         >
-            <DeckGroupHeader group={group} />
+            <DeckGroupHeader group={group} actions={groupExtras.actions} />
             <ol
                 className={cn(
                     "grid grid-cols-3 gap-x-5 gap-y-3 pr-2 md:pr-0",
@@ -48,6 +65,7 @@ export default function DeckPileGroup({
                             row={row}
                             reader={reader}
                             dimmed={!!focus && !focus.ids.has(row.cardId)}
+                            extras={extras?.(row, zone, "tile")}
                         />
                     </li>
                 ))}

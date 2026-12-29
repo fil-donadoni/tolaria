@@ -5,13 +5,13 @@ import { deckRowIdentity } from "~/lib/deck-page/deckRows";
 import { buildDeckPreviewBody } from "~/lib/deckPreviewBody";
 
 /** What opens over the deck page to read a card where it has no preview
- *  column: the preview beside the pointer, or the touch overlay. */
+ *  column: the preview beside the clicked card, or the touch overlay. */
 export default function DeckReaderLayer({
     reader,
 }: {
     reader: DeckCardReader;
 }) {
-    const { hovered, inspected } = reader;
+    const { floating, inspected } = reader;
     if (inspected)
         return (
             <InspectOverlay
@@ -23,11 +23,14 @@ export default function DeckReaderLayer({
                 onStep={reader.onStep}
             />
         );
-    if (!hovered) return null;
+    if (!floating) return null;
     return (
         <CardPreviewAnchored
-            key={hovered.cardId}
-            {...buildDeckPreviewBody(hovered.cardId, deckRowIdentity(hovered))}
+            key={floating.cardId}
+            {...buildDeckPreviewBody(
+                floating.cardId,
+                deckRowIdentity(floating)
+            )}
             size="md"
             anchorRef={reader.anchorRef}
             view={reader.view}

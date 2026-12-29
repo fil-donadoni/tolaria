@@ -44,6 +44,7 @@ const deckCardValidator = v.object({
     cardId: v.string(),
     cardName: v.string(),
     definitionId: v.optional(v.string()),
+    printChosen: v.optional(v.boolean()),
 });
 
 // Typed deck Format (ADR 0036). Chosen at creation and immutable thereafter,

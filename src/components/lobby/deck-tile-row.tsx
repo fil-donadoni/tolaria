@@ -129,7 +129,8 @@ export default function DeckTileRow({
         "deck-row-liftable group relative flex items-center gap-3 rounded-sm border px-3 py-2.5 text-left",
         selected
             ? "border-accent/60 bg-accent-soft/30"
-            : "border-border-subtle bg-surface-elevated hover:border-border-accent/60"
+            : "border-border-subtle bg-surface-elevated hover:border-border-accent/60",
+        !deck.isLegal && "border-danger! bg-danger/20"
     );
 
     if (activation.kind === "link") {

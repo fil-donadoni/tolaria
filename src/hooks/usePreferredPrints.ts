@@ -5,9 +5,9 @@ import type { CardPrinting } from "@convex/cards/catalogue";
 import { foldCardName } from "@convex/cards/textNormalize";
 
 /**
- * The user's preferred printing per card (issue #8755), read for the whole
- * deck-builder results grid from ONE subscription
- * (`api.userCardPrints.listMyCardPrints`) — never one query per mounted cell.
+ * The user's preferred printing per card (issue #8755), read for a whole
+ * screen from ONE subscription (`api.userCardPrints.listMyCardPrints`), never
+ * one query per card.
  *
  * `prefer` is optimistic: the pick lands in a session overlay at once and the
  * save runs behind it. A failed save keeps the overlay, so the visible choice

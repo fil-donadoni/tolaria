@@ -11,6 +11,13 @@ export default function DeckColorsTable({
 }: {
     mana: readonly DeckManaDemand[];
 }) {
+    // Five colours and colourless still fit the curve's box (130px).
+    const row =
+        mana.length > 5
+            ? "h-3.75 leading-none"
+            : mana.length === 5
+              ? "h-4.5"
+              : "h-5";
     const most = Math.max(1, ...mana.map((m) => m.pips));
     return (
         <table
@@ -18,25 +25,28 @@ export default function DeckColorsTable({
             className="w-full type-secondary tabular-nums"
         >
             <thead>
-                <tr className="h-7 text-text-muted">
+                <tr className="h-5 text-text-muted">
                     <th
-                        className="text-left type-panel-title text-parchment"
+                        className="text-left type-panel-title leading-5 text-parchment"
                         colSpan={2}
                     >
                         Colours
                     </th>
-                    <th className="w-20 text-right font-normal">Symbols</th>
-                    <th className="w-20 text-right font-normal">Sources</th>
+                    <th className="w-16 text-right font-normal">Symbols</th>
+                    <th className="w-16 text-right font-normal">Sources</th>
                 </tr>
             </thead>
             <tbody>
                 {mana.map((m) => {
                     const color = m.color as DeckColorKey;
                     return (
-                        <tr key={color} className="h-8">
+                        <tr key={color} className={row}>
                             <td>
-                                <span className="flex items-center gap-2 pr-4 text-text">
-                                    <ColorMark color={color} />
+                                <span className="flex items-center gap-2 pr-4 leading-none text-text">
+                                    <ColorMark
+                                        color={color}
+                                        size={mana.length > 5 ? 14 : 16}
+                                    />
                                     <span aria-hidden>
                                         {DECK_COLOR_NAME[color]}
                                     </span>

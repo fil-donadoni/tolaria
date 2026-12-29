@@ -1,12 +1,15 @@
 import type { WorkingDeck } from "~/components/deckbuilder/deckBuilderVariant";
 
 /** What one undo step restores: the deck's card zones and Column Layout as
- *  they stood BEFORE an add / remove / move. Name and Featured override are
- *  deliberately absent: undo reverts card gestures, not metadata edits. */
+ *  they stood BEFORE an add / remove / move. The name is deliberately absent:
+ *  undo reverts card gestures, not metadata edits. */
 export interface DeckUndoSnapshot {
     cards: WorkingDeck["cards"];
     sideboard: WorkingDeck["sideboard"];
     layout: WorkingDeck["layout"];
+    /** Used only when undoing takes the current art out of the deck, as a
+     *  printing change does (issue #15196). */
+    featuredCardId: WorkingDeck["featuredCardId"];
 }
 
 /** Oldest snapshot is dropped past this depth (a session-long editing stack
@@ -23,6 +26,7 @@ export function snapshotDeck(deck: WorkingDeck): DeckUndoSnapshot {
         cards: deck.cards,
         sideboard: deck.sideboard,
         layout: deck.layout,
+        featuredCardId: deck.featuredCardId,
     };
 }
 
@@ -62,7 +66,9 @@ export function applyUndoSnapshot(
     deck: WorkingDeck,
     snapshot: DeckUndoSnapshot
 ): WorkingDeck {
-    return { ...deck, ...snapshot };
+    const { featuredCardId: art } = deck;
+    const stays = !art || snapshot.cards.some((c) => c.cardId === art);
+    return { ...deck, ...snapshot, ...(stays && { featuredCardId: art }) };
 }
 
 /** Ctrl+Z / Cmd+Z (no Shift: Shift+Z is redo on every platform, unbuilt). */

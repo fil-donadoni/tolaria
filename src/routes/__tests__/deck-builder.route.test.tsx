@@ -8,6 +8,7 @@ import DeckBuilderRoute from "../deck-builder.route";
 
 const navigate = vi.fn();
 const answers: Record<string, unknown> = {};
+const h = vi.hoisted(() => ({ loaded: true }));
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => navigate,
@@ -31,8 +32,20 @@ vi.mock("~/hooks/useUserDecks", () => ({
     usePresetMutations: () => ({}),
 }));
 vi.mock("~/lib/fullCatalogue", () => ({ useFullCatalogue: () => null }));
-vi.mock("~/components/lobby/deck-builder/deck-builder", () => ({
-    default: () => <div>constructed builder</div>,
+vi.mock("~/hooks/useCurrentUser", () => ({
+    useCurrentUser: () => ({ _id: "user-1" }),
+}));
+vi.mock("~/hooks/usePreferredPrints", () => ({
+    usePreferredPrints: () => ({ loaded: h.loaded }),
+}));
+vi.mock("~/components/lobby/deck-builder/editor/deck-editor", () => ({
+    default: (props: { onClose: (id: string | null) => void }) => (
+        <div>
+            constructed builder
+            <button onClick={() => props.onClose("saved")}>saved</button>
+            <button onClick={() => props.onClose(null)}>nothing</button>
+        </div>
+    ),
 }));
 vi.mock("~/components/deckbuilder/pool-deck-builder-form", () => ({
     default: (props: {
@@ -65,6 +78,7 @@ function row(format: string) {
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    h.loaded = true;
     for (const key of Object.keys(answers)) delete answers[key];
 });
 
@@ -85,6 +99,27 @@ describe("DeckBuilderRoute — the builder follows the deck's Format (ADR 0106)"
         expect(screen.getByText("constructed builder")).toBeTruthy();
         expect(screen.queryByText(/pool builder/)).toBeNull();
     });
+
+    it("waits for the user's printings, which the deck opens with", () => {
+        answers.get = row("old-school");
+        h.loaded = false;
+        render(<DeckBuilderRoute mode="edit" />);
+        expect(screen.queryByText("constructed builder")).toBeNull();
+    });
+
+    it.each(["user", "preset"] as const)(
+        "a new %s deck opens its page once saved, and the lobby if there was nothing to save",
+        (kind) => {
+            render(<DeckBuilderRoute mode="create" kind={kind} />);
+            fireEvent.click(screen.getByRole("button", { name: "saved" }));
+            expect(navigate).toHaveBeenLastCalledWith({
+                to: "/decks/$slug",
+                params: { slug: "saved" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "nothing" }));
+            expect(navigate).toHaveBeenLastCalledWith({ to: "/" });
+        }
+    );
 
     it("waits for the Deck Pool without offering the constructed builder", () => {
         answers.get = row("limited");

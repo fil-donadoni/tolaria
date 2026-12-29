@@ -235,7 +235,7 @@ interface PoolDeckBuilderCommonProps {
      *  provider makes its own); the mounted drag tests inject one so they can
      *  drive REAL drag operations against the REAL droppable registry — jsdom
      *  has no layout, so a pointer-driven drag can never resolve a drop target
-     *  there. Same escape hatch `DeckBuilder` carries. */
+     *  there. */
     manager?: DragDropManager;
 }
 

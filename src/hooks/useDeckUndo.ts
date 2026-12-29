@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WorkingDeck } from "~/components/deckbuilder/deckBuilderVariant";
 import { isEditableTarget } from "~/lib/editable-target";
+import { isDialogOpen } from "~/lib/keyboard-shortcuts";
 import {
     EMPTY_DECK_UNDO_STACK,
     applyUndoSnapshot,
@@ -26,7 +27,7 @@ export interface DeckUndo {
  * Per-editing-session undo for the Constructed deckbuilder (issue #11657).
  * The stack lives in component state, so it spans autosaves (a save never
  * touches it) and dies with the screen. Ctrl+Z / Cmd+Z is bound on `window`
- * and ignored while the player types in a field.
+ * and ignored while the player types in a field or a dialog is open.
  */
 export function useDeckUndo(
     deck: WorkingDeck,
@@ -78,7 +79,7 @@ export function useDeckUndo(
             if (!isUndoShortcut(event) || isEditableTarget(event.target)) {
                 return;
             }
-            if (!canUndo) return;
+            if (!canUndo || isDialogOpen()) return;
             event.preventDefault();
             undo();
         };

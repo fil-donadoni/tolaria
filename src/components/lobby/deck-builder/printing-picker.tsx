@@ -21,6 +21,7 @@ import { useScryfallSetNames } from "~/lib/useScryfallSetNames";
 import PrintingKindChips from "./printing-kind-chips";
 import PrintingTile from "./printing-tile";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const SET_QUERY_DEBOUNCE_MS = 250;
@@ -39,7 +40,10 @@ interface PrintingPickerProps {
      *  otherwise — no printing outside them is ever offered (ADR 0140). */
     allowedSets: string[] | null;
     selected: CardPrinting;
-    onSelect: (printing: PickerPrinting) => void;
+    onSelect: (printing: PickerPrinting, everywhere?: boolean) => void;
+    /** Offers to keep the pick as the user's printing of this card in the whole
+     *  game; `true` when the selected one already is. Absent, nothing is offered. */
+    everywhere?: boolean;
     /** Fired when the picker opens — the Full Catalogue path's Scryfall
      *  editions load. */
     onOpen?: () => void;
@@ -65,11 +69,13 @@ export default function PrintingPicker({
     allowedSets,
     selected,
     onSelect,
+    everywhere,
     onOpen,
     renderTrigger,
 }: PrintingPickerProps) {
     const [open, setOpen] = useState(false);
     const [setQuery, setSetQuery] = useState("");
+    const [keep, setKeep] = useState(false);
     const [kind, setKind] = useState<PrintingKindFilter>("all");
     const debouncedQuery = useDebouncedValue(setQuery, SET_QUERY_DEBOUNCE_MS);
     const setNames = useScryfallSetNames(open);
@@ -108,10 +114,14 @@ export default function PrintingPicker({
 
     const handleOpenChange = (next: boolean) => {
         setOpen(next);
-        if (next) onOpen?.();
+        if (next) {
+            setKeep(everywhere ?? false);
+            onOpen?.();
+        }
     };
     const pick = (p: PickerPrinting) => {
-        onSelect(p);
+        if (everywhere === undefined) onSelect(p);
+        else onSelect(p, keep);
         setOpen(false);
     };
     const nameOf = (code: string) =>
@@ -172,6 +182,12 @@ export default function PrintingPicker({
                     </>
                 }
             >
+                {everywhere !== undefined && (
+                    <label className="mb-3 flex w-fit cursor-pointer items-center gap-2 type-body text-text select-none">
+                        <Checkbox checked={keep} onCheckedChange={setKeep} />
+                        Set this printing for {cardName} in the whole game?
+                    </label>
+                )}
                 {visible.length === 0 ? (
                     <p className="py-6 text-center text-sm text-text-muted">
                         {table.loading

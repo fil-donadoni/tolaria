@@ -53,8 +53,7 @@ Tables, Decks. Every choice of a match lives in the **Constructed setup flow**
 
     **A preset, not the first tile you see** (issue #3493). "Your decks"
     renders above it and holds whatever the account happens to hold —
-    including the three-card rows the `deck-builder` walk leaves behind when it
-    dies before its cleanup. A solo game on one of those is a DRAW by decking
+    including unfinished decks of a few cards. A solo game on one of those is a DRAW by decking
     before the first priority, and the Game Over dialog's modal scrim then
     swallows every later click on the board: the symptom is a click timing out
     against `<div data-slot="dialog-overlay">`, not anything that names a deck.
@@ -282,9 +281,30 @@ navigation:
 | Route            | Screen                                                                                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`              | Lobby home — Last Match, Play (Constructed · Limited), Your Tables, Decks; the active-game banner when one is running                                                                   |
-| `/decks/create`  | Constructed deck builder (`/decks/<slug>/edit` is the same component in edit mode; a `limited` deck opens the pool builder there instead, over its own Deck Pool)                       |
+| `/decks/create`  | Constructed deck editor on a new deck (`/decks/<slug>/edit` and `/presets/<slug>/edit` are the same page on a saved one; a `limited` deck opens the pool builder there instead, over its own Deck Pool) |
 | `/limited`       | Limited hub (issue #5388) — status chips (waiting/drafting/building/playing/history, with counts), "Your events" tiles with one CTA per phase and a New event tile last, "Join a table" |
 | `/limited/decks` | Limited Deck Archive (issue #8409) — the account's Limited decks by Limited Origin. Empty on a fresh account: the walk saves one from the fixture seat's pool builder first             |
+
+**The deck editor** (issue #15196, ADR 0193) is the deck page made editable:
+
+1. An empty deck shows its Format and three ways in: `Type a card` (goes to the
+   `Quick add` field, also `/`), `Search every card`, `Paste a list`.
+2. **Quick add**: `4 lightning bolt`, Enter. Shift+Enter adds to the Sideboard,
+   Ctrl/⌘+Enter carries the words to the card search.
+3. **`Card search`** opens a drawer beside the deck (a bottom sheet on a phone,
+   with its filters behind `Filters`; `Banlist` is among them). A click anywhere
+   else closes it.
+4. **A card in the deck**: pointing at it shows ⇄ − + over it; a click selects
+   it, which fills the preview column on a wide window and opens the preview
+   beside it on a narrower one. A tap opens a bottom sheet with the same
+   controls. `Change printing` is there.
+5. `Piles`, `List` and `Text` switch the view; `Basics` holds the basic lands.
+6. **`Save` is the only thing that writes to the server.** An unsaved new deck
+   lives in `localStorage`: a refresh restores it, coming back by a link asks
+   `Continue your unsaved deck?`. `More actions` holds Delete.
+
+A walk that wants an empty new deck clears the `tolaria:newDeckDraft:` keys
+first (`openNewDeck` in `scripts/ui-gate/surfaces.ts`).
 
 **`/limited/events` is a redirect stub, not a screen** (issue #2590): the
 your-events page it used to render was absorbed into the `/limited` hub —

@@ -4,7 +4,7 @@
 // "Persistence: layout on the deck, view preferences on the user"). The two
 // were named independently: #1620 shipped the storage seam before #1618's
 // engine existed to plug it into. This module is the ONE place that
-// translates between them, so both builders (Constructed `deck-builder.tsx`,
+// translates between them, so both editors (Constructed `editor/useOwnColumns.ts`,
 // Limited `pool-deck-builder-form.tsx`) share one mapping instead of two
 // near-identical copies (issue #1624).
 //

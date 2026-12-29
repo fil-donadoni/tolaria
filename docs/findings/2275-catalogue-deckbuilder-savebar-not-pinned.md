@@ -1,8 +1,10 @@
 ---
 title: The catalogue DeckBuilder's SaveDeckBar is not pinned the way issue #2275 pinned PoolDeckBuilderForm's
 discoveredBy: 2275
-status: draft
+status: declined
 confidence: low
+declinedReason: >
+    The old Constructed builder is gone (issue #15196): the editor's Save is in the page's header, not a bar under a fixed-height workspace.
 ---
 
 **What is wrong.** Issue #2275 fixed `PoolDeckBuilderForm`

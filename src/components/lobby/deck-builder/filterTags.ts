@@ -4,14 +4,7 @@ import {
     type CardSearchFilters,
 } from "./useCardSearch";
 
-/**
- * Which filter a tag speaks for. The container needs this to route a removal:
- * `text` is NOT a plain `setFilters` write — the search box keeps its own
- * un-debounced copy, which re-applies the query on the next render unless the
- * BOX is cleared — so it gets its own branch at the call site. Everything else,
- * `cube` included, goes through `remove()` unchanged (`deck-builder.tsx`
- * records why the cube branch that used to sit beside it was not real).
- */
+/** Which filter a tag speaks for. */
 export type FilterTagField =
     | "text"
     | "colors"
@@ -27,10 +20,8 @@ export interface FilterTag {
     /** Stable within one tag row — `${field}:${value}` for multi-value fields. */
     id: string;
     field: FilterTagField;
-    /** What the chip reads. */
+    /** What the player reads. */
     label: string;
-    /** Longer accessible name for the × button ("Remove colour White"). */
-    removeLabel: string;
     /** The filter set with just this one tag's contribution undone. Pure. */
     remove: (filters: CardSearchFilters) => CardSearchFilters;
 }
@@ -59,17 +50,17 @@ export function cubeTagLabel(slug: string): string {
 }
 
 /**
- * The applied-filter TAG ROW's model (issue #2585).
+ * The active filters, in words (issue #2585): the card search's status line
+ * lists them, the phone's Filters button counts them.
  *
- * One entry per *value*, not per field: five selected colours are five chips
- * with five ×s, because "remove one" is the affordance the row exists for.
+ * One entry per *value*, not per field: five selected colours are five words.
  *
  * The set of fields mirrors `hasAnyFilter` (`useCardSearch.ts`) exactly, and
  * for the same reason it gives: `sort` / `sortDirection` are ORDERING, they
- * never change which cards match, so they are not filters and get no chip. The
+ * never change which cards match, so they are not filters and get no word. The
  * `colorMode` / `typeMode` / `setMode` selectors are modifiers of a selection
  * rather than a selection — with nothing selected they filter nothing, so they
- * ride on their field's chips instead of carrying their own.
+ * ride on their field's words instead of carrying their own.
  *
  * `describeActiveFilters(f).length === 0` is therefore equivalent to
  * `!hasAnyFilter(f)`, and that count is what the Filters button badges.
@@ -82,7 +73,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: "text",
             field: "text",
             label: `“${filters.text.trim()}”`,
-            removeLabel: `Remove text search ${filters.text.trim()}`,
             remove: (f) => ({ ...f, text: "" }),
         });
     }
@@ -92,7 +82,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: `colors:${color}`,
             field: "colors",
             label: COLOR_NAMES[color] ?? color,
-            removeLabel: `Remove colour ${COLOR_NAMES[color] ?? color}`,
             remove: (f) => ({ ...f, colors: withoutValue(f.colors, color) }),
         });
     }
@@ -102,7 +91,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: "includeColorless",
             field: "includeColorless",
             label: "Colorless",
-            removeLabel: "Remove colorless",
             remove: (f) => ({ ...f, includeColorless: false }),
         });
     }
@@ -112,7 +100,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: `types:${type}`,
             field: "types",
             label: type,
-            removeLabel: `Remove type ${type}`,
             remove: (f) => ({ ...f, types: withoutValue(f.types, type) }),
         });
     }
@@ -123,7 +110,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: `manaValues:${value}`,
             field: "manaValues",
             label: `MV ${shown}`,
-            removeLabel: `Remove mana value ${shown}`,
             remove: (f) => ({
                 ...f,
                 manaValues: withoutValue(f.manaValues, value),
@@ -136,7 +122,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: `sets:${setCode}`,
             field: "sets",
             label: setCode.toUpperCase(),
-            removeLabel: `Remove set ${setCode.toUpperCase()}`,
             remove: (f) => ({ ...f, sets: withoutValue(f.sets, setCode) }),
         });
     }
@@ -146,7 +131,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: `cube:${filters.cube}`,
             field: "cube",
             label: cubeTagLabel(filters.cube),
-            removeLabel: `Remove cube ${cubeTagLabel(filters.cube)}`,
             remove: (f) => ({ ...f, cube: "" }),
         });
     }
@@ -156,7 +140,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: "hideUnavailable",
             field: "hideUnavailable",
             label: "Unavailable shown",
-            removeLabel: "Hide unavailable cards again",
             remove: (f) => ({ ...f, hideUnavailable: true }),
         });
     }
@@ -166,7 +149,6 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
             id: "showTokens",
             field: "showTokens",
             label: "Tokens",
-            removeLabel: "Remove tokens",
             remove: (f) => ({ ...f, showTokens: false }),
         });
     }
@@ -178,9 +160,9 @@ export function describeActiveFilters(filters: CardSearchFilters): FilterTag[] {
  * "Clear all" — every MATCHING field back to its default, ordering untouched.
  *
  * Built by folding each tag's own `remove` rather than by splatting
- * `DEFAULT_FILTERS`: that keeps one definition of what a given chip clears, so
+ * `DEFAULT_FILTERS`: that keeps one definition of what a given tag clears, so
  * a new filter cannot be tagged-but-not-cleared (or cleared-but-not-tagged).
- * `sort`/`sortDirection` survive by construction — no chip owns them.
+ * `sort`/`sortDirection` survive by construction — no tag owns them.
  */
 export function clearAllFilters(filters: CardSearchFilters): CardSearchFilters {
     return describeActiveFilters(filters).reduce(

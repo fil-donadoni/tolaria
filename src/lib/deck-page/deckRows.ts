@@ -23,6 +23,7 @@ function toRow(card: DeckCard, lookup: CardLookup): DeckRow {
     return {
         cardId,
         definitionId: card.definitionId,
+        ...(card.printChosen && { printChosen: true as const }),
         name: card.cardName ?? def?.name ?? cardId,
         count: 1,
         known: def !== undefined,
@@ -51,6 +52,14 @@ export function toDeckRows(
     }
     return [...byId.values()];
 }
+
+/** The deck entry one more copy of a row is. */
+export const deckRowCard = (row: DeckRow): DeckCard => ({
+    cardId: row.cardId,
+    cardName: row.name,
+    ...(row.definitionId && { definitionId: row.definitionId }),
+    ...(row.printChosen && { printChosen: true }),
+});
 
 /** What names a row's Card Definition when its printing does not. */
 export const deckRowIdentity = (row: DeckRow): DeckEntryIdentity => ({

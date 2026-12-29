@@ -44,9 +44,7 @@ describe("SaveDeckBar — short-viewport chrome treatment (issue #2056)", () => 
 // Issue #2056 defect 3 amplification: `legality` lets a caller whose
 // OWN legality band hide themselves under `short-viewport:` (e.g.
 // `PoolDeckBuilderForm`) fold that functionality into this single row
-// instead of losing it outright. Both are opt-in (omitted entirely by the
-// catalogue `DeckBuilder`, which keeps its own bands at every height) and
-// rendered ONLY under `short-viewport:` even when passed.
+// instead of losing it outright. Both are opt-in and rendered ONLY under `short-viewport:` even when passed.
 describe("SaveDeckBar — legality (issue #2056 defect 3 amplification)", () => {
     it("without legality, renders no legality chip", () => {
         const { queryByText } = render(

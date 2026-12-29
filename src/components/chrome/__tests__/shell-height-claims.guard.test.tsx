@@ -322,21 +322,10 @@ function stickySites(): { rel: string; line: number; text: string }[] {
     return sites;
 }
 
-/**
- * The component whose JSX supplies a sticky element's scroller.
- *
- * `slottedBy` is the SLOT hop issue #1623 introduced. Both deckbuilders now
- * render through ONE `DeckBuilderShell`, so the file that owns the scroller no
- * longer renders the sticky element's file directly — it renders a `{slot}`
- * expression, and a thin wrapper passes the sticky element into that slot. BOTH
- * hops are read from source below: naming only the scroller's owner would leave
- * this guard green while nothing tied `results-grid.tsx` to it at all, which is
- * a census that covers nothing.
- */
+/** The component whose JSX supplies a sticky element's scroller. */
 interface StickyScrollerOwner {
     rel: string;
     usage: string;
-    slottedBy?: { rel: string; slot: string; usage: string };
 }
 
 /**
@@ -371,17 +360,15 @@ const STICKY_SITES: Record<
         },
         why: "The preview column stays beside the deck while `<main>` scrolls it.",
     },
-    "components/lobby/deck-builder/results-grid.tsx": {
-        ownedBy: {
-            rel: "components/deckbuilder/deck-builder-shell.tsx",
-            usage: "{sourcePanel.content}",
-            slottedBy: {
-                rel: "components/lobby/deck-builder/deck-builder.tsx",
-                slot: "sourcePanel",
-                usage: "<ResultsGrid",
-            },
+    "components/lobby/deck-builder/editor/deck-editor.tsx": {
+        pinsToPage: { through: [] },
+        why: "The quick add stays at hand while `<main>` scrolls the deck: at its top edge, at its bottom one on a phone (issue #15196).",
+    },
+    "components/lobby/deck-builder/editor/card-panel.tsx": {
+        pinsToPage: {
+            through: ["components/lobby/deck-builder/editor/deck-editor.tsx"],
         },
-        why: "The results-count header pins to the shell's own source-panel scroller (`overflow-y-auto` — a `flex-1 basis-0` HEIGHT share below `lg` landscape, a bounded-width `deck-source-dock:` side column at tablet-landscape/desktop, issue #2585), not to `<main>`; the Constructed wrapper passes `<ResultsGrid` into that slot (issue #1623).",
+        why: "The preview column, as the deck page's: beside the deck while `<main>` scrolls it.",
     },
     "components/debug/debug-save-scenario.tsx": {
         ownedBy: {
@@ -531,50 +518,6 @@ describe("every sticky header sits inside its own nested scroller, not the shell
                 ownerAncestors.some((a) => a.tag === "main"),
                 `${entry.ownedBy.rel} renders ${entry.ownedBy.usage} directly under <main>`
             ).toBe(false);
-
-            // The SLOT hop (issue #1623). The owner above scrolls a `{slot}`
-            // expression, so the chain only reaches the sticky element if the
-            // wrapper really passes THIS file into THAT slot — and adds no
-            // scroller of its own on the way, or the registry would be naming
-            // the wrong owner and checking a box the header never pins to.
-            const slot = entry.ownedBy.slottedBy;
-            if (!slot) continue;
-            const passer = SOURCE_FILES.find((f) => f.rel === slot.rel);
-            expect(passer, `${slot.rel} not found`).toBeTruthy();
-            const passerLines = passer!.code.split("\n");
-            const slotIdx = passerLines.findIndex((l) =>
-                new RegExp(`(?<![\\w-])${slot.slot}=\\{`).test(l)
-            );
-            expect(
-                slotIdx,
-                `${slot.rel} no longer passes a \`${slot.slot}\` prop to ${entry.ownedBy.rel}`
-            ).toBeGreaterThanOrEqual(0);
-            // A prop's VALUE is the run of MORE-indented lines beneath its own
-            // line (the closing `}` returns to the prop's indent), so a usage
-            // match elsewhere in the file cannot pass for one inside the slot.
-            const slotIndent = /^(\s*)/.exec(passerLines[slotIdx])![1].length;
-            let slotEnd = slotIdx + 1;
-            while (
-                slotEnd < passerLines.length &&
-                (passerLines[slotEnd].trim() === "" ||
-                    /^(\s*)/.exec(passerLines[slotEnd])![1].length > slotIndent)
-            ) {
-                slotEnd++;
-            }
-            expect(
-                passerLines
-                    .slice(slotIdx, slotEnd)
-                    .some((l) => l.includes(slot.usage)),
-                `${slot.rel} no longer renders ${slot.usage} inside the \`${slot.slot}\` slot — ${site.rel}'s sticky header would pin somewhere ${entry.ownedBy.rel} does not scroll`
-            ).toBe(true);
-            const passerUsageLine =
-                passerLines.findIndex((l) => l.includes(slot.usage)) + 1;
-            expect(
-                jsxAncestorsOf(passer!.code, passerUsageLine).some((a) =>
-                    isScroller(a.text)
-                ),
-                `${slot.rel} now wraps ${slot.usage} in a scroller of its OWN — the registry credits ${entry.ownedBy.rel} and would no longer be checking the box the sticky header actually pins to`
-            ).toBe(false);
         }
     });
 });
@@ -646,12 +589,10 @@ interface RouteRootFile {
 }
 
 /**
- * Both deckbuilder routes render their whole surface through ONE
- * `DeckBuilderShell` (ADR 0075 §1, issue #1623), so the element `<main>` lays
- * out as its direct flex child is the SHELL's root in both cases — the
- * Constructed and Limited wrappers contribute no box at all. The `ownScroller`
- * declaration moved with the markup: the whole-content-column scroller belongs
- * to the shell now, not to either wrapper.
+ * The Limited builder renders its whole surface through `DeckBuilderShell`
+ * (ADR 0075 §1), so the element `<main>` lays out as its direct flex child is
+ * the SHELL's root — the wrapper contributes no box — and the
+ * whole-content-column scroller is the shell's too.
  */
 function deckBuilderShellRoot(wrapperRel: string): RouteRootFile {
     return {
@@ -696,9 +637,7 @@ const ROUTE_ROOTS: Record<
         routePath: "/decks/create",
         files: [
             { rel: "routes/deck-builder.route.tsx" },
-            deckBuilderShellRoot(
-                "components/lobby/deck-builder/deck-builder.tsx"
-            ),
+            { rel: "components/lobby/deck-builder/editor/deck-editor.tsx" },
         ],
     },
     DeckDetailRoute: {

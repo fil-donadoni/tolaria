@@ -117,7 +117,7 @@ export default function AppShell() {
                 own internal scroller) scroll. Nothing in the app scrolls the
                 document/`window`, and every existing `position: sticky`
                 header already lives inside its OWN nested `overflow-y-auto`
-                panel (deck-builder's `ResultsGrid`, `cards-pile`), not the
+                panel (`cards-pile`), not the
                 document — a fact `shell-height-claims.guard` now enforces
                 repo-wide rather than asserting in prose. The deckbuilder
                 route surfaces still claim `flex-1 min-h-0` and manage their

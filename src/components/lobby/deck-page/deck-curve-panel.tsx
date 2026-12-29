@@ -34,7 +34,7 @@ export default function DeckCurvePanel({
             curve={model.buckets.map((b) => b.count)}
             lit={lit}
             onPick={onPick}
-            className={phone ? "[--curve-h:72px]" : "[--curve-h:112px]"}
+            className={phone ? "[--curve-h:44px]" : "[--curve-h:56px]"}
         />
     );
     const colors = model.mana.length > 0 && (
@@ -52,15 +52,21 @@ export default function DeckCurvePanel({
         );
     return (
         <Panel
-            density="comfortable"
-            className="flex w-fit max-w-full items-stretch gap-8"
+            density="compact"
+            className="flex w-fit max-w-full items-start gap-6"
         >
-            <div className="flex w-96 flex-col gap-2">
-                {title}
-                {chart}
+            <div className="flex shrink-0 flex-col">
+                <h2 className="type-panel-title text-parchment">Mana curve</h2>
+                <span className="type-secondary text-text-muted">
+                    Average{" "}
+                    <strong className="text-parchment tabular-nums">
+                        {model.average.toFixed(2)}
+                    </strong>
+                </span>
             </div>
+            <div className="w-80 min-w-0">{chart}</div>
             {colors && (
-                <div className="border-l border-border-subtle pl-8">
+                <div className="border-l border-border-subtle pl-6">
                     {colors}
                 </div>
             )}

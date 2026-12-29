@@ -1637,8 +1637,7 @@ async function main(): Promise<number> {
                             onDeadline: closePage,
                             beforeRetry: async () => {
                                 await ensurePage();
-                                // Undo what the failed attempt created (the
-                                // `deck-builder` fixture's `userDecks` row, issue
+                                // Undo what the failed attempt created (issue
                                 // #2671) before the retry overwrites the record of
                                 // it; `measure()` cleans up only after the last.
                                 if (surface.cleanup) {
@@ -1792,14 +1791,11 @@ async function main(): Promise<number> {
                         // Issue #2671 review round 2 MUST-FIX: this used to sit inside
                         // the happy path above (and the original `catch` block above
                         // `return`ed before ever reaching it), so a walk that threw
-                        // AFTER the fixture import — for `deck-builder` that is the
-                        // one `Unreachable` site past the Import confirm click, the
-                        // sideboard check — left the `userDecks` row it created
+                        // AFTER creating its fixture left the row it created
                         // permanently on the deployment.
                         // Runs on BOTH the happy path and the failure path now (on the
                         // SAME page), undoing state the walk had to create for the
-                        // probe to see (the `deck-builder` fixture's real `userDecks`
-                        // row) without touching what was just measured. Best-effort:
+                        // probe to see without touching what was just measured. Best-effort:
                         // a cleanup failure is hygiene debt, not a measurement defect,
                         // so it is logged rather than failing the surface.
                         // Under the cell deadline too (issue #4912): a cleanup
