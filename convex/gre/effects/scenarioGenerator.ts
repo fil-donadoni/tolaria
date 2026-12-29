@@ -10368,6 +10368,8 @@ interface SweepCardSpec {
     readonly color?: string;
     readonly ability?: string;
     readonly manaValue?: number;
+    /** CR 208.1 — a creature's printed power; the filler's when absent. */
+    readonly power?: number;
     /** CR 400.7 — `true` seats a card stamped as entered on the scenario's
      *  turn, `false` one that entered earlier (`enteredThisTurn` clause). */
     readonly enteredThisTurn?: boolean;
@@ -10528,6 +10530,7 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeSubtype",
     "excludeAbility",
     "manaValueAtMost",
+    "powerAtLeast",
     "enteredThisTurn",
     "any",
 ]);
@@ -10978,6 +10981,10 @@ function sweepFilterSpecs(
     const ceiling = f.manaValueAtMost;
     if (ceiling !== undefined && typeof ceiling !== "number") return null;
     const types = asList<SweepCardType>(f.type);
+    // CR 208.1 — "with power 4 or greater": every member at the floor, one
+    // bystander just below. Only a creature has a power.
+    const powerFloor = f.powerAtLeast;
+    if (powerFloor !== undefined && types.join() !== "Creature") return null;
     const subtypes = asList<string>(f.subtype as string | string[] | undefined);
     const noTypes = asList<SweepCardType>(f.excludeType);
     const noSubtypes = asList<string>(f.excludeSubtype);
@@ -11001,6 +11008,7 @@ function sweepFilterSpecs(
         subtypes: [subtypes[0] ?? otherSubtype],
         ...(memberColor === undefined ? {} : { color: memberColor }),
         ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+        ...(powerFloor === undefined ? {} : { power: powerFloor }),
         ...(f.enteredThisTurn === undefined
             ? {}
             : { enteredThisTurn: f.enteredThisTurn }),
@@ -11028,6 +11036,9 @@ function sweepFilterSpecs(
                       types: base.types,
                       subtypes: base.subtypes,
                       ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+                      ...(powerFloor === undefined
+                          ? {}
+                          : { power: powerFloor }),
                   }
                 : { ...base, color: outside }
         );
@@ -11036,6 +11047,8 @@ function sweepFilterSpecs(
         bystanders.push({ ...base, ability: f.excludeAbility });
     if (ceiling !== undefined)
         bystanders.push({ ...base, manaValue: ceiling + 1 });
+    if (powerFloor !== undefined)
+        bystanders.push({ ...base, power: powerFloor - 1 });
     // CR 400.7 — the opposite entry stamp, every other clause satisfied: only
     // the entry clause tells this bystander from a member.
     if (f.enteredThisTurn !== undefined)
@@ -11897,7 +11910,7 @@ function isPlannedSweep(
  *  on the spec itself, as `sourceCardId` is. */
 function sweepCardId(spec: SweepCardSpec): string {
     const manaValue = spec.manaValue ?? SWEEP_LOW_MANA_VALUE;
-    const id = `gen-sweep-${spec.types.join("-")}|${spec.subtypes.join("-")}|${spec.color ?? ""}|${spec.ability ?? ""}|${manaValue}`;
+    const id = `gen-sweep-${spec.types.join("-")}|${spec.subtypes.join("-")}|${spec.color ?? ""}|${spec.ability ?? ""}|${manaValue}|${spec.power ?? ""}`;
     registerTokenDefinition({
         id,
         name: id,
@@ -11911,7 +11924,7 @@ function sweepCardId(spec: SweepCardSpec): string {
             : { staticAbilities: [spec.ability] }),
         ...(spec.types.includes("Creature")
             ? {
-                  power: FILLER_CARD_DEFINITION.power!,
+                  power: spec.power ?? FILLER_CARD_DEFINITION.power!,
                   toughness: FILLER_CARD_DEFINITION.toughness!,
               }
             : {}),
