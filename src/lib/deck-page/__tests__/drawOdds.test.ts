@@ -1,6 +1,6 @@
 // Draw odds (issue #15161), against values worked by hand.
 import { describe, it, expect } from "vitest";
-import { formatOdds, oddsAtLeast } from "../drawOdds";
+import { describeCardsSeen, formatOdds, oddsAtLeast } from "../drawOdds";
 
 describe("oddsAtLeast", () => {
     it("a four-of in an opening seven of sixty: 1 - C(56,7)/C(60,7)", () => {
@@ -28,12 +28,22 @@ describe("oddsAtLeast", () => {
 
 describe("formatOdds", () => {
     it("never rounds a possibility to 0% or a doubt to 100%", () => {
-        expect([0, 0.001, 0.3995, 0.999, 1].map(formatOdds)).toEqual([
+        expect([0, 0.001, 0.3995, 0.999, 1].map((p) => formatOdds(p))).toEqual([
             "0%",
             "<1%",
             "40%",
             ">99%",
             "100%",
         ]);
+    });
+});
+
+describe("describeCardsSeen", () => {
+    it("the player on the draw has seen one card more on the same turn", () => {
+        expect(describeCardsSeen(6)).toBe("after a mulligan to 6");
+        expect(describeCardsSeen(7)).toBe("your opening hand");
+        expect(describeCardsSeen(9)).toBe(
+            "turn 3 on the play, turn 2 on the draw"
+        );
     });
 });
