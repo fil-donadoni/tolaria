@@ -209,7 +209,9 @@ export function delayedTriggerTemplateOpValue(
  *  the one exception where the condition is a genuinely random CR 705 outcome
  *  rather than an authoring-form discriminator, and 0.5 ** count IS the true
  *  expectation. `coinFlip`'s even-odds split is the same exception, one
- *  construct over.
+ *  construct over. A RESOLVABLE predicate is not discounted either: it is
+ *  decided, on the board a held card is valued against
+ *  (`ai/heldPredicate.ts`), and only a false one drops its branch.
  *
  *  Discounting here would penalise AUTHORING FORM rather than semantics.
  *  `{ undecidable }` is overwhelmingly not "an uncertain condition" but an

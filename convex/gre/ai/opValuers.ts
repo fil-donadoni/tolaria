@@ -4490,8 +4490,18 @@ export function valueOp(
         case "if": {
             // Context-free assumes the effect happens — take the `then` branch;
             // the `else` (usually the "cost paid, nothing else" arm) is the
-            // approximated path. Context-aware could evaluate the predicate; for
-            // now both modes take `then` (the material-bearing branch).
+            // approximated path. A lens on a real board answers the predicate
+            // for a held card (`predicateHolds`, `ai/heldPredicate.ts`): false
+            // takes the `else`, or nothing.
+            if (ctx.latent.predicateHolds?.(op.predicate) === false) {
+                return op.else
+                    ? valueEffectScript(
+                          withoutConditionalGameEnd(op.else),
+                          ctx,
+                          scope
+                      )
+                    : ZERO_OP_VALUE;
+            }
             // Issue #3292 — every structural recursion below INHERITS the
             // walk-local scope: Flash's `sacrifice` sits inside an `if.then`
             // whose `$picked` was bound at the top level, so a branch that

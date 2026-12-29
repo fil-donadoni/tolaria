@@ -41338,4 +41338,71 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #14789. The Bot at 4 life faces a tapped Serra Angel: two Hill Giants deal exactly 6 this turn, one does not and the Angel kills it next turn.",
     },
+    {
+        // CR 608.2c — each sentence's condition is checked as it is followed,
+        // and every one is false on
+        // this board: the opponent has fewer lands, less life, no creature and
+        // no card in hand. Held, Beza used to be priced as if its four
+        // sentences all happened; cast, it is a 4/5 and nothing else.
+        label: "held condition: casts Beza when none of its conditions holds",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Beza, the Bounding Spring",
+                    owner: "me",
+                    zone: "hand",
+                },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 2 },
+            ],
+            life: { me: 20, opp: 12 },
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            turn: 5,
+            priority: "me",
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Beza, the Bounding Spring" }],
+        },
+        note: "Issue #15077: a held card's `if` is read on the board it is held against, with the card cast; a false condition no longer keeps the gated clause's worth in hand.",
+    },
+    {
+        // CR 608.2c — the Zombie sentence is checked after the search, and
+        // needs three Deserts; the board has none;
+        // the land search alone is the spell, and its two lands put the Craw
+        // Wurm in hand within reach next turn.
+        label: "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Hour of Promise", owner: "me", zone: "hand" },
+                { name: "Craw Wurm", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Forest", owner: "me", zone: "library", count: 20 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            turn: 5,
+            priority: "me",
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Hour of Promise" }],
+        },
+        note: "Issue #15077: with no Desert the Zombie clause reads nothing in hand, so the held card is worth its land search and casting it wins.",
+    },
 ];

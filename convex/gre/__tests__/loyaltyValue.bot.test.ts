@@ -129,10 +129,14 @@ const EXPECTED_CEILING: Record<string, number> = {
     // start 5, spends 3/9 → max(5,9)+1; compiled `ready` once "You gain N life
     // and draw …" was read (issue #14364)
     "Teferi, Timebender": 10,
+    // start 5, spends 2 — starting count again
+    "Teyo, the Shieldmage": 6,
     // start 4, spends 0/3/7
     "Tezzeret, Cruel Captain": 8,
     // start 3, spends 2/6
     "The Theorist, Jace Beleren": 7,
+    // start 5, spends 2 — starting count again
+    "The Wanderer": 6,
     // start 3, spends 1/2 — starting count again (issue #2606)
     "The Wandering Emperor": 4,
     // start 7, spends 2/0/11
