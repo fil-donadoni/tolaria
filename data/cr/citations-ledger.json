@@ -26215,6 +26215,7 @@
         {"id":"202.3","line":"/** `name-card` only (CR 202.3 / 201.3 / 614.1c): the bot's legal default","sites":1,"status":"baseline"},
         {"id":"717.2a","line":"* ability printed in that bar's section, level-gated (CR 717.2a's second","sites":1,"status":"baseline"},
         {"id":"603","line":"// triggered ability resolving (CR 603), not a CR 104.3 condition,","sites":1,"status":"baseline"},
+        {"id":"702.52a","line":"// CR 702.52a — dredge functions only in the graveyard: its worth is the","sites":1,"status":"confirmed","ruleHash":"b713686ec71c344e"},
         {"id":"601.2b","line":"// CR 702.62d / 601.2b — suspend's free cast pays no mana cost.","sites":1,"status":"confirmed","ruleHash":"b29d06932bab0594"},
         {"id":"400.7","line":"/** CR 701.20a reveal + CR 400.7 zone change — reveal the top `count` card(s)","sites":1,"status":"baseline"},
         {"id":"702.44b","line":"// same seam; CR 702.44b counts mana spent on additional OR alternative","sites":1,"status":"baseline"},

@@ -454,6 +454,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.74a",
         text: "You may cast this spell for its evoke cost, and if you do, it’s sacrificed when it enters.",
     },
+    dredge: {
+        source: "702.52a",
+        text: "As long as you have at least N cards in your library, if you would draw a card, you may instead mill N cards and return this card from your graveyard to your hand.",
+    },
     hideaway: {
         source: "702.75a",
         text: "When this permanent enters, look at the top N cards of your library, exile one of them face down, and put the rest on the bottom in a random order.",
@@ -814,6 +818,7 @@ export const KEYWORD_REMINDER_PATTERNS: Readonly<Record<string, RegExp>> = {
     modular: /^modular \d+$/,
     suspend: /^suspend \d+$/,
     vanishing: /^vanishing \d+$/,
+    dredge: /^dredge \d+$/i,
     hideaway: /^hideaway \d+$/i,
     annihilator: /^annihilator \d+$/,
     crew: /^crew \d+$/,
