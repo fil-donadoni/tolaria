@@ -118951,6 +118951,16 @@
         "source": "compiled"
     },
     {
+        "name": "Strionic Resonator",
+        "scryfallId": "94d1fc0f-5c8b-4e47-aaf8-8888c025f70f",
+        "oracleId": "cf751552-156f-4f81-ac94-9814dce099f9",
+        "firstSet": "m14",
+        "firstPrintId": "94d1fc0f-5c8b-4e47-aaf8-8888c025f70f",
+        "firstPrintSet": "m14",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Strip Mine",
         "scryfallId": "e7880157-7f27-4f1b-9cdc-ab36a6252376",
         "oracleId": "d21a89eb-7c5b-459a-acc7-12b20b13bf79",
