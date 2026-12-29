@@ -391,11 +391,9 @@ export const cuombajjWitches = defineCard(() => ({
 // Auras already attached" is automatic — the enchant gate only blocks NEW
 // attachment; auras already on a guarded artifact are untouched.
 //
-// Divergence (tracked-by: #7633): the modern Oracle has no printed rider, but a
-// mass destroy is not simultaneous here. The engine destroys sequentially and
-// reads the indestructible guard at each destroy, so a mass destroy that hits
-// Guardian Beast and a guarded artifact is order-dependent: the artifact is
-// spared only while Guardian Beast has not yet left when its destroy is processed.
+// A mass destroy that hits Guardian Beast and a guarded artifact is one event
+// (CR 603.2c): the artifact's indestructible is read before the Beast leaves,
+// so the artifact survives.
 export const guardianBeast = defineCard(() => ({
     id: "9941f83b-2903-4eab-ac6d-5313e3978fa3",
     rarity: "rare",

@@ -6,7 +6,7 @@ confidence: medium
 ---
 
 **What is wrong.** `execForEach` (`convex/gre/effects/interpreter.ts`) opens one
-exile batch (`SpellContext.asOneExileEvent`) only when its body destroys or
+exile batch (`SpellContext.asOneEvent`) only when its body destroys or
 exiles `$each` (`sweepsEachMember`). A body that exiles each member through
 another Op — `airbend` (Appa, `convex/cards/sets/tla/white.cards.ts:190`) and a
 handful of other `forEach` bodies in `convex/cards/sets` — still reports one
