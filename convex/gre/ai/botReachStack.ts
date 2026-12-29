@@ -144,8 +144,9 @@ function spellFits(name: string, req: TargetRequirement): boolean {
     const anyColor = asArray(req.colorFilterAny);
     const mv = manaValue(def.manaCost);
     // CR 115.7 — "target spell with a single target": the stacked spell must
-    // announce exactly one target (the pose aims the one it gives at the
-    // holder, which also meets "if that target is you").
+    // announce exactly one target. Only `CREATURE_TARGETING_SPELL` is posed
+    // with targets (`stackPose`), aimed at the holder, which also meets "if
+    // that target is you": a single-target candidate is that spell.
     const singleTarget =
         req.spellSingleTarget === true ||
         req.spellSingleTargetingController === true;
