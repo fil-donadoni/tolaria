@@ -36184,6 +36184,7 @@
         {"id":"121.1","line":"it(\"black branch: discard black → draw two then discard one (CR 121.1 / 701.8)\", () => {","sites":1,"status":"baseline"},
         {"id":"701.40a","line":"* here becomes a face-down 2/2 creature on the battlefield (CR 701.40a),","sites":1,"status":"confirmed","ruleHash":"8b315e0778842eb0"},
         {"id":"702.11d","line":"// CR 702.11d — \"hexproof from [quality]\": only [quality] spells, and","sites":1,"status":"confirmed","ruleHash":"45f504c34a509e85"},
+        {"id":"602.1b","line":"// CR 602.1b — a declarative restriction: read at activation, moves nothing.","sites":1,"status":"confirmed","ruleHash":"615d260c9aac661a"},
         {"id":"506.4","line":"* tombstone (CR 506.4) when the token's last-known partners were read:","sites":1,"status":"confirmed","ruleHash":"6e79253c114b6ae5"},
         {"id":"707.10c","line":"// CR 707.10c copy retarget) freezes priority on its owner exactly like a","sites":1,"status":"confirmed","ruleHash":"c3a057dc786440a2"},
         {"id":"509.1","line":"// - `confirm-no-blockers` CR 509.1 — `confirmBlockers` with nothing selected.","sites":1,"status":"baseline"},
