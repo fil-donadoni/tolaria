@@ -38,6 +38,8 @@ const LIBRARY_FREE_FIELDS: ReadonlySet<string> = new Set([
     "useStack",
     "activateFromHand",
     "canActivate",
+    // CR 602.1b — a declarative restriction: read at activation, moves nothing.
+    "activationCondition",
     "controllerTurnOnly",
     "oncePerTurn",
     // CR 702.178a — a gate on whether the ability exists ("Max speed —").

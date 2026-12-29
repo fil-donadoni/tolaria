@@ -1817,6 +1817,7 @@ const IS_SPEND_RESTRICTION: Readonly<Record<ManaRiderIR["kind"], boolean>> = {
     "return-source-at-next-untap": false,
     "once-per-turn": false,
     "instant-only": false,
+    "activate-only-if-any": false,
 };
 
 /**

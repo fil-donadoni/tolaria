@@ -34,7 +34,7 @@ import {
  * The one count behind every board-state "controls" read off a
  * `TriggerStateView`: a trigger's intervening-if (`cards/compiledTriggers.ts`)
  * and an activated ability's `activationCondition`
- * (`gre/activationPrecondition.ts`), so the two never disagree on what a
+ * (`gre/activationCondition.ts`), so the two never disagree on what a
  * permanent matches.
  */
 export function countControlledMatching(

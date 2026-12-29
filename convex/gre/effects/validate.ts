@@ -12787,9 +12787,8 @@ export type AbilityEffectScriptHost = {
      *  "Activate only if …" restriction. Validated against the activation-time
      *  subset `activationConditionErrors` states. */
     activationCondition?: unknown;
-    /** Read only by the `activationCondition` gate: a mana ability
-     *  (`useStack: false`) may not carry one — the mana-tap sites read
-     *  `canActivate` only. */
+    /** Read only by the `manaAbilityEffects` gate: the script runs on a mana
+     *  ability (`useStack: false`) alone. */
     useStack?: unknown;
     /** CR 605.1a / 605.3b (issue #5509) — a mana ability's stackless Effect
      *  Script. Validated by `manaAbilityEffectsErrors`. */
@@ -12855,11 +12854,6 @@ export function validateAbilityEffectScript(
         for (let i = 0; i < eList.length; i++) {
             const e = eList[i];
             errors.push(`${label}: ${e}`);
-        }
-        if (ability.useStack === false) {
-            errors.push(
-                `${label}: declares activationCondition on a mana ability (useStack: false) — the mana-tap sites read canActivate only, so the restriction would be silently ignored there`
-            );
         }
     }
 
