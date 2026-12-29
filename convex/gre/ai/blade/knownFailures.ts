@@ -20,15 +20,15 @@ export type KnownFailure = { label: string; issue: number };
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
     {
         label: "line: Amulet Titan in one turn — transmute Tolaria West for Summoner's Pact, Pact for Primeval Titan, fetch Hanweir Battlements and Gruul Turf, haste, attack, fetch again",
-        issue: 10859,
+        issue: 15112,
     },
     {
         label: "line: Tron over two turns — Expedition Map for Urza's Tower now, Sylvan Scrying for Urza's Mine next turn",
-        issue: 10859,
+        issue: 15112,
     },
     {
         label: "line: Tron, the Tower destroyed between the turns — Sylvan Scrying re-reads the library for the last Urza's Tower",
-        issue: 10859,
+        issue: 15112,
     },
 ];
 
