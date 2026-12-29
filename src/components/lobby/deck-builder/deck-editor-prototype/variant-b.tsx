@@ -138,7 +138,7 @@ export default function VariantB({
                             {!area.phone && <SearchFilters editor={editor} />}
                             <SearchStatus editor={editor} />
                         </div>
-                        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-24">
+                        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-6 pr-8 pb-24 pl-6 max-md:px-4 max-md:pt-2">
                             <Results
                                 editor={editor}
                                 reader={area.reader}

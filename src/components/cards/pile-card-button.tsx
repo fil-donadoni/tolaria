@@ -64,7 +64,7 @@ export default function PileCardButton({
                     <span
                         data-copy-badge={badge}
                         className={cn(
-                            "absolute top-[5px] -right-2.5 min-w-[26px] rounded-full px-1.5 text-center type-secondary leading-[20px] font-bold tabular-nums shadow-resting",
+                            "absolute top-[5px] -right-2.5 transition-opacity duration-(--motion-base) pointer-fine:group-focus-within/edit:opacity-0 pointer-fine:group-hover/edit:opacity-0 min-w-[26px] rounded-full px-1.5 text-center type-secondary leading-[20px] font-bold tabular-nums shadow-resting",
                             BADGE_TONE[badge]
                         )}
                     >

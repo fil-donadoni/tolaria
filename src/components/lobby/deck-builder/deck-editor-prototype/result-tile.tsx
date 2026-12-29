@@ -21,7 +21,7 @@ export default function ResultTile({
     const { main, side } = editor.copies(entry.name);
     return (
         <div className="flex flex-col gap-1.5">
-            <div className="group/edit relative">
+            <div className="group/edit relative origin-center transition-[scale] duration-(--motion-base) ease-(--motion-ease-standard) hover:z-20 hover:scale-120">
                 <PileCardButton
                     {...reader.cardProps(row)}
                     current={reader.current?.cardId === row.cardId}
@@ -36,6 +36,8 @@ export default function ResultTile({
                               : "gained"
                     }
                     illegal={editor.illegal(row.name)}
+                    // The zoom replaces the pile's lift.
+                    className="group-hover/tile:translate-y-0"
                     draggable
                     onDragStart={() => editor.setDrag({ row, from: "search" })}
                     onDragEnd={() => editor.setDrag(null)}
