@@ -291,7 +291,7 @@ export function isPlayerUntargetableByPending(
     candidatePlayerId: string,
     protectedPlayerIds?: string[],
     /** The pending spell/ability, for the source-narrowed keywords a player
-     *  gained until end of turn (CR 702.11c hexproof, hexproof from a colour).
+     *  has (CR 702.11c hexproof, hexproof from a colour).
      *  Omitted, only the source-free shroud is read. */
     pending?: PendingGuardSourceArgs
 ): boolean {
@@ -303,14 +303,17 @@ export function isPlayerUntargetableByPending(
     // on the wire as `GameState.playerProtectionFromEverything`, which is why
     // it arrives as a parameter instead of being read off `players`.
     if (protectedPlayerIds?.includes(candidatePlayerId)) return true;
-    if (playerHasShroud(toGuardState(players), candidatePlayerId)) return true;
-    // CR 611.2a — a keyword the player gained until end of turn, through the
-    // SAME predicate and source projection the server's offered and accepted
-    // sets read. Without the pending source, naming the candidate as the
+    const board = toGuardState(players);
+    if (playerHasShroud(board, candidatePlayerId)) return true;
+    // CR 611.2a / 702.11c — a keyword the player gained until end of turn, or
+    // the hexproof one of their permanents gives them, through the SAME
+    // predicate and source projection the server's offered and accepted sets
+    // read. Without the pending source, naming the candidate as the
     // controller keeps only the source-free half (shroud).
     const candidate = players.find((p) => p.id === candidatePlayerId);
     if (!candidate) return false;
     return playerKeywordBarsTargeting(
+        board,
         candidate,
         pending
             ? pendingGuardSource(

@@ -373,8 +373,10 @@ export interface PlayerKeywordView {
     keywordsUntilEndOfTurn?: ReadonlyArray<string>;
 }
 
-/** True when a keyword `player` gained until end of turn bars `src` from
- *  targeting them (CR 611.2a):
+/** True when a keyword `player` has bars `src` from targeting them: one
+ *  gained until end of turn (CR 611.2a), or the hexproof a permanent's
+ *  `player-guard` static gives them while it stands (CR 611.3b, "You have
+ *  hexproof"). Static SHROUD is source-free and read by `playerHasShroud`.
  *
  *  - `shroud` (CR 702.18a) — every source, the player's own included.
  *  - `hexproof` (CR 702.11c) — a source an opponent controls.
@@ -388,16 +390,19 @@ export interface PlayerKeywordView {
  *  conservative reading). Pure, so the client's nameplate gate reads it
  *  against the projected players. */
 export function playerKeywordBarsTargeting(
+    state: BattlefieldView,
     player: PlayerKeywordView,
     src: GuardActionSource
 ): boolean {
-    const keywords = player.keywordsUntilEndOfTurn;
-    if (!keywords?.length) return false;
+    const keywords = player.keywordsUntilEndOfTurn ?? [];
     if (keywords.includes(SHROUD_KEYWORD)) return true;
     const opponentSource =
         src.controllerId === undefined || src.controllerId !== player.id;
     if (!opponentSource) return false;
     if (keywords.includes(HEXPROOF_KEYWORD)) return true;
+    // CR 702.11c — hexproof from a permanent's static ability.
+    if (playerGuardsOf(state, player.id).some((g) => g.hexproof)) return true;
+    if (keywords.length === 0) return false;
     const colors = src.colors ?? [];
     return keywords.some((keyword) => {
         const quality = parseHexproofQuality(keyword);

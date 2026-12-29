@@ -94,14 +94,6 @@ export const wallOfVapor = defineCard(() => ({
 //     - Psychic Purge — its punisher half is a from-hand discard trigger (no
 //       discard-from-hand trigger); shipping only the damage half would be
 //       partial.
-//     - Gaseous Form — "Prevent all combat damage to and dealt by enchanted
-//       creature" is a CONTINUOUS aura prevention. Two halves are missing and
-//       ADR 0090 (accepted) decides both: `combat-damage-prevention` is read
-//       off the DAMAGED creature's own definition, so an Aura cannot project
-//       one onto its host, and the family has no "dealt BY" direction — the
-//       player branch of combat damage never consults it at all. The one-shot
-//       twin ships (`preventDamage` `mode: "combat-to-and-by"`, Maze of Ith).
-//       tracked-by: #2133.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Recall — "Discard X cards, then return a card from your graveyard to your

@@ -111,3 +111,19 @@ Rejected: preventions are not keyword abilities, so this needs a new grant
 channel built solely for them — and ADR 0082 is actively working to REDUCE the
 number of provenances a granted characteristic can arrive from, not to add a
 fourth.
+
+## Amendment (2026-12-29, issue #14367): the compiled form is a replacement
+
+The static prevention the Oracle compiler reads ("Prevent all [combat |
+noncombat] damage that would be dealt [to] [and dealt by] <whom>") lowers to a
+`damage-prevention` descriptor (`convex/cards/compiledReplacements.ts`), rebuilt
+as an `eventKind: "damage"` replacement of kind `prevention`. It meets the three
+decisions above in the funnel every damage event already crosses
+(`runDamageReplacement`): the replacement scan reads the whole battlefield, the
+direction is declared by the `to` and `by` lists, and a player recipient is an
+ordinary one. It also covers noncombat damage, which a combat-only static
+cannot. No second scan was added. Gaseous Form ships by it.
+
+The `combat-damage-prevention` static keeps its self-scan and its two users,
+Enchanted Being and Wall of Vapor, whose source filters ("by enchanted
+creatures", "by creatures it's blocking") the compiled form refuses.

@@ -206,8 +206,6 @@ export interface LoweredStatic {
     readonly triggeredAbilities?: readonly TriggerDescriptor[];
     /** CR 615 — "prevent that damage. Remove a +1/+1 counter". */
     readonly damagePreventionCounterRemoval?: true;
-    /** CR 615 — "Prevent all damage that would be dealt to you". */
-    readonly preventsDamageToController?: true;
     /** CR 614.1a — "damage that would reduce your life total to less than N
      *  reduces it to N instead", while the controller controls a creature. */
     readonly damageLifeFloor?: DamageLifeFloor;
@@ -1489,16 +1487,30 @@ export function lowerStaticClause(
             };
         // CR 702.18a — the player-scoped guard is already the engine's own
         // JSON-pure effect (`StaticPlayerGuard` carries no predicate).
-        case "player-shroud":
+        case "player-keyword":
             return {
                 ok: true,
                 lowered: {
+                    ...(clause.groups.length > 0
+                        ? grantCensus([clause.keyword], true)
+                        : {}),
                     effects: [
-                        {
-                            kind: "player-guard",
-                            id: nextId("player-shroud"),
-                            cantBeTargeted: true,
-                        },
+                        clause.keyword.ability === "shroud"
+                            ? {
+                                  kind: "player-guard",
+                                  id: nextId("player-shroud"),
+                                  cantBeTargeted: true,
+                              }
+                            : {
+                                  kind: "player-guard",
+                                  id: nextId("player-hexproof"),
+                                  hexproof: true,
+                              },
+                        ...clause.groups.map((filter) => ({
+                            kind: "keyword-grant" as const,
+                            filter,
+                            keyword: clause.keyword.ability,
+                        })),
                     ],
                 },
             };
@@ -1680,10 +1692,28 @@ export function lowerStaticClause(
                     },
                 },
             };
-        case "controller-damage-prevention":
+        case "damage-prevention":
             return {
                 ok: true,
-                lowered: { preventsDamageToController: true },
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "damage-prevention",
+                            id: nextId("damage-prevention"),
+                            oracleText,
+                            ...(clause.damage !== undefined
+                                ? { damage: clause.damage }
+                                : {}),
+                            ...(clause.to !== undefined
+                                ? { to: clause.to }
+                                : {}),
+                            ...(clause.by !== undefined
+                                ? { by: clause.by }
+                                : {}),
+                        },
+                    ],
+                    ...(clause.host !== undefined ? { host: clause.host } : {}),
+                },
             };
         case "draw-count-replacement":
             return {

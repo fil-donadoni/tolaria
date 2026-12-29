@@ -121,8 +121,6 @@ describe("shroud statics — refusals (fail-closed neighbours)", () => {
         "Players have shroud.",
         "Your opponents have shroud.",
         "Target player has shroud.",
-        // Another keyword on the player frame: hexproof is controller-relative.
-        "You have hexproof.",
         // "Other" on a singular subject names no set.
         "Other enchantment you control has shroud.",
         // The word in the wrong place.

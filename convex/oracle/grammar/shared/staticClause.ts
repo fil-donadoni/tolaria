@@ -50,6 +50,9 @@
  *                                                   → CR 614.1a `shuffleFromAnywhere`
  *   "If damage would be dealt to <self>, prevent that damage. Remove a
  *    +1/+1 counter from <self>"                     → CR 615 `damagePreventionCounterRemoval`
+ *   "Prevent all [combat | noncombat] damage that would be dealt [to] [and
+ *    dealt by] <parties>"                           → CR 615.1a `damage-prevention`
+ *   "You [and <group>] have hexproof | shroud"      → CR 702.11c `player-keyword`
  *   "<grantee> may cast <class> spells [without paying
  *    their mana costs] [as though they had flash]"  → CR 601.3 `cast-permission`
  *   "While an opponent is choosing targets as part of casting a spell they
@@ -209,10 +212,12 @@ import type {
     CompiledAttackCondition,
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
-import type {
-    DamageMultiplySource,
-    DamageRecipientScope,
-    GraveyardExileScope,
+import {
+    DAMAGE_PARTY_FILTER_FIELDS,
+    type DamageMultiplySource,
+    type DamageParty,
+    type DamageRecipientScope,
+    type GraveyardExileScope,
 } from "../../../cards/compiledReplacements";
 import { parseWard } from "../../../cards/abilities/ward";
 import { readSubtypeList } from "./subtypeList";
@@ -723,9 +728,14 @@ export type StaticClauseIR =
           readonly additionalSubtype: string;
           readonly additionalKeyword: string;
       }
-    /** CR 702.18 / 115.1 — "You have shroud": the controller can't be the
-     *  target of spells or abilities. */
-    | { readonly kind: "player-shroud" }
+    /** CR 702.11c / 702.18a — "You have hexproof", "You have shroud": a
+     *  targeting keyword on the controller, and on each of `groups` printed
+     *  beside them ("You and Humans you control have hexproof"). */
+    | {
+          readonly kind: "player-keyword";
+          readonly keyword: KeywordIR;
+          readonly groups: readonly PermanentFilter[];
+      }
     /** CR 119.7 / 611.3a — "Players can't gain life": no player gains life
      *  while the source is on the battlefield. */
     | { readonly kind: "players-cant-gain-life" }
@@ -836,9 +846,17 @@ export type StaticClauseIR =
      *  Remove a +1/+1 counter from <self>". Lowered to
      *  `damagePreventionCounterRemoval`. */
     | { readonly kind: "damage-prevention-counter-removal" }
-    /** CR 615 — "Prevent all damage that would be dealt to you". Lowered to
-     *  `preventsDamageToController`. */
-    | { readonly kind: "controller-damage-prevention" }
+    /** CR 615.1a — "Prevent all [combat | noncombat] damage that would be
+     *  dealt [to <parties>] [and dealt by <parties>]". Lowered to the
+     *  `damage-prevention` replacement descriptor. `host` is the noun of an
+     *  "enchanted <noun>" party (CR 303.4b). */
+    | {
+          readonly kind: "damage-prevention";
+          readonly damage?: "combat" | "noncombat";
+          readonly to?: readonly DamageParty[];
+          readonly by?: readonly DamageParty[];
+          readonly host?: HostNoun;
+      }
     /** CR 614.1a + CR 120.4c — "If you control a creature, damage that would
      *  reduce your life total to less than N reduces it to N instead".
      *  Lowered to `damageLifeFloor`. */
@@ -4378,25 +4396,6 @@ const damagePreventionCounterRemovalRule: Rule<StaticClauseIR> = pattern(
     }
 );
 
-// ── Frame: the controller's damage-prevention shield (CR 615) ───────────────
-
-/**
- * "Prevent all damage that would be dealt to you." (Solitary Confinement,
- * Glacial Chasm.) CR 615.1a: "prevent" makes it a prevention effect; "you" is
- * the permanent's controller. The anchored text refuses every neighbour: a
- * duration ("… this turn"), a source filter ("… by sources you don't
- * control"), and extra recipients ("… and permanents you control").
- */
-const CONTROLLER_DAMAGE_PREVENTION =
-    /^Prevent all damage that would be dealt to you$/;
-
-const controllerDamagePreventionRule: Rule<StaticClauseIR> = pattern(
-    "controller damage prevention",
-    CONTROLLER_DAMAGE_PREVENTION,
-    (): RuleResult<StaticClauseIR> =>
-        ok({ kind: "controller-damage-prevention" as const })
-);
-
 // ── Frame: the conditional life floor (CR 614.1a) ───────────────────────────
 
 /**
@@ -6061,21 +6060,155 @@ const asEntersManaCappedCopyRule: Rule<StaticClauseIR> = rule(
     }
 );
 
-// ── Frame: player shroud (CR 702.18) ────────────────────────────────────────
+// ── Frame: the static damage prevention (CR 615.1a) ─────────────────────────
+
+/** The parties one phrase names, and the noun of an "enchanted <noun>". */
+interface DamagePartiesIR {
+    readonly parties: readonly DamageParty[];
+    readonly host?: HostNoun;
+}
+
+const DAMAGE_HOST = new RegExp(`^enchanted (${HOST_NOUN_ALTERNATION})$`);
+const YOU_AND = "you and ";
+
+/** CR 611.3a — "[other] <plural descriptor>": a set read as the damage would
+ *  be dealt, so a combat role is live ("attacking creatures you control"). */
+function readDamageGroup(span: string): RuleResult<DamageParty> {
+    const filter = readOtherSubject(capitalise(span), "recomputed");
+    if (!filter.ok) return filter;
+    const unread = Object.keys(filter.value).find(
+        (field) => !DAMAGE_PARTY_FILTER_FIELDS.has(field)
+    );
+    if (unread !== undefined)
+        return fail(`"${unread}" is not a field a damage party reads`, span);
+    return ok({ kind: "permanents" as const, filter: filter.value });
+}
 
 /**
- * "You have shroud." (Ivory Mask, Solitary Confinement.) CR 702.18a: a player
- * with shroud can't be the target of spells or abilities (CR 115.1 — players
- * are legal targets, so the keyword reaches them). The controller only:
- * "Players have shroud" and "Target player has shroud" name other holders and
- * differ from the anchored text.
+ * Who a static prevention names: "you", the permanent itself, the enchanted or
+ * equipped creature, a group, or "you and <group>". One reader for the damage
+ * dealt TO them and the damage dealt BY them.
  */
-const PLAYER_SHROUD = /^You have shroud$/;
+function readDamageParties(
+    span: string,
+    ctx: RuleContext
+): RuleResult<DamagePartiesIR> {
+    if (span === "you") return ok({ parties: [{ kind: "you" }] });
+    if (isSelfPhrase(span)) return ok({ parties: [{ kind: "self" }] });
+    const enchanted = span.match(DAMAGE_HOST);
+    if (enchanted !== null)
+        return ok({
+            parties: [{ kind: "host" }],
+            host: HOST_NOUNS.get(enchanted[1]!)!,
+        });
+    if (span === "equipped creature")
+        return (ctx as ParseContext).typeLine.subtypes.includes("Equipment")
+            ? ok({ parties: [{ kind: "host" }] })
+            : fail(
+                  '"equipped creature" on a card that is not an Equipment (CR 301.5)',
+                  span
+              );
+    const withYou = span.startsWith(YOU_AND);
+    const group = readDamageGroup(withYou ? span.slice(YOU_AND.length) : span);
+    if (!group.ok) return group;
+    return ok({
+        parties: withYou ? [{ kind: "you" }, group.value] : [group.value],
+    });
+}
 
-const playerShroudRule: Rule<StaticClauseIR> = pattern(
-    "player shroud",
-    PLAYER_SHROUD,
-    (): RuleResult<StaticClauseIR> => ok({ kind: "player-shroud" as const })
+const DAMAGE_PREVENTION =
+    /^Prevent all (?:(combat|noncombat) )?damage that would be dealt (to and dealt by|to|by) (.+)$/;
+
+/**
+ * "Prevent all [combat | noncombat] damage that would be dealt to <parties>",
+ * "… by <parties>", "… to and dealt by <parties>." (Crystal Barricade,
+ * Cho-Manno, Dolmen Gate, Demonic Torment, Fog Bank.) CR 615.1a: "prevent"
+ * makes it a prevention effect; CR 611.3a: it applies to whatever its text
+ * indicates as the damage would be dealt. The party reader refuses every
+ * neighbour by reading the phrase whole: a duration ("… this turn"), a source
+ * filter behind the recipient ("… by sources you don't control"), a target.
+ * A player deals no damage by this wording, so "by you" is refused. A GROUP as
+ * the source is read for combat damage alone: the engine names a group's
+ * member by the permanent on the battlefield, which a source of noncombat
+ * damage may have left (CR 608.2h).
+ */
+const damagePreventionRule: Rule<StaticClauseIR> = rule(
+    "static damage prevention",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(DAMAGE_PREVENTION);
+        if (match === null)
+            return fail(
+                'not "Prevent all damage that would be dealt to | by <whom>"',
+                span
+            );
+        const damage = match[1] as "combat" | "noncombat" | undefined;
+        const direction = match[2]!;
+        const read = readDamageParties(match[3]!, ctx);
+        if (!read.ok) return read;
+        const { parties, host } = read.value;
+        const by = direction !== "to";
+        if (by && parties.some((party) => party.kind === "you"))
+            return fail('"dealt by you" names no source of damage', span);
+        if (
+            by &&
+            damage !== "combat" &&
+            parties.some((party) => party.kind === "permanents")
+        )
+            return fail(
+                "a group's noncombat damage: a source may have left the battlefield",
+                span
+            );
+        return ok({
+            kind: "damage-prevention" as const,
+            ...(damage !== undefined ? { damage } : {}),
+            ...(direction !== "by" ? { to: parties } : {}),
+            ...(by ? { by: parties } : {}),
+            ...(host !== undefined ? { host } : {}),
+        });
+    }
+);
+
+// ── Frame: a targeting keyword on the player (CR 702.11c, CR 702.18a) ──────
+
+const PLAYER_KEYWORD =
+    /^You(?: and (.+)|, (.+), and (.+))? have (shroud|hexproof)$/;
+
+/**
+ * "You have hexproof." (Leyline of Sanctity), "You have shroud." (Ivory Mask),
+ * "You and Humans you control have hexproof." (Sigarda, Heron's Grace), "You,
+ * planeswalkers you control, and other creatures you control have hexproof."
+ * (Shalai, Voice of Plenty). CR 702.11c / 702.18a: the keyword on a PLAYER is
+ * its own rule, so the player is the bearer and no permanent stands for them;
+ * each group beside them is granted the same keyword (CR 702.11b). The
+ * controller only: "Players have shroud" and "Your opponents have hexproof"
+ * name other holders. "Hexproof from <quality>" and protection are other
+ * keywords, whose static form on a player no engine gate reads.
+ */
+const playerKeywordRule: Rule<StaticClauseIR> = pattern(
+    "player keyword",
+    PLAYER_KEYWORD,
+    (match): RuleResult<StaticClauseIR> => {
+        const keyword = keywordVocabulary().get(match[4]!);
+        if (keyword === undefined)
+            return fail(`no "${match[4]}" keyword to give a player`, match[4]!);
+        const printed =
+            match[1] !== undefined
+                ? [match[1]]
+                : match[2] !== undefined
+                  ? [...match[2].split(", "), match[3]!]
+                  : [];
+        const groups: PermanentFilter[] = [];
+        for (const group of printed) {
+            const filter = readOtherSubject(
+                capitalise(group),
+                "materialised",
+                "admitted"
+            );
+            if (!filter.ok) return filter;
+            groups.push(filter.value);
+        }
+        return ok({ kind: "player-keyword" as const, keyword, groups });
+    }
 );
 
 // ── Frame: the each-player life-gain lock (CR 119.7) ───────────────────────
@@ -6319,7 +6452,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersExileFromGraveyardRule,
         asEntersGraveyardCopyRule,
         asEntersManaCappedCopyRule,
-        playerShroudRule,
+        playerKeywordRule,
         playersCantGainLifeRule,
         damageCantBePreventedRule,
         noMaximumHandSizeRule,
@@ -6329,7 +6462,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         flashCastCleanupSacrificeRule,
         shuffleFromAnywhereRule,
         damagePreventionCounterRemovalRule,
-        controllerDamagePreventionRule,
+        damagePreventionRule,
         damageLifeFloorRule,
         drawCountReplacementRule,
         damageBonusReplacementRule,

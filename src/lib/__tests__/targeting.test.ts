@@ -426,6 +426,42 @@ describe("isPlayerUntargetableByPending — keywords until end of turn (CR 702.1
         ).toBe(true);
     });
 
+    it("hexproof from a permanent's static greys the player for an opponent only", () => {
+        const SOURCE = "test-player-hexproof-source-client";
+        registerTokenDefinition({
+            id: SOURCE,
+            name: SOURCE,
+            rarity: "common",
+            types: ["Enchantment"],
+            staticEffects: [
+                {
+                    kind: "player-guard",
+                    id: "test-player-hexproof-client",
+                    hexproof: true,
+                },
+            ],
+        });
+        const players = board([], PLAYER_KEYWORD_RED_SPELL);
+        players[0].battlefield = [
+            inst({
+                id: "hexproof-source",
+                card: { id: SOURCE },
+                types: ["Enchantment"],
+                subtypes: [],
+            }),
+        ];
+        const barred = (target: string, caster: string) =>
+            isPlayerUntargetableByPending(
+                players,
+                target,
+                undefined,
+                pendingFrom(caster)
+            );
+        expect(barred("p1", "p2")).toBe(true);
+        expect(barred("p1", "p1")).toBe(false);
+        expect(barred("p2", "p2")).toBe(false);
+    });
+
     it("without the pending source only shroud is read", () => {
         expect(
             isPlayerUntargetableByPending(
