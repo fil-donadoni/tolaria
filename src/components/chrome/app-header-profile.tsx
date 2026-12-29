@@ -183,13 +183,13 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] max-lg:min-w-[var(--touch-min)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
                         aria-label="Settings"
                         onClick={() => void navigate({ to: "/settings" })}
                     >
                         <Settings className="size-3.5" />
                         {!compact && (
-                            <span className="hidden sm:inline">Settings</span>
+                            <span className="hidden lg:inline">Settings</span>
                         )}
                     </Button>
                 }
@@ -200,14 +200,14 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] max-lg:min-w-[var(--touch-min)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
                         aria-label={signingOut ? "Signing out…" : "Sign out"}
                         onClick={() => void handleSignOut()}
                         disabled={signingOut}
                     >
                         <LogOut className="size-3.5" />
                         {!compact && (
-                            <span className="hidden sm:inline">
+                            <span className="hidden lg:inline">
                                 {signingOut ? "Signing out…" : "Sign out"}
                             </span>
                         )}
