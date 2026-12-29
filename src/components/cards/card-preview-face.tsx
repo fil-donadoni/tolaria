@@ -9,6 +9,7 @@ import CardPreviewManaCost from "./card-preview-mana-cost";
 import CardPreviewCapabilities from "./card-preview-capabilities";
 import CardPreviewBackFace from "./card-preview-back-face";
 import CardPreviewCounters from "./card-preview-counters";
+import CardPreviewEnteredThisTurn from "./card-preview-entered-this-turn";
 import CardPreviewEngineView from "./card-preview-engine-view";
 import CardPreviewHalfSection from "./card-preview-half-section";
 import CardPreviewNotedMana from "./card-preview-noted-mana";
@@ -75,6 +76,7 @@ export default function CardPreviewFace({
     isToken,
     attachedToName,
     skipNextUntap,
+    enteredThisTurn,
     exertPending,
     blockedNote,
     combatRestrictions,
@@ -315,6 +317,10 @@ export default function CardPreviewFace({
                     </div>
                 )}
                 <CardPreviewCounters counters={counterDisplays} />
+                <CardPreviewEnteredThisTurn
+                    entered={!!enteredThisTurn}
+                    className={sectionSize}
+                />
                 <CardPreviewNotedMana noted={notedMana} />
                 {/* CR 111.1 / 111.7 — a token is a marker for a permanent
                     not represented by a card, and one that leaves the
