@@ -24,8 +24,7 @@ import { checkStateBasedActions } from "../../gre/sba";
 import { resolveTopOfStack } from "../../gre/state";
 import { compileCard } from "../compile";
 import { runGates, sortKeys } from "../gates";
-import type { CompiledDefinition } from "../../cards/types";
-import type { CompileOutcome, OracleCard } from "../types";
+import type { CompiledDefinition, CompileOutcome, OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
 
 const REMINDER =
