@@ -8839,11 +8839,9 @@ export function destroyWithReplacements(
     // destruction event, so no replacement applies to one. (A creature with
     // indestructible and lethal damage marks survives — the marked damage
     // stays, but SBA 704.5g doesn't fire on it.)
-    if (found.card.staticAbilities.includes("indestructible")) return false;
-    // CR 702.12 via a continuous `permanent-guard` (Guardian Beast — "your
-    // noncreature artifacts have indestructible as long as ~ is untapped").
-    // Read live so the grant tracks the source's current tap state.
-    if (isGuardedAgainst(state, found.card, "indestructible")) return false;
+    // Inside one destroy event the verdict is the one read before the event
+    // (`withOneDestroyEvent`); otherwise it is read live.
+    if (isIndestructibleForDestroy(state, found.card)) return false;
     const replaced = applyDestroyReplacements(state, {
         kind: "destroy",
         targetInstanceId: cardId,
@@ -11483,6 +11481,68 @@ export function withCardsExiledBatch<T>(state: GameState, run: () => T): T {
     } finally {
         openExileBatches.delete(state);
         emitCardsExiled(state, batch);
+    }
+}
+
+/** Whether `card` has indestructible right now (CR 702.12b): printed or
+ *  granted as a keyword, or through a continuous `permanent-guard` (Guardian
+ *  Beast — "your noncreature artifacts have indestructible as long as ~ is
+ *  untapped"), read live so the grant tracks the source's current state. */
+function hasIndestructibleNow(
+    state: GameState,
+    card: CardInstanceState
+): boolean {
+    return (
+        card.staticAbilities.includes("indestructible") ||
+        isGuardedAgainst(state, card, "indestructible")
+    );
+}
+
+/** The indestructible verdict, per permanent, of the destroy event open on a
+ *  state while `withOneDestroyEvent` runs. A WeakMap, like the exile batch:
+ *  it lives for one synchronous call and is never persisted. */
+const openDestroyEvents = new WeakMap<
+    GameState,
+    ReadonlyMap<string, boolean>
+>();
+
+/** The indestructible check a destroy makes (CR 702.12b). A permanent the
+ *  open destroy event reaches answers with the verdict read before that event
+ *  began; any other permanent is read live. */
+function isIndestructibleForDestroy(
+    state: GameState,
+    card: CardInstanceState
+): boolean {
+    const frozen = openDestroyEvents.get(state)?.get(card.id);
+    return frozen ?? hasIndestructibleNow(state, card);
+}
+
+/** Runs `run` as ONE destroy event over `ids` ("destroy all …", CR 603.2c):
+ *  the permanents are destroyed one at a time, but simultaneously in the
+ *  rules, so whether each has indestructible (CR 702.12b) is read for every
+ *  one of them BEFORE any is destroyed. A permanent whose indestructible
+ *  depends on another victim (Guardian Beast's artifacts) keeps it however
+ *  the walk is ordered. Also one exile occurrence (`withCardsExiledBatch`).
+ *  A nested call joins the outermost event, whose verdicts it does not
+ *  extend: its own permanents are read live. A `run` that suspends closes the
+ *  event; the resumed walk reads the board it resumes on. */
+export function withOneDestroyEvent<T>(
+    state: GameState,
+    ids: readonly string[],
+    run: () => T
+): T {
+    if (openDestroyEvents.has(state)) return withCardsExiledBatch(state, run);
+    const verdicts = new Map<string, boolean>();
+    for (let i = 0; i < ids.length; i++) {
+        const found = findOnBattlefield(state, ids[i]);
+        if (found)
+            verdicts.set(ids[i], hasIndestructibleNow(state, found.card));
+    }
+    openDestroyEvents.set(state, verdicts);
+    try {
+        return withCardsExiledBatch(state, run);
+    } finally {
+        openDestroyEvents.delete(state);
     }
 }
 
@@ -19274,9 +19334,10 @@ export function buildSpellContext(
             // CR 702.89a — one event: a host is reached before its own Aura.
             const hostOf = (id: string) =>
                 findOnBattlefield(state, id)?.card.attachedTo;
-            // CR 603.2c — the same one event is one exile occurrence when a
-            // CR 614 replacement (Rest in Peace) redirects the victims.
-            withCardsExiledBatch(state, () => {
+            // CR 603.2c — one event: every victim's indestructible is read
+            // before any is destroyed, and the exiles a CR 614 replacement
+            // (Rest in Peace) makes of the victims are one occurrence.
+            withOneDestroyEvent(state, ids, () => {
                 const idList = attachmentsLast(ids, hostOf);
                 for (let i = 0; i < idList.length; i++) {
                     const id = idList[i];
@@ -19293,8 +19354,10 @@ export function buildSpellContext(
                 }
             });
         },
-        asOneExileEvent<T>(run: () => T): T {
-            return withCardsExiledBatch(state, run);
+        asOneEvent<T>(run: () => T, destroying?: readonly string[]): T {
+            return destroying === undefined
+                ? withCardsExiledBatch(state, run)
+                : withOneDestroyEvent(state, destroying, run);
         },
         // CR 121.1: cards are drawn one at a time. Stops if the library empties
         // (CR 704.5b: hasDrawnFromEmpty flagged by drawCard; SBA ends the game).
