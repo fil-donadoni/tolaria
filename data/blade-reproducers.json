@@ -4639,6 +4639,50 @@
         "landCount": 0,
         "libraryCount": 20
     },
+    "graveyard return: casts Life from the Loam to get its lands back": {
+        "cards": [
+            {
+                "name": "Life from the Loam",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "graveyard",
+                "count": 3
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 5
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "library",
+                "count": 20
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "library",
+                "count": 20
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 0
+    },
     "graveyard-cast: flashes back Firebolt from the graveyard for lethal": {
         "cards": [
             {
