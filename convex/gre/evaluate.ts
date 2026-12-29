@@ -886,6 +886,22 @@ export function hasCastableFlashPermanent(
     );
 }
 
+/** CR 603.2 + CR 603.6a — is this triggered ability, waiting on the stack,
+ *  its source's own entry? An ETB Ability always is; a merged own-entry head
+ *  ("enters or attacks", `firesOnOwnEntryAmongOthers`) is when the event that
+ *  fired it is the entry, and is a standing ability's firing otherwise. */
+function firedByOwnEntry(
+    ability: Parameters<typeof isEtbAbility>[0],
+    event: GameEvent | undefined
+): boolean {
+    if (isEtbAbility(ability)) return true;
+    return (
+        ability.head !== undefined &&
+        firesOnOwnEntryAmongOthers(ability.head) &&
+        event?.type === "PERMANENT_ENTERED"
+    );
+}
+
 /** Issue #4758 — `player`'s ETB Abilities that have triggered and not yet
  *  resolved: on the stack (CR 603.3), spent from the permanent's realized worth
  *  and not yet in the state they will leave behind. Credited here, once, so
@@ -905,22 +921,6 @@ export function hasCastableFlashPermanent(
  *  `pendingTarget`, CR 603.3d) is credited, since its controller is about to
  *  pick. The gate is decided on the stack item, which snapshots its source —
  *  an evoked creature's sacrifice is charged while it waits. */
-/** CR 603.2 + CR 603.6a — is this triggered ability, waiting on the stack,
- *  its source's own entry? An ETB Ability always is; a merged own-entry head
- *  ("enters or attacks", `firesOnOwnEntryAmongOthers`) is when the event that
- *  fired it is the entry, and is a standing ability's firing otherwise. */
-function firedByOwnEntry(
-    ability: Parameters<typeof isEtbAbility>[0],
-    event: GameEvent | undefined
-): boolean {
-    if (isEtbAbility(ability)) return true;
-    return (
-        ability.head !== undefined &&
-        firesOnOwnEntryAmongOthers(ability.head) &&
-        event?.type === "PERMANENT_ENTERED"
-    );
-}
-
 function etbAbilitiesInFlight(
     state: GameState,
     player: PlayerState,
