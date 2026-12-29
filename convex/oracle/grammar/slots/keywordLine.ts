@@ -549,6 +549,7 @@ const PLOT_HEAD = "Plot ";
 const FORETELL_HEAD = "Foretell ";
 const MIRACLE_HEAD = "Miracle ";
 const HARMONIZE_HEAD = "Harmonize ";
+const MAYHEM_HEAD = "Mayhem ";
 const OVERLOAD_HEAD = "Overload ";
 const MORPH_HEAD = "Morph ";
 
@@ -629,6 +630,18 @@ export const harmonizeRule: Rule<SlotIR> = rule("harmonize", (span) => {
     const cost = costParameter(HARMONIZE_HEAD, span);
     if (!cost.ok) return cost;
     return ok({ kind: "harmonize" as const, cost: cost.value });
+});
+
+/**
+ * CR 702.187b — "Mayhem [cost]": the alternative cost a card its owner
+ * discarded this turn may be cast for from their graveyard. Lowered onto
+ * `CardDefinition.mayhem`. The costless "Mayhem" (CR 702.187c) is a bare
+ * registry keyword, read by the keyword run.
+ */
+export const mayhemRule: Rule<SlotIR> = rule("mayhem", (span) => {
+    const cost = costParameter(MAYHEM_HEAD, span);
+    if (!cost.ok) return cost;
+    return ok({ kind: "mayhem" as const, cost: cost.value });
 });
 
 // ── Splice onto <quality> <cost> (CR 702.47) ──────────────────────────────
@@ -1258,7 +1271,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
+ * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1278,6 +1291,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     foretellRule,
     miracleRule,
     harmonizeRule,
+    mayhemRule,
     spliceRule,
     overloadRule,
     morphRule,

@@ -399,6 +399,7 @@ export interface CardInstance {
         | "graveyard-intrinsic"
         | "retrace"
         | "jump-start"
+        | "mayhem"
         | "harmonize";
     /** CR 118.9a (issue #12195) — this graveyard cast IS an alternative cost
      *  (flashback, escape, harmonize, a free-cast waiver): the cast picker must

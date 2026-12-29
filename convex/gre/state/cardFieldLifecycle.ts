@@ -319,6 +319,8 @@ export const CARD_FIELD_LIFECYCLE = {
     // Issue #7209: `noteGraveyardArrival` stamps it, `noteGraveyardDeparture`
     // ends it, `advanceTurn` (`gre/phases.ts`) sweeps every graveyard.
     putIntoGraveyardThisTurn:   { codec: "flag",    reset: ["custom:turn"] },
+    // Ended by `noteGraveyardDeparture`; a turn stamp, so no ladder clears it.
+    discardedOnTurn:            { codec: "defined", reset: NONE },
     // Swept off every graveyard card at cleanup (`gre/phases.ts`).
     grantedFlashback:           { codec: "scalar",  reset: ["custom:turn"] },
     // `clearGrantedEnchantRestriction` on re-entry; `revertBestow` on both.

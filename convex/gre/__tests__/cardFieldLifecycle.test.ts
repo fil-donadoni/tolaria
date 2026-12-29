@@ -754,6 +754,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
             "copyExcept",
             "copyOptions",
             "createdBy",
+            "discardedOnTurn",
             "enterAttackingTarget",
             "entersAsTypeLine",
             "entryAdditions",

@@ -465,6 +465,12 @@ export type SlotIR =
      */
     | { readonly kind: "harmonize"; readonly cost: ManaCost }
     /**
+     * CR 702.187b — a "Mayhem [cost]" line: the alternative cost a card its
+     * owner discarded this turn is cast for from their graveyard, lowered onto
+     * `CardDefinition.mayhem`. The costless form is a registry keyword.
+     */
+    | { readonly kind: "mayhem"; readonly cost: ManaCost }
+    /**
      * CR 702.41a — an "Affinity for [text]" line whose text is one subtype
      * noun: the printed plural and the subtype it counts, lowered through the
      * `affinity` factory onto the declared keyword AND its self cost reduction.

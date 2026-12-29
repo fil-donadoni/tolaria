@@ -308,6 +308,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "Abomination, World Ravager",
+        "scryfallId": "fddd2e68-8e1e-4162-a2c7-49da2c86d471",
+        "oracleId": "e0b12c48-7234-40b5-a84c-6901d2b4e5b0",
+        "firstSet": "msc",
+        "firstPrintId": "fddd2e68-8e1e-4162-a2c7-49da2c86d471",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Abrade",
         "scryfallId": "84319dfb-eaf7-4b98-8c4f-30f5e779591b",
         "oracleId": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
@@ -35922,6 +35932,16 @@
         "source": "compiled"
     },
     {
+        "name": "Electro's Bolt",
+        "scryfallId": "25fe063f-35e4-4fca-9889-06834a8ef9b9",
+        "oracleId": "e9222f89-e495-4502-bb0c-f5e802686b01",
+        "firstSet": "spm",
+        "firstPrintId": "25fe063f-35e4-4fca-9889-06834a8ef9b9",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Electrolyze",
         "scryfallId": "ef42b5b2-6504-486c-aaa0-9d5e4769ba1d",
         "oracleId": "07b222d7-24f2-4994-9004-ff6672ebe161",
@@ -53013,6 +53033,16 @@
         "firstPrintId": "5b25ce3f-fab3-40f8-8a16-fe580f3d97a5",
         "firstPrintSet": "pcy",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Green Goblin, Back for More",
+        "scryfallId": "5a1d3cb7-cd6a-4a81-b2b1-8fb5eeb49595",
+        "oracleId": "622fbc01-9099-4b6c-b2ce-e41247fc7355",
+        "firstSet": "msc",
+        "firstPrintId": "5a1d3cb7-cd6a-4a81-b2b1-8fb5eeb49595",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -93401,6 +93431,16 @@
         "source": "compiled"
     },
     {
+        "name": "Raging Goblinoids",
+        "scryfallId": "8519598f-ab7f-49b0-90cc-c0b6422ebdf8",
+        "oracleId": "c807b53f-2917-41a0-812c-57240b623365",
+        "firstSet": "spm",
+        "firstPrintId": "8519598f-ab7f-49b0-90cc-c0b6422ebdf8",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Raging Gorilla",
         "scryfallId": "07c284ce-33b8-4fb2-9dd9-4c477bedc774",
         "oracleId": "1dd6df3f-eac4-4f30-b832-4a3f3a97632f",
@@ -101181,6 +101221,16 @@
         "firstSet": "mh1",
         "firstPrintId": "64080d0d-163b-450d-8919-79a0465f3645",
         "firstPrintSet": "mh1",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sadistic Slash",
+        "scryfallId": "c4bb1185-2ba1-42e8-908d-a249b70dcef9",
+        "oracleId": "0e471b6d-4ba4-46aa-a802-81e401cbfa56",
+        "firstSet": "msc",
+        "firstPrintId": "c4bb1185-2ba1-42e8-908d-a249b70dcef9",
+        "firstPrintSet": "msc",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -114477,6 +114527,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spider-Islanders",
+        "scryfallId": "c9132e45-4ddb-4565-ac45-86f1ecc6230d",
+        "oracleId": "2d1a15dc-3123-4425-b036-a3b5a83fcdf8",
+        "firstSet": "spm",
+        "firstPrintId": "c9132e45-4ddb-4565-ac45-86f1ecc6230d",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spider-Man 2099, Miguel O'Hara",
         "scryfallId": "eca05fe2-f203-4e7c-ae90-41f1f2ae94cb",
         "oracleId": "c0280d66-699f-4139-828b-a0f79ae2d20d",
@@ -121128,6 +121188,16 @@
         "firstPrintId": "33f495ac-19d2-4743-b791-6658f626554f",
         "firstPrintSet": "cmb1",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Swarm, Being of Bees",
+        "scryfallId": "cb83d54e-6641-4929-99ad-c0ba5b610902",
+        "oracleId": "10c8cf3b-2530-49e7-b38e-95cdaae8a6e7",
+        "firstSet": "spm",
+        "firstPrintId": "cb83d54e-6641-4929-99ad-c0ba5b610902",
+        "firstPrintSet": "spm",
+        "rarity": "common",
         "source": "compiled"
     },
     {

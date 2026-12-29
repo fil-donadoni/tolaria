@@ -2984,7 +2984,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Mayhem",
         kind: "keyword-ability",
         cr: "702.187",
-        status: "planned",
+        status: "implemented",
+        enforcement: READS_STRING,
+        binding: "convex/gre/mayhem.ts",
+        note: 'Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op). CR 702.187b "Mayhem [cost]" is `CardDefinition.mayhem` (emitted by `mayhemRule` from the keyword line); the costless CR 702.187c form is the bare `staticAbilities` keyword. The memory is the turn stamp `CardInstanceState.discardedOnTurn`, written by `discardToGraveyard` only when the discard lands the card in its owner\'s graveyard (a madness exile or a graveyard redirect stamps nothing) and deleted by `noteGraveyardDeparture` (CR 400.7); "discarded this turn" is `discardedOnTurn === state.turn`, so no cleanup sweep can end it inside a CR 514.3a priority window. A nonland card casts through `graveyardCastMechanism` ("mayhem", after escape/flashback/harmonize/retrace, before every permission that pays the printed cost): `castRawManaCost` prices the mayhem cost, `getLegalActions` gates it with normal timing, `locateCastSource` claims it, and the spell resolves into the graveyard (no exile rider). A costless-mayhem land is played as the turn\'s land play (`graveyardLandPlayPermitted`), spending no player-wide permission. Bot: the graveyard cast and land-play enumerators read the same predicates. UI: the graveyard button reads "Mayhem" (castKind "mayhem"); a land gets the graveyard Play affordance.',
     },
     // 702.188 Web-slinging
     {
