@@ -5,7 +5,7 @@
 
 import { defineCard } from "../../types";
 import type { EffectOp, EffectPredicate } from "../../types";
-import { opponentsCantCastDuringYourTurn } from "../../tokenStaticEffects";
+import { opponentsCantCastDuringYourTurn } from "../../abilities/static/opponentsCantCastDuringYourTurn";
 
 const JENNIFER_WALTERS_ID = "61237530-ad49-469c-a952-67c92315708e";
 

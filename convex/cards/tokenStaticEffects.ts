@@ -37,10 +37,15 @@ import {
     type StaticEffect,
     type TokenStaticEffectKey,
 } from "./types";
+import { opponentsCantCastDuringYourTurn } from "./abilities/static/opponentsCantCastDuringYourTurn";
+import {
+    isCompiledCdaCount,
+    resolveCompiledStatic,
+    type CompiledCdaCount,
+} from "./compiledStatics";
 import { isNamedMechanic } from "./mechanicsRegistry";
 import type {
     StaticBlockRestriction,
-    StaticCastRestriction,
     StaticKeywordGrant,
     StaticPTBuff,
     StaticPTCDA,
@@ -169,26 +174,6 @@ function cantBlockSelf(): StaticBlockRestriction {
     };
 }
 
-/** CR 601.3 / 102.1 — "Your opponents can't cast spells during your turn."
- *  The read-time cast gate: every spell cast by an opponent of the source's
- *  controller while that controller is the active player. One authority for the
- *  compiled static (`compiledStatics.ts`), a hand-written face and a back face's
- *  `staticEffectKeys` (The Sensational She-Hulk, issue #8171). A view built
- *  without an active player names no turn, so it imposes no lock. */
-export function opponentsCantCastDuringYourTurn(
-    id: string
-): StaticCastRestriction {
-    return {
-        kind: "cast-restriction",
-        id,
-        oracleText: "Your opponents can't cast spells during your turn.",
-        forbids: (caster, _spell, source, state) =>
-            caster !== source.controllerId &&
-            state.activePlayerId !== undefined &&
-            state.activePlayerId === source.controllerId,
-    };
-}
-
 /** The single ENCODE/DECODE table. Exhaustive by construction — see the module
  *  header. Add a key to {@link TokenStaticEffectKey} and the compiler demands
  *  the factory here (and vice versa). */
@@ -249,6 +234,37 @@ const EQUIPPED_HAS = /^equipped-creature-has=([a-z][a-z ]*)$/;
 const SELF_PER_OTHER =
     /^self-gets-per-other=([+-]?\d+)\/([+-]?\d+)\/([A-Z][A-Za-z'-]*)$/;
 
+const SELF_PT_EQUALS = "self-pt-equals=";
+
+/** CR 604.3 — the key of "This token's power and toughness are each equal to
+ *  <count>.": the count a printed card's descriptor carries, beside the
+ *  sentence the token prints. URI-escaped, so neither delimiter of the token id
+ *  (`|`, `,`) can appear in it. */
+export function ptCountKey(
+    count: CompiledCdaCount,
+    text: string
+): TokenStaticEffectKey {
+    return `${SELF_PT_EQUALS}${encodeURIComponent(JSON.stringify([count, text]))}`;
+}
+
+/** The count and sentence of a {@link ptCountKey}, null for anything else. */
+function readPtCountKey(
+    key: string
+): { readonly count: CompiledCdaCount; readonly text: string } | null {
+    if (!key.startsWith(SELF_PT_EQUALS)) return null;
+    let read: unknown;
+    try {
+        read = JSON.parse(decodeURIComponent(key.slice(SELF_PT_EQUALS.length)));
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(read) || read.length !== 2) return null;
+    const [count, text] = read as [unknown, unknown];
+    return typeof text === "string" && isCompiledCdaCount(count)
+        ? { count, text }
+        : null;
+}
+
 /** One parsed key: the effect it builds and the sentence it prints. */
 interface TokenStatic {
     build: () => StaticEffect;
@@ -258,6 +274,19 @@ interface TokenStatic {
 const signed = (n: number): string => (n < 0 ? String(n) : `+${n}`);
 
 function parametricTokenStatic(key: string): TokenStatic | null {
+    const sized = readPtCountKey(key);
+    if (sized !== null)
+        return {
+            // CR 604.3 / 613.4a — the evaluator a compiled card's own
+            // characteristic-defining P/T goes through.
+            build: () =>
+                resolveCompiledStatic({
+                    kind: "pt-cda",
+                    appliesTo: "self",
+                    count: sized.count,
+                }),
+            text: sized.text,
+        };
     const gets = key.match(EQUIPPED_GETS);
     if (gets !== null) {
         const power = Number(gets[1]);

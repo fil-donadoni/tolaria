@@ -134,6 +134,10 @@ export function toLayerState(
                 power: c.power,
                 toughness: c.toughness,
                 types: (c.types ?? []) as CardType[],
+                // CR 406.3 — a count over exiled cards skips a face-down one;
+                // dropped here, its knower's client would count it.
+                faceDown: c.faceDown,
+                faceDownBy: c.faceDownBy,
             })),
             // Hand-size-gated conditions (CR 611.2c, issue #1379 — Carnage
             // Interpreter's "as long as you have one or fewer cards in

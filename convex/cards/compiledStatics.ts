@@ -48,7 +48,8 @@ import {
     opponentsWhoLostLifeThisTurn,
     type LifeChangedThisTurnCondition,
 } from "./lifeChangedThisTurn";
-import { opponentsCantCastDuringYourTurn } from "./tokenStaticEffects";
+import { opponentsCantCastDuringYourTurn } from "./abilities/static/opponentsCantCastDuringYourTurn";
+import { printsFlashback } from "./flashbackLookup";
 import {
     isEquippedOnBoard,
     matchesPermanentFilter,
@@ -382,7 +383,50 @@ export type CompiledCdaCount =
     /** "the total power of the exiled cards … their total toughness": the one
      *  member whose power and toughness differ — the sums of the printed
      *  power / toughness of the cards exiled with the source (CR 607.2a). */
-    | { readonly kind: "exiled-with-source-totals" };
+    | { readonly kind: "exiled-with-source-totals" }
+    | CompiledCdaCardCount
+    /** "<count> plus <count>": the terms added, a card counted by each term it
+     *  answers. */
+    | {
+          readonly kind: "sum";
+          readonly of: readonly CompiledCdaCardCount[];
+      };
+
+/** CR 604.3 — a count of the cards in one of a player's zones, "your" being
+ *  the source's CURRENT controller (CR 109.5). */
+export type CompiledCdaCardCount =
+    /** "the number of [<type>[ and <type>] ]cards in your graveyard". */
+    | {
+          readonly kind: "controller-graveyard-cards";
+          readonly types?: readonly CardType[];
+      }
+    /** "the number of cards with flashback you own in exile": face up only — a
+     *  card exiled face down has no characteristics (CR 406.3a). */
+    | { readonly kind: "owned-exile-flashback-cards" };
+
+const CDA_COUNT_KINDS: ReadonlySet<unknown> = new Set<CompiledCdaCount["kind"]>(
+    [
+        "graveyard-cards",
+        "graveyard-card-types",
+        "mana-value",
+        "controlled-permanents",
+        "exiled-with-source-totals",
+        "controller-graveyard-cards",
+        "owned-exile-flashback-cards",
+        "sum",
+    ]
+);
+
+/** Whether `value` names a count this module evaluates: the check a count read
+ *  back from a string (a token's id) owes. */
+export function isCompiledCdaCount(value: unknown): value is CompiledCdaCount {
+    if (typeof value !== "object" || value === null) return false;
+    const { kind, of } = value as { kind?: unknown; of?: unknown };
+    if (!CDA_COUNT_KINDS.has(kind)) return false;
+    return (
+        kind !== "sum" || (Array.isArray(of) && of.every(isCompiledCdaCount))
+    );
+}
 
 /** CR 702.179f — "where X is your speed": the speed of the source's CURRENT
  *  controller (CR 109.5), 0 for a player with no speed. */
@@ -1250,6 +1294,33 @@ function countControllerGraveyardCards(
     ).length;
 }
 
+/** CR 702.34a / 406.3a — the face-up cards with flashback the source's
+ *  controller owns in exile (a player's `exile` holds the cards they own). */
+function countOwnedExileFlashbackCards(
+    source: PermanentView,
+    state: StaticEffectStateView
+): number {
+    const owner = state.players.find((p) => p.id === source.controllerId);
+    return (owner?.exile ?? []).filter(
+        (card) =>
+            card.faceDown !== true &&
+            card.faceDownBy !== "face-down-exile" &&
+            (card.knownTo?.length ?? 0) === 0 &&
+            typeof card.card.id === "string" &&
+            printsFlashback(card.card.id)
+    ).length;
+}
+
+function countCdaCards(
+    count: CompiledCdaCardCount,
+    source: PermanentView,
+    state: StaticEffectStateView
+): number {
+    return count.kind === "controller-graveyard-cards"
+        ? countControllerGraveyardCards(count, source, state)
+        : countOwnedExileFlashbackCards(source, state);
+}
+
 /** CR 613.4c — how many times a counted `pt-buff` applies its pair. */
 function ptBuffCount(
     count: CompiledPtBuffCount,
@@ -1438,6 +1509,21 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                             toughness += card.toughness ?? 0;
                         }
                         return { power, toughness };
+                    }
+                    if (count.kind === "sum") {
+                        const n = count.of.reduce(
+                            (sum, term) =>
+                                sum + countCdaCards(term, source, state),
+                            0
+                        );
+                        return { power: n, toughness: n + toughnessPlus };
+                    }
+                    if (
+                        count.kind === "controller-graveyard-cards" ||
+                        count.kind === "owned-exile-flashback-cards"
+                    ) {
+                        const n = countCdaCards(count, source, state);
+                        return { power: n, toughness: n + toughnessPlus };
                     }
                     if (count.kind === "controlled-permanents") {
                         const n = countMatchingPermanents(

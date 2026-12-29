@@ -77,6 +77,17 @@
  *    greater." (CR 702.122b, CR 702.171c); the crew-only sentence is another
  *    form and stays refused.
  *
+ *  - Three facets any creature token may print beside the above, read off the
+ *    sentence before its form is ({@link readFacets}): `tapped` in front of
+ *    the description; a name, as `… token[s] named <Name>` or leading as
+ *    `Create <Name>, a legendary …` (CR 111.4, CR 205.4d); and, in place of
+ *    P/T, the quote `This token's power and toughness are each equal to
+ *    <count>` (CR 604.3).
+ *  - `Create <count> colorless artifact token[s] named <Name> with "<ability>"`
+ *    and `Create <count> <Land type> land token[s] named <Name> with
+ *    "<ability>"` — a token that is no creature: no size, and its name is
+ *    what tells it from another.
+ *
  * Singular and plural must agree with the count ("a … token", "two …
  * tokens"): a disagreement is a line we have misread, not a typo to forgive.
  */
@@ -89,12 +100,13 @@ import {
 } from "../../../cards/sharedTokens";
 import type { Color, ManaCost } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
+import { printedSelfName } from "../../normalize";
 import type { KeywordIR } from "../ir";
 import type { AmountIR } from "./effectClause";
 import { fail, ok, rule, type Rule, type RuleResult } from "../../rule";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { readNumberWord } from "./quantity";
-import { CREATURE_SUBTYPES } from "./subtypes";
+import { CREATURE_SUBTYPES, LAND_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import {
     readAbilityOnHost,
@@ -105,6 +117,14 @@ import type { ParseContext } from "../../types";
 
 /** The characteristics a created token is given (CR 111.3). */
 export interface TokenIR {
+    /** CR 111.4 — the name the sentence gives it. Absent = the subtypes. */
+    readonly name?: string;
+    /** CR 205.4d — "<Name>, a legendary … token". */
+    readonly legendary?: true;
+    /** CR 205.2a — the one card type of a token that is no creature: such a
+     *  token has no size (`power` and `toughness` are 0 and mean nothing). */
+    readonly noncreature?: "Artifact" | "Land";
+    /** CR 208.2 — 0/0 when a quoted ability defines them (CR 604.3). */
     readonly power: number;
     readonly toughness: number;
     /**
@@ -114,7 +134,8 @@ export interface TokenIR {
     readonly colors: readonly Color[];
     /** CR 205.2a — "artifact creature token": the token is an Artifact too. */
     readonly artifact: boolean;
-    /** CR 205.3m — creature subtypes, in printed order. Never empty. */
+    /** CR 205.3m — creature subtypes, in printed order. Never empty on a
+     *  creature; the land types of a land token (CR 205.3i). */
     readonly subtypes: readonly string[];
     readonly keyword: KeywordIR | null;
     /**
@@ -182,6 +203,9 @@ export interface CreateDefinedTokenIR {
      * attacks as it enters.
      */
     readonly tappedAndAttacking?: true;
+    /** CR 111.3 — "tapped": every token created enters tapped. It never
+     *  BECOMES tapped (CR 701.26a), so nothing watching that triggers. */
+    readonly tapped?: true;
 }
 
 /**
@@ -228,11 +252,12 @@ interface DescribedToken {
     subtypes: string[];
 }
 
-/** The fixed-count form. `with` is the optional tail of keywords and quoted
+/** The fixed-count form. P/T is missing where a quote defines it (CR 604.3).
+ *  `with` is the optional tail of keywords and quoted
  *  abilities; the noun is the FIRST "creature token", because a quote may print
  *  another. */
 const CREATE_FIXED =
-    /^Create (\S+) (\d+)\/(\d+) (.+?) creature (tokens?)(?: with (.+))?$/;
+    /^Create (\S+) (?:(\d+)\/(\d+) )?(.+?) creature (tokens?)(?: with (.+))?$/;
 /**
  * CR 508.4 — the rider of ONE fixed-count token put onto the battlefield
  * attacking: "that's" is singular, and the rider names no player, so the
@@ -259,6 +284,33 @@ const CREATE_FOR_EACH_NONTOKEN_DEATH =
  * creature token's "1/1" or a colour word never reaches it.
  */
 const CREATE_PREDEFINED = /^Create (\S+) (tapped )?([A-Z][a-z]+) (tokens?)$/;
+
+/** A token that is no creature, its name already taken off the sentence. */
+const CREATE_NONCREATURE =
+    /^Create (\S+) (?:colorless (artifact)|([A-Z][^"]*?) land) (tokens?) with (".+")$/;
+
+/** "Create <Name>, a legendary …": the name leads (CR 205.4d). */
+const LEADING_NAME = /^Create ([^"]+?), a legendary (.+)$/;
+
+/** "… token[s][ with <keywords>] named <Name>", and what may follow a name. */
+const TRAILING_NAME =
+    /^(Create [^"]*? tokens?(?: with [^"]*?)?) named ([^"]+?)( with .+| that's tapped and attacking|, where X is .+)?$/;
+
+/** "<count> tapped …". The "tapped and attacking …" printed here leaves
+ *  "and attacking …" behind, which describes no token. */
+const LEADING_TAPPED = /^Create (\S+) tapped (.+)$/;
+
+/** The words a name prints in lower case. */
+const NAME_PARTICLES: ReadonlySet<string> = new Set([
+    "a",
+    "and",
+    "for",
+    "from",
+    "in",
+    "of",
+    "the",
+    "to",
+]);
 
 /** CR 111.3 — the legendary form: the name leads ("Create Cragflame, a …"). */
 const CREATE_EQUIPMENT_LEGENDARY =
@@ -327,6 +379,73 @@ function readEquipment(
     });
 }
 
+/** What a sentence says of its tokens beside the description itself. */
+interface TokenFacets {
+    readonly name?: string;
+    readonly legendary?: true;
+    readonly tapped?: true;
+}
+
+/**
+ * A printed token name, or null: capitalised words and particles. Words after
+ * a name are not part of it ("named Everywhere that is every basic land
+ * type"), and none of those is capitalised. The card's own name inside it
+ * ("Kobolds of Kher Keep") is written back from the marker.
+ */
+function tokenName(printed: string, ctx: ParseContext): string | null {
+    const name = printed.replaceAll(
+        ctx.selfMarker,
+        // A function: the name is text, never a replacement pattern.
+        () => printedSelfName(ctx.card)
+    );
+    const words = name.split(" ");
+    const isName = words.every(
+        (word, at) =>
+            /^\p{Lu}[\p{L}'’-]*,?$/u.test(word) ||
+            (at > 0 && NAME_PARTICLES.has(word))
+    );
+    return isName && !NAME_PARTICLES.has(words[words.length - 1]!)
+        ? name
+        : null;
+}
+
+/**
+ * Takes the facets off a "Create …" sentence, leaving the one that would have
+ * been printed without them; a string is why one cannot be read.
+ */
+function readFacets(
+    span: string,
+    ctx: ParseContext
+): { readonly rest: string; readonly facets: TokenFacets } | string {
+    let rest = span;
+    let name: string | undefined;
+    const leading = rest.match(LEADING_NAME);
+    if (leading !== null) {
+        const read = tokenName(leading[1]!, ctx);
+        if (read === null) return `"${leading[1]}" is not a token's name`;
+        name = read;
+        rest = `Create a ${leading[2]}`;
+    }
+    const trailing = rest.match(TRAILING_NAME);
+    if (trailing !== null) {
+        if (name !== undefined) return "a token with two names";
+        const read = tokenName(trailing[2]!, ctx);
+        if (read === null) return `"${trailing[2]}" is not a token's name`;
+        name = read;
+        rest = `${trailing[1]}${trailing[3] ?? ""}`;
+    }
+    const tapped = rest.match(LEADING_TAPPED);
+    if (tapped !== null) rest = `Create ${tapped[1]} ${tapped[2]}`;
+    return {
+        rest,
+        facets: {
+            ...(name !== undefined ? { name } : {}),
+            ...(leading !== null ? { legendary: true as const } : {}),
+            ...(tapped !== null ? { tapped: true as const } : {}),
+        },
+    };
+}
+
 /** What stands behind "with": the keywords, then the quoted abilities. */
 interface WithPhrase {
     readonly keywords?: string;
@@ -348,6 +467,27 @@ function splitWithPhrase(phrase: string): WithPhrase {
     return { ...(rest !== undefined ? { keywords: rest } : {}), quotes };
 }
 
+/** CR 201.5 — the token's own name inside its quote is the token: "Beau's
+ *  power", "Whenever Redwing attacks". */
+function nameAsThisToken(quote: string, name: string | undefined): string {
+    if (name === undefined) return quote;
+    return quote
+        .split(name)
+        .reduce((before, after) =>
+            /\w$/.test(before) || /^\w/.test(after)
+                ? `${before}${name}${after}`
+                : `${before}${/(?:^|\. )$/.test(before) ? "This" : "this"} token${after}`
+        );
+}
+
+/** Whether a quoted ability defines the token's P/T (CR 604.3). */
+function definesSize({ ability }: AbilityOnHostIR): boolean {
+    return (
+        ability.kind === "static" &&
+        ability.clause.kind.startsWith("self-pt-cda-")
+    );
+}
+
 /**
  * The quoted abilities of one token. Two sentences have a field of their own
  * on the token (the per-other pump and the Pilot's rider); every other quote is
@@ -357,7 +497,8 @@ function splitWithPhrase(phrase: string): WithPhrase {
 function readTokenQuotes(
     quotes: readonly string[],
     host: QuotedHost,
-    ctx: ParseContext
+    ctx: ParseContext,
+    name?: string
 ): TokenQuotesIR | string {
     let perOther: PerOtherIR | undefined;
     let saddleAndCrewBonus: number | undefined;
@@ -380,9 +521,13 @@ function readTokenQuotes(
                 return "two crew riders on a token";
             saddleAndCrewBonus = Number(bonus[1]);
         } else {
-            const read = readAbilityOnHost(quote, host, ctx);
+            const read = readAbilityOnHost(
+                nameAsThisToken(quote, name),
+                host,
+                ctx
+            );
             if (!read.ok) return read.reason;
-            abilities.push(read.value);
+            abilities.push({ ...read.value, text: quote });
         }
     }
     return {
@@ -461,15 +606,31 @@ export type TokenQuotesIR = Pick<
     "perOther" | "saddleAndCrewBonus" | "abilities"
 >;
 
-const TOKEN_FOLLOW_UP = /^(It has|They have) (".+")$/;
+/** What the sentence after a creation gives the token. */
+export type TokenFollowUpIR = TokenQuotesIR &
+    Partial<Pick<TokenIR, "keyword" | "andKeywords">>;
+
+/** A keyword list as the token's two keyword fields; none when it is empty. */
+function keywordFields(
+    listed: readonly KeywordIR[]
+): Partial<Pick<TokenIR, "keyword" | "andKeywords">> {
+    if (listed.length === 0) return {};
+    return {
+        keyword: listed[0]!,
+        ...(listed.length > 1 ? { andKeywords: listed.slice(1) } : {}),
+    };
+}
+
+const TOKEN_FOLLOW_UP = /^(It has|They have) ((?:[^"]+ and )?".+")$/;
 
 /** What a bare token may be called inside its own quote. */
 const TOKEN_NOUNS = ["token", "permanent", "creature"] as const;
 
 /**
  * CR 111.3 — "Create two 0/1 colorless Eldrazi Spawn creature tokens. They have
- * "…"": the older printing of 'tokens with "…"', a sentence of its own. Only
- * the abilities are read here; `assembleSentences` puts them on the token the
+ * "…"": the older printing of 'tokens with "…"', a sentence of its own, with
+ * the keywords of that phrase ("It has trample, haste, and "…""). Only the
+ * abilities are read here; `assembleSentences` puts them on the token the
  * sentence before created. `null` = not that sentence.
  */
 export function readTokenFollowUp(
@@ -477,29 +638,35 @@ export function readTokenFollowUp(
     ctx: ParseContext
 ): RuleResult<{
     readonly plural: boolean;
-    readonly quotes: TokenQuotesIR;
+    readonly quotes: TokenFollowUpIR;
 }> | null {
     const match = span.match(TOKEN_FOLLOW_UP);
     if (match === null) return null;
     const { keywords, quotes } = splitWithPhrase(match[2]!);
-    if (keywords !== undefined)
-        return fail(`"${keywords}" is not a quoted ability`, span);
+    const listed = keywords === undefined ? [] : readKeywordList(keywords);
+    if (typeof listed === "string") return fail(listed, span);
     const read = readTokenQuotes(
         quotes,
         { types: ["Creature"], nouns: TOKEN_NOUNS },
         ctx
     );
     if (typeof read === "string") return fail(read, span);
-    return ok({ plural: match[1] === "They have", quotes: read });
+    // The sentence before printed the token's size, or was refused.
+    if (read.abilities?.some(definesSize))
+        return fail("a token with two sizes", span);
+    return ok({
+        plural: match[1] === "They have",
+        quotes: { ...read, ...keywordFields(listed) },
+    });
 }
 
 /** The creation `quotes` belong to with those abilities on it, or `null` when
  *  the sentence before created no such token, disagrees with the pronoun in
- *  number, or already gave it quoted abilities. */
+ *  number, or already gave it abilities of the same sort. */
 export function withTokenQuotes(
     created: CreateTokenIR,
     plural: boolean,
-    quotes: TokenQuotesIR
+    quotes: TokenFollowUpIR
 ): CreateDefinedTokenIR | null {
     if (!("token" in created)) return null;
     const { count, token } = created;
@@ -507,18 +674,20 @@ export function withTokenQuotes(
     if (
         token.abilities !== undefined ||
         token.perOther !== undefined ||
-        token.saddleAndCrewBonus !== undefined
+        token.saddleAndCrewBonus !== undefined ||
+        (token.keyword !== null && quotes.keyword !== undefined)
     )
         return null;
     return { ...created, token: { ...token, ...quotes } };
 }
 
 function readToken(
-    power: string,
-    toughness: string,
+    power: string | undefined,
+    toughness: string | undefined,
     descriptor: string,
     withPhrase: string | undefined,
-    ctx: ParseContext
+    ctx: ParseContext,
+    name?: string
 ): TokenIR | string {
     const { keywords: keywordPhrase, quotes } =
         withPhrase === undefined
@@ -526,14 +695,9 @@ function readToken(
             : splitWithPhrase(withPhrase);
     const described = readDescriptor(descriptor, true);
     if (typeof described === "string") return described;
-    let keyword: KeywordIR | null = null;
-    let andKeywords: KeywordIR[] = [];
-    if (keywordPhrase !== undefined) {
-        const read = readKeywordList(keywordPhrase);
-        if (typeof read === "string") return read;
-        keyword = read[0]!;
-        andKeywords = read.slice(1);
-    }
+    const listed =
+        keywordPhrase === undefined ? [] : readKeywordList(keywordPhrase);
+    if (typeof listed === "string") return listed;
     const quoted = readTokenQuotes(
         quotes,
         {
@@ -543,19 +707,79 @@ function readToken(
                 ...(described.artifact ? ["artifact"] : []),
             ],
         },
-        ctx
+        ctx,
+        name
     );
     if (typeof quoted === "string") return quoted;
+    const sizes = quoted.abilities?.filter(definesSize).length ?? 0;
+    if (sizes !== (power === undefined ? 1 : 0))
+        return "a creature token has one size: printed, or a quoted count";
     return {
-        power: Number(power),
-        toughness: Number(toughness),
+        power: Number(power ?? 0),
+        toughness: Number(toughness ?? 0),
         colors: described.colors,
         artifact: described.artifact,
         subtypes: described.subtypes,
-        keyword,
-        ...(andKeywords.length > 0 ? { andKeywords } : {}),
+        keyword: null,
+        ...keywordFields(listed),
         ...quoted,
     };
+}
+
+/** `Create <count> <type> token[s] with "…"` of a NAMED token that is no
+ *  creature: a colorless artifact, or a land of printed land types. */
+function readNoncreature(
+    span: string,
+    match: RegExpMatchArray,
+    name: string,
+    ctx: ParseContext
+): RuleResult<CreateDefinedTokenIR> {
+    const count = readFixedCount(span, match[1]!, match[4]!);
+    if (!count.ok) return count;
+    const subtypes = match[3]?.split(" ") ?? [];
+    for (const subtype of subtypes)
+        if (!LAND_SUBTYPES.has(subtype))
+            return fail(`"${subtype}" is not a land type`, span);
+    const type = match[2] !== undefined ? "Artifact" : "Land";
+    const { keywords, quotes } = splitWithPhrase(match[5]!);
+    if (keywords !== undefined)
+        return fail(`"${keywords}" is not a quoted ability`, span);
+    const quoted = readTokenQuotes(
+        quotes,
+        { types: [type], nouns: ["token", "permanent", type.toLowerCase()] },
+        ctx,
+        name
+    );
+    if (typeof quoted === "string") return fail(quoted, span);
+    if (quoted.abilities?.some(definesSize))
+        return fail("only a creature token has a size (CR 208.1)", span);
+    return ok({
+        count: count.value,
+        token: {
+            noncreature: type,
+            power: 0,
+            toughness: 0,
+            colors: [],
+            artifact: type === "Artifact",
+            subtypes,
+            keyword: null,
+            ...quoted,
+        },
+    });
+}
+
+/** The printed cardinal, agreeing in number with "token[s]". */
+function readFixedCount(
+    span: string,
+    word: string,
+    noun: string
+): RuleResult<Extract<TokenCountIR, { kind: "fixed" }>> {
+    const value = readNumberWord(word);
+    if (value === null || value < 1)
+        return fail(`"${word}" is not a count`, span);
+    if ((value === 1) !== (noun === "token"))
+        return fail(`"${word}" does not agree with "${noun}"`, span);
+    return ok({ kind: "fixed" as const, value });
 }
 
 /** CR 111.1 — "Create <count> P/T <colours> <Subtypes> [artifact] creature token(s)…". */
@@ -575,96 +799,123 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
         const named = span.match(CREATE_EQUIPMENT_NAMED);
         if (named !== null)
             return readEquipment(span, named[1]!, false, named[2]!, named[3]!);
-        const exiled = span.match(CREATE_X_EXILED);
-        if (exiled !== null) {
-            const token = readToken(
-                exiled[1]!,
-                exiled[2]!,
-                exiled[3]!,
-                exiled[4]!,
-                ctx
-            );
-            if (typeof token === "string") return fail(token, span);
-            if (token.artifact)
-                return fail('"artifact" is not read on this X token', span);
-            return ok({
-                count: {
-                    kind: "creatures-exiled-under-opponents-control-this-turn" as const,
-                },
-                token,
-            });
-        }
         const predefined = span.match(CREATE_PREDEFINED);
         if (predefined !== null) return readPredefined(span, predefined);
-        const x = span.match(CREATE_X_THAT);
-        if (x !== null) {
-            const token = readToken(x[1]!, x[2]!, x[3]!, undefined, ctx);
-            if (typeof token === "string") return fail(token, span);
-            // CR 205.2a — an artifact token reads here too (Deliver from
-            // Chaos's "X 1/1 colorless Borg artifact creature tokens").
-            return ok({
-                count: { kind: "mana-value-of-that" as const, noun: x[4]! },
-                token,
-            });
-        }
-        const announced = span.match(CREATE_X_ANNOUNCED);
-        if (announced !== null) {
-            const token = readToken(
-                announced[1]!,
-                announced[2]!,
-                announced[3]!,
-                announced[4],
-                ctx
-            );
-            if (typeof token === "string") return fail(token, span);
-            return ok({ count: { kind: "announced-x" as const }, token });
-        }
-        const perDeath = span.match(CREATE_FOR_EACH_NONTOKEN_DEATH);
-        if (perDeath !== null) {
-            const token = readToken(
-                perDeath[1]!,
-                perDeath[2]!,
-                perDeath[3]!,
-                undefined,
-                ctx
-            );
-            if (typeof token === "string") return fail(token, span);
-            // No corpus card prints an artifact token in this shape, so none
-            // is read.
-            if (token.artifact)
-                return fail(
-                    '"artifact" is not read on a per-death token count',
-                    span
-                );
-            return ok({
-                count: {
-                    kind: "nontoken-creatures-to-your-graveyard-this-turn" as const,
-                },
-                token,
-            });
-        }
-        const attacking = span.match(TAPPED_AND_ATTACKING);
-        const fixed = (attacking?.[1] ?? span).match(CREATE_FIXED);
-        if (fixed === null) return fail("not a token creation", span);
-        const count = readNumberWord(fixed[1]!);
-        if (count === null || count < 1)
-            return fail(`"${fixed[1]}" is not a count`, span);
-        if ((count === 1) !== (fixed[5] === "token"))
-            return fail(
-                `"${fixed[1]}" does not agree with "${fixed[5]}"`,
-                span
-            );
-        const token = readToken(fixed[2]!, fixed[3]!, fixed[4]!, fixed[6], ctx);
-        if (typeof token === "string") return fail(token, span);
+        const split = readFacets(span, ctx);
+        if (typeof split === "string") return fail(split, span);
+        const { name, legendary: isLegendary, ...entry } = split.facets;
+        const described = describedTokenRule(split.rest, name, ctx);
+        if (!described.ok) return described;
+        const { token } = described.value;
+        if (
+            described.value.tappedAndAttacking === true &&
+            entry.tapped === true
+        )
+            return fail("a token's entry state is printed once", span);
         return ok({
-            count: { kind: "fixed" as const, value: count },
-            token,
-            ...(attacking !== null
-                ? { tappedAndAttacking: true as const }
-                : {}),
+            ...described.value,
+            ...entry,
+            token: {
+                ...(name !== undefined ? { name } : {}),
+                ...(isLegendary === true ? { legendary: true as const } : {}),
+                ...token,
+            },
         });
     }
 );
+
+/** The creation sentence without its facets; `name` is what the token's own
+ *  quotes may call it. */
+function describedTokenRule(
+    span: string,
+    name: string | undefined,
+    ctx: ParseContext
+): RuleResult<CreateDefinedTokenIR> {
+    const exiled = span.match(CREATE_X_EXILED);
+    if (exiled !== null) {
+        const token = readToken(
+            exiled[1]!,
+            exiled[2]!,
+            exiled[3]!,
+            exiled[4]!,
+            ctx,
+            name
+        );
+        if (typeof token === "string") return fail(token, span);
+        if (token.artifact)
+            return fail('"artifact" is not read on this X token', span);
+        return ok({
+            count: {
+                kind: "creatures-exiled-under-opponents-control-this-turn" as const,
+            },
+            token,
+        });
+    }
+    const noncreature =
+        name === undefined ? null : span.match(CREATE_NONCREATURE);
+    if (noncreature !== null)
+        return readNoncreature(span, noncreature, name!, ctx);
+    const x = span.match(CREATE_X_THAT);
+    if (x !== null) {
+        const token = readToken(x[1]!, x[2]!, x[3]!, undefined, ctx);
+        if (typeof token === "string") return fail(token, span);
+        // CR 205.2a — an artifact token reads here too (Deliver from
+        // Chaos's "X 1/1 colorless Borg artifact creature tokens").
+        return ok({
+            count: { kind: "mana-value-of-that" as const, noun: x[4]! },
+            token,
+        });
+    }
+    const announced = span.match(CREATE_X_ANNOUNCED);
+    if (announced !== null) {
+        const token = readToken(
+            announced[1]!,
+            announced[2]!,
+            announced[3]!,
+            announced[4],
+            ctx,
+            name
+        );
+        if (typeof token === "string") return fail(token, span);
+        return ok({ count: { kind: "announced-x" as const }, token });
+    }
+    const perDeath = span.match(CREATE_FOR_EACH_NONTOKEN_DEATH);
+    if (perDeath !== null) {
+        const token = readToken(
+            perDeath[1]!,
+            perDeath[2]!,
+            perDeath[3]!,
+            undefined,
+            ctx
+        );
+        if (typeof token === "string") return fail(token, span);
+        // No corpus card prints an artifact token in this shape, so none
+        // is read.
+        if (token.artifact)
+            return fail(
+                '"artifact" is not read on a per-death token count',
+                span
+            );
+        return ok({
+            count: {
+                kind: "nontoken-creatures-to-your-graveyard-this-turn" as const,
+            },
+            token,
+        });
+    }
+    const attacking = span.match(TAPPED_AND_ATTACKING);
+    const fixed = (attacking?.[1] ?? span).match(CREATE_FIXED);
+    if (fixed === null) return fail("not a token creation", span);
+    const count = readFixedCount(span, fixed[1]!, fixed[5]!);
+    if (!count.ok) return count;
+    const token = readToken(fixed[2], fixed[3], fixed[4]!, fixed[6], ctx, name);
+    if (typeof token === "string") return fail(token, span);
+    return ok({
+        count: count.value,
+        token,
+        ...(attacking !== null ? { tappedAndAttacking: true as const } : {}),
+    });
+}
 
 /**
  * CR 111.10 — "Create <count> [tapped] <Name> token[s]": the name must be one
@@ -691,16 +942,9 @@ function readPredefined(
             tapped,
         });
     }
-    const count = readNumberWord(match[1]!);
-    if (count === null || count < 1)
-        return fail(`"${match[1]}" is not a count`, span);
-    if ((count === 1) !== (match[4] === "token"))
-        return fail(`"${match[1]}" does not agree with "${match[4]}"`, span);
-    return ok({
-        predefined: name,
-        count: { kind: "fixed" as const, value: count },
-        tapped,
-    });
+    const count = readFixedCount(span, match[1]!, match[4]!);
+    if (!count.ok) return count;
+    return ok({ predefined: name, count: count.value, tapped });
 }
 
 const CREATE_ROLE = /^Create a (.+) Role token attached to (.+)$/;
