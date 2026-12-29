@@ -474,6 +474,7 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
         row: () => Record<string, unknown>;
         /** Runs the Bot deck builds the mutation scheduled, to the end. */
         drainBuilds: () => Promise<number>;
+        drainPicks: () => Promise<number>;
     }
 
     function makeStubCtx(event: Record<string, unknown>): StubCtxHandle {
@@ -550,6 +551,7 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
             ctx: ctx as unknown as MutationCtx,
             row: () => docs.get(event._id as string)!,
             drainBuilds: () => jobs.drainBuilds(ctx as unknown as MutationCtx),
+            drainPicks: () => jobs.drainPicks(ctx as unknown as MutationCtx),
         };
     }
 
@@ -614,13 +616,15 @@ describe("an all-bot table reaches the play phase (issue #1644)", () => {
         expectCascadedToFinished(row());
     });
 
-    it("startLimitedEvent cascades an all-bot DRAFT table straight to finished", async () => {
-        const { ctx, row, drainBuilds } = makeStubCtx(
+    it("an all-bot DRAFT table cascades to finished through its scheduled picks", async () => {
+        const { ctx, row, drainBuilds, drainPicks } = makeStubCtx(
             unstartedAllBotEvent("event-run-draft", "draft")
         );
         await runStartLimitedEvent(ctx, "event-run-draft");
+        // One mutation never plays the whole draft (issue #15273).
+        expect(row().draftCompletedAt).toBeUndefined();
+        await drainPicks();
         await drainBuilds();
-        // `runBotAutoPicks` drives the whole draft inside this one mutation.
         expect(row().draftCompletedAt).toEqual(expect.any(Number));
         expectCascadedToFinished(row());
     });

@@ -1543,7 +1543,7 @@ A numbered position (2–8, chosen by the **Admin**) at a **Limited Event**, occ
 _Avoid_: Slot (that's a **Booster** position), player (a Seat exists before any **Game**)
 
 **Drop**:
-A **Seat**'s occupant leaving a **Limited Event** that has already started (the **Leave Event** button). Irreversible and idempotent; the **Seat** keeps its **User** and nickname and shows as Dropped in the standings. The server then drives the Seat like a **Bot Drafter** — remaining **Picks** made at once, an **Auto-Built Deck** if none was submitted — and every pairing it is in resolves immediately as a loss for it (`source: "concession"`; a 0-0 draw when both sides dropped). Before the event starts, leaving just releases the **Seat**.
+A **Seat**'s occupant leaving a **Limited Event** that has already started (the **Leave Event** button). Irreversible and idempotent; the **Seat** keeps its **User** and nickname and shows as Dropped in the standings. The server then drives the Seat like a **Bot Drafter** — remaining **Picks** made in the background right after, an **Auto-Built Deck** if none was submitted — and every pairing it is in resolves immediately as a loss for it (`source: "concession"`; a 0-0 draw when both sides dropped). Before the event starts, leaving just releases the **Seat**.
 _Avoid_: Forfeit, quit, abandon
 
 **Bot Drafter**:
