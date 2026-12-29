@@ -8636,7 +8636,9 @@ function keywordOrPair(span: string): readonly KeywordIR[] | undefined {
  * have misread, and an "or" list is the controller's pick, read by its own
  * branch ("your choice of …").
  */
-function grantedKeywordList(span: string): readonly KeywordIR[] | undefined {
+export function grantedKeywordList(
+    span: string
+): readonly KeywordIR[] | undefined {
     const serial = span.match(/^(.+), and ([^,]+)$/);
     const keywords =
         serial === null
