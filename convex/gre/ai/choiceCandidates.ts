@@ -195,7 +195,7 @@ export type ChoiceCandidateGenerator = (
  *  the best-ranked pile and its nearest variants. Each opens one more branch
  *  per depth of its winning card, so a wide set spends the budget between
  *  piles that differ in a card the win does not need. */
-const PILE_CANDIDATES = 3;
+const PILE_CANDIDATES = 2;
 
 /** Maximum branches a choice node opens. Bounded opening replaces progressive
  *  widening (PRD #1423): with a self-pruning generator the realistic candidate

@@ -227,12 +227,24 @@ export function rankPile(
     return ranked.map(({ card, isWin, draws }) => ({ card, isWin, draws }));
 }
 
+/** Cards `player`'s hand can still draw it, the board paying for each. */
+function handDraws(state: GameState, player: PlayerState): number {
+    const ranked = rankPile(state, player.id, player.hand, true) ?? [];
+    return ranked.reduce((sum, p) => sum + p.draws, 0);
+}
+
 /**
  * The orders worth weighing for a finished pile, top card first: the draws on
- * top and the rest under them, with the winning card at each depth in turn. How
- * deep it belongs depends on the draws already in hand and the mana left, which
- * the search plays out; the other cards' order follows from what they do.
- * `null` as {@link rankPile}.
+ * top and the rest under them, with the winning card at each depth it can be
+ * reached from. How deep it belongs depends on the mana left, which the search
+ * plays out; the other cards' order follows from what they do. `null` as
+ * {@link rankPile}.
+ *
+ * Two depths are dropped as never better than one that stays:
+ *  - under every card the draws in hand, the next draw step and the draws lying
+ *    above it can reach;
+ *  - on top, with no draw in hand and a draw in the pile: that draw on top finds
+ *    the winning card AND leaves a smaller library.
  */
 export function pileOrders(
     state: GameState,
@@ -241,12 +253,19 @@ export function pileOrders(
 ): CardInstanceState[][] | null {
     const ranked = rankPile(state, playerId, pile);
     if (ranked === null) return null;
-    const rest = ranked.filter((p) => !p.isWin).map((p) => p.card);
+    const others = ranked.filter((p) => !p.isWin);
+    const rest = others.map((p) => p.card);
     const win = ranked.find((p) => p.isWin)?.card;
     if (win === undefined) return [rest];
-    return ranked.map((_, depth) => [
-        ...rest.slice(0, depth),
-        win,
-        ...rest.slice(depth),
-    ]);
+    const inHand = handDraws(state, getPlayer(state, playerId));
+    const first = inHand === 0 && (others[0]?.draws ?? 0) > 0 ? 1 : 0;
+    const orders: CardInstanceState[][] = [];
+    // The next draw step finds the top card (CR 504.1).
+    let reach = 1 + inHand;
+    for (let depth = 0; depth < ranked.length && depth < reach; depth++) {
+        if (depth >= first)
+            orders.push([...rest.slice(0, depth), win, ...rest.slice(depth)]);
+        reach += others[depth]?.draws ?? 0;
+    }
+    return orders;
 }
