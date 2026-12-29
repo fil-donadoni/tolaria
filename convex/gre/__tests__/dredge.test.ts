@@ -3,8 +3,8 @@
 // mill N cards and return this card from your graveyard to your hand", CR
 // 702.52a), offered on the CR 616.1 replacement-order pick beside the
 // battlefield's draw replacements. With only optional replacements left the
-// pick also offers "Draw normally" (CR 616.1e). No shipped card carries the
-// keyword yet: a test-registered fixture does.
+// pick also offers "Draw normally" (CR 616.1e).
+// keyword is shipped by Life from the Loam; these tests use a test-registered fixture.
 import { beforeAll, describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition, EffectOp } from "../../cards/types";
@@ -498,12 +498,12 @@ describe("dredge options on the wire and through persistence", () => {
 });
 
 describe("Mechanics Registry — dredge N (CR 702.52)", () => {
-    it("`dredge 3` binds to the Dredge row, which stays planned", () => {
+    it("`dredge 3` binds to the Dredge row, which is implemented", () => {
         expect(isNamedMechanic("dredge 3")).toBe(true);
         const row = MECHANICS_REGISTRY.find((r) =>
             r.bindingPattern?.test("dredge 3")
         );
         expect(row?.id).toBe("dredge");
-        expect(row?.status).toBe("planned");
+        expect(row?.status).toBe("implemented");
     });
 });

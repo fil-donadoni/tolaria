@@ -69595,6 +69595,14 @@
         "firstPrintSet": "plc"
     },
     {
+        "name": "Life from the Loam",
+        "scryfallId": "7ac16d09-8bc7-407c-a757-666f4707bc90",
+        "oracleId": "ac8fba34-512c-4f24-999a-ab72f1ce4acb",
+        "firstSet": "rav",
+        "firstPrintId": "7ac16d09-8bc7-407c-a757-666f4707bc90",
+        "firstPrintSet": "rav"
+    },
+    {
         "name": "Lifeblood",
         "scryfallId": "4ecb1362-9a67-4d4c-8d69-9ac2ebf4d0b0",
         "oracleId": "a205cbbf-b16f-44c0-9299-175c36cd86db",
