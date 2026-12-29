@@ -97,6 +97,20 @@ registerTokenDefinition({
     },
 });
 
+/** Reads the largest X the resolution-time cast of "probe" is offered. */
+const X_READER = "test:mv-lock-x-reader";
+let offeredMaxX: number | undefined;
+registerTokenDefinition({
+    id: X_READER,
+    rarity: "common",
+    name: "Test Lock X Reader",
+    manaCost: {},
+    types: ["Sorcery"],
+    resolve: (ctx) => {
+        offeredMaxX = ctx.getMaxAffordableX("p2", "probe");
+    },
+});
+
 /** The lock's controller is p1; p2 holds `spellId` and controls `lands`
  *  Islands. p1 controls seven, so a count read off the wrong seat shows. */
 function board(lockId: string | undefined, spellId: string, lands: number) {
@@ -216,6 +230,16 @@ describe("cast-mana-value-lock: {X} is the announced value (CR 202.3e, 601.3a)",
         };
         expect(run(3)).toBe(true);
         expect(run(2)).toBe(false);
+    });
+    it("a cast during resolution is not offered an X the lock forbids", () => {
+        const maxX = (lockId: string | undefined) => {
+            const state = board(lockId, DOUBLE_X, 3);
+            pushSpell(state, X_READER, "p2");
+            resolveTopOfStack(state);
+            return offeredMaxX;
+        };
+        expect(maxX(undefined)).toBeGreaterThan(1);
+        expect(maxX(LANDS_LOCK)).toBe(1);
     });
 });
 
