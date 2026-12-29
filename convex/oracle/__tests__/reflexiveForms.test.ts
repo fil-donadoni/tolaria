@@ -367,3 +367,84 @@ describe("what a reflexive body captures (CR 608.2h)", () => {
         ).toBe(true);
     });
 });
+
+describe("what a reflexive ability must not read (CR 603.12, CR 608.2h)", () => {
+    const etb = (rest: string) => `When this creature enters, ${rest}`;
+
+    it.each([
+        [
+            "another player's sacrifice",
+            etb(
+                "target opponent sacrifices a creature. When you do, draw a card."
+            ),
+        ],
+        [
+            "each opponent's sacrifice",
+            etb(
+                "each opponent sacrifices a creature. When you do, draw a card."
+            ),
+        ],
+        [
+            "another player's exile",
+            etb(
+                "target player exiles a card from their graveyard. When you do, draw a card."
+            ),
+        ],
+        [
+            '"it" behind a token',
+            etb(
+                "create a 1/1 white Soldier creature token. When you do, put a +1/+1 counter on it."
+            ),
+        ],
+        [
+            '"it" behind a returned creature',
+            etb(
+                "return another target creature you control to its owner's hand. When you do, put a +1/+1 counter on it."
+            ),
+        ],
+        [
+            '"it" behind a sacrifice',
+            etb(
+                "sacrifice a creature. When you do, return it to its owner's hand."
+            ),
+        ],
+        [
+            "the creature the activation cost sacrificed",
+            "{1}, Sacrifice a creature: You may discard a card. When you do, this creature deals damage equal to the sacrificed creature's power to any target.",
+        ],
+        [
+            "the X of the activation cost",
+            "{X}, {T}: You may discard a card. When you do, this creature deals X damage to any target.",
+        ],
+        [
+            "a target the resolving ability announced",
+            etb(
+                "tap target creature. You may discard a card. When you do, destroy that creature."
+            ),
+        ],
+        [
+            "another player's unless-discard",
+            etb(
+                "target opponent loses 3 life unless they discard a card. When you discard a card this way, you gain 3 life."
+            ),
+        ],
+        [
+            "a second discard behind a condition",
+            etb(
+                "discard a card. If you control an artifact, discard a card. When you discard a card this way, you gain 3 life."
+            ),
+        ],
+    ])("refuses %s", (_name, text) => {
+        expect(refused(text)).toBe(true);
+    });
+
+    it("the source by name behind a token, and by pronoun behind a payment", () => {
+        for (const text of [
+            "create a 1/1 white Soldier creature token. When you do, put a +1/+1 counter on this creature.",
+            "you may pay {1}. When you do, put a +1/+1 counter on it.",
+        ])
+            expect(reflexiveOf(enters(text)).effects).toMatchObject([
+                { op: "counters", target: { ref: "$source" } },
+            ]);
+    });
+});

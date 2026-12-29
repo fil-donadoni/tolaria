@@ -3938,15 +3938,23 @@ function isPlainWhenYouDo(
 
 /**
  * CR 603.12 — an instruction the controller carries out with nothing already
- * hanging off it: tokens they create, or a frame chain (an exile, a return).
+ * hanging off it: tokens they create, or a chain ending in a move they make
+ * (an exile, a return). A chain ending in what another player does ("target
+ * opponent sacrifices a creature") is nothing "you" did.
  */
 function isOwnInstruction(effect: EffectSentenceIR): boolean {
+    if (effect.kind === "create-token") return true;
+    if (
+        effect.kind !== undefined ||
+        effect.then !== undefined ||
+        effect.otherwise !== undefined ||
+        effect.delayed !== undefined
+    )
+        return false;
+    const last = effect.frames[effect.frames.length - 1];
     return (
-        effect.kind === "create-token" ||
-        (effect.kind === undefined &&
-            effect.then === undefined &&
-            effect.otherwise === undefined &&
-            effect.delayed === undefined)
+        last?.frame === "moveZone" &&
+        (last.object.kind === "subject" || last.object.kind === "own-permanent")
     );
 }
 

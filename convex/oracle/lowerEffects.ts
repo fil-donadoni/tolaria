@@ -5972,9 +5972,12 @@ function lowerSentenceBody(
                 sentence.reflexiveFollowers,
                 walk,
                 site,
-                sentence.reflexiveIf === undefined
-                    ? {}
-                    : { intervening: sentence.reflexiveIf }
+                {
+                    keepsAntecedent: true,
+                    ...(sentence.reflexiveIf === undefined
+                        ? {}
+                        : { intervening: sentence.reflexiveIf }),
+                }
             );
             if (!reflexive.ok) return reflexive;
             const placed = walk.nextBind("placed");
@@ -6361,7 +6364,8 @@ function lowerSentenceBody(
                           sentence.effect,
                           sentence.reflexiveFollowers,
                           walk,
-                          site
+                          site,
+                          { keepsAntecedent: true }
                       );
             if (!inner.ok) return inner;
             const bind = walk.nextBind("paid");
@@ -8209,7 +8213,8 @@ function lowerSentenceBody(
                           sentence.effect,
                           sentence.reflexiveFollowers,
                           walk,
-                          site
+                          site,
+                          { keepsAntecedent: true }
                       );
             if (!inner.ok) return inner;
             const bind = walk.nextBind("paid");
@@ -11907,6 +11912,48 @@ interface ReflexiveOptions {
     readonly captured?: Readonly<Record<string, EffectCaptureSource>>;
     /** CR 202.3 — the cap on the announced target's mana value. */
     readonly targetManaValueAtMost?: EffectValue;
+    /** The action touched no object but the source (a payment, a discard, a
+     *  counter on it), so "it" still names what the head named. Absent, the
+     *  object acted on is the nearer antecedent and the pronoun is refused. */
+    readonly keepsAntecedent?: true;
+}
+
+/**
+ * The site a reflexive body is read at: the resolving ability's, less what its
+ * own stack item carries (X, the cost's last known information, CR 608.2h) and
+ * the reflexive ability's does not.
+ */
+function reflexiveSite(
+    site: SiteOptions,
+    { object, keepsAntecedent }: ReflexiveOptions
+): SiteOptions {
+    const own: SiteOptions = {
+        ...site,
+        allowX: false,
+        ...(object === undefined ? {} : { reflexiveObject: object }),
+        ...(keepsAntecedent === true || site.antecedents === undefined
+            ? {}
+            : { antecedents: laterAntecedents(site.antecedents) }),
+    };
+    delete (own as { sourceSacrificed?: unknown }).sourceSacrificed;
+    delete (own as { costExiledTopCard?: unknown }).costExiledTopCard;
+    delete (own as { costSacrificedCreature?: unknown }).costSacrificedCreature;
+    delete (own as { costSacrificeFilter?: unknown }).costSacrificeFilter;
+    return own;
+}
+
+/** Whether a script names a target slot at or past `announced`: one its own
+ *  ability never announced. A token's abilities announce their own. */
+function readsUnannouncedTarget(node: unknown, announced: number): boolean {
+    if (Array.isArray(node))
+        return node.some((child) => readsUnannouncedTarget(child, announced));
+    if (node === null || typeof node !== "object") return false;
+    return Object.entries(node).some(([key, value]) => {
+        if (key === "token") return false;
+        if (key === "target" && typeof value === "number")
+            return value >= announced;
+        return readsUnannouncedTarget(value, announced);
+    });
 }
 
 /** Whether an Op reads a characteristic off the source (`$source.power`). */
@@ -11974,6 +12021,7 @@ function namedDiscardPayment(
     if (
         rest.length > 0 ||
         pay?.op !== "mayPay" ||
+        pay.player !== "controller" ||
         gate?.op !== "if" ||
         gate.else !== undefined ||
         JSON.stringify(gate.predicate) !==
@@ -12017,6 +12065,8 @@ function lowerDiscardedThisWay(
     const discards = ops.filter((op) => op.op === "discard");
     const [discard] = discards;
     const picks =
+        // Counted at every depth: a gated second discard is a second one.
+        JSON.stringify(ops).split('"op":"discard"').length === 2 &&
         discards.length === 1 &&
         discard?.op === "discard" &&
         discard.player === "controller" &&
@@ -12053,6 +12103,7 @@ function lowerDiscardedThisWay(
         walk,
         site,
         {
+            keepsAntecedent: true,
             object: { discardedManaValue: name },
             captured: { [name]: { value: manaValue } },
             ...(sentence.thisWay.targetAtMostItsManaValue === true
@@ -12123,19 +12174,30 @@ function lowerReflexive(
     site: SiteOptions,
     options: ReflexiveOptions = {}
 ): Lowered<EffectOp[]> {
-    const { intervening, object, captured } = options;
+    const { intervening, captured } = options;
     const inner = walk.reflexive();
     const body = lowerReflexiveBody(
         then,
         followers ?? [],
         inner,
-        object === undefined ? site : { ...site, reflexiveObject: object }
+        reflexiveSite(site, options)
     );
     if (!body.ok) return body;
     const requirements = inner.targets.requirements();
     if (requirements.length > 1)
         return unlowerable(
             "a reflexive ability announcing more than one target group is not a printed form (CR 603.3d)"
+        );
+    const [group] = requirements;
+    const slots =
+        group === undefined
+            ? 0
+            : typeof group.count === "number"
+              ? group.count
+              : Infinity;
+    if (readsUnannouncedTarget(body.value, slots))
+        return unlowerable(
+            "a reflexive ability names a target the resolving ability announced (CR 603.3d)"
         );
     const reads = new Set<string>();
     const defines = new Set<string>();
