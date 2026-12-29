@@ -64,3 +64,45 @@ export function attachmentLabel(
     const name = attachmentHostName(card, allPlayers);
     return name ? `Attached to: ${name}` : null;
 }
+
+/** Chains deeper than this are cut: a cyclic `attachedTo` must never spin. */
+const MAX_ATTACHMENT_DEPTH = 4;
+
+export type AttachmentEntry = {
+    card: CardInstance;
+    /** 0 = on the host itself; 1+ = on another attachment (an Aura on an Aura,
+     *  CR 303.4). */
+    depth: number;
+};
+
+/** Everything a host carries, chains flattened in reading order: each
+ *  attachment is followed by what is attached to IT. `byHost` is keyed by the
+ *  DIRECT host. */
+export function attachmentsOf(
+    hostId: string,
+    byHost: ReadonlyMap<string, CardInstance[]>,
+    depth = 0
+): AttachmentEntry[] {
+    if (depth >= MAX_ATTACHMENT_DEPTH) return [];
+    return (byHost.get(hostId) ?? []).flatMap((card) => [
+        { card, depth },
+        ...attachmentsOf(card.id, byHost, depth + 1),
+    ]);
+}
+
+/** What the corner peek draws: at most `max` attachments of the host itself,
+ *  each carrying the ids of those it stands for without drawing them (what is
+ *  attached to it, and on the last one everything past `max`). */
+export function peekGroups<T extends AttachmentEntry>(
+    rows: readonly T[],
+    max: number
+): { row: T; carries: string[] }[] {
+    const groups: { row: T; carries: string[] }[] = [];
+    let direct = 0;
+    for (const row of rows) {
+        if (row.depth === 0) direct++;
+        if (row.depth === 0 && direct <= max) groups.push({ row, carries: [] });
+        else groups.at(-1)?.carries.push(row.card.id);
+    }
+    return groups;
+}

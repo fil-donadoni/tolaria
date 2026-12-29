@@ -30,3 +30,11 @@ export function litNodeRects(
     }
     return rects;
 }
+
+/** The rect of the floating group `card` sits in, when it declares itself with
+ *  `data-preview-keep-clear` (the attachment spread, issue #15124): hovering
+ *  one card of the group must not cover the others. */
+export function keepClearRects(card: Element): DOMRect[] {
+    const group = card.closest("[data-preview-keep-clear]");
+    return group ? [group.getBoundingClientRect()] : [];
+}

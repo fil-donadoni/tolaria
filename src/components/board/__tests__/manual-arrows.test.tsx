@@ -15,7 +15,7 @@
 //         (`manual-card-verbs.ts`) through the real
 //         `makeManualBattlefieldInteraction` seam.
 //   AC3 — an attached card renders on its host through the SHARED attachment
-//         cluster (`AttachedCardsCluster`, mechanism-agnostic in
+//         peek (`AttachmentPeek`, mechanism-agnostic in
 //         `board-battlefield.tsx` — issue #2334 already wired this for the
 //         Manual Board; this locks it in with a targeted test).
 //   AC4 — an attachment whose host has left the battlefield still renders
@@ -395,8 +395,8 @@ describe("an arrow can be removed from the acting card's menu (#2171 AC2)", () =
 
 // --- AC3 / AC4 — attachment cluster + orphan --------------------------------
 
-describe("attachments render through the shared cluster (#2171 AC3/AC4)", () => {
-    it("renders an attached aura on its host through AttachedCardsCluster, no text badge", () => {
+describe("attachments render through the shared peek (#2171 AC3/AC4)", () => {
+    it("renders an attached aura on its host through the attachment peek, no text badge", () => {
         const state = manualState([
             manualSeat("me", {
                 battlefield: [
@@ -425,9 +425,9 @@ describe("attachments render through the shared cluster (#2171 AC3/AC4)", () => 
         expect(
             container.querySelectorAll('[data-arrow-anchor-permanent="aura1"]')
         ).toHaveLength(1);
-        // …the aura rides ON the host through the shared cluster's ×N badge
+        // …the aura rides ON the host through the shared peek's ×N badge
         // (not the deleted hand-written board's three-letter text badge)…
-        expect(screen.getByLabelText("1 attached — open pile")).toBeTruthy();
+        expect(screen.getByLabelText(/^1 attached to /)).toBeTruthy();
         // …and the aura is a DESCENDANT of the host's own slot wrapper, i.e.
         // folded into ONE battlefield slot rather than occupying its own.
         const hostSlot = container.querySelector(
@@ -466,6 +466,6 @@ describe("attachments render through the shared cluster (#2171 AC3/AC4)", () => 
             )
         ).toHaveLength(1);
         // Never folded into a nonexistent cluster.
-        expect(screen.queryByLabelText(/attached — open pile/)).toBeNull();
+        expect(screen.queryByLabelText(/attached to /)).toBeNull();
     });
 });

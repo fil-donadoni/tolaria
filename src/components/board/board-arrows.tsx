@@ -24,7 +24,8 @@ import type { Combat } from "~/types/game";
 import type { ArrowStrength } from "~/lib/board-arrow-style";
 import ArrowDefs from "./board-arrow-defs";
 import BoardArrowPath from "./board-arrow-path";
-import ArrowFocusLayer from "./arrow-focus-layer";
+import BoardFocusLayer from "./board-focus-layer";
+import FocusedArrows from "./focused-arrows";
 
 type BoardArrowsProps = {
     stack: StackItem[];
@@ -190,12 +191,23 @@ export default function BoardArrows({
     // card `nodeId`, shared so battlefield cards can light their own cluster
     // too). Resolved here, where the arrow set + geometry live.
     const channelSeed = channel?.seed ?? null;
+    const group = channel?.group ?? null;
     const seed = useMemo<ArrowHoverSeed>(
         () => pickHoverSeed(arrows, hoveredKey, channelSeed),
         [arrows, hoveredKey, channelSeed]
     );
     const highlight = useMemo<ArrowHighlight | null>(() => {
         const hovered = resolveArrowHighlight(arrows, seed);
+        // An open attachment spread (issue #15124): its host and attachments
+        // stay lit, everything else dims. Plain dimming here too: the spread
+        // draws its own veil.
+        if (!targetingNodeIds && group) {
+            return {
+                keys: new Set(hovered?.keys ?? []),
+                nodes: new Set([...group, ...(hovered?.nodes ?? [])]),
+                focus: "combat",
+            };
+        }
         if (!targetingNodeIds) return hovered;
         // An open target choice keeps its candidates lit and STILL answers
         // hover (issue #9500): pointing at a planeswalker while choosing shows
@@ -208,7 +220,13 @@ export default function BoardArrows({
             nodes,
             focus: "combat",
         };
-    }, [arrows, seed, targetingNodeIds]);
+    }, [arrows, seed, targetingNodeIds, group]);
+
+    const publishTargeting = channel?.setTargeting;
+    const targeting = targetingNodeIds != null;
+    useEffect(() => {
+        publishTargeting?.(targeting);
+    }, [publishTargeting, targeting]);
 
     // Publish the resolved node set so battlefield cards illuminate (or dim) in
     // lockstep with the hovered relationship.
@@ -258,12 +276,15 @@ export default function BoardArrows({
                 );
             })}
             {targetFocus && (
-                <ArrowFocusLayer
-                    boardRef={svgRef}
-                    nodes={targetFocus.nodes}
-                    arrows={focusArrows}
-                    viewerId={viewerId}
-                />
+                <BoardFocusLayer boardRef={svgRef} nodes={targetFocus.nodes}>
+                    {(origin) => (
+                        <FocusedArrows
+                            origin={origin}
+                            arrows={focusArrows}
+                            viewerId={viewerId}
+                        />
+                    )}
+                </BoardFocusLayer>
             )}
         </svg>
     );

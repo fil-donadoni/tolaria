@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import type { CardInstance, Player } from "~/types/game";
-import { attachmentLabel, findAttachmentHost } from "~/lib/attachment";
+import {
+    attachmentLabel,
+    attachmentsOf,
+    findAttachmentHost,
+    peekGroups,
+} from "~/lib/attachment";
 
 import {
     mockInstanceManaCost,
@@ -109,5 +114,46 @@ describe("attachment host labelling (CR 303.4 Aura / CR 301.5 Equipment)", () =>
         expect(attachmentLabel(armorOnFaceDown, players)).toBe(
             "Attached to: Grizzly Bears"
         );
+    });
+});
+
+describe("attachmentsOf / peekGroups (issue #15124)", () => {
+    const c = (id: string) => ({ id }) as CardInstance;
+    const flat = (rows: { card: CardInstance; depth: number }[]) =>
+        rows.map((r) => `${r.card.id}@${r.depth}`);
+
+    it("lists a chain right after the link it hangs on", () => {
+        const byHost = new Map([
+            ["bear", [c("holy"), c("jitte")]],
+            ["holy", [c("leak")]],
+        ]);
+        expect(flat(attachmentsOf("bear", byHost))).toEqual([
+            "holy@0",
+            "leak@1",
+            "jitte@0",
+        ]);
+    });
+
+    it("cuts a cyclic chain", () => {
+        const byHost = new Map([
+            ["a", [c("b")]],
+            ["b", [c("a")]],
+        ]);
+        expect(attachmentsOf("a", byHost)).toHaveLength(4);
+    });
+
+    it("the peek draws the host's own, each carrying what it stands for", () => {
+        const rows = [
+            { card: c("holy"), depth: 0 },
+            { card: c("leak"), depth: 1 },
+            { card: c("jitte"), depth: 0 },
+            { card: c("rancor"), depth: 0 },
+        ];
+        expect(
+            peekGroups(rows, 2).map((g) => [g.row.card.id, g.carries])
+        ).toEqual([
+            ["holy", ["leak"]],
+            ["jitte", ["rancor"]],
+        ]);
     });
 });

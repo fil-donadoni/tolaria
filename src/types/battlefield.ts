@@ -1,3 +1,4 @@
+import type { AttachmentEntry } from "~/lib/attachment";
 import type { ManaCost } from "~/types/cards";
 
 // Board view types — the per-permanent visual state the battlefield
@@ -25,6 +26,14 @@ export type CardVisualState = {
      *  a plain Priority window (CR 605.3a); one source of the `actionable`
      *  ring. Absent ⇒ false. */
     manaActivatable?: boolean;
+};
+
+/** One attachment of a host, as the corner peek and its spread draw it. */
+export type AttachmentRow = AttachmentEntry & {
+    /** Name of what THIS one is attached to. */
+    hostName: string;
+    /** The ring its board card wears now, "" for none. */
+    ringClass: string;
 };
 
 export type ActivatableAbility = {

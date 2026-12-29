@@ -426,6 +426,15 @@ function openMenuAndClick(
     });
 }
 
+/** Attached permanents are inert art at rest; their real cards are in the
+ *  spread the count badge opens (issue #15124). */
+function openSpread(): HTMLElement {
+    fireEvent.click(
+        within(document.body).getByRole("button", { name: /attached to/ })
+    );
+    return document.querySelector<HTMLElement>("[data-attachment-spread]")!;
+}
+
 beforeEach(() => {
     clearAll();
     cleanup();
@@ -702,10 +711,10 @@ describe("board battlefield activated-ability parity with the classic board (#27
         });
         const me = makePlayer("me", [host, sash]);
 
-        const { container } = renderSpatial(me, [me]);
-        // The attached Equipment renders its own interactive card (with the
-        // arrow anchor), not a static art sliver — so its menu opens and fires.
-        openMenuAndClick(container, "sash1", "Reconfigure");
+        renderSpatial(me, [me]);
+        // The spread renders the Equipment's own interactive card, not static
+        // art — so its menu opens and fires.
+        openMenuAndClick(openSpread(), "sash1", "Reconfigure");
         const args = activateAbility.mock.calls[0][0];
         expect(args).toMatchObject({
             cardInstanceId: "sash1",
@@ -739,6 +748,12 @@ describe("board battlefield activated-ability parity with the classic board (#27
                 container.querySelector(`[data-arrow-anchor-permanent="${id}"]`)
             ).not.toBeNull();
         }
+        // Both links are laid out, the second one named after the first.
+        const spread = openSpread();
+        expect(
+            spread.querySelectorAll("[data-arrow-anchor-permanent]")
+        ).toHaveLength(2);
+        expect(within(spread).getByText(/^on /)).toBeTruthy();
     });
 
     it("(k) an OPPONENT's Aura on MY creature dispatches for the enchanted creature's controller (CR 602.1, Merseine)", () => {
@@ -761,8 +776,8 @@ describe("board battlefield activated-ability parity with the classic board (#27
         const me = makePlayer("me", [bear]);
         const opp = makePlayer("opp", [net]);
 
-        const { container } = renderSpatial(me, [me, opp]);
-        openMenuAndClick(container, "net1", "Remove a net counter");
+        renderSpatial(me, [me, opp]);
+        openMenuAndClick(openSpread(), "net1", "Remove a net counter");
         expect(activateAbility.mock.calls[0]?.[0]).toMatchObject({
             playerId: "me",
             cardInstanceId: "net1",
@@ -788,8 +803,8 @@ describe("board battlefield activated-ability parity with the classic board (#27
         const me = makePlayer("me", [net]);
         const opp = makePlayer("opp", [bear]);
 
-        const { container } = renderSpatial(opp, [me, opp]);
-        const trigger = container.querySelector<HTMLElement>(
+        renderSpatial(opp, [me, opp]);
+        const trigger = openSpread().querySelector<HTMLElement>(
             '[data-arrow-anchor-permanent="net1"]'
         )!;
         fireEvent.click(trigger);

@@ -22,10 +22,7 @@ import {
 import { isCreature } from "~/lib/card-utils";
 import CardImage from "../cards/card-image";
 import CardTilt3D from "./card-tilt-3d";
-import {
-    landscapeAttackerLiftPx,
-    landscapeCombatLiftDirection,
-} from "~/lib/landscape-board-bands";
+import { combatLift } from "~/lib/combat-lift";
 import ClassLevelBadge from "./class-level-badge";
 import RingBearerBadge from "./ring-bearer-badge";
 import SaddledBadge from "./saddled-badge";
@@ -46,7 +43,11 @@ import { useCardMenu } from "~/hooks/useCardMenu";
 import { planFromVerbs } from "~/lib/card-click-plan";
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import { holdsExileCastPermission } from "@convex/gre/castCost";
-import { actionableRingClass, cardHasLegalAction } from "~/lib/card-actionable";
+import {
+    actionableRingClass,
+    cardHasLegalAction,
+    permanentActionSources,
+} from "~/lib/card-actionable";
 
 /** Clockwise screen rotation a tapped permanent's presentational layer carries
  *  (#1994). Single source for BOTH consumers — the layer's own `transform` and
@@ -241,12 +242,10 @@ export default function BoardBattlefieldCard({
     const priorityWindowOpen = usePlainPriorityWindow();
     const actionable =
         !phased &&
-        cardHasLegalAction(priorityWindowOpen, {
-            activatableAbilityCount: abilities.length,
-            manaSourceActivatable: vs.manaActivatable,
-            canTurnFaceUp: card.canTurnFaceUp,
-            canUnlockHalf: (card.unlockableHalves?.length ?? 0) > 0,
-        });
+        cardHasLegalAction(
+            priorityWindowOpen,
+            permanentActionSources(card, abilities.length, vs.manaActivatable)
+        );
     const ringClass = vs.ringClass || actionableRingClass(actionable);
 
     const damage = card.damageMarked ?? 0;
@@ -373,21 +372,10 @@ export default function BoardBattlefieldCard({
         ? `rotate(${TAP_ROTATION_DEG}deg)`
         : undefined;
 
-    // Combat lift (#1770 follow-up from #1802): landscape-compact re-derives
-    // the desktop `translate-y-8` class as a proportional inline `translate`
-    // instead of applying it, so a declared attacker's lift stays a constant
-    // fraction of the card it is lifting rather than overshooting a small
-    // card's midline. `combatOffset` itself still comes from the SHARED
-    // `useBattlefieldVisualState` (desktop/portrait/landscape all compute
-    // combat involvement identically) — only its rendering forks here.
-    const liftDirection = compactCardHeight
-        ? landscapeCombatLiftDirection(vs.combatOffset)
-        : 0;
-    const compactLiftTranslate =
-        liftDirection !== 0 && compactCardHeight
-            ? `0 ${liftDirection * landscapeAttackerLiftPx(compactCardHeight)}px`
-            : undefined;
-    const combatOffsetClassName = compactCardHeight ? "" : vs.combatOffset;
+    const {
+        className: combatOffsetClassName,
+        translate: compactLiftTranslate,
+    } = combatLift(vs.combatOffset, compactCardHeight);
 
     // Cursor affordance mirrors the classic battlefield card: a pointer when
     // the permanent is interactive and enabled, not-allowed when interactive
@@ -555,7 +543,7 @@ export default function BoardBattlefieldCard({
     // Wave, Banishing Light, Agatha's Soul Cauldron) render as a corner
     // peek-stack BEHIND the host, with a pile dialog on click; cast-from-exile
     // (Ice Cauldron / Dauthi) rides on each dialog card. Mounted the way
-    // `renderHostWithAuras` mounts the Aura cluster: as a SIBLING of the host's
+    // `board-battlefield.tsx` mounts the attachment peek: as a SIBLING of the host's
     // interactive box, never inside it (issue #5515). Inside `cardContent` a
     // sliver click and every click in the pile dialog (React events bubble
     // through the portal) would also be the host's own click: a tap, a payment
@@ -585,7 +573,6 @@ export default function BoardBattlefieldCard({
                 <AttachedCardsCluster
                     cards={associatedExiled}
                     renderMember={(exiled) => <CardImage card={exiled} />}
-                    interactiveMembers={false}
                     pileTitle="Held in exile"
                     renderPileAction={(exiled, onClose) =>
                         holdsExileCastPermission(exiled, playerId) ? (
