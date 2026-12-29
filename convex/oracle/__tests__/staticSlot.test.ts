@@ -429,6 +429,7 @@ describe("board cast permission (CR 601.3)", () => {
         // tail: none is printed as a standing permission, so none is read.
         for (const line of [
             "Any player may cast spells from their hand without paying their mana costs.",
+            "Any player may cast spells from your hand without paying their mana costs.",
             "You may cast spells from your hand as though they had flash.",
             "You may cast spells from your hand without paying their mana costs and as though they had flash.",
             "You may cast creature spells from your hand or graveyard without paying their mana costs.",
