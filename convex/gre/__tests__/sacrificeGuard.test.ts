@@ -44,6 +44,10 @@ const ALLOW = new Set<string>([
     // — the ability's own source, never a filtered choice — and never the
     // authoritative game action: the probe mutates nothing the players can see.
     "gre/ai/dominance.ts",
+    // Same slice: a mana ability that needs priority, activated as a search
+    // move, pays its "Sacrifice this" cost (`cost.sacrifice`, a boolean). A
+    // fixed victim — the ability's own source — never a filtered choice.
+    "gre/ai/decisionCostMana.ts",
 ]);
 
 // Tolerate entries that vanish mid-walk. A parallel test worker

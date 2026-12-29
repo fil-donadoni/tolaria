@@ -439,6 +439,17 @@ export type SlotIR =
      * the wrong player at the wrong time.
      */
     | { readonly kind: "additional-cost"; readonly cost: ActivationCostIR }
+    /**
+     * CR 701.43d — "You may exert this creature as it attacks.": an optional
+     * cost to attack, and the "When you do, …" ability printed in the same
+     * paragraph, which is linked to it (CR 607.2h). One line, two abilities:
+     * `linked` is the second as a line of its own.
+     */
+    | {
+          readonly kind: "exert-offer";
+          readonly offer: string;
+          readonly linked?: LineParse;
+      }
     /** CR 701.61a + 601.2b — "forage or pay {B}": the caster announces which. */
     | {
           readonly kind: "additional-forage-or-mana";

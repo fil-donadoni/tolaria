@@ -368,26 +368,25 @@ function censusGrantedKeywords(
         // changing what it grants, so the census reads through it — a grant
         // behind "If this spell was kicked," is still a grant.
         let sentence = outer;
-        // An "If you do" behind an optional (`optional.then`, CR 118.12) is a
-        // sentence of its own, censused on its own.
-        if (sentence.kind === "optional" && sentence.then !== undefined)
-            censusGrantedKeywords([sentence.then], acc);
-        // So is one behind a frame chain's sacrifice (`FrameChainIR.then`).
-        if (sentence.kind === undefined && sentence.then !== undefined)
+        // An "If you do" / "When you do" behind an action (CR 118.12, CR
+        // 603.12) is a sentence of its own, censused on its own, whatever the
+        // action was.
+        if ("then" in sentence && sentence.then !== undefined)
             censusGrantedKeywords([sentence.then], acc);
         // CR 603.12 — every sentence after "When you do" runs in the
         // reflexive ability's body, so each one is censused too.
         if (
-            (sentence.kind === undefined ||
-                sentence.kind === "optional" ||
-                sentence.kind === "pay-mana-then") &&
+            "reflexiveFollowers" in sentence &&
             sentence.reflexiveFollowers !== undefined
         )
             censusGrantedKeywords(sentence.reflexiveFollowers, acc);
         while (
             sentence.kind === "optional" ||
             sentence.kind === "kicked" ||
-            sentence.kind === "controls-more"
+            sentence.kind === "controls-more" ||
+            sentence.kind === "pay-mana-then" ||
+            sentence.kind === "pay-variable-then" ||
+            sentence.kind === "optional-hand-cost-then"
         )
             sentence = sentence.effect;
         // Either half of a replaced effect may be the one that grants.
@@ -863,6 +862,18 @@ function lowerLine(
                 acc.readsChosenPlayerLines.push(parsed.line);
             acc.triggerDescriptors.push(lowered.ability);
             return null;
+        }
+        // CR 701.43d + CR 607.2h — the offer is a static ability; the "When
+        // you do" behind it lowers as the triggered ability it is.
+        case "exert-offer": {
+            acc.compiledStaticEffects.push({
+                kind: "may-exert-as-attacks",
+                id: mintId(acc, `${slugify(card.name)}-exert-offer`),
+                oracleText: ir.offer,
+            });
+            return ir.linked === undefined
+                ? null
+                : lowerLine(ir.linked, card, acc);
         }
         case "triggered-modal": {
             // CR 700.2b / 603.3c — each bullet lowers as a triggered body of

@@ -40,6 +40,7 @@ import {
     alternativeCostSlot,
 } from "./slots/alternativeCost";
 import { CHAPTER_SLOT, chapterSlot } from "./slots/chapter";
+import { EXERT_OFFER_SLOT, exertOfferSlot } from "./slots/exertOffer";
 import { KEYWORD_LINE_SLOT, keywordLineSlot } from "./slots/keywordLine";
 import { MANA_ABILITY_SLOT, manaAbilitySlot } from "./slots/manaAbility";
 import { SPELL_SLOT, spellSlot } from "./slots/spell";
@@ -61,6 +62,7 @@ export const SLOTS: readonly Slot[] = [
     { name: SPELL_SLOT, rule: spellSlot },
     { name: ALTERNATIVE_COST_SLOT, rule: alternativeCostSlot },
     { name: CHAPTER_SLOT, rule: chapterSlot },
+    { name: EXERT_OFFER_SLOT, rule: exertOfferSlot },
 ];
 
 /**

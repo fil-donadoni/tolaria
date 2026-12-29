@@ -903,6 +903,22 @@ function readNumberBinding(
     return readTaggedNumber(readBinding(ctx, name));
 }
 
+/** The cards among which a picks binding's ids are looked up: `sum` and
+ *  `picksMatchFilter` share the zone vocabulary. `"discarded"` is the
+ *  graveyard and then exile, because a replacement may have sent the discarded
+ *  card there (CR 614.6 — madness, Rest in Peace). */
+function boundCardZone(
+    ctx: SpellContext,
+    playerId: string,
+    zone: "graveyard" | "hand" | "discarded" | undefined
+) {
+    if (zone === "hand") return ctx.getHandCards(playerId);
+    const graveyard = ctx.getGraveyardCards(playerId);
+    return zone === "discarded"
+        ? [...graveyard, ...ctx.getExileCards(playerId)]
+        : graveyard;
+}
+
 /** Applies a relational operator (CR 107 — number comparison). */
 function compareNumbers(
     left: number,
@@ -1000,12 +1016,9 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
         if (!picks || picks.length === 0) return false;
         const playerId = resolvePlayerRef(ctx, pred.player);
         if (!playerId) return false;
-        const graveyardCards =
-            pred.zone === "hand"
-                ? ctx.getHandCards(playerId)
-                : ctx.getGraveyardCards(playerId);
+        const cards = boundCardZone(ctx, playerId, pred.zone);
         return picks.some((id) => {
-            const card = graveyardCards.find((c) => c.id === id);
+            const card = cards.find((c) => c.id === id);
             return (
                 card !== undefined && matchesCardFilter(ctx, card, pred.filter)
             );
@@ -1481,9 +1494,7 @@ function resolveValue(
         // random-reveal binding is looked up there (CR 402); every other
         // picks binding names cards its Op left in the graveyard (CR 404).
         const cards: ReadonlyArray<{ id: string; manaValue: number }> =
-            value.sum.zone === "hand"
-                ? ctx.getHandCards(playerId)
-                : ctx.getGraveyardCards(playerId);
+            boundCardZone(ctx, playerId, value.sum.zone);
         let total = 0;
         for (let j = 0; j < picks.length; j++) {
             const id = picks[j];
@@ -10091,12 +10102,25 @@ export const OP_EXECUTORS: {
             // binding is uncaptured and Ops reading it skip (CR 608.2b).
             if (value !== undefined) payload[key] = value;
         }
+        let requirement = op.targetRequirement;
+        if (
+            requirement !== undefined &&
+            op.targetManaValueAtMost !== undefined
+        ) {
+            const max = resolveValue(ctx, op.targetManaValueAtMost);
+            // no-op (CR 101.3): a ceiling nothing defines admits no target.
+            if (max === undefined) return;
+            requirement = {
+                ...requirement,
+                mvFilter: { ...requirement.mvFilter, max },
+            };
+        }
         ctx.pushReflexiveTrigger(
             ctx.sourceCardId,
             op.oracleText,
             op.effects,
             payload,
-            op.targetRequirement
+            requirement
         );
     },
     // forEach — the fourth structural construct (ADR 0045, issue #807).
@@ -11704,6 +11728,8 @@ function resolveCaptureSource(
     // `delayedTrigger` executor routes it to `resolveCaptureListSource` — but
     // narrow it out so the remaining single-value ref shapes type-check.
     if ("select" in source) return undefined;
+    // A `{ value }` number is a reflexiveTrigger-only shape (validator-enforced).
+    if ("value" in source) return undefined;
     // `$event.<field>` capture (ADR 0049, issue #865) — flatten the firing
     // event to its id at scheduling time; the body re-binds it fresh at fire
     // time (object → snapshot, player → player binding, per ADR 0048).
@@ -11766,6 +11792,11 @@ function resolveReflexiveCaptureSource(
     // A `{ select }` LIST source is a delayedTrigger-only shape (the
     // validator rejects it here); narrow it out.
     if ("select" in source) return undefined;
+    // CR 608.2h — a number, frozen now as the binding the body reads.
+    if ("value" in source) {
+        const value = resolveValue(ctx, source.value);
+        return value === undefined ? undefined : writeTaggedNumber(value);
+    }
     // `$event.<field>` — a reflexive trigger has no firing event of its own
     // (it triggers off the resolving effect's action, CR 603.12), so the
     // validator rejects an event ref here; narrow it out defensively.

@@ -1604,6 +1604,11 @@ export function announcedSlots(
     return count.max;
 }
 
+/** CR 601.2c — "up to one target …": zero or one, announced. */
+export function isUpToOneTarget(count: TargetRequirement["count"]): boolean {
+    return typeof count === "object" && count.min === 0 && count.max === 1;
+}
+
 /**
  * Descriptor → `TargetRequirement` (CR 115.1).
  *
