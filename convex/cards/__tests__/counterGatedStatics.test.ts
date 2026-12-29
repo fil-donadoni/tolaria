@@ -100,6 +100,7 @@ const KIND_MATERIALIZATION: Record<
     "combat-damage-unpreventable": "recomputed",
     "cast-restriction": "recomputed",
     "cast-count-cap": "recomputed",
+    "draw-count-cap": "recomputed",
     "cast-mana-value-lock": "recomputed",
     "cast-timing-lock": "recomputed",
     "activation-restriction": "recomputed",

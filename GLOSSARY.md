@@ -483,8 +483,12 @@ A continuous effect that watches for an event about to happen and swaps it for a
 _Avoid_: Interrupt, trigger (a replacement fires _before_ the event, a trigger _after_)
 
 **Draw Replacement**:
-A **Replacement Effect** on the draw event (CR 614, 121.x): "if a **Player** would draw, instead …". Its condition is a predicate over the draw — who is drawing, whether it is the turn-based **Draw Step** draw, and how many draws that player has already made this **Turn** (so "each opponent", "the first card drawn this turn", "in each of their draw steps" are all expressible). Its outcome may change the number drawn (draw N → N+1), redirect the draw to another effect (make a Treasure instead), or prevent it. Distinct from **Miracle** (which does not replace the draw — the card is still drawn, then a trigger offers a cast window) and from a plain "when you draw" **Triggered Ability**.
+A **Replacement Effect** on the draw event (CR 614, 121.x): "if a **Player** would draw, instead …". Its condition is a predicate over the draw — who is drawing, whether it is the turn-based **Draw Step** draw, and how many draws that player has already made this **Turn** (so "each opponent", "the first card drawn this turn", "in each of their draw steps" are all expressible). Its outcome may change the number drawn (draw N → N+1), redirect the draw to another effect (make a Treasure instead), or skip it. Distinct from a **Draw Cap**, which no replacement can get around, from **Miracle** (which does not replace the draw — the card is still drawn, then a trigger offers a cast window) and from a plain "when you draw" **Triggered Ability**.
 _Avoid_: Draw trigger, draw hook
+
+**Draw Cap**:
+A "can't" effect on how many cards a **Player** draws each **Turn** (CR 121.2b): "each player can't draw more than one card each turn". Not a **Replacement Effect** (CR 614.17): it is asked first, and a **Draw Replacement** never applies to a draw it forbids. Cards drawn before its source entered count; a replaced draw does not. It also takes away the choice to draw: an optional draw that could not happen in full is never offered.
+_Avoid_: Draw lock, draw prevention
 
 **Saga**:
 An enchantment subtype (CR 715) whose **Permanent** advances through numbered **Chapter Abilities**, tracked by **Lore Counters**, and sacrifices itself once past its **Final Chapter**. Saga-ness is the _subtype_, never "has chapter abilities" — CR 715.2d explicitly contemplates a Saga with none. A card may carry the Saga subtype alongside other types and subtypes: Urza's Saga is `Enchantment Land — Urza's` + `Saga`, two subtypes, one of them a land type.

@@ -71862,7 +71862,9 @@
         "oracleId": "d5d91377-fd66-4dbe-a092-07f2ea379ca7",
         "firstSet": "cn2",
         "firstPrintId": "49bb0ad3-1082-41f1-82a4-52a4006cc9b6",
-        "firstPrintSet": "cn2"
+        "firstPrintSet": "cn2",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Leshrac's Rite",
@@ -83832,7 +83834,9 @@
         "oracleId": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
         "firstSet": "war",
         "firstPrintId": "8c39f9b4-02b9-4d44-b8d6-4fd02ebbb0c5",
-        "firstPrintSet": "war"
+        "firstPrintSet": "war",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Narset's Rebuke",
@@ -119541,6 +119545,16 @@
         "firstSet": "eve",
         "firstPrintId": "667cf0b6-1dd9-420a-abf8-f6a698aafea7",
         "firstPrintSet": "eve",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Spirit of the Labyrinth",
+        "scryfallId": "f44e5128-e146-4e46-b313-a40d82719d1d",
+        "oracleId": "1463795b-ec0c-44d6-ae1a-55f78d9843ec",
+        "firstSet": "bng",
+        "firstPrintId": "f44e5128-e146-4e46-b313-a40d82719d1d",
+        "firstPrintSet": "bng",
         "rarity": "rare",
         "source": "compiled"
     },

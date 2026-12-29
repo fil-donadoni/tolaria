@@ -4,7 +4,7 @@
 // resume (PRD #779 S2), the wire projection (S5), and serialization (S7). The
 // two migrated #735 cards (Zur's Weirding, Enduring Renewal) keep their own
 // per-card tests in `sets/ice/__tests__`; here we exercise the seam itself,
-// including the `prevent` (Leovold) and `modify-count` (Quantum Riddler) outcome
+// including the `prevent` (a skipped draw) and `modify-count` (Quantum Riddler) outcome
 // shapes no shipping card uses yet (ADR 0061 stories 8 & 16).
 
 import { describe, it, expect } from "vitest";
@@ -81,7 +81,7 @@ describe("draw-replacement outcomes → plan (CR 614, ADR 0061)", () => {
         beneficiaryId: "p1",
     };
 
-    it("prevent → no draw (Leovold, story 8)", () => {
+    it("prevent → no draw (a skipped draw, CR 614.10)", () => {
         expect(drawPlanForOutcome({ kind: "prevent" }, baseCtx)).toEqual({
             kind: "prevent",
         });

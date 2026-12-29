@@ -510,6 +510,7 @@ import {
     revealForMiracle,
     drawnThisTurnCount,
 } from "./miracle";
+import { canDrawCards, drawsLeftThisTurn } from "./drawCaps";
 import { markReboundExiled, openReboundCastWindow } from "./rebound";
 import {
     applyDashReturn,
@@ -551,7 +552,6 @@ import {
     applyCounterPlacedReplacements,
     applyShieldCounterPrevention,
     applyUntapReplacements,
-    canDrawCards,
     applyDamageReplacements,
     applyDestroyReplacements,
     applyDiscardReplacements,
@@ -27036,7 +27036,7 @@ export function buildDrawEvent(
 
 /** Pure mapping (ADR 0061) from a matched draw-replacement OUTCOME + the live
  *  context of the drawing player's next card to a `DrawStepPlan`. Extracted so
- *  every outcome shape — including `prevent` (Leovold) and `modify-count`
+ *  every outcome shape — including `prevent` and `modify-count`
  *  (Quantum Riddler, ADR 0061 story 16) that no shipping card uses yet — is
  *  unit-tested directly. `libraryEmpty` short-circuits every reveal branch to a
  *  normal draw (the empty draw flags hasDrawnFromEmpty, CR 704.5b). */
@@ -27145,6 +27145,9 @@ export function planDrawStep(
      *  then the caller's to apply (`spendDrawLook`). */
     offerDrawLook = false
 ): DrawStepPlan {
+    // CR 121.2b / 614.17c — a draw past the turn's cap can't happen, so no
+    // replacement effect is asked about it.
+    if (drawsLeftThisTurn(state, playerId) === 0) return { kind: "prevent" };
     const event = buildDrawEvent(
         state,
         playerId,
