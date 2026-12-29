@@ -50,7 +50,11 @@ import type {
 } from "./grounding";
 import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
 import { namedSweepOf, namedSweepsOf, readAsSweep } from "./namedSweep";
-import { blinkReturnedBindings } from "./pendingReturn";
+import {
+    blinkReturnedBindings,
+    isOwnBlinkHalf,
+    ownBlinkedPicks,
+} from "./pendingReturn";
 import { isDefensiveKeyword } from "./defensiveKeyword";
 import { isProtectionAbility } from "../protection";
 import { filtersLands } from "./capabilities/rules/reads";
@@ -5391,8 +5395,14 @@ export function valueEffectScript(
     // then the Ops after it read the binding back.
     let walkScope = scope;
     const blinked = blinkReturnedBindings(effects);
+    const ownBlinked = ownBlinkedPicks(effects);
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
+        // CR 603.7a — the controller's own picks exiled and returned at the
+        // next phase boundary: the board both halves move is the one the
+        // evaluation already scores as standing. Read as a removal plus a
+        // reanimation, it made the card worth more in hand than cast.
+        if (isOwnBlinkHalf(op, ownBlinked)) continue;
         walkScope = withBindingsOf(walkScope, op, ctx);
         walkScope = withTemporaryExiles(walkScope, op, ctx, blinked);
         walkScope = withLandPick(walkScope, op);

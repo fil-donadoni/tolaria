@@ -354,6 +354,73 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
         });
     });
 
+    describe("a blink of the controller's own chosen permanents (CR 603.7a)", () => {
+        // "Exile any number of other nonland permanents you own and control.
+        // Return those cards to the battlefield at the beginning of the next
+        // end step."
+        const pick: EffectOp = {
+            op: "choice",
+            kind: "choose-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { excludeType: "Land", excludeSource: true },
+            count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+            prompt: "Exile any number of other nonland permanents.",
+            bind: "$picked",
+        };
+        const exileEach: EffectOp = {
+            op: "forEach",
+            select: { set: "bound", ref: "$picked" },
+            effects: [{ op: "exile", target: { ref: "$each" } }],
+        };
+        const returnAll: EffectOp = {
+            op: "delayedTrigger",
+            timing: "next-end-step",
+            oracleText: "Return those cards to the battlefield.",
+            capture: { $c: { select: { set: "bound", ref: "$picked" } } },
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$c" },
+                    simultaneous: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$each" },
+                            from: "exile",
+                            to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        it("reads nothing: the board it exiles comes back, neither removal nor reanimation", () => {
+            const v = valueEffectScript([pick, exileEach, returnAll], cf);
+            expect(v.points).toBe(0);
+            expect(v.tags).not.toContain("boardRemoval");
+            expect(v.tags).not.toContain("recursion");
+        });
+
+        it("keeps the exile's price when the delayed trigger returns nothing", () => {
+            const drawLater: EffectOp = {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText: "Draw a card.",
+                effects: [{ op: "draw", player: "controller", count: 1 }],
+            };
+            const exileOnly = valueEffectScript([pick, exileEach], cf).points;
+            expect(exileOnly).toBeGreaterThan(0);
+            const draw = valueOp(
+                { op: "draw", player: "controller", count: 1 },
+                cf
+            ).points;
+            expect(
+                valueEffectScript([pick, exileEach, drawLater], cf).points
+            ).toBe(exileOnly + draw);
+        });
+    });
+
     describe("counter (CR 701.6a)", () => {
         it("scores disruption, targeted", () => {
             const v = valueOp({ op: "counter", target: { target: 0 } }, cf);

@@ -2197,6 +2197,13 @@
             "needsSetup": false
         }
     ],
+    "Yorion, Sky Nomad": [
+        {
+            "label": "own-permanent blink: casts Yorion, Sky Nomad postcombat beside a vanilla creature",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Zuran Orb": [
         {
             "label": "activation timing: converts a sacrifice engine at the opponent's end step",
