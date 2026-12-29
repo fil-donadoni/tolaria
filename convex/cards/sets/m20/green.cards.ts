@@ -9,7 +9,6 @@ import { defineCard } from "../../types";
 // controller's graveyard; CR 602.1 activated ability with a land sacrifice
 // cost, `sacrificeFilter` — the Dwarven Armory shape; CR 701.23 search with
 // `min: 0` = "fail to find" legal, CR 701.24 shuffle.)
-// hand-tail: This creature gets +N/+N as long as there are three or more land cards in your graveyard (#7231)
 export const elvishReclaimer = defineCard(() => ({
     id: "39c431d7-d94b-46c4-bb89-f3db56214ab4",
     name: "Elvish Reclaimer",
