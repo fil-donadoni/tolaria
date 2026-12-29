@@ -313,6 +313,10 @@ export type MoveObjectIR =
            *  less from your graveyard": a cap on the picks' summed mana value.
            *  A graveyard pick of several cards, onto the battlefield only. */
           readonly maxTotalManaValue?: number;
+          /** CR 109.2a — "a creature card other than this card": the ability's
+           *  own source is no candidate. A graveyard pick only, and only as
+           *  the exile payment that has a leg for it (CR 118.12). */
+          readonly excludeSource?: true;
       }
     /**
      * CR 400.7j — "a creature card put into your graveyard this way": the
@@ -340,6 +344,12 @@ export type MoveObjectIR =
           readonly kind: "opponent-graveyard-card";
           readonly filter: EffectCardFilter;
       }
+    /**
+     * CR 115.1 — "a card an opponent owns from exile": nothing is
+     * announced; the controller picks ONE exiled card the opponent owns as the
+     * effect resolves (two-player, ADR 0010). Into its owner's graveyard only.
+     */
+    | { readonly kind: "opponent-exiled-card" }
     /**
      * CR 701.13a — "the top card of your library", "the top three
      * cards of target player's library": the first cards of an ordered
@@ -2437,6 +2447,10 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
 
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
+/** CR 400.3 — a card goes to its owner's graveyard, whose player "that player"
+ *  is: the opponent who owns it. */
+const OPPONENT_EXILED_CARD_TO_GRAVEYARD =
+    /^put a card an opponent owns from exile into (?:that player's|its owner's) graveyard$/;
 /** CR 406.3 — the face-down manner of an exile ("exile it face down"). */
 const FACE_DOWN = " face down";
 /** CR 404.1 — "all graveyards": every player's pile. */
@@ -2868,6 +2882,7 @@ function readMoveObject(
         if (either !== null && plural)
             return fail(`"${from[1]}" is a disjunction of single cards`, span);
         const filters: EffectCardFilter[] = [];
+        let excludeSource = false;
         for (const half of halves) {
             const descriptor = descriptorRule.run(half, ctx);
             if (!descriptor.ok) return descriptor;
@@ -2876,7 +2891,17 @@ function readMoveObject(
                     `"${from[1]}" pairs the quantity with the wrong number`,
                     span
                 );
-            const read = zoneChoiceFilterFromDescriptor(descriptor.value);
+            const { excludeSource: other, ...card } = descriptor.value;
+            if (
+                other === true &&
+                (either !== null || zone !== "your graveyard")
+            )
+                return fail(
+                    '"other than this card" is read on one card noun from your graveyard',
+                    span
+                );
+            excludeSource = other === true;
+            const read = zoneChoiceFilterFromDescriptor(card);
             if (!read.ok) return read;
             filters.push(read.value);
         }
@@ -2895,6 +2920,7 @@ function readMoveObject(
             count: quantity.count,
             ...(randomPick !== null ? { random: true as const } : {}),
             ...(maxTotalManaValue !== undefined ? { maxTotalManaValue } : {}),
+            ...(excludeSource ? { excludeSource: true as const } : {}),
         });
     }
     const subject = subjectRule.run(span, ctx);
@@ -3015,6 +3041,10 @@ function admits(
                 return null;
             if (to.zone === "hand" && to.owner === "you") return null;
             return `"${dest}" is not where the moveZone frame puts a graveyard's end card`;
+        case "opponent-exiled-card":
+            return to.zone === "graveyard"
+                ? null
+                : "a card an opponent owns in exile is only put into its owner's graveyard";
         case "opponent-graveyard-card":
             return to.zone === "exile"
                 ? null
@@ -3102,6 +3132,9 @@ function admits(
                     return "the source exiling itself is the exile-self kind, not this frame";
                 if (to.zone === "hand" && to.owner === "you")
                     return "the source returned from your graveyard is the return-self-from-graveyard kind, not this frame";
+                // CR 113.6b — so is "Return this card to the battlefield".
+                if (to.zone === "battlefield" && to.owner === "any" && !under)
+                    return "the source returned to the battlefield is the return-self-from-graveyard kind, not this frame";
                 return null;
             }
             // CR 701.13a — a battlefield permanent is exiled by the `exile`
@@ -3126,6 +3159,14 @@ function readMoveMember(
     ctx: unknown,
     referent: Referent | null
 ): RuleResult<Extract<FrameIR, { frame: "moveZone" }>> | null {
+    if (OPPONENT_EXILED_CARD_TO_GRAVEYARD.test(lower))
+        return ok({
+            frame: "moveZone",
+            object: { kind: "opponent-exiled-card" },
+            to: { zone: "graveyard", owner: "its-owner" },
+            tapped: false,
+            phrase: lower,
+        });
     const verb = lower.match(MOVE_VERB);
     if (verb === null) return null;
     const word = verb[1]!;

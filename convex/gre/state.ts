@@ -32285,8 +32285,15 @@ export function mayPayGraveyardCandidates<T extends MayPayHandCard>(
     graveyard: readonly T[],
     leg: NonNullable<CostLegs["graveyard"]>
 ): T[] {
-    return graveyard.filter((c) =>
-        handCardMatchesFilter(c, leg.filter, "graveyard")
+    // An exclusion not yet baked into instance ids names a source
+    // this reader does not know: no candidate, never the source itself.
+    if (leg.action !== "exile" && leg.excludeSource === true) return [];
+    const excluded =
+        leg.action === "exile" ? undefined : leg.excludeInstanceIds;
+    return graveyard.filter(
+        (c) =>
+            excluded?.includes(c.id) !== true &&
+            handCardMatchesFilter(c, leg.filter, "graveyard")
     );
 }
 

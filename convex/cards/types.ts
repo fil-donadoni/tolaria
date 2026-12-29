@@ -3654,6 +3654,14 @@ export interface CostLegs {
               action: "return" | "exile-chosen";
               filter: EffectCardFilter;
               count: number;
+              /** CR 109.2a — "a creature card other than this card": the
+               *  resolving ability's own source is no candidate. Baked into
+               *  `excludeInstanceIds` as the payment is offered, as the
+               *  permanent leg's filter is (`resolveMayPayCost`). */
+              excludeSource?: true;
+              /** The instances the leg refuses; written by the interpreter,
+               *  never by a card. */
+              excludeInstanceIds?: string[];
           }
         | {
               action: "exile";

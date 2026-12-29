@@ -96,10 +96,10 @@ describe("an optional whole-hand discard: choosing is paying (CR 118.12)", () =>
         );
     });
 
-    it("still refuses an optional action that is no whole-hand discard and leaves no evidence: a draw", () => {
+    it("still refuses an optional action that is no whole-hand discard and leaves no evidence: a mill", () => {
         expect(
             refusal(
-                "When this creature enters, you may draw a card. If you do, discard a card."
+                "When this creature enters, you may mill a card. If you do, discard a card."
             )
         ).toMatch(/leaves no evidence it was paid/);
     });
