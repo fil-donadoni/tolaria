@@ -410,6 +410,7 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
                 effects: [{ op: "draw", player: "controller", count: 1 }],
             };
             const exileOnly = valueEffectScript([pick, exileEach], cf).points;
+            expect(exileOnly).toBeGreaterThan(0);
             const draw = valueOp(
                 { op: "draw", player: "controller", count: 1 },
                 cf
