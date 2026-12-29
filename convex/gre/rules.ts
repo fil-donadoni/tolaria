@@ -5846,8 +5846,8 @@ function raiseTriggerModeAnnouncement(state: GameState): boolean {
             item.triggeredAbilityId!
         )?.modeSelection;
         const facts = announcementModeFacts(
-            getPlayer(state, item.controllerId),
-            false
+            state,
+            getPlayer(state, item.controllerId)
         );
         const lists = choosableModeLists(choosable, selection, facts);
         if (lists.length === 0) {

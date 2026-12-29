@@ -2555,7 +2555,7 @@ export function resolveActivationModes(
         selection: ability.modeSelection,
         ids: chosenModeIds,
         // An activation has no kicker (CR 601.4 is a casting rule).
-        facts: announcementModeFacts(getPlayer(state, playerId), false),
+        facts: announcementModeFacts(state, getPlayer(state, playerId)),
         isModeLegal: (modeId) =>
             modeHasLegalTargets(
                 state,

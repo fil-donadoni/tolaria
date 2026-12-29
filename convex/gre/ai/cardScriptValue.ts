@@ -32,10 +32,7 @@ import type {
     TriggeredAbility,
     TriggerStateView,
 } from "../../cards/types";
-import {
-    announceableModeCombinations,
-    type ModeSelectionFacts,
-} from "../modeSelection";
+import { announceableModeCombinations, NO_MODE_FACTS } from "../modeSelection";
 import { isManaAbilityDefinition } from "../constants";
 import {
     manaSourceShapeOf,
@@ -412,10 +409,7 @@ function modesScriptOpValue(
 /** The facts a context-free valuation announces under: no board, no kicker —
  *  a conditional count's `when` never holds, so a card is valued at the count
  *  it is guaranteed, never at one a Wizard or a kicker would unlock. */
-const CONTEXT_FREE_MODE_FACTS: ModeSelectionFacts = {
-    controls: () => false,
-    kicked: false,
-};
+const CONTEXT_FREE_MODE_FACTS = NO_MODE_FACTS;
 
 /** The value of a mode list (a spell's or an ability's, CR 700.2) at its best
  *  announceable COMBINATION (issue #2265, ADR 0094). The chooser picks, so the

@@ -79,6 +79,7 @@ import {
     type TriggerHeadIR,
 } from "../shared/triggerHead";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
+import { modeCountUpgradeRule } from "../shared/modeCount";
 import {
     abilityControlsGateRule,
     castProvenanceGateRule,
@@ -384,11 +385,13 @@ const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {
 /**
  * CR 700.2b / 603.3c — "<trigger head>, choose one —" and its bullets. The
  * head is the shared trigger-head sub-grammar and the modes are the spell
- * slot's bullet reader. Only "choose one" is read: a triggered ability's
- * `modes` carry no cardinality (`TriggeredAbility.modes`), so every other
- * count stays refused rather than shipped as one.
+ * slot's bullet reader. "Choose one" and the condition that changes it
+ * (`modeCount.ts`) are read; every other count stays refused rather than
+ * shipped as one.
  */
-const MODAL_TRIGGER_HEAD = /^(.+), choose one \u2014$/;
+const MODAL_TRIGGER_HEAD = /^(.+?), (choose one(?: \u2014|\. If .+))$/;
+
+const CHOOSE_ONE = "choose one \u2014";
 
 const modalTriggeredBody: Rule<SlotIR> = rule(
     "modal triggered body",
@@ -407,12 +410,24 @@ const modalTriggeredBody: Rule<SlotIR> = rule(
             );
         const head = triggerHeadRule.run(match[1]!, ctx);
         if (!head.ok) return head;
-        const modes = readModeBullets(parts.slice(1), span, ctx);
+        const bullets = parts.slice(1);
+        const when =
+            match[2] === CHOOSE_ONE
+                ? undefined
+                : modeCountUpgradeRule("trigger", bullets.length).run(
+                      match[2]!,
+                      ctx
+                  );
+        if (when !== undefined && !when.ok) return when;
+        const modes = readModeBullets(bullets, span, ctx);
         if (!modes.ok) return modes;
         return ok({
             kind: "triggered-modal" as const,
             head: head.value,
             modes: modes.value,
+            ...(when !== undefined
+                ? { selection: { min: 1, max: 1, when: when.value } }
+                : {}),
         });
     }
 );

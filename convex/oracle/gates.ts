@@ -101,7 +101,8 @@ import { GOLDEN_FIXTURES, type GoldenFixture } from "./grammar/fixtures";
  * Effect Ops. Walking it recorded `"ge"` as an Op the Mechanics Registry does
  * not implement, quarantining every kicked spell for a reason that was not
  * about the card (issue #3826). An activated ability's `activationCondition`
- * is the same predicate grammar for the same reason (issue #3685).
+ * is the same predicate grammar for the same reason (issue #3685), and so is
+ * the condition of a `modeSelection`.
  */
 export function collectOps(definition: CompiledDefinition): string[] {
     const found = new Set<string>();
@@ -116,6 +117,7 @@ export function collectOps(definition: CompiledDefinition): string[] {
         for (const [key, value] of Object.entries(record)) {
             if (record.op === "if" && key === "predicate") continue;
             if (key === "activationCondition") continue;
+            if (key === "modeSelection") continue;
             walk(value);
         }
     };

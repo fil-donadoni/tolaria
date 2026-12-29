@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ModeSelection, SpellMode } from "@convex/cards/types";
+import type { AnnouncedCast } from "@convex/gre/modeAnnouncement";
 import type { GameState } from "@convex/gre/state";
 import { projectPublicState } from "@convex/gameProjections";
 import {
@@ -85,20 +86,18 @@ function board(opts: { wizard?: boolean; creature?: boolean }): GameState {
 function constraintOnWire(
     state: GameState,
     selection: ModeSelection,
-    kicked = false
+    cast?: AnnouncedCast
 ) {
     const projected = projectPublicState(state, 1, "p1");
     const players = projected.players as unknown as Player[];
     const me = players.find((p) => p.id === "p1");
     const source = me!.hand.find((c) => c?.id === "spell") as CardInstance;
+    const view = buildTriggerStateView(players, projected.activePlayerId);
     return modePickerConstraint({
         modes: MODES,
         selection,
-        facts: viewerModeSelectionFacts(me, kicked),
-        isModeLegal: modeLegalityHint(
-            source,
-            buildTriggerStateView(players, projected.activePlayerId)
-        ),
+        facts: viewerModeSelectionFacts(view, me, cast),
+        isModeLegal: modeLegalityHint(source, view),
     });
 }
 
@@ -161,8 +160,90 @@ describe("mode picker constraint — conditional count, evaluated client-side", 
             max: 1,
             when: { condition: { kicked: true }, min: 2, max: 2 },
         };
-        expect(constraintOnWire(board({}), kickedShape, false).max).toBe(1);
-        expect(constraintOnWire(board({}), kickedShape, true).min).toBe(2);
+        const cast = (kickerPayments: Record<string, number>) => ({
+            def: {
+                kickers: [
+                    { id: "kicker", description: "Kicker {1}", mana: { X: 1 } },
+                ],
+            },
+            kickerPayments,
+        });
+        expect(constraintOnWire(board({}), kickedShape, cast({})).max).toBe(1);
+        expect(
+            constraintOnWire(board({}), kickedShape, cast({ kicker: 1 })).min
+        ).toBe(2);
+    });
+
+    it("a paid additional cost feeds its own count (CR 607.2i)", () => {
+        const paidShape: ModeSelection = {
+            min: 1,
+            max: 1,
+            when: {
+                condition: { additionalCostPaid: "blight" },
+                min: 2,
+                max: 2,
+            },
+        };
+        const cast = (kickerPayments: Record<string, number>) => ({
+            def: {
+                kickers: [
+                    {
+                        id: "blight",
+                        description: "Blight 2",
+                        keyword: "blight" as const,
+                    },
+                ],
+            },
+            kickerPayments,
+        });
+        expect(constraintOnWire(board({}), paidShape, cast({})).max).toBe(1);
+        expect(
+            constraintOnWire(board({}), paidShape, cast({ blight: 1 })).min
+        ).toBe(2);
+    });
+
+    it("counts permanent cards in the PROJECTED graveyard (CR 110.4a)", () => {
+        const descend: ModeSelection = {
+            min: 1,
+            max: 1,
+            when: {
+                condition: {
+                    comparison: {
+                        left: {
+                            count: {
+                                zone: "graveyard",
+                                controller: "controller",
+                                filter: { type: ["Creature", "Land"] },
+                            },
+                        },
+                        op: "ge",
+                        right: 2,
+                    },
+                },
+                min: 1,
+                max: 3,
+            },
+        };
+        const withGraveyard = (creatures: number) => {
+            const state = board({});
+            const bury = (cardId: string, id: string) =>
+                makeInstance(cardId, {
+                    id,
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone: "graveyard",
+                });
+            state.players[0].graveyard = [
+                bury(hullBreach().id, "sorcery"),
+                ...Array.from({ length: creatures }, (_, i) =>
+                    bury(grizzlyBears().id, `dead-${i}`)
+                ),
+            ];
+            return state;
+        };
+        // The sorcery is no permanent card.
+        expect(constraintOnWire(withGraveyard(1), descend).max).toBe(1);
+        expect(constraintOnWire(withGraveyard(2), descend).max).toBe(3);
     });
 });
 
@@ -181,7 +262,7 @@ describe("mode picker constraint — CR 609.3 shortfall", () => {
         const c = modePickerConstraint({
             modes: [PING],
             selection: { min: 1, max: 1 },
-            facts: viewerModeSelectionFacts(undefined, false),
+            facts: viewerModeSelectionFacts(undefined, undefined),
             isModeLegal: () => false,
         });
         expect(c.legalModeIds).toEqual([]);
@@ -210,7 +291,7 @@ describe("mode picker constraint — {P} budget (CR 700.2i)", () => {
     const c = modePickerConstraint({
         modes: PAW,
         selection: { min: 1, max: 5, repeats: true, pawprintBudget: 5 },
-        facts: viewerModeSelectionFacts(undefined, false),
+        facts: viewerModeSelectionFacts(undefined, undefined),
         isModeLegal: () => true,
     });
     it("reads the budget in the heading and each mode's weight", () => {

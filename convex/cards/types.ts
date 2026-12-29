@@ -1955,7 +1955,21 @@ export interface ActivatedAbilityContext {
  *    is normally announced later in CR 601.2b (Inscription of Abundance). */
 export type ModeCountCondition =
     | { controls: PermanentFilter }
-    | { kicked: true };
+    | { kicked: true }
+    /** CR 607.2i — "if this spell's additional cost was paid": the payment of
+     *  the {@link KickerCost} entry with this id, declared in the same
+     *  announcement. A cast's fact: an ability's announcement never has it. */
+    | { additionalCostPaid: string }
+    /** CR 903.3d — "if you control a commander": a permanent designated as a
+     *  commander. Only the Commander variant designates one (CR 903.3) and this
+     *  engine plays no Commander game, so it never holds. */
+    | { controlsCommander: true }
+    /** A count over the announcing player's zones ("if you have no cards in
+     *  hand"), in the grammar an activation restriction uses
+     *  (`gre/activationPrecondition.ts`), with "controller" = that player. */
+    | { comparison: ActivationConditionComparison }
+    /** "an artifact and an enchantment": every one of them holds. */
+    | { allOf: ModeCountCondition[] };
 
 /** Cardinality of an announce-time mode LIST (ADR 0094, CR 700.2) — how many
  *  modes the controller chooses, not a property of any one mode. Declared next

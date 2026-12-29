@@ -9,16 +9,21 @@ import {
     modeInstanceTargetGroups,
     modeInstances,
     modeSelectionBounds,
+    NO_MODE_FACTS,
     normalizeChosenModeIds,
     priorTargetsOfSameModeInstance,
     recordModeTargetGroup,
     validateChosenModeIds,
-    type ModeSelectionFacts,
 } from "../modeSelection";
-import type { ModeSelection, TargetSelection } from "../../cards/types";
+import type { ModeSelectionFacts } from "../modeSelection";
+import type { PermanentFilter } from "../../cards/filters";
+import type {
+    ModeCountCondition,
+    ModeSelection,
+    TargetSelection,
+} from "../../cards/types";
 
 const MODES = [{ id: "a" }, { id: "b" }, { id: "c" }];
-const NO_FACTS: ModeSelectionFacts = { controls: () => false, kicked: false };
 const t = (id: string): TargetSelection => ({ type: "permanent", id });
 
 describe("modeSelectionBounds (CR 601.4 conditional count)", () => {
@@ -28,19 +33,65 @@ describe("modeSelectionBounds (CR 601.4 conditional count)", () => {
         when: { condition: { kicked: true }, min: 1, max: 3 },
     };
     it("absent = exactly one", () => {
-        expect(modeSelectionBounds(undefined, NO_FACTS)).toEqual({
+        expect(modeSelectionBounds(undefined, NO_MODE_FACTS)).toEqual({
             min: 1,
             max: 1,
             repeats: false,
         });
     });
     it("a holding `when` replaces the bounds; a failing one leaves them", () => {
-        expect(modeSelectionBounds(kickedUpgrade, NO_FACTS).max).toBe(1);
+        expect(modeSelectionBounds(kickedUpgrade, NO_MODE_FACTS).max).toBe(1);
         expect(
-            modeSelectionBounds(kickedUpgrade, { ...NO_FACTS, kicked: true })
-                .max
+            modeSelectionBounds(kickedUpgrade, {
+                ...NO_MODE_FACTS,
+                kicked: true,
+            }).max
         ).toBe(3);
         expect(maxModeCount(kickedUpgrade)).toBe(3);
+    });
+    const maxWhen = (
+        condition: ModeCountCondition,
+        facts: Partial<ModeSelectionFacts>
+    ) =>
+        modeSelectionBounds(
+            { min: 1, max: 1, when: { condition, min: 2, max: 2 } },
+            { ...NO_MODE_FACTS, ...facts }
+        ).max;
+    it("CR 607.2i — a cost condition asks after its own cost entry", () => {
+        const facts = { additionalCostPaid: (id: string) => id === "blight" };
+        expect(maxWhen({ additionalCostPaid: "blight" }, facts)).toBe(2);
+        expect(maxWhen({ additionalCostPaid: "gift" }, facts)).toBe(1);
+        // CR 702.33d — paying a cost that is no kicker kicks nothing.
+        expect(maxWhen({ kicked: true }, facts)).toBe(1);
+    });
+    it("every part of an `allOf` must hold", () => {
+        const both: ModeCountCondition = {
+            allOf: [
+                { controls: { types: ["Artifact"] } },
+                { controls: { types: ["Enchantment"] } },
+            ],
+        };
+        const has =
+            (...types: string[]) =>
+            (filter: PermanentFilter) =>
+                types.includes([filter.types ?? []].flat()[0]!);
+        expect(maxWhen(both, { controls: has("Artifact") })).toBe(1);
+        expect(
+            maxWhen(both, { controls: has("Artifact", "Enchantment") })
+        ).toBe(2);
+    });
+    it("CR 903.3 — no permanent is a commander in the games played here", () => {
+        expect(
+            maxWhen(
+                { controlsCommander: true },
+                {
+                    controls: () => true,
+                    kicked: true,
+                    additionalCostPaid: () => true,
+                    comparison: () => true,
+                }
+            )
+        ).toBe(1);
     });
 });
 
@@ -65,7 +116,7 @@ describe("validateChosenModeIds", () => {
             modes: MODES,
             selection,
             ids,
-            facts: NO_FACTS,
+            facts: NO_MODE_FACTS,
             isModeLegal: (id) => legal.includes(id),
             ownerName: "Probe",
         });
@@ -184,7 +235,7 @@ describe("pawprint budget (CR 700.2i / 107.18)", () => {
             modes: PAW_MODES,
             selection: SEASON,
             ids,
-            facts: NO_FACTS,
+            facts: NO_MODE_FACTS,
             isModeLegal: () => true,
             ownerName: "Season",
         });
@@ -200,7 +251,7 @@ describe("pawprint budget (CR 700.2i / 107.18)", () => {
         const lists = announceableModeCombinations({
             modes: PAW_MODES,
             selection: SEASON,
-            facts: NO_FACTS,
+            facts: NO_MODE_FACTS,
             isModeLegal: () => true,
             ownerName: "Season",
         });

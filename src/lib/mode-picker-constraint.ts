@@ -17,9 +17,13 @@ import {
     modePawprints,
     modeSelectionBounds,
     normalizeChosenModeIds,
+    NO_MODE_FACTS,
     type ModeSelectionFacts,
 } from "@convex/gre/modeSelection";
-import { announcementModeFacts } from "@convex/gre/modeAnnouncement";
+import {
+    announcementModeFacts,
+    type AnnouncedCast,
+} from "@convex/gre/modeAnnouncement";
 import type { CardInstance, Player } from "~/types/game";
 import { hasBattlefieldTargetCandidate } from "~/lib/card-utils";
 
@@ -130,13 +134,16 @@ export function offeredModeConstraint(offer: {
 /** The board facts a conditional count reads, from the viewer's projected
  *  seat — the SAME `announcementModeFacts` the server validates with, fed the
  *  wire battlefield (which carries every field the permanent filter and the
- *  layer colour read consult). No seat → nothing controlled. */
+ *  layer colour read consult). `state` answers a count over the seat's zones;
+ *  `cast` carries the cost choices already made (CR 601.4). No seat → no fact
+ *  holds. */
 export function viewerModeSelectionFacts(
+    state: TriggerStateView | undefined,
     player: Player | undefined,
-    kicked: boolean
+    cast?: AnnouncedCast
 ): ModeSelectionFacts {
-    if (!player) return { controls: () => false, kicked };
-    return announcementModeFacts(player as unknown as PlayerState, kicked);
+    if (!player || !state) return NO_MODE_FACTS;
+    return announcementModeFacts(state, player as unknown as PlayerState, cast);
 }
 
 /** CR 700.2a — "a mode that would be illegal can't be chosen": false only when

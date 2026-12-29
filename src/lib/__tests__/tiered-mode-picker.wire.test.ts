@@ -2,6 +2,7 @@
 // the mode the caster picks, so no tiered cost is a cast-cost dialog toggle,
 // and the mode picker lets exactly one mode through.
 
+import { NO_MODE_FACTS } from "@convex/gre/modeSelection";
 import { describe, expect, it } from "vitest";
 import { projectPublicState } from "@convex/gameProjections";
 import {
@@ -81,7 +82,7 @@ describe("Tiered — the mode picker (CR 702.183a)", () => {
         const constraint = modePickerConstraint({
             modes: def.modes!,
             selection: def.modeSelection,
-            facts: { controls: () => false, kicked: false },
+            facts: NO_MODE_FACTS,
             isModeLegal: () => true,
             affordableModeCap: escalateModeCapForCard(
                 card,
