@@ -126,7 +126,12 @@ export function useAttachmentSpread({
         else if (how === "press") setPileOpen(true);
     }
 
-    useEffect(() => () => window.clearTimeout(timer.current), []);
+    // A dwell under way read the board as it was: if that moves on, the timer
+    // would light a relationship that never opens, and nobody would put it out.
+    useEffect(
+        () => () => window.clearTimeout(timer.current),
+        [nodeKey, targeting, tapped]
+    );
 
     // Released however the spread ended, which also makes that end final: an
     // opening whose claim is gone never comes back.
@@ -168,6 +173,9 @@ export function useAttachmentSpread({
                 e.target.closest(OWN_SURFACES)
             )
                 stay();
+            // Dragged out by touch: the dismiss surface must be gone before the
+            // drop looks for the zone under the finger.
+            else if (e.pointerType !== "mouse") close();
             else leave();
         };
         const onDown = (e: PointerEvent) => {
@@ -184,6 +192,8 @@ export function useAttachmentSpread({
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             if (document.querySelector("[role=menu],[role=dialog]")) return;
+            // One press, one dismissal: not the pause menu too.
+            e.stopPropagation();
             close();
         };
         const root = document.documentElement;
@@ -224,6 +234,11 @@ export function useAttachmentSpread({
             pressedWith.current = "";
         },
         onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+        // They press the badge. The board's window hotkeys (pass, next phase)
+        // cancel both whatever their target, so they must not get that far.
+        onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === " " || e.key === "Enter") e.stopPropagation();
+        },
     };
 
     return {

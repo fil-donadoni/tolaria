@@ -91,6 +91,9 @@ type BoardBattlefieldCardProps = {
      *  its controller's battlefield but rendered dimmed and fully inert: no
      *  click, no ability menu, a "Phased" tag instead of interaction. */
     phased?: boolean;
+    /** The permanent wears an Aura or Equipment, whose peek takes the top-left
+     *  corner: the cards it holds in exile peek from the top-right one. */
+    hasAttachments?: boolean;
     /** Landscape-compact's shared card height (#1768), for scaling the combat
      *  lift (#1770 follow-up from #1802). `vs.combatOffset`'s fixed
      *  `translate-y-8` (32px, tuned for the 168px desktop card) overshoots the
@@ -155,6 +158,7 @@ export default function BoardBattlefieldCard({
     clickActsWithAbilities = false,
     phased = false,
     compactCardHeight,
+    hasAttachments = false,
     layerState,
 }: BoardBattlefieldCardProps) {
     const { allPlayers, emblems, playerId, continuousEffects, activePlayerId } =
@@ -574,6 +578,7 @@ export default function BoardBattlefieldCard({
                     cards={associatedExiled}
                     renderMember={(exiled) => <CardImage card={exiled} />}
                     pileTitle="Held in exile"
+                    onRight={hasAttachments}
                     renderPileAction={(exiled, onClose) =>
                         holdsExileCastPermission(exiled, playerId) ? (
                             <ExileCastButton

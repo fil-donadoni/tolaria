@@ -2,14 +2,33 @@
 // opening and closing by mouse, touch and keyboard, and what the rest of the
 // board reads from the peek (anchors, dimming, combat lift).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { AttachmentRow } from "~/types/battlefield";
 import type { CardInstance } from "~/types/game";
 import { ArrowHighlightProvider } from "~/hooks/ArrowHighlightProvider";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
+import { useArrowNodeHover } from "~/hooks/useArrowNodeHover";
+import { useManualHotkeys } from "~/hooks/useManualHotkeys";
+import { usePauseMenuHotkey } from "~/hooks/usePauseMenuHotkey";
+import { useTargetingCancelGestures } from "~/hooks/useTargetingCancelGestures";
 import { SPREAD_CLOSE_MS, SPREAD_OPEN_MS } from "~/hooks/useAttachmentSpread";
 import AttachmentPeek from "../attachment-peek";
+
+const onPauseMenu = vi.fn();
+const onEndTurn = vi.fn();
+const onNextPhase = vi.fn();
+const onCancelTarget = vi.fn();
+/** The board's own window hotkeys, live beside the peek. */
+function BoardKeys({ targeting = false }: { targeting?: boolean }) {
+    usePauseMenuHotkey({ enabled: true, onOpen: onPauseMenu });
+    useManualHotkeys({ enabled: true, onNextPhase, onEndTurn });
+    useTargetingCancelGestures(targeting, onCancelTarget);
+    return null;
+}
+function RealCard({ id }: { id: string }) {
+    return <div data-testid={`real-${id}`} {...useArrowNodeHover(id)} />;
+}
 
 vi.mock("../../cards/card-image", () => ({ default: () => <i /> }));
 vi.mock("../cards-pile", () => ({
@@ -48,22 +67,23 @@ function Probe() {
 
 const NO_LIFT = { className: "", translate: undefined };
 
-function mount(rows: AttachmentRow[], lift = NO_LIFT) {
-    return render(
-        <ArrowHighlightProvider>
-            <Probe />
-            <AttachmentPeek
-                host={card("wurm")}
-                hostName="Craw Wurm"
-                rows={rows}
-                lift={lift}
-                renderCard={(c) => <div data-testid={`real-${c.id}`} />}
-                onPileCardClick={() => {}}
-                pileCaptionFor={() => null}
-            />
-        </ArrowHighlightProvider>
-    );
-}
+const ui = (rows: AttachmentRow[], lift = NO_LIFT, keys?: ReactNode) => (
+    <ArrowHighlightProvider>
+        <Probe />
+        {keys}
+        <AttachmentPeek
+            host={card("wurm")}
+            hostName="Craw Wurm"
+            rows={rows}
+            lift={lift}
+            renderCard={(c) => <RealCard id={c.id} />}
+            onPileCardClick={() => {}}
+            pileCaptionFor={() => null}
+        />
+    </ArrowHighlightProvider>
+);
+const mount = (rows: AttachmentRow[], lift = NO_LIFT, keys?: ReactNode) =>
+    render(ui(rows, lift, keys));
 
 const spread = () => document.querySelector("[data-attachment-spread]");
 const veil = () => screen.queryByTestId("board-focus-veil");
@@ -75,7 +95,10 @@ function tap(el: Element) {
     fireEvent.click(el);
 }
 
-beforeEach(() => void vi.useFakeTimers());
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+});
 afterEach(() => void vi.useRealTimers());
 
 describe("AttachmentPeek at rest", () => {
@@ -113,6 +136,16 @@ describe("AttachmentPeek at rest", () => {
             )!.style.opacity;
         expect(opacity("jitte")).toBe("1");
         expect(opacity("rancor")).toBe("0.4");
+    });
+
+    it("stays bright when what it stands for is lit", () => {
+        const { container } = mount([row("holy"), row("leak", {}, 1)]);
+        act(() => channel!.setNodes(new Set(["leak"])));
+        expect(
+            container.querySelector<HTMLElement>(
+                '[data-arrow-anchor-permanent="holy"]'
+            )!.style.opacity
+        ).toBe("1");
     });
 
     it("rides the host's combat lift, art and badge alike", () => {
@@ -206,19 +239,6 @@ describe("AttachmentPeek with a mouse", () => {
     });
 
     it("ends when an attachment comes or goes, and stays ended", () => {
-        const ui = (rows: AttachmentRow[]) => (
-            <ArrowHighlightProvider>
-                <AttachmentPeek
-                    host={card("wurm")}
-                    hostName="Craw Wurm"
-                    rows={rows}
-                    lift={NO_LIFT}
-                    renderCard={() => null}
-                    onPileCardClick={() => {}}
-                    pileCaptionFor={() => null}
-                />
-            </ArrowHighlightProvider>
-        );
         const { rerender } = render(ui([row("jitte"), row("rancor")]));
         fireEvent.click(badge());
         expect(spread()).not.toBeNull();
@@ -226,6 +246,44 @@ describe("AttachmentPeek with a mouse", () => {
         expect(spread()).toBeNull();
         rerender(ui([row("jitte"), row("rancor")]));
         expect(spread()).toBeNull();
+    });
+
+    it("a board that moves on during the dwell opens nothing and lights nothing", () => {
+        const { rerender } = mount([row("jitte")]);
+        fireEvent.pointerEnter(badge(), mouse);
+        wait(SPREAD_OPEN_MS / 2);
+        rerender(ui([row("jitte"), row("rancor")]));
+        wait(1000);
+        expect(spread()).toBeNull();
+        expect(channel!.group).toBeNull();
+
+        fireEvent.pointerEnter(badge(), mouse);
+        wait(SPREAD_OPEN_MS / 2);
+        act(() => channel!.setTargeting(true));
+        wait(1000);
+        act(() => channel!.setTargeting(false));
+        expect(spread()).toBeNull();
+        expect(channel!.group).toBeNull();
+    });
+
+    it("closing under the pointer leaves no card hovered on the arrow channel", () => {
+        mount([row("jitte")]);
+        fireEvent.click(badge());
+        fireEvent.pointerEnter(screen.getByTestId("real-jitte"), mouse);
+        expect(channel!.seed).toEqual({ nodeId: "jitte" });
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        expect(channel!.seed).toBeNull();
+    });
+
+    it("closing behind the pointer keeps what it hovers now", () => {
+        mount([row("jitte")]);
+        fireEvent.click(badge());
+        const jitte = screen.getByTestId("real-jitte");
+        fireEvent.pointerEnter(jitte, mouse);
+        fireEvent.pointerLeave(jitte, mouse);
+        act(() => channel!.setSeed({ nodeId: "stack-row" }));
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        expect(channel!.seed).toEqual({ nodeId: "stack-row" });
     });
 });
 
@@ -248,13 +306,56 @@ describe("AttachmentPeek by touch and keyboard", () => {
         expect(spread()).toBeNull();
     });
 
-    it("Enter on the badge opens it, Escape closes it", () => {
+    it("a card dragged out by touch takes the dismiss surface away at once", () => {
         mount([row("jitte")]);
+        tap(badge());
+        fireEvent.pointerMove(screen.getByTestId("real-jitte"), {
+            pointerType: "touch",
+            clientX: 900,
+            clientY: 700,
+        });
+        expect(document.querySelector("[data-spread-dismiss]")).toBeNull();
+    });
+
+    it("Enter and Space press the badge, never the board's hotkeys", () => {
+        mount([row("jitte")], NO_LIFT, <BoardKeys />);
+        for (const [key, code] of [
+            ["Enter", "Enter"],
+            [" ", "Space"],
+        ]) {
+            // Not prevented: the browser goes on to click the button.
+            expect(fireEvent.keyDown(badge(), { key, code })).toBe(true);
+        }
+        expect(onEndTurn).not.toHaveBeenCalled();
+        expect(onNextPhase).not.toHaveBeenCalled();
+        // The click a key makes carries no pointer: no dismiss surface.
         fireEvent.click(badge());
         expect(badge().getAttribute("aria-expanded")).toBe("true");
         expect(document.querySelector("[data-spread-dismiss]")).toBeNull();
-        fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+
+    it("Escape closes the spread and nothing else, then goes back to the board", () => {
+        mount([row("jitte")], NO_LIFT, <BoardKeys />);
+        const escape = () =>
+            fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+        fireEvent.click(badge());
+        escape();
         expect(spread()).toBeNull();
+        expect(onPauseMenu).not.toHaveBeenCalled();
+        escape();
+        expect(onPauseMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it("Escape over an open target choice closes the spread first, then cancels the choice", () => {
+        mount([row("jitte")], NO_LIFT, <BoardKeys targeting />);
+        const escape = () =>
+            fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+        fireEvent.click(badge());
+        escape();
+        expect(spread()).toBeNull();
+        expect(onCancelTarget).not.toHaveBeenCalled();
+        escape();
+        expect(onCancelTarget).toHaveBeenCalledTimes(1);
     });
 
     it("Escape goes to a menu opened from the spread first", () => {

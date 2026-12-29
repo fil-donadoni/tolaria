@@ -1,4 +1,11 @@
-import { useMemo, type ReactNode, type RefObject } from "react";
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    type ReactNode,
+    type RefObject,
+} from "react";
+import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
 import { SPREAD_GAP, type SpreadSpot } from "~/lib/attachment-spread-placement";
 import type { AttachmentRow } from "~/types/battlefield";
 import type { CardInstance } from "~/types/game";
@@ -31,6 +38,15 @@ export default function AttachmentSpread({
     onDismiss: () => void;
 }) {
     const lit = useMemo(() => new Set([hostId]), [hostId]);
+    // A card unmounted mid-hover fires no pointerleave: drop its arrow seed.
+    const setSeed = useArrowHighlight()?.setSeed;
+    const hovered = useRef(false);
+    useEffect(
+        () => () => {
+            if (hovered.current) setSeed?.(null);
+        },
+        [setSeed]
+    );
     return (
         <BoardFocusLayer boardRef={boxRef} nodes={lit} veil={veil}>
             {() => (
@@ -53,6 +69,12 @@ export default function AttachmentSpread({
                         aria-label={`Attached to ${hostName}`}
                         data-attachment-spread={spot.side}
                         data-preview-keep-clear
+                        onPointerEnter={() => {
+                            hovered.current = true;
+                        }}
+                        onPointerLeave={() => {
+                            hovered.current = false;
+                        }}
                         className="fixed z-modal grid"
                         style={{
                             left: spot.left,

@@ -73,6 +73,9 @@ export default function AttachmentPeek({
                     .map(({ row, carries }, i) => {
                         const out = BASE_OUT_PCT + i * STEP_PCT;
                         const id = row.card.id;
+                        const dimmed =
+                            lit !== null &&
+                            ![id, ...carries].some((x) => lit.has(x));
                         // The innermost and the outermost span them all.
                         const edge = i === 0 || i === peek.length - 1;
                         return (
@@ -86,7 +89,7 @@ export default function AttachmentPeek({
                                     left: `-${out}%`,
                                     width: `${SIZE_PCT}%`,
                                     height: `${SIZE_PCT}%`,
-                                    opacity: lit && !lit.has(id) ? 0.4 : 1,
+                                    opacity: dimmed ? 0.4 : 1,
                                 }}
                             >
                                 <CardImage

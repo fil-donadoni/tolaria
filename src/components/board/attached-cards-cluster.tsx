@@ -9,7 +9,8 @@ import { CARD_TILE_BUTTON_CLASS } from "~/lib/card-layout";
  *  thin sliver from behind it, a one-glance "there are N here" cue. Clicking
  *  the ×N badge or the stack itself opens the full pile in a graveyard-style
  *  {@link CardsPile} dialog. Attached permanents have their own peek and
- *  spread: `attached-host.tsx`.
+ *  spread: `attachment-peek.tsx`, in the top-left corner; on a
+ *  host that has both, this stack moves to the top-right one (`onRight`).
  *
  *  The stack paints BEHIND the host: the caller renders the host art at `z-10`
  *  above this component, so only the corner overhang shows and the host is never
@@ -29,6 +30,8 @@ type AttachedCardsClusterProps = {
     /** Render one satellite's art to fill a `w-full h-full` box. */
     renderMember: (card: CardInstance) => React.ReactNode;
     pileTitle: string;
+    /** The top-left corner is taken by the host's attachments. */
+    onRight?: boolean;
     /** Per-card action rendered on each card in the pile dialog — cast-from-exile
      *  (Ice Cauldron / Dauthi). */
     renderPileAction?: (
@@ -41,6 +44,7 @@ export default function AttachedCardsCluster({
     cards,
     renderMember,
     pileTitle,
+    onRight = false,
     renderPileAction,
 }: AttachedCardsClusterProps) {
     const [open, setOpen] = useState(false);
@@ -64,7 +68,7 @@ export default function AttachedCardsCluster({
                             className="absolute"
                             style={{
                                 top: `-${out}%`,
-                                left: `-${out}%`,
+                                [onRight ? "right" : "left"]: `-${out}%`,
                                 width: `${SIZE_PCT}%`,
                                 height: `${SIZE_PCT}%`,
                                 zIndex: 9 - i,
@@ -95,7 +99,7 @@ export default function AttachedCardsCluster({
                     e.stopPropagation();
                     setOpen(true);
                 }}
-                className="absolute -top-2 -left-2 z-20 rounded-full bg-black/85 px-1.5 py-0.5 type-secondary font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] cursor-pointer"
+                className={`absolute -top-2 ${onRight ? "-right-2" : "-left-2"} z-20 rounded-full bg-black/85 px-1.5 py-0.5 type-secondary font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] cursor-pointer`}
                 aria-label={`${n} attached — open pile`}
             >
                 ×{n}

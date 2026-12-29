@@ -328,6 +328,7 @@ export default function BoardBattlefield({
                 }
                 clickActsWithAbilities={clickActsWithAbilities}
                 compactCardHeight={compact?.cardHeight}
+                hasAttachments={attachedAurasByHost.has(card.id)}
                 layerState={layerState}
             />
         );
