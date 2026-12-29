@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
- * `bun run bot:reach:hand [--replay]` — play every hand-written card outside
- * `bot:reach`'s Target Lists with the Bot, in the definition that ships, and
- * record the verdicts in `data/hand-written-bot-reach.json` (issue #15240).
+ * `bun run bot:reach:hand [--replay]` — one Bot-play verdict per hand-written
+ * card, on the definition that ships, in `data/hand-written-bot-reach.json`
+ * (issue #15240). A verdict `bot:reach` already took on that same definition
+ * is copied; every other card is played.
  *
  * Incremental: only cards with no row, or whose definition changed, are
  * played — after adding one hand-written card it takes seconds. `--replay`
@@ -26,6 +27,7 @@ import type { BotReachVerdict } from "../convex/gre/ai/botReach";
 import type { CompiledDefinition } from "../convex/oracle/types";
 import {
     dealShards,
+    definitionDataHash,
     HAND_WRITTEN_REACH_PATH,
     parseHandWrittenReach,
     planHandWrittenReach,
@@ -54,9 +56,10 @@ interface ScopedCard {
     readonly name: string;
     readonly definition: CardDefinition;
     readonly defHash: string;
+    readonly dataHash: string;
 }
 
-/** The hand-written cards `bot:reach` does not measure as hand-written. */
+/** Every hand-written card, in the definition that ships. */
 async function scopedCards(): Promise<ScopedCard[]> {
     const registry = await import("../convex/cards/registry");
     const { getAllRawCards } = await import("../convex/cards/catalogue");
@@ -64,22 +67,44 @@ async function scopedCards(): Promise<ScopedCard[]> {
     const index = JSON.parse(
         readFileSync(join(ROOT, POOL_PROJECTION_SOURCE), "utf8")
     ) as CardIndexEntry[];
-    const measured = new Set(
-        parseFindings(readFileSync(join(ROOT, FINDINGS_PATH), "utf8"))
-            .findings.filter((f) => f.source === "hand-written")
-            .map((f) => f.oracleId)
-    );
-    return [...handWrittenPrintIds(index, walked.keys())]
-        .filter(([oracleId]) => !measured.has(oracleId))
-        .map(([oracleId, printId]) => {
+    return [...handWrittenPrintIds(index, walked.keys())].map(
+        ([oracleId, printId]) => {
             const definition = handWrittenDefinition(printId, walked, registry);
             return {
                 oracleId,
                 name: definition.name,
                 definition,
                 defHash: definitionHash(definition),
+                dataHash: definitionDataHash(walked.get(printId)),
             };
-        });
+        }
+    );
+}
+
+/** `bot:reach`'s verdicts on hand-written definitions, as rows of this file.
+ *  Their `dataHash` is filled by the plan, from the card they match. */
+function targetRows(): HandWrittenReachRow[] {
+    const { header, findings } = parseFindings(
+        readFileSync(join(ROOT, FINDINGS_PATH), "utf8")
+    );
+    return findings.flatMap((f) =>
+        f.source !== "hand-written" ||
+        f.outcome === "unplayable" ||
+        f.defHash === undefined
+            ? []
+            : [
+                  {
+                      oracleId: f.oracleId,
+                      name: f.name,
+                      outcome: f.outcome,
+                      ...(f.cause === undefined ? {} : { cause: f.cause }),
+                      ...(f.gap === undefined ? {} : { gap: f.gap }),
+                      defHash: f.defHash,
+                      dataHash: "",
+                      botHash: header.botHash,
+                  },
+              ]
+    );
 }
 
 /** One shard: play the named cards, write their rows. */
@@ -115,6 +140,7 @@ async function runShard(idsPath: string, outPath: string): Promise<void> {
             ...(verdict.cause === undefined ? {} : { cause: verdict.cause }),
             ...(gap === undefined ? {} : { gap }),
             defHash: card.defHash,
+            dataHash: card.dataHash,
             botHash: hash,
         });
     }
@@ -168,9 +194,16 @@ async function main(): Promise<void> {
     const previous = existsSync(path)
         ? parseHandWrittenReach(readFileSync(path, "utf8"))
         : [];
+    const scope = await scopedCards();
+    // A Target List's row replaces this file's only when it was taken on
+    // today's definition; a stale one must not hide a current verdict.
+    const defHashes = new Map(scope.map((c) => [c.oracleId, c.defHash]));
+    const current = targetRows().filter(
+        (r) => defHashes.get(r.oracleId) === r.defHash
+    );
     const { kept, toPlay } = planHandWrittenReach(
-        await scopedCards(),
-        previous,
+        scope,
+        [...previous, ...current],
         process.argv.includes("--replay")
     );
     const played = toPlay.length === 0 ? [] : await playSharded(toPlay);

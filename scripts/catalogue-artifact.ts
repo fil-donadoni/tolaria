@@ -53,13 +53,13 @@
  *     (issue #4861, `scripts/lib/search-index.ts`): one row per catalogue
  *     card, so the client searches the whole catalogue without decoding it.
  *
- * ── The merged artifact is NOT a file (issue #5124) ─────────────────────────
- *
- * Until issue #5124 the merge was also committed whole, as
  * Beside them, outside `data/catalogue/` because no engine reads them (a
  * change there re-runs the Bot's refit, `runRegeneration`): the Corpus page's
  * `data/corpus-coverage.json` and `data/corpus-bot-gaps.json` (issue #15240).
  *
+ * ── The merged artifact is NOT a file (issue #5124) ─────────────────────────
+ *
+ * Until issue #5124 the merge was also committed whole, as
  * `data/catalogue/catalogue-<hash>.json` (2.8 MB, every merged row, named by
  * its own content hash). It was the client asset until issue #4861 moved the
  * client onto the packed corpus; after that nothing fetched it, and it
@@ -137,7 +137,10 @@ import {
 } from "./lib/corpus-coverage";
 import {
     HAND_WRITTEN_REACH_PATH,
+    currentVerdicts,
+    definitionDataHash,
     parseHandWrittenReach,
+    type TargetVerdict,
 } from "./lib/hand-written-reach";
 import {
     BASELINE_KEYS,
@@ -190,21 +193,26 @@ export function isDigitalOnlyRebalance(name: string): boolean {
     return name.startsWith("A-");
 }
 
-/** Every verdict measured on a hand-written definition: `bot:reach`'s Target
- *  Lists, and `bot:reach:hand`'s cards outside them. */
-function handWrittenVerdicts(repoRoot: string): Map<string, BotVerdict> {
+/** The verdicts that hold for the hand-written definitions of this tree. */
+function handWrittenVerdicts(
+    repoRoot: string,
+    handWritten: readonly HandWrittenCard[]
+): ReadonlyMap<string, BotVerdict> {
     const read = (path: string): string =>
         readFileSync(resolve(repoRoot, path), "utf-8");
     // The path is `oracle-bot-reach.ts`'s FINDINGS_PATH, restated: that module
     // drags the compiler's driver into every reader of this one.
     const findings = JSON.parse(read("data/bot-reach-findings.json")) as {
-        findings: (BotVerdict & { oracleId: string; source?: string })[];
+        findings: (TargetVerdict & { source?: string })[];
     };
-    return new Map(
-        [
-            ...parseHandWrittenReach(read(HAND_WRITTEN_REACH_PATH)),
-            ...findings.findings.filter((f) => f.source === "hand-written"),
-        ].map((row) => [row.oracleId, row])
+    return currentVerdicts(
+        parseHandWrittenReach(read(HAND_WRITTEN_REACH_PATH)),
+        findings.findings.filter((f) => f.source === "hand-written"),
+        new Map(
+            handWritten.flatMap((c) =>
+                c.oracleId ? [[c.oracleId, definitionDataHash(c.raw)]] : []
+            )
+        )
     );
 }
 
@@ -297,7 +305,7 @@ export function buildCatalogue(repoRoot: string): CatalogueBuild {
             handWritten.flatMap((c) => (c.oracleId ? [c.oracleId] : []))
         ),
         compiled: new Set(compiled.map((c) => c.oracleId)),
-        handWrittenVerdicts: handWrittenVerdicts(repoRoot),
+        handWrittenVerdicts: handWrittenVerdicts(repoRoot, handWritten),
         legality: JSON.parse(
             readFileSync(
                 resolve(repoRoot, "data/oracle-legality.json"),

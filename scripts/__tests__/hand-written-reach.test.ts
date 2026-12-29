@@ -2,7 +2,9 @@
 // `playBotReach`, tested where it lives.
 import { describe, expect, it } from "vitest";
 import {
+    currentVerdicts,
     dealShards,
+    definitionDataHash,
     parseHandWrittenReach,
     planHandWrittenReach,
     serializeHandWrittenReach,
@@ -15,14 +17,15 @@ const row = (oracleId: string, defHash = "d"): HandWrittenReachRow => ({
     name: oracleId,
     outcome: "played",
     defHash,
+    dataHash: `data-${defHash}`,
     botHash: "b",
 });
 
 describe("planHandWrittenReach", () => {
     const scope = [
-        { oracleId: "same", defHash: "d" },
-        { oracleId: "edited", defHash: "new" },
-        { oracleId: "added", defHash: "d" },
+        { oracleId: "same", defHash: "d", dataHash: "data-d" },
+        { oracleId: "edited", defHash: "new", dataHash: "data-new" },
+        { oracleId: "added", defHash: "d", dataHash: "data-d" },
     ];
     const previous = [row("same"), row("edited"), row("retired")];
 
@@ -36,6 +39,52 @@ describe("planHandWrittenReach", () => {
         const plan = planHandWrittenReach(scope, previous, true);
         expect(plan.kept).toEqual([]);
         expect(plan.toPlay).toEqual(["same", "edited", "added"]);
+    });
+});
+
+describe("planHandWrittenReach, a sweep that failed", () => {
+    it("plays the card again though its definition is unchanged", () => {
+        const failed: HandWrittenReachRow = {
+            ...row("a"),
+            outcome: "ignored",
+            cause: "harness-error",
+        };
+        const scope = [{ oracleId: "a", defHash: "d", dataHash: "data-d" }];
+        expect(planHandWrittenReach(scope, [failed]).toPlay).toEqual(["a"]);
+    });
+});
+
+describe("currentVerdicts", () => {
+    const ignored = (defHash: string) => ({
+        oracleId: "a",
+        outcome: "ignored",
+        cause: "never-chosen",
+        defHash,
+    });
+    const today = new Map([["a", "data-d"]]);
+
+    it("drops a verdict played on an older definition", () => {
+        expect(currentVerdicts([row("a", "old")], [], today).size).toBe(0);
+        expect(currentVerdicts([row("a")], [], today).size).toBe(1);
+    });
+
+    it("takes a Target List's verdict only on the same definition", () => {
+        const outcome = (defHash: string) =>
+            currentVerdicts([row("a")], [ignored(defHash)], today).get("a")
+                ?.outcome;
+        expect(outcome("d")).toBe("ignored");
+        expect(outcome("old")).toBe("played");
+    });
+});
+
+describe("definitionDataHash", () => {
+    it("moves with the data, never with a function's text", () => {
+        const base = definitionDataHash({ cost: 1, resolve: () => 1 });
+        expect(definitionDataHash({ cost: 1, resolve: () => 2 })).toBe(base);
+        expect(definitionDataHash({ cost: 2, resolve: () => 1 })).not.toBe(
+            base
+        );
+        expect(definitionDataHash({ cost: 1 })).not.toBe(base);
     });
 });
 

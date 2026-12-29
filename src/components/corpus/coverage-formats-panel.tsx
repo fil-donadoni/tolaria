@@ -10,7 +10,10 @@ export default function CoverageFormatsPanel({
 }) {
     return (
         <Panel>
-            <PanelHeader title="By format" />
+            <PanelHeader
+                title="By format"
+                subtitle="Each format counts its whole card pool, banned cards included."
+            />
             <PanelBody>
                 <ul className="flex flex-col gap-5">
                     {formats.map((row) => (

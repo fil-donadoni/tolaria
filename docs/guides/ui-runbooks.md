@@ -480,8 +480,8 @@ also gets the list of playable cards the Bot does not use, served by
 
 The numbers are `data/corpus-coverage.json`, written by `catalogue:pack` and
 kept current on the base by `derive:sync`. A hand-written card counts only once
-`bun run bot:reach:hand` (or `bot:reach`, for a Target List's card) has played
-it: the command plays only the cards with no verdict, so it takes seconds.
+`bun run bot:reach:hand` has a verdict on the definition that ships: the command
+plays only the cards with none, so it takes seconds.
 
 ## /settings (2026-09-23)
 
