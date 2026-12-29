@@ -220,6 +220,9 @@ const NOT_A_BODY_KEYWORD = new Set([
     // card is in a hand: its worth is the fused cast the search reaches, never
     // a quality of a body on the battlefield.
     "fuse",
+    // CR 702.52a — dredge functions only in the graveyard: its worth is the
+    // draw replacement the search reaches, never a quality of the body.
+    "dredge",
 ]);
 
 /** Table keys with no registry row of their own (engine-internal spellings). */

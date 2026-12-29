@@ -41405,4 +41405,104 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #15077: with no Desert the Zombie clause reads nothing in hand, so the held card is worth its land search and casting it wins.",
     },
+    {
+        // CR 702.52a (issue #3671) — Life from the Loam in the graveyard and a healthy library at the draw step: the dredge pick returns it to hand.
+        label: "dredge: draws Life from the Loam back with a healthy library",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Life from the Loam", owner: "me", zone: "graveyard" },
+                { name: "Forest", owner: "me", zone: "graveyard", count: 3 },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Forest", owner: "me", zone: "library", count: 20 },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "UPKEEP",
+            activePlayer: "me",
+            priority: "me",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            { kind: "pass", seat: "me" },
+            { kind: "pass", seat: "opp" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move) =>
+                move?.kind === "replacement-order" &&
+                move.optionId.endsWith("|dredge"),
+            describe: "dredges (option ending |dredge)",
+        },
+        note: "Issue #3671.",
+    },
+    {
+        // CR 702.52b (issue #3671) — the library holds exactly the dredge number: dredging mills it empty, so the Bot draws normally.
+        label: "dredge: draws normally when the mill would deck the library",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Life from the Loam", owner: "me", zone: "graveyard" },
+                { name: "Forest", owner: "me", zone: "graveyard", count: 3 },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Forest", owner: "me", zone: "library", count: 3 },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "UPKEEP",
+            activePlayer: "me",
+            priority: "me",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        setup: [
+            { kind: "pass", seat: "me" },
+            { kind: "pass", seat: "opp" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move) =>
+                move?.kind === "replacement-order" &&
+                move.optionId === "draw-normally",
+            describe: "draws normally (option draw-normally)",
+        },
+        note: "Issue #3671.",
+    },
+    {
+        // CR 400.7 (issue #3671) — Life from the Loam in hand with three
+        // lands in the graveyard: casting it returns the lands (the spell is
+        // the only play on the board).
+        label: "graveyard return: casts Life from the Loam to get its lands back",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Life from the Loam", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "graveyard", count: 3 },
+                { name: "Craw Wurm", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Forest", owner: "me", zone: "library", count: 20 },
+                { name: "Forest", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 5,
+
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Life from the Loam" }] },
+        note: "Issue #3671.",
+    },
 ];
