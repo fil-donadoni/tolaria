@@ -1,5 +1,5 @@
 // surface-form: dialog
-import { Sheet, SheetContent, SheetTitle } from "~/components/ui/sheet";
+import { Sheet, SheetContent } from "~/components/ui/sheet";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
 import type { DeckFocus, DeckRow } from "~/lib/deck-page/deckPageTypes";
 import DeckFocusList from "./deck-focus-list";
@@ -25,9 +25,8 @@ export default function DeckFocusSheet({
                 if (!open) onClose();
             }}
         >
-            <SheetContent side="bottom">
-                <SheetTitle className="px-4">{focus?.title}</SheetTitle>
-                <div className="overflow-y-auto px-2 pb-4">
+            <SheetContent side="bottom" title={focus?.title}>
+                <div className="px-2 pb-4">
                     {focus && (
                         <DeckFocusList
                             focus={focus}

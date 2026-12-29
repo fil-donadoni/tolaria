@@ -9,9 +9,9 @@ import DeckStatsBlock from "./deck-stats-block";
 
 /** The Maindeck as single cards in a random order. A sample, not a game: no
  *  seed to keep, no state to save. */
-const shuffledLibrary = (rows: readonly DeckRow[]): DeckRow[] =>
+const shuffledLibrary = (rows: readonly DeckRow[]): string[] =>
     shuffleWithRng(
-        rows.flatMap((r) => Array.from({ length: r.count }, () => r)),
+        rows.flatMap((r) => Array.from({ length: r.count }, () => r.cardId)),
         Math.random
     );
 
@@ -26,7 +26,10 @@ export default function DeckStatsHand({
 }) {
     const [library, setLibrary] = useState(() => shuffledLibrary(rows));
     const [size, setSize] = useState(OPENING_HAND);
-    const hand = library.slice(0, size);
+    // Rows read now, not when dealt: a Tabletop deck's catalogue lands late.
+    const hand = library
+        .slice(0, size)
+        .flatMap((id) => rows.find((r) => r.cardId === id) ?? []);
     const lands = hand.filter((r) => r.isLand).length;
     return (
         <DeckStatsBlock

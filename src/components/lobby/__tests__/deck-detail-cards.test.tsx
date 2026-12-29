@@ -193,6 +193,11 @@ describe("the two views and their groups", () => {
             "MV 1: 1 Duress",
             "Other: 1 Unprinted Thing",
         ]);
+        // Duress first: the column rests on the deck's first card.
+        fireEvent.focus(card("1 Duress"));
+        expect(screen.getByTestId("sideboard-preview").textContent).toContain(
+            "Duress"
+        );
         fireEvent.focus(card("1 Unprinted Thing"));
         expect(screen.getByTestId("sideboard-preview").textContent).toContain(
             "Unprinted Thing"
@@ -345,6 +350,36 @@ describe("picking from the charts", () => {
         expect(
             within(screen.getByRole("dialog")).getByText("Pernicious Deed")
         ).toBeTruthy();
+        fireEvent.click(
+            within(screen.getByRole("dialog")).getByRole("button", {
+                name: "Close enchantments",
+            })
+        );
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("the odds by card add up a card's printings", () => {
+        const [forest] = entries("Forest", 1);
+        renderAt(WIDE, {
+            deck: {
+                ...DECK,
+                cards: [
+                    ...DECK.cards,
+                    {
+                        ...forest,
+                        cardId: "aaaaaaaa-0000-4000-8000-000000000003",
+                    },
+                ],
+            },
+        });
+        const odds = within(
+            screen.getByRole("region", { name: "Odds of drawing" })
+        );
+        fireEvent.click(odds.getByRole("radio", { name: "Card" }));
+        const lines = odds.getAllByRole("button", { name: /^Forest/ });
+        expect(lines.map((l) => l.textContent)).toEqual([
+            expect.stringMatching(/^Forest5/),
+        ]);
     });
 
     it("the Colours table counts symbols against sources", () => {

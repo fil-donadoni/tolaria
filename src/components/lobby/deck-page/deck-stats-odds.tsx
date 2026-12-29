@@ -35,9 +35,14 @@ function linesOf(
                 title: `Mana value ${b.label}`,
                 rows: b.rows,
             }));
-    return [...model.main]
-        .sort((a, b) => b.count - a.count)
-        .map((r) => ({ key: r.cardId, title: r.name, rows: [r] }));
+    // By name: two printings of a card are the same draw.
+    return [...new Set(model.main.map((r) => r.name))]
+        .map((name) => ({
+            key: name,
+            title: name,
+            rows: model.main.filter((r) => r.name === name),
+        }))
+        .sort((a, b) => totalCopies(b.rows) - totalCopies(a.rows));
 }
 
 /** "At least N of these in M cards", for every type, mana value or card. */
