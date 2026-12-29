@@ -10,9 +10,10 @@
  *  - ONE or EACH: "one or more opponents" fires once for damage dealt at
  *    once (CR 603.2c), every other subject once per damage event.
  *
- * A creature group ("a creature you control is dealt damage") is refused: the
- * damage event keeps no snapshot of its recipient, so a creature already put
- * into a graveyard by lethal damage would fail the filter it matched.
+ * A permanent group ("a creature you control is dealt damage") is the shared
+ * trigger subject's verb (`triggerSubjectHeads.ts`), which reuses
+ * `readDealtDamage`: the damage event snapshots its recipient (CR 603.10), so
+ * a creature lethal damage already put into a graveyard still matches.
  */
 
 import { isSelfPhrase } from "./cost";

@@ -119,6 +119,47 @@ function withoutEmptyFilter<T extends TriggerDescriptor["head"]>(head: T): T {
     return rest as T;
 }
 
+type DamageTakenGroupIR = Extract<
+    TriggerHeadIR,
+    {
+        readonly kind: "damage-taken";
+        readonly scope: "any" | "yours" | "opponents";
+    }
+>;
+
+function isDamageTakenGroup(
+    head: Extract<TriggerHeadIR, { readonly kind: "damage-taken" }>
+): head is DamageTakenGroupIR {
+    return (
+        head.scope === "any" ||
+        head.scope === "yours" ||
+        head.scope === "opponents"
+    );
+}
+
+/** CR 109.4 + CR 603.10 — a permanent group as the damage recipient: the
+ *  group's controller relation rides the recipient filter, matched against
+ *  the event's snapshot of the recipient. */
+function damageTakenGroup(
+    head: DamageTakenGroupIR,
+    combat: { readonly combat?: boolean }
+): Extract<TriggerDescriptor["head"], { readonly kind: "damage-taken" }> {
+    const filter: PermanentFilter = {
+        ...subjectFilter(head.filter ?? {}),
+        ...(head.scope === "yours"
+            ? { controllerRelation: "you" as const }
+            : head.scope === "opponents"
+              ? { controllerRelation: "opponents" as const }
+              : {}),
+    };
+    return {
+        kind: "damage-taken",
+        scope: "permanent",
+        ...(Object.keys(filter).length > 0 ? { filter } : {}),
+        ...combat,
+    };
+}
+
 /** CR 508.3a — an attack head's attacker type line, tested per declared
  *  attacker (or, batched, on any of them). */
 function attackerFilter(head: Extract<TriggerHeadIR, { kind: "attacks" }>): {
@@ -512,15 +553,16 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 head.damage !== undefined
                     ? { combat: head.damage === "combat" }
                     : {};
-            return head.scope === "player"
-                ? {
-                      kind: "damage-taken",
-                      scope: "player",
-                      player: { relation: head.player },
-                      ...combat,
-                      ...batched(head),
-                  }
-                : { kind: "damage-taken", scope: head.scope, ...combat };
+            if (head.scope === "player")
+                return {
+                    kind: "damage-taken",
+                    scope: "player",
+                    player: { relation: head.player },
+                    ...combat,
+                    ...batched(head),
+                };
+            if (isDamageTakenGroup(head)) return damageTakenGroup(head, combat);
+            return { kind: "damage-taken", scope: head.scope, ...combat };
         }
         case "attacks-unblocked":
             return {

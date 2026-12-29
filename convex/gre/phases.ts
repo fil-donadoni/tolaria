@@ -77,6 +77,7 @@ import {
     manaPersistenceSurvives,
     resolveTopOfStack,
     revertAnimation,
+    damageRecipientSnapshot,
     revertControlChange,
     runDamageReplacement,
     tapPermanent,
@@ -1993,6 +1994,7 @@ export function applyAllCombatDamage(
                 sourceTypes: desc.types,
                 sourceSubtypes: desc.subtypes,
                 sourceStaticAbilities: desc.staticAbilities,
+                ...damageRecipientSnapshot(targetCard),
             });
             // CR 702.15b — lifelink: combat damage dealt to a blocking/attacking
             // creature or planeswalker gains the source's controller that much

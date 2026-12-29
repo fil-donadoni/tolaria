@@ -101,6 +101,10 @@ export const EVENT_FIELD_KINDS: {
         sourceTypes: "scalar",
         sourceSubtypes: "scalar",
         sourceStaticAbilities: "scalar",
+        // CR 603.10 — the permanent recipient's snapshot, as dealt.
+        targetTypes: "scalar",
+        targetSubtypes: "scalar",
+        targetControllerId: "player",
         encodedCardIds: "scalar",
     },
     // CR 615.1a — damage a shield prevented. `preventionWatchId` names the
