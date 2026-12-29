@@ -73,6 +73,15 @@ const MAYHEM_LAND: CardDefinition = {
     types: ["Land"],
     staticAbilities: ["mayhem"],
 };
+/** A permanent granting a once-per-turn graveyard land play. */
+const LAND_PERMISSION: CardDefinition = {
+    id: "test-graveyard-land-permission",
+    name: "Test Graveyard Land Permission",
+    rarity: "rare",
+    types: ["Artifact"],
+    manaCost: { X: 1 },
+    graveyardPlayPermission: { actions: ["play-land"], oncePerTurn: true },
+};
 /** A madness card with mayhem: the discard goes to exile, not the graveyard. */
 const MAYHEM_MADNESS: CardDefinition = {
     ...lightningBolt(),
@@ -307,6 +316,14 @@ describe("Mayhem (CR 702.187)", () => {
                 discardIt(state);
                 state.priorityPlayerId = "p2";
                 expect(canCast(state, "m", "p2")).toBe(false);
+                expect(
+                    graveyardCastMechanism(
+                        state,
+                        getPlayer(state, "p1"),
+                        graveyardCard(state)!,
+                        "p2"
+                    )
+                ).toBeUndefined();
                 const projected = projectPublicState(state, 1, "p2");
                 const slim = projected.players[0].graveyard.find(
                     (c) => c.id === "m"
@@ -390,6 +407,29 @@ describe("Mayhem (CR 702.187)", () => {
                 expect(p1.battlefield.some((c) => c.id === "m")).toBe(true);
                 expect(p1.landsPlayedThisTurn).toBe(1);
             });
+        });
+
+        it("the land's own mayhem spends no once-per-turn graveyard land permission", () => {
+            withTemporaryDefinition(MAYHEM_LAND, () =>
+                withTemporaryDefinition(LAND_PERMISSION, () => {
+                    const state = landBoard();
+                    const p1 = getPlayer(state, "p1");
+                    p1.battlefield.push(
+                        makeInstance(LAND_PERMISSION.id, {
+                            id: "perm",
+                            zone: "battlefield",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        })
+                    );
+                    expect(
+                        applyPlayLandFromAnyZone(state, p1, "m")
+                    ).not.toBeNull();
+                    expect(
+                        state.graveyardPlayPermissionUsesThisTurn ?? []
+                    ).toEqual([]);
+                })
+            );
         });
 
         it("not when the land drop is spent, nor at instant speed, nor next turn", () => {
