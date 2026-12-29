@@ -3,17 +3,22 @@
 // out beside the host at full card size; each one is the real card. Nothing
 // on the board moves: the spread floats, to the RIGHT of the host
 // (spread-placement.ts).
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import CardImage from "~/components/cards/card-image";
 import ProtoCounters from "./proto-counters";
 import type { AttachedVariantProps } from "./att-proto-types";
+import { useTargetingSession } from "~/hooks/useTargetingSession";
+import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
+import BoardFocusLayer from "../board-focus-layer";
 import { SPREAD_GAP, spreadPlacement } from "./spread-placement";
 
+/** Brushing past the peek must not flash the whole board. */
+const OPEN_DWELL_MS = 120;
 const CLOSE_GRACE_MS = 220;
-/** The way from the peek to the spread crosses the host: more time for it. */
-const CROSS_HOST_MS = 600;
+/** Where the pointer still belongs to the open spread, outside its box. */
+const OWN_SURFACES =
+    "[data-card-preview-dock],[data-card-preview-anchored],[role=menu],[role=dialog]";
 
 /** The host's box as SEEN: a tapped card is turned a quarter. */
 function seenBox(r: DOMRect, tapped: boolean): DOMRect {
@@ -33,6 +38,20 @@ export default function VariantASpread({
     const [anchor, setAnchor] = useState<DOMRect | null>(null);
     const tapped = host.isTapped === true;
     const isOpen = anchor !== null;
+    const channel = useArrowHighlight();
+    // An open target choice already dims the board around its legal targets.
+    const targeting = useTargetingSession() !== null;
+    const [byTouch, setByTouch] = useState(false);
+    const hostNode = useMemo(() => new Set([host.id]), [host.id]);
+    // The relationship, for the board's own highlight: rings on its cards,
+    // everything else dimmed.
+    const setGroup = channel?.setGroup;
+    const groupKey = [host.id, ...rows.map((r) => r.card.id)].join(",");
+    useEffect(() => {
+        if (!isOpen || !setGroup) return;
+        setGroup(new Set(groupKey.split(",")));
+        return () => setGroup(null);
+    }, [isOpen, setGroup, groupKey]);
     const spot =
         anchor &&
         spreadPlacement(
@@ -48,22 +67,69 @@ export default function VariantASpread({
                 ?.getBoundingClientRect() ?? null
         );
 
-    const open = () => {
+    const open = (touch: boolean) => {
         window.clearTimeout(timer.current);
+        setByTouch(touch);
         setAnchor(box.current?.getBoundingClientRect() ?? null);
     };
-    const closeSoon = (ms = CLOSE_GRACE_MS) => {
+    const openSoon = () => {
         window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setAnchor(null), ms);
+        if (isOpen) return;
+        timer.current = window.setTimeout(() => open(false), OPEN_DWELL_MS);
     };
     useEffect(() => () => window.clearTimeout(timer.current), []);
+    // The mouse keeps it open anywhere in the box around peek, host and spread:
+    // the way to a card crosses the host or the board beside it.
+    useEffect(() => {
+        if (!isOpen || byTouch) return;
+        let pending = false;
+        const keep = () => {
+            pending = false;
+            window.clearTimeout(timer.current);
+        };
+        const leave = () => {
+            if (pending) return;
+            pending = true;
+            timer.current = window.setTimeout(
+                () => setAnchor(null),
+                CLOSE_GRACE_MS
+            );
+        };
+        const onMove = (e: PointerEvent) => {
+            const els = [
+                spread.current,
+                ...(box.current?.parentElement?.querySelectorAll(
+                    "[data-att-hot],[data-att-badge],[data-tap-visual]"
+                ) ?? []),
+            ];
+            const rects = els.flatMap((el) =>
+                el ? [el.getBoundingClientRect()] : []
+            );
+            const within =
+                e.clientX >= Math.min(...rects.map((q) => q.left)) &&
+                e.clientX <= Math.max(...rects.map((q) => q.right)) &&
+                e.clientY >= Math.min(...rects.map((q) => q.top)) &&
+                e.clientY <= Math.max(...rects.map((q) => q.bottom));
+            const own =
+                e.target instanceof Element && e.target.closest(OWN_SURFACES);
+            if (within || own) keep();
+            else leave();
+        };
+        document.addEventListener("pointermove", onMove, true);
+        document.documentElement.addEventListener("mouseleave", leave);
+        return () => {
+            document.removeEventListener("pointermove", onMove, true);
+            document.documentElement.removeEventListener("mouseleave", leave);
+        };
+    }, [isOpen, byTouch]);
     // Touch has no "leave": a tap anywhere else closes it.
     useEffect(() => {
         if (!isOpen) return;
         const onDown = (e: PointerEvent) => {
             const t = e.target as Element;
             if (spread.current?.contains(t) || box.current?.contains(t)) return;
-            if (t.closest("[role=menu],[role=dialog]")) return;
+            if (t.closest("[role=menu],[role=dialog],[data-att-backdrop]"))
+                return;
             setAnchor(null);
         };
         const onResize = () => setAnchor(null);
@@ -77,17 +143,13 @@ export default function VariantASpread({
 
     const hot = {
         onPointerEnter: (e: React.PointerEvent) =>
-            e.pointerType === "mouse" && open(),
-        onPointerLeave: (e: React.PointerEvent) =>
-            e.pointerType === "mouse" &&
-            closeSoon(
-                box.current?.parentElement?.contains(e.relatedTarget as Node)
-                    ? CROSS_HOST_MS
-                    : CLOSE_GRACE_MS
-            ),
+            e.pointerType === "mouse" && openSoon(),
+        onPointerLeave: () => {
+            if (!isOpen) window.clearTimeout(timer.current);
+        },
         onClick: (e: React.MouseEvent) => {
             e.stopPropagation();
-            open();
+            open((e.nativeEvent as PointerEvent).pointerType === "touch");
         },
     };
     const top = rows.filter((r) => r.depth === 0).slice(0, 5);
@@ -100,6 +162,12 @@ export default function VariantASpread({
                     return (
                         <div
                             key={r.card.id}
+                            // The outermost and the innermost span them all.
+                            data-focus-node={
+                                ri === 0 || ri === top.length - 1
+                                    ? host.id
+                                    : undefined
+                            }
                             className={`absolute overflow-hidden card-corner shadow-resting ${r.ringClass}`}
                             style={{
                                 top: `-${out}%`,
@@ -138,6 +206,7 @@ export default function VariantASpread({
             <div
                 {...hot}
                 data-att-badge
+                data-focus-node={host.id}
                 className="absolute -top-3 -left-3 z-20 flex cursor-pointer gap-0.5"
             >
                 <Badge variant="count" className="h-5 min-w-5 px-1">
@@ -147,43 +216,60 @@ export default function VariantASpread({
                     <ProtoCounters key={r.card.id} card={r.card} />
                 ))}
             </div>
-            {spot &&
-                createPortal(
-                    <div
-                        ref={spread}
-                        data-att-spread={spot.side}
-                        onPointerEnter={() =>
-                            window.clearTimeout(timer.current)
-                        }
-                        onPointerLeave={(e) =>
-                            e.pointerType === "mouse" && closeSoon()
-                        }
-                        className="fixed z-stack grid"
-                        style={{
-                            left: spot.left,
-                            top: spot.top,
-                            gap: SPREAD_GAP,
-                            gridTemplateColumns: `repeat(${spot.perRow}, ${spot.w}px)`,
-                        }}
-                    >
-                        {rows.map((r) => (
-                            <div key={r.card.id}>
+            {spot && (
+                <BoardFocusLayer
+                    boardRef={box}
+                    nodes={hostNode}
+                    veil={!targeting}
+                >
+                    {() => (
+                        <>
+                            {/* Touch: the dimmed board is a dismiss surface, never a
+                        way to play a card you cannot read. */}
+                            {byTouch && (
                                 <div
-                                    className="card-corner shadow-floating"
-                                    style={{ width: spot.w, height: spot.h }}
-                                >
-                                    {renderCard(r.card)}
-                                </div>
-                                {r.depth > 0 && (
-                                    <div className="mt-0.5 truncate rounded-control bg-surface-base px-1 type-secondary text-text-muted">
-                                        on {r.on}
+                                    data-att-backdrop
+                                    className="fixed inset-0 z-modal"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setAnchor(null);
+                                    }}
+                                />
+                            )}
+                            <div
+                                ref={spread}
+                                data-att-spread={spot.side}
+                                className="fixed z-modal grid"
+                                style={{
+                                    left: spot.left,
+                                    top: spot.top,
+                                    gap: SPREAD_GAP,
+                                    gridTemplateColumns: `repeat(${spot.perRow}, ${spot.w}px)`,
+                                }}
+                            >
+                                {rows.map((r) => (
+                                    <div key={r.card.id}>
+                                        <div
+                                            className="card-corner shadow-floating"
+                                            style={{
+                                                width: spot.w,
+                                                height: spot.h,
+                                            }}
+                                        >
+                                            {renderCard(r.card)}
+                                        </div>
+                                        {r.depth > 0 && (
+                                            <div className="mt-0.5 truncate rounded-control bg-surface-base px-1 type-secondary text-text-muted">
+                                                on {r.on}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
+                                ))}
                             </div>
-                        ))}
-                    </div>,
-                    document.body
-                )}
+                        </>
+                    )}
+                </BoardFocusLayer>
+            )}
         </>
     );
 }

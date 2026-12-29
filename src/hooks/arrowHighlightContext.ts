@@ -27,6 +27,10 @@ export type ArrowHighlightValue = {
     setSeed: (seed: ArrowHoverSeed) => void;
     nodes: ReadonlySet<string> | null;
     setNodes: (nodes: ReadonlySet<string> | null) => void;
+    /** PROTOTYPE — a relationship with no arrow, shown open: a host and its
+     *  attachments. Lit together with whatever is hovered. */
+    group: ReadonlySet<string> | null;
+    setGroup: (group: ReadonlySet<string> | null) => void;
 };
 
 export const ArrowHighlightContext = createContext<ArrowHighlightValue | null>(

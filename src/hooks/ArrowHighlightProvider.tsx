@@ -13,9 +13,17 @@ import {
 export function ArrowHighlightProvider({ children }: { children: ReactNode }) {
     const [seed, setSeed] = useState<ArrowHoverSeed>(null);
     const [nodes, setNodes] = useState<ReadonlySet<string> | null>(null);
+    const [group, setGroup] = useState<ReadonlySet<string> | null>(null);
     const value = useMemo<ArrowHighlightValue>(
-        () => ({ seed, setSeed, nodes, setNodes }),
-        [seed, nodes]
+        () => ({
+            seed,
+            setSeed,
+            nodes,
+            setNodes,
+            group,
+            setGroup,
+        }),
+        [seed, nodes, group]
     );
     return (
         <ArrowHighlightContext.Provider value={value}>

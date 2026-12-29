@@ -423,7 +423,7 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
     it("a stack target arrow rests at normal strength; no veil while nothing is hovered", () => {
         const { container } = renderHoverBoard(HOVER_STACK, HOVER_ANCHORS);
         expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
     });
@@ -438,17 +438,17 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
             clientY: 18,
         });
         expect(
-            document.querySelector("[data-testid='arrow-focus-veil']")
+            document.querySelector("[data-testid='board-focus-veil']")
         ).toBeTruthy();
         const focus = document.querySelector(
-            "[data-testid='arrow-focus-arrows']"
+            "[data-testid='board-focus-arrows']"
         )!;
         expect(strengthOf(focus, "s1->permanent:perm:")).toBe("emphasized");
         const board = container.querySelector("[data-testid='board-arrows']")!;
         expect(strengthOf(board, "s1->permanent:perm:")).toBeUndefined();
 
         fireEvent.pointerLeave(getByTestId("board-root"));
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
         expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
@@ -488,7 +488,7 @@ describe("BoardArrows — normal at rest, hovered relationship above a focus vei
             clientY: 18,
         });
         expect(strengthOf(container, "block:blk->atk")).toBe("emphasized");
-        expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
+        expect(document.querySelector("[data-testid='board-focus-veil']")).toBe(
             null
         );
     });
