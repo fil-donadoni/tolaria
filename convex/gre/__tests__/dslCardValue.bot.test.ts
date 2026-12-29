@@ -32,7 +32,11 @@ import {
     latentValue,
     standingAbilityValueById,
 } from "../cardValue";
-import { getAllCatalogueCards, catalogueDefinitions } from "../../cards";
+import {
+    getAllCatalogueCards,
+    catalogueDefinitions,
+    tryGetDefinition,
+} from "../../cards";
 import { isManaAbilityDefinition, manaValue } from "../constants";
 import { projectPublicState } from "../../gameProjections";
 import {
@@ -44,6 +48,8 @@ import {
 import { contextFreeGrounding } from "../ai/grounding";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { permanentRealisedValue } from "../evaluate";
+import { buildPositionFromSpec } from "../ai/blade/build";
+import { forcedChoiceAnswer } from "../ai/choiceCandidates";
 import type {
     CardDefinition,
     ExpandedCardDefinition,
@@ -1282,4 +1288,87 @@ describe("counter budget on a standing activated ability (issue #9744)", () => {
             9
         );
     });
+});
+
+// CR 701.9b — the discarding player chooses the card. The Bot sheds its least
+// valuable one, each priced on its own board, so a card whose script no valuer
+// reads sits at its blind `base + MV` floor and is kept or shed for the wrong
+// reason. One Mountain: neither hand card is castable, the worth alone decides.
+describe("a mandatory discard sheds by what the cards' scripts read (CR 701.9b)", () => {
+    function shedFrom(hand: string[], opposing?: string): string | undefined {
+        const state = buildPositionFromSpec({
+            cards: [
+                { name: "Dwarven Armorer", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                ...hand.map((name) => ({
+                    name,
+                    owner: "me" as const,
+                    zone: "hand" as const,
+                })),
+                ...(opposing
+                    ? [
+                          {
+                              name: opposing,
+                              owner: "opp" as const,
+                              zone: "battlefield" as const,
+                          },
+                      ]
+                    : []),
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        });
+        const me = state.players[0];
+        const answer = forcedChoiceAnswer(state, {
+            stackItemId: "discard",
+            step: 0,
+            choiceId: "discard",
+            playerId: me.id,
+            kind: "discard-hand",
+            zone: "hand",
+            count: 1,
+            prompt: "Discard a card.",
+        });
+        if (answer?.kind !== "resolution-choice") return undefined;
+        expect(answer.cardInstanceIds).toHaveLength(1);
+        const shed = me.hand.find((c) => c.id === answer.cardInstanceIds[0]);
+        return tryGetDefinition(String(shed?.card.id))?.name;
+    }
+
+    it.each([
+        {
+            reads: "a removal closure's sketch: the one answer to the opposing creature stays",
+            kept: "Path to Exile",
+            shed: "Grizzly Bears",
+            opposing: "Serra Angel",
+        },
+        {
+            reads: "a damage trigger's sketch: worth more than an equal-cost card at the floor",
+            kept: "Curse Artifact",
+            shed: "Haunting Wind",
+            opposing: "Ornithopter",
+        },
+        {
+            reads: "a counted mana amount: facing an empty graveyard it adds nothing",
+            kept: "Dark Ritual",
+            shed: "Spoils of Evil",
+            opposing: undefined,
+        },
+        {
+            reads: "a mana amount read off the sacrificed creature",
+            kept: "Sacrifice",
+            shed: "Twiddle",
+            opposing: undefined,
+        },
+    ])(
+        "$reads ($kept kept, $shed shed, in either hand order)",
+        ({ kept, shed, opposing }) => {
+            expect(shedFrom([kept, shed], opposing)).toBe(shed);
+            expect(shedFrom([shed, kept], opposing)).toBe(shed);
+        }
+    );
 });

@@ -414,29 +414,9 @@ export function activationCostPicksArePaid(
     return picked.size === activations.length && picked.size >= 2;
 }
 
-/** Issue #5161 — `move` activates an ability of a permanent `seat` controls
- *  naming exactly the hand card `cardName` for its discard cost. */
-export function activationDiscardsCard(
-    state: GameState,
-    seat: BladeSeat,
-    move: Move | null,
-    cardName: string
-): boolean {
-    if (move?.kind !== "activate-ability") return false;
-    const player = state.players[seat === "me" ? 0 : 1];
-    const ids = move.costPicks?.discardIds;
-    if (!ids || ids.length !== 1) return false;
-    const named = player.hand.find((c) => c.id === ids[0]);
-    return (
-        named !== undefined &&
-        (named.card as { id?: string }).id === getCardByName(cardName).id
-    );
-}
-
 /** CR 701.9a (issue #14603) — `move` activates an ability of a permanent
  *  `seat` controls naming EXACTLY the hand cards `cardNames` (a multiset, any
- *  order) for its discard cost: the multi-card twin of
- *  {@link activationDiscardsCard}. */
+ *  order) for its discard cost. */
 export function activationDiscardsCards(
     state: GameState,
     seat: BladeSeat,
