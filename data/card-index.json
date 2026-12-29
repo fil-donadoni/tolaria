@@ -37770,6 +37770,14 @@
         "firstPrintSet": "tdm"
     },
     {
+        "name": "Elspeth, Sun's Champion",
+        "scryfallId": "fd5b1633-c41d-42b1-af1b-4a872077ffbd",
+        "oracleId": "05e6b243-48a6-4a42-bc5f-413441de9c33",
+        "firstSet": "ths",
+        "firstPrintId": "fd5b1633-c41d-42b1-af1b-4a872077ffbd",
+        "firstPrintSet": "ths"
+    },
+    {
         "name": "Elspeth's Nightmare",
         "scryfallId": "37ccd974-d2bc-4fcf-94a7-0a868a04cb98",
         "oracleId": "ff768016-67f8-409e-8359-9ed05bcb46d2",
