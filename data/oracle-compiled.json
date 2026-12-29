@@ -8910,19 +8910,8 @@
         {"key":"fba905d7c965","text":"Max speed — You may pay {0} rather than pay the unearth cost of the first unearth ability you activate each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Max speed — You may pay {0} rather than pay the unearth cost of the first unearth ability you activate each turn"}},
         {"key":"92077a491543","text":"Max speed — {1}, Sacrifice this creature: Copy target spell you control. You may choose new targets for the copy.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause"],"span":"Copy target spell you control"}},
         {"key":"f75b171706f5","text":"Max speed — {B}, Sacrifice another creature or Vehicle: Draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost","object descriptor"],"span":"other creature or Vehicle"}},
-        {"key":"2dbff267b2b4","text":"Mayhem {1}{B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {1}{B}"}},
-        {"key":"0c5c099d7036","text":"Mayhem {1}{R}","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {1}{R}"}},
-        {"key":"c8c3a86f46f9","text":"Mayhem {2}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {2}"}},
         {"key":"51e1e15df963","text":"Mayhem {2}{B/R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {2}{B/R}"}},
-        {"key":"db34d392e86b","text":"Mayhem {2}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {2}{R}"}},
-        {"key":"a6efa0c9511d","text":"Mayhem {2}{U}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {2}{U}"}},
-        {"key":"63bd6c1d3662","text":"Mayhem {3}{B}","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {3}{B}"}},
-        {"key":"1e261abfc4d2","text":"Mayhem {3}{B}{B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {3}{B}{B}"}},
-        {"key":"2b0fa1446b76","text":"Mayhem {3}{U}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {3}{U}{R}"}},
-        {"key":"48ce1debbd26","text":"Mayhem {4}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {4}{R}"}},
         {"key":"1f9247af8a78","text":"Mayhem {B/R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {B/R}"}},
-        {"key":"994718ffb4a7","text":"Mayhem {B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {B}"}},
-        {"key":"c15f159165ac","text":"Mayhem {B}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Mayhem {B}{R}"}},
         {"key":"8715a933ee86","text":"Meet in Reverse — You draw cards from the bottom of your library rather than the top.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Meet in Reverse — You draw cards from the bottom of your library rather than the top"}},
         {"key":"b57b942f9dc3","text":"Megalegendary","reason":"no slot consumed the line","cards":1},
         {"key":"b1162e377f77","text":"Megamorph {1}{G}","reason":"no slot consumed the line","cards":2},
@@ -28210,7 +28199,7 @@
 
         {"oracleId":"0e4150db-ac43-48b4-9791-0d874906acf5","name":"Deputy of Detention","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a4a309bbd13d"]},
 
-        {"oracleId":"0e471b6d-4ba4-46aa-a802-81e401cbfa56","name":"Sadistic Slash","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2dbff267b2b4"]},
+        {"oracleId":"0e471b6d-4ba4-46aa-a802-81e401cbfa56","name":"Sadistic Slash","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["pump"],"definition":{"name":"Sadistic Slash","types":["Instant"],"manaCost":{"X":3,"B":1},"oracleText":"Target creature gets -5/-5 until end of turn.\nMayhem {1}{B} (You may cast this card from your graveyard for {1}{B} if you discarded it this turn.)","effects":[{"op":"pump","target":{"target":0},"power":-5,"toughness":-5,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1},"mayhem":{"X":1,"B":1}},"botReach":"played"},
 
         {"oracleId":"0e488c6c-aae2-450f-b969-7bb5a1b37a66","name":"Persistent Petitioners","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["2991b6f3412e"]},
 
@@ -28950,7 +28939,7 @@
 
         {"oracleId":"10c585c4-bf5b-4d8f-94a9-e9a5036a688f","name":"Cruel Edict","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Cruel Edict","types":["Sorcery"],"manaCost":{"X":1,"B":1},"oracleText":"Target opponent sacrifices a creature of their choice.","effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"target":0},"zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}],"targetRequirement":{"type":"player","count":1,"controller":"opponent"}},"botReach":"played"},
 
-        {"oracleId":"10c8cf3b-2530-49e7-b38e-95cdaae8a6e7","name":"Swarm, Being of Bees","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["994718ffb4a7"]},
+        {"oracleId":"10c8cf3b-2530-49e7-b38e-95cdaae8a6e7","name":"Swarm, Being of Bees","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Swarm, Being of Bees","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Insect","Villain"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2,"oracleText":"Flash\nFlying\nMayhem {B} (You may cast this card from your graveyard for {B} if you discarded it this turn. Timing rules still apply.)","staticAbilities":["flash","flying"],"mayhem":{"B":1}},"botReach":"played"},
 
         {"oracleId":"10cdb0af-a206-4eec-ba9b-634f6ec583d8","name":"Wellgabber Apothecary","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["52f1746c200a"]},
 
@@ -32332,7 +32321,7 @@
 
         {"oracleId":"1cdf30de-d88c-421a-80df-4917bbd2f09e","name":"Silent Arbiter","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["058d421df812","b366d43bfee5"]},
 
-        {"oracleId":"1ce239f2-79ad-4a30-8e8f-f985045f78dc","name":"Chameleon, Master of Disguise","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["2b2054448ffc","a6efa0c9511d"]},
+        {"oracleId":"1ce239f2-79ad-4a30-8e8f-f985045f78dc","name":"Chameleon, Master of Disguise","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["2b2054448ffc"]},
 
         {"oracleId":"1ce6ae30-33c3-4f05-9286-69b0871b1c2d","name":"Bloodstone Cameo","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["mana-ability"],"opsUsed":[],"definition":{"name":"Bloodstone Cameo","types":["Artifact"],"manaCost":{"X":3},"oracleText":"{T}: Add {B} or {R}.","activatedAbilities":[{"id":"bloodstone-cameo-mana","oracleText":"{T}: Add {B} or {R}.","cost":{"tap":true},"useStack":false,"manaChoices":[{"B":1},{"R":1}]}]},"botReach":"played","retired":{"at":"2026-11-15","issue":4026}},
 
@@ -36526,7 +36515,7 @@
 
         {"oracleId":"2d16d51b-47e0-4cdc-83dd-a805ba50bd83","name":"Out Cold","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["afaccfb4ccb8"]},
 
-        {"oracleId":"2d1a15dc-3123-4425-b036-a3b5a83fcdf8","name":"Spider-Islanders","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["0c5c099d7036"]},
+        {"oracleId":"2d1a15dc-3123-4425-b036-a3b5a83fcdf8","name":"Spider-Islanders","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Spider-Islanders","types":["Creature"],"subtypes":["Spider","Horror","Citizen"],"manaCost":{"X":3,"R":1},"power":4,"toughness":3,"oracleText":"Mayhem {1}{R} (You may cast this card from your graveyard for {1}{R} if you discarded it this turn. Timing rules still apply.)","mayhem":{"X":1,"R":1}},"botReach":"played"},
 
         {"oracleId":"2d1bbeda-2e81-4aaa-9494-094ec3dd6c3b","name":"Suplex","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","exile","exileOnDeath"],"definition":{"name":"Suplex","types":["Sorcery"],"manaCost":{"X":1,"R":1},"oracleText":"Choose one —\n• Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.\n• Exile target artifact.","modes":[{"id":"suplex-mode-1","label":"Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead","oracleText":"Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.","effects":[{"op":"dealDamage","amount":3,"to":{"target":0}},{"op":"exileOnDeath","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}},{"id":"suplex-mode-2","label":"Exile target artifact","oracleText":"Exile target artifact.","effects":[{"op":"exile","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}}]},"botReach":"played"},
 
@@ -40548,7 +40537,7 @@
 
         {"oracleId":"3b71aeee-a4a8-46d3-9973-06db14d8bf6c","name":"Jolting Merfolk","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["tapUntap"],"definition":{"name":"Jolting Merfolk","types":["Creature"],"subtypes":["Merfolk"],"manaCost":{"X":2,"U":2},"power":2,"toughness":2,"oracleText":"Fading 4 (This creature enters with four fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)\nRemove a fade counter from this creature: Tap target creature.","staticAbilities":["fading 4"],"activatedAbilities":[{"id":"jolting-merfolk-ability","oracleText":"Remove a fade counter from this creature: Tap target creature.","cost":{"removeCounter":{"type":"fade","count":1}},"useStack":true,"effects":[{"op":"tapUntap","action":"tap","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"3b7352e6-6508-491c-9935-426a6eebb429","name":"The Squadron Sinister","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2b0fa1446b76","f95396496836"]},
+        {"oracleId":"3b7352e6-6508-491c-9935-426a6eebb429","name":"The Squadron Sinister","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["f95396496836"]},
 
         {"oracleId":"3b74c8ac-9c19-45b0-935f-8630b8da4543","name":"Clockwork Percussionist","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["7b77aabe73fd"]},
 
@@ -49992,7 +49981,7 @@
 
         {"oracleId":"5db715e5-fc75-40e8-8b8c-cd9cf9f7c2ed","name":"Constellation","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"5db9121d-934a-44f1-b178-b389c6595af7","name":"Rocket-Powered Goblin Glider","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["111f0a98f44a","c8c3a86f46f9"]},
+        {"oracleId":"5db9121d-934a-44f1-b178-b389c6595af7","name":"Rocket-Powered Goblin Glider","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["111f0a98f44a"]},
 
         {"oracleId":"5dba7746-c087-4ec1-92ca-ab9882dea24d","name":"Great Oak Guardian","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["forEach","pump","tapUntap"],"definition":{"name":"Great Oak Guardian","types":["Creature"],"subtypes":["Treefolk"],"manaCost":{"X":5,"G":1},"power":4,"toughness":5,"oracleText":"Flash (You may cast this spell any time you could cast an instant.)\nReach\nWhen this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them.","staticAbilities":["flash","reach"],"triggerDescriptors":[{"id":"great-oak-guardian-trigger","oracleText":"When this creature enters, creatures target player controls get +2/+2 until end of turn. Untap them.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"player","count":1},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"},"controller":{"target":0}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}}],"bindAll":"$group1"},{"op":"forEach","select":{"set":"bound","ref":"$group1"},"effects":[{"op":"tapUntap","action":"untap","target":{"ref":"$each"}}]}]}]},"botReach":"played"},
 
@@ -51232,7 +51221,7 @@
 
         {"oracleId":"622e2561-48b1-4aca-9abb-9a3c284dcceb","name":"Winding Canyons","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["7fe89660554c"]},
 
-        {"oracleId":"622fbc01-9099-4b6c-b2ce-e41247fc7355","name":"Green Goblin, Back for More","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["1e261abfc4d2"]},
+        {"oracleId":"622fbc01-9099-4b6c-b2ce-e41247fc7355","name":"Green Goblin, Back for More","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["choice","discard","if","mayPay"],"definition":{"name":"Green Goblin, Back for More","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Goblin","Human","Villain"],"manaCost":{"X":3,"B":2},"power":4,"toughness":4,"oracleText":"Flying, menace\nAt the beginning of combat on your turn, you may discard a card. If you do, each opponent discards a card.\nMayhem {3}{B}{B} (You may cast this card from your graveyard for {3}{B}{B} if you discarded it this turn. Timing rules still apply.)","staticAbilities":["flying","menace"],"triggerDescriptors":[{"id":"green-goblin-back-for-more-trigger","oracleText":"At the beginning of combat on your turn, you may discard a card. If you do, each opponent discards a card.","head":{"kind":"phase","phase":"BEGINNING_OF_COMBAT","scope":"your"},"effects":[{"op":"mayPay","player":"controller","cost":{"hand":{"action":"discard","requirements":[{"filter":{},"count":1}]}},"prompt":"Discard a card?","bind":"$paid2"},{"op":"if","predicate":{"binding":"$paid2"},"then":[{"op":"choice","kind":"discard-hand","player":"opponent","zone":"hand","count":1,"prompt":"Discard a card.","bind":"$discard1"},{"op":"discard","player":"opponent","cards":{"ref":"$discard1"}}]}]}],"mayhem":{"X":3,"B":2}},"botReach":"played"},
 
         {"oracleId":"6230c179-0263-4fa4-b0ff-f2cb621de147","name":"Portcullis","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["04b48dde13f9"]},
 
@@ -67472,7 +67461,7 @@
 
         {"oracleId":"9c675e7a-1d68-44b2-9c1a-543b73782437","name":"Healing Leaves","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["gainLife","preventDamage"],"definition":{"name":"Healing Leaves","types":["Instant"],"manaCost":{"G":1},"oracleText":"Choose one —\n• Target player gains 3 life.\n• Prevent the next 3 damage that would be dealt to any target this turn.","modes":[{"id":"healing-leaves-mode-1","label":"Target player gains 3 life","oracleText":"Target player gains 3 life.","effects":[{"op":"gainLife","player":{"target":0},"amount":3}],"targetRequirement":{"type":"player","count":1}},{"id":"healing-leaves-mode-2","label":"Prevent the next 3 damage that would be dealt to any target this turn","oracleText":"Prevent the next 3 damage that would be dealt to any target this turn.","effects":[{"op":"preventDamage","mode":"next-n","to":{"target":0},"amount":3,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"any","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"9c6a6332-37f0-4d7d-a86f-478cf0eeec91","name":"Prison Break","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["329313cb02e1","63bd6c1d3662"]},
+        {"oracleId":"9c6a6332-37f0-4d7d-a86f-478cf0eeec91","name":"Prison Break","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["329313cb02e1"]},
 
         {"oracleId":"9c6ac895-0644-47ea-8a40-8f35cbbeba42","name":"Cybership","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d9989cf92764"]},
 
@@ -77390,7 +77379,7 @@
 
         {"oracleId":"c0ef6700-0fd2-4a22-b2c2-2dd91d6fc6d5","name":"Centrifuge","state":"unparsed","gaps":["0aa39e26facb"]},
 
-        {"oracleId":"c0efafc6-8ffb-4908-ae64-3f391722370a","name":"Carnage, Crimson Chaos","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["966e711d517a","c15f159165ac"]},
+        {"oracleId":"c0efafc6-8ffb-4908-ae64-3f391722370a","name":"Carnage, Crimson Chaos","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["966e711d517a"]},
 
         {"oracleId":"c0f69063-9079-4e7a-98dc-c29da8171d33","name":"Violent Outburst","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["cascade","forEach","pump"],"definition":{"name":"Violent Outburst","types":["Instant"],"manaCost":{"X":1,"R":1,"G":1},"oracleText":"Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)\nCreatures you control get +1/+0 until end of turn.","staticAbilities":["cascade"],"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
@@ -79330,7 +79319,7 @@
 
         {"oracleId":"c804ac8e-7427-43c6-b496-3ee6de192f03","name":"Sanctify","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy","gainLife"],"definition":{"name":"Sanctify","types":["Sorcery"],"manaCost":{"X":1,"W":1},"oracleText":"Destroy target artifact or enchantment. You gain 3 life.","effects":[{"op":"destroy","target":{"target":0}},{"op":"gainLife","player":"controller","amount":3}],"targetRequirement":{"type":["Artifact","Enchantment"],"count":1}},"botReach":"played"},
 
-        {"oracleId":"c807b53f-2917-41a0-812c-57240b623365","name":"Raging Goblinoids","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["db34d392e86b"]},
+        {"oracleId":"c807b53f-2917-41a0-812c-57240b623365","name":"Raging Goblinoids","state":"ready","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Raging Goblinoids","types":["Creature"],"subtypes":["Goblin","Berserker","Villain"],"manaCost":{"X":4,"R":1},"power":5,"toughness":4,"oracleText":"Haste\nMayhem {2}{R} (You may cast this card from your graveyard for {2}{R} if you discarded it this turn. Timing rules still apply.)","staticAbilities":["haste"],"mayhem":{"X":2,"R":1}},"botReach":"played"},
 
         {"oracleId":"c808892a-83d5-4b09-b0da-118b0d6fe58e","name":"Charging Hooligan","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["6c766b329ce6"]},
 
@@ -86288,7 +86277,7 @@
 
         {"oracleId":"e0af613a-05ba-438d-ba74-3f6a9958576c","name":"Eye of Yawgmoth","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["07869defe518"]},
 
-        {"oracleId":"e0b12c48-7234-40b5-a84c-6901d2b4e5b0","name":"Abomination, World Ravager","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["48ce1debbd26"]},
+        {"oracleId":"e0b12c48-7234-40b5-a84c-6901d2b4e5b0","name":"Abomination, World Ravager","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Abomination, World Ravager","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Gamma","Berserker","Villain"],"manaCost":{"X":7,"R":1},"power":10,"toughness":10,"oracleText":"Menace, trample\nMayhem {4}{R} (You may cast this card from your graveyard for {4}{R} if you discarded it this turn. Timing rules still apply.)","staticAbilities":["menace","trample"],"mayhem":{"X":4,"R":1}},"botReach":"played"},
 
         {"oracleId":"e0b15374-b4f6-48e0-8477-4eb5d5c2a938","name":"Squad Rallier","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["lookDistribute"],"definition":{"name":"Squad Rallier","types":["Creature"],"subtypes":["Human","Scout"],"manaCost":{"X":3,"W":1},"power":3,"toughness":4,"oracleText":"{2}{W}: Look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.","activatedAbilities":[{"id":"squad-rallier-ability","oracleText":"{2}{W}: Look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.","cost":{"mana":{"X":2,"W":1}},"useStack":true,"effects":[{"op":"lookDistribute","keepTo":"hand","player":"controller","look":4,"take":1,"filter":{"type":"Creature","powerAtMost":2},"optional":true,"reveal":"kept","randomBottom":true}]}]},"botReach":"played"},
 
@@ -88674,7 +88663,7 @@
 
         {"oracleId":"e92185f8-579c-4645-9cb8-ef5deb9eebc8","name":"Sandworm","state":"ready","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["choice","destroy","if","libraryLook","mayPay","moveZone"],"definition":{"name":"Sandworm","types":["Creature"],"subtypes":["Worm"],"manaCost":{"X":4,"R":1},"power":5,"toughness":4,"oracleText":"Haste\nWhen this creature enters, destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.","staticAbilities":["haste"],"triggerDescriptors":[{"id":"sandworm-trigger","oracleText":"When this creature enters, destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"Land","count":1},"effects":[{"op":"destroy","target":{"target":0},"bind":"$that1"},{"op":"mayPay","player":{"ref":"$that1.controller"},"prompt":"Search your library for a basic land card?","bind":"$may3"},{"op":"if","predicate":{"binding":"$may3"},"then":[{"op":"choice","kind":"search-library","player":{"ref":"$that1.controller"},"zone":"library","filter":{"type":"Land","supertype":"Basic"},"count":{"min":0,"max":1},"prompt":"Search your library for a basic land card.","bind":"$found2"},{"op":"moveZone","cards":{"ref":"$found2"},"player":{"ref":"$that1.controller"},"from":"library","to":"battlefield","tapped":true},{"op":"libraryLook","action":"shuffle","player":{"ref":"$that1.controller"}}]}]}]},"botReach":"played"},
 
-        {"oracleId":"e9222f89-e495-4502-bb0c-f5e802686b01","name":"Electro's Bolt","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["0c5c099d7036"]},
+        {"oracleId":"e9222f89-e495-4502-bb0c-f5e802686b01","name":"Electro's Bolt","state":"ready","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["dealDamage"],"definition":{"name":"Electro's Bolt","types":["Sorcery"],"manaCost":{"X":2,"R":1},"oracleText":"Electro's Bolt deals 4 damage to target creature.\nMayhem {1}{R} (You may cast this card from your graveyard for {1}{R} if you discarded it this turn. Timing rules still apply.)","effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1},"mayhem":{"X":1,"R":1}},"botReach":"played"},
 
         {"oracleId":"e923d956-b036-4789-9311-4763a71fcbf8","name":"King Darien XLVIII","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["161b95bf9fa8","6dafc493dcca"]},
 
@@ -91392,7 +91381,7 @@
 
         {"oracleId":"f2b284cd-fa12-4ba1-b297-80105bb48fde","name":"Hobblefiend","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["counters"],"definition":{"name":"Hobblefiend","types":["Creature"],"subtypes":["Devil"],"manaCost":{"X":1,"R":1},"power":2,"toughness":1,"oracleText":"Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\n{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.","staticAbilities":["trample"],"activatedAbilities":[{"id":"hobblefiend-ability","oracleText":"{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.","cost":{"mana":{"X":1},"sacrificeFilter":{"types":["Creature"],"excludeSource":true}},"useStack":true,"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
-        {"oracleId":"f2b376d2-a2f4-4d23-a1fb-eb7b6ebd0b7a","name":"Sandman's Quicksand","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["63bd6c1d3662","7e2c1244a29b"]},
+        {"oracleId":"f2b376d2-a2f4-4d23-a1fb-eb7b6ebd0b7a","name":"Sandman's Quicksand","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["7e2c1244a29b"]},
 
         {"oracleId":"f2b4f37b-270b-4746-83b3-51ff88ee3491","name":"Sulfurous Blast","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["1885e49a62a8"]},
 

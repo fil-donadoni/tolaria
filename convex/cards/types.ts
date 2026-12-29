@@ -27634,6 +27634,12 @@ export interface CardDefinition {
      *  leaving the stack anywhere else. Read by `convex/gre/harmonize.ts`
      *  (`getHarmonizeCost`). */
     harmonize?: ManaCost;
+    /** CR 702.187b — Mayhem [cost]. The cost this card may be cast for from
+     *  its owner's graveyard "rather than paying its mana cost" (an
+     *  alternative cost, CR 118.9) while its owner discarded it this turn. The
+     *  costless form (CR 702.187c) is the `staticAbilities` keyword "mayhem".
+     *  Read by `convex/gre/mayhem.ts` (`getMayhem`). */
+    mayhem?: ManaCost;
     /** CR 702.30a — Echo [cost]. The echo cost, declared as DATA (ADR 0155):
      *  the `getDefinition` seam (`expandEchoCumulativeUpkeep`) synthesizes the
      *  CR 702.30a upkeep trigger from it and the engine arms `echoPending` on

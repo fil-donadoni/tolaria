@@ -973,6 +973,8 @@ export const scenarioCardOverlaysValidator = v.object({
  *  - `castableFromGraveyard*` / `castFromGraveyard*` — the same grant on a
  *    card in a graveyard, with CR 614.1a's "exile it instead" rider.
  *  - `grantedFlashback` — CR 702.34a, a flashback cost an effect gave it.
+ *  - `discardedOnTurn` — CR 702.187b/c, the turn its owner discarded it into
+ *    the graveyard it sits in (mayhem's "if you discarded it this turn").
  *
  * The one-flag knobs (`castableFromExile`, `adventured`, `plotted`,
  * `warpExiled`) stay the shape for what they stage exactly; this block is
@@ -1009,6 +1011,7 @@ export const scenarioCastPermissionValidator = v.object({
     castFromGraveyardWithoutPayingManaCost: v.optional(v.boolean()),
     castFromGraveyardExilesOnResolve: v.optional(v.boolean()),
     grantedFlashback: v.optional(v.any()),
+    discardedOnTurn: v.optional(v.number()),
 });
 
 /**
@@ -4303,6 +4306,7 @@ export const SCENARIO_CAST_PERMISSION_VALUE_KEYS = {
     castFromGraveyardWithoutPayingManaCost: "flag",
     castFromGraveyardExilesOnResolve: "flag",
     grantedFlashback: "record",
+    discardedOnTurn: "number",
 } as const satisfies Partial<
     Record<keyof CardInstanceState, "number" | "flag" | "breadth" | "record">
 >;
@@ -4359,6 +4363,7 @@ const SCENARIO_CAST_PERMISSION_GROUPS: readonly (readonly (keyof ScenarioCastPer
         ["plottedOnTurn"],
         ["warpExiledOnTurn"],
         ["grantedFlashback"],
+        ["discardedOnTurn"],
     ];
 
 /** What the validator accepts on the write path. */

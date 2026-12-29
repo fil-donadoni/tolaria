@@ -252,6 +252,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         entryCounterRiders: ["finality"],
         castSpellInGraveyard: true,
         putIntoGraveyardThisTurn: true,
+        discardedOnTurn: 3,
         exiledBySourceId: "src-12",
         grantedFlashback: { R: 1 },
         escaped: true,

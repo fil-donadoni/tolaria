@@ -562,6 +562,12 @@ const CAST_PERMISSIONS: ScenarioSpec = {
             zone: "graveyard",
             castPermission: { grantedFlashback: { R: 1 } },
         },
+        {
+            name: BOLT,
+            owner: "me",
+            zone: "graveyard",
+            castPermission: { discardedOnTurn: 6 },
+        },
     ],
     turn: 6,
     turnsTaken: { me: 3, opp: 3 },

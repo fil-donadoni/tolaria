@@ -977,6 +977,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // CR 400.7 — `ScenarioCard.putIntoGraveyardThisTurn`, read by a target
     // filter: lowered, never inert.
     putIntoGraveyardThisTurn: LOWERED,
+    // CR 702.187b/c — `ScenarioCard.castPermission.discardedOnTurn`, mayhem's
+    // discard memory: it adds a graveyard cast or land play.
+    discardedOnTurn: CAST_PERMISSIONS,
     // CR 607.2a (issue #12466) — `ScenarioCard.zoneChange.exiledBy`, the
     // source lowered as a zone reference and resolved to the rebuilt id once
     // the board is placed. A source the spec cannot place is a `dropped` line.

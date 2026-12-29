@@ -27408,6 +27408,8 @@ export function noteGraveyardDeparture(
         delete (card as CardInstanceState).zoneStaticSeq;
         // Issue #7209 — the stamp named the graveyard object that just left.
         delete (card as CardInstanceState).putIntoGraveyardThisTurn;
+        // CR 702.187b/c — the discard Mayhem remembers named this object.
+        delete (card as CardInstanceState).discardedOnTurn;
     }
     if (cards.length === 0) return;
     player.leftGraveyardThisTurn =
@@ -28565,7 +28567,12 @@ export function discardToGraveyard(
             },
         ]);
     }
-    if (destination === "graveyard") refreshFullText(state);
+    if (destination === "graveyard") {
+        // CR 702.187b/c — "if you discarded it this turn": only a discard
+        // that lands the card in its owner's graveyard is remembered.
+        moved.discardedOnTurn = state.turn;
+        refreshFullText(state);
+    }
     emitCardDiscarded(state, playerId, repl.cardInstanceId, cardId, cause);
     return true;
 }
