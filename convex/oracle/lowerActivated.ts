@@ -12,7 +12,9 @@ import { CREATURE_SUBTYPES } from "./grammar/shared/subtypes";
 import type { PermanentFilter } from "../cards/filters";
 import type {
     ActivatedAbility,
+    ActivationConditionComparison,
     ActivationTypeLineFilter,
+    CardSupertype,
     CostReductionAmount,
     EffectOp,
     ManaCost,
@@ -31,7 +33,11 @@ import type {
     EffectSentenceIR,
     RestrictionIR,
 } from "./grammar/shared/effectClause";
-import type { ManaProductionIR, SelfActivationReductionIR } from "./grammar/ir";
+import type {
+    ManaActivationClauseIR,
+    ManaProductionIR,
+    SelfActivationReductionIR,
+} from "./grammar/ir";
 import { printManaCost } from "./manaCost";
 import {
     countFilterOf,
@@ -696,6 +702,55 @@ function isGraveyardExile(atom: CostAtomIR): boolean {
     return atom.kind === "exile-self-from-graveyard";
 }
 
+/** One clause of a mana ability's "Activate only if" rider as an
+ *  activation-time comparison (CR 602.1b): the source's entry stamp (CR
+ *  400.7), or at least one permanent the controller controls (CR 109.5)
+ *  matching card types and one supertype (CR 205.4a). */
+function manaActivationComparison(
+    clause: ManaActivationClauseIR
+):
+    | { readonly ok: true; readonly value: ActivationConditionComparison }
+    | { readonly ok: false; readonly reason: string } {
+    if (clause.kind === "source-entered-this-turn")
+        return {
+            ok: true,
+            value: {
+                left: { sourceEnteredThisTurn: true },
+                op: "ge",
+                right: 1,
+            },
+        };
+    const { types, supertypes, ...rest } = clause.filter;
+    const unread = Object.keys(rest)[0];
+    const supertypeList = supertypes === undefined ? [] : [supertypes].flat();
+    if (unread !== undefined || supertypeList.length > 1)
+        return {
+            ok: false,
+            reason: `a "${unread ?? "supertypes"}" clause has no activation-time count (types and one supertype)`,
+        };
+    return {
+        ok: true,
+        value: {
+            left: {
+                count: {
+                    zone: "battlefield",
+                    controller: "controller",
+                    filter: {
+                        ...(types !== undefined
+                            ? { type: [types].flat() }
+                            : {}),
+                        ...(supertypeList.length === 1
+                            ? { supertype: supertypeList[0] as CardSupertype }
+                            : {}),
+                    },
+                },
+            },
+            op: "ge",
+            right: 1,
+        },
+    };
+}
+
 /**
  * Mana-ability IR → `ActivatedAbility` (CR 605.1a). Shared by the mana slot
  * and by a granted ability ('Enchanted land has "{T}: Add …"', issue #3833),
@@ -1009,6 +1064,7 @@ function lowerUngatedManaAbility(input: {
             rider.kind !== "sacrifice-without-counters" &&
             rider.kind !== "once-per-turn" &&
             rider.kind !== "instant-only" &&
+            rider.kind !== "activate-only-if-any" &&
             !paidByTapRoute
         )
             return {
@@ -1067,6 +1123,19 @@ function lowerUngatedManaAbility(input: {
             // CR 605.3a — instant speed is a mana ability's only speed.
             case "instant-only":
                 break;
+            // CR 602.1b — read on every route: the mana-tap sites through
+            // `ownActivationGateOpen`, the no-tap route through
+            // `activationPreconditionViolation`.
+            case "activate-only-if-any": {
+                const anyOf: ActivationConditionComparison[] = [];
+                for (const clause of rider.clauses) {
+                    const comparison = manaActivationComparison(clause);
+                    if (!comparison.ok) return comparison;
+                    anyOf.push(comparison.value);
+                }
+                ability.activationCondition = { anyOf };
+                break;
+            }
             // CR 106.6 — applied by the tap-for-mana paths, which the guard
             // above already requires.
             case "not-nonartifact-spells":

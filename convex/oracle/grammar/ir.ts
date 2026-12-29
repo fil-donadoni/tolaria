@@ -191,7 +191,21 @@ export type ManaRiderIR =
     /** CR 106.6 — "… creature spells with mana value 4 or greater or creature
      *  spells with {X} in their mana costs."
      *  (`manaRestriction: "creature-spell-mv4-or-x"`). */
-    | { readonly kind: "creature-spells-mv4-or-x-only" };
+    | { readonly kind: "creature-spells-mv4-or-x-only" }
+    /** CR 602.1b — "Activate only if A or if B." after a production: either
+     *  clause opens the ability (`activationCondition`'s `anyOf`). */
+    | {
+          readonly kind: "activate-only-if-any";
+          readonly clauses: readonly ManaActivationClauseIR[];
+      };
+
+/** One clause of a mana ability's "Activate only if …" rider. */
+export type ManaActivationClauseIR =
+    /** CR 400.7 — "this land entered this turn": the source's entry stamp. */
+    | { readonly kind: "source-entered-this-turn" }
+    /** CR 109.5 — "you control a <permanent>": at least one match among the
+     *  controller's permanents. */
+    | { readonly kind: "you-control-a"; readonly filter: PermanentFilter };
 
 export type ManaProductionIR =
     | {

@@ -164,7 +164,9 @@ export function useBattlefieldVisualState(
         activePlayerId,
         undefined,
         undefined,
-        undefined,
+        // CR 400.7 — the engine turn, for a mana ability gated on "this land
+        // entered this turn" (`sourceEnteredThisTurn`).
+        controlContinuity,
         continuousEffects,
         emblems
     );
