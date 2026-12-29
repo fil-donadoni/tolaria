@@ -2092,6 +2092,8 @@ function toPermanentFilter(
         powerAtLeast: filter.powerAtLeast,
         // CR 613.4 — the ceiling twin, onto the same effective power.
         powerAtMost: filter.powerAtMost,
+        // CR 613.4 — the toughness ceiling, onto the EFFECTIVE toughness.
+        toughnessAtMost: filter.toughnessAtMost,
         isToken: filter.isToken,
         // CR 702 (issue #1097) — "with <keyword>" (Canopy Surge's "each
         // creature with flying"), propagated 1:1 onto
@@ -2409,6 +2411,8 @@ function matchesCardFilter(
         // CR 208.1 — the card's power in its zone, for `powerAtMost`. Absent
         // on a shape with no such slot or a card with none: fails CLOSED.
         power?: number;
+        // CR 208.1 — its toughness there, for `toughnessAtMost`, the same way.
+        toughness?: number;
     },
     filter: EffectCardFilter
 ): boolean {
@@ -2550,6 +2554,14 @@ function matchesCardFilter(
     if (
         filter.powerAtMost !== undefined &&
         (card.power === undefined || card.power > filter.powerAtMost)
+    ) {
+        return false;
+    }
+    // CR 208.1 — "with toughness N or less", read like the power ceiling.
+    if (
+        filter.toughnessAtMost !== undefined &&
+        (card.toughness === undefined ||
+            card.toughness > filter.toughnessAtMost)
     ) {
         return false;
     }

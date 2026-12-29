@@ -825,6 +825,10 @@ function isCardFilter(
         if (k === "powerAtMost") {
             return typeof v === "number" && Number.isInteger(v) && v >= 0;
         }
+        // CR 208.1 — "with toughness N or less", the same reading.
+        if (k === "toughnessAtMost") {
+            return typeof v === "number" && Number.isInteger(v) && v >= 0;
+        }
         // "…that they controlled since the beginning of the turn" (Keldon
         // Twilight, PLS). Same battlefield-only honesty rule as
         // `hasAbility`/`isAttacking` above: a card in a hidden zone has no

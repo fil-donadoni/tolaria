@@ -240,6 +240,7 @@ import {
     applyZoneCharacteristics,
     clearZoneCharacteristics,
     offBattlefieldPower,
+    offBattlefieldToughness,
     resolveZoneCharacteristics,
 } from "./zoneCharacteristics";
 import {
@@ -340,6 +341,7 @@ import {
     matchesPermanentFilter,
     matchesSpellFilter,
     permanentFilterReadsPower,
+    permanentFilterReadsToughness,
 } from "../cards/filters";
 import { getEffectiveColors } from "../cards/effectiveColors";
 import type {
@@ -23718,6 +23720,7 @@ export function buildSpellContext(
             const bf = getPlayer(state, playerId).battlefield;
             if (!filter) return bf.map((c) => c.id);
             const readsPower = permanentFilterReadsPower(filter);
+            const readsToughness = permanentFilterReadsToughness(filter);
             // CR 202.2 — populate effective colors so color-scoped filters
             // (Magnetic Mountain's "blue creatures") match on the battlefield.
             // CR 205.4a — `supertypesOf` resolves live snow status for
@@ -23748,6 +23751,15 @@ export function buildSpellContext(
                                 ? {
                                       power: isCreature(c)
                                           ? getEffectivePower(state, c)
+                                          : undefined,
+                                  }
+                                : {}),
+                            // CR 613.4 — EFFECTIVE toughness the same way,
+                            // for `toughnessAtMost`.
+                            ...(readsToughness
+                                ? {
+                                      toughness: isCreature(c)
+                                          ? getEffectiveToughness(state, c)
                                           : undefined,
                                   }
                                 : {}),
@@ -24644,6 +24656,7 @@ export function buildSpellContext(
             cost: CardManaCost | undefined;
             flashback: boolean;
             power?: number;
+            toughness?: number;
         }> {
             return getPlayer(state, playerId).hand.map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -24674,6 +24687,9 @@ export function buildSpellContext(
                     // CR 208.1 — the card's power in this zone, for
                     // `EffectCardFilter.powerAtMost`.
                     power: offBattlefieldPower(def, zc),
+                    // CR 208.1 — its toughness here, for
+                    // `EffectCardFilter.toughnessAtMost`.
+                    toughness: offBattlefieldToughness(def, zc),
                 };
             });
         },
@@ -24693,6 +24709,7 @@ export function buildSpellContext(
             cost: CardManaCost | undefined;
             flashback: boolean;
             power?: number;
+            toughness?: number;
         }> {
             return getPlayer(state, playerId).library.map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -24722,6 +24739,9 @@ export function buildSpellContext(
                     // library, for `choice.distinctBy: "power"` and
                     // `EffectCardFilter.powerAtMost`.
                     power: offBattlefieldPower(def, zc),
+                    // CR 208.1 — its toughness here, for
+                    // `EffectCardFilter.toughnessAtMost`.
+                    toughness: offBattlefieldToughness(def, zc),
                 };
             });
         },
@@ -24739,6 +24759,7 @@ export function buildSpellContext(
             cost: CardManaCost | undefined;
             flashback: boolean;
             power?: number;
+            toughness?: number;
         }> {
             return outsideGamePool(getPlayer(state, playerId)).map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -24756,6 +24777,9 @@ export function buildSpellContext(
                     // CR 208.1 — the card's power in this zone, for
                     // `EffectCardFilter.powerAtMost`.
                     power: offBattlefieldPower(def, null),
+                    // CR 208.1 — its toughness here, for
+                    // `EffectCardFilter.toughnessAtMost`.
+                    toughness: offBattlefieldToughness(def, null),
                 };
             });
         },
@@ -24774,6 +24798,7 @@ export function buildSpellContext(
             cost: CardManaCost | undefined;
             flashback: boolean;
             power?: number;
+            toughness?: number;
         }> {
             return getPlayer(state, playerId).graveyard.map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -24813,6 +24838,9 @@ export function buildSpellContext(
                     // CR 208.1 — the card's power in this zone, for
                     // `EffectCardFilter.powerAtMost`.
                     power: offBattlefieldPower(def, zc),
+                    // CR 208.1 — its toughness here, for
+                    // `EffectCardFilter.toughnessAtMost`.
+                    toughness: offBattlefieldToughness(def, zc),
                 };
             });
         },
@@ -24847,6 +24875,7 @@ export function buildSpellContext(
             cost: CardManaCost | undefined;
             flashback: boolean;
             power?: number;
+            toughness?: number;
         }> {
             return getPlayer(state, playerId).exile.map((c) => {
                 // CR 406.3a — "A card exiled face down has no
@@ -24893,6 +24922,9 @@ export function buildSpellContext(
                     // CR 208.1 — the card's power in this zone, for
                     // `EffectCardFilter.powerAtMost`.
                     power: offBattlefieldPower(def, zc),
+                    // CR 208.1 — its toughness here, for
+                    // `EffectCardFilter.toughnessAtMost`.
+                    toughness: offBattlefieldToughness(def, zc),
                 };
             });
         },

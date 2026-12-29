@@ -544,6 +544,20 @@ export function permanentFilterReadsPower(filter: PermanentFilter): boolean {
     );
 }
 
+/** The toughness twin of `permanentFilterReadsPower`: whether `filter` bounds
+ *  TOUGHNESS (`toughnessAtLeast` / `toughnessAtMost`), directly or inside an
+ *  `any` clause, so a battlefield scan supplies the layer-7 effective
+ *  toughness (CR 613.4) only when it is read. */
+export function permanentFilterReadsToughness(
+    filter: PermanentFilter
+): boolean {
+    return (
+        filter.toughnessAtLeast !== undefined ||
+        filter.toughnessAtMost !== undefined ||
+        (filter.any?.some(permanentFilterReadsToughness) ?? false)
+    );
+}
+
 /** Whether `filter` reads the permanent's supertypes (CR 205.4a) anywhere, its
  *  `any` clauses included. A live instance carries no `supertypes` field, so a
  *  count derives them only when this holds and the common scan allocates
