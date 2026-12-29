@@ -28,7 +28,7 @@ import { defineCard } from "../../types";
 // channel), and a re-run that recalls them skips straight to the retrieval,
 // restricted to exactly those ids via `candidateIds` (never the whole
 // graveyard).
-// hand-tail: Barrowgoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1. (#8505)
+// hand-tail: Whenever this creature deals combat damage to a player, you may mill that many cards. If you do, you may put a creature card from among them into your hand. (#8505)
 export const barrowgoyf = defineCard(() => ({
     id: "f979fc86-2c7e-49b3-965e-607a203cbfb1",
     name: "Barrowgoyf",

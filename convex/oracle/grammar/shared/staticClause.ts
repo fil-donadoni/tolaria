@@ -137,6 +137,7 @@ import {
     selfPtCdaCardsRule,
     selfPtCdaControlledRule,
     selfPtCdaGraveyardsRule,
+    selfPtCdaToughnessPlusOneRule,
     selfPtCdaExiledTotalsRule,
     type CharacteristicStaticIR,
 } from "./characteristicStatic";
@@ -6702,6 +6703,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfPtCdaGraveyardsRule,
         selfPtCdaControlledRule,
         selfPtCdaCardsRule,
+        selfPtCdaToughnessPlusOneRule,
         selfPtCdaExiledTotalsRule,
         enchantedHostRule,
         youControlHostRule,

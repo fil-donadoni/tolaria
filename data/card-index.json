@@ -21026,6 +21026,16 @@
         "source": "compiled"
     },
     {
+        "name": "Chimney Goyf",
+        "scryfallId": "9bc7c2e0-c7ed-4ffd-b055-cc1dc26c60fb",
+        "oracleId": "e1731049-9c1e-411f-86ae-5240c9010926",
+        "firstSet": "cmb1",
+        "firstPrintId": "9bc7c2e0-c7ed-4ffd-b055-cc1dc26c60fb",
+        "firstPrintSet": "cmb1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Chimney Imp",
         "scryfallId": "0a426922-5e96-48f3-b696-f5dc99258943",
         "oracleId": "3901bf30-b7c1-4977-a7b1-fcdafcc266cd",
@@ -93265,6 +93275,16 @@
         "source": "compiled"
     },
     {
+        "name": "Polygoyf",
+        "scryfallId": "d79acd74-83d3-46fb-b9b6-020d6b2fad73",
+        "oracleId": "6021f2e3-f915-428c-8289-2aa675b5bc78",
+        "firstSet": "m3c",
+        "firstPrintId": "d79acd74-83d3-46fb-b9b6-020d6b2fad73",
+        "firstPrintSet": "m3c",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Polygraph Orb",
         "scryfallId": "a6cc4c6f-4a84-4d42-89fa-7405f7ad6ba0",
         "oracleId": "bb039957-9e88-48cf-b41c-38d42eb87251",
@@ -127483,6 +127503,16 @@
         "firstSet": "unk",
         "firstPrintId": "be3dc3f8-33a1-43ce-8f7a-d16982b8a1b6",
         "firstPrintSet": "unk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Tarmogoyf",
+        "scryfallId": "b6876d9e-0908-43ac-8542-09c7aa02b5ba",
+        "oracleId": "45900b2f-f6a9-4c42-9642-008f3c1cf6dd",
+        "firstSet": "fut",
+        "firstPrintId": "b6876d9e-0908-43ac-8542-09c7aa02b5ba",
+        "firstPrintSet": "fut",
         "rarity": "rare",
         "source": "compiled"
     },
