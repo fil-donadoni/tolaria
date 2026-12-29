@@ -13,7 +13,8 @@ const bf = (
 const LANDS = [
     bf("me", "Plains", { count: 4 }),
     bf("me", "Swamp", { count: 2 }),
-    bf("opp", "Forest", { count: 4 }),
+    bf("opp", "Forest", { count: 2 }),
+    bf("opp", "Plains", { count: 2 }),
 ];
 const HAND = [
     { name: "Disenchant", owner: "me", zone: "hand", count: 2 },
@@ -82,6 +83,41 @@ export const PROTO_SCENARIOS: { key: string; label: string; spec: unknown }[] =
                     bf("opp", "Bonesplitter", on("Erhnam Djinn")),
                     bf("opp", "Llanowar Elves", { tapped: true }),
                     bf("opp", "Rancor", on("Llanowar Elves", { charge: 1 })),
+                ],
+            },
+        },
+        {
+            key: "edge",
+            label: "Full rows: hosts at both edges of the board",
+            spec: {
+                phase: "MAIN1",
+                turn: 6,
+                cards: [
+                    ...LANDS,
+                    ...HAND,
+                    ...(["me", "opp"] as const).flatMap((o) => [
+                        bf(o, "Craw Wurm"),
+                        bf(
+                            o,
+                            "Umezawa's Jitte",
+                            on("Craw Wurm", { charge: 2 })
+                        ),
+                        bf(o, "Rancor", on("Craw Wurm")),
+                        bf(o, "Bonesplitter", on("Craw Wurm")),
+                        bf(o, "Grizzly Bears"),
+                        bf(o, "Llanowar Elves"),
+                        bf(o, "Hill Giant"),
+                        bf(o, "Gray Ogre"),
+                        bf(o, "Mons's Goblin Raiders"),
+                        bf(o, "Serra Angel"),
+                        bf(o, "Air Elemental"),
+                        bf(o, "Erhnam Djinn", { tapped: o === "me" }),
+                        bf(o, "Skullclamp", on("Erhnam Djinn")),
+                        bf(o, "Unholy Strength", on("Erhnam Djinn")),
+                        bf(o, "Holy Strength", on("Erhnam Djinn")),
+                        bf(o, "Armadillo Cloak", on("Erhnam Djinn")),
+                        bf(o, "Bonesplitter", on("Erhnam Djinn")),
+                    ]),
                 ],
             },
         },

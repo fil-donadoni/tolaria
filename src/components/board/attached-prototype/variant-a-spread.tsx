@@ -1,45 +1,25 @@
 // PROTOTYPE A — at rest, the corner peek of today, with the counters on its
 // badge. Pointing at the part you SEE (or tapping it) lays every attachment
 // out beside the host at full card size; each one is the real card. Nothing
-// on the board moves: the spread floats.
+// on the board moves: the spread floats, to the RIGHT of the host
+// (spread-placement.ts).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import CardImage from "~/components/cards/card-image";
 import ProtoCounters from "./proto-counters";
 import type { AttachedVariantProps } from "./att-proto-types";
+import { SPREAD_GAP, spreadPlacement } from "./spread-placement";
 
-const GAP = 8;
 const CLOSE_GRACE_MS = 220;
+/** The way from the peek to the spread crosses the host: more time for it. */
+const CROSS_HOST_MS = 600;
 
-type Spot = { left: number; top: number; w: number; h: number; perRow: number };
-
-function spotBeside(host: DOMRect, count: number, tapped: boolean): Spot {
-    const w = Math.max(host.width, 104);
-    const h = (w * 7) / 5;
-    const side = tapped ? (host.height - host.width) / 2 : 0;
-    const roomLeft = host.left - side - GAP * 2;
-    const roomRight = window.innerWidth - host.right - side - GAP * 2;
-    const onRight = roomRight >= roomLeft;
-    const room = Math.max(roomLeft, roomRight);
-    const perRow = Math.max(1, Math.min(count, Math.floor(room / (w + GAP))));
-    const width = perRow * (w + GAP) - GAP;
-    const height = Math.ceil(count / perRow) * (h + 24);
-    return {
-        w,
-        h,
-        perRow,
-        left: onRight
-            ? host.right + side + GAP
-            : host.left - side - GAP - width,
-        top: Math.max(
-            GAP,
-            Math.min(
-                host.top + host.height / 2 - height / 2,
-                window.innerHeight - height - GAP
-            )
-        ),
-    };
+/** The host's box as SEEN: a tapped card is turned a quarter. */
+function seenBox(r: DOMRect, tapped: boolean): DOMRect {
+    if (!tapped) return r;
+    const d = (r.height - r.width) / 2;
+    return new DOMRect(r.left - d, r.top + d, r.height, r.width);
 }
 
 export default function VariantASpread({
@@ -50,37 +30,61 @@ export default function VariantASpread({
     const box = useRef<HTMLDivElement>(null);
     const spread = useRef<HTMLDivElement>(null);
     const timer = useRef<number | undefined>(undefined);
-    const [spot, setSpot] = useState<Spot | null>(null);
+    const [anchor, setAnchor] = useState<DOMRect | null>(null);
     const tapped = host.isTapped === true;
+    const isOpen = anchor !== null;
+    const spot =
+        anchor &&
+        spreadPlacement(
+            seenBox(anchor, tapped),
+            rows.length,
+            rows.some((r) => r.depth > 0),
+            { width: window.innerWidth, height: window.innerHeight },
+            window.matchMedia("(hover: hover)").matches,
+            document
+                .querySelector(
+                    "[data-controller-pod],[data-controller-landscape-strip],[data-controller-bottom-bar]"
+                )
+                ?.getBoundingClientRect() ?? null
+        );
 
     const open = () => {
         window.clearTimeout(timer.current);
-        const r = box.current?.getBoundingClientRect();
-        if (r) setSpot(spotBeside(r, rows.length, tapped));
+        setAnchor(box.current?.getBoundingClientRect() ?? null);
     };
-    const closeSoon = () => {
+    const closeSoon = (ms = CLOSE_GRACE_MS) => {
         window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setSpot(null), CLOSE_GRACE_MS);
+        timer.current = window.setTimeout(() => setAnchor(null), ms);
     };
     useEffect(() => () => window.clearTimeout(timer.current), []);
     // Touch has no "leave": a tap anywhere else closes it.
     useEffect(() => {
-        if (!spot) return;
+        if (!isOpen) return;
         const onDown = (e: PointerEvent) => {
             const t = e.target as Element;
             if (spread.current?.contains(t) || box.current?.contains(t)) return;
             if (t.closest("[role=menu],[role=dialog]")) return;
-            setSpot(null);
+            setAnchor(null);
         };
+        const onResize = () => setAnchor(null);
         document.addEventListener("pointerdown", onDown, true);
-        return () => document.removeEventListener("pointerdown", onDown, true);
-    }, [spot]);
+        window.addEventListener("resize", onResize);
+        return () => {
+            document.removeEventListener("pointerdown", onDown, true);
+            window.removeEventListener("resize", onResize);
+        };
+    }, [isOpen]);
 
     const hot = {
         onPointerEnter: (e: React.PointerEvent) =>
             e.pointerType === "mouse" && open(),
         onPointerLeave: (e: React.PointerEvent) =>
-            e.pointerType === "mouse" && closeSoon(),
+            e.pointerType === "mouse" &&
+            closeSoon(
+                box.current?.parentElement?.contains(e.relatedTarget as Node)
+                    ? CROSS_HOST_MS
+                    : CLOSE_GRACE_MS
+            ),
         onClick: (e: React.MouseEvent) => {
             e.stopPropagation();
             open();
@@ -133,6 +137,7 @@ export default function VariantASpread({
             />
             <div
                 {...hot}
+                data-att-badge
                 className="absolute -top-3 -left-3 z-20 flex cursor-pointer gap-0.5"
             >
                 <Badge variant="count" className="h-5 min-w-5 px-1">
@@ -146,7 +151,7 @@ export default function VariantASpread({
                 createPortal(
                     <div
                         ref={spread}
-                        data-att-spread
+                        data-att-spread={spot.side}
                         onPointerEnter={() =>
                             window.clearTimeout(timer.current)
                         }
@@ -157,7 +162,7 @@ export default function VariantASpread({
                         style={{
                             left: spot.left,
                             top: spot.top,
-                            gap: GAP,
+                            gap: SPREAD_GAP,
                             gridTemplateColumns: `repeat(${spot.perRow}, ${spot.w}px)`,
                         }}
                     >
