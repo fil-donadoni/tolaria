@@ -140,6 +140,7 @@
  * an ambiguity of the grammar (`wholeSentence`), never a card's.
  */
 
+import type { TopCardIR } from "./topCardSentence";
 import { readNumberWord } from "./quantity";
 import { readManaCost } from "../../manaCost";
 import type { ImpulsePlayIR } from "./impulsePlay";
@@ -593,6 +594,9 @@ export type FrameIR =
            */
           readonly frame: "spellCounterImmunity";
       }
+    /** CR 701.20 — "[You may] reveal / look at the top card of your library."
+     *  and the sentences that read that card (`topCardSentence.ts`). */
+    | ({ readonly frame: "topCard" } & TopCardIR)
     | {
           /**
            * CR 608.2c — "<effect> and <effect>": two effects followed in the

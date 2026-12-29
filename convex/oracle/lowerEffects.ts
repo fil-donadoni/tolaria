@@ -116,6 +116,10 @@ import type {
     AmongPickIR,
     AmongPickSentenceIR,
 } from "./grammar/shared/fromAmong";
+import type {
+    TopCardConditionIR,
+    TopCardMoveIR,
+} from "./grammar/shared/topCardSentence";
 import { SELF_MARKER } from "./normalize";
 import type { ThisTurnTriggerIR } from "./grammar/shared/thisTurnTrigger";
 import { lowerCreatedTrigger } from "./triggeredAbilityLowering";
@@ -1221,6 +1225,14 @@ function lowerActedOnCharacteristic(
                 player: revealedFrom,
             },
         });
+    // CR 701.20b — the top card a run revealed is still in the library.
+    if (
+        actedOn === null &&
+        walk.topCard !== null &&
+        noun === "card" &&
+        characteristic === "manaValue"
+    )
+        return lowered(topCardManaValue(walk.topCard));
     if (actedOn === null)
         return unlowerable(
             `"${phrase} ${word}" names no object acted on before it (CR 608.2h)`
@@ -2367,6 +2379,12 @@ export class SentenceWalk {
      * there. Set by that lowering only.
      */
     revealedAtRandom: EffectPlayerRef | null = null;
+    /**
+     * CR 701.20a — the binding of the top card a `topCard` run revealed, while
+     * the effect that reads it is lowered: what "that card's mana value" names
+     * there, and nowhere after.
+     */
+    topCard: string | null = null;
     /**
      * CR 608.2h — the announced object the last sentence acted on, with the
      * Op that acted on it: the referent of "that creature's mana value" in
@@ -7480,22 +7498,6 @@ function lowerSentenceBody(
         case "look-distribute":
             return lowerLookDistribute(sentence, walk, site);
         case "reveal-top-to-hand": {
-            // CR 701.20a + CR 400.7 — the routed form: "your library" is the
-            // controller's, one card, the Op's default window.
-            if (sentence.route !== undefined)
-                return lowered([
-                    {
-                        op: "revealTopAndRoute",
-                        player: "controller",
-                        routes: [
-                            {
-                                filter: sentence.route.filter,
-                                to: sentence.route.to,
-                            },
-                        ],
-                        fallback: sentence.route.fallback,
-                    },
-                ]);
             // CR 701.20a — the one card revealed always goes to hand; the
             // match-all `filter` leaves nothing for `destination`, so its
             // value is inert (`destination` is required by the Op's shape).
@@ -7506,13 +7508,13 @@ function lowerSentenceBody(
                 filter: {},
                 destination: "graveyard",
             };
-            if (!sentence.lifeLoss) return lowered([dig]);
+            if (sentence.life === undefined) return lowered([dig]);
             // CR 119.3 — "equal to its mana value" reads the card just put
             // into hand, snapshotted under the Op's own `bind`.
             return lowered([
                 { ...dig, bind: "$revealed" },
                 {
-                    op: "loseLife",
+                    op: sentence.life === "lose" ? "loseLife" : "gainLife",
                     player: "controller",
                     amount: { manaValue: { of: { ref: "$revealed" } } },
                 },
@@ -9212,6 +9214,12 @@ function lowerFrameChain(
                 });
                 break;
             // CR 608.2c — each effect lowers through the same walk, in order.
+            case "topCard": {
+                const run = lowerTopCard(frame, walk, site);
+                if (!run.ok) return run;
+                ops.push(...run.value);
+                break;
+            }
             case "inOrder": {
                 for (const effect of frame.effects) {
                     const inner = lowerSentence(effect, walk, site);
@@ -14491,8 +14499,6 @@ function lowerLookDistribute(
     const route = sentence.route;
     if (route.kind === "split-hand-bottom-exile")
         return lowerWindowSplit(look.value, route.play, walk);
-    if (route.kind === "top-card-onto-battlefield")
-        return lowerTopCardOntoBattlefield(look.value, route, walk);
     if (route.kind === "revealed-pick-offer")
         return lowerRevealedPickOffer(look.value, route, walk);
     if (route.kind === "all-of-subtype")
@@ -14674,62 +14680,358 @@ function lowerWindowSplit(
     ]);
 }
 
-/**
- * CR 701.20e + CR 608.2c — "Look at the top card of your library. If it's a
- * land card, you may put it onto the battlefield tapped. Otherwise, put it
- * into your hand.": the look is private and binds the card, the offer is a
- * pick of zero or one land out of it (declining picks nothing; a card that is
- * no land is never offered), and the fallback moves whatever of the look is
- * still in the library.
- */
-function lowerTopCardOntoBattlefield(
-    look: EffectValue,
-    route: Extract<LibraryRouteIR, { kind: "top-card-onto-battlefield" }>,
-    walk: SentenceWalk
-): Lowered<EffectOp[]> {
-    const window = walk.nextBind("window");
-    const put = walk.nextBind("put");
-    const state = route.tapped ? " tapped" : "";
-    const ops: EffectOp[] = [
-        {
-            op: "libraryLook",
-            action: "look",
+type TopCardFrame = Extract<FrameIR, { frame: "topCard" }>;
+
+/** The mana value of the top card bound as `card`, read where it still is
+ *  (CR 202.3e — an X in its cost is 0 there). */
+function topCardManaValue(card: string): EffectValue {
+    return {
+        sum: {
+            of: { ref: card },
+            read: "manaValue",
+            zone: "library",
             player: "controller",
-            count: look,
-            bind: window,
         },
+    };
+}
+
+/** What a run asks of the card bound as `card`, as a filter over it. */
+function topCardFilter(
+    condition: TopCardConditionIR | null,
+    site: SiteOptions
+): Lowered<EffectCardFilter | null> {
+    if (condition === null) return lowered(null);
+    switch (condition.kind) {
+        case "matches":
+            return lowered(condition.filter);
+        // CR 205.3m — read off the permanent the ability is printed on.
+        case "shares-creature-type":
+            return site.resolvingSpell === true
+                ? unlowerable(
+                      "only a permanent's ability has a creature to share a type with"
+                  )
+                : lowered({ sharesCreatureTypeWith: { ref: "$source" } });
+        case "same-mana-value-as-spell":
+            return unlowerable(
+                "a comparison with a spell is no filter over a card"
+            );
+    }
+}
+
+/** What a run asks of the card bound as `card`, as a predicate. An empty
+ *  library bound nothing, so there is no card to ask about (CR 609.3). */
+function topCardPredicate(
+    condition: TopCardConditionIR | null,
+    card: string,
+    site: SiteOptions
+): Lowered<readonly EffectPredicate[]> {
+    const present: EffectPredicate = { picksNonEmpty: { ref: card } };
+    if (condition === null) return lowered([present]);
+    if (condition.kind === "same-mana-value-as-spell") {
+        const spell = site.antecedents?.spell;
+        if (spell === undefined)
+            return unlowerable('"that spell" names no spell at this site');
+        // CR 202.3e — the spell's X counts on the stack, the card's does not.
+        return lowered([
+            present,
+            {
+                left: { manaValue: { of: spell } },
+                op: "eq",
+                right: topCardManaValue(card),
+            },
+        ]);
+    }
+    const filter = topCardFilter(condition, site);
+    if (!filter.ok) return filter;
+    return lowered([
         {
-            op: "choice",
-            kind: "choose-library-card",
+            picksMatchFilter: { ref: card },
             player: "controller",
             zone: "library",
-            candidates: [{ ref: window }],
-            filter: route.filter,
-            count: { min: 0, max: 1 },
-            prompt: `You may put the land card onto the battlefield${state}.`,
-            bind: put,
+            filter: filter.value!,
         },
-        {
-            op: "moveZone",
-            cards: { ref: put },
-            player: "controller",
-            from: "library",
-            to: "battlefield",
-            ...(route.tapped ? { tapped: true } : {}),
-        },
-        ...(route.otherwise === "hand"
-            ? ([
-                  {
-                      op: "moveZone",
-                      cards: { ref: window },
-                      player: "controller",
-                      from: "library",
-                      to: "hand",
-                  },
-              ] satisfies EffectOp[])
-            : []),
+    ]);
+}
+
+/** `then` behind every predicate, outermost first. */
+function behindPredicates(
+    predicates: readonly EffectPredicate[],
+    then: EffectOp[]
+): EffectOp[] {
+    return predicates.reduceRight<EffectOp[]>(
+        (inner, predicate) => [{ op: "if", predicate, then: inner }],
+        then
+    );
+}
+
+/** The card bound as `card`, moved out of the library where `move` says. */
+function moveTopCard(card: string, move: TopCardMoveIR): EffectOp {
+    return {
+        op: "moveZone",
+        cards: { ref: card },
+        player: "controller",
+        from: "library",
+        // One card on the bottom has no order to randomise (CR 401.4).
+        to: move.to === "library-bottom" ? "library-bottom-random" : move.to,
+        ...(move.tapped ? { tapped: true } : {}),
+    };
+}
+
+const TOP_CARD_PLACE: Record<TopCardMoveIR["to"], string> = {
+    hand: "into your hand",
+    battlefield: "onto the battlefield",
+    graveyard: "into your graveyard",
+    "library-bottom": "on the bottom of your library",
+};
+
+/** `ops`, behind a cost-free yes or no (CR 608.2d). */
+function offered(
+    prompt: string,
+    ops: EffectOp[],
+    walk: SentenceWalk
+): EffectOp[] {
+    const bind = walk.nextBind("may");
+    return [
+        { op: "mayPay", player: "controller", prompt, bind },
+        { op: "if", predicate: { binding: bind }, then: ops },
     ];
+}
+
+/**
+ * CR 701.20 + CR 608.2c — a run about the top card of the controller's library
+ * (`topCardSentence.ts`). The window binds the card where it is; every later
+ * instruction reads or moves it by that binding, so the card stays on top
+ * unless one of them moves it.
+ */
+function lowerTopCard(
+    frame: TopCardFrame,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { window } = frame;
+    // CR 608.2c — a revealed card routed by what it is, with nothing to choose:
+    // one Op says it whole.
+    if (
+        frame.then === "put" &&
+        window.act === "reveal" &&
+        !window.optional &&
+        !frame.move.tapped &&
+        frame.move.to !== "library-bottom" &&
+        frame.fallback?.optional !== true &&
+        frame.fallback?.to !== "library-bottom"
+    ) {
+        const filter = topCardFilter(frame.condition, site);
+        if (!filter.ok) return filter;
+        return lowered([
+            {
+                op: "revealTopAndRoute",
+                player: "controller",
+                routes: [{ filter: filter.value!, to: frame.move.to }],
+                fallback: frame.fallback?.to ?? "stay",
+            },
+        ]);
+    }
+    const card = walk.nextBind("window");
+    const opening: EffectOp =
+        window.act === "look"
+            ? {
+                  op: "libraryLook",
+                  action: "look",
+                  player: "controller",
+                  count: 1,
+                  bind: card,
+              }
+            : {
+                  op: "reveal",
+                  player: "controller",
+                  zone: "library",
+                  count: 1,
+                  bind: card,
+              };
+    const body =
+        frame.then === "effect"
+            ? lowerTopCardEffect(frame, card, walk, site)
+            : window.act === "look"
+              ? lowerTopCardOffer(frame, card, walk, site)
+              : lowerTopCardRoute(frame, card, walk, site);
+    if (!body.ok) return body;
+    const ops = [opening, ...body.value];
+    return lowered(
+        window.optional
+            ? offered(
+                  `${window.act === "look" ? "Look at" : "Reveal"} the top card of your library?`,
+                  ops,
+                  walk
+              )
+            : ops
+    );
+}
+
+/** An effect that reads the revealed card, or happens because of what it is. */
+function lowerTopCardEffect(
+    frame: Extract<TopCardFrame, { then: "effect" }>,
+    window: string,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const ops: EffectOp[] = [];
+    let card = window;
+    if (frame.offer !== undefined) {
+        // CR 701.20e — only the controller has seen the card, so the offer is
+        // a pick of it or of nothing; a card it may not show is not pickable.
+        const filter = topCardFilter(frame.offer.condition, site);
+        if (!filter.ok) return filter;
+        card = walk.nextBind("revealed");
+        ops.push(
+            topCardPick(
+                window,
+                card,
+                filter.value,
+                "You may reveal that card."
+            ),
+            { op: "reveal", player: "controller", cards: { ref: card } }
+        );
+    }
+    const predicates = topCardPredicate(frame.condition, card, site);
+    if (!predicates.ok) return predicates;
+    const outer = walk.topCard;
+    walk.topCard = card;
+    // CR 608.2c — from the reveal on, "that card" is the revealed one, not the
+    // object an earlier sentence handled.
+    walk.actedOn = null;
+    walk.revealedAtRandom = null;
+    const inner = gatedSentence(frame.effect, walk, site);
+    walk.topCard = outer;
+    if (!inner.ok) return inner;
+    // CR 608.2c — a mandatory reveal gates nothing: an effect that only reads
+    // the card's value happens over an empty library too, for 0.
+    const always = frame.condition === null && !frame.window.optional;
+    ops.push(
+        ...(always && frame.offer === undefined
+            ? inner.value
+            : behindPredicates(predicates.value, inner.value))
+    );
     return lowered(ops);
+}
+
+/** The pick of the one looked-at card, or of nothing. */
+function topCardPick(
+    window: string,
+    bind: string,
+    filter: EffectCardFilter | null,
+    prompt: string
+): EffectOp {
+    return {
+        op: "choice",
+        kind: "choose-library-card",
+        player: "controller",
+        zone: "library",
+        candidates: [{ ref: window }],
+        ...(filter === null ? {} : { filter }),
+        count: { min: 0, max: 1 },
+        prompt,
+        bind,
+    };
+}
+
+/**
+ * CR 701.20e + CR 608.2c — a card only looked at, offered to the battlefield or
+ * (revealed) to the hand: the offer is a pick of it or of nothing, a card that
+ * does not match is never offered, and the fallback covers both.
+ */
+function lowerTopCardOffer(
+    frame: Extract<TopCardFrame, { then: "put" }>,
+    window: string,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const filter = topCardFilter(frame.condition, site);
+    if (!filter.ok) return filter;
+    const printed =
+        frame.condition.kind === "matches"
+            ? frame.condition.card.replace(/^an? /, "the ")
+            : "that card";
+    const put = walk.nextBind("put");
+    const { move, fallback } = frame;
+    const ops: EffectOp[] = [
+        topCardPick(
+            window,
+            put,
+            filter.value,
+            frame.reveals
+                ? `You may reveal ${printed} and put it into your hand.`
+                : `You may put ${printed} onto the battlefield${move.tapped ? " tapped" : ""}.`
+        ),
+        ...(frame.reveals
+            ? [
+                  {
+                      op: "reveal",
+                      player: "controller",
+                      cards: { ref: put },
+                  } satisfies EffectOp,
+              ]
+            : []),
+        moveTopCard(put, move),
+    ];
+    if (fallback === undefined) return lowered(ops);
+    // CR 609.3 — a card already put elsewhere is no longer in the library, so
+    // the mandatory move finds nothing to do.
+    if (!fallback.optional)
+        return lowered([...ops, moveTopCard(window, fallback)]);
+    return lowered([
+        ...ops,
+        {
+            op: "if",
+            predicate: {
+                picksMatchFilter: { ref: window },
+                player: "controller",
+                zone: "library",
+                filter: {},
+            },
+            then: offered(
+                `Put the card ${TOP_CARD_PLACE[fallback.to]}?`,
+                [moveTopCard(window, fallback)],
+                walk
+            ),
+        },
+    ]);
+}
+
+/** CR 701.20a — a revealed card put where the sentence says for what it is,
+ *  by the moves one routing Op does not spell: tapped, to the bottom, or an
+ *  optional "Otherwise". */
+function lowerTopCardRoute(
+    frame: Extract<TopCardFrame, { then: "put" }>,
+    window: string,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const predicates = topCardPredicate(frame.condition, window, site);
+    if (!predicates.ok) return predicates;
+    const [predicate] = predicates.value;
+    const { fallback } = frame;
+    const otherwise =
+        fallback === undefined
+            ? undefined
+            : fallback.optional
+              ? offered(
+                    `Put the card ${TOP_CARD_PLACE[fallback.to]}?`,
+                    [moveTopCard(window, fallback)],
+                    walk
+                )
+              : [moveTopCard(window, fallback)];
+    const branch: EffectOp = {
+        op: "if",
+        predicate: predicate!,
+        then: [moveTopCard(window, frame.move)],
+        ...(otherwise === undefined ? {} : { else: otherwise }),
+    };
+    // An empty library has no card to put anywhere (CR 609.3).
+    return lowered(
+        fallback?.optional === true
+            ? behindPredicates([{ picksNonEmpty: { ref: window } }], [branch])
+            : [branch]
+    );
 }
 
 /**
