@@ -15909,6 +15909,9 @@ export interface TriggerStateView {
             id: string;
             ownerId: string;
             types: ReadonlyArray<string>;
+            /** CR 205.3 — read by a graveyard count of one subtype ("if
+             *  there is an Elf card in your graveyard"). */
+            subtypes?: ReadonlyArray<string>;
         }>;
     }>;
     activePlayerId?: string;

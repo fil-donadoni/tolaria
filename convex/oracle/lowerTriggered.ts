@@ -1218,7 +1218,16 @@ export function lowerCondition(
         case "graveyard-count":
             // CR 603.4 + CR 109.5 — "your graveyard" is the ability
             // controller's, re-read as the trigger resolves.
-            return { kind: "graveyard-count", atLeast: condition.atLeast };
+            return {
+                kind: "graveyard-count",
+                atLeast: condition.atLeast,
+                ...(condition.types !== undefined && {
+                    types: condition.types,
+                }),
+                ...(condition.subtypes !== undefined && {
+                    subtypes: condition.subtypes,
+                }),
+            };
         case "controls-more": {
             // CR 603.4 — "that player" must be a player the head introduced,
             // or the comparison is about nobody.

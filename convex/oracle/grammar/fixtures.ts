@@ -29188,4 +29188,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 404.1 + CR 608.2c (issue #15070) — "Then if there is an Elf card in your graveyard, …": the condition counts the cards of one kind in the graveyard the mill just filled, which the canned smoke scenario does not stock.
+    {
+        rule: "condition gate",
+        card: {
+            oracleId: "57bbd80b-290f-461e-8dc6-26ba4d673fa9",
+            name: "Dawnhand Eulogist",
+            manaCost: "{3}{B}",
+            typeLine: "Creature — Elf Warlock",
+            oracleText:
+                "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life. (To mill three cards, put the top three cards of your library into your graveyard.)",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dawnhand Eulogist",
+            types: ["Creature"],
+            subtypes: ["Elf", "Warlock"],
+            manaCost: { X: 3, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life. (To mill three cards, put the top three cards of your library into your graveyard.)",
+            staticAbilities: ["menace"],
+            triggerDescriptors: [
+                {
+                    id: "dawnhand-eulogist-trigger",
+                    oracleText:
+                        "When this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        { op: "mill", player: "controller", count: 3 },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "graveyard",
+                                        controller: "controller",
+                                        filter: { subtype: ["Elf"] },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "loseLife",
+                                    player: "opponent",
+                                    amount: 2,
+                                },
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 2,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

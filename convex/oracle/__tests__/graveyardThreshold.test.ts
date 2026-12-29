@@ -116,8 +116,8 @@ describe("graveyard count intervening-if — grammar (CR 603.4, CR 404.1)", () =
             "if there are seven or more cards in an opponent's graveyard",
         ],
         [
-            "a typed count",
-            "if there are seven or more creature cards in your graveyard",
+            "a count of a kind the count does not read",
+            "if there are seven or more historic cards in your graveyard",
         ],
         [
             "a threshold of one",
