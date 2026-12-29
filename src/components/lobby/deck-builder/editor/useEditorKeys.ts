@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, type RefObject } from "react";
+import { HOTKEYS, matchesHotkey } from "~/lib/hotkeys";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { acceptsShortcut } from "~/lib/keyboard-shortcuts";
 import type { DeckEditor } from "./useDeckEditor";
@@ -12,16 +13,19 @@ export function useEditorKeys(
 ) {
     const onKey = useEffectEvent((e: KeyboardEvent) => {
         if (!acceptsShortcut(e)) return;
-        if (e.key === "/") {
+        if (matchesHotkey(e, HOTKEYS.deckQuickAdd)) {
             e.preventDefault();
             quickAdd.current?.focus();
             return;
         }
         if (!selected) return;
         const zone = editor.copies(selected.cardId).main > 0 ? "main" : "side";
-        if (e.key === "+" || e.key === "=") editor.add(selected, "main");
-        else if (e.key === "-") editor.remove(selected.cardId, zone);
-        else if (e.key.toLowerCase() === "s")
+        // "=" is "+" without Shift.
+        if (e.key === "=" || matchesHotkey(e, HOTKEYS.deckAddCopy))
+            editor.add(selected, "main");
+        else if (matchesHotkey(e, HOTKEYS.deckRemoveCopy))
+            editor.remove(selected.cardId, zone);
+        else if (matchesHotkey(e, HOTKEYS.deckMoveCopy))
             editor.move(selected.cardId, zone);
     });
     useEffect(() => {

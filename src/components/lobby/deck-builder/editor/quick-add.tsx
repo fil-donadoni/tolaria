@@ -2,6 +2,7 @@ import { Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FORMAT_RULES } from "@convex/formats";
 import { Button } from "~/components/ui/button";
+import { Panel } from "~/components/ui/panel";
 import { registerCardSearchField } from "~/lib/cardSearchField";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
 import { isMacPlatform } from "~/lib/hotkeys";
@@ -96,9 +97,10 @@ export default function QuickAdd({
                 {said}
             </span>
             {open && (
-                <div
+                <Panel
+                    tone="accent"
                     className={cn(
-                        "absolute inset-x-0 z-30 min-w-72 overflow-hidden rounded-panel border border-border-strong bg-popover shadow-floating",
+                        "absolute inset-x-0 z-30 min-w-72 overflow-hidden p-0",
                         // At the bottom of a phone it opens upwards.
                         view.phone ? "bottom-full mb-2" : "top-full mt-2"
                     )}
@@ -134,7 +136,7 @@ export default function QuickAdd({
                         Enter adds {count} · Shift+Enter to the sideboard ·{" "}
                         {isMacPlatform() ? "⌘" : "Ctrl+"}Enter searches
                     </p>
-                </div>
+                </Panel>
             )}
         </div>
     );

@@ -95,7 +95,7 @@ import CardSearchProvider from "../card-search-provider";
 import AppHeaderSearchButton from "../app-header-search-button";
 import AppBottomNav from "../app-bottom-nav";
 import { BOTTOM_NAV_ITEM_CLASS } from "../bottom-nav-item-class";
-import SearchBar from "~/components/lobby/deck-builder/search-bar";
+import SearchField from "~/components/lobby/deck-builder/editor/search-field";
 import {
     DEFAULT_FILTERS,
     useCardSearch,
@@ -200,7 +200,9 @@ describe("Mod + K opens the overlay", () => {
     it("focuses and selects the builder's own search field instead", () => {
         render(
             <CardSearchProvider>
-                <SearchBar value="bolt" onChange={() => {}} />
+                <SearchField
+                    search={{ text: "bolt", setText: () => {} } as never}
+                />
             </CardSearchProvider>
         );
         press();

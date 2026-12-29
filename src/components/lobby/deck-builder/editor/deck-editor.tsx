@@ -14,6 +14,7 @@ import type { DeckEditorProps } from "./editorProps";
 import QuickAdd from "./quick-add";
 import ResumeDraftDialog from "./resume-draft-dialog";
 import SearchDrawer from "./search-drawer";
+import SelectedCardKeys from "./selected-card-keys";
 import { useDeckEditor } from "./useDeckEditor";
 import { useEditorView } from "./useEditorView";
 
@@ -66,10 +67,7 @@ export default function DeckEditor(props: DeckEditorProps) {
                         <div className="flex w-full max-w-xl items-center gap-2">
                             {adding}
                         </div>
-                        <span className="type-secondary text-text-muted max-xl:hidden">
-                            Selected card: <kbd>+</kbd> <kbd>−</kbd> copies,{" "}
-                            <kbd>S</kbd> sideboard
-                        </span>
+                        <SelectedCardKeys />
                     </div>
                 )}
                 <div className="flex gap-8">

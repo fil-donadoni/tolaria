@@ -49,7 +49,7 @@ export default function DeckListRow({
                     <span
                         aria-hidden
                         data-illegal
-                        className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-danger bg-danger/40"
+                        className="pointer-events-none absolute inset-0 rounded-md border-2 border-danger bg-danger/40"
                     />
                 )}
                 <span className="relative w-5 text-right text-text-muted tabular-nums">

@@ -1,3 +1,4 @@
+import { Panel } from "~/components/ui/panel";
 import { cn } from "~/lib/utils";
 import type { EditorDrag } from "./useEditorDrag";
 
@@ -18,7 +19,7 @@ export default function DropTargets({ drag }: { drag: EditorDrag }) {
                 ({ key }) =>
                     key !== from && !(key === "out" && from === "search")
             ).map(({ key, label }) => (
-                <div
+                <Panel
                     key={key}
                     {...drag.target(`zone:${key}`, (card) =>
                         key === "out"
@@ -26,14 +27,14 @@ export default function DropTargets({ drag }: { drag: EditorDrag }) {
                             : drag.dropInZone(card, key)
                     )}
                     className={cn(
-                        "pointer-events-auto flex h-20 w-44 items-center justify-center rounded-panel border-2 border-dashed bg-surface-elevated type-panel-title shadow-floating",
+                        "pointer-events-auto flex h-20 w-44 items-center justify-center border-2 border-dashed type-panel-title",
                         over === `zone:${key}`
                             ? "border-accent text-parchment"
                             : "border-border-strong text-text-muted"
                     )}
                 >
                     {label}
-                </div>
+                </Panel>
             ))}
         </div>
     );

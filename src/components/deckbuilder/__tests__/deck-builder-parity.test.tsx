@@ -1,20 +1,11 @@
-// ONE user flow, asserted once per wrapper (issue #1623 AC: "the mounted-shell
-// test asserts the same user flow once per wrapper").
+// The deckbuilder shell's user flow (issue #1623), driven through the REAL
+// `PoolDeckBuilderForm`, mounted exactly as its route mounts it: the real
+// shell, the real Column Layout engine, the real drag resolution through
+// dnd-kit's own manager (`dragHarness`). Only the transport is mocked.
 //
-// This is the test the slice exists for. `DeckBuilderShell` guarantees the two
-// deckbuilders are the same screen BY CONSTRUCTION — but "by construction" is
-// a claim about the code, and the thing a user notices is the rendered screen.
-// So the flow body below is written ONCE and driven twice, through the REAL
-// `DeckBuilder` (Constructed) and the REAL `PoolDeckBuilderForm` (Limited),
-// each mounted exactly as its route mounts it. Two copies of the assertions
-// would have let the surfaces drift again the moment one copy was edited; a
-// shared body cannot.
-//
-// Everything the flow touches is real: the real wrappers, the real shell, the
-// real Column Layout engine, the real drag resolution through dnd-kit's own
-// manager (`dragHarness`). Only the transport is mocked — the router and the
-// two Convex entry points — exactly as the pre-existing per-builder mount
-// tests mock them.
+// The flow is written over a list of wrappers because the Constructed builder
+// was the second one until issue #15196 gave it a page of its own
+// (`lobby/deck-builder/editor/`, tested there).
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, cleanup, fireEvent, screen } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
@@ -72,9 +63,7 @@ vi.mock("@convex/_generated/api", () => {
     return { api: apiProxy };
 });
 
-import DeckBuilder from "~/components/lobby/deck-builder/deck-builder";
 import PoolDeckBuilderForm from "../pool-deck-builder-form";
-import type { LobbyDeck } from "~/lib/deckTypes";
 import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids — every column below is the Column Layout engine's real
@@ -104,46 +93,6 @@ interface Wrapper {
     /** Maindeck = [Lightning Bolt], Sideboard = [Plains]. */
     render: (manager?: DragDropManager) => ReturnType<typeof render>;
 }
-
-const constructed: Wrapper = {
-    name: "Constructed (DeckBuilder)",
-    sidePane: /^Sideboard /,
-    mainTile: /Remove Lightning Bolt/,
-    sideTile: /Remove Lightning Bolt from the Sideboard/,
-    splitKey: "tolaria:deckbuilderSplit:deckbuilder",
-    render: (manager) =>
-        render(
-            <DeckBuilder
-                kind="user"
-                initialDeck={
-                    {
-                        id: "deck-1",
-                        name: "Test Deck",
-                        format: "freeform",
-                        colors: [],
-                        cards: [BOLT],
-                        sideboard: [PLAINS],
-                    } as unknown as LobbyDeck
-                }
-                initialIdentity="deck-1"
-                initialDeckList={[]}
-                sinks={
-                    {
-                        user: {
-                            create: vi.fn().mockResolvedValue("deck-1"),
-                            update: vi.fn().mockResolvedValue(undefined),
-                        },
-                        preset: {
-                            create: vi.fn().mockResolvedValue("slug"),
-                            update: vi.fn().mockResolvedValue(undefined),
-                        },
-                    } as never
-                }
-                onClose={() => {}}
-                manager={manager}
-            />
-        ),
-};
 
 const limited: Wrapper = {
     name: "Limited (PoolDeckBuilderForm)",
@@ -219,7 +168,7 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 
-describe.each([constructed, limited])(
+describe.each([limited])(
     "deckbuilder parity — $name (issue #1623)",
     (wrapper: Wrapper) => {
         it("renders the whole shell: both zones on the fixed ladder, the split, both zoom sliders, the legality panel and the save bar", () => {

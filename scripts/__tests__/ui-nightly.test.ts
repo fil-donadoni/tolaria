@@ -85,7 +85,7 @@ describe("surface families", () => {
     });
 
     it("groups by the longest declared prefix", () => {
-        expect(surfaceFamily("deck-builder-import")).toBe("deck-builder");
+        expect(surfaceFamily("deck-builder-resume")).toBe("deck-builder");
         expect(surfaceFamily("deck-detail-delete-confirm")).toBe("deck-detail");
         expect(surfaceFamily("match-setup-join-by-code")).toBe("match-setup");
         expect(surfaceFamily("game-stack-targets")).toBe("game");

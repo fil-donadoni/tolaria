@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { FORMAT_RULES } from "@convex/formats";
 import { Button } from "~/components/ui/button";
 import GameDialog from "~/components/ui/game-dialog";

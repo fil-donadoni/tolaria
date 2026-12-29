@@ -3,7 +3,8 @@ import { Button } from "~/components/ui/button";
 import type { DeckZone } from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
 
-const PRESS = "size-9 rounded-full [&_svg]:size-6";
+const PRESS =
+    "size-[max(2.25rem,var(--touch-min))] rounded-full [&_svg]:size-6";
 const PLATE =
     "bg-white/12 text-parchment hover:bg-accent hover:text-surface-base";
 

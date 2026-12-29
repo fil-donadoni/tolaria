@@ -24,7 +24,7 @@ export default function SideboardMoveButton({
             size="icon-large"
             aria-label={`Move one ${row.name} to the ${zoneName(to)}`}
             onClick={(e) => onMove(row.cardId, to, e.shiftKey)}
-            className="pointer-events-none absolute top-0 -right-2.5 z-10 size-9 rounded-full bg-surface-elevated text-parchment opacity-0 shadow-raised ring-1 ring-border-strong transition-opacity duration-(--motion-base) ring-inset group-focus-within/edit:pointer-events-auto group-focus-within/edit:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100 hover:bg-accent hover:text-surface-base pointer-coarse:hidden [&_svg]:size-6"
+            className="pointer-events-none absolute top-0 -right-2.5 z-10 size-[max(2.25rem,var(--touch-min))] rounded-full bg-surface-elevated text-parchment opacity-0 shadow-raised ring-1 ring-border-strong transition-opacity duration-(--motion-base) ring-inset group-focus-within/edit:pointer-events-auto group-focus-within/edit:opacity-100 group-hover/edit:pointer-events-auto group-hover/edit:opacity-100 hover:bg-accent hover:text-surface-base pointer-coarse:hidden [&_svg]:size-6"
         >
             <ArrowRightLeft />
         </Button>

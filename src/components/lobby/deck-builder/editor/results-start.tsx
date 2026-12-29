@@ -49,8 +49,8 @@ export default function ResultsStart({ search }: { search: EditorSearch }) {
                 )}
             </div>
             <p className="type-secondary text-text-muted">
-                Or type: <kbd>goblin</kbd>, <kbd>t:instant</kbd>,{" "}
-                <kbd>c:rg</kbd>, <kbd>mv&lt;=2</kbd>
+                Or type: <code>goblin</code>, <code>t:instant</code>,{" "}
+                <code>c:rg</code>, <code>mv&lt;=2</code>
             </p>
         </div>
     );

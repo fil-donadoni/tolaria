@@ -48,7 +48,7 @@ export { UI_WALK_STEP };
 
 /**
  * The surface families, one issue each: a surface belongs to the LONGEST of
- * these its id starts with (`deck-builder-import` → `deck-builder`). Every
+ * these its id starts with (`deck-builder-resume` → `deck-builder`). Every
  * walked surface has one (`ui-nightly.test.ts`): a new surface family is a
  * new row here.
  */

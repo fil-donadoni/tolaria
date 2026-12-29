@@ -19,15 +19,14 @@ import { render, cleanup, fireEvent, act } from "@testing-library/react";
 import { DragDropProvider } from "@dnd-kit/react";
 import DeckCardTile from "~/components/deckbuilder/deck-card-tile";
 import LimitedDraftPackCard from "~/components/limited/limited-draft-pack-card";
-import ResultCard from "~/components/lobby/deck-builder/result-card";
 import SelectableCard from "../selectable-card";
 import { GameContext } from "~/hooks/useGameContext";
 import { PendingChoiceBufferContext } from "~/hooks/usePendingChoiceBuffer";
 import CardPreview from "../card-preview";
 import CardImage from "../card-image";
+import PileCardButton from "../pile-card-button";
 import { resetPreviewSingleton } from "../card-preview-singleton";
 import type { CardDragData } from "~/components/lobby/deck-builder/dnd-types";
-import type { CardIndexEntry } from "~/components/lobby/deck-builder/useCardSearch";
 import type { CardInstance } from "~/types/game";
 import type { Id } from "@convex/_generated/dataModel";
 
@@ -78,21 +77,6 @@ const DRAG_DATA: CardDragData = {
 /** Census row 5 — one hit in the lobby's search grid. `oracleText` is
  *  non-empty so the card reads as an INDEXED entry, not a catalogue one (the
  *  catalogue branch would reach for Scryfall editions). */
-const SEARCH_ENTRY: CardIndexEntry = {
-    cardId: BOLT_ID,
-    name: "Lightning Bolt",
-    nameLower: "lightning bolt",
-    nameFold: "lightning bolt",
-    types: ["Instant"],
-    subtypes: [],
-    supertypes: [],
-    colors: ["R"],
-    manaValue: 1,
-    oracleText: "Lightning Bolt deals 3 damage to any target.",
-    oracleFold: "lightning bolt deals 3 damage to any target.",
-    prints: [{ printId: BOLT_ID, setCode: "lea" }],
-};
-
 /** Census row 11 — a hand card offering MORE THAN ONE action, which is the
  *  branch that carries the Card Menu's `onTouchStart`
  *  under test (`useCardMenu`). */
@@ -194,15 +178,13 @@ describe("editing-surface hold-preview census (issue #2583)", () => {
         expect(overlay()).toBeNull();
     });
 
-    it("lobby search result card: a long press opens no preview", () => {
+    it("deck editor tile and search result: a long press opens no preview", () => {
         const { container } = render(
-            <ResultCard
-                entry={SEARCH_ENTRY}
-                activeSets={[]}
-                allowedSets={null}
-                enforceAvailability
-                onAdd={vi.fn()}
-                onPrefer={vi.fn()}
+            <PileCardButton
+                cardId={BOLT_ID}
+                name="Lightning Bolt"
+                count={1}
+                badge={null}
             />
         );
         longPressEverything(container);

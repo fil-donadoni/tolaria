@@ -43,8 +43,10 @@ export default function SearchDrawer({
                             {phone && (
                                 <DeckFiltersButton
                                     activeCount={
-                                        describeActiveFilters(search.filters)
-                                            .length
+                                        describeActiveFilters({
+                                            ...search.filters,
+                                            text: "",
+                                        }).length
                                     }
                                     resultCount={
                                         search.idle

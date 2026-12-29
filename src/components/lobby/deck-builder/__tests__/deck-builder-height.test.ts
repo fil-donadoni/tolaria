@@ -2,8 +2,8 @@
 // legitimate here because every literal this checks is a static className
 // string, not something computed per-render (see `game-stack-narrow.test.tsx`
 // for the same pattern used elsewhere in this repo). A render-based assertion
-// would be strictly stronger; render harnesses for both builders do exist now
-// (`deck-builder-zones.test.tsx`, `deckbuilder/__tests__/deck-builder-*`), but
+// would be strictly stronger; render harnesses do exist now
+// (`deckbuilder/__tests__/deck-builder-*`), but
 // jsdom evaluates no media query, so the `short-viewport:` treatment below
 // still has no render-level observable.
 import { describe, it, expect } from "vitest";
@@ -12,11 +12,8 @@ import { join } from "node:path";
 import { poolSurfaceMinHeightPx } from "~/lib/cardSizing";
 import { DECK_SOURCE_DOCK_QUERY } from "~/hooks/useDeckSourceDock";
 
-const SRC = readFileSync(join(__dirname, "..", "deck-builder.tsx"), "utf8");
-// Issue #1623 moved the route root, the header band and the chrome treatment
-// out of `deck-builder.tsx` into the ONE shared `DeckBuilderShell` both
-// builders mount. The literals these tests pin moved with them, so the
-// assertions follow — the contract is unchanged, only its home is.
+// The route root, the header band and the chrome treatment live in
+// `DeckBuilderShell` (issue #1623).
 const SHELL_DIR = join(__dirname, "..", "..", "..", "deckbuilder");
 const SHELL_SRC = readFileSync(
     join(SHELL_DIR, "deck-builder-shell.tsx"),
@@ -29,20 +26,6 @@ describe("DeckBuilderShell — root surface height (issue #2056 defect 3)", () =
             '"flex flex-1 min-h-0 flex-col bg-surface-base text-text"'
         );
         expect(SHELL_SRC).not.toMatch(/"flex h-dvh flex-col/);
-    });
-
-    it("DeckBuilder no longer owns a route root of its own — it mounts the shell", () => {
-        expect(SRC).toContain("DeckBuilderShell");
-        expect(SRC).not.toMatch(/flex flex-1 min-h-0 flex-col/);
-    });
-});
-
-describe("DeckBuilder — card-size floor (issue #2056 defect 1)", () => {
-    it("CARD_BASE routes through the shared cardBase() floor, not a bare min() literal", () => {
-        expect(SRC).toContain('import { cardBase } from "~/lib/cardSizing";');
-        expect(SRC).toContain(
-            'const CARD_BASE = cardBase("8rem", "18vw", "9.5dvh");'
-        );
     });
 });
 

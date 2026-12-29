@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { tryGetCardByName, type CardPrinting } from "@convex/cards/catalogue";
 import {
     DECK_CREATION_FORMATS,
@@ -214,6 +214,12 @@ export function useDeckEditor(props: DeckEditorProps) {
         url.setUrlFormat(next);
     };
     const { updateSearch } = url;
+    // A saved deck of another Format takes no cube: one left in the link would
+    // narrow the search with no way to see it.
+    const strayCube = !isNew && format !== "freeform" && !!url.filters.cube;
+    useEffect(() => {
+        if (strayCube) updateSearch({ filters: (f) => ({ ...f, cube: "" }) });
+    }, [strayCube, updateSearch]);
     const setCube = (cube: string) => {
         // One write: a second in the same tick would overwrite the first.
         updateSearch({
