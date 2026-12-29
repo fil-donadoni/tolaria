@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 441;
+export const UNGUARDED_SMOKE_SITES_CEILING = 429;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -26,7 +26,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aether Vial (741c479b-5e92-4837-9673-9bc72aa11d26) ability "aether-vial-put"',
     'Aftermath Analyst (1c1aa6f8-2d34-4f4b-9184-0eab2e4745f7) ability "aftermath-analyst-return-lands"',
     'Agatha\'s Soul Cauldron (019b51b0-e5c6-4208-922b-7736686dddcd) ability "agathas-soul-cauldron-exile"',
-    'Ajani, Nacatl Pariah (0d16e8e0-31b2-4389-afd6-783c501f6fa0) ability "ajani-nacatl-pariah-cats-die-transform"',
     'All Hallow\'s Eve (18787a2d-6688-47e9-94bc-ccf229df823f) ability "all-hallows-eve-scream"',
     "Allied Strategies (51d4f211-10e8-486d-b982-287ab0c060c9)",
     'Anje\'s Ravager (22924c44-5551-4a48-a574-dfef91a5d4d7) ability "anjes-ravager-attack-wheel"',
@@ -39,7 +38,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Artifact Mutation (d5eef49c-a80f-4622-ba77-999f9151c841)",
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
-    'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "job-select"',
     'Avatar of Burgeoning Echoes (5905995b-7a20-4602-a7cc-90aa5089a082) ability "avatar-of-burgeoning-echoes-landfall"',
     'Ba Sing Se (bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd) ability "ba-sing-se-earthbend"',
     "Backlash (dadf030d-5451-43fc-bf0c-c1629fdf88ec)",
@@ -50,7 +48,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Basking Broodscale (5feba5d6-99a6-4e9b-8a7d-90d955868fc3) ability "basking-broodscale-adapt"',
     'Batroc the Leaper (e34e33ea-042e-409c-b304-52644ec5b1f5) ability "batroc-the-leaper-etb"',
     'Battering Ram (f7a69e35-d209-41c0-aa3c-c78414617075) ability "battering-ram-wall-destroy"',
-    'Batterskull (cd114ec3-d286-4c70-a122-3043bc53cc88) ability "living-weapon"',
     "Battle Cry (c558a8c4-035c-464e-9ff8-c188c1bb619e)",
     'Bazaar of Baghdad (ff37b863-f8c4-4584-8cc2-ac0e096e583f) ability "bazaar-of-baghdad-draw-discard"',
     "Bend or Break (b76b6660-d4b2-44de-a1a7-8d00811f90f6)",
@@ -86,7 +83,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Cold Snap (81b87a58-b20c-4f38-afa3-59d398195740) ability "cold-snap-upkeep-damage"',
     'Collapsing Borders (cc019633-788e-4095-9610-6c0a432f7656) ability "collapsing-borders-upkeep"',
     "Confound (4f3b7d39-ce98-48e2-b2bf-0d55b4d3102b)",
-    'Cori-Steel Cutter (490eb213-9ae2-4b45-abec-6f1dfc83792a) ability "cori-steel-cutter-flurry"',
     "Corpse Dance (76ae81ea-13e3-4ab8-b956-4c7b139a5e9c)",
     'Coveted Jewel (f83ed433-fae3-4fa5-acad-bb8a5b535ce3) ability "coveted-jewel-steal"',
     'Crabomination (f328d6e0-d808-4abe-b6a2-cc557b27c329) ability "crabomination-etb-exile-and-cast"',
@@ -148,7 +144,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-etb"',
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-transform"',
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-2"',
-    'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-3"',
     'Fabled Passage (b841bfa8-7c17-4df2-8466-780ab9a4a53a) ability "fabled-passage-fetch"',
     "Fact or Fiction (7fd4d018-dcf3-4439-8445-02d66e44f7d3)",
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
@@ -181,7 +176,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Ghost Vacuum (abf254c0-7c3c-4b68-8b3e-4ae444baa886) ability "ghost-vacuum-return"',
     'Giant Trap Door Spider (8965dfa8-dc90-4cf2-a93b-72bf88b58936) ability "giant-trap-door-spider-exile"',
     'Glaciers (b86e159b-ecf1-4b4a-9041-4e97fdf935e5) ability "glaciers-upkeep"',
-    'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "for-mirrodin"',
     "Global Ruin (336474b4-2cf5-44c0-b72c-f75f1a7ed928)",
     "Glyph of Destruction (8e9c153c-9224-491b-bc84-8a9f0a83ee5a)",
     'Goblin Cadets (60081115-16bc-4924-b76d-7cfc0ad2287c) ability "goblin-cadets-donate"',
@@ -223,9 +217,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Kaito, Bane of Nightmares (55a14f30-4ff9-4472-90a6-c3139f1c18e5) ability "kaito-bane-of-nightmares-0"',
     'Kaito, Bane of Nightmares (55a14f30-4ff9-4472-90a6-c3139f1c18e5) ability "ninjutsu"',
     'Kaldra Compleat (87cc2855-6b14-44dd-a398-7dc2bbae081f) ability "kaldra-compleat-granted-exile"',
-    'Kaldra Compleat (87cc2855-6b14-44dd-a398-7dc2bbae081f) ability "living-weapon"',
     'Kappa Cannoneer (85a89077-b384-4fca-9d26-7297962c1541) ability "kappa-cannoneer-artifact-etb"',
-    'Karma (6f30ad61-fcb7-4d55-ba86-94de1bf545e4) ability "karma-upkeep"',
     'Karn, Scion of Urza (07a3d9e8-8597-498b-869c-cff79e0df516) ability "karn-scion-of-urza-minus1"',
     'Karn, the Great Creator (3ec0c0fb-1a4f-45f4-85b7-346a6d3ce2c5) ability "karn-the-great-creator-minus2"',
     'Karn, the Great Creator (3ec0c0fb-1a4f-45f4-85b7-346a6d3ce2c5) ability "karn-the-great-creator-plus1"',
@@ -273,7 +265,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Necromancy (311a6257-dd77-4bb6-81cb-c8e7862350f3) ability "necromancy-cleanup-sacrifice"',
     'Necromancy (311a6257-dd77-4bb6-81cb-c8e7862350f3) ability "necromancy-etb-reanimate"',
     "Neoform (92d8f67e-4f2f-4a1f-b190-7c3f39e477e4)",
-    'Nettlecyst (4a0bb5dc-75a6-4bd6-81f8-611197fb0fba) ability "living-weapon"',
     'Nexus of Becoming (b0f61742-522c-4b36-97db-41d0c412a072) ability "nexus-of-becoming-combat"',
     'Nicol Bolas (729feb73-4581-4f9d-ba47-bece72481b86) ability "nicol-bolas-damage-discard"',
     'Nicol Bolas (729feb73-4581-4f9d-ba47-bece72481b86) ability "nicol-bolas-upkeep"',
@@ -323,7 +314,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Ring of Renewal (a532d38a-809b-4132-8690-be15fe23afab) ability "ring-of-renewal"',
     'Rock Hydra (410ac9e6-fbc1-4cc8-84db-84e2eb1bab97) ability "rock-hydra-prevent"',
     'Rocket Launcher (d5bb2093-78a8-4a6c-abe7-9a5afc181ec5) ability "rocket-launcher-ping"',
-    'Runed Arch (ca02861b-9639-480d-8e54-e024f0c70158) ability "runed-arch-unblockable"',
     'Samite Elder (b3c5dccc-2a48-4dcc-a796-fa6fdc11a14e) ability "samite-elder-protection"',
     "Samite Ministration (b1de62ed-79e6-4daf-a2ab-dc0726e1f7df)",
     'Samite Pilgrim (c12529e4-f4b1-45be-8252-28783badbec5) ability "samite-pilgrim-prevent"',
@@ -375,7 +365,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Swords to Plowshares (386ea9eb-abc1-4862-aa2d-8fb808d79490)",
     "Sylvan Paradise (f323c3bb-cece-4035-b1a7-c4817cf7a08c)",
     'Tamiyo, Collector of Tales (76776b24-a2e1-4590-88e7-8a421baf2fc4) ability "tamiyo-collector-of-tales-plus1"',
-    'Tamiyo, Inquisitive Student (2a717b98-cdac-416d-bf6c-f6b6638e65d1) ability "tamiyo-inquisitive-student-flip"',
     "Tangle (6b37e39c-8aa4-4938-a492-7dac5de98dfb)",
     'Tectonic Instability (0476cc6b-ecc6-44d6-9f44-a90d4ee85daa) ability "tectonic-instability-tap"',
     'Teferi\'s Care (031b1cc1-4468-4bc5-85c0-c22dce131225) ability "teferis-care-counter"',
@@ -389,7 +378,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'The Brute (f9ffb265-872f-47b3-974c-92bcbebd557e) ability "the-brute-regenerate"',
     'The Fallen (f4a176e1-b22b-4f36-ba7b-c506cb4e1bed) ability "the-fallen-upkeep"',
     'The Fantasticar (ed0beb69-8441-4104-9990-81bd82f81f9a) ability "the-fantasticar-constructs"',
-    'The Legend of Roku (95f2f5af-d405-4534-8683-5a9001f997b4) ability "saga-chapter-3"',
     'The One Ring (d5806e68-1054-458e-866d-1f2470f682b2) ability "the-one-ring-draw"',
     'The Tabernacle at Pendrell Vale (64bc9b1d-5818-4d9e-b771-e49af4ff9a5c) ability "tabernacle-upkeep"',
     'Thelon\'s Chant (9d970195-0a09-4cb4-a2c0-c16fcab5c859) ability "thelons-chant-upkeep"',
