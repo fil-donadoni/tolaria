@@ -1182,9 +1182,15 @@ export function lowerStaticClause(
                         {
                             kind: "cast-restriction",
                             id: nextId("spell-cap"),
-                            oracleText:
-                                "Each player can't cast more than one spell each turn.",
+                            oracleText,
                             maxSpellsEachTurn: 1,
+                            ...(clause.excludeType !== undefined
+                                ? {
+                                      spells: {
+                                          excludeTypes: clause.excludeType,
+                                      },
+                                  }
+                                : {}),
                         },
                     ],
                 },

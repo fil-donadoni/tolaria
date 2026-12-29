@@ -1,7 +1,8 @@
 // Per-turn spell cap — "Each player can't cast more than one spell each turn"
 // and its controller-only twin "You can't cast more than one spell each turn"
 // (CR 601.3, CR 101.2, CR 109.5), emitted by the static clause as a compiled
-// `cast-restriction` carrying `maxSpellsEachTurn: 1` (+ `controllerOnly`).
+// `cast-restriction` carrying `maxSpellsEachTurn: 1` (+ `controllerOnly`), and
+// the same cap on the spells outside one card type (+ `spells`).
 //
 //  1. GOLDEN fixture — a real corpus card compiled whole.
 //  2. REFUSALS — the neighbours this rule does not read (state "unparsed").
@@ -19,11 +20,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
+import type { CardDefinition, CardType } from "../../cards/types";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
-import { getDefinition } from "../../cards/index";
+import { getCardByName, getDefinition } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
@@ -122,10 +123,84 @@ describe("per-turn spell cap — controller-only golden fixture (CR 601.3, 109.5
     });
 });
 
+const SILENCE_TEXT =
+    "Each player can't cast more than one noncreature spell each turn.";
+const DEAFENING_SILENCE = {
+    name: "Deafening Silence",
+    manaCost: "{W}",
+    typeLine: "Enchantment",
+    oracleText: SILENCE_TEXT,
+};
+
+const CANONIST_TEXT =
+    "Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.";
+const ETHERSWORN_CANONIST = {
+    name: "Ethersworn Canonist",
+    manaCost: "{1}{W}",
+    typeLine: "Artifact Creature — Human Cleric",
+    oracleText: CANONIST_TEXT,
+    power: "2",
+    toughness: "2",
+};
+
+describe("per-turn spell cap — one excluded card type, golden fixtures (CR 601.3, 205.2b)", () => {
+    it("Deafening Silence", () => {
+        expect(sortKeys(compiled(DEAFENING_SILENCE))).toEqual(
+            sortKeys({
+                name: "Deafening Silence",
+                types: ["Enchantment"],
+                manaCost: { W: 1 },
+                oracleText: SILENCE_TEXT,
+                compiledStaticEffects: [
+                    {
+                        kind: "cast-restriction",
+                        id: "deafening-silence-spell-cap",
+                        oracleText: SILENCE_TEXT,
+                        maxSpellsEachTurn: 1,
+                        spells: { excludeTypes: "Creature" },
+                    },
+                ],
+            })
+        );
+    });
+    it("Ethersworn Canonist", () => {
+        expect(sortKeys(compiled(ETHERSWORN_CANONIST))).toEqual(
+            sortKeys({
+                name: "Ethersworn Canonist",
+                types: ["Artifact", "Creature"],
+                subtypes: ["Human", "Cleric"],
+                manaCost: { X: 1, W: 1 },
+                power: 2,
+                toughness: 2,
+                oracleText: CANONIST_TEXT,
+                compiledStaticEffects: [
+                    {
+                        kind: "cast-restriction",
+                        id: "ethersworn-canonist-spell-cap",
+                        oracleText: CANONIST_TEXT,
+                        maxSpellsEachTurn: 1,
+                        spells: { excludeTypes: "Artifact" },
+                    },
+                ],
+            })
+        );
+    });
+});
+
 describe("per-turn spell cap — refusals (fail-closed)", () => {
     it.each([
-        // a class of spell (Deafening Silence's shape)
-        "Each player can't cast more than one noncreature spell each turn.",
+        // a class that is not one excluded card type (Phyrexian Censor's is a
+        // subtype, which the per-type tally cannot count)
+        "Each player can't cast more than one non-Phyrexian spell each turn.",
+        "Each player can't cast more than one creature spell each turn.",
+        "Each player can't cast more than one noncreature, nonartifact spell each turn.",
+        "Each player can't cast more than one blue spell each turn.",
+        // the class on another caster
+        "You can't cast more than one noncreature spell each turn.",
+        "Enchanted player can't cast more than one spell each turn.",
+        // two different classes: the spell counted is not the spell forbidden
+        "Each player who has cast a nonartifact spell this turn can't cast additional noncreature spells.",
+        "Each player who has cast a spell this turn can't cast additional spells.",
         // another caster
         "Your opponents can't cast more than one spell each turn.",
         // another count or window
@@ -150,7 +225,14 @@ describe("per-turn spell cap — the cast gate (CR 601.3, 101.2)", () => {
     function gate(
         casterId: string,
         castSoFar: number,
-        card: Parameters<typeof oracleCard>[0] = RULE_OF_LAW
+        card: Parameters<typeof oracleCard>[0] = RULE_OF_LAW,
+        {
+            probe = grizzlyBears().id,
+            byType = {},
+        }: {
+            probe?: string;
+            byType?: Partial<Record<CardType, number>>;
+        } = {}
     ) {
         return withTemporaryDefinition(cap(card), () => {
             const state = makeState({
@@ -164,15 +246,17 @@ describe("per-turn spell cap — the cast gate (CR 601.3, 101.2)", () => {
                             }),
                         ],
                         spellsCastThisTurn: casterId === "p1" ? castSoFar : 0,
+                        spellTypesCastThisTurn: casterId === "p1" ? byType : {},
                     }),
                     makePlayer("p2", {
                         spellsCastThisTurn: casterId === "p2" ? castSoFar : 0,
+                        spellTypesCastThisTurn: casterId === "p2" ? byType : {},
                     }),
                 ],
                 activePlayerId: "p1",
                 priorityPlayerId: casterId,
             });
-            const spell = makeInstance(grizzlyBears().id, {
+            const spell = makeInstance(probe, {
                 id: "probe-spell",
                 controllerId: casterId,
                 ownerId: casterId,
@@ -198,5 +282,33 @@ describe("per-turn spell cap — the cast gate (CR 601.3, 101.2)", () => {
     });
     it("…and leaves an opponent's second spell free", () => {
         expect(gate("p2", 1, MODERATION)).toBeUndefined();
+    });
+
+    const bolt = () => getCardByName("Lightning Bolt")!.id;
+    it("the noncreature cap forbids either player's second noncreature spell", () => {
+        const opts = () => ({ probe: bolt(), byType: { Instant: 1 } });
+        expect(gate("p1", 1, DEAFENING_SILENCE, opts())).toBe(SILENCE_TEXT);
+        expect(gate("p2", 1, DEAFENING_SILENCE, opts())).toBe(SILENCE_TEXT);
+    });
+    it("…never a creature spell, and creature spells do not count", () => {
+        expect(
+            gate("p2", 1, DEAFENING_SILENCE, { byType: { Instant: 1 } })
+        ).toBeUndefined();
+        expect(
+            gate("p2", 2, DEAFENING_SILENCE, {
+                probe: bolt(),
+                byType: { Creature: 2 },
+            })
+        ).toBeUndefined();
+    });
+    it("the nonartifact cap counts creature spells and leaves artifacts out", () => {
+        expect(
+            gate("p2", 1, ETHERSWORN_CANONIST, { byType: { Creature: 1 } })
+        ).toBe(CANONIST_TEXT);
+        expect(
+            gate("p2", 1, ETHERSWORN_CANONIST, {
+                byType: { Artifact: 1, Creature: 1 },
+            })
+        ).toBeUndefined();
     });
 });
