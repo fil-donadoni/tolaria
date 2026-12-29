@@ -21,6 +21,7 @@ import {
     resolveTopOfStack,
     type GameState,
 } from "../../../../gre/state";
+import { projectPublicState } from "../../../../gameProjections";
 import { applyAllCombatDamage } from "../../../../gre/phases";
 import { getDefinition } from "../../../index";
 
@@ -70,6 +71,14 @@ describe("Gideon's Intervention — cast lock (CR 601.3)", () => {
         const spell = makeInstance(lightningBolt().id, { id: "b" });
         expect(castProhibitionReason("p1", spell, state)).toBeDefined();
         expect(castProhibitionReason("p2", spell, state)).toBeUndefined();
+    });
+
+    it("the lock survives the wire projection", () => {
+        const state = board("Lightning Bolt");
+        const projected = projectPublicState(state, 1, "p1");
+        const spell = makeInstance(lightningBolt().id, { id: "b" });
+        expect(castProhibitionReason("p1", spell, projected)).toBeDefined();
+        expect(castProhibitionReason("p2", spell, projected)).toBeUndefined();
     });
 
     it("another name, or no name chosen, locks nothing", () => {
