@@ -2,6 +2,8 @@
 // look like, now that /decks/$slug has its new design? Reference: Archidekt.
 // ?variant=A Workbench, B Quick add, C Gallery, 0 today's editor.
 // Nothing saves: every edit lives in memory until the page reloads.
+// VERDICT (owner, 2026-12-29): B Quick add. The card preview answers to a click
+// only, here, on the deck page and in Sideboarding. A and C are rejected.
 import { useCallback, useState, type ComponentProps } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import DeckBuilder from "../deck-builder";
