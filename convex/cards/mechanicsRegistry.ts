@@ -1479,6 +1479,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         // Parametrized keyword: the declared string is `dredge N`
         // ("dredge 3"), matched by bindingPattern like `hideaway N`.
         bindingPattern: /^dredge \d+$/i,
+        enforcement: READS_STRING,
         binding: "convex/cards/abilities/dredge.ts",
         note: "PRD #1266 — the engine half (issue #3670): a `dredge N` card in the drawing player's own graveyard is read through `resolveZoneKeywords` (CR 113.6b) and offered as an OPTIONAL `dredge` draw-replacement outcome on the CR 616.1 replacement-order pick, beside the battlefield's draw replacements, with a `Draw normally` option when every applicable one is optional (CR 616.1e). CR 702.52b: not offered with fewer than N cards in library. The commit mills N through the single `millCards` choke point and returns the card to hand; no card is drawn. Discovery: the keyword is read off the owner's graveyard instance; gate: CR 702.52b library size; commit: `millCards` + hand return; bot: enumerates `replacement-order` candidates (dredge / Draw normally) and values them through the pick; UI: the existing replacement-order dialog. Shipped by Life from the Loam (rav/green.cards.ts).",
     },
