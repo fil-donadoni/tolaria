@@ -12,12 +12,14 @@ function entry(name: string) {
 describe("deckTokens", () => {
     it("names each token once, with every card that makes it", () => {
         const herd = entry("Call of the Herd");
-        const tokens = deckTokens([herd, herd, entry("Duress")]);
+        const ambush = entry("Elephant Ambush");
+        const tokens = deckTokens([herd, herd, entry("Duress"), ambush]);
         expect(tokens).toHaveLength(1);
         expect(tokens[0]).toMatchObject({
             spec: { name: "Elephant", power: 3, toughness: 3 },
             sourceId: herd.cardId,
-            makers: ["Call of the Herd"],
+            makers: ["Call of the Herd", "Elephant Ambush"],
+            makerIds: [herd.cardId, ambush.cardId],
         });
     });
 
