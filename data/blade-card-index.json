@@ -1035,6 +1035,13 @@
             "needsSetup": false
         }
     ],
+    "Lion's Eye Diamond": [
+        {
+            "label": "fast mana: cracks Lion's Eye Diamond in response to its own Wheel of Fortune",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Living Death": [
         {
             "label": "Graveyard hate: casts the mass reanimation spell with no exile artifact across the table",
