@@ -16008,6 +16008,16 @@
         "source": "compiled"
     },
     {
+        "name": "Breath of the Sleepless",
+        "scryfallId": "8c59af37-5c01-4f65-97f6-2478aa29949a",
+        "oracleId": "eb887067-4466-45da-8387-4444fdc723f8",
+        "firstSet": "voc",
+        "firstPrintId": "8c59af37-5c01-4f65-97f6-2478aa29949a",
+        "firstPrintSet": "voc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Breathstealer",
         "scryfallId": "0cd9da69-5e57-4719-a712-630c9464fada",
         "oracleId": "17d18e2f-2d8d-449e-9356-a7351bf0f8c2",
@@ -16291,6 +16301,16 @@
         "firstPrintId": "89960a74-9e17-4e30-874a-4286dd4c917d",
         "firstPrintSet": "khm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Brineborn Cutthroat",
+        "scryfallId": "0857765f-afd7-418a-a93b-c0bd1b1f037e",
+        "oracleId": "916cb70f-3b06-48ed-972d-75f805aa0892",
+        "firstSet": "m20",
+        "firstPrintId": "0857765f-afd7-418a-a93b-c0bd1b1f037e",
+        "firstPrintSet": "m20",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -34588,6 +34608,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dream Spoilers",
+        "scryfallId": "4efd1963-fe71-42c1-8ad7-53fd80145ca6",
+        "oracleId": "07c3e91c-3593-4797-b7be-ef4fb2913cef",
+        "firstSet": "woe",
+        "firstPrintId": "4efd1963-fe71-42c1-8ad7-53fd80145ca6",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dream Stalker",
         "scryfallId": "a0e8fc8e-3b23-4275-b19b-43aa6a307619",
         "oracleId": "6e67551b-1f6e-4ef4-9baf-520607b8cb61",
@@ -41487,6 +41517,16 @@
         "firstPrintId": "f7bb0716-e0fc-415d-8fc3-d3f5ee31e9c5",
         "firstPrintSet": "5dn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Eyes of the Wisent",
+        "scryfallId": "c6725b96-7390-4599-9d5f-ba08755605af",
+        "oracleId": "3c59ab03-8744-4148-be06-eb1b0147f2cc",
+        "firstSet": "lrw",
+        "firstPrintId": "c6725b96-7390-4599-9d5f-ba08755605af",
+        "firstPrintSet": "lrw",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -51727,6 +51767,16 @@
         "firstPrintId": "94cc72b7-b593-438f-a07a-35f2452e1c48",
         "firstPrintSet": "shm",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Glen Elendra Pranksters",
+        "scryfallId": "2a71800f-3e67-4cfb-a3b1-8c073a91b909",
+        "oracleId": "4b02df52-d6c0-4735-b2b8-d637cb41f0ba",
+        "firstSet": "lrw",
+        "firstPrintId": "2a71800f-3e67-4cfb-a3b1-8c073a91b909",
+        "firstPrintSet": "lrw",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -85652,6 +85702,16 @@
         "firstPrintId": "b8cdd6a7-f772-4ccb-914f-63f52ed54d6b",
         "firstPrintSet": "lea",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Nightmare Sower",
+        "scryfallId": "35dfa0f9-faf3-4a85-b02d-0c5830783511",
+        "oracleId": "4121b7d9-5fbe-40e2-a2a6-d7633f423b5f",
+        "firstSet": "ecl",
+        "firstPrintId": "35dfa0f9-faf3-4a85-b02d-0c5830783511",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -138326,6 +138386,16 @@
         "source": "compiled"
     },
     {
+        "name": "Unwelcome Sprite",
+        "scryfallId": "902f8d86-fde2-4cdf-88f0-bf63d616f3af",
+        "oracleId": "d0a38e8c-c42c-4c99-8a44-d390ff2511ff",
+        "firstSet": "ecl",
+        "firstPrintId": "902f8d86-fde2-4cdf-88f0-bf63d616f3af",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Unwilling Ingredient",
         "scryfallId": "30448144-639a-43c7-a408-bd6ed543c231",
         "oracleId": "40d483fb-0dc7-413e-87f9-8d7cb7883fca",
@@ -142347,6 +142417,16 @@
         "source": "compiled"
     },
     {
+        "name": "Voice of Resurgence",
+        "scryfallId": "07246783-d475-4f61-99ac-e2b574072349",
+        "oracleId": "5cbbb3f3-63a4-4983-81ea-8c405b10e63f",
+        "firstSet": "dgm",
+        "firstPrintId": "07246783-d475-4f61-99ac-e2b574072349",
+        "firstPrintSet": "dgm",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Voice of the Provinces",
         "scryfallId": "b785276b-3778-49f3-b46f-a1f3d91db097",
         "oracleId": "81b15ed1-7069-4f8b-96b9-f6d67298afef",
@@ -142866,6 +142946,16 @@
         "firstPrintId": "74364056-f4ee-46d3-834d-a5157ec312b9",
         "firstPrintSet": "bfz",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Voracious Tome-Skimmer",
+        "scryfallId": "1a696fe5-410c-4699-b1d1-1a9c771d664a",
+        "oracleId": "25b0876e-c995-486e-8536-6e68b76b9c86",
+        "firstSet": "ecl",
+        "firstPrintId": "1a696fe5-410c-4699-b1d1-1a9c771d664a",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

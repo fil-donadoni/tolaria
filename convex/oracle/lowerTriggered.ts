@@ -637,6 +637,9 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.castFromZone !== undefined
                     ? { castFromZone: head.castFromZone }
                     : {}),
+                ...(head.duringTurnOf !== undefined
+                    ? { duringTurnOf: head.duringTurnOf }
+                    : {}),
                 ...(head.manaValueEqualsSourceCounters !== undefined
                     ? {
                           manaValueEqualsSourceCounters:
