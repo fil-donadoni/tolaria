@@ -95,7 +95,8 @@ export function triggerViewPermanent(
 /** One graveyard row of a `TriggerStateView`. CR 118.1 — graveyard contents
  *  feed the exile-from-graveyard activation-cost affordability hint (Grim
  *  Lavamancer, Night Soil); CR 701.59a — collect evidence prices the pile by
- *  mana value, read off the definition id (`gre/collectEvidence.ts`). */
+ *  mana value, read off the definition id (`gre/collectEvidence.ts`); CR 404.1
+ *  — a graveyard count of one subtype reads `subtypes`. */
 export function triggerViewGraveyardCard(
     c: CardInstanceState
 ): TriggerViewGraveyardCard {
@@ -104,5 +105,6 @@ export function triggerViewGraveyardCard(
         id: c.id,
         ownerId: c.ownerId,
         types: c.types ?? [],
+        ...(c.subtypes !== undefined ? { subtypes: c.subtypes } : {}),
     };
 }

@@ -32,6 +32,7 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../../gre/state";
+import { minimalManaGateView } from "../../gre/constants";
 import { advancePhase } from "../../gre/phases";
 import { buildTriggerItem } from "../../gre/triggers";
 import { compileCard } from "../compile";
@@ -385,30 +386,79 @@ const definitionOf = (card: OracleCard, id: string): ExpandedCardDefinition =>
 const graveCard = (cardId: string, id: string): CardInstanceState =>
     makeInstance(cardId, { id, zone: "graveyard" });
 
+/** Into p1's upkeep with `def` on the battlefield and `graveyard`: the
+ *  +1/+1 counters its upkeep trigger put on it. */
+function upkeepCounters(
+    def: ExpandedCardDefinition,
+    graveyard: CardInstanceState[]
+): number {
+    const source = makeInstance(def.id, { id: "source" });
+    const state = makeState({
+        activePlayerId: "p1",
+        priorityPlayerId: "p1",
+        phase: "UNTAP",
+        players: [
+            makePlayer("p1", { battlefield: [source], graveyard }),
+            makePlayer("p2"),
+        ],
+    });
+    advancePhase(state);
+    expect(state.phase).toBe("UPKEEP");
+    if (state.stack.length > 0) resolveTopOfStack(state);
+    return source.counters?.["+1/+1"] ?? 0;
+}
+
 describe("engine — each position counts only its kind", () => {
     it("the intervening if counts creature cards, not lands (CR 603.4)", () => {
         const def = definitionOf(GIXIAN_SKULLFLAYER, "gy-kind-trigger");
         withTemporaryDefinition(def, () => {
-            /** Into p1's upkeep: the counters the trigger put on its source. */
-            const counters = (graveyard: CardInstanceState[]): number => {
-                const source = makeInstance(def.id, { id: "source" });
-                const state = makeState({
-                    activePlayerId: "p1",
-                    priorityPlayerId: "p1",
-                    phase: "UNTAP",
-                    players: [
-                        makePlayer("p1", { battlefield: [source], graveyard }),
-                        makePlayer("p2"),
-                    ],
-                });
-                advancePhase(state);
-                expect(state.phase).toBe("UPKEEP");
-                if (state.stack.length > 0) resolveTopOfStack(state);
-                return source.counters?.["+1/+1"] ?? 0;
-            };
             const two = [graveCard(BEARS, "c1"), graveCard(ELVES, "c2")];
-            expect(counters([...two, graveCard(BEARS, "c3")])).toBe(1);
-            expect(counters([...two, graveCard(FOREST, "l1")])).toBe(0);
+            expect(upkeepCounters(def, [...two, graveCard(BEARS, "c3")])).toBe(
+                1
+            );
+            expect(upkeepCounters(def, [...two, graveCard(FOREST, "l1")])).toBe(
+                0
+            );
+        });
+    });
+
+    it("the intervening if counts an Elf card by subtype (CR 603.4, CR 205.3)", () => {
+        const def = definitionOf(
+            oracleCard({
+                name: "Test Creature",
+                manaCost: "{2}{G}",
+                typeLine: "Creature — Rabbit",
+                oracleText:
+                    "At the beginning of your upkeep, if there is an Elf card in your graveyard, put a +1/+1 counter on this creature.",
+                power: "2",
+                toughness: "2",
+            }),
+            "gy-kind-trigger-subtype"
+        );
+        withTemporaryDefinition(def, () => {
+            expect(upkeepCounters(def, [graveCard(ELVES, "e")])).toBe(1);
+            expect(upkeepCounters(def, [graveCard(BEARS, "b")])).toBe(0);
+            // The built view (mana gates, the client's hints) carries the
+            // subtypes the live state does.
+            const source = makeInstance(def.id, { id: "source" });
+            const holds = (card: CardInstanceState): boolean =>
+                def.triggeredAbilities![0]!.interveningIf!(
+                    {
+                        type: "PHASE_BEGIN",
+                        phase: "UPKEEP",
+                        activePlayerId: "p1",
+                    } as GameEvent,
+                    source,
+                    minimalManaGateView([
+                        {
+                            playerId: "p1",
+                            battlefield: [source],
+                            graveyard: [card],
+                        },
+                    ])
+                );
+            expect(holds(graveCard(ELVES, "e"))).toBe(true);
+            expect(holds(graveCard(BEARS, "b"))).toBe(false);
         });
     });
 
