@@ -1,5 +1,12 @@
-// PROTOTYPE — the working deck, in memory only: nothing here ever saves.
-import { useCallback, useMemo, useState, type ComponentProps } from "react";
+// PROTOTYPE — the working deck. Nothing reaches the server; a new deck is kept
+// in localStorage until Done.
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type ComponentProps,
+} from "react";
 import { tryGetCardByName } from "@convex/cards/catalogue";
 import {
     FORMAT_RULES,
@@ -25,6 +32,14 @@ import {
     type CardIndexEntry,
     type CardSearchFilters,
 } from "../useCardSearch";
+import {
+    clearDraft,
+    markLeft,
+    markOpen,
+    readDraft,
+    wasRefreshed,
+    writeDraft,
+} from "./new-deck-draft";
 import { takeTokens } from "./search-syntax";
 
 export type Zone = "main" | "side";
@@ -38,17 +53,51 @@ const NONE = { main: 0, side: 0 };
 export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
     const { initialDeck, initialDeckList, defaultFormat, fullCatalogue } =
         props;
+    const isNew = !initialDeck;
+    // A refresh always gets its deck back; an empty one is not worth a question.
+    const [found] = useState(() => {
+        const draft = isNew ? readDraft() : null;
+        const refreshed = wasRefreshed();
+        const cards = draft ? draft.main.length + draft.side.length : 0;
+        return refreshed || cards > 0 ? { draft, refreshed } : null;
+    });
+    const draft = found?.draft;
+    const [resuming, setResuming] = useState(
+        Boolean(draft) && !found?.refreshed
+    );
     const [format, setFormat] = useState<FormatId>(
-        initialDeck?.format ?? defaultFormat ?? "freeform"
+        initialDeck?.format ?? draft?.format ?? defaultFormat ?? "freeform"
     );
     const [name, setName] = useState(
-        () => initialDeck?.name ?? nextDeckName(initialDeckList)
+        () => initialDeck?.name ?? draft?.name ?? nextDeckName(initialDeckList)
     );
-    const [art, setArt] = useState(initialDeck?.featuredCardId ?? null);
+    const [art, setArt] = useState(
+        initialDeck?.featuredCardId ?? draft?.art ?? null
+    );
     const [history, setHistory] = useState<Working[]>(() => [
-        { main: initialDeck?.cards ?? [], side: initialDeck?.sideboard ?? [] },
+        {
+            main: initialDeck?.cards ?? draft?.main ?? [],
+            side: initialDeck?.sideboard ?? draft?.side ?? [],
+        },
     ]);
     const deck = history[0];
+    useEffect(() => {
+        if (isNew) writeDraft({ name, format, art, ...deck });
+    }, [isNew, name, format, art, deck]);
+    useEffect(() => {
+        if (!isNew) return;
+        markOpen();
+        return () => void markLeft();
+    }, [isNew]);
+    const resume = useCallback(() => setResuming(false), []);
+    const startOver = useCallback(() => {
+        clearDraft();
+        setResuming(false);
+        setFormat(defaultFormat ?? "freeform");
+        setName(nextDeckName(initialDeckList));
+        setArt(null);
+        setHistory([{ main: [], side: [] }]);
+    }, [defaultFormat, initialDeckList]);
     const change = useCallback(
         (next: (d: Working) => Working) =>
             setHistory((h) => {
@@ -219,7 +268,10 @@ export function useProtoEditor(props: ComponentProps<typeof DeckBuilder>) {
 
     return {
         setFormat,
-        isNew: !initialDeck,
+        isNew,
+        resuming,
+        resume,
+        startOver,
         minMain: FORMAT_RULES[format].minMain,
         /** Cards still missing, when that is all that makes the deck illegal. */
         missing:

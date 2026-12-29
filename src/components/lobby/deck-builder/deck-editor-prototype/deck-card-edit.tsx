@@ -1,12 +1,9 @@
 // PROTOTYPE — what the deck page's own tile and row need to become editable:
 // the zone they sit in, the stepper that replaces the copy badge, dragging.
-import { createContext, useContext, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import type { DeckRow } from "~/lib/deck-page/deckPageTypes";
-import type { ProtoEditor, Zone } from "./use-proto-editor";
+import { DeckEditContext, DeckZoneContext } from "./deck-edit-context";
 import RowStepper from "./row-stepper";
-
-export const DeckZoneContext = createContext<Zone>("main");
-export const DeckEditContext = createContext<ProtoEditor | null>(null);
 
 export function useDeckCardEdit(
     row: DeckRow,

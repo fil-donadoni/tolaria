@@ -11,7 +11,7 @@ import { toggleBucketFocus } from "~/lib/deck-page/deckFocus";
 import type { DeckColorKey } from "~/lib/deck-page/deckPageTypes";
 import { deckBands } from "~/lib/deck-page/deckPageGroups";
 import BasicsButton from "./basics-button";
-import { DeckZoneContext } from "./deck-card-edit";
+import { DeckZoneContext } from "./deck-edit-context";
 import type { DeckAreaState } from "./use-deck-area";
 import type { ProtoEditor } from "./use-proto-editor";
 

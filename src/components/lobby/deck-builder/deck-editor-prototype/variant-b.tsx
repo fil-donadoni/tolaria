@@ -98,12 +98,7 @@ export default function VariantB({
                     {browse}
                 </DeckBar>
             )}
-            <Sheet
-                open={open}
-                onOpenChange={setOpen}
-                modal={false}
-                disablePointerDismissal
-            >
+            <Sheet open={open} onOpenChange={setOpen} modal={false}>
                 <SheetContent
                     side={area.phone ? "bottom" : "left"}
                     title="Card search"

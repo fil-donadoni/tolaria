@@ -1,15 +1,18 @@
 // PROTOTYPE — throwaway. Question: what should the deck editor with card search
 // look like, now that /decks/$slug has its new design? Reference: Archidekt.
 // ?variant=A Workbench, B Quick add, C Gallery, 0 today's editor.
-// Nothing saves: every edit lives in memory until the page reloads.
+// Nothing reaches the server. A new deck is kept in localStorage until Done;
+// edits to an existing deck live until the page reloads.
 // VERDICT (owner, 2026-12-29): B Quick add. The card preview answers to a click
 // only, here, on the deck page and in Sideboarding. A and C are rejected.
 import { useCallback, useState, type ComponentProps } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import DeckBuilder from "../deck-builder";
-import { DeckEditContext } from "./deck-card-edit";
+import { DeckEditContext } from "./deck-edit-context";
 import DropTargets from "./drop-targets";
+import { clearDraft } from "./new-deck-draft";
 import ProtoSwitcher from "./proto-switcher";
+import ResumeDraftDialog from "./resume-draft-dialog";
 import SavedDeckPage from "./saved-deck-page";
 import { useProtoEditor } from "./use-proto-editor";
 import VariantA from "./variant-a";
@@ -69,14 +72,18 @@ export default function DeckEditorPrototype(
                 <Variant
                     key={key}
                     editor={editor}
-                    onClose={() =>
-                        editor.model.size > 0 ? setDone(true) : lobby()
-                    }
+                    onClose={() => {
+                        // Done saves: the draft has served its purpose.
+                        if (editor.isNew) clearDraft();
+                        if (editor.model.size > 0) setDone(true);
+                        else lobby();
+                    }}
                 />
             ) : (
                 <DeckBuilder {...props} sinks={NO_SAVE} onDelete={undefined} />
             )}
             <DropTargets editor={editor} />
+            <ResumeDraftDialog editor={editor} />
             <ProtoSwitcher items={ITEMS} current={key} onChange={change} />
         </DeckEditContext.Provider>
     );

@@ -28,7 +28,7 @@ export default function EditorHeader({
                     className="h-auto max-w-md min-w-0 border-transparent bg-transparent -ml-2 px-2 type-page-title text-parchment md:type-page-title hover:border-border-subtle"
                 />
             </div>
-            <div className="flex items-center gap-4 max-md:order-last max-md:w-full [&_div]:mb-0">
+            <div className="flex items-center gap-4 max-md:order-last max-md:w-full max-md:flex-wrap max-md:gap-y-2 [&_div]:mb-0">
                 <SideboardZoneLabel count={editor.model.size}>
                     Main
                 </SideboardZoneLabel>

@@ -2,7 +2,7 @@ import { UNGROUPED_COLUMN_ID } from "@convex/deckLayout";
 import type { DeckCardReader } from "~/hooks/useDeckCardReader";
 import type { DeckBand, DeckFocus } from "~/lib/deck-page/deckPageTypes";
 import { cn } from "~/lib/utils";
-import { DeckZoneContext } from "~/components/lobby/deck-builder/deck-editor-prototype/deck-card-edit";
+import { DeckZoneContext } from "~/components/lobby/deck-builder/deck-editor-prototype/deck-edit-context";
 import DeckBands from "./deck-bands";
 import DeckGroupHeader from "./deck-group-header";
 import DeckListRow from "./deck-list-row";
