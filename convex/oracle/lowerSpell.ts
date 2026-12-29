@@ -601,6 +601,17 @@ export function lowerKickers(
                 filter: kicker.sacrifice.filter,
                 count: kicker.sacrifice.count,
             };
+        // CR 701.9a — the discard leg is paid from the caster's hand.
+        if (kicker.discard !== undefined)
+            cost.hand = {
+                action: "discard",
+                requirements: [
+                    {
+                        filter: kicker.discard.filter,
+                        count: kicker.discard.count,
+                    },
+                ],
+            };
         if (kicker.multi) cost.multi = true;
         out.push(cost);
     }

@@ -638,16 +638,10 @@ describe("Kicker gold over the hand-written catalogue", () => {
         }
         // Arctic Merfolk's "Return a creature you control to its owner's hand"
         // is a cost leg the shared cost grammar does not read (it reads a
-        // return of the SOURCE only). Dralnu's Pet's "Discard a creature card"
-        // is a hand leg it does not read either (compiler-gap, issue #7552).
-        // Thieving Skydiver's "Kicker {X}. X can't be 0." carries a lower
-        // bound on X (`minX`) the kicker grammar does not read (compiler-gap,
-        // issue #2693).
-        expect(refused.sort()).toEqual([
-            "Arctic Merfolk",
-            "Dralnu's Pet",
-            "Thieving Skydiver",
-        ]);
+        // return of the SOURCE only). Thieving Skydiver's "Kicker {X}. X
+        // can't be 0." carries a lower bound on X (`minX`) the kicker grammar
+        // does not read (compiler-gap, issue #2693).
+        expect(refused.sort()).toEqual(["Arctic Merfolk", "Thieving Skydiver"]);
         expect(accepted).toBeGreaterThan(30);
     });
 });
@@ -667,7 +661,7 @@ describe("Kicker refusals — grammar", () => {
             "Kicker—Return a creature you control to its owner's hand.",
             "a return leg the cost grammar does not read",
         ],
-        ["Kicker—Discard a card.", "a discard leg with no kicker field"],
+        ["Kicker—Discard a card at random.", "a random discard leg"],
         ["Kicker—Sacrifice a land", "dashed form without its stop"],
         ["Multikicker—Sacrifice a land.", "a non-mana multikicker"],
     ])("refuses %s (%s)", (line) => {
