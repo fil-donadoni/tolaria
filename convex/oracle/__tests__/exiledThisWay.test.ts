@@ -266,6 +266,9 @@ describe("refusals (fail-closed)", () => {
         // Another quality than "creature card".
         "Exile up to one target card from a graveyard. If a land card was exiled this way, you gain 1 life.",
         "Exile target card from a graveyard. If it was a land card, you gain 1 life.",
+        // Two noncreature wordings no corpus card prints.
+        "Exile target card from a graveyard. If it was a noncreature card, you gain 1 life.",
+        "Exile target card from a graveyard. If a noncreature card was exiled this way, you gain 1 life.",
         // "It" is not a card a graveyard exile announced.
         "If it was a creature card, you gain 1 life.",
         "Exile target creature. If it was a creature card, you gain 1 life.",
@@ -332,17 +335,17 @@ describe("what was exiled decides (CR 608.2c, 608.2h)", () => {
     });
 
     // CR 608.2h — the second gate reads the same card as the first, and a card
-    // that was never exiled is not a noncreature card.
-    const BOTH = register(
-        "both",
-        "Exile target card from a graveyard. If it was a creature card, you gain 1 life. If a noncreature card is exiled this way, each opponent loses 1 life."
-    );
+    // that was never exiled is not a noncreature card. Registered inside the
+    // test: a rule that stops reading the text reds these rows, not the file.
+    const BOTH =
+        "Exile up to one target card from a graveyard. If it was a creature card, you gain 1 life. If a noncreature card is exiled this way, each opponent loses 1 life.";
     it.each([
-        ["a creature card", ["body"], "p2-body0", [21, 20]],
-        ["a land card", ["land"], "p2-land0", [20, 19]],
-        ["a target already gone", [], "p2-land0", [20, 20]],
-    ] as const)("two gates — %s", (_, pile, target, life) => {
-        expect(cast(BOTH, [], [...pile], [target]).life).toEqual(life);
+        ["a creature card", ["body"], ["p2-body0"], [21, 20]],
+        ["a land card", ["land"], ["p2-land0"], [20, 19]],
+        ["no target", ["land"], [], [20, 20]],
+    ] as const)("two gates — %s", (kind, pile, targets, life) => {
+        const defId = register(`both-${kind}`, BOTH);
+        expect(cast(defId, [], [...pile], [...targets]).life).toEqual(life);
     });
 
     it("for each — two creature cards from two graveyards count twice", () => {
