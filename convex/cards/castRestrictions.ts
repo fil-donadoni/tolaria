@@ -538,8 +538,8 @@ function relationNamesCaster(
     return true;
 }
 
-/** CR 109.4 — the lands `playerId` controls right now, by live type and live
- *  controller, whichever battlefield array holds them. */
+/** The lands `playerId` controls right now, by live type and live controller,
+ *  whichever battlefield array holds them. */
 function countLandsControlledBy(
     playerId: string,
     state: CastRestrictionStateView

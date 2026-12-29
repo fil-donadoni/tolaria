@@ -182,7 +182,7 @@ describe("cast-mana-value-lock: the caster's land count (CR 601.3)", () => {
     });
     it("counts by control and by live type, on either battlefield", () => {
         const state = board(LANDS_LOCK, THREE, 2);
-        // CR 109.4 — control decides, whichever array holds the permanent.
+        // Control decides, whichever array holds the permanent.
         getPlayer(state, "p1").battlefield[0].controllerId = "p2";
         expect(reason(state)).toBeUndefined();
         getPlayer(state, "p2").battlefield[0].types = ["Artifact"];
