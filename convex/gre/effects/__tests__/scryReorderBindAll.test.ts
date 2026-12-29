@@ -28,6 +28,7 @@ const THREE = "test-surveil-bind-three";
 const ONE = "test-surveil-bind-one";
 const SPELL = "test-surveil-bind-spell";
 const RETRIEVE = "test-surveil-bind-retrieve";
+const GAIN_IF_BOUND = "test-surveil-bind-gain-if-bound";
 const REDIRECTOR = "test-surveil-bind-exile-redirector";
 
 const SURVEIL: EffectOp = {
@@ -88,6 +89,21 @@ preloadDefinitions([
         manaCost: {},
         types: ["Sorcery"],
         effects: [SURVEIL, TO_HAND],
+    },
+    {
+        id: GAIN_IF_BOUND,
+        name: "Test Surveil Gain If Bound",
+        rarity: "common",
+        manaCost: {},
+        types: ["Sorcery"],
+        effects: [
+            SURVEIL,
+            {
+                op: "if",
+                predicate: { picksNonEmpty: { ref: "$surveiled" } },
+                then: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
     },
     {
         id: RETRIEVE,
@@ -214,6 +230,20 @@ describe("scryReorder bindAll — the cards a surveil put into the graveyard (CR
         const p1 = state.players[0];
         expect(p1.hand).toHaveLength(0);
         expect(ids(p1.exile)).toEqual(["c1", "c2"]);
+    });
+
+    it("CR 614.6 — the binding is uncaptured when every binned card was exiled instead", () => {
+        const state = board([own("redirector", REDIRECTOR, "battlefield")]);
+        const life = state.players[0].life;
+        surveil(state, GAIN_IF_BOUND, [], ["c1", "c2"]);
+        expect(state.players[0].life).toBe(life);
+    });
+
+    it("the binding is captured when a binned card reached the graveyard", () => {
+        const state = board();
+        const life = state.players[0].life;
+        surveil(state, GAIN_IF_BOUND, ["c2"], ["c1"]);
+        expect(state.players[0].life).toBe(life + 1);
     });
 
     it("CR 202.3 + CR 119.3 — the surveiled card returns when its mana value is at most the life gained this turn", () => {
