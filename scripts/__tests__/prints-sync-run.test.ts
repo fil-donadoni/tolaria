@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Bootstrap planning for `prints:sync` (issue #5414, issue #7690): empty or
 // stale Card Prints tables make a token render the placeholder, silently.
 import { describe, expect, it } from "vitest";
@@ -108,6 +109,24 @@ describe("parsePrintsSyncArgs", () => {
             warnOnly: true,
             full: true,
         });
+    });
+});
+
+describe("token link rule owes a sync (issue #15149)", () => {
+    it("a digest recorded under the old rule is stale", () => {
+        const legacy = createHash("sha256")
+            .update(JSON.stringify({ ids: ["a"], rarityOverrides: {} }))
+            .digest("hex");
+        expect(
+            syncOwed(
+                {
+                    cardPrints: true,
+                    definitionTokenPrints: true,
+                    syncedDigest: legacy,
+                },
+                definitionSetDigest(["a"], {})
+            )
+        ).toEqual(["definition set changed since the last sync"]);
     });
 });
 

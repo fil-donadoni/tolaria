@@ -77,6 +77,9 @@ import {
     buildCardPrintRow,
     buildDefinitionIndex,
     buildDefinitionTokenRow,
+    emptyTokenIndex,
+    indexTokenRow,
+    type ScryfallDefaultCardRow,
     summarizePrintRows,
     type CardIndexRow,
     type CardPrintRow,
@@ -107,16 +110,55 @@ async function buildRows(
     definitionTokens: DefinitionTokenRow[];
     scanned: number;
 }> {
-    const rows: CardPrintRow[] = [];
-    const definitionTokens: DefinitionTokenRow[] = [];
+    // Token rows can arrive after the cards that link them (issue #15149):
+    // keep only the rows a definition matches, index every token, and build
+    // once the stream is complete.
+    const tokenIndex = emptyTokenIndex();
+    const matched: ScryfallDefaultCardRow[] = [];
     let scanned = 0;
     await streamDefaultCards((row) => {
         scanned++;
-        const built = buildCardPrintRow(row, definitionByOracleId, overrides);
-        if (built) rows.push(built);
-        const definition = buildDefinitionTokenRow(row, definitionByOracleId);
-        if (definition) definitionTokens.push(definition);
+        indexTokenRow(tokenIndex, row);
+        if (row.oracle_id && definitionByOracleId.has(row.oracle_id))
+            matched.push(row);
     });
+    const rows: CardPrintRow[] = [];
+    const definitionTokens: DefinitionTokenRow[] = [];
+    let changedLinks = 0;
+    for (const row of matched) {
+        const built = buildCardPrintRow(
+            row,
+            definitionByOracleId,
+            overrides,
+            tokenIndex
+        );
+        if (built) {
+            rows.push(built);
+            const plain = buildCardPrintRow(
+                row,
+                definitionByOracleId,
+                overrides
+            );
+            changedLinks += built.tokenPrints.filter(
+                (t, i) => t.tokenPrintId !== plain?.tokenPrints[i]?.tokenPrintId
+            ).length;
+        }
+        const definition = buildDefinitionTokenRow(
+            row,
+            definitionByOracleId,
+            tokenIndex
+        );
+        if (definition) {
+            definitionTokens.push(definition);
+            const plain = buildDefinitionTokenRow(row, definitionByOracleId);
+            changedLinks += definition.tokenPrints.filter(
+                (t, i) => t.tokenPrintId !== plain?.tokenPrints[i]?.tokenPrintId
+            ).length;
+        }
+    }
+    process.stderr.write(
+        `prints-sync: ${changedLinks} token link(s) changed by the nearest-in-time rule\n`
+    );
     return { rows, definitionTokens, scanned };
 }
 

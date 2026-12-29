@@ -16,6 +16,9 @@ export interface ScryfallDefaultCardRow {
     digital?: boolean;
     promo?: boolean;
     oversized?: boolean;
+    layout?: string;
+    /** `YYYY-MM-DD`; absent on a malformed row. */
+    released_at?: string;
     all_parts?: readonly {
         id: string;
         name: string;
@@ -32,6 +35,103 @@ export interface CardIndexRow {
 export interface TokenPrintRow {
     name: string;
     tokenPrintId: string;
+}
+
+/** One token printing, as the nearest-in-time choice sees it (issue #15149). */
+export interface TokenCandidate {
+    id: string;
+    oracleId: string;
+    set: string;
+    releasedAt?: string;
+    digital: boolean;
+    oversized: boolean;
+}
+
+/** Every token printing of the bulk, by Scryfall id and by `oracle_id`. The
+ *  bulk is streamed, so it is filled to the end BEFORE any row is built. */
+export interface TokenIndex {
+    byId: Map<string, TokenCandidate>;
+    byOracleId: Map<string, TokenCandidate[]>;
+}
+
+export function emptyTokenIndex(): TokenIndex {
+    return { byId: new Map(), byOracleId: new Map() };
+}
+
+const TOKEN_LAYOUTS: ReadonlySet<string> = new Set([
+    "token",
+    "double_faced_token",
+    "emblem",
+]);
+
+/** Adds `row` when it is a token printing; any other row is ignored. */
+export function indexTokenRow(
+    index: TokenIndex,
+    row: ScryfallDefaultCardRow
+): void {
+    if (!row.oracle_id || !row.layout || !TOKEN_LAYOUTS.has(row.layout)) return;
+    const candidate: TokenCandidate = {
+        id: row.id,
+        oracleId: row.oracle_id,
+        set: row.set,
+        releasedAt: row.released_at,
+        digital: Boolean(row.digital),
+        oversized: Boolean(row.oversized),
+    };
+    index.byId.set(row.id, candidate);
+    const list = index.byOracleId.get(row.oracle_id);
+    if (list) list.push(candidate);
+    else index.byOracleId.set(row.oracle_id, [candidate]);
+}
+
+const DAY_MS = 86_400_000;
+
+function dayOf(date: string | undefined): number | null {
+    if (!date) return null;
+    const ms = Date.parse(`${date}T00:00:00Z`);
+    return Number.isNaN(ms) ? null : Math.round(ms / DAY_MS);
+}
+
+/**
+ * The Token Print to show for a token `row` links (issue #15149). Scryfall
+ * links the NEWEST printing of the token when the edition printed none, so a
+ * 2001 card made a 2026 token. A linked token of the printing's own edition
+ * (Set `t` + the printing's Set, or the same release date) stands; otherwise
+ * the printing of the SAME token (`oracle_id`) released closest to the
+ * creator's, before or after: a tie goes to the earlier date, then the lower
+ * id. Digital-only and oversized printings are skipped unless nothing else
+ * exists. No index entry or no release date: the linked token stays.
+ */
+export function chooseTokenPrintId(
+    linkedId: string,
+    creator: ScryfallDefaultCardRow,
+    index: TokenIndex
+): string {
+    const linked = index.byId.get(linkedId);
+    const creatorDay = dayOf(creator.released_at);
+    if (!linked || creatorDay === null) return linkedId;
+    if (
+        linked.set === `t${creator.set}` ||
+        (linked.releasedAt && linked.releasedAt === creator.released_at)
+    )
+        return linkedId;
+    const all = index.byOracleId.get(linked.oracleId) ?? [];
+    const physical = all.filter((c) => !c.digital && !c.oversized);
+    const pool = physical.length > 0 ? physical : all;
+    let best: { id: string; distance: number; day: number } | null = null;
+    for (const c of pool) {
+        const day = dayOf(c.releasedAt);
+        if (day === null) continue;
+        const distance = Math.abs(day - creatorDay);
+        if (
+            !best ||
+            distance < best.distance ||
+            (distance === best.distance &&
+                (day < best.day || (day === best.day && c.id < best.id)))
+        )
+            best = { id: c.id, distance, day };
+    }
+    return best?.id ?? linkedId;
 }
 
 /** What the definition printing (the one whose id IS the Card ID, so it has
@@ -80,7 +180,10 @@ const DESIGNATION_MARKER_NAMES: ReadonlySet<string> = new Set(
  *  the designation carries its set-themed marker art, keyed by the granting
  *  printing exactly like its tokens (issue #1305). Names mirror
  *  `STATE_DESIGNATIONS` (`convex/cards/designations.ts`). */
-function tokenPrintsOf(row: ScryfallDefaultCardRow): TokenPrintRow[] {
+function tokenPrintsOf(
+    row: ScryfallDefaultCardRow,
+    tokenIndex?: TokenIndex
+): TokenPrintRow[] {
     return (row.all_parts ?? [])
         .filter(
             (part) =>
@@ -88,7 +191,12 @@ function tokenPrintsOf(row: ScryfallDefaultCardRow): TokenPrintRow[] {
                 (part.component === "combo_piece" &&
                     DESIGNATION_MARKER_NAMES.has(part.name.toLowerCase()))
         )
-        .map((part) => ({ name: part.name, tokenPrintId: part.id }));
+        .map((part) => ({
+            name: part.name,
+            tokenPrintId: tokenIndex
+                ? chooseTokenPrintId(part.id, row, tokenIndex)
+                : part.id,
+        }));
 }
 
 /**
@@ -98,15 +206,16 @@ function tokenPrintsOf(row: ScryfallDefaultCardRow): TokenPrintRow[] {
  * not naming an implemented Card Definition; the printing whose id IS the
  * Card ID (that is the definition itself, never a Card Print of it).
  *
- * Token Prints come straight from THIS row's `all_parts` `"token"` entries —
- * Scryfall already resolves the same-edition-else-paired fallback per
- * printing (PRD #4115 Further Notes), so there is no second fallback to
- * compute here.
+ * Token Prints come from THIS row's `all_parts` `"token"` entries; when the
+ * edition printed no token of its own, `chooseTokenPrintId` swaps Scryfall's
+ * newest-printing link for the one nearest in time (issue #15149). Without a
+ * `tokenIndex` the links are kept as Scryfall gave them.
  */
 export function buildCardPrintRow(
     row: ScryfallDefaultCardRow,
     definitionByOracleId: ReadonlyMap<string, string>,
-    overrides: RarityOverridesFile
+    overrides: RarityOverridesFile,
+    tokenIndex?: TokenIndex
 ): CardPrintRow | null {
     if (row.oversized) return null;
     if (!row.oracle_id) return null;
@@ -114,7 +223,7 @@ export function buildCardPrintRow(
     if (!cardId) return null;
     if (row.id === cardId) return null;
 
-    const tokenPrints = tokenPrintsOf(row);
+    const tokenPrints = tokenPrintsOf(row, tokenIndex);
 
     return {
         printId: row.id,
@@ -136,24 +245,31 @@ export function buildCardPrintRow(
  */
 export function buildDefinitionTokenRow(
     row: ScryfallDefaultCardRow,
-    definitionByOracleId: ReadonlyMap<string, string>
+    definitionByOracleId: ReadonlyMap<string, string>,
+    tokenIndex?: TokenIndex
 ): DefinitionTokenRow | null {
     if (row.oversized) return null;
     if (!row.oracle_id) return null;
     const cardId = definitionByOracleId.get(row.oracle_id);
     if (!cardId || row.id !== cardId) return null;
-    const tokenPrints = tokenPrintsOf(row);
+    const tokenPrints = tokenPrintsOf(row, tokenIndex);
     return tokenPrints.length > 0 ? { cardId, tokenPrints } : null;
 }
 
 export function buildCardPrintRows(
     scryfallRows: readonly ScryfallDefaultCardRow[],
     definitionByOracleId: ReadonlyMap<string, string>,
-    overrides: RarityOverridesFile
+    overrides: RarityOverridesFile,
+    tokenIndex?: TokenIndex
 ): CardPrintRow[] {
     const out: CardPrintRow[] = [];
     for (const row of scryfallRows) {
-        const built = buildCardPrintRow(row, definitionByOracleId, overrides);
+        const built = buildCardPrintRow(
+            row,
+            definitionByOracleId,
+            overrides,
+            tokenIndex
+        );
         if (built) out.push(built);
     }
     return out;
