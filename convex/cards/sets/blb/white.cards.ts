@@ -121,7 +121,6 @@ export const buildersTalent = defineCard(() => ({
 // 111.3) and then "scry 1" (CR 701.22a) — the shared `RABBIT_TOKEN` and the
 // `scryReorder` Op with `destination: "library-bottom"`. The Food ability is
 // the predefined Food text (CR 111.10b) written on the card itself.
-// hand-tail: When this artifact enters and when you sacrifice it, create a 1/1 white Rabbit creature token and scry 1. (#13484)
 export const carrotCake = defineCard(() => ({
     id: "eb03bb4f-8b4b-417e-bfc6-294cd2186b2e", // BLB 7
     rarity: "common",

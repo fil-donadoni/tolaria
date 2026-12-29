@@ -119,14 +119,4 @@ describe("lose life and create (CR 608.2c)", () => {
         );
         expect(compiled.state).toBe("ready");
     });
-
-    it("refuses another verb behind the life loss", () => {
-        expect(
-            compileCard(
-                enchantment(
-                    "At the beginning of your upkeep, you lose 1 life and scry 1."
-                )
-            ).state
-        ).toBe("unparsed");
-    });
 });

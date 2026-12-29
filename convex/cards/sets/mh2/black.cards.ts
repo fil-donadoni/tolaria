@@ -14,9 +14,8 @@ import { evokeTriggerDescriptor } from "../../abilities/evoke";
 // the single player-target legality gate, ignoring both
 // protection from everything (CR 702.16b)
 // and shroud (CR 702.18) — each applied to a player via CR 115.4 (issue
-// #2801). Two
-// `TriggeredAbility` entries (enters / attacks) share the identical effect
-// list: `choice(sacrifice-permanents)` + `sacrifice` for the
+// #2801). One
+// printed ability, one `enters-or-attacks` descriptor (ADR 0182): `choice(sacrifice-permanents)` + `sacrifice` for the
 // creature-or-planeswalker pick, `choice(discard-hand)` + `discard` for the
 // forced discard (CR 701.9a — unspecified "discards a card" is that player's
 // own choice), then `loseLife`/`draw`/`gainLife`.
@@ -47,7 +46,6 @@ const archonOfCrueltyTriggerEffects: EffectOp[] = [
     { op: "gainLife", player: "controller", amount: 3 },
 ];
 
-// hand-tail: Whenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life. (#8505)
 export const archonOfCruelty = defineCard(() => ({
     id: "1be9d9a4-d7ee-4854-abc2-85cabf993ec9",
     name: "Archon of Cruelty",
@@ -62,22 +60,10 @@ export const archonOfCruelty = defineCard(() => ({
     staticAbilities: ["flying"],
     triggerDescriptors: [
         {
-            id: "archon-of-cruelty-enters",
+            id: "archon-of-cruelty-trigger",
             oracleText:
-                "Whenever this creature enters, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.",
-            head: { kind: "entered", scope: "self" },
-            targetRequirement: {
-                type: "player",
-                count: 1,
-                controller: "opponent",
-            },
-            effects: archonOfCrueltyTriggerEffects,
-        },
-        {
-            id: "archon-of-cruelty-attacks",
-            oracleText:
-                "Whenever this creature attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.",
-            head: { kind: "attacks", scope: "self" },
+                "Whenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.",
+            head: { kind: "enters-or-attacks" },
             targetRequirement: {
                 type: "player",
                 count: 1,

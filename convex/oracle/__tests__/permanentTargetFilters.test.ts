@@ -346,16 +346,6 @@ const refused = (text: string, typeLine = "Creature — Bear") =>
 
 describe("Permanent target filters — refused neighbours", () => {
     it.each([
-        [
-            "a gain that is not the controller's",
-            "{self} deals 2 damage to target creature and target player gains 2 life.",
-            "Sorcery",
-        ],
-        [
-            "a loss after the damage",
-            "{self} deals 2 damage to target creature and you lose 2 life.",
-            "Sorcery",
-        ],
         ["your own graveyard", "Exile your graveyard.", "Sorcery"],
         [
             "an opponent's graveyard without a target",

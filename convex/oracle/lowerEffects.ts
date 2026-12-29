@@ -9295,16 +9295,22 @@ function lowerFrameChain(
                 ops.push(cloaked);
                 break;
             // CR 701.3a + CR 301.5 — the source Equipment onto the permanent
-            // the chain's cloak put onto the battlefield; the cloak binds it
-            // only now, so a cloak nothing reads back carries no binding.
+            // the chain's cloak put onto the battlefield, or, behind an "and"
+            // (`andChain.ts`), the one creature the instruction before it did;
+            // that Op binds it only now, so an entry nothing reads back
+            // carries no binding. CR 400.7j — a card that never entered binds
+            // nothing, and the Equipment stays where it is.
             case "attachToEntered": {
-                if (cloaked === null)
+                const entered = walk.introduced ?? soleMovedObject(walk);
+                if (cloaked === null && !entered?.creature)
                     return unlowerable(
-                        '"attach this Equipment to it" follows no cloak'
+                        '"attach this Equipment to it" follows no single creature put onto the battlefield'
                     );
-                const bind = cloaked.bind ?? walk.nextBind("cloaked");
-                cloaked.bind = bind;
-                ops.push({ op: "attach", target: { ref: bind } });
+                const op = cloaked ?? entered!.op;
+                op.bind ??= walk.nextBind(
+                    cloaked === null ? "that" : "cloaked"
+                );
+                ops.push({ op: "attach", target: { ref: op.bind } });
                 break;
             }
             // CR 701.34a — the ability's controller (or the spell's) is the

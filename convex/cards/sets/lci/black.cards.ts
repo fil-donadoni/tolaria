@@ -191,7 +191,6 @@ export const deepCavernBat = defineCard(() => ({
 // to self fires off its own death. The body is two exercised ops in printed
 // order: `scryReorder` (CR 701.22a, scry 1 = look at the top card, may put it
 // on the bottom) then `createToken` with the shared Treasure spec (CR 111.10a).
-// hand-tail: When this creature dies, scry 1 and create a Treasure token. (#14312)
 export const greedyFreebooter = defineCard(() => ({
     id: "692fe4e8-13b4-4bec-938e-a8073a7fbd71",
     name: "Greedy Freebooter",

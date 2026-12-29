@@ -403,11 +403,6 @@ describe("player edict — refusals (fail-closed, ADR 0105 § 2)", () => {
             "Target opponent sacrifices a creature of their choice with flying.",
             "creature of their choice with flying",
         ],
-        // A second verb in the sentence (Geth's Verdict).
-        [
-            "Target player sacrifices a creature of their choice and loses 1 life.",
-            "and loses 1 life",
-        ],
         // A per-candidate stat bound is a filter field the edict has no slot for.
         [
             "Target opponent sacrifices a creature with power 3 or greater.",

@@ -981,17 +981,6 @@ describe("descriptor classes the shared sub-grammar must not widen for the frame
 });
 
 describe("shuffle frame (CR 701.24a)", () => {
-    it("a member that is not a frame refuses the chain whole: a sentence is read by frames or by the table, never half each", () => {
-        const outcome = compileCard(
-            sorcery(
-                "Probe",
-                "{G}",
-                "Search your library for a creature card, reveal it, put it into your hand, then shuffle and draw a card."
-            )
-        );
-        expect(outcome.state).toBe("unparsed");
-    });
-
     it("'shuffle your library' and 'shuffle them' are not forms of the frame", () => {
         for (const text of [
             "Search your library for a card, put that card into your hand, then shuffle your library.",
@@ -1882,17 +1871,6 @@ describe("sacrifice frame — the rider and the chain (CR 118.12a, CR 608.2c)", 
             expect(refusedSpan(horror("Probe", text))).toBe(
                 "S" + text.slice("When this creature enters, s".length, -1)
             );
-    });
-
-    it("an 'and' joining a clause the frame does not read refuses the member whole: Phyrexian War Beast", () => {
-        expect(
-            refusedSpan(
-                horror(
-                    "Phyrexian War Beast",
-                    "When this creature leaves the battlefield, sacrifice a land and this creature deals 1 damage to you."
-                )
-            )
-        ).toBe("Sacrifice a land and this creature deals 1 damage to you");
     });
 
     it("a sacrifice chain hands a non-frame tail back to the `, then` rule: 'Sacrifice a creature, then draw a card'", () => {

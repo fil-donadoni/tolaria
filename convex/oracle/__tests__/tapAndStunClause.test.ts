@@ -141,10 +141,6 @@ describe("tap and stun clause (CR 701.26a, CR 122.1d, CR 608.2c)", () => {
 
     it.each([
         [
-            "a counter other than stun",
-            "Tap target creature an opponent controls and put a +1/+1 counter on it.",
-        ],
-        [
             "two announced targets for one pronoun",
             "Tap up to two target creatures and put a stun counter on it.",
         ],
@@ -153,10 +149,6 @@ describe("tap and stun clause (CR 701.26a, CR 122.1d, CR 608.2c)", () => {
             // "it" no longer has one antecedent to name.
             "a target announced before the pair",
             "Put two +1/+1 counters on up to one target creature you control. Tap up to one target creature an opponent controls and put a stun counter on it.",
-        ],
-        [
-            "an untap instead of a tap",
-            "Untap target creature and put a stun counter on it.",
         ],
     ])("refuses %s", (_what, text) => {
         expect(

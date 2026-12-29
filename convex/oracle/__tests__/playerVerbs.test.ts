@@ -9,7 +9,7 @@
 //     conjunction at a self-enters head (a card, and two cards), at an upkeep
 //     head, and the discard the player chooses.
 //  2. REFUSALS — the neighbours the corpus prints that this rule does not
-//     read: an elided second subject, a rider on the discard, an X count.
+//     read: a rider on the discard, an X count.
 //  3. The lowering invariants: the conjunction keeps its printed ORDER, and
 //     the discard is chosen by the player it names, never the controller.
 
@@ -216,46 +216,6 @@ describe("Player verbs — refusals (fail-closed neighbours)", () => {
     const refused = (card: ReturnType<typeof oracleCard>) =>
         compileCard(card).state;
 
-    it("the elided form refuses a neighbour verb: draw and discard", () => {
-        expect(
-            refused(
-                oracleCard({
-                    name: "Test Arena",
-                    manaCost: "{1}{B}{B}",
-                    typeLine: "Enchantment",
-                    oracleText:
-                        "At the beginning of your upkeep, you draw a card and discard a card.",
-                    power: undefined,
-                    toughness: undefined,
-                })
-            )
-        ).toBe("unparsed");
-    });
-
-    it("an elided second subject is not the explicit-you conjunction: Painful Lesson", () => {
-        expect(
-            refused(
-                sorcery(
-                    "Painful Lesson",
-                    "{2}{B}",
-                    "Target player draws two cards and loses 2 life."
-                )
-            )
-        ).toBe("unparsed");
-    });
-
-    it("a discard joined to a life loss is refused, not half-read: Mental Agony", () => {
-        expect(
-            refused(
-                sorcery(
-                    "Mental Agony",
-                    "{3}{B}",
-                    "Target player discards two cards and loses 2 life."
-                )
-            )
-        ).toBe("unparsed");
-    });
-
     it("a discard followed by a count of what was discarded is refused: Forget", () => {
         expect(
             refused(
@@ -263,21 +223,6 @@ describe("Player verbs — refusals (fail-closed neighbours)", () => {
                     "Forget",
                     "{U}{U}",
                     "Target player discards two cards, then draws as many cards as they discarded this way."
-                )
-            )
-        ).toBe("unparsed");
-    });
-
-    it("the conjunction pins its two verbs: a draw then a gain is not read", () => {
-        // A neighbour no single-line corpus card prints on its own — Kami of
-        // Terrible Secrets carries an intervening "if" as well — so the
-        // sentence is asserted through a spell that prints only it.
-        expect(
-            refused(
-                sorcery(
-                    "Pinned Neighbour",
-                    "{1}{B}",
-                    "You draw a card and you gain 1 life."
                 )
             )
         ).toBe("unparsed");
