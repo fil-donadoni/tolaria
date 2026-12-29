@@ -23895,6 +23895,10 @@ describe("Effect Script Op: lookDistribute reveal (CR 701.20a)", () => {
         expect(resolveTopOfStack(state)).not.toBeNull();
         expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(state.pendingReveals).toHaveLength(1);
+        expect(state.pendingReveals![0]).toMatchObject({
+            kind: "reveal",
+            audience: ["p1", "p2"],
+        });
         expect(state.pendingReveals![0].cards.map((c) => c.instanceId)).toEqual(
             ["a", "b"]
         );
@@ -23933,6 +23937,88 @@ describe("Effect Script Op: lookDistribute reveal (CR 701.20a)", () => {
         expect(
             p2View.players[0].hand.some((c) => c !== null && c.id === "b")
         ).toBe(true);
+    });
+
+    // CR 701.20e (issue #15146) — a private look the filter finds nothing in:
+    // no picker opens, so the looked-at cards are shown in the look dialog.
+    const digForLand = (
+        extra: Partial<Extract<EffectOp, { op: "lookDistribute" }>>
+    ): EffectOp => ({
+        op: "lookDistribute",
+        keepTo: "hand",
+        player: "controller",
+        look: 2,
+        take: 1,
+        optional: true,
+        filter: { type: "Land" },
+        randomBottom: true,
+        ...extra,
+    });
+    const digState = (library: ReturnType<typeof libOf>) =>
+        makeState({
+            players: [makePlayer("p1", { library }), makePlayer("p2")],
+        });
+
+    it.each([
+        { reveal: undefined, chooser: undefined, looker: "p1", other: "p2" },
+        { reveal: "kept", chooser: undefined, looker: "p1", other: "p2" },
+        { reveal: undefined, chooser: "opponent", looker: "p2", other: "p1" },
+    ] as const)(
+        "nothing to keep (reveal: $reveal, chooser: $chooser): only $looker is shown the cards",
+        ({ reveal, chooser, looker, other }) => {
+            const id = registerScript(
+                `test-op-dig-look-empty-${reveal}-${chooser}`,
+                [
+                    digForLand({
+                        ...(reveal ? { reveal } : {}),
+                        ...(chooser ? { chooser } : {}),
+                    }),
+                ]
+            );
+            const state = digState(libOf("p1", ["a", "b", "c"]));
+            pushSpell(state, id, "p1");
+            expect(resolveTopOfStack(state)).not.toBeNull();
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            expect(state.pendingReveals).toHaveLength(1);
+            expect(state.pendingReveals![0]).toMatchObject({
+                kind: "look",
+                audience: [looker],
+                cards: [
+                    { instanceId: "a", cardId: BEAR_ID },
+                    { instanceId: "b", cardId: BEAR_ID },
+                ],
+            });
+            // A random bottom grants no persistent knowledge (ADR 0026).
+            for (const card of state.players[0].library) {
+                expect(card.knownTo ?? []).toEqual([]);
+            }
+            expect(
+                projectPublicState(state, 1, looker).pendingReveals
+            ).toHaveLength(1);
+            expect(
+                projectPublicState(state, 1, other).pendingReveals ?? []
+            ).toHaveLength(0);
+        }
+    );
+
+    it("a match opens the picker, and declining it raises no look dialog", () => {
+        const id = registerScript("test-op-dig-look-declined", [
+            digForLand({ reveal: "kept" }),
+        ]);
+        const land = makeInstance(NC_LAND_ID, {
+            id: "ld",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "library",
+        });
+        const state = digState([...libOf("p1", ["a"]), land]);
+        pushSpell(state, id, "p1");
+        expect(resolveTopOfStack(state)).toBeNull();
+        expect(state.pendingReveals ?? []).toHaveLength(0);
+        submitKeep(state, []);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(state.pendingReveals ?? []).toHaveLength(0);
     });
 });
 
@@ -32109,6 +32195,38 @@ describe("Effect Script Op: revealAndCategorize (CR 701.20a / 401.4, issue #1364
         expect(state.players[0].hand).toHaveLength(0);
         expect(state.players[0].library).toHaveLength(2);
     });
+
+    // CR 701.20e / 701.20a (issue #15146) — with no picker to show the cards,
+    // the dialog does: private without `reveal: "window"`, public with it.
+    it.each([
+        { reveal: undefined, kind: "look", audience: ["p1"] },
+        { reveal: "kept", kind: "look", audience: ["p1"] },
+        { reveal: "window", kind: "reveal", audience: ["p1", "p2"] },
+    ])(
+        "nothing to keep (reveal: $reveal): one $kind dialog for $audience",
+        ({ reveal, kind, audience }) => {
+            const id = registerScript(`test-op-rc-nomatch-${reveal}`, [
+                atraxaOp({
+                    reveal,
+                    categories: [
+                        { label: "Artifact", filter: { type: "Artifact" } },
+                    ],
+                }),
+            ]);
+            const state = boardWith([
+                ["c1", BEAR_ID],
+                ["c2", BEAR_ID],
+            ]);
+            pushSpell(state, id, "p1");
+            expect(resolveTopOfStack(state)).not.toBeNull();
+            expect(state.pendingReveals).toHaveLength(1);
+            expect(state.pendingReveals![0]).toMatchObject({
+                kind,
+                audience,
+                cards: [{ instanceId: "c1" }, { instanceId: "c2" }],
+            });
+        }
+    );
 
     it("a card matching no category can only be bottomed, never kept", () => {
         const id = registerScript("test-op-rc-ineligible", [
