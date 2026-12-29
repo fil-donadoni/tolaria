@@ -157,7 +157,7 @@ import {
     hasEscape,
 } from "./escape";
 import { canPayRetraceDiscard, hasRetrace } from "./retrace";
-import { liveMayhemForMember, mayhemLandPlayPermitted } from "./mayhem";
+import { liveMayhem, mayhemLandPlayPermitted } from "./mayhem";
 import { canPayJumpStartDiscard, hasJumpStart } from "./jumpStart";
 import {
     getHarmonizeCost,
@@ -2072,7 +2072,7 @@ export function getLegalActions(
         !types.includes("Land") &&
         card.castUnderGraveyardPermission !== true &&
         player.graveyard.some((c) => c.id === card.id)
-            ? liveMayhemForMember(state, player, card, casterId)
+            ? liveMayhem(state, card, casterId)
             : undefined;
     if (mayhem) {
         const mayhemCost = mayhem.cost;

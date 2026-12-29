@@ -75,20 +75,6 @@ export function liveMayhem(
     return getMayhem(card);
 }
 
-/** CR 702.187a/b/c — the live mayhem permission of `card`, a member of
- *  `player`'s graveyard, for `casterId`: the ability, when the card has one,
- *  `casterId` owns it ("you discarded", "your graveyard") and it was discarded
- *  this turn. `undefined` otherwise. The caller establishes membership. */
-export function liveMayhemForMember(
-    state: GameState,
-    player: PlayerState,
-    card: CardInstanceState,
-    casterId: string
-): { readonly cost?: ManaCost } | undefined {
-    if (casterId !== player.id) return undefined;
-    return liveMayhem(state, card, casterId);
-}
-
 /** CR 702.187b/c — the card in `player`'s graveyard with `instanceId` that
  *  mayhem lets `player` cast right now, or undefined. A land is played, never
  *  cast (CR 305.9). */
@@ -102,9 +88,7 @@ export function findMayhemCastable(
     // CR 601.2b — a cast announced under a graveyard play permission is that
     // permission's, never this one's.
     if (card.castUnderGraveyardPermission === true) return undefined;
-    return liveMayhemForMember(state, player, card, player.id)
-        ? card
-        : undefined;
+    return liveMayhem(state, card, player.id) ? card : undefined;
 }
 
 /** CR 702.187c / 305.1 — whether costless mayhem lets `player` play `card`, a
@@ -116,6 +100,6 @@ export function mayhemLandPlayPermitted(
     player: PlayerState,
     card: CardInstanceState
 ): boolean {
-    const mayhem = liveMayhemForMember(state, player, card, player.id);
+    const mayhem = liveMayhem(state, card, player.id);
     return mayhem !== undefined && mayhem.cost === undefined;
 }

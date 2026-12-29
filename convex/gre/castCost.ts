@@ -56,7 +56,7 @@ import { isExileCostEligible } from "../cards/exileCostEligibility";
 import { hasRetrace } from "./retrace";
 import { hasJumpStart } from "./jumpStart";
 import { getHarmonizeCost, hasHarmonize } from "./harmonize";
-import { getMayhem, liveMayhem, liveMayhemForMember } from "./mayhem";
+import { getMayhem, liveMayhem } from "./mayhem";
 import { isAdventureCastId } from "./adventure";
 import { isCastPermissionAltCostId } from "./castPermissionAltCostId";
 import { castSubjectView, isFaceChoiceCastId } from "./castMode";
@@ -651,7 +651,7 @@ export function graveyardCastMechanismForMember(
     // every permission that pays the printed mana cost: a mayhem cost is the
     // card's own and spends no once-per-turn permission (CR 601.2b's choice
     // between them is taken as the mayhem cast).
-    if (liveMayhemForMember(state, player, card, casterId)) return "mayhem";
+    if (liveMayhem(state, card, casterId)) return "mayhem";
     // CR 601.3 (issue #1344) — the per-card grant (Malcolm, Emry), which may
     // also waive the mana cost.
     if (card.castableFromGraveyardBy === casterId) return "grant";

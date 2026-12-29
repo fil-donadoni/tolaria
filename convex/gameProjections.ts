@@ -74,7 +74,7 @@ import { knownLibraryIndices } from "./gre/libraryKnownRuns";
 import { flashbackExileEligibleCount, hasFlashback } from "./gre/flashback";
 import { hasEscape } from "./gre/escape";
 import { hasHarmonize } from "./gre/harmonize";
-import { liveMayhemForMember, mayhemLandPlayPermitted } from "./gre/mayhem";
+import { liveMayhem, mayhemLandPlayPermitted } from "./gre/mayhem";
 import { canPayRetraceDiscard, hasRetrace } from "./gre/retrace";
 import { hasJumpStart } from "./gre/jumpStart";
 import {
@@ -1235,7 +1235,7 @@ function projectGraveyardCardBase(
     if (
         isOwnGraveyard &&
         !card.types.includes("Land") &&
-        liveMayhemForMember(state, player, card, player.id)
+        liveMayhem(state, card, player.id)
     ) {
         return { ...slim, legalActions: legalActionsFor(), castKind: "mayhem" };
     }
