@@ -193,7 +193,11 @@ describe("set base P/T frame — refused neighbours", () => {
             "Target creature has base power and toughness 1/1.",
         ],
         [
-            "a word that is no keyword: Wings of Velis Vel",
+            "a grant that is no keyword",
+            "Until end of turn, target creature has base power and toughness 4/4 and gains all creature types.",
+        ],
+        [
+            "a serial list of verbs: Wings of Velis Vel",
             "Until end of turn, target creature has base power and toughness 4/4, gains all creature types, and gains flying.",
         ],
         [
