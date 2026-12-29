@@ -136,8 +136,8 @@ export function isDecisionCostManaAbility(ability: ActivatedAbility): boolean {
 }
 
 /** The cost legs a mana ability that needs priority may carry here: the
- *  source's {T}, the source itself (CR 701.21a) and the whole hand (CR
- *  701.9a, `DISCARD_HAND_COUNT`). */
+ *  source's {T}, the sacrifice of the source itself (CR 701.21a), and the
+ *  whole hand discarded (CR 701.9a). */
 const PRIORITY_ONLY_LEGS: ReadonlySet<string> = new Set([
     "tap",
     "sacrifice",
