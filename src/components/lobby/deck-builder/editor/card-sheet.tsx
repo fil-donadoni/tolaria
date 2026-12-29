@@ -56,7 +56,7 @@ export default function CardSheet({
                                 <SideboardCardImage
                                     cardId={inspected.cardId}
                                     name={inspected.name}
-                                    className="w-[max(7rem,min(15rem,34dvh))] short-viewport:w-[max(7rem,min(10rem,42dvh))]"
+                                    className="w-[max(7rem,min(14rem,34dvh))] short-viewport:w-[max(7rem,min(10rem,42dvh))]"
                                 />
                                 <Button
                                     variant="ghost"

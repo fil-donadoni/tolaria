@@ -18,20 +18,18 @@
  *   free. A conditional on WHO is rendering is the thing this file exists to
  *   make unnecessary; if one seems needed, the vocabulary below is wrong.
  *
- * The three declared variants (ADR 0075 §1 and §6):
+ * The declared variants (ADR 0075 §1 and §6). Constructed left the shell for
+ * the deck page's own components (ADR 0193):
  *
- *  1. **Constructed** (`lobby/deck-builder/deck-builder.tsx`) — supplies the
- *     card-search source panel, its persistence sinks and its Format's
- *     legality. Uses every field below.
- *  2. **Limited build** (`pool-deck-builder-form.tsx`) — no source panel (the
+ *  1. **Limited build** (`pool-deck-builder-form.tsx`) — no source panel (the
  *     Pool zone IS the source), a basics bar, `limited` legality, and its
  *     Pins persisted on the seat's Pool Arrangement (detached from its event,
  *     ADR 0106: on the deck row, over the deck's own Deck Pool).
- *  3. **Draft-time Pool** (ADR 0075 §6, a later slice) — the reduced-bar
+ *  2. **Draft-time Pool** (ADR 0075 §6, a later slice) — the reduced-bar
  *     variant: Grouping + Ordering in `headerActions`, no `sourcePanel`, no
  *     `legality`, no `saveBar` (a draft pick persists per move, there is no
  *     deck to name or save). Those three are optional here for exactly that
- *     reason — a two-variant vocabulary would have to be reopened for it.
+ *     reason.
  */
 import type { ReactNode } from "react";
 import type { FormatId, Reason } from "@convex/formats";

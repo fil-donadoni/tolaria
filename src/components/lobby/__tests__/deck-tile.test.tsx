@@ -113,3 +113,30 @@ describe("DeckTile — shelf activation", () => {
         expect(screen.getByText("Old School")).toBeTruthy();
     });
 });
+
+describe("DeckTile — an illegal deck in the lobby (issue #15196)", () => {
+    it.each(["shelf", "row"] as const)("is red as a %s", (variant) => {
+        const tile = (isLegal: boolean) =>
+            variant === "shelf" ? (
+                <DeckTile
+                    variant="shelf"
+                    deck={deck({ isLegal })}
+                    activation={{ kind: "open", onOpen: vi.fn() }}
+                />
+            ) : (
+                <DeckTile
+                    variant="row"
+                    deck={deck({ isLegal })}
+                    context="archive"
+                    activation={{ kind: "link" }}
+                />
+            );
+        const { container, rerender } = render(tile(true));
+        const red = () =>
+            container.querySelectorAll(".border-danger\\!").length;
+        expect(red()).toBe(0);
+        rerender(tile(false));
+        expect(red()).toBe(1);
+        expect(screen.getByText(/Illegal/)).toBeTruthy();
+    });
+});

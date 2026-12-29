@@ -3153,17 +3153,38 @@ async function selectLaneCard(page: Page): Promise<void> {
         .filter({ visible: true })
         .first();
     try {
-        await card.click({ timeout: STEP_TIMEOUT });
+        // The strip a cascade leaves in view: the next card covers the centre.
+        const at = {
+            position: { x: 24, y: 10 },
+            timeout: STEP_TIMEOUT,
+        };
+        // A mouse and a finger open different things, by the event's own
+        // `pointerType`.
+        if (
+            await page.evaluate(() => matchMedia("(pointer: coarse)").matches)
+        ) {
+            await card.tap(at);
+        } else {
+            await card.click(at);
+        }
     } catch {
         throw new Unreachable(
             `the deck editor showed no Lightning Bolt of \`${LANE_DECK_NAME}\` to press within 8s`
         );
     }
-    await settleOnLayer(
-        page,
-        "button:text-is('Change printing')",
-        "the selected card"
-    );
+    await page.mouse.move(2, 2);
+    try {
+        await page
+            .getByRole("button", { name: "Change printing" })
+            .filter({ visible: true })
+            .first()
+            .waitFor({ state: "visible", timeout: STEP_TIMEOUT });
+    } catch {
+        throw new Unreachable(
+            "the selected card offered no `Change printing` within 8s"
+        );
+    }
+    await settle(page);
 }
 
 /** The pool builder of the fixture draft's seat, with its pool dealt. */
@@ -3580,7 +3601,7 @@ export const SURFACES: readonly Surface[] = [
             await pressNamed(page, "Change printing", "the selected card");
             await settleOnLayer(
                 page,
-                '[role=dialog]:has([aria-label="Filter by set"])',
+                "[role=dialog]:has([data-game-dialog-close])",
                 "`Change printing`"
             );
         },
@@ -3600,11 +3621,6 @@ export const SURFACES: readonly Surface[] = [
                 label: "printing",
                 locator: { role: "button", name: "Change printing" },
                 check: "reachable",
-            },
-            {
-                label: "deck art",
-                locator: { role: "button", name: "Use as deck art" },
-                check: "visible",
             },
         ],
         async walk(page, ctx) {

@@ -532,10 +532,7 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable role=button name=Start over",
                 "reachable role=button name=Continue",
             ],
-            "deck-builder-card": [
-                "reachable role=button name=Change printing",
-                "visible role=button name=Use as deck art",
-            ],
+            "deck-builder-card": ["reachable role=button name=Change printing"],
             "deck-builder-banlist": [
                 "visible role=dialog name=Official banlist",
                 "reachable [data-game-dialog-close]",

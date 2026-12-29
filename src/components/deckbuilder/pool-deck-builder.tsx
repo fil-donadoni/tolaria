@@ -16,7 +16,7 @@ import PoolDeckBuilderForm from "./pool-deck-builder-form";
  * `limited` deck for it, then hands fully-resolved data to
  * `PoolDeckBuilderForm` — the editor itself only mounts once loading is done,
  * so its working-deck state can be seeded via a plain lazy `useState`
- * initializer (mirrors `DeckBuilder`'s `initialDeck` prop) instead of an
+ * initializer instead of an
  * effect-driven `setState`.
  *
  * Every branch past the loading one renders `SurfaceReadyMarker` (issue #3644).

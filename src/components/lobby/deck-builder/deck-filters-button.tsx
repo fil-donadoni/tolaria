@@ -18,8 +18,8 @@ export interface DeckFiltersButtonProps {
      *  count to promise.
      *
      *  `null` is the IDLE search (`useCardSearch`'s `idle`): with no filter
-     *  applied the hook returns `entries: []` and `ResultsGrid` renders "Search
-     *  or pick a filter to see cards", so closing the sheet shows no cards at
+     *  applied the hook returns `entries: []` and the search shows its
+     *  starting points instead of cards, so closing the sheet shows no cards at
      *  all. A CTA reading "Show 0 cards" there is not a live count of anything —
      *  it is the first thing a phone user sees on opening Filters, and it is
      *  false: there are cards, none of them are being withheld by a filter.

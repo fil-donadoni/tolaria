@@ -33,6 +33,7 @@ import {
     type BanlistEntry,
     type BanlistOverride,
     type FormatId,
+    type Reason,
     type ResolveCard,
     type ResolveCardByName,
     type ValidatableDeck,
@@ -1232,6 +1233,60 @@ describe("checkBanned — zero-copy list (issue #516)", () => {
     });
 });
 
+describe("Reason.cardName: the card at fault (issue #15196)", () => {
+    const four: ValidatableDeck = { cards: repeat("lea-orig", 5) };
+    const one = new Set(["shared-card"]);
+    // One row per check that names ONE card: a deck view marks what it names.
+    it.each<[string, Reason[]]>([
+        ["copy-limit", checkCopyLimit(four, 4, stubResolve)],
+        ["restricted", checkRestricted(four, one, stubResolve)],
+        [
+            "banned",
+            checkBanned({ cards: repeat("lea-orig", 1) }, one, stubResolve),
+        ],
+        [
+            "set-not-allowed",
+            checkSets(
+                { cards: repeat("lea-orig", 1) },
+                { ...FORMAT_RULES["old-school"], allowedSets: ["drk"] },
+                stubResolve
+            ),
+        ],
+        [
+            "set-unknown",
+            checkSets(
+                { cards: [card("nowhere", "lea-orig")] },
+                { ...FORMAT_RULES["old-school"], allowedSets: ["drk"] },
+                stubResolve
+            ),
+        ],
+        [
+            "premodern-illegal",
+            checkOracleLegality(
+                { cards: repeat("lea-orig", 1) },
+                new Set<string>(),
+                stubResolve
+            ),
+        ],
+        ["rarity-cap", checkAlpha40CopyCaps(four, stubResolve)],
+    ])("%s", (code, reasons) => {
+        expect(reasons.map((r) => [r.code, r.cardName])).toEqual([
+            [code, "lea-orig"],
+        ]);
+    });
+
+    it("is absent when the deck itself is at fault", () => {
+        const { reasons } = validateDeck(
+            { cards: [] },
+            "old-school",
+            stubResolve
+        );
+        expect(reasons.find((r) => r.code === "size-min")).not.toHaveProperty(
+            "cardName"
+        );
+    });
+});
+
 describe("validateDeck — Old School full legality, REAL registry (issue #516)", () => {
     const BOLT_LEA = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a";
     const MOUNTAIN = "eace2c85-976c-425e-9800-5a6ccbd91b56";
@@ -2100,6 +2155,7 @@ describe("Modern Format — pool by Scryfall name, 4-copy, Banned list (issue #8
         const { reasons } = validateDeck(deck, "modern");
         expect(reasons).toContainEqual({
             code: "modern-illegal",
+            cardName: "Brainstorm",
             message: "Brainstorm: not Modern-legal per Scryfall.",
         });
     });
@@ -2201,6 +2257,7 @@ describe("Pioneer Format — pool by Scryfall name, 4-copy, Banned list", () => 
         const { reasons } = validateDeck(deck, "pioneer");
         expect(reasons).toContainEqual({
             code: "pioneer-illegal",
+            cardName: "Lightning Bolt",
             message: "Lightning Bolt: not Pioneer-legal per Scryfall.",
         });
         // The same card is Modern-legal: the pools are distinct maps.
@@ -2338,6 +2395,7 @@ describe("Standard Format — pool by Scryfall name, 4-copy, Banned list (issue 
         expect(validateDeck(deck, "standard").reasons).toEqual([
             {
                 code: "standard-illegal",
+                cardName: "Fatal Push",
                 message: "Fatal Push: not Standard-legal per Scryfall.",
             },
         ]);
@@ -2475,6 +2533,7 @@ describe("Legacy Format — pool by Scryfall name, 4-copy, Banned list (issue #1
         expect(validateDeck(deck, "legacy", resolve).reasons).toEqual([
             {
                 code: "legacy-illegal",
+                cardName: "Autumn Willow, Harmony",
                 message:
                     "Autumn Willow, Harmony: not Legacy-legal per Scryfall.",
             },
