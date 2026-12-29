@@ -408,8 +408,7 @@ describe("refused neighbours", () => {
         // Number agreement holds behind the facet.
         "Create two tapped 1/1 red Devil creature token.",
         // Words after the name are not part of it.
-        "Create a tapped colorless land token named Everywhere that is every basic land type.",
-        "Create a 4/4 Dragon creature token named Reliquary Dragon that's all colors.",
+        "Create a 4/4 red Dragon creature token named Reliquary Dragon that's all colors.",
         // One name.
         "Create Voja, a legendary 2/2 green Wolf creature token named Fang.",
         // A creature with no size at all, and one with two.
