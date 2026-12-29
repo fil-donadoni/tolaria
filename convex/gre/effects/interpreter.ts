@@ -11378,13 +11378,15 @@ function execForEach(
 
     // CR 603.2c — a sweep that destroys or exiles each member is one event:
     // every card it puts into exile, directly or through a CR 614 replacement
-    // (Rest in Peace), is one `CARDS_EXILED`. A body that suspends closes the
-    // batch with the cards already exiled; the resume skips their completed
-    // Ops, so no card is reported twice.
+    // (Rest in Peace), is one `CARDS_EXILED`, and a "destroy each" reads every
+    // member's indestructible (CR 702.12b) before any member is destroyed. A
+    // body that suspends closes the event with the cards already exiled; the
+    // resume skips their completed Ops, so no card is reported twice.
     const frozen = members;
     return sweepsEachMember(op.effects)
-        ? ctx.asOneExileEvent(() =>
-              runForEachMembers(ctx, op, cursor, pos, frozen)
+        ? ctx.asOneEvent(
+              () => runForEachMembers(ctx, op, cursor, pos, frozen),
+              destroysEachMember(op.effects) ? frozen : undefined
           )
         : runForEachMembers(ctx, op, cursor, pos, frozen);
 }
