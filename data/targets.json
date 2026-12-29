@@ -232,7 +232,7 @@
         {
             "id": "vintage-doomsday",
             "kind": "deck-list",
-            "source": "data/vintage-metagame-decks.json#doomsday"
+            "source": "data/vintage-metagame-decks.json#vintage-doomsday"
         },
         {
             "id": "vintage-counter-vine",
@@ -247,7 +247,7 @@
         {
             "id": "vintage-stiflenought",
             "kind": "deck-list",
-            "source": "data/vintage-metagame-decks.json#stiflenought"
+            "source": "data/vintage-metagame-decks.json#vintage-stiflenought"
         },
         {
             "id": "tier1-goblin",

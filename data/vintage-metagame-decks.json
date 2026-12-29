@@ -2,7 +2,7 @@
     "source": {
         "supplier": "owner",
         "format": "VI",
-        "note": "The Vintage metagame (10 archetypes, owner's lists, 2026-12-24): one list per archetype, supplied by the owner (issue #14415; one PRD per list, issues #14416-#14425). Card names normalised to Scryfall oracle names. Split counts are summed. Esper Lurrus Control, Lurrus Breach and Lurrus PO carry Lurrus of the Dream-Den as companion: it is one of the 15 sideboard cards."
+        "note": "The Vintage metagame (10 archetypes, owner's lists, 2026-12-24): one list per archetype, supplied by the owner (issue #14415; one PRD per list, issues #14416-#14425). Card names normalised to Scryfall oracle names. Split counts are summed. The Doomsday and Stiflenought slugs carry a `vintage-` prefix: the Premodern lists already own `doomsday` and `stiflenought` (presetDecks is keyed by slug). Esper Lurrus Control, Lurrus Breach and Lurrus PO carry Lurrus of the Dream-Den as companion: it is one of the 15 sideboard cards."
     },
     "decks": [
         {
@@ -1046,7 +1046,7 @@
             ]
         },
         {
-            "slug": "doomsday",
+            "slug": "vintage-doomsday",
             "name": "Doomsday",
             "main": [
                 {
@@ -1554,7 +1554,7 @@
             ]
         },
         {
-            "slug": "stiflenought",
+            "slug": "vintage-stiflenought",
             "name": "Stiflenought",
             "main": [
                 {
