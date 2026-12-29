@@ -6491,6 +6491,11 @@ export interface SpellContext {
      *  serves internal non-interactive plumbing plus the narrow allowlisted
      *  stragglers in `convex/cards/__tests__/drawPrimitiveGuard.test.ts`. */
     drawCards: (playerId: string, amount: number) => void;
+    /** CR 121.2b / 121.3 — whether an offer to have `playerId` draw `count`
+     *  cards can be taken (`gre/drawCaps.ts`). A `resolve()` body asks it
+     *  before offering a draw; the DSL's cost-free `mayPay` over a `draw` is
+     *  asked by the interpreter. */
+    canChooseToDraw: (playerId: string, count: number) => boolean;
     /** CR 614 / ADR 0061 — the suspend-capable draw seam, exposed for the DSL
      *  `draw` Op. `planDraw` computes the replacement plan for the drawing
      *  player's NEXT single draw (revealing the top card when an interactive
@@ -13141,6 +13146,28 @@ export type CastCountCapSpellFilter =
     | { types: CardType; excludeTypes?: never }
     | { excludeTypes: CardType; types?: never };
 
+/** Battlefield-scanned, PLAYER-scoped draw cap (CR 121.2b): "Each player can't
+ *  draw more than one card each turn", "Each opponent can't draw more than one
+ *  card each turn". Data, the draw twin of `cast-count-cap`, evaluated by
+ *  `drawsLeftThisTurn` (`gre/drawCaps.ts`).
+ *
+ *  A "can't" effect, never a draw replacement (CR 614.17): the draw seam asks
+ *  it first, so no replacement modifies a draw it forbids (CR 614.17c). The
+ *  count is the player's own `PlayerState.drawnThisTurn` (CR 121.1): a card
+ *  drawn before the source entered counts, a replaced draw does not. */
+export interface StaticDrawCountCap {
+    kind: "draw-count-cap";
+    id: string;
+    /** How many cards the capped player may draw each turn. */
+    max: number;
+    /** Who is capped, relative to the source's controller (CR 109.5). */
+    players: { relation: DrawCountCapRelation };
+    oracleText: string;
+}
+
+/** The player relations a `draw-count-cap` names. */
+export type DrawCountCapRelation = CastCountCapRelation;
+
 /** Battlefield-scanned, PLAYER-scoped mana-value lock (CR 601.3): "Noncreature
  *  spells with mana value 4 or greater can't be cast", "Each opponent can't
  *  cast noncreature spells with mana value greater than the number of lands
@@ -13724,6 +13751,7 @@ export type StaticEffect =
         | StaticCombatDamageUnpreventable
         | StaticCastRestriction
         | StaticCastCountCap
+        | StaticDrawCountCap
         | StaticCastManaValueLock
         | StaticCastTimingLock
         | StaticCastPermission
@@ -17167,8 +17195,7 @@ export interface DrawReplacementEvent {
     drawingPlayer: string;
     /** 0-based index of THIS draw among the drawing player's draws this turn
      *  (CR 121.1), read from `PlayerState.drawnThisTurn.length` at event time.
-     *  Feeds "the first card drawn this turn" / "each opponent's second and
-     *  later draw" predicates (Leovold). */
+     *  Feeds "the first card drawn this turn" predicates. */
     drawIndexThisTurn: number;
     /** True only for the turn-based draw-step draw (CR 504.1). Lets a
      *  replacement exempt the draw-step draw (Hullbreacher — "except the first
@@ -17329,8 +17356,9 @@ export type ReplacementEvent =
  *  - `reveal-others-may-pay-life` — reveal the top card; any OTHER player
  *    (APNAP, CR 101.4) may pay `life` to bin it, otherwise the drawing player
  *    draws it (interactive — Zur's Weirding, pay 2 life).
- *  - `prevent` — the draw simply doesn't happen: no card, no draw-from-empty
- *    loss (Leovold, "can't draw more than one card each turn").
+ *  - `prevent` — the draw is skipped: no card, no draw-from-empty loss. "Can't
+ *    draw more than one card each turn" is NOT this: it is a "can't" effect
+ *    (CR 614.17), the `draw-count-cap` static.
  *  - `modify-count` — the single draw yields `1 + delta` cards instead of 1
  *    (Quantum Riddler, draw N → N+1). The extra cards are drawn raw and do NOT
  *    re-trigger the replacement (CR 614.5 — a replacement gets one opportunity
@@ -17406,7 +17434,8 @@ export interface DrawReplacementEffect {
  *  legacy `resolve()`-closure path, migrated off in #1264).
  *  - `normal` — draw `count` cards via the raw primitive (count possibly bumped
  *    by a `modify-count` outcome; the extra cards are NOT re-replaced).
- *  - `prevent` — no draw at all (Leovold): no card, no draw-from-empty loss.
+ *  - `prevent` — no draw at all: the draw was skipped, or a `draw-count-cap`
+ *    forbids it (CR 121.2b). No card, no draw-from-empty loss.
  *  - `bin` — deterministic reveal-then-graveyard (Enduring Renewal creature).
  *  - `may-pay-bin` — interactive: `chooserId` may pay `life` to bin the
  *    revealed top card, else the drawing player draws it (Zur's Weirding). */

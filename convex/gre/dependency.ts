@@ -155,6 +155,7 @@ export const STATIC_EFFECT_READS: Record<
     "combat-damage-unpreventable": [],
     "cast-restriction": [],
     "cast-count-cap": [],
+    "draw-count-cap": [],
     "cast-mana-value-lock": [],
     "cast-timing-lock": [],
     "cast-permission": [],

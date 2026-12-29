@@ -97,6 +97,7 @@ import { shieldNamesDamageSource } from "./damageSourceIdentity";
 import { cloneGameState } from "./clone";
 import { findPermanent } from "./lookup";
 import { addGameCount } from "./gameRecord";
+import { drawsLeftThisTurn } from "./drawCaps";
 import type {
     AsEntersChoice,
     CardType,
@@ -1537,6 +1538,8 @@ export function buildApplyCtx(
         drawCards: (playerId, amount) => {
             const player = getPlayer(state, playerId);
             for (let i = 0; i < amount; i++) {
+                // CR 121.2b — a draw past the turn's cap can't happen.
+                if (drawsLeftThisTurn(state, playerId) === 0) return;
                 if (player.library.length === 0) {
                     player.hasDrawnFromEmpty = true;
                     return;

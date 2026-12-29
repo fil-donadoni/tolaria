@@ -569,6 +569,14 @@ export type StaticClauseIR =
     /** CR 601.3 + CR 101.2 — "You can't cast more than one spell each
      *  turn": the same cap, on the source's controller alone. */
     | { readonly kind: "you-one-spell-per-turn" }
+    /** CR 121.2b + CR 101.2 — "Each player can't draw more than one card each
+     *  turn" / "Each opponent can't …": a cap on the cards each named player
+     *  draws in a turn. */
+    | {
+          readonly kind: "per-turn-draw-cap";
+          readonly players: "any" | "opponent";
+          readonly max: number;
+      }
     /** CR 601.3 + CR 202.3 — "Noncreature spells with mana value 4 or greater
      *  can't be cast" / "Each opponent can't cast noncreature spells with mana
      *  value greater than the number of lands that player controls": a cast
@@ -5976,6 +5984,34 @@ const eachPlayerOneSpellPerTurnRule: Rule<StaticClauseIR> = rule(
               : fail("not the per-turn spell cap template", span)
 );
 
+// ── Frame: the per-turn draw cap (CR 121.2b) ───────────────────────────────
+
+const PER_TURN_DRAW_CAP =
+    /^Each (player|opponent) can't draw more than one card each turn$/;
+
+/**
+ * "Each player can't draw more than one card each turn." (Spirit of the
+ * Labyrinth) and "Each opponent can't draw more than one card each turn."
+ * (Narset, Parter of Veils; Leovold, Emissary of Trest.) CR 121.2b: the cap
+ * applies to individual card draws, and CR 101.2 puts it above any instruction
+ * to draw. Another player, another count or another window matches neither form
+ * and stays refused, as does the flat "Players can't draw cards".
+ */
+const perTurnDrawCapRule: Rule<StaticClauseIR> = rule(
+    "per-turn draw cap",
+    (span): RuleResult<StaticClauseIR> => {
+        const capped = PER_TURN_DRAW_CAP.exec(span)?.[1];
+        if (capped === undefined)
+            return fail("not the per-turn draw cap template", span);
+        return ok({
+            kind: "per-turn-draw-cap" as const,
+            players:
+                capped === "player" ? ("any" as const) : ("opponent" as const),
+            max: 1,
+        });
+    }
+);
+
 // ── Frame: the mana-value cast lock (CR 601.3) ─────────────────────────────
 
 const SPELLS_OF_MANA_VALUE_CANT_BE_CAST =
@@ -6621,6 +6657,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         castSelfFromGraveyardRule,
         opponentsCantCastDuringYourTurnRule,
         eachPlayerOneSpellPerTurnRule,
+        perTurnDrawCapRule,
         manaValueCastLockRule,
         opponentsSorceryTimingLockRule,
         asEntersDiscardRule,

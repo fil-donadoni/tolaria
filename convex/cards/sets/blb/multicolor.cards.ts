@@ -75,6 +75,8 @@ export const alaniaDivergentStorm = defineCard(() => ({
                 if (event.type !== "SPELL_CAST") return;
                 const opponent = ctx.targets[0];
                 if (!opponent || opponent.type !== "player") return;
+                // CR 121.3a — an opponent who can't draw can't be made to.
+                if (!ctx.canChooseToDraw(opponent.id, 1)) return;
                 const accepted = ctx.requestMayPay({
                     playerId: ctx.controller,
                     choiceId: "alania-draw-copy",
