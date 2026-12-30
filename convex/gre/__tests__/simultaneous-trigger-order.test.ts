@@ -4,13 +4,23 @@
 // (`applyPendingChoiceSubmit`) directly, then the wire projection + serialization
 // seams the choice must survive.
 
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { makeState, makePlayer } from "../../cards/__tests__/setup.helper";
 import type { GameState, StackItem } from "../state";
 import { placeTriggersOnStack, TRIGGER_BATCH_STACK_ID } from "../triggers";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { projectPublicState } from "../../gameProjections";
 import { compactState, expandState } from "../serialize";
+import { raiseTriggerTargetSelection } from "../rules";
+import {
+    bear,
+    MODES,
+    modalBoard,
+    modalTriggerCard,
+    releaseModalTriggerCards,
+} from "./modalTriggerSelection.fixture";
+
+afterEach(releaseModalTriggerCards);
 
 // A real registered creature id (art anchor); the helper only reads `id`,
 // `controllerId`, `card.id`, `triggeredAbilityId`.
@@ -237,5 +247,109 @@ describe("simultaneous triggered-ability ordering (CR 603.3b, ADR 0058)", () => 
         ]);
         expect(restored.pendingChoices?.[0].kind).toBe("trigger-order");
         expect(restored.pendingChoices?.[0].candidateIds).toEqual(["t1", "t2"]);
+    });
+});
+
+/** Answers the head of `state.pendingChoices` with `ids`. */
+function answerHead(state: GameState, ids: string[]): void {
+    const head = state.pendingChoices![0];
+    applyPendingChoiceSubmit(state, {
+        playerId: head.playerId,
+        stackItemId: head.stackItemId,
+        step: head.step,
+        choiceId: head.choiceId,
+        cardInstanceIds: ids,
+    });
+}
+
+/** A modal trigger on the stack owing its mode: one of `gain` (no target) or
+ *  `tap` (target creature, two candidates so the target is a real choice). */
+function modeOwed(): GameState {
+    const { state } = modalBoard(
+        modalTriggerCard({ min: 1, max: 1 }, [MODES[0], MODES[1]]),
+        { p2: [bear("b1", "p2"), bear("b2", "p2")] }
+    );
+    expect(raiseTriggerTargetSelection(state)).toBe(true);
+    expect(state.pendingChoices![0].kind).toBe("trigger-mode");
+    return state;
+}
+
+describe("a standing pass resumes once the trigger announcement is answered (CR 603.3b)", () => {
+    // CR 603.3b ends "Then the appropriate player gets priority": a player
+    // in `autoPassPlayers` (Pass Turn) is never sent a pass by the client, so
+    // the answer's own mutation must drain, as `handPriorityOn` does.
+    function orderOwed(): GameState {
+        const state = baseState();
+        placeTriggersOnStack(state, [
+            mkTrigger("t1", "p1", CARD_A, "ability-a"),
+            mkTrigger("t2", "p1", CARD_B, "ability-b"),
+        ]);
+        return state;
+    }
+
+    it("ordering under Pass Turn passes on to the opponent", () => {
+        const state = orderOwed();
+        state.autoPassPlayers = ["p1"];
+        answerHead(state, ["t2", "t1"]);
+        expect(state.stack.map((s) => s.id)).toEqual(["t1", "t2"]);
+        expect(state.priorityPlayerId).toBe("p2");
+        expect(state.passCount).toBe(1);
+    });
+
+    it("a mode announcement under Pass Turn passes on to the opponent", () => {
+        const state = modeOwed();
+        state.autoPassPlayers = ["p1"];
+        answerHead(state, ["gain"]);
+        expect(state.stack.map((s) => s.id)).toEqual(["trig"]);
+        expect(state.priorityPlayerId).toBe("p2");
+        expect(state.passCount).toBe(1);
+    });
+
+    it("with no standing pass the mode's chooser keeps priority", () => {
+        const state = modeOwed();
+        answerHead(state, ["gain"]);
+        expect(state.stack.map((s) => s.id)).toEqual(["trig"]);
+        expect(state.priorityPlayerId).toBe("p1");
+        expect(state.passCount).toBe(0);
+    });
+
+    it("a target still owed after the mode stops the drain", () => {
+        const state = modeOwed();
+        state.autoPassPlayers = ["p1"];
+        answerHead(state, ["tap"]);
+        expect(state.pendingTarget?.kind).toBe("trigger");
+        expect(state.priorityPlayerId).toBe("p1");
+        expect(state.passCount).toBe(0);
+        expect(state.stack.map((s) => s.id)).toEqual(["trig"]);
+    });
+
+    it("a mode still owed after the ordering stops the drain", () => {
+        const { state } = modalBoard(
+            modalTriggerCard({ min: 1, max: 1 }, [MODES[0], MODES[1]]),
+            { p2: [bear("b1", "p2"), bear("b2", "p2")] }
+        );
+        const modal = state.stack.pop()!;
+        placeTriggersOnStack(state, [
+            modal,
+            mkTrigger("t1", "p1", CARD_A, "ability-a"),
+        ]);
+        expect(state.pendingChoices![0].kind).toBe("trigger-order");
+        state.autoPassPlayers = ["p1"];
+        answerHead(state, ["t1", "trig"]);
+        expect(state.pendingChoices![0].kind).toBe("trigger-mode");
+        expect(state.priorityPlayerId).toBe("p1");
+        expect(state.passCount).toBe(0);
+    });
+
+    it("a caster's single-shot pass, parked by the ordering, is spent once it is answered", () => {
+        // `commitPendingCast` arms the caster's single-shot; the drain at the
+        // cast site stopped on the owed ordering (ADR 0047).
+        const state = orderOwed();
+        state.singleShotAutoPass = "p1";
+        answerHead(state, ["t2", "t1"]);
+        expect(state.singleShotAutoPass).toBeUndefined();
+        expect(state.priorityPlayerId).toBe("p2");
+        expect(state.passCount).toBe(1);
+        expect(state.stack.map((s) => s.id)).toEqual(["t1", "t2"]);
     });
 });
