@@ -325,6 +325,36 @@ describe("counted set — on a real board", () => {
         });
     });
 
+    it("an entering creature is not on the board it counts (CR 614.12)", () => {
+        const probe = registrable(
+            creature(
+                "This creature enters with a +1/+1 counter on it for each creature you control."
+            ),
+            "test-14439-own-creatures"
+        );
+        withTemporaryDefinition(probe, () => {
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            own("Llanowar Elves", "e1"),
+                            own("Llanowar Elves", "e2"),
+                        ],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [own("Llanowar Elves", "e3", "p2")],
+                    }),
+                ],
+            });
+            pushSpell(state, probe.id, "p1", []);
+            resolveTopOfStack(state);
+            const entered = state.players[0].battlefield.find(
+                (c) => c.card.id === probe.id
+            )!;
+            expect(entered.counters?.["+1/+1"]).toBe(2);
+        });
+    });
+
     it("Grave-Troll returned from your graveyard counts itself (CR 614.12)", () => {
         const troll = registrable(TROLL, "test-14439-troll-back");
         const reanimate = registrable(REANIMATE, "test-14439-reanimate");
