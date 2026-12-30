@@ -149,7 +149,7 @@ function failed(plan: RunPlan): string[] {
         .map(({ a, r }) => `${a.label}: ${r.detail ?? ""}`);
 }
 
-describe("smoke generator — sacrifice, find, compare mana value (CR 701.21a, CR 701.23a, CR 202.3, issue #15312)", () => {
+describe("smoke generator — sacrifice, find, compare mana value (CR 202.3, issue #15312)", () => {
     it("plans the `then` world as one run, and every assertion holds when resolved", () => {
         const { plans } = planSmokeBranches(script());
         expect(plans).toHaveLength(1);

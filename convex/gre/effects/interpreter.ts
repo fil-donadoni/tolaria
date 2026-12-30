@@ -1813,8 +1813,8 @@ function resolveValue(
             ctx,
             value.difference.minus
         );
-        // CR 608.2b — an operand read off a binding that captured nothing
-        // leaves the value undetermined, and the reading Op skips.
+        // An operand read off a binding that captured nothing leaves the value
+        // undetermined, and the reading Op skips.
         if (from === undefined || minus === undefined) return undefined;
         return from - minus;
     }
@@ -1879,7 +1879,7 @@ function resolveDifferenceTallyOperand(
 
 /** One terminal operand of a `difference` value (issue #2006): a literal
  *  integer, a single `count` or a per-turn tally. A count that cannot resolve
- *  its player is already 0 in `countSet` (CR 608.2b), so a terminal never
+ *  its player is already 0 in `countSet`, so a terminal never
  *  makes the whole difference unresolvable; only a ref operand can. */
 function resolveDifferenceOperand(
     ctx: SpellContext,
