@@ -32,6 +32,7 @@
 import {
     castProvenanceHolds,
     castRecordOfEntry,
+    enteredFromYourGraveyard,
     type CastProvenanceTest,
 } from "./castProvenance";
 import { isStrictlyMostCommonColor } from "./colorPlurality";
@@ -709,8 +710,18 @@ export type TriggerCondition =
      * (`enteredFromGraveyard`), which fixes it as the permanent enters, so the
      * resolution re-check reads the same answer. Any other firing event fails
      * closed.
+     *
+     * `graveyard: "yours"` is "if it entered from your graveyard or you cast
+     * it from your graveyard": put onto the battlefield, the card was in its
+     * owner's graveyard (CR 400.3), so its owner is the ability controller;
+     * cast, the ability controller cast it, and the card is theirs. The owner
+     * is read off the event too (`ownerId`), so the re-check does not need
+     * the permanent to still be there.
      */
-    | { readonly kind: "entered-or-cast-from-graveyard" }
+    | {
+          readonly kind: "entered-or-cast-from-graveyard";
+          readonly graveyard?: "yours";
+      }
     /**
      * CR 603.4 + CR 601.2i — "if you've cast another spell this turn": the
      * ability controller has cast at least `atLeast` spells this turn, read off
@@ -1850,7 +1861,9 @@ function conditionHolds(
     if (condition.kind === "entered-or-cast-from-graveyard")
         return (
             event?.type === "PERMANENT_ENTERED" &&
-            event.enteredFromGraveyard === true
+            event.enteredFromGraveyard === true &&
+            (condition.graveyard !== "yours" ||
+                enteredFromYourGraveyard(event, abilityControllerOf(self)))
         );
     if (condition.kind === "departed-had-type") {
         const types =

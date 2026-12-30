@@ -11932,8 +11932,26 @@ function resolveCaptureSource(
     }
     if (!source.ref.startsWith("$")) return undefined;
     const stored = readBinding(ctx, source.ref);
-    if (!stored) return undefined;
+    if (!stored) return graveyardSourceCapture(ctx, source.ref);
     return stored.length === 1 ? stored[PLAYER_BINDING_ID] : stored[SNAP_ID];
+}
+
+/** CR 113.6m + CR 603.7c — the card a graveyard-functioning triggered ability
+ *  is printed on, captured where it sits: `$source` is seeded only for a
+ *  source on the battlefield (or one declared to function from exile), so a
+ *  "return this card from your graveyard … at the beginning of the next end
+ *  step" would otherwise capture nothing and never be scheduled. Undefined
+ *  for any other ref, an undeclared ability, or a source no longer in a
+ *  graveyard (CR 400.7). */
+function graveyardSourceCapture(
+    ctx: SpellContext,
+    ref: string
+): string | undefined {
+    if (ref !== SOURCE_BINDING || !ctx.abilityFunctionsFromGraveyard)
+        return undefined;
+    return ctx.getGraveyardCardOwner(ctx.sourceInstanceId) !== undefined
+        ? ctx.sourceInstanceId
+        : undefined;
 }
 
 /** CR 611.2c (issue #3379) — resolves a `grantAbility` capture map to the

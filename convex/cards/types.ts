@@ -5394,6 +5394,13 @@ export interface SpellContext {
      *  never "the source happens to be in exile": a card exiled as a COST
      *  (Eternalize) or exiled in response is not this shape. */
     abilityFunctionsFromExile: boolean;
+    /** CR 113.6m — true when the resolving item is a TRIGGERED ability whose
+     *  definition DECLARES that it functions from the graveyard
+     *  (`TriggeredAbility.zone: "graveyard"`). A delayed trigger it creates
+     *  that moves its source out of the graveyard ("return this card from
+     *  your graveyard … at the beginning of the next end step") captures the
+     *  card sitting there. Declared, like `abilityFunctionsFromExile`. */
+    abilityFunctionsFromGraveyard: boolean;
     /** The card DEFINITION id of the resolving stack item (CR 108.1 — the
      *  card the spell/ability is printed on). Read by scheduling primitives
      *  that stamp their source card on persisted records — a delayed
@@ -14489,6 +14496,14 @@ export interface PermanentEnteredEvent {
     /** CR 108.3 — the owner of the card cast, only when it is not the caster:
      *  whose hand "from your hand" would have to be. */
     castCardOwnerId?: string;
+    /** CR 108.3 — the entering permanent's owner, snapshotted at
+     *  `emitPermanentEntered` and present ONLY when it is not `controllerId`
+     *  (absent = the controller owns it). A card leaves a graveyard only from
+     *  its owner's (CR 400.3), so it names the graveyard an entry with
+     *  `enteredFromGraveyard` came out of: "if it entered from your
+     *  graveyard" (Prized Amalgam) reads it without the permanent still
+     *  being there when the ability resolves (CR 603.4). */
+    ownerId?: string;
     /** CR 305.2 / 305.9 — true ONLY when this permanent entered as a LAND PLAYED
      *  as a special action (the play-land chokepoints: `settleEnteredLand` and the
      *  bot search `play-land` case). Every other zone change onto the battlefield
