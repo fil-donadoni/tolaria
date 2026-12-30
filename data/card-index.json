@@ -9106,6 +9106,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bant Charm",
+        "scryfallId": "65b65c87-b084-44aa-b841-411a3c73e234",
+        "oracleId": "324889d6-c857-41ed-bb60-408809fc9964",
+        "firstSet": "ala",
+        "firstPrintId": "65b65c87-b084-44aa-b841-411a3c73e234",
+        "firstPrintSet": "ala",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bant Panorama",
         "scryfallId": "b22c6b34-0066-47f8-8062-9363c024fa56",
         "oracleId": "0a1d817d-dce8-4e83-a380-909f7c9eee46",
@@ -32834,6 +32844,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dispel",
+        "scryfallId": "f178d0cc-5dd1-41ab-a2e8-218ece6f2a86",
+        "oracleId": "6d7be242-a072-40ce-b540-95880506cccd",
+        "firstSet": "wwk",
+        "firstPrintId": "f178d0cc-5dd1-41ab-a2e8-218ece6f2a86",
+        "firstPrintSet": "wwk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Dispeller's Capsule",
         "scryfallId": "d3cf0771-10d6-427a-b4e5-3e1d4db14667",
         "oracleId": "91fc862d-fdde-45ea-a05d-30d38e7a735c",
@@ -39898,6 +39918,16 @@
         "source": "compiled"
     },
     {
+        "name": "Envelop",
+        "scryfallId": "e7ed250e-12d0-4ebc-9410-5711e71c6d1f",
+        "oracleId": "30062dd0-c049-4872-8011-8b4810a3fa26",
+        "firstSet": "jud",
+        "firstPrintId": "e7ed250e-12d0-4ebc-9410-5711e71c6d1f",
+        "firstPrintSet": "jud",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Environmental Sciences",
         "scryfallId": "46b394fc-a99c-44e7-9226-da0699167541",
         "oracleId": "2f889671-a1d6-4034-881b-58c93897d707",
@@ -41599,6 +41629,16 @@
         "firstPrintId": "e65de05d-a7e4-4d97-8214-54f7b039e0f9",
         "firstPrintSet": "40k",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Extinguish",
+        "scryfallId": "641f4e66-b46b-4da3-a053-f3763400d4f5",
+        "oracleId": "b2c9f074-57ca-4709-976d-f432f632483f",
+        "firstSet": "p02",
+        "firstPrintId": "641f4e66-b46b-4da3-a053-f3763400d4f5",
+        "firstPrintSet": "p02",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -57679,6 +57719,16 @@
         "firstPrintId": "2eead159-b9a1-4c64-affe-c77b0a9e4775",
         "firstPrintSet": "snc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Halt Order",
+        "scryfallId": "7fed18af-7301-4d03-ba7c-e94f07f078b3",
+        "oracleId": "a5fdf1b2-da22-4fa6-810a-85c3f7587535",
+        "firstSet": "som",
+        "firstPrintId": "7fed18af-7301-4d03-ba7c-e94f07f078b3",
+        "firstPrintSet": "som",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -79214,6 +79264,16 @@
         "firstPrintId": "5e9ffd83-b5c9-46b4-bc5a-172ca34ddc79",
         "firstPrintSet": "uds",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mental Misstep",
+        "scryfallId": "61e9c6df-1c84-4eab-9076-a4feb6347c10",
+        "oracleId": "1a0770e6-b093-4439-baff-6889a50ba12e",
+        "firstSet": "nph",
+        "firstPrintId": "61e9c6df-1c84-4eab-9076-a4feb6347c10",
+        "firstPrintSet": "nph",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -102757,6 +102817,16 @@
         "source": "compiled"
     },
     {
+        "name": "Revolutionary Rebuff",
+        "scryfallId": "6ea63dad-6afe-464e-ab19-fabd9709c6f9",
+        "oracleId": "879c8663-5058-4998-9a59-f2e9ea8914dc",
+        "firstSet": "kld",
+        "firstPrintId": "6ea63dad-6afe-464e-ab19-fabd9709c6f9",
+        "firstPrintSet": "kld",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Revolutionist",
         "scryfallId": "bb8f3008-a3ba-4f73-afa6-ad81074b3196",
         "oracleId": "d00607b1-77ce-4b89-ad04-763d0d390c5c",
@@ -123215,6 +123285,16 @@
         "firstPrintSet": "pls",
         "source": "compiled",
         "rarity": "common"
+    },
+    {
+        "name": "Steel Sabotage",
+        "scryfallId": "bb40de7c-1905-4615-844b-4abc231fb01e",
+        "oracleId": "0e71fc56-0332-4e5e-8658-9257cc0d8a1d",
+        "firstSet": "mbs",
+        "firstPrintId": "bb40de7c-1905-4615-844b-4abc231fb01e",
+        "firstPrintSet": "mbs",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Steel Wall",

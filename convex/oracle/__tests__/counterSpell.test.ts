@@ -224,11 +224,11 @@ describe("the neighbours this rule refuses (fail-closed, ADR 0105 § 2)", () => 
                 instant(
                     "Narrowed Counter",
                     "{2}{U}",
-                    "Counter target spell with mana value 4 or greater."
+                    "Counter target spell you don't control."
                 )
             )
         ).toBe(
-            "effect clause > target filter > object descriptor: spell with mana value 4 or greater"
+            "effect clause > target filter > object descriptor: spell you don't control"
         );
     });
 });
