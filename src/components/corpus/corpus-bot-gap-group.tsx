@@ -15,7 +15,7 @@ export default function CorpusBotGapGroup({ group }: { group: BotGapGroup }) {
         >
             <p className="type-secondary text-text-muted">{group.label}</p>
             {group.cards.length === 0 && (
-                <EmptyState message="No card matches." />
+                <EmptyState message="No card matches in this tab." />
             )}
             <ul className="flex flex-col gap-3">
                 {group.cards.map((card) => (

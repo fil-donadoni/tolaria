@@ -94,7 +94,9 @@ describe("CoverageRoute", () => {
             "Never chosen0",
             "No test position1",
         ]);
-        expect(getByRole("tabpanel").textContent).toContain("No card matches.");
+        expect(getByRole("tabpanel").textContent).toContain(
+            "No card matches in this tab."
+        );
     });
 });
 
