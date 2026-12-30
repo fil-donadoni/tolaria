@@ -2525,6 +2525,18 @@ export type PlayerState = {
      *  "a card left your graveyard this turn" is `> 0`, and a future "for each
      *  card that left your graveyard this turn" reads the same field. */
     leftGraveyardThisTurn?: number;
+    /** Count of CARDS put into THIS player's graveyard during the current turn,
+     *  from any zone. The arrival twin of `leftGraveyardThisTurn`: a card that
+     *  has since left still counts, and one that comes back counts again
+     *  (CR 400.7 — a new object each time), which the per-card
+     *  `CardInstanceState.putIntoGraveyardThisTurn` stamp cannot answer. A
+     *  token is not a card (CR 111.6) and never counts. Keyed by the player
+     *  whose graveyard it is, the card's owner (CR 404.1). Written at ONE
+     *  chokepoint, {@link noteGraveyardArrival}; reset at the start of each
+     *  turn (`advanceTurn`). Read by the
+     *  `opponent-cards-put-into-graveyard-this-turn` alternative-cost
+     *  condition, as a lower bound. */
+    cardsPutIntoGraveyardThisTurn?: number;
     /** Count of NONTOKEN creatures put into THIS player's graveyard from the
      *  battlefield this turn (CR 700.4 — "dies"; a token is not a card
      *  and CR 111.7 has it cease to exist in the graveyard, so it is not

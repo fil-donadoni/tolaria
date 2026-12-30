@@ -566,6 +566,7 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     // derived half's new turn clears with it.
     keywordsUntilEndOfTurn: LOWERED,
     leftGraveyardThisTurn: LOWERED,
+    cardsPutIntoGraveyardThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
     creaturesDiedUnderControlThisTurn: LOWERED,
     creaturesExiledUnderControlThisTurn: LOWERED,

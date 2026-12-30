@@ -409,6 +409,13 @@ export const PLAYER_SHAPE_RULES: {
     lastDrawnCardId: { kind: "proposer-axis", axis: "cards" },
     drawnThisTurn: { kind: "proposer-axis", axis: "cards" },
     leftGraveyardThisTurn: HASH,
+    // Grows with every lap that sends a card to a graveyard, and only ever
+    // opens an alternative cost: once open it stays open, so it can never end
+    // the loop.
+    cardsPutIntoGraveyardThisTurn: {
+        kind: "exclude",
+        why: "per-turn arrival tally: monotone within the turn, read only as a lower bound (the `opponent-cards-put-into-graveyard-this-turn` alternative-cost condition)",
+    },
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,
     creaturesExiledUnderControlThisTurn: HASH,

@@ -40,10 +40,13 @@
  *   - "If you have no land cards in hand, you may reveal your hand rather
  *     than pay this spell's mana cost"             (Land Grant)
  *
- * and a MANA cost on a cast condition the engine keeps a tally for:
+ * and a MANA cost on a condition the engine keeps a per-turn tally for:
  *
  *   - "If an opponent cast three or more spells this turn, you may pay {0}
  *     rather than pay this spell's mana cost"      (Mindbreak Trap)
+ *   - "If an opponent had three or more cards put into their graveyard from
+ *     anywhere this turn, you may pay {0} rather than pay this spell's mana
+ *     cost"                                        (Ravenous Trap)
  *
  * ── What is refused, and why ───────────────────────────────────────────────
  *
@@ -56,7 +59,8 @@
  * gaps), every other free-cast condition ("If you control a commander"), a
  * mana cost on any other condition ("If an opponent searched their library
  * this turn") or on a NARROWED spell count ("a red instant or sorcery
- * spell", "three or more creature spells"), a variable {X} mana cost, and
+ * spell", "three or more creature spells") or a narrowed graveyard count
+ * ("creature cards", "from their library"), a variable {X} mana cost, and
  * a permanent leg whose count, noun and pronoun disagree ("two Mountain",
  * "an Island … their owner's hand") — a line we have misread.
  */
@@ -176,6 +180,22 @@ const CONDITIONAL_MANA =
 const OPPONENT_CAST_SPELLS =
     /^an opponent cast ([a-z]+) or more spells this turn$/;
 
+/** CR 118.9 — "an opponent had <N> or more cards put into their graveyard from
+ *  anywhere this turn": one opponent's own arrival tally
+ *  (`opponent-cards-put-into-graveyard-this-turn`). */
+const OPPONENT_CARDS_PUT_INTO_GRAVEYARD =
+    /^an opponent had ([a-z]+) or more cards put into their graveyard from anywhere this turn$/;
+
+/** The "<N> or more this turn" conditions, each with the engine condition its
+ *  count is a minimum of. */
+const OPPONENT_TALLIES = [
+    { pattern: OPPONENT_CAST_SPELLS, kind: "opponent-cast-spells-this-turn" },
+    {
+        pattern: OPPONENT_CARDS_PUT_INTO_GRAVEYARD,
+        kind: "opponent-cards-put-into-graveyard-this-turn",
+    },
+] as const;
+
 const REVEAL_HAND =
     /^If you have no (\w+) cards in hand, you may reveal your hand rather than pay this spell's mana cost\.$/;
 
@@ -201,24 +221,35 @@ function readRevealHand(
     });
 }
 
+/** The per-turn opponent count `text` names, its number word read (`min` null
+ *  when the word is no number); null when `text` is another condition. */
+function readOpponentTally(text: string) {
+    for (const { pattern, kind } of OPPONENT_TALLIES) {
+        const word = pattern.exec(text)?.[1];
+        if (word !== undefined)
+            return { kind, word, min: readNumberWord(word) };
+    }
+    return null;
+}
+
 /**
  * CR 118.9 — a mana cost paid instead of the printed one, on a cast condition
- * read here. The one condition read is an opponent's spell count this turn;
- * every other condition is refused under its own reason. The id and the
+ * read here. The conditions read are the per-turn counts of one opponent
+ * (`OPPONENT_TALLIES`); every other condition is refused. The id and the
  * description name the printed mana ("pay-0" / "Pay {0}").
  */
 function readConditionalMana(
     match: RegExpExecArray,
     span: string
 ): RuleResult<AlternativeCostIR> {
-    const spells = OPPONENT_CAST_SPELLS.exec(match[1]!);
-    if (spells === null)
+    const condition = readOpponentTally(match[1]!);
+    if (condition === null)
         return fail(
             `"${match[1]}" is not a cast condition this grammar reads (CR 118.9)`,
             span
         );
-    const min = readNumberWord(spells[1]!);
-    if (min === null) return fail(`"${spells[1]}" is not a count`, span);
+    if (condition.min === null)
+        return fail(`"${condition.word}" is not a count`, span);
     const printed = match[2]!;
     const read = readManaCost(printed);
     if (!read.ok) return fail(read.reason, read.fragment);
@@ -231,7 +262,7 @@ function readConditionalMana(
         id: `pay-${printed.replace(/[{}]/g, "").toLowerCase()}`,
         description: `Pay ${printed}`,
         mana: read.cost,
-        condition: { kind: "opponent-cast-spells-this-turn", min },
+        condition: { kind: condition.kind, min: condition.min },
     });
 }
 

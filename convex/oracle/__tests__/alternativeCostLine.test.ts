@@ -258,6 +258,46 @@ describe("Conditional mana alternative cost — golden fixture (CR 118.9)", () =
         });
     });
 
+    it("an opponent had N or more cards put into their graveyard this turn: Ravenous Trap", () => {
+        const oracleText =
+            "If an opponent had three or more cards put into their graveyard from anywhere this turn, you may pay {0} rather than pay this spell's mana cost.\nExile target player's graveyard.";
+        const card = oracleCard({
+            name: "Ravenous Trap",
+            manaCost: "{2}{B}{B}",
+            oracleText,
+            typeLine: "Instant — Trap",
+            power: undefined,
+            toughness: undefined,
+        });
+        expectDefinition(card, {
+            name: "Ravenous Trap",
+            types: ["Instant"],
+            subtypes: ["Trap"],
+            manaCost: { X: 2, B: 2 },
+            oracleText,
+            targetRequirement: { type: "player", count: 1 },
+            effects: [
+                {
+                    op: "moveZone",
+                    player: { target: 0 },
+                    from: "graveyard",
+                    to: "exile",
+                },
+            ],
+            alternativeCosts: [
+                {
+                    id: "pay-0",
+                    description: "Pay {0}",
+                    mana: {},
+                    condition: {
+                        kind: "opponent-cards-put-into-graveyard-this-turn",
+                        min: 3,
+                    },
+                },
+            ],
+        });
+    });
+
     it("the printed mana is the cost: {1}{U} on the same condition", () => {
         const line =
             "If an opponent cast two or more spells this turn, you may pay {1}{U} rather than pay this spell's mana cost.";
@@ -311,6 +351,16 @@ describe("Alternative cost refusals (fail-closed)", () => {
             "Mindbreak Trap",
             "If an opponent cast three or more creature spells this turn, you may pay {0} rather than pay this spell's mana cost.",
             "a spell count narrowed by type",
+        ],
+        [
+            "Ravenous Trap",
+            "If an opponent had three or more creature cards put into their graveyard from anywhere this turn, you may pay {0} rather than pay this spell's mana cost.",
+            "a graveyard count narrowed by type",
+        ],
+        [
+            "Ravenous Trap",
+            "If an opponent had three or more cards put into their graveyard from their library this turn, you may pay {0} rather than pay this spell's mana cost.",
+            "a graveyard count narrowed by origin",
         ],
         [
             "Fireblast",
