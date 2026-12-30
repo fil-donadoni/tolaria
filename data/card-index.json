@@ -45742,6 +45742,16 @@
         "source": "compiled"
     },
     {
+        "name": "Flamewake Phoenix",
+        "scryfallId": "fefd5848-9fe1-4129-a5d7-e51606bf76ef",
+        "oracleId": "9e43805d-3576-47d4-9331-524869ab99d0",
+        "firstSet": "frf",
+        "firstPrintId": "fefd5848-9fe1-4129-a5d7-e51606bf76ef",
+        "firstPrintSet": "frf",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Flamewave Invoker",
         "scryfallId": "13a68534-2d9a-47e9-9d2a-cb6df4362aa9",
         "oracleId": "ee17706a-edc0-4301-8330-1da539679c7a",
@@ -82887,6 +82897,16 @@
         "source": "compiled"
     },
     {
+        "name": "Moon-Circuit Hacker",
+        "scryfallId": "c6e466d1-943d-41e6-a47d-c9d951ca4262",
+        "oracleId": "7cd8b017-8d59-4b55-bb9a-8d8e492ef1ac",
+        "firstSet": "neo",
+        "firstPrintId": "c6e466d1-943d-41e6-a47d-c9d951ca4262",
+        "firstPrintSet": "neo",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Moon-Eating Dog",
         "scryfallId": "a85747dd-84c0-4e31-964e-c455c96f87bf",
         "oracleId": "a8e69725-cd57-4340-83b1-498bc0bd77b8",
@@ -115061,6 +115081,16 @@
         "firstSet": "mbs",
         "firstPrintId": "d1dba839-bd1e-4ce8-ab90-005eb1f0102e",
         "firstPrintSet": "mbs",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Silversmote Ghoul",
+        "scryfallId": "ff5444cb-0ecd-4482-a8d8-09332f382dbd",
+        "oracleId": "67d55b4f-944e-4376-93ed-1a240bca1eae",
+        "firstSet": "m21",
+        "firstPrintId": "ff5444cb-0ecd-4482-a8d8-09332f382dbd",
+        "firstPrintSet": "m21",
         "rarity": "uncommon",
         "source": "compiled"
     },
