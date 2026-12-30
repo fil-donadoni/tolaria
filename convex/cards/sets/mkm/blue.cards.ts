@@ -17,7 +17,7 @@ import { investigateOp } from "../../abilities/tokens/clueToken";
 // activated ability rides `EffectTokenSpec.activatedAbilities`, issue #1191) —
 // same `investigateOp()` + `spellCastTrigger` shape as Thraben Inspector
 // (soi/white.cards.ts) and Urza's Chalice (atq/colorless.cards.ts), filtered to artifact
-// spells and scoped to the controller (`scope: "self"`). The second clause
+// spells and cast by the controller (`scope: "you"`, CR 603.2). The second clause
 // shipped with #1339's activated-ability cost-reduction seam: scoped to
 // "artifacts you control" via the `cost-modifier` static effect's
 // `appliesToAbility`, matching both the source's own type line and its
@@ -26,7 +26,6 @@ import { investigateOp } from "../../abilities/tokens/clueToken";
 // spell side, generalized to a type filter instead of a single host
 // (Power Artifact's Aura `attachedTo` scope, atq/blue.cards.ts).
 //
-// compiler-gap: "Whenever you cast an artifact spell, investigate." (#8494)
 // compiler-gap: "Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana." (#2693)
 export const forensicGadgeteer = defineCard(() => ({
     id: "97d08a15-e61c-4421-a541-c68a4f87cb74",
@@ -45,8 +44,8 @@ export const forensicGadgeteer = defineCard(() => ({
             oracleText: "Whenever you cast an artifact spell, investigate.",
             head: {
                 kind: "spell-cast",
-                scope: "self",
-                filter: { types: "Artifact" },
+                scope: "you",
+                filter: { types: ["Artifact"] },
             },
             effects: [investigateOp()],
         },

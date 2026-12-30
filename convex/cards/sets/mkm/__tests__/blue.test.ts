@@ -237,6 +237,42 @@ describe("Proft's Eidetic Memory — beginning-of-combat counters (CR 603.4 / 12
     });
 });
 
+describe("Forensic Gadgeteer — investigate on an artifact spell you cast (CR 603.2)", () => {
+    function scan(casterId: string, spellTypes: string[]) {
+        const gadgeteer = makeInstance(FORENSIC_GADGETEER_ID, {
+            id: "gadgeteer",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [gadgeteer] }),
+                makePlayer("p2"),
+            ],
+        });
+        return collectTriggers(state, [
+            {
+                type: "SPELL_CAST",
+                casterId,
+                spellInstanceId: "spell",
+                spellCardId: "probe",
+                spellTypes,
+                spellSubtypes: [],
+                spellColors: [],
+            } as never,
+        ]);
+    }
+
+    it("fires from the battlefield when its controller casts an artifact spell", () => {
+        expect(scan("p1", ["Artifact"])).toHaveLength(1);
+    });
+
+    it("does not fire on a nonartifact spell or an opponent's artifact spell", () => {
+        expect(scan("p1", ["Instant"])).toHaveLength(0);
+        expect(scan("p2", ["Artifact"])).toHaveLength(0);
+    });
+});
+
 describe("Forensic Gadgeteer (activated-ability cost reduction scoped to artifacts you control, CR 601.2f / 118.7, issue #1339)", () => {
     /** Mirror game.ts's `activateAbility` cost calculation, same helper shape
      *  as Power Artifact's own test (atq/__tests__/blue.test.ts). */

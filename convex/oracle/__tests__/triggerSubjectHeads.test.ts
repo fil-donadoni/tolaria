@@ -703,8 +703,8 @@ describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => 
     });
 
     it.each([
-        // The entered event snapshots no colour: a colour filter would never match.
-        ["a colour behind enters", "Whenever a green creature enters"],
+        // The died event snapshots no colour: a colour filter would never match.
+        ["a colour behind dies", "Whenever a green creature dies"],
         // The died event snapshots no token flag.
         [
             "nontoken behind dies",

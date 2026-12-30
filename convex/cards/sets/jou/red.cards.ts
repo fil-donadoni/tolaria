@@ -15,7 +15,6 @@ import { defineCard } from "../../types";
 // of the Void's does (`mrd/colorless.cards.ts`).
 // CR 120.3a — "that player" is the caster, `$event.caster`, the damage making
 // them lose that much life.
-// hand-tail: Whenever a player casts a spell with mana value 3 or less, this creature deals 2 damage to that player. (#10564)
 export const eidolonOfTheGreatRevel = defineCard(() => ({
     id: "a6c10816-e825-452a-90b0-80eb9f20bd6d", // JOU 94
     name: "Eidolon of the Great Revel",
