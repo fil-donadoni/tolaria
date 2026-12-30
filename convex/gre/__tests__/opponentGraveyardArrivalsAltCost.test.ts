@@ -11,6 +11,7 @@ import {
     moveCard,
     removePermanentTo,
     resolveTopOfStack,
+    sendStackItemToGraveyard,
     type CardInstanceState,
     type GameState,
     type StackItem,
@@ -154,9 +155,14 @@ describe("the per-player tally of cards put into a graveyard this turn (CR 400.7
 
     it("a copy of a spell is not a card: it never counts", () => {
         const { state } = board();
-        pushSpell(state, SORCERY_ID, "p2").isCopy = true;
-        resolveTopOfStack(state);
+        // The chokepoint a countered or fizzled spell leaves the stack through.
+        const copy = pushSpell(state, SORCERY_ID, "p2");
+        copy.isCopy = true;
+        sendStackItemToGraveyard(state, copy);
         expect(tally(state)).toBe(0);
+        delete copy.isCopy;
+        sendStackItemToGraveyard(state, copy);
+        expect(tally(state)).toBe(1);
     });
 
     it("counts for the owner whose graveyard it is, not the last controller", () => {
