@@ -1,6 +1,6 @@
 // Issue #15271 — a trigger's stack row names the permanent its firing event
 // named, so two triggers of one ability can be told apart; a face-down one is
-// never named (CR 406.3).
+// never named (CR 708.2).
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import type { Player, StackItem } from "~/types/game";

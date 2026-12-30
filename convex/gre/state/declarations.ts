@@ -4421,7 +4421,7 @@ export type PendingChoice = {
     /** The battlefield permanent this choice is ABOUT, by instance id: the
      *  board lights it while the prompt is open, so two copies of one card can
      *  be told apart. Only an id, which the board already shows, so it is safe
-     *  for a face-down permanent too (CR 406.3); the NAME and image ride on
+     *  for a face-down permanent too (CR 708.2); the NAME and image ride on
      *  `subjectCardId`, which a face-down subject never gets. Set by a
      *  `mayPay` whose gated branch acts on an `$event` object. */
     subjectInstanceId?: string;

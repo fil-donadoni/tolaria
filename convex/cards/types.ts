@@ -8621,7 +8621,7 @@ export interface SpellContext {
         subjectInstanceId?: string;
         /** Its definition id, for the prompt's name and image: only ever
          *  `getPublicCardIdentity`'s answer, so never a face-down permanent's
-         *  (CR 406.3). */
+         *  (CR 708.2). */
         subjectCardId?: string;
     }) => boolean | undefined;
 
@@ -9866,7 +9866,7 @@ export interface SpellContext {
      *  (CR 400.2) and answers `undefined` UNLESS every player already knows it
      *  (`knownTo` names them all — a card revealed for Miracle, CR 702.94b),
      *  which is the only way a hidden-zone card is public. A battlefield card is
-     *  public unless it is face down (CR 406.3), whatever its controller. The library is not
+     *  public unless it is face down (CR 708.2), whatever its controller. The library is not
      *  in the type: no cast-during-resolution offer names a library card.
      *
      *  VIEWER-BLIND, and it has to be: `subjectCardId` is ONE value reaching

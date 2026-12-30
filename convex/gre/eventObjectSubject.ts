@@ -9,7 +9,7 @@ export type EventSubject = {
     /** The permanent's instance id (the board highlight). */
     instanceId: string;
     /** Its definition id, for the name and image. Absent for a face-down
-     *  permanent: the answer reaches both players (CR 406.3). */
+     *  permanent: the answer reaches both players (CR 708.2). */
     cardId?: string;
 };
 
@@ -34,7 +34,7 @@ export function firstEventObjectRef(node: unknown): string | undefined {
 }
 
 /** The permanent `effects` act on through an `$event` object ref, read off
- *  the firing `event`, when it is still on the battlefield (CR 608.2b);
+ *  the firing `event`, when it is still on the battlefield;
  *  otherwise undefined. */
 export function eventSubjectOf(
     state: GameState,

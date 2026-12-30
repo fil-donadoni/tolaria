@@ -390,7 +390,7 @@ export type SlimStackItem = Omit<StackItem, "card"> & {
     knownCardId?: string;
     /** The permanent a trigger's firing event named, when its effect acts on
      *  it (`$event.<field>`): the row shows its name so two triggers of one
-     *  ability can be told apart. No `cardId` when it is face down (CR 406.3). */
+     *  ability can be told apart. No `cardId` when it is face down (CR 708.2). */
     eventSubject?: EventSubject;
 };
 

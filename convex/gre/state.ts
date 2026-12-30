@@ -25555,7 +25555,7 @@ export function buildSpellContext(
             // CR 400.1 — exile is ONE shared zone, kept here as a pile per
             // owner, so a cast during resolution may reach any player's pile.
             if (zone === "battlefield") {
-                // CR 406.3 — a face-down permanent has no public identity,
+                // CR 708.2 — a face-down permanent has no public identity,
                 // for its controller as for everyone else: this answer
                 // reaches both viewers. What it presents otherwise is what
                 // the board shows (a copy, a token).

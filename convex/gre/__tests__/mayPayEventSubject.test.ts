@@ -1,7 +1,7 @@
 // The "you may …" prompt of a trigger whose branch acts on an object its
 // firing event names ("you may exile IT" — Gossip's Talent) says which object
 // that is: the permanent's instance id for the board highlight, and its
-// definition id for the name and image, unless it is face down (CR 406.3:
+// definition id for the name and image, unless it is face down (CR 708.2:
 // `pendingChoices` crosses the wire unredacted to both viewers).
 
 import { describe, expect, it } from "vitest";
@@ -139,7 +139,7 @@ describe("CR 603.2 — a may-pay prompt names the object its event named", () =>
         );
     });
 
-    it("CR 406.3 — a face-down subject is highlighted, never named", () => {
+    it("CR 708.2 — a face-down subject is highlighted, never named", () => {
         const { state } = board([bear("bear-a", { faceDown: true })]);
         const choice = openPrompt(state, "bear-a");
         for (const viewer of ["p1", "p2"]) {
@@ -172,7 +172,7 @@ describe("CR 603.2 — a stack row names the object its trigger's event named", 
         ]);
     });
 
-    it("CR 406.3 — a face-down object is not named, for either viewer", () => {
+    it("CR 708.2 — a face-down object is not named, for either viewer", () => {
         const { state, talent } = board([bear("bear-a", { faceDown: true })]);
         pushDamageTrigger(state, talent, "bear-a");
         for (const viewer of ["p1", "p2"]) {

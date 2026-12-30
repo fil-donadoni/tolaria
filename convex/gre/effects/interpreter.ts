@@ -892,9 +892,9 @@ function resolveOfferedDraw(
 /** What a `mayPay` is ABOUT: the battlefield permanent its firing event named
  *  that the branch it gates acts on ("you may exile IT", `$event.damageSource`).
  *  The instance id lights the board; the definition id names and pictures it,
- *  and is absent for a face-down permanent (CR 406.3, the prompt reaches both
+ *  and is absent for a face-down permanent (CR 708.2: the prompt reaches both
  *  viewers). Undefined when the branch names no event object or the object has
- *  left the battlefield (CR 608.2b): the prompt then stands as it was. */
+ *  left the battlefield: the prompt then stands as it was. */
 function mayPaySubject(
     ctx: SpellContext,
     op: OpOf<"mayPay">,
