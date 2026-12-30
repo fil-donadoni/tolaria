@@ -6,6 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
+import { withTemporaryDefinition } from "../../../cards/registry";
+import type { CardDefinition } from "../../../cards/types";
 import { getCardColors } from "../../../cards/colors";
 import { manaValue } from "../../constants";
 import { playBotReach } from "../botReach";
@@ -215,4 +217,52 @@ describe("playBotReach on flash creatures whose ETB targets the stack", () => {
             });
         }
     );
+});
+
+/** A flash Faerie whose ETB counters a spell bounded by the Faeries its
+ *  controller controls (CR 109.5): the bound is read off the board as the
+ *  trigger's target is chosen, so the stack holds a spell the Faerie alone
+ *  can name. */
+const COUNTED_BOUND_FAERIE: CardDefinition = {
+    id: "test-15326-counted-bound-faerie",
+    name: "Counted Bound Faerie",
+    rarity: "common",
+    manaCost: { X: 1, U: 1 },
+    types: ["Creature"],
+    subtypes: ["Faerie", "Wizard"],
+    power: 1,
+    toughness: 1,
+    staticAbilities: ["flash", "flying"],
+    triggerDescriptors: [
+        {
+            id: "counted-bound-faerie-trigger",
+            oracleText:
+                "When this creature enters, counter target spell with mana value X or less, where X is the number of Faeries you control.",
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: "spell",
+                count: 1,
+                mvFilter: {
+                    max: { controlledCount: { subtypes: ["Faerie"] } },
+                },
+            },
+            effects: [{ op: "counter", target: { target: 0 } }],
+        },
+    ],
+};
+
+describe("a spell bound counted from the board (issue #15326)", () => {
+    it("stacks a spell of mana value 0, within any count", () => {
+        const pose = stackPose(COUNTED_BOUND_FAERIE, "Island");
+        const mv = manaValue(getCardByName(pose!.stack[0]!.name)!.manaCost);
+        expect(mv).toBe(0);
+    });
+
+    it("is posed and played", () => {
+        withTemporaryDefinition(COUNTED_BOUND_FAERIE, () => {
+            expect(playBotReach(COUNTED_BOUND_FAERIE)).toEqual({
+                outcome: "played",
+            });
+        });
+    });
 });
