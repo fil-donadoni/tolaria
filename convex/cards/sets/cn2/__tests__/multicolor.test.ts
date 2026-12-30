@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import type { EffectOp, GameEvent, TargetSelection } from "../../../types";
-import { getCardByName, registerTokenDefinition } from "../../../index";
+import { registerTokenDefinition } from "../../../index";
 import {
     emitBecameTargetEvents,
     planDrawStep,
@@ -90,7 +90,9 @@ describe("Leovold, Emissary of Trest (CR 121.2b / 603.2c — issue #1265)", () =
 
     it("no replacement stands in for a draw Leovold forbids (CR 614.17c)", () => {
         const id = registerDrawSpell("test-leovold-hullbreacher", 1);
-        const hullbreacher = getCardByName("Hullbreacher").id;
+        const hullbreacher = getDefinition(
+            "4df8aabc-7fcb-4b7b-980b-18f499e6c170"
+        ).id;
         const treasuresAfterDraw = (withLeovold: boolean) => {
             const state = makeState({
                 players: [
