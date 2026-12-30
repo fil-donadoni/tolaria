@@ -57,6 +57,8 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Domri, City Smasher": 9,
     // start 5, spends 1/0/3 — the starting count is the larger bound
     "Elspeth, Storm Slayer": 6,
+    // start 4, spends 3/7 (issue #15233)
+    "Elspeth, Sun's Champion": 8,
     // start 3, spends 2/6
     "Dack Fayden": 7,
     // start 3, spends 1/4
@@ -120,6 +122,8 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Ral, Caller of Storms": 8,
     // start 3, spends 2/6
     "Sorin, Lord of Innistrad": 7,
+    // start 4, spends 3 — the starting count is the larger bound
+    "Sorin, Imperious Bloodlord": 5,
     // start 4, spends 3/8
     "Teferi, Hero of Dominaria": 9,
     // start 5, spend 3 — starting count again (issue #2607)
