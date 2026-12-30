@@ -2464,6 +2464,7 @@ const COUNT_HEADS: ReadonlyMap<string, TargetRequirement["count"]> = new Map<
  */
 export function opensTargetPhrase(span: string): boolean {
     if (span === "any target" || span.startsWith("target ")) return true;
+    if (span === ANY_NUMBER_OF_TARGET_SPELLS) return true;
     for (const head of COUNT_HEADS.keys())
         if (span.startsWith(head) || span.startsWith(otherHead(head)))
             return true;
@@ -2558,6 +2559,15 @@ const STACK_COLOR_WORDS: ReadonlyMap<string, Color> = new Map([
     ["red", "R"],
     ["black", "B"],
 ]);
+
+/**
+ * CR 601.2c + CR 112.1 — "any number of target spells": a variable number of
+ * spells announced into ONE requirement, from zero (the count of CR 601.2c
+ * alone, with no divide budget to need one). Read by exact spelling, like
+ * every stack phrase here; "any number of target <permanents>" stays refused:
+ * each battlefield verb would need its own open-ended fan-out.
+ */
+const ANY_NUMBER_OF_TARGET_SPELLS = "any number of target spells";
 
 /** CR 115.2 — "target <colour> spell": a spell of that colour on the stack. */
 const STACK_COLOR_SPELL = /^target (blue|red|black) spell$/;
@@ -2746,6 +2756,11 @@ export const targetFilterRule: Rule<TargetRequirement> = subGrammar(
         // cannot express, and each stays refused under its own gap key.
         if (span === "target spell")
             return ok({ type: "spell", count: 1 } as TargetRequirement);
+        if (span === ANY_NUMBER_OF_TARGET_SPELLS)
+            return ok({
+                type: "spell",
+                count: { min: 0 },
+            } as TargetRequirement);
         // CR 115.2 — the two NARROWED stack phrases the lace templates print,
         // read by exact spelling for the same reason the bare one is: each
         // names a facet the engine keeps beside `type` rather than in a

@@ -3027,6 +3027,20 @@ function resolveStackObjectRef(
     return { type: "spell", id: ev.id };
 }
 
+/** CR 608.2b — resolves a snapshot binding of a SPELL (a `forEach { set:
+ *  "targets", zone: "stack" }` `$each`) to its stack object, while that spell
+ *  is still on the stack. Undefined once it left, so the reading Op skips. */
+function resolveSpellSnapshotRef(
+    ctx: SpellContext,
+    ref: EffectRef
+): TargetSelection | undefined {
+    if (!ref.ref.startsWith("$") || ref.ref.includes(".")) return undefined;
+    const id = readBinding(ctx, ref.ref)?.[SNAP_ID];
+    if (!id) return undefined;
+    const spell = { type: "spell" as const, id };
+    return ctx.findController(spell) !== undefined ? spell : undefined;
+}
+
 /** CR 614.9 (issue #3810) — resolves either end of a `redirectDamage` shield:
  *  an object selector (an announced slot, `$source`, a `forEach` `$each`) or a
  *  relative player. Mirrors the recipient branch `preventDamage`'s `"next-n"`
@@ -9761,7 +9775,10 @@ export const OP_EXECUTORS: {
     // `counter` it is not shut out by "can't be countered" (CR 113.6g), which
     // is the whole reason it is a separate Op.
     moveSpellFromStack(ctx, op) {
-        const target = resolveTargetRef(ctx, op.target);
+        const target =
+            "target" in op.target
+                ? resolveTargetRef(ctx, op.target)
+                : resolveSpellSnapshotRef(ctx, op.target);
         if (target && target.type === "spell")
             ctx.moveSpellFromStack(target, op.destination);
     },
@@ -11219,11 +11236,15 @@ function selectForEachMembers(
         // CR 601.2c + CR 400.7 — `zone: "graveyard"` reads the announced
         // graveyard cards alone (Reap: the opponent picked first is a target
         // of the spell, not a card to return).
+        // CR 601.2c + CR 112.1 — `zone: "stack"` reads the announced spells
+        // alone ("Exile any number of target spells").
         const members = legalTargetSlots(ctx.targets)
             .filter((t) =>
                 select.zone === "graveyard"
                     ? t.type === "graveyard-card"
-                    : t.type === "permanent" || t.type === "player"
+                    : select.zone === "stack"
+                      ? t.type === "spell"
+                      : t.type === "permanent" || t.type === "player"
             )
             .map((t) => t.id);
         // "This card and target ...": the source joins while it is still in a
@@ -11591,6 +11612,17 @@ function runForEachMembers(
                         id: members[k],
                         playerId: owner,
                     });
+                }
+            } else if (
+                op.select.set === "targets" &&
+                op.select.zone === "stack"
+            ) {
+                // CR 608.2b — a spell target still on the stack: snapshot it
+                // so a stack verb reads it as `$each`. One that already left
+                // stays uncaptured and its body skips.
+                const spell = { type: "spell" as const, id: members[k] };
+                if (ctx.findController(spell) !== undefined) {
+                    bindSnapshot(ctx, eachId, spell);
                 }
             } else if (
                 op.select.set === "targets" &&

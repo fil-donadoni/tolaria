@@ -136,6 +136,8 @@ export interface KickerIR {
 export interface AlternativeCostIR {
     readonly id: string;
     readonly description: string;
+    /** CR 118.9 — mana paid instead of the printed mana cost. */
+    readonly mana?: NonNullable<AlternativeCost["mana"]>;
     /** CR 701.9 discard / CR 701.13 exile, from the payer's hand. */
     readonly hand?: NonNullable<AlternativeCost["hand"]>;
     /** CR 701.21a sacrifice / CR 400.3 return to hand, of permanents the

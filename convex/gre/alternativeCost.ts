@@ -591,6 +591,15 @@ export function alternativeCostConditionMet(
                     p.id !== playerId &&
                     (state.lifeLostThisTurn?.[p.id] ?? 0) > 0
             );
+        // CR 118.9 — "If an opponent cast N or more spells this turn": one
+        // opponent's own cast tally reaches N. Only a cast advances it, so a
+        // copy (CR 707.10) never counts and a countered spell still does.
+        case "opponent-cast-spells-this-turn":
+            return state.players.some(
+                (p) =>
+                    p.id !== playerId &&
+                    (p.spellsCastThisTurn ?? 0) >= condition.min
+            );
     }
 }
 

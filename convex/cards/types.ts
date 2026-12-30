@@ -20040,7 +20040,12 @@ export type EffectForEachSelector =
            *  player members above. The one `targets` shape that takes
            *  `simultaneous`: the announced cards returned to the battlefield
            *  as one event (CR 603.6a). */
-          zone?: "graveyard";
+          /** CR 601.2c + CR 112.1 — `"stack"` narrows the sweep to the
+           *  announced SPELLS ("Exile any number of target spells"): each
+           *  binds `$each` as a spell snapshot, read by a stack verb
+           *  (`moveSpellFromStack`). A spell that already left the stack
+           *  leaves `$each` empty (CR 608.2b). */
+          zone?: "graveyard" | "stack";
           /** "Return this card and target land card from your graveyard" —
            *  the ability's OWN source is a member too, while it is still in a
            *  graveyard (one that left is a new object, CR 400.7, and is
@@ -25575,7 +25580,10 @@ export type EffectOp =
      *  touches a permanent on the battlefield (that is `moveZone`). */
     | {
           op: "moveSpellFromStack";
-          target: EffectTargetRef;
+          /** An announced slot, or (CR 601.2c) the `$each` spell snapshot of
+           *  a `forEach { set: "targets", zone: "stack" }` — the open-ended
+           *  "any number of target spells", which has no fixed slot. */
+          target: EffectTargetRef | EffectRef;
           destination: SpellStackDestination;
       }
     /** CR 701.65a (issue #3551) — AIRBEND one object: exile `target`, a
@@ -26883,7 +26891,14 @@ export type AlternativeCostCondition =
      *  702.137a Spectacle ("You may pay [cost] rather than pay this spell's
      *  mana cost if an opponent lost life this turn"). Reads the CR 119.3
      *  per-turn `GameState.lifeLostThisTurn` tally; any opponent satisfies it. */
-    | { kind: "opponent-lost-life-this-turn" };
+    | { kind: "opponent-lost-life-this-turn" }
+    /** Only while ONE opponent of the caster has cast at least `min` spells
+     *  this turn (CR 118.9 — "If an opponent cast three or more spells this
+     *  turn"). Reads that opponent's own `PlayerState.spellsCastThisTurn`,
+     *  which only a cast advances: a copy is never cast (CR 707.10), and a
+     *  spell countered after it was cast still was. Opponents are counted
+     *  one at a time, never summed. */
+    | { kind: "opponent-cast-spells-this-turn"; min: number };
 
 /** CR 601.3a — a card-level SELF cast condition: "Cast this spell only if
  *  <board predicate>" (Blizzard, ICE — "Cast this spell only if you control a

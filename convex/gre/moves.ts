@@ -3378,6 +3378,17 @@ function orderedGroupFlags(
     return ordered ? flags : undefined;
 }
 
+/** CR 601.2c — a spell group with no printed maximum and no divide budget
+ *  ("any number of target spells"). */
+function isOpenEndedSpellGroup(req: TargetRequirement): boolean {
+    return (
+        req.type === "spell" &&
+        typeof req.count === "object" &&
+        req.count.max === undefined &&
+        req.divideAsChosen === undefined
+    );
+}
+
 /** Every legal target tuple for one (mode) requirement at a chosen X. Returns
  *  `[[]]` (the empty tuple) when the requirement is absent or satisfiable with
  *  zero targets, so a no-target cast is always represented.
@@ -3439,7 +3450,13 @@ function enumerateTargetTuples(
     if (announcedTargetCount(effReq, chosenX, { announcement }) === undefined) {
         return [[]];
     }
-    const { min, max } = targetCount(effReq, chosenX, announcement);
+    const { min, max: countMax } = targetCount(effReq, chosenX, announcement);
+    // CR 601.2c — "any number of target spells": an open-ended spell group
+    // may name any subset of the legal spells, so every size up to them is a
+    // move. Read at the minimum alone it offered only the empty announcement.
+    // Open-ended groups on other objects stay at their minimum (the stack is
+    // small; a battlefield subset sweep is not).
+    const max = isOpenEndedSpellGroup(effReq) ? legal.length : countMax;
     if (max === 0) return [[]];
 
     const canonicalOrder = canonicalTargetOrderer(state, player.id);
