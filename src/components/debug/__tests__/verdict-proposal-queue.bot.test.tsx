@@ -55,6 +55,12 @@ vi.mock("convex/react", () => ({
             : currentUser,
 }));
 // A path-naming proxy: the real board's seams reach for many api leaves.
+// The board's Token Print read (`useTokenPrintsState`): cosmetic, answered
+// with nothing here.
+vi.mock("~/hooks/useResilientQuery", () => ({
+    useResilientQuery: () => ({ data: undefined }),
+}));
+
 vi.mock("@convex/_generated/api", () => {
     const leaf = (path: string): unknown =>
         new Proxy(

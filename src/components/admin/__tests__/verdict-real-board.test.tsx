@@ -29,6 +29,12 @@ vi.mock("convex/react", () => ({
     useAction: () => mutation,
 }));
 
+// The board's Token Print read (`useTokenPrintsState`): cosmetic, answered
+// with nothing here.
+vi.mock("~/hooks/useResilientQuery", () => ({
+    useResilientQuery: () => ({ data: undefined }),
+}));
+
 vi.mock("@convex/_generated/api", () => {
     const leaf = (name: string): unknown =>
         new Proxy(
