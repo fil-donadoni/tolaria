@@ -101,6 +101,13 @@ describe("interchangeable sources make one plan (issue #15345)", () => {
         expect(ids(smart(state, wantsP5))).toEqual(WITH_P5);
     });
 
+    it("keeps apart a land that arrived this turn", () => {
+        const state = basicsBoard();
+        const fresh = state.players[0].battlefield.find((c) => c.id === "p5")!;
+        fresh.isSummoningSick = true;
+        expect(ids(smart(state, wantsP5))).toEqual(WITH_P5);
+    });
+
     it("keeps apart a land another permanent is attached to", () => {
         const state = basicsBoard();
         const aura = makeInstance("e945a4cd-0eb1-4f54-898d-169ce2748a03", {
@@ -141,6 +148,61 @@ describe("one payment, one scoring budget (issue #15345)", () => {
             AUTO_TAP_SCORED_PLAN_CAP
         );
         expect(score).toHaveBeenCalledTimes(scored.size);
+    });
+});
+
+describe("the budget spent by one ranking does not reorder the next (issue #15345)", () => {
+    it("the plan that saves a Demand still wins over the scored ones", () => {
+        const lands = Array.from({ length: 9 }, (_, i) =>
+            land(`d${i}`, "W", "U")
+        );
+        const monolith: AutoTapSource = {
+            cardId: "monolith",
+            options: [{ mana: { C: 3 } }],
+            untapPrice: 3,
+        };
+        const score = vi.fn((_plan: AutoTapPlan) => 0);
+        const plan = solveSmartAutoTap(
+            EMPTY_POOL,
+            { W: 2, U: 2, X: 1 },
+            [],
+            [...lands, monolith],
+            // Five lands must stay up: only the monolith's plan leaves them.
+            [{ id: "held", cost: { W: 2, U: 3 } }],
+            undefined,
+            score
+        );
+        // The plans sparing the monolith alone use the budget up.
+        expect(score).toHaveBeenCalledTimes(AUTO_TAP_SCORED_PLAN_CAP);
+        expect(ids(plan)).toEqual(["d0", "d1", "d2", "d3", "monolith"]);
+    });
+});
+
+describe("priced sources the cost cannot do without (issue #15345)", () => {
+    it("are found without enumerating the sets that cannot pay", () => {
+        const covered = vi.spyOn(stateModule, "isManaCostCovered");
+        onTestFinished(() => covered.mockRestore());
+        const lands = ["WUB", "UBR", "BRG", "RGW", "GWU", "WUR", "UBG"]
+            .concat(["BRW", "RGU", "GWB"])
+            .map((colors, i) => land(`tri-${i}`, ...colors));
+        const rock = (cardId: string, untapPrice: number): AutoTapSource => ({
+            cardId,
+            options: [{ mana: { C: 3 } }],
+            untapPrice,
+        });
+        const plan = solveSmartAutoTap(
+            EMPTY_POOL,
+            { U: 1, X: 11 },
+            [],
+            [...lands, rock("dear", 4), rock("cheap", 3)],
+            [],
+            undefined,
+            () => 0
+        );
+        expect(ids(plan)).toContain("cheap");
+        expect(ids(plan)).not.toContain("dear");
+        // 120 822 when each set was enumerated and then thrown away.
+        expect(covered.mock.calls.length).toBeLessThan(80_000);
     });
 });
 

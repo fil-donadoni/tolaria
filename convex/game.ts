@@ -10101,7 +10101,7 @@ export const autoTapForPayment = mutation({
         // a plan means tapping its sources and applying the leftover floating
         // mana; `evaluateAutoTapPosition` then values the dual-purpose /
         // color-flexible sources it spares (Mishra's Factory, a dual land). The
-        // closure captures a clone of the paying player's own perspective, so
+        // closure reads the paying player's own perspective, so
         // it never leaks hidden information and works for every seat.
         const scorePlan = (plan: AutoTapPlan): number =>
             scoreAutoTapPlanPosition(

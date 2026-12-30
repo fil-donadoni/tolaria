@@ -129,7 +129,8 @@ payment, once per plan: it is now only asked whether it can be paid
 interchangeable sources (`AutoTapSource.twinKey`) now make one plan, tapping the
 lowest cardIds, the set the tertiary rule picked anyway. (3) The scoring bound
 was per ranking, and the Treasure, combat-body and untap-price stages each run
-their own: it is now one budget per payment. The ranking order is unchanged.
+their own: it is now one budget per payment, and a ranking that finds it spent
+keeps the leader on the scorer-free terms. The ranking order is unchanged.
 
 ### Amendment (issue #10465): the permanent being cast
 

@@ -314,11 +314,12 @@ function restrictedOptionMayPay(
  *  Sorted restricted-first (fewest options) so the minimal solution prefers
  *  inflexible sources (basics) and keeps flexible ones (Birds) for last. */
 /** Fields that differ between two copies of one card without making either
- *  worth more: identity, and when a permanent that is no creature arrived. */
+ *  worth more: identity, and the turn a permanent that is no creature arrived.
+ *  `isSummoningSick` is not one: it marks an arrival THIS turn, which the
+ *  Evaluation reads on a land too (its land-tempo term). */
 const TWIN_BLIND_FIELDS: ReadonlySet<string> = new Set<string>([
     "id",
     "enteredOnTurn",
-    "isSummoningSick",
     "staticSeq",
 ]);
 
@@ -1350,8 +1351,12 @@ function coloursNamedBy(
 /** What the rankings of one payment over one board ask again and again, each
  *  answered once. */
 type PaymentBook = {
-    /** The plans of exactly `k` taps ({@link enumerateKTapPlans}). */
-    plansOfSize: (k: number) => AutoTapPlan[];
+    /** The smallest number of taps that pays with none of `spared` tapped, or
+     *  `null` ({@link minimalTapCount}). */
+    minimalTaps: (spared: ReadonlySet<string>) => number | null;
+    /** The plans of exactly `k` taps ({@link enumerateKTapPlans}) that tap none
+     *  of `spared`. */
+    plansOfSize: (k: number, spared: ReadonlySet<string>) => AutoTapPlan[];
     /** The Demands affordable before the payment that `plan` keeps so. */
     keptBy: (plan: AutoTapPlan) => Demand[];
 };
@@ -1378,20 +1383,41 @@ function paymentBook(
         }))
         .filter(({ affordable }) => affordable(pool, NO_CARDS));
     const answered = new Map<string, Demand[]>();
-    const bySize = new Map<number, AutoTapPlan[]>();
+    const bySize = new Map<string, AutoTapPlan[]>();
+    const minimal = new Map<string, number | null>();
+    const payable = coverProbe(cost, substitutions, sources);
+    const keyOf = (spared: ReadonlySet<string>) =>
+        [...spared].sort().join("\u0000");
+    const usable = (spared: ReadonlySet<string>) =>
+        spared.size === 0
+            ? sources
+            : sources.filter((src) => !spared.has(src.cardId));
     return {
-        plansOfSize: (k) => {
-            const known = bySize.get(k);
+        minimalTaps: (spared) => {
+            const key = keyOf(spared);
+            const known = minimal.get(key);
+            if (known !== undefined) return known;
+            // The minimal search walks every tap count before it answers that
+            // none pays, so it is asked only once one is known to.
+            const taps = payable(pool, spared)
+                ? minimalTapCount(pool, cost, substitutions, usable(spared))
+                : null;
+            minimal.set(key, taps);
+            return taps;
+        },
+        plansOfSize: (k, spared) => {
+            const key = `${k}|${keyOf(spared)}`;
+            const known = bySize.get(key);
             if (known) return known;
             const { plans } = enumerateKTapPlans(
                 pool,
                 cost,
                 substitutions,
-                sources,
+                usable(spared),
                 k,
                 AUTO_TAP_PLAN_CAP
             );
-            bySize.set(k, plans);
+            bySize.set(key, plans);
             return plans;
         },
         keptBy: (plan) => {
@@ -1755,15 +1781,9 @@ function solveWithUntapPrices(
     sources: AutoTapSource[],
     book: PaymentBook,
     scorer: BudgetedScorer | undefined,
+    /** The combat-body cap: bounds every plan this gate considers. */
     within?: (plan: AutoTapPlan) => boolean
 ): AutoTapPlan | null {
-    // `within` (the combat-body cap) bounds every plan this gate considers.
-    const bounded =
-        (gate?: (plan: AutoTapPlan) => boolean) =>
-        (plan: AutoTapPlan): boolean =>
-            (!within || within(plan)) && (!gate || gate(plan));
-    const boundedOrNone = (gate?: (plan: AutoTapPlan) => boolean) =>
-        within || gate ? bounded(gate) : undefined;
     const priced = sources.filter((src) => src.untapPrice !== undefined);
     if (priced.length === 0) {
         return solveSmartAutoTapCore(
@@ -1773,17 +1793,10 @@ function solveWithUntapPrices(
             sources,
             book,
             scorer,
-            boundedOrNone()
+            within
         );
     }
     const pricedIds = new Set(priced.map((src) => src.cardId));
-    const tapsOnly =
-        (allowed: ReadonlySet<string>) =>
-        (plan: AutoTapPlan): boolean =>
-            plan.every(
-                (step) =>
-                    !pricedIds.has(step.cardId) || allowed.has(step.cardId)
-            );
     const sparing = solveSmartAutoTapCore(
         pool,
         cost,
@@ -1791,13 +1804,15 @@ function solveWithUntapPrices(
         sources,
         book,
         scorer,
-        bounded(tapsOnly(new Set()))
+        within,
+        pricedIds
     );
     if (sparing === null) {
         // Rule 2 — nothing else pays: the cheapest priced set that covers it.
         const subsetList = pricedSubsetsByPrice(priced);
         for (let i = 0; i < subsetList.length; i++) {
-            const subset = subsetList[i];
+            const spared = new Set(pricedIds);
+            subsetList[i].forEach((src) => spared.delete(src.cardId));
             const plan = solveSmartAutoTapCore(
                 pool,
                 cost,
@@ -1805,7 +1820,8 @@ function solveWithUntapPrices(
                 sources,
                 book,
                 scorer,
-                bounded(tapsOnly(new Set(subset.map((src) => src.cardId))))
+                within,
+                spared
             );
             if (plan !== null) return plan;
         }
@@ -1818,7 +1834,7 @@ function solveWithUntapPrices(
             sources,
             book,
             scorer,
-            boundedOrNone()
+            within
         );
     }
     if (sparing.length === 0) return sparing;
@@ -1847,14 +1863,15 @@ function solveWithUntapPrices(
             sources,
             book,
             scorer,
-            bounded(admissible)
+            (plan) => (!within || within(plan)) && admissible(plan)
         ) ?? sparing
     );
 }
 
 /** Core demand-aware minimal-tap selection (no self-source handling). With
  *  `admissible`, only plans it accepts compete, at the smallest tap count
- *  holding one — the minimal-tap invariant restated over admissible plans. */
+ *  holding one — the minimal-tap invariant restated over admissible plans. No
+ *  plan taps a source of `spared`, which still counts as left untapped. */
 function solveSmartAutoTapCore(
     pool: Record<string, number>,
     cost: Record<string, number>,
@@ -1862,21 +1879,27 @@ function solveSmartAutoTapCore(
     sources: AutoTapSource[],
     book: PaymentBook,
     scorer?: BudgetedScorer,
-    admissible?: (plan: AutoTapPlan) => boolean
+    admissible?: (plan: AutoTapPlan) => boolean,
+    spared: ReadonlySet<string> = NO_CARDS
 ): AutoTapPlan | null {
-    const minimal = minimalTapCount(pool, cost, substitutions, sources);
+    const minimal = book.minimalTaps(spared);
     if (minimal === null) return null;
     if (minimal === 0) return [];
 
     let plans: AutoTapPlan[] = [];
     for (let k = minimal; k <= sources.length; k++) {
-        const enumerated = book.plansOfSize(k);
+        const enumerated = book.plansOfSize(k, spared);
         if (!admissible) {
             // Defensive: if the cap were hit before any covering plan was
             // collected, fall back to the single minimal plan the base
             // solver finds.
             if (enumerated.length === 0) {
-                return solveAutoTap(pool, cost, substitutions, sources);
+                return solveAutoTap(
+                    pool,
+                    cost,
+                    substitutions,
+                    sources.filter((src) => !spared.has(src.cardId))
+                );
             }
             plans = enumerated;
             break;
@@ -1966,7 +1989,9 @@ function solveSmartAutoTapCore(
     for (let i = 0; i < byLead.length; i++) {
         const { entry } = byLead[i];
         const evalScore = scorer(entry.plan);
-        if (evalScore === null) continue;
+        // Budget spent. What follows ranks lower, and a plan of it scored for
+        // an earlier ranking must not win only because this one was not.
+        if (evalScore === null) break;
         const candidate = { ...entry, position: entry.position(evalScore) };
         if (best === null || outranks(candidate, best)) best = candidate;
     }
