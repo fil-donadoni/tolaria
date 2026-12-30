@@ -2,10 +2,10 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13507,
+        "grammar": 13508,
         "handWritten": 1794,
         "botGap": 319,
-        "untested": 6
+        "untested": 7
     },
     "formats": [
         {
@@ -27,7 +27,7 @@
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10316,
+            "grammar": 10317,
             "handWritten": 747,
             "botGap": 197,
             "untested": 4
@@ -43,18 +43,18 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13409,
+            "grammar": 13410,
             "handWritten": 1794,
             "botGap": 316,
-            "untested": 6
+            "untested": 7
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13409,
+            "grammar": 13410,
             "handWritten": 1794,
             "botGap": 316,
-            "untested": 6
+            "untested": 7
         }
     ]
 }
