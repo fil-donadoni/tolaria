@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 427;
+export const UNGUARDED_SMOKE_SITES_CEILING = 426;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -365,7 +365,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Tamiyo, Collector of Tales (76776b24-a2e1-4590-88e7-8a421baf2fc4) ability "tamiyo-collector-of-tales-plus1"',
     "Tangle (6b37e39c-8aa4-4938-a492-7dac5de98dfb)",
     'Tectonic Instability (0476cc6b-ecc6-44d6-9f44-a90d4ee85daa) ability "tectonic-instability-tap"',
-    'Teferi\'s Care (031b1cc1-4468-4bc5-85c0-c22dce131225) ability "teferis-care-counter"',
     "Teferi's Response (f3bb2df8-c559-4a34-83b0-d48fbc694cc8)",
     'Teferi, Hero of Dominaria (5d10b752-d9cb-419d-a5c4-d4ee1acb655e) ability "teferi-hero-of-dominaria-plus1"',
     'Tersa Lightshatter (99e96b34-b1c4-4647-a38e-2cf1aedaaace) ability "tersa-lightshatter-attack-impulse"',
