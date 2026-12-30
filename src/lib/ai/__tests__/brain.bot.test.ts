@@ -115,6 +115,23 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
         ).toEqual({ kind: "mull" });
     });
 
+    it("redraws a hand it would mulligan when a card exiles the hand (CR 103.5b)", () => {
+        const hand = Array.from({ length: 7 }, (_, i) =>
+            handCard(`s${i}`, false)
+        );
+        hand[0] = { ...hand[0], exilesHand: true };
+        expect(
+            decideBotAction(
+                view({
+                    phase: "MULLIGAN",
+                    mulliganDeclaringId: BOT,
+                    mulligansTaken: 0,
+                    mulliganHand: hand,
+                })
+            )
+        ).toEqual({ kind: "exile-hand" });
+    });
+
     it("mulligans an all-lands hand (no spells)", () => {
         expect(
             decideBotAction(

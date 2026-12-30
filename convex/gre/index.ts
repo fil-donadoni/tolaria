@@ -141,7 +141,11 @@ export type {
     SubmitLandEntryArgs,
     SubmitNameCardArgs,
 } from "./pendingChoiceSubmit";
-export { recordDeclaration } from "./mulligan";
+export {
+    canExileHandAtMulligan,
+    exileHandAndRedraw,
+    recordDeclaration,
+} from "./mulligan";
 
 // ISMCTS + determinization — the searching Bot (issue #112). `search` replaces
 // greedy selection: it re-determinizes hidden zones each iteration, descends a

@@ -4263,6 +4263,13 @@ export interface OffBattlefieldCharacteristics {
  *  the delayed trigger {@link CardDefinition.openingHandReveal} declares. */
 export type OpeningHandAction = "begin-on-battlefield" | "reveal";
 
+/** CR 103.5b — an action a card in hand lets its owner take "any time [they]
+ *  could mulligan", declared by {@link CardDefinition.mulliganAction}.
+ *  `"exile-hand-redraw"` is "you may exile all the cards from your hand, then
+ *  draw that many cards" (Serum Powder): taken at a declaration, repeatable,
+ *  and not itself a mulligan (it adds nothing to the cards put on the bottom). */
+export type MulliganAction = "exile-hand-redraw";
+
 /** CR 903.3a / 113.6n — an ability that modifies the rules for DECK
  *  CONSTRUCTION and functions before the game begins, declared by
  *  {@link CardDefinition.deckConstructionAbility}. `"can-be-your-commander"`
@@ -26991,6 +26998,9 @@ export interface CardDefinition {
     /** CR 103.6b — required with `openingHandAction: "reveal"`: the delayed
      *  trigger a reveal sets up. See {@link OpeningHandRevealTrigger}. */
     openingHandReveal?: OpeningHandRevealTrigger;
+    /** CR 103.5b — an action this card lets its owner take any time they could
+     *  mulligan while it is in their hand. See {@link MulliganAction}. */
+    mulliganAction?: MulliganAction;
     /** CR 113.6n — an ability that modifies the rules for deck construction
      *  and functions before the game begins. See {@link DeckConstructionAbility}. */
     deckConstructionAbility?: DeckConstructionAbility;

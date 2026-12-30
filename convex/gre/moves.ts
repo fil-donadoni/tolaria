@@ -48,6 +48,7 @@ import type {
     TargetSelection,
 } from "../cards/types";
 import { castProhibitionReason } from "../cards/castRestrictions";
+import { canExileHandAtMulligan } from "./mulligan";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
 import {
     searchTapSacrificingAbility,
@@ -389,7 +390,7 @@ export type ManaTapPlan = ManaTap[] & { poolDraw?: PoolDrawUnit[] };
  *  fixed sequence of EXISTING mutations (see `executeMove`). */
 export type Move =
     | { kind: "pass" }
-    | { kind: "mulligan"; decision: "keep" | "mull" }
+    | { kind: "mulligan"; decision: "keep" | "mull" | "exile-hand" }
     | {
           /** Post-mulligan bottoming submission (CR 103.5). Realised through the
            *  existing `submitResolutionChoice` mutation (kind "mulligan-bottom");
@@ -7517,10 +7518,15 @@ function enumerateMovesInScope(
         if (m && !m.bottoming && m.declaringPlayerId === playerId) {
             // Routed through `collapsed` for uniformity; a mulligan
             // declaration names no card, so it can never be touched.
-            return collapsed([
+            const declarations: Move[] = [
                 { kind: "mulligan", decision: "keep" },
                 { kind: "mulligan", decision: "mull" },
-            ]);
+            ];
+            // CR 103.5b — a card in hand that lets its owner exile the hand
+            // and redraw "any time you could mulligan".
+            if (canExileHandAtMulligan(state, playerId))
+                declarations.push({ kind: "mulligan", decision: "exile-hand" });
+            return collapsed(declarations);
         }
         return [];
     }
