@@ -50814,6 +50814,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ghostflame Sliver",
+        "scryfallId": "64eb10d1-22c6-4848-a7f4-c6ccd2c66dae",
+        "oracleId": "cb7d65f7-003f-46db-af71-7b575c713c6b",
+        "firstSet": "tsp",
+        "firstPrintId": "64eb10d1-22c6-4848-a7f4-c6ccd2c66dae",
+        "firstPrintSet": "tsp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ghostly Changeling",
         "scryfallId": "d7218726-dfa2-4d13-a210-5d54024e2d27",
         "oracleId": "4e779540-e667-457e-9071-4cbbd777d9a9",
@@ -84168,6 +84178,16 @@
         "firstPrintId": "70408d70-1e4b-41f0-80b1-0d37b3a3918c",
         "firstPrintSet": "clb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mycosynth Lattice",
+        "scryfallId": "e7e7f15a-074a-4137-88ca-e5d376d146fd",
+        "oracleId": "ae1f2ab5-c6a5-4d49-a746-3cb4668bf805",
+        "firstSet": "dst",
+        "firstPrintId": "e7e7f15a-074a-4137-88ca-e5d376d146fd",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -132760,6 +132780,16 @@
         "firstPrintId": "3f0c9dee-fab5-4522-9821-343f84b0c8ab",
         "firstPrintSet": "uds",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Thran Lens",
+        "scryfallId": "200c3666-5ba0-4f0a-adbe-a97af0aa28d1",
+        "oracleId": "0ac723bf-ce86-4028-a693-0ef498e4c82d",
+        "firstSet": "ulg",
+        "firstPrintId": "200c3666-5ba0-4f0a-adbe-a97af0aa28d1",
+        "firstPrintSet": "ulg",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

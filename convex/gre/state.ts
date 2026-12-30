@@ -31566,6 +31566,22 @@ function manaSubstitutionScopeMatches(
     }
 }
 
+/** Does `def` print a `mana-substitution` static that every player may use
+ *  ("Players may spend mana …")? The cheap pre-check that keeps an opponent's
+ *  permanents off the expansion in {@link getManaSubstitutions}. */
+function declaresEachPlayerManaSubstitution(
+    def: CardDefinition | null | undefined
+): boolean {
+    const effects = def?.staticEffects;
+    if (!effects) return false;
+    for (let i = 0; i < effects.length; i++) {
+        const effect = effects[i];
+        if (effect.kind !== "mana-substitution") continue;
+        if (effect.grantee === "each-player") return true;
+    }
+    return false;
+}
+
 export function getManaSubstitutions(
     state: GameState,
     playerId: string,
@@ -31616,13 +31632,21 @@ export function getManaSubstitutions(
         const sourceList = player.battlefield;
         for (let k = 0; k < sourceList.length; k++) {
             const source = sourceList[k];
-            if (source.controllerId !== playerId) continue;
+            const controls = source.controllerId === playerId;
             const cardId = (source.card as { id?: string }).id;
             const def = cardId ? tryGetDefinition(cardId) : null;
+            // Hot path (`coloredCostLeftover`, once per hand card per {X}): a
+            // permanent another player controls is expanded only when its
+            // definition declares an each-player permission at all.
+            if (!controls && !declaresEachPlayerManaSubstitution(def)) continue;
             const effects = getEffectiveStaticEffects(def, source.chosenModeId);
             for (let m = 0; m < effects.length; m++) {
                 const effect = effects[m];
                 if (effect.kind !== "mana-substitution") continue;
+                // CR 109.5 — the permission is the controller's ("you"),
+                // unless the static names every player ("Players may spend
+                // mana …", issue #14430).
+                if (!controls && effect.grantee !== "each-player") continue;
                 // CR 609.4b (issue #2944) — a SCOPED permission reaches only
                 // the cost its scope names. Fails closed: no scope arm matches
                 // the payment being made (including a caller that named none),

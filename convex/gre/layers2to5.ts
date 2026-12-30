@@ -473,19 +473,22 @@ function functionsInAllZones(effect: StaticEffect): boolean {
  *  (CR 109.2b), so an every-zone grant leaves it alone.
  *  The target-side half of the zone gate only: an all-zone effect
  *  (`functionsInAllZones`, bestow) reaches the stack because its source lives
- *  there, an every-zone colour grant (`StaticColorGrant.affectsEveryZone`,
- *  Painter's Servant) because its text says "cards" and "spells" while its
- *  source stays on the battlefield. */
+ *  there, an every-zone colour grant or set (`affectsEveryZone`, Painter's
+ *  Servant, Mycosynth Lattice) because its text says "cards" and "spells"
+ *  while its source stays on the battlefield. */
 function reachesOffBattlefield(effect: StaticEffect, spell: boolean): boolean {
     return (
-        functionsInAllZones(effect) || (spell && isEveryZoneColorGrant(effect))
+        functionsInAllZones(effect) || (spell && isEveryZoneColorEffect(effect))
     );
 }
 
-/** CR 109.2a / 109.2b — `StaticColorGrant.affectsEveryZone`, the one
- *  every-zone declarer. */
-function isEveryZoneColorGrant(effect: StaticEffect | undefined): boolean {
-    return effect?.kind === "color-grant" && effect.affectsEveryZone === true;
+/** CR 109.2a / 109.2b — `affectsEveryZone` on a `color-grant` or a
+ *  `color-set`, the two every-zone declarers. */
+function isEveryZoneColorEffect(effect: StaticEffect | undefined): boolean {
+    return (
+        (effect?.kind === "color-grant" || effect?.kind === "color-set") &&
+        effect.affectsEveryZone === true
+    );
 }
 
 /** The entries an object OUTSIDE the battlefield may be derived against: only
@@ -1181,31 +1184,33 @@ function resolveAction(
     }
 }
 
-/** CR 109.2a / 613.1e — writes the every-zone colour grants (Painter's
- *  Servant's "all cards that aren't on the battlefield … are the chosen
- *  color") onto every card in a hand, library, graveyard or exile, and clears
- *  a grant whose source stopped applying.
+/** CR 109.2a / 613.1e — writes the every-zone colour grants and sets
+ *  (Painter's Servant's "all cards that aren't on the battlefield … are the
+ *  chosen color", Mycosynth Lattice's "… are colorless") onto every card in a
+ *  hand, library, graveyard or exile, and clears one whose source stopped
+ *  applying.
  *
- *  ONLY `grantedColors` is written: it is the one layer-2-5 output an
- *  every-zone effect can produce (`StaticColorGrant` is the sole declarer of
- *  `affectsEveryZone`), and writing the rest would capture layer bases on
- *  cards no other effect reaches. Materialised, not read-time, because
+ *  ONLY `grantedColors` and `colorSet` are written: they are the layer-2-5
+ *  outputs an every-zone effect can produce (`color-grant` and `color-set`
+ *  are the sole declarers of `affectsEveryZone`), and writing the rest would
+ *  capture layer bases on cards no other effect reaches. Materialised, not read-time, because
  *  `getEffectiveColors` (`cards/effectiveColors.ts`) — the one colour
  *  authority every consumer reads, client included — has no board.
  *
  *  Each every-zone entry is resolved against the card directly rather than
  *  through `deriveLayers2to5`: a hidden card carries no layer-2-5 ledger and
- *  no stored registry entry (both are purged on departure), and an additive
- *  grant is order-independent (CR 105.3 "in addition"), so the per-card CR
- *  613.8 dependency sort would buy nothing at the cost of one sort per card
- *  per sync on the ISMCTS hot path. Bestow's all-zone type change is about a
+ *  no stored registry entry (both are purged on departure). The entries are
+ *  walked in timestamp order (CR 613.7), a set replacing every grant before
+ *  it; no per-card CR 613.8 dependency sort is paid on the ISMCTS hot path,
+ *  since no every-zone colour effect describes its objects by colour. Bestow's all-zone type change is about a
  *  SPELL (CR 702.103b) and is never resolved here.
  *
- *  Cost with no layer-2-5 source in play: one field read per hidden card, to
- *  clear a grant left behind by a source that just left (the grant is derived
- *  output, never a ledger). The `outsideGame` pile is not a zone (CR 400.1)
+ *  Cost with no layer-2-5 source in play: two field reads per hidden card, to
+ *  clear a grant or set left behind by a source that just left (both are
+ *  derived output, never a ledger; a set the instance's own `colorOverride`
+ *  ledger produced is left alone). The `outsideGame` pile is not a zone (CR 400.1)
  *  and is never reached. */
-function syncHiddenZoneColorGrants(
+function syncHiddenZoneColors(
     state: GameState,
     view: LayerStateView,
     collected: SourceEntries
@@ -1213,21 +1218,33 @@ function syncHiddenZoneColorGrants(
     const everyZone =
         collected.entries.length === 0
             ? []
-            : collected.entries.filter((entry) =>
-                  isEveryZoneColorGrant(
-                      collected.templates.get(entry.id)?.effect
+            : collected.entries
+                  .filter((entry) =>
+                      isEveryZoneColorEffect(
+                          collected.templates.get(entry.id)?.effect
+                      )
                   )
-              );
+                  .sort((a, b) => a.timestamp - b.timestamp);
     const syncZone = (zone: CardInstanceState[]): void => {
         for (let i = 0; i < zone.length; i++) {
             const card = zone[i];
+            // A set the instance's own colour ledger produced is not ours to
+            // clear. (The ledger is dropped on departure, so a hidden card
+            // does not carry one in practice; an every-zone set written over
+            // one is not restored.)
+            const ownSet =
+                card.colorSet?.sourceId === COLOR_OVERRIDE_SOURCE_ID
+                    ? card.colorSet
+                    : undefined;
             if (everyZone.length === 0) {
                 if (card.grantedColors !== undefined) {
                     card.grantedColors = undefined;
                 }
+                if (card.colorSet !== ownSet) card.colorSet = ownSet;
                 continue;
             }
-            const granted: { color: string; sourceId: string }[] = [];
+            let granted: { color: string; sourceId: string }[] = [];
+            let colorSet: CardInstanceState["colorSet"] = ownSet;
             for (let j = 0; j < everyZone.length; j++) {
                 const entry = everyZone[j];
                 const action = resolveAction(
@@ -1237,6 +1254,15 @@ function syncHiddenZoneColorGrants(
                     collected.templates
                 );
                 if (action?.kind !== "color-change") continue;
+                // CR 105.3 / 613.7 — a set replaces the colours the card had
+                // at this point, every earlier grant included.
+                if (action.set) {
+                    colorSet = {
+                        colors: [...new Set(action.set)],
+                        sourceId: attributionOf(entry),
+                    };
+                    granted = [];
+                }
                 const colorList = action.add ?? [];
                 for (let k = 0; k < colorList.length; k++) {
                     const color = colorList[k];
@@ -1244,6 +1270,7 @@ function syncHiddenZoneColorGrants(
                 }
             }
             card.grantedColors = granted.length > 0 ? granted : undefined;
+            card.colorSet = colorSet;
         }
     };
     const playerList = state.players;
@@ -1647,7 +1674,7 @@ export function syncLayers2to5(
         const { card, result } = entries[i];
         writeDerivedCharacteristics(card, result);
     }
-    syncHiddenZoneColorGrants(state, view, collected);
+    syncHiddenZoneColors(state, view, collected);
     // Layer 2 LAST, and in its own pass: relocating a permanent mutates the
     // battlefield arrays the derivation walk above is iterating, and the CR
     // 613.7 answer for every permanent was computed against the board as it
