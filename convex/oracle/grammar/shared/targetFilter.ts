@@ -2580,9 +2580,6 @@ const STACK_SPELL_IF_COLOR = /^target spell if it's (blue|red)$/;
 /** CR 202.3 + CR 115.2 — "target spell if its mana value is N or less". */
 const STACK_SPELL_MV_AT_MOST =
     /^target spell if its mana value is (\d+) or less$/;
-/** CR 202.3 + CR 115.2 — "target spell with mana value N or less". */
-const STACK_SPELL_WITH_MV_AT_MOST =
-    /^target spell with mana value (\d+) or less$/;
 /** CR 105.1 + CR 202.3 — "target red or green spell with mana value N or less". */
 const STACK_RED_OR_GREEN_SPELL_MV_AT_MOST =
     /^target red or green spell with mana value (\d+) or less$/;
@@ -2597,19 +2594,75 @@ const STACK_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map([
     ["sorcery", "Sorcery"],
 ]);
 
-/** CR 112.1 + CR 205.2a — "target <type> or <type> spell", or the three-type
- *  "<type>, <type>, or <type>": a spell of ANY of them. A subtype ("Aura") or
- *  supertype ("legendary") is not a card type, so it stays refused. */
-const STACK_TYPE_UNION = /^target (?:(\w+), (\w+), or |(\w+) or )(\w+) spell$/;
+/**
+ * CR 205.2a + CR 202.3 — the spell descriptor of a stack target, read as two
+ * facets: "target [<types>] spell [with mana value <bound>]". Each facet lives
+ * beside `type: "spell"` on the requirement, so it is read here and not by a
+ * `DescriptorIR` whose permanent adjectives a spell would silently drop.
+ *
+ *  - The TYPE facet: one card type ("artifact spell", `spellTypeFilter`), its
+ *    negation ("nonartifact spell", `spellExcludeTypeFilter`), or a list of
+ *    two or three ("artifact or enchantment", "enchantment, instant, or
+ *    sorcery"): a spell of ANY of them. A subtype ("Aura") or supertype
+ *    ("legendary") is not a card type (CR 205.4b), so it stays refused.
+ *  - The MANA VALUE facet (CR 202.3): exactly N, "N or less", "N or greater",
+ *    or X — the X the source announced, which is the number chosen for it
+ *    while the countered spell is on the stack too (CR 202.3e). A source with
+ *    no {X} to announce is refused at lowering (CR 107.3).
+ *
+ * `null` = not this descriptor; the caller's other exact spellings get their
+ * turn.
+ */
+const SPELL_DESCRIPTOR = /^target (?:(.+) )?spell(?: with mana value (.+))?$/;
+const SPELL_TYPE_LIST = /^(?:(\w+), (\w+), or |(\w+) or )(\w+)$/;
+const SPELL_MANA_VALUE = /^(\d+|X)(?: or (less|greater))?$/;
 
-function stackTypeUnion(span: string): CardType[] | null {
-    const match = span.match(STACK_TYPE_UNION);
-    if (match === null) return null;
-    const words = match.slice(1).filter((word) => word !== undefined);
-    const types = words.map((word) => STACK_TYPE_WORDS.get(word));
-    if (types.includes(undefined) || new Set(words).size !== words.length)
+function spellTypeFacet(words: string): Partial<TargetRequirement> | null {
+    const negated = words.match(/^non(\w+)$/);
+    if (negated !== null) {
+        const type = STACK_TYPE_WORDS.get(negated[1]!);
+        return type === undefined ? null : { spellExcludeTypeFilter: type };
+    }
+    const single = STACK_TYPE_WORDS.get(words);
+    if (single !== undefined) return { spellTypeFilter: single };
+    const list = words.match(SPELL_TYPE_LIST);
+    if (list === null) return null;
+    const named = list.slice(1).filter((word) => word !== undefined);
+    const types = named.map((word) => STACK_TYPE_WORDS.get(word));
+    if (types.includes(undefined) || new Set(named).size !== named.length)
         return null;
-    return types as CardType[];
+    return { spellTypeFilter: types as CardType[] };
+}
+
+function spellManaValueFacet(
+    bound: string
+): Pick<TargetRequirement, "mvFilter"> | null {
+    const match = bound.match(SPELL_MANA_VALUE);
+    if (match === null) return null;
+    // An X with a direction ("X or less") is the X a "where X is …" tail
+    // defines, not the source's announced one: refused.
+    if (match[1] === "X")
+        return match[2] === undefined ? { mvFilter: { equals: "X" } } : null;
+    const value = Number(match[1]);
+    if (match[2] === "less") return { mvFilter: { max: value } };
+    if (match[2] === "greater") return { mvFilter: { min: value } };
+    return { mvFilter: { equals: value } };
+}
+
+function spellDescriptorRequirement(span: string): TargetRequirement | null {
+    const match = span.match(SPELL_DESCRIPTOR);
+    if (match === null) return null;
+    const types = match[1] === undefined ? {} : spellTypeFacet(match[1]);
+    const value = match[2] === undefined ? {} : spellManaValueFacet(match[2]);
+    if (types === null || value === null) return null;
+    // The bare "target spell" is the shared target filter's own reading.
+    if (match[1] === undefined && match[2] === undefined) return null;
+    return {
+        type: "spell",
+        count: 1,
+        ...types,
+        ...value,
+    } as TargetRequirement;
 }
 
 /**
@@ -2630,27 +2683,10 @@ function stackTypeUnion(span: string): CardType[] | null {
 export function narrowedStackRequirement(
     span: string
 ): TargetRequirement | null {
-    const union = stackTypeUnion(span);
-    if (union !== null)
-        return {
-            type: "spell",
-            count: 1,
-            spellTypeFilter: union,
-        } as TargetRequirement;
-    // CR 115.2 — a spell is a legal target of a counter: one card type, or
-    // every spell but that type ("noncreature").
-    if (span === "target creature spell")
-        return {
-            type: "spell",
-            count: 1,
-            spellTypeFilter: "Creature",
-        } as TargetRequirement;
-    if (span === "target noncreature spell")
-        return {
-            type: "spell",
-            count: 1,
-            spellExcludeTypeFilter: "Creature",
-        } as TargetRequirement;
+    // CR 115.2 — a spell is a legal target of a counter, narrowed by its
+    // card types and its mana value (`spellDescriptorRequirement`).
+    const described = spellDescriptorRequirement(span);
+    if (described !== null) return described;
     // CR 113.3b + CR 605.3b — an activated ability on the stack, triggered
     // abilities excluded; a mana ability never gets there (Bind, Squelch).
     if (span === "target activated ability")
@@ -2716,15 +2752,6 @@ export function narrowedStackRequirement(
             type: "spell",
             count: 1,
             mvFilter: { max: Number(value[1]) },
-        } as TargetRequirement;
-    // CR 202.3 + CR 115.2 — "target spell with mana value N or less": the
-    // unconditional spelling of the same upper bound (Minor Misstep, Liquify).
-    const bounded = span.match(STACK_SPELL_WITH_MV_AT_MOST);
-    if (bounded !== null)
-        return {
-            type: "spell",
-            count: 1,
-            mvFilter: { max: Number(bounded[1]) },
         } as TargetRequirement;
     // CR 105.1 + CR 202.3 + CR 115.2 — "target red or green spell with mana
     // value N or less": a spell of EITHER colour (OR semantics, as the

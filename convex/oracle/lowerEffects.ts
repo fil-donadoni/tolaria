@@ -3139,6 +3139,12 @@ function spellSelector(
     }
     if (subject.kind !== "target" || subject.requirement.type !== "spell")
         return unlowerable("a stack verb names an announced spell (CR 112.1)");
+    // CR 107.3 — "with mana value X" reads the X the source announced; a
+    // source with no {X} would silently read 0.
+    if (subject.requirement.mvFilter?.equals === "X" && !site.allowX)
+        return unlowerable(
+            "a target filter reads X but its source announces no {X} (CR 107.3)"
+        );
     const index = slots.allocate(subject.requirement, subject.another === true);
     return index.ok ? lowered({ target: index.value }) : index;
 }
