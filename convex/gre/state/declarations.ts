@@ -6764,11 +6764,18 @@ export type GameState = {
      *  become creatures later in the turn". Checked in
      *  `validateAttackerEligibility` ALONGSIDE the per-instance one, it covers
      *  every creature no matter when it entered. Set by
-     *  `SpellContext.setAllCreaturesCantAttackThisTurn`, the GAME-scoped
+     *  `SpellContext.setAllCreaturesCantAttack`, the GAME-scoped
      *  sibling of `setCantAttackThisTurn` — the same relationship
      *  `preventAllCombatDamageThisTurn` bears to a per-source damage shield.
      *  Cleared at CLEANUP (CR 514.2), same boundary as `allCreaturesMustAttack`. */
     cantAttackThisTurn?: boolean;
+    /** The same GLOBAL restriction for the current combat phase only (CR
+     *  508.1c — Overencumbered's "creatures can't attack this combat"). Set
+     *  by `SpellContext.setAllCreaturesCantAttack("combat")`, read by
+     *  `validateAttackerEligibility` beside `cantAttackThisTurn`, cleared by
+     *  `endCombatStep` as the combat phase ends (CR 511.3), so an additional
+     *  combat phase later in the turn (CR 500.8) is free of it. */
+    cantAttackThisCombat?: boolean;
     /** Turn-scoped GLOBAL "creatures can't block this turn" restriction (CR
      *  509.1b / 611.2c — Chaos, of Order // Chaos). The blocking twin of
      *  `cantAttackThisTurn` above: CR 611.2c makes a resolved effect that

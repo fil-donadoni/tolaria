@@ -424,6 +424,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     manaProductionColorThisTurn: COST_AND_MANA_MODIFIERS,
     allCreaturesMustAttack: COMBAT_RULES,
     cantAttackThisTurn: COMBAT_RULES,
+    cantAttackThisCombat: COMBAT_RULES,
     allCreaturesCantBlockThisTurn: COMBAT_RULES,
     destroyReplacementShields: DAMAGE_SHIELDS,
     graveyardBoundRedirectThisTurn: DAMAGE_SHIELDS,

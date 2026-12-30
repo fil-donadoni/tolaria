@@ -4652,6 +4652,8 @@ function endCombatStep(state: GameState): void {
     state.blocksPredeterminedThisCombat = undefined;
     // Melee's attacker-chooses-blocks flag is likewise combat-scoped (#669).
     state.blocksDeclaredByAttacker = undefined;
+    // CR 511.3 — "creatures can't attack this combat" ends with the phase.
+    state.cantAttackThisCombat = undefined;
     // CR 511.2 / 500.5a — "until end of combat" effects expire at the end
     // of the combat phase (not merely as the step begins); this call sits at
     // the END_OF_COMBAT step's exit, which is also the combat phase's exit.

@@ -584,6 +584,13 @@ export function validateAttackerEligibility(
             reason: "Creatures can't attack this turn",
         };
     }
+    // CR 508.1c — the same global restriction, scoped to this combat.
+    if (state?.cantAttackThisCombat) {
+        return {
+            eligible: false,
+            reason: "Creatures can't attack this combat",
+        };
+    }
     // CR 702.3a+ — keyword-level attack restrictions (registry-driven).
     const keywordResult = evaluateAttackerKeywords(card);
     if (!keywordResult.eligible) return keywordResult;
