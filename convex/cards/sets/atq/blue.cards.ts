@@ -318,13 +318,10 @@ export const energyFlux = defineCard(() => ({
 // graveyard. Then shuffle." (CR 701.21 sacrifice, CR 701.23 search, CR 202.3
 // mana value, CR 701.24 shuffle.)
 //
-// All board mutations run only after the LAST suspending choice (the search,
-// or the optional pay-the-difference when it applies): a `resolveSteps` step
-// re-runs from its top on every resume, so any mutation reached before a later
-// suspend would fire twice. The sacrificed artifact stays on the battlefield
-// until that final pass, so `getManaValue` reads its live mana value just
-// before it leaves (CR 608.2g — the sacrifice and the comparison are part of
-// the same resolution; no priority intervenes).
+// The script follows the Oracle clause by clause. The sacrificed artifact's
+// mana value is its last-known one, read off the `sacrifice` binding (CR
+// 608.2h); the found card's is read in the library, 0 for an empty find,
+// which then moves nothing. "If you do" gates the search on the sacrifice.
 export const transmuteArtifact = defineCard(() => ({
     id: "6eab6765-eba3-4844-81ca-ae37a6e903df",
     rarity: "uncommon",
@@ -333,104 +330,104 @@ export const transmuteArtifact = defineCard(() => ({
         "Sacrifice an artifact. If you do, search your library for an artifact card. If that card's mana value is less than or equal to the sacrificed artifact's mana value, put it onto the battlefield. If it's greater, you may pay {X}, where X is the difference. If you do, put it onto the battlefield. If you don't, put it into its owner's graveyard. Then shuffle.",
     manaCost: { U: 2 },
     types: ["Sorcery"],
-    // NOT DSL-migratable (ADR 0045): "you may pay {X}, where X is the
-    // difference" — X here is the ARITHMETIC DIFFERENCE between two
-    // runtime-read mana values (the searched-for card's and the sacrificed
-    // artifact's, neither known at authoring time). The `EffectValue` grammar
-    // is `literal | ref | count` with no arithmetic; `mayPay`'s dynamic-cost
-    // shape (`DynamicMayPayManaCost`) only supports a FIXED `reducedBy`
-    // subtracted from one object's own printed cost, not an object-to-object
-    // difference of two independently-resolved values.
-    // Blocked on: missing arithmetic / chosen-cost (X) value construct (see
-    // playbook § Non-migratable — the "Missing value construct" class).
-    // Planned-migratable, not protocol — worth an issue if/when an X value
-    // construct ships.
-    resolveSteps: [
-        (ctx: SpellContext) => {
-            // "Sacrifice an artifact." — mandatory if able; with no artifact to
-            // sacrifice the whole effect ("If you do, …") does nothing.
-            const artifacts = ctx.getBattlefieldIds(ctx.caster, {
-                types: "Artifact",
-            });
-            if (artifacts.length === 0) return;
-            const sacPick = ctx.requestChoice({
-                playerId: ctx.caster,
-                choiceId: "transmute-sac",
-                kind: "sacrifice-permanents",
-                zone: "battlefield",
-                zoneOwnerId: ctx.caster,
-                filter: { types: "Artifact" },
-                count: 1,
-                prompt: "Sacrifice an artifact.",
-            });
-            if (sacPick === undefined) return; // suspended
-            const sacId = sacPick[0];
-            if (!sacId) return;
-
-            // "search your library for an artifact card" — the submit
-            // validator does not apply a filter to hidden library cards, so the
-            // artifact-card restriction is carried as a `candidateIds`
-            // allow-list (CR 701.23b; a fail-to-find is allowed, min 0).
-            const libArtifacts = ctx
-                .getLibraryCards(ctx.caster)
-                .filter((c) => c.types.includes("Artifact"));
-            const found = ctx.requestChoice({
-                playerId: ctx.caster,
-                choiceId: "transmute-search",
-                kind: "search-library",
-                zone: "library",
-                candidateIds: libArtifacts.map((c) => c.id),
-                count: { min: 0, max: 1 },
-                prompt: "Search your library for an artifact card.",
-                // Genuine CR 701.23a search (candidateIds is a whole-library
-                // filter match, not a peeked window) — issue #788 finding 1.
-                isSearch: true,
-            });
-            if (found === undefined) return; // suspended
-
-            // Read the sacrificed artifact's mana value while it is still on the
-            // battlefield (CR 202.3), then resolve the comparison.
-            const sacMv = ctx.getManaValue({ type: "permanent", id: sacId });
-            const foundId = found[0];
-
-            // Fail-to-find (or no artifact in library): sacrifice, then shuffle.
-            if (!foundId) {
-                ctx.sacrifice(sacId);
-                ctx.shuffleLibrary(ctx.caster);
-                return;
-            }
-            const foundMv =
-                libArtifacts.find((c) => c.id === foundId)?.manaValue ?? 0;
-
-            if (foundMv > sacMv) {
-                // "you may pay {X}, where X is the difference."
-                const diff = foundMv - sacMv;
-                const paid = ctx.requestMayPay({
-                    playerId: ctx.caster,
-                    choiceId: "transmute-paydiff",
-                    cost: { X: diff },
-                    prompt: `Pay {${diff}} to put the artifact onto the battlefield?`,
-                });
-                if (paid === undefined) return; // suspended
-                ctx.sacrifice(sacId);
-                if (paid) {
-                    ctx.putFromLibraryOntoBattlefield(ctx.caster, foundId);
-                } else {
-                    ctx.moveCardById(
-                        ctx.caster,
-                        foundId,
-                        "library",
-                        "graveyard"
-                    );
-                }
-                ctx.shuffleLibrary(ctx.caster);
-                return;
-            }
-
-            // mana value ≤ sacrificed mana value: straight onto the battlefield.
-            ctx.sacrifice(sacId);
-            ctx.putFromLibraryOntoBattlefield(ctx.caster, foundId);
-            ctx.shuffleLibrary(ctx.caster);
+    effects: [
+        {
+            op: "choice",
+            kind: "sacrifice-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { type: "Artifact" },
+            count: 1,
+            prompt: "Sacrifice an artifact.",
+            bind: "$sacPick",
+        },
+        { op: "sacrifice", permanents: { ref: "$sacPick" }, bind: "$sac" },
+        {
+            op: "if",
+            predicate: { picksNonEmpty: { ref: "$sacPick" } },
+            then: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Artifact" },
+                    // CR 701.23b — a stated quality never compels the find.
+                    count: { min: 0, max: 1 },
+                    prompt: "Search your library for an artifact card.",
+                    bind: "$found",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            sum: {
+                                of: { ref: "$found" },
+                                read: "manaValue",
+                                zone: "library",
+                                player: "controller",
+                            },
+                        },
+                        op: "le",
+                        right: { ref: "$sac.manaValue" },
+                    },
+                    then: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found" },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: {
+                                genericEqualTo: {
+                                    difference: {
+                                        from: {
+                                            sum: {
+                                                of: { ref: "$found" },
+                                                read: "manaValue",
+                                                zone: "library",
+                                                player: "controller",
+                                            },
+                                        },
+                                        minus: { ref: "$sac.manaValue" },
+                                    },
+                                },
+                            },
+                            prompt: "Pay the difference to put the artifact onto the battlefield?",
+                            bind: "$paid",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$paid" },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found" },
+                                    player: "controller",
+                                    from: "library",
+                                    to: "battlefield",
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found" },
+                                    player: "controller",
+                                    from: "library",
+                                    to: "graveyard",
+                                },
+                            ],
+                        },
+                    ],
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+            ],
         },
     ],
 }));
