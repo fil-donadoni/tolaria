@@ -12320,6 +12320,12 @@ export interface StaticColorSet extends ZoneScopedStaticEffect {
      *  `StaticColorGrant.colors` does; a source with no valid choice sets
      *  nothing. Resolved by {@link colorSetColors}, never read raw. */
     colors: Color[] | "chosen-color";
+    /** CR 109.2a / 109.2b — the set describes CARDS and SPELLS as well as
+     *  permanents ("All cards that aren't on the battlefield, spells, and
+     *  permanents are colorless", Mycosynth Lattice): exactly
+     *  `StaticColorGrant.affectsEveryZone`, materialised onto those objects'
+     *  `colorSet`. Target side only; fail-closed when absent. */
+    affectsEveryZone?: true;
 }
 
 /** CR 105.3 — the colours a `color-set` sets, with `"chosen-color"` resolved
@@ -12814,6 +12820,12 @@ export type StaticManaSubstitution = {
     kind: "mana-substitution";
     /** CR 609.4b — which cost this permission reaches. Absent = every cost. */
     scope?: ManaSubstitutionScope;
+    /** WHO may spend mana this way. Absent = the source's controller, the
+     *  "you" of the static (CR 109.5). `"each-player"` is "Players may spend
+     *  mana as though it were mana of any color" (Mycosynth Lattice): every
+     *  player's payments see the permission while the source is on the
+     *  battlefield. */
+    grantee?: "each-player";
 } & (
     | { from: Color; to: Color; breadth?: never }
     | {

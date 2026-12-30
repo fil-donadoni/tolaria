@@ -3382,8 +3382,18 @@ const CHARACTERISTIC_EFFECTS: MechanicRow[] = [
         cr: "613.1e",
         status: "implemented",
         binding:
-            'StaticEffect kind "color-grant" with `affectsEveryZone: true` and `colors: "chosen-color"` (cards/types.ts StaticColorGrant + colorGrantColors) + gre/layers2to5.ts (reachesOffBattlefield, syncHiddenZoneColorGrants) + gre/state.ts (emitSpellCastEvent reads getEffectiveColors)',
+            'StaticEffect kind "color-grant" with `affectsEveryZone: true` and `colors: "chosen-color"` (cards/types.ts StaticColorGrant + colorGrantColors) + gre/layers2to5.ts (reachesOffBattlefield, syncHiddenZoneColors) + gre/state.ts (emitSpellCastEvent reads getEffectiveColors)',
         note: 'Painter\'s Servant (issue #7208): "All cards that aren\'t on the battlefield, spells, and permanents are the chosen color in addition to their other colors." CR 109.2a/109.2b: a description naming "card" with a zone, or "spell", reaches cards outside the battlefield and spells on the stack, so the grant is lifted off the battlefield on the TARGET side only (its source stays a permanent, unlike bestow\'s functionsInAllZones). The grant is derived output: syncLayers2to5 writes grantedColors onto every card in a hand, library, graveyard or exile and every stack object, and clears it when the source stops applying; getEffectiveColors (cards/effectiveColors.ts) is the one reader, client included. CR 105.3 "in addition": additive, never a colour set. "the chosen color" reads the source\'s chosenModeId (the as-enters mode answer); the choose-a-color grammar is issue #4588.',
+    },
+    {
+        id: "every-zone-color-set",
+        name: "Every-Zone Color Set",
+        kind: "characteristic-effect",
+        cr: "613.1e",
+        status: "implemented",
+        binding:
+            'StaticEffect kind "color-set" with `affectsEveryZone: true` (cards/types.ts StaticColorSet) + gre/layers2to5.ts (reachesOffBattlefield, syncHiddenZoneColors) + compiled descriptor `color-set` `everyZone` (cards/compiledStatics.ts)',
+        note: "Mycosynth Lattice (issue #14430): \"All cards that aren't on the battlefield, spells, and permanents are colorless.\" The replacing sibling of every-zone-color-grant: the same CR 109.2a/109.2b target-side lift, but the colours are SET (CR 105.3; `colors: []` is colorless, CR 105.2c). Ordered against every-zone grants by timestamp (CR 613.7) in the hidden-zone sync and in the stack walk alike, so a later Painter's Servant paints on top and an earlier one is replaced.",
     },
     {
         id: "full-text",
