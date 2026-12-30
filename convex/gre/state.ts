@@ -6503,6 +6503,11 @@ export function emitPermanentEntered(
             ...(opts?.enteredFromGraveyard
                 ? { enteredFromGraveyard: true }
                 : {}),
+            // CR 108.3 — the owner, where it is not the controller: the
+            // graveyard an entry from a graveyard came out of (CR 400.3).
+            ...(entered !== undefined && entered.ownerId !== card.controllerId
+                ? { ownerId: entered.ownerId }
+                : {}),
             ...(power !== undefined ? { power } : {}),
             ...(toughness !== undefined ? { toughness } : {}),
             ...(manaValueOnEntry !== undefined
@@ -17186,6 +17191,11 @@ export function buildSpellContext(
             item.triggeredAbilityId !== undefined &&
             findTriggeredAbility(item, item.triggeredAbilityId)?.zone ===
                 "exile",
+        // CR 113.6m — see `SpellContext.abilityFunctionsFromGraveyard`.
+        abilityFunctionsFromGraveyard:
+            item.triggeredAbilityId !== undefined &&
+            findTriggeredAbility(item, item.triggeredAbilityId)?.zone ===
+                "graveyard",
         // CR 108.1 — the resolving item's card definition id (ADR 0048:
         // stamped on scheduled delayed triggers so the fired trigger renders
         // its source card). Empty for synthetic items with no registry id.
@@ -28006,6 +28016,15 @@ export function noteGraveyardDeparture(
         delete (card as CardInstanceState).putIntoGraveyardThisTurn;
         // CR 702.187b/c — the discard Mayhem remembers named this object.
         delete (card as CardInstanceState).discardedOnTurn;
+        // CR 603.7c / 400.7 — the graveyard twin of the exile scrub: a delayed
+        // trigger that captured the card in the graveyard ("return this card
+        // from your graveyard … at the beginning of the next end step") no
+        // longer finds it, here or if it comes back. A card cast from the
+        // graveyard is put on the stack above every waiting item, so none of
+        // them is the one resolving.
+        dropDelayedCapturesOfNewObject(state, card.id, {
+            resolvingItemPopped: toZone === "stack",
+        });
     }
     if (cards.length === 0) return;
     player.leftGraveyardThisTurn =

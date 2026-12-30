@@ -96455,6 +96455,16 @@
         "source": "compiled"
     },
     {
+        "name": "Prized Amalgam",
+        "scryfallId": "634cedb6-8b00-4f4b-8790-541188955295",
+        "oracleId": "8499b3ec-9a61-47a4-a880-e8230b41c81b",
+        "firstSet": "soi",
+        "firstPrintId": "634cedb6-8b00-4f4b-8790-541188955295",
+        "firstPrintSet": "soi",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Prized Elephant",
         "scryfallId": "01597ede-94e7-44a4-93c2-7fd1db11e92a",
         "oracleId": "4b1674b1-2176-493f-a463-936e715d51a2",
