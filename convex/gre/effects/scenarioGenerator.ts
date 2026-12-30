@@ -2223,6 +2223,17 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
                 ("count" in node || ("X" in node && req.host.xAnnounced))
             )
                 return;
+            // CR 118.3a — so is a payment of {1} per member of a count set
+            // ("pay {1} for each artifact they control"): the tally is the
+            // bank's, and the pay/skip decision is the `mayPay` suspension's
+            // own skip.
+            if (
+                req.skips.length === before &&
+                op.op === "mayPay" &&
+                key === "genericEqualTo" &&
+                "count" in node
+            )
+                return;
             if (req.skips.length === before)
                 skipBecause(
                     req,
@@ -9045,7 +9056,13 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
-            if (typeof op.controller === "object" && "target" in op.controller)
+            // CR 702.5d — "enchanted player creates …": `$host` as a player,
+            // the opponent the seeded Aura is attached to.
+            if (
+                typeof op.controller === "object" &&
+                ("target" in op.controller ||
+                    ("ref" in op.controller && op.controller.ref === "$host"))
+            )
                 analysePlayer(op.controller, req, false);
             else if (
                 op.controller !== "controller" &&
@@ -12368,7 +12385,10 @@ function tokenMatcher(
         c.power === token.power &&
         c.toughness === token.toughness &&
         c.types.length === token.types.length &&
-        c.types.every((t) => token.types.includes(t));
+        c.types.every((t) => token.types.includes(t)) &&
+        // CR 205.3 — a Clue and a Food made by one script are both colourless
+        // artifacts; their subtypes tell them apart.
+        (token.subtypes ?? []).every((t) => c.subtypes.includes(t));
 }
 
 /** A token enters under the control of the player who creates it (CR 111.2):
