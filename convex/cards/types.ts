@@ -954,7 +954,8 @@ export type ManaValueBound =
     | "X"
     | "sourcePower"
     | { sourceCounters: string }
-    | { lifeGainedThisTurn: "controller" };
+    | { lifeGainedThisTurn: "controller" }
+    | { controlledCount: PermanentFilter };
 
 /** CR 508.4 / 110.5 — how the effect putting a permanent onto the battlefield
  *  says it enters: "tapped and attacking". Read as it enters, ahead of the entry
@@ -1131,7 +1132,13 @@ export interface TargetRequirement {
      *  "mana value X or less …, where X is the amount of life you gained this
      *  turn". Bound by `triggerTargetLegality` as a triggered ability's target
      *  is chosen and RE-READ at resolution (CR 608.2b). Only a triggered
-     *  ability binds it; anywhere else it stays unbound and matches nothing. */
+     *  ability binds it; anywhere else it stays unbound and matches nothing.
+     *
+     *  `{ controlledCount: <filter> }` resolves to how many permanents the
+     *  ability's controller controls that the filter matches (CR 109.5):
+     *  Spellstutter Sprite's "mana value X or less, where X is the number of
+     *  Faeries you control", the source counting itself while it is on the
+     *  battlefield. Bound and re-read exactly as `{ lifeGainedThisTurn }`. */
     mvFilter?: {
         min?: ManaValueBound;
         max?: ManaValueBound;

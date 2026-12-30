@@ -216,6 +216,7 @@ import {
     lowerPlayerFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindControlledCountBounds,
     bindLifeGainedBounds,
     bindSourceCounterBounds,
     siblingControllerIdFor,
@@ -5642,6 +5643,15 @@ export function triggerTargetLegality(
     effectiveReq = bindLifeGainedBounds(
         effectiveReq,
         state.lifeGainedThisTurn?.[item.controllerId] ?? 0
+    );
+    // CR 109.5 + CR 603.3d — "mana value X or less, where X is the number of
+    // Faeries you control": the controller's permanents as the target is
+    // chosen, the source among them; resolution counts them again.
+    effectiveReq = bindControlledCountBounds(
+        effectiveReq,
+        state,
+        item.controllerId,
+        item.triggerSourceId
     );
     // CR 601.2c — "other than that creature" / "another target": the object
     // the firing event is about is no candidate either.
