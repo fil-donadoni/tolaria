@@ -180,6 +180,11 @@ const HEADS = [
         compiled: { kind: "left-to-graveyard", scope: "self" },
     },
     {
+        position: "dies",
+        head: "When this creature dies",
+        compiled: { kind: "died", scope: "self" },
+    },
+    {
         position: "from anywhere",
         head: "When {self} is put into a graveyard from anywhere",
         compiled: { kind: "graveyard-entry", scope: "self" },
@@ -207,7 +212,8 @@ const BODIES: readonly {
                 op: "moveZone",
                 target: { ref: "$source" },
                 to: "battlefield",
-                ...(position === "battlefield to graveyard"
+                ...(position === "battlefield to graveyard" ||
+                position === "dies"
                     ? { controller: "controller" as const }
                     : {}),
             },
@@ -274,6 +280,9 @@ describe("refusals — no head put the card there, or another object", () => {
         // "it" is another object's card, not the trigger's own.
         "Whenever another creature dies, shuffle it into its owner's library.",
         "Whenever a creature you control dies, shuffle it into its owner's library.",
+        // A self head calls its card "it": "that card" names no other card.
+        "When {self} is put into a graveyard from anywhere, exile that card.",
+        "When this card is put into your graveyard from your library, return that card to the battlefield.",
         // An announced object: the frame shuffles only the source's own card.
         "{1}: Shuffle target creature into its owner's library.",
         // CR 110.2a — "under your control" is read on an announced card only.

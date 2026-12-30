@@ -16036,6 +16036,12 @@ function lowerMoveZone(
         const card = site.antecedents?.card;
         if (card === undefined)
             return unlowerable('"that card" names no card at this site');
+        // A self head calls its own card "it" ("shuffle it into …"); "that
+        // card" there names no other card, and is left unread.
+        if (firesFromGraveyard(site))
+            return unlowerable(
+                '"that card" behind a self head names no card but the source'
+            );
         // CR 701.13a — "exile that card": the card sits in a graveyard, so it
         // is the graveyard-card `moveZone`, not the battlefield `exile` Op.
         if (zone.zone === "exile")

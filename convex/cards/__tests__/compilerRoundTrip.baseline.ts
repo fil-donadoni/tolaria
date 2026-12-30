@@ -873,7 +873,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Word of Blasting",
     "Word of Command",
     "Word of Undoing",
-    "Worldspine Wurm",
     "Worms of the Earth",
     "Wormwood Treefolk",
     "Wrath of Marit Lage",

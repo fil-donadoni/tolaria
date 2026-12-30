@@ -166,10 +166,6 @@ describe("shuffle from anywhere — golden fixtures (CR 614.1a)", () => {
 describe("shuffle from anywhere — refusals (fail-closed neighbours)", () => {
     const refused: readonly [string, string][] = [
         [
-            "the CR 603 trigger (Emrakul, the Aeons Torn), not a replacement",
-            "When Test Card is put into a graveyard from anywhere, shuffle it into its owner's library.",
-        ],
-        [
             "an exile redirect",
             "If Test Card would be put into a graveyard from anywhere, exile it instead.",
         ],
@@ -197,6 +193,22 @@ describe("shuffle from anywhere — refusals (fail-closed neighbours)", () => {
         expect(outcome.state).toBe("ready");
     });
 
+    it("reads the CR 603 trigger (Worldspine Wurm) as a trigger, never the replacement", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Test Card",
+                oracleText:
+                    "When Test Card is put into a graveyard from anywhere, shuffle it into its owner's library.",
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.shuffleFromAnywhere).toBeUndefined();
+        expect(outcome.definition.triggerDescriptors?.[0]?.head).toEqual({
+            kind: "graveyard-entry",
+            scope: "self",
+        });
+    });
     for (const [why, text] of refused)
         it(`refuses ${why}`, () => {
             const outcome = compileCard(
