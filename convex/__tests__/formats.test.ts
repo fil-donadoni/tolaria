@@ -2672,18 +2672,14 @@ describe("Vintage Format — pool by name, 4-copy, Banned and Restricted lists (
     });
 
     it("the seed holds both lists", () => {
+        const banned = standIns(["Chaos Orb"]);
         expect(
-            VINTAGE_BANLIST_SEED.some(
-                (e) => e.cardName === "Chaos Orb" && e.status === "banned"
-            )
-        ).toBe(true);
+            codes(validateDeck(banned.deck, "vintage", banned.resolve))
+        ).toEqual(["banned"]);
+        const twice = standIns(["Ancestral Recall", "Ancestral Recall"]);
         expect(
-            VINTAGE_BANLIST_SEED.some(
-                (e) =>
-                    e.cardName === "Ancestral Recall" &&
-                    e.status === "restricted"
-            )
-        ).toBe(true);
+            codes(validateDeck(twice.deck, "vintage", twice.resolve))
+        ).toEqual(["restricted"]);
     });
 
     // A misspelt seed name would never fire: it would read as outside the pool.
