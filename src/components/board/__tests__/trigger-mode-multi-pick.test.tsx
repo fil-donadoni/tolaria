@@ -150,6 +150,31 @@ describe("a multi-mode trigger announcement, GRE → projection → UI → GRE",
         ]);
     });
 
+    it('"choose up to one" confirms with no mode, and the server removes the ability (CR 700.2b)', async () => {
+        const { state } = modalBoard(
+            modalTriggerCard({ min: 0, max: 1 }, [MODES[0], MODES[3]])
+        );
+        raiseTriggerTargetSelection(state);
+        const projected = projectPublicState(state, 1, "p1");
+        const { getByRole, container } = renderPrompt(
+            projected.pendingChoices![0] as PendingChoice,
+            projected.players
+        );
+        expect(container.textContent).toContain("Choose up to one");
+        fireEvent.click(getByRole("button", { name: "Confirm" }));
+        await waitFor(() => expect(mutationSpy).toHaveBeenCalledTimes(1));
+        const args = mutationSpy.mock.calls[0][0];
+        expect(args.cardInstanceIds).toEqual([]);
+        applyPendingChoiceSubmit(state, {
+            playerId: "p1",
+            stackItemId: args.stackItemId,
+            step: args.step,
+            choiceId: args.choiceId,
+            cardInstanceIds: args.cardInstanceIds,
+        });
+        expect(state.stack).toHaveLength(0);
+    });
+
     it("a single-mode announcement keeps its one-click buttons", () => {
         const { state } = modalBoard(modalTriggerCard(undefined), {
             p2: [bear("b", "p2")],
