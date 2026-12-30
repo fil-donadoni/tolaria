@@ -3660,6 +3660,17 @@ const EVENT_PLAYER_BUILDERS: Partial<
             libraryOwnerId: playerId,
         }),
     },
+    // CR 121.1 — "whenever an opponent / a player draws a card, that player
+    // …": the player who drew. One card, their first draw this turn.
+    CARD_DRAWN: {
+        playerId: (playerId) => ({
+            type: "CARD_DRAWN",
+            playerId,
+            count: 1,
+            drawIndexThisTurn: 0,
+            isTurnBasedDrawStepDraw: false,
+        }),
+    },
     // CR 603.10a — "that creature's controller": the player who controlled
     // the creature as it died. Power and toughness carry the smoke amount, so
     // a script that also reads one of them runs on this same event.

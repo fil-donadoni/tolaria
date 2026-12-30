@@ -182,8 +182,6 @@ describe("draw head, turn-based draw excepted — the head is no longer a gap", 
 
 describe("draw head, turn-based draw excepted — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
-        // The plain draw head is another cluster's (issue #8494).
-        ["the plain opponent draw", "Whenever an opponent draws a card"],
         // A turn, not the draw step's turn-based draw (Troi).
         [
             "a draw during your turn",
