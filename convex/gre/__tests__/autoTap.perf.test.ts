@@ -66,7 +66,7 @@ describe("solveSmartAutoTap — plan-cap performance (ADR 0034)", () => {
 const PLAINS = "b1623d57-4729-4796-b3f7-f1837a05c6ed";
 
 /** A forty-card library per player plus a few graveyard cards: the position
- *  scorer clones the WHOLE state per plan, so its cost scales with them. */
+ *  scorer reads the whole position per plan. */
 function zone(
     owner: string,
     name: CardInstanceState["zone"],
@@ -86,7 +86,7 @@ describe("solveSmartAutoTap — scored path performance (issue #9812)", () => {
     it("pays {3}{W}{W} from ten any-colour sources through the real scorer in well under a second", () => {
         // Ten five-option sources at the minimal 5 taps: C(10, 5) = 252 land
         // sets, past AUTO_TAP_SCORED_PLAN_CAP, every one scored by the
-        // production `scoreAutoTapPlanPosition` (state clone + evaluate()).
+        // production `scoreAutoTapPlanPosition` (a static evaluate()).
         const sources = Array.from({ length: 10 }, (_, i) =>
             choice(`any${i}`, ["W", "U", "B", "R", "G"])
         );
