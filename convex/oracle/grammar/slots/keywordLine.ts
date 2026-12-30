@@ -198,8 +198,9 @@ const ENCHANT_HEAD = "Enchant ";
  * player can target and be attached to players. Such Auras can't target
  * permanents and can't be attached to permanents." The engine reads the
  * player branch off that requirement (`resolveEnchantRestriction`), and the
- * opponent narrowing bounds the host as well as the target. A player word
- * with any further qualifier is refused.
+ * opponent narrowing bounds the host as well as the target. The requirement
+ * comes off the same descriptor reader as "target opponent", so the two
+ * cannot disagree.
  *
  * Refused, each for a reason the filter cannot carry:
  *
@@ -216,20 +217,6 @@ export const enchantRule: Rule<SlotIR> = rule("enchant", (span, ctx) => {
     const descriptor = targetDescriptorRule.run(phrase, ctx);
     if (!descriptor.ok) return descriptor;
     const d = descriptor.value;
-    if (d.player !== undefined) {
-        if (Object.keys(d).length !== 1)
-            return fail(
-                "an Aura that enchants a player names no further filter",
-                phrase
-            );
-        return ok({
-            kind: "enchant" as const,
-            requirement:
-                d.player === "opponent"
-                    ? { type: "player", count: 1, controller: "opponent" }
-                    : { type: "player", count: 1 },
-        });
-    }
     if (d.anyTarget === true)
         return fail('an Aura never enchants "any target"', phrase);
     // "Enchant attacking creature" is not a printed shape: the Aura would be

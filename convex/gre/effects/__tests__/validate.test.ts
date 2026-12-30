@@ -10309,3 +10309,42 @@ describe("validateEffectScript — attach.attachment reads an object position (C
         ).toEqual([]);
     });
 });
+
+// CR 702.5d — an Aura enchants an object OR a player, so the ability site's
+// `$host` reads as a player in a player position ("enchanted player loses 1
+// life") as well as an object; any other snapshot binding does not.
+describe("$host in a player position (CR 702.5d)", () => {
+    it("a bare $host player ref validates at an ability site", () => {
+        expect(
+            validateAbilityEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: { ref: "$host" },
+                            amount: 1,
+                        },
+                    ],
+                }),
+                "Test Card"
+            )
+        ).toEqual([]);
+    });
+
+    it("a bare $source player ref still does not", () => {
+        expect(
+            validateAbilityEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: { ref: "$source" },
+                            amount: 1,
+                        },
+                    ],
+                }),
+                "Test Card"
+            )
+        ).not.toEqual([]);
+    });
+});
