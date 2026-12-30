@@ -700,7 +700,8 @@ function isSelfReanimation(sentence: EffectSentenceIR): boolean {
     return (
         sentence.kind === "return-self-from-graveyard" &&
         sentence.to === "battlefield" &&
-        sentence.attachedTo === undefined
+        sentence.attachedTo === undefined &&
+        sentence.delayed === undefined
     );
 }
 

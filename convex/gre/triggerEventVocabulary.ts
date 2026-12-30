@@ -151,6 +151,7 @@ export const EVENT_FIELD_KINDS: {
         castFromZone: "scalar",
         castByPlayerId: "player",
         castCardOwnerId: "player",
+        ownerId: "player",
         wasPlayed: "scalar",
         enteredFromGraveyard: "scalar",
         power: "scalar",

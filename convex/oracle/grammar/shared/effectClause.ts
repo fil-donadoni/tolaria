@@ -1984,6 +1984,11 @@ export type EffectSentenceIR =
           /** CR 508.4 — "… tapped and attacking": its controller chooses what
            *  it attacks as it enters. Never printed without `tapped`. */
           readonly attacking?: true;
+          /** CR 603.7a — "… at the beginning of the next end step": the
+           *  return is a delayed triggered ability this one creates, acting
+           *  on the card still in the graveyard then (CR 603.7c). Only the
+           *  tapped battlefield form carries it. */
+          readonly delayed?: "next-end-step";
       }
     | {
           /**
@@ -9372,6 +9377,12 @@ const RETURN_SELF_FROM_GRAVEYARD =
  *  entering as the rider says. */
 const RETURN_SELF_FROM_GRAVEYARD_TO_BATTLEFIELD =
     /^Return this card (?:from your graveyard )?to the battlefield( tapped( and attacking)?)?$/;
+/** CR 603.7a + CR 113.6m — "Return this card from your graveyard to the
+ *  battlefield tapped at the beginning of the next end step": the source's own
+ *  return, delayed. "From your graveyard" is required, it names the zone the
+ *  delayed ability looks in; an entry-counter rider is a different form. */
+const RETURN_SELF_FROM_GRAVEYARD_NEXT_END_STEP =
+    /^Return this card from your graveyard to the battlefield tapped at the beginning of the next end step$/;
 /** CR 303.4f — "return this card from your graveyard to the battlefield attached to that creature". */
 const RETURN_SELF_FROM_GRAVEYARD_ATTACHED =
     /^Return this card from your graveyard to the battlefield attached to that creature$/;
@@ -15396,6 +15407,13 @@ function verbSentence(
             ...(selfToBattlefield[2] !== undefined
                 ? { attacking: true as const }
                 : {}),
+        } satisfies EffectSentenceIR);
+    if (RETURN_SELF_FROM_GRAVEYARD_NEXT_END_STEP.test(span))
+        return ok({
+            kind: "return-self-from-graveyard" as const,
+            to: "battlefield" as const,
+            tapped: true as const,
+            delayed: "next-end-step" as const,
         } satisfies EffectSentenceIR);
     if (RETURN_SELF_FROM_GRAVEYARD_ATTACHED.test(span))
         return ok({

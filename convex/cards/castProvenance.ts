@@ -71,3 +71,21 @@ export function castRecordOfEntry(
         ownerId: event.castCardOwnerId ?? casterId,
     };
 }
+
+/**
+ * CR 603.4 — "it entered from your graveyard or you cast it from your
+ * graveyard", for an entry that came out of a graveyard (`enteredFromGraveyard`).
+ * A card is only ever in its owner's graveyard (CR 400.3), so the graveyard was
+ * `youId`'s exactly when the card is theirs. Put onto the battlefield, that is
+ * the whole question; cast, `youId` must also be the caster: an opponent who
+ * cast your card from your graveyard did not put it there from your graveyard,
+ * and you did not cast it.
+ */
+export function enteredFromYourGraveyard(
+    event: PermanentEnteredEvent,
+    youId: string
+): boolean {
+    const cast = castRecordOfEntry(event);
+    const ownerId = event.ownerId ?? cast?.ownerId ?? event.controllerId;
+    return ownerId === youId && (cast === undefined || cast.casterId === youId);
+}

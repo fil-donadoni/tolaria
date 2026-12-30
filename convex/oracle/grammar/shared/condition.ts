@@ -231,8 +231,16 @@ export type TriggerConditionIR =
      * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
      * "they" are the permanents a "one or more … enter" head introduced, so
      * lowering refuses it behind any other head.
+     *
+     * `graveyard: "yours"` is "if it entered from your graveyard or you cast
+     * it from your graveyard": "it" is the ONE permanent an "enters" head
+     * introduced, the source or another, and the graveyard is the ability
+     * controller's.
      */
-    | { readonly kind: "entered-or-cast-from-graveyard" }
+    | {
+          readonly kind: "entered-or-cast-from-graveyard";
+          readonly graveyard?: "yours";
+      }
     /**
      * CR 603.4 + CR 109.5 — "if a card left your graveyard this turn": any
      * card, out of the ability controller's graveyard, to any zone. It names
@@ -454,6 +462,12 @@ const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
 const ENTERED_OR_CAST_FROM_GRAVEYARD =
     /^they entered or were cast from a graveyard$/;
 
+/** `"it entered from your graveyard or you cast it from your graveyard"`
+ *  (CR 603.4) — both halves, "your" on each: "a graveyard", or "your hand" on
+ *  the cast half, is a different question. */
+const ENTERED_OR_CAST_FROM_YOUR_GRAVEYARD =
+    /^it entered from your graveyard or you cast it from your graveyard$/;
+
 /** `"a card left your graveyard this turn"` (CR 603.4) — the bare article
  *  only: "a creature card" and "three or more cards" ask what the engine's
  *  untyped tally and this condition do not hold. */
@@ -594,6 +608,11 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
         }
         if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
+        if (ENTERED_OR_CAST_FROM_YOUR_GRAVEYARD.test(clause))
+            return ok({
+                kind: "entered-or-cast-from-graveyard" as const,
+                graveyard: "yours" as const,
+            });
         if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         if (CARDS_DRAWN_THIS_TURN.test(clause))

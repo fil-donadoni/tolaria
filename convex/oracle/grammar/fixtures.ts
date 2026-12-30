@@ -119,6 +119,9 @@ const ALLOSAURUS_SHEPHERD_TEXT = `This spell can't be countered.\nGreen spells y
 const MOON_CIRCUIT_HACKER_TEXT =
     "Ninjutsu {U} ({U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card unless this creature entered this turn.";
 
+const PRIZED_AMALGAM_TEXT =
+    "Whenever a creature enters, if it entered from your graveyard or you cast it from your graveyard, return this card from your graveyard to the battlefield tapped at the beginning of the next end step.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -32548,6 +32551,68 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                             cards: { ref: "$discard2" },
                                         },
                                     ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 603.7c — "return this card from your graveyard to the
+    // battlefield tapped at the beginning of the next end step": a delayed
+    // trigger capturing the source in the graveyard (CR 113.6m), behind the
+    // "it entered from your graveyard or you cast it from your graveyard"
+    // intervening if (CR 603.4). Exhibits the form the canned smoke scenario
+    // refuses — a `moveZone` out of the graveyard on a captured card.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "634cedb6-8b00-4f4b-8790-541188955295",
+            name: "Prized Amalgam",
+            manaCost: "{1}{U}{B}",
+            typeLine: "Creature — Zombie",
+            oracleText: PRIZED_AMALGAM_TEXT,
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Prized Amalgam",
+            types: ["Creature"],
+            subtypes: ["Zombie"],
+            manaCost: { X: 1, U: 1, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText: PRIZED_AMALGAM_TEXT,
+            triggerDescriptors: [
+                {
+                    id: "prized-amalgam-trigger",
+                    oracleText: PRIZED_AMALGAM_TEXT,
+                    head: {
+                        kind: "entered",
+                        scope: "any",
+                        filter: { types: ["Creature"] },
+                    },
+                    condition: {
+                        kind: "entered-or-cast-from-graveyard",
+                        graveyard: "yours",
+                    },
+                    zone: "graveyard",
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "next-end-step",
+                            oracleText:
+                                "Return this card from your graveyard to the battlefield tapped at the beginning of the next end step.",
+                            capture: { $self: { ref: "$source" } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$self" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    tapped: true,
                                 },
                             ],
                         },
