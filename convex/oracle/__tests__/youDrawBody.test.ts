@@ -1,9 +1,9 @@
 // A bare second-person draw as a trigger body — "you draw a card", "you draw
 // two cards", "you draw that many cards" (issue #15308).
 //
-// CR 121.1 — the explicit "you" names the same drawer the imperative "Draw a
-// card" leaves implicit: the ability's controller. The grammar reads both
-// spellings as one draw clause.
+// CR 109.5 — the explicit "you" names the ability's controller, the same
+// drawer the imperative "Draw a card" leaves implicit. The grammar reads both
+// spellings as one draw clause (CR 121.1).
 //
 //  1. GOLDENS — one real corpus card per accepted form, compiled whole and
 //     compared with `sortKeys` equality. Robe of the Archmagi's restricted
