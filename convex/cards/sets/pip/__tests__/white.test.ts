@@ -12,7 +12,7 @@ import { collectTriggers } from "../../../../gre/triggers";
 import { checkAuraAttachmentSBA } from "../../../../gre/sba";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
 import { projectPublicState } from "../../../../gameProjections";
-import type { GameState } from "../../../../gre/types";
+import type { GameState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
 import { preloadDefinitions } from "../../../registry";
 import { overencumbered as factory } from "../white.cards";
