@@ -9,7 +9,6 @@ import { defineCard } from "../../types";
 // 0/1/2/3 targets all work (Force of Vigor's shape, Raise Dead's zone).
 // The Dredge half is `staticAbilities: ["dredge 3"]`, read off the owner's
 // graveyard by the draw seam (convex/cards/abilities/dredge.ts).
-// compiler-gap: Dredge 3 (#14437)
 export const lifeFromTheLoam = defineCard(() => ({
     id: "7ac16d09-8bc7-407c-a757-666f4707bc90", // RAV 172
     rarity: "rare",

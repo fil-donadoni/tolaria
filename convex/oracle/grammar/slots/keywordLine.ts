@@ -959,6 +959,36 @@ export const hideawayRule: Rule<SlotIR> = rule("hideaway", (span) => {
     });
 });
 
+// ── Dredge N (CR 702.52a) ──────────────────────────────────────────────────
+
+const DREDGE = /^Dredge (\d+)$/;
+
+/**
+ * CR 702.52a — "Dredge N" is a static ability that functions while the card
+ * is in a graveyard: "As long as you have at least N cards in your library,
+ * if you would draw a card, you may instead mill N cards and return this card
+ * from your graveyard to your hand." The draw seam reads the one
+ * `staticAbilities` string "dredge N" off the graveyard card
+ * (`convex/cards/abilities/dredge.ts`), so the rule emits that string and
+ * nothing else — the `hideawayRule` shape.
+ *
+ * Refused: "Dredge 0" and a variable N (no printed card), and two instances
+ * on one line ("Dredge 2, dredge 3"), a form no card prints.
+ */
+export const dredgeRule: Rule<SlotIR> = rule("dredge", (span) => {
+    const match = DREDGE.exec(span);
+    if (match === null) return fail('a dredge line is "Dredge N"', span);
+    const count = Number(match[1]);
+    if (count < 1) return fail("dredge counts from 1", span);
+    const row = KEYWORD_VOCABULARY.get("dredge");
+    if (row === undefined)
+        return fail("the Mechanics Registry names no dredge row", span);
+    return ok({
+        kind: "keywords" as const,
+        keywords: [{ ...row, ability: `dredge ${count}` }],
+    });
+});
+
 // ── Impending N—[cost] (CR 702.176a) ──────────────────────────────────────
 
 const IMPENDING = /^Impending (\d+)—(.+)$/;
@@ -1278,7 +1308,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
+ * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1310,6 +1340,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     affinityRule,
     firebendingRule,
     hideawayRule,
+    dredgeRule,
     wardDashedCostRule,
     impendingRule,
     suspendRule,
