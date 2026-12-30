@@ -28,7 +28,9 @@ const colourAhead = (
             .battlefield.filter(
                 (c) =>
                     c.types.includes("Creature") &&
-                    getCardColors(getDefinition(c.card.id)).includes(colour)
+                    getCardColors(getDefinition(c.card.id as string)).includes(
+                        colour
+                    )
             ).length;
     return count(false) - count(true);
 };
