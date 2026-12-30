@@ -703,6 +703,7 @@ export type TriggerHeadIR =
               | "each"
               | "opponents"
               | "host-controller"
+              | "enchanted-player"
               | "chosen-player";
           /**
            * CR 603.2b — the head NAMES the player whose step it is ("each
@@ -1190,6 +1191,55 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
             kind: "phase",
             phase: "UPKEEP",
             scope: "host-controller",
+            namesPlayer: true,
+        },
+    ],
+    // CR 702.5d + CR 603.2b — the step of the player an Aura with enchant
+    // player is attached to; the head names that player ("that player").
+    // "Enchanted opponent" is the same player: the Aura's "Enchant opponent"
+    // already guarantees the word.
+    [
+        "at the beginning of enchanted player's upkeep",
+        {
+            kind: "phase",
+            phase: "UPKEEP",
+            scope: "enchanted-player",
+            namesPlayer: true,
+        },
+    ],
+    [
+        "at the beginning of enchanted player's draw step",
+        {
+            kind: "phase",
+            phase: "DRAW",
+            scope: "enchanted-player",
+            namesPlayer: true,
+        },
+    ],
+    [
+        "at the beginning of enchanted player's end step",
+        {
+            kind: "phase",
+            phase: "END_STEP",
+            scope: "enchanted-player",
+            namesPlayer: true,
+        },
+    ],
+    [
+        "at the beginning of enchanted opponent's end step",
+        {
+            kind: "phase",
+            phase: "END_STEP",
+            scope: "enchanted-player",
+            namesPlayer: true,
+        },
+    ],
+    [
+        "at the beginning of combat on enchanted opponent's turn",
+        {
+            kind: "phase",
+            phase: "BEGINNING_OF_COMBAT",
+            scope: "enchanted-player",
             namesPlayer: true,
         },
     ],

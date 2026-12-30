@@ -11831,6 +11831,11 @@ function seedSourceBindings(ctx: SpellContext): void {
                 type: "permanent",
                 id: hostId,
             });
+        } else if (hostId !== undefined && ctx.apNapOrder().includes(hostId)) {
+            // CR 702.5d — an Aura enchanting a PLAYER: `$host` is that
+            // player, stored as a players-set member reads (`[playerId]`), so
+            // "enchanted player" is a bare `{ ref: "$host" }` player ref.
+            ctx.noteChoice(HOST_BINDING, [hostId]);
         }
         return;
     }

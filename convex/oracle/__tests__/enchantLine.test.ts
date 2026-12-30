@@ -299,8 +299,7 @@ describe("keyword line — Enchant refusals", () => {
     const ctx = parseContext();
 
     it.each([
-        ["Enchant player", "a player, CR 702.5d"],
-        ["Enchant opponent", "a player, CR 702.5d"],
+        ["Enchant any target", "a player is read alone, CR 702.5d"],
         ["Enchant creature card in your graveyard", "your graveyard only"],
         ["Enchant creature card in exile", "no other zone"],
         ["Enchant creatures", "a plural noun"],

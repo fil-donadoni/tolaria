@@ -51,6 +51,13 @@ export type PlayerRefIR =
      */
     | { readonly kind: "defending-player" }
     /**
+     * CR 702.5d — "enchanted player" / "enchanted opponent": the player the
+     * source Aura is attached to. Fixed by the Aura's own enchant ability, so
+     * it is no target and no antecedent; `opponent` records the word, which
+     * the Aura's "Enchant opponent" already guarantees.
+     */
+    | { readonly kind: "enchanted-player"; readonly opponent: boolean }
+    /**
      * CR 115.1d + CR 608.2c — "they" / "that player" after a "Choose target
      * opponent." sentence that announced the player and did nothing else:
      * the ONE player target the ability announced. Never in `PHRASES`: only
@@ -96,6 +103,8 @@ const PHRASES: ReadonlyMap<string, PlayerRefIR> = new Map<string, PlayerRefIR>([
     ["each of that player's opponents", { kind: "opponents-of-that-player" }],
     ["each of that player’s opponents", { kind: "opponents-of-that-player" }],
     ["defending player", { kind: "defending-player" }],
+    ["enchanted player", { kind: "enchanted-player", opponent: false }],
+    ["enchanted opponent", { kind: "enchanted-player", opponent: true }],
 ]);
 
 /** The printed phrases above, for a reader that dispatches on one opening. */

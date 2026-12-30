@@ -27532,6 +27532,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Curse of the Bloody Tome",
+        "scryfallId": "c7865e11-263b-4d61-af54-907c1acbb54f",
+        "oracleId": "5480f855-80b7-45c7-94a9-071c7b5d5ccf",
+        "firstSet": "isd",
+        "firstPrintId": "c7865e11-263b-4d61-af54-907c1acbb54f",
+        "firstPrintSet": "isd",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Curse-Marred Demon",
         "scryfallId": "8f827e50-0a08-4bc8-98b1-b26c9af15ef2",
         "oracleId": "f30a084c-5705-40f5-8e0d-2083d33973c7",
@@ -91011,6 +91021,14 @@
         "firstPrintSet": "ody",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Overencumbered",
+        "scryfallId": "47058eaa-348d-4bbb-8df5-b931eba067f3",
+        "oracleId": "54400ec3-f2ab-4cdf-9731-e04281bf7e90",
+        "firstSet": "pip",
+        "firstPrintId": "47058eaa-348d-4bbb-8df5-b931eba067f3",
+        "firstPrintSet": "pip"
     },
     {
         "name": "Overflowing Basin",
