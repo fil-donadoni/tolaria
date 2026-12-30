@@ -283,8 +283,12 @@ import {
     checkSpellTargetFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindControlledCountBounds,
+    matchesMvFilter,
+    mvOfStackItem,
     bindLifeGainedBounds,
     bindSourceCounterBounds,
+    hasControlledCountBound,
     hasLifeGainedBound,
     hasSourceCounterBound,
     lowerPermanentFilters,
@@ -2928,7 +2932,8 @@ function spellTargetStillMeetsRestrictions(
     item: StackItem,
     candidate: StackItem
 ): boolean {
-    // Narrowing 2 — abilities keep the zone-existence-only behaviour.
+    // Narrowing 2 — abilities keep the zone-existence-only behaviour, but for
+    // a mana-value bound read off the board again now.
     if (
         item.abilityId ||
         item.triggeredAbilityId ||
@@ -2936,7 +2941,7 @@ function spellTargetStillMeetsRestrictions(
         item.inlineTargetRequirement ||
         item.reflexiveTrigger
     ) {
-        return true;
+        return abilitySpellTargetKeepsLiveBound(state, item, candidate);
     }
     const cardId = (item.card as { id?: string }).id;
     const def = cardId ? tryGetDefinition(cardId) : undefined;
@@ -2966,6 +2971,34 @@ function spellTargetStillMeetsRestrictions(
         sourceIsSpell: true,
     };
     return checkSpellTargetFilters(ctx, candidate, values) === null;
+}
+
+/** CR 608.2b — an ability's spell target against the mana-value bounds
+ *  `manaValueRecheck` reads off the board again ("where X is the number of
+ *  Faeries you control"). Only those bounds: every other one, and every other
+ *  filter, keeps the zone-existence answer above. */
+function abilitySpellTargetKeepsLiveBound(
+    state: GameState,
+    item: StackItem,
+    candidate: StackItem
+): boolean {
+    const cardId = (item.card as { id?: string }).id;
+    const def = cardId ? (tryGetDefinition(cardId) ?? undefined) : undefined;
+    const resolved = resolvingTargetRequirement(item, def);
+    if (!resolved || resolved.hasAdditionalGroups) return true;
+    if (!requirementAdmitsSpellTarget(resolved.req)) return true;
+    const announced = resolved.req.mvFilter;
+    const bound = manaValueRecheck(state, item, resolved.req);
+    if (!bound.recheck || announced === undefined) return true;
+    const live: { min?: number; max?: number; equals?: number } = {};
+    const keys = ["min", "max", "equals"] as const;
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]!;
+        const value = bound.req.mvFilter?.[key];
+        if (typeof announced[key] === "object" && typeof value === "number")
+            live[key] = value;
+    }
+    return matchesMvFilter(live, mvOfStackItem(candidate));
 }
 
 /** Reconstructs the `TargetRequirement` governing a resolving stack item's
@@ -3259,7 +3292,8 @@ function rebindManaValueBound(
 /** CR 608.2b — the requirement a resolving item's mana-value filter is
  *  re-checked under. A bound counting the source's counters (CR 122.1) is read
  *  again now, from last known information if the source has left (CR 608.2h);
- *  so is the life the item's controller gained this turn (CR 119.3).
+ *  so is the life the item's controller gained this turn (CR 119.3), and the
+ *  count of permanents they control (CR 109.5).
  *  `recheck` is false for every other bound, fixed at announcement. */
 function manaValueRecheck(
     state: GameState,
@@ -3268,7 +3302,8 @@ function manaValueRecheck(
 ): { req: TargetRequirement; recheck: boolean } {
     const counted = hasSourceCounterBound(req);
     const gained = hasLifeGainedBound(req);
-    if (!counted && !gained) return { req, recheck: false };
+    const controlled = hasControlledCountBound(req);
+    if (!counted && !gained && !controlled) return { req, recheck: false };
     let out = req;
     if (counted)
         out = bindSourceCounterBounds(
@@ -3282,6 +3317,13 @@ function manaValueRecheck(
         out = bindLifeGainedBounds(
             out,
             state.lifeGainedThisTurn?.[item.controllerId] ?? 0
+        );
+    if (controlled)
+        out = bindControlledCountBounds(
+            out,
+            state,
+            item.controllerId,
+            item.triggerSourceId
         );
     return { req: out, recheck: true };
 }

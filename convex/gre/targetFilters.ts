@@ -85,6 +85,8 @@ import {
     tryGetDefinition,
 } from "../cards";
 import { hasControlledSinceTurnStart } from "./controlContinuity";
+import { countControlledMatching } from "../cards/controlledCount";
+import type { PermanentView, TriggerStateView } from "../cards/types";
 import { effectiveTriggeredAbilities } from "./copy";
 
 // ─── Shared low-level predicates (moved from rules.ts) ──────────────────────
@@ -154,6 +156,55 @@ export function bindLifeGainedBounds(
     if (req.mvFilter === undefined || !hasLifeGainedBound(req)) return req;
     const bind = (v: ManaValueBound | undefined): ManaValueBound | undefined =>
         typeof v === "object" && "lifeGainedThisTurn" in v ? gained : v;
+    const { min, max, equals } = req.mvFilter;
+    return {
+        ...req,
+        mvFilter: {
+            ...(min !== undefined ? { min: bind(min)! } : {}),
+            ...(max !== undefined ? { max: bind(max)! } : {}),
+            ...(equals !== undefined ? { equals: bind(equals)! } : {}),
+        },
+    };
+}
+
+/** Does `req` bound a mana value by a count of its controller's permanents? */
+export function hasControlledCountBound(req: TargetRequirement): boolean {
+    const f = req.mvFilter;
+    if (f === undefined) return false;
+    return [f.min, f.max, f.equals].some(
+        (v) => typeof v === "object" && "controlledCount" in v
+    );
+}
+
+/** CR 109.5 — replaces every `{ controlledCount }` bound of `req.mvFilter`
+ *  with how many permanents `controllerId` ("you", the ability's controller)
+ *  controls that its filter matches, read now through the one count every
+ *  "you control" read uses (`countControlledMatching`). The source counts
+ *  itself while it is on the battlefield; `sourceId` also anchors an "other"
+ *  clause. */
+export function bindControlledCountBounds(
+    req: TargetRequirement,
+    state: GameState,
+    controllerId: string,
+    sourceId: string | undefined
+): TargetRequirement {
+    if (req.mvFilter === undefined || !hasControlledCountBound(req)) return req;
+    const player = state.players.find((p) => p.id === controllerId);
+    const source = (sourceId !== undefined
+        ? findPermanent(state, sourceId)
+        : undefined) ?? { id: sourceId ?? "", controllerId };
+    const bind = (v: ManaValueBound | undefined): ManaValueBound | undefined =>
+        typeof v === "object" && "controlledCount" in v
+            ? player === undefined
+                ? 0
+                : countControlledMatching(
+                      player as unknown as TriggerStateView["players"][number],
+                      v.controlledCount,
+                      source as unknown as PermanentView,
+                      Infinity,
+                      state as unknown as TriggerStateView
+                  )
+            : v;
     const { min, max, equals } = req.mvFilter;
     return {
         ...req,
