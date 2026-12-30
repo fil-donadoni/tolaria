@@ -8616,6 +8616,13 @@ export interface SpellContext {
          *  fungible pool. Set to `"cumulative-upkeep"` by the cumulative-upkeep
          *  trigger so Adarkar Unicorn / Snowfall mana pays the upkeep. */
         manaRestriction?: ManaRestriction;
+        /** The battlefield permanent the offered action acts on (the firing
+         *  event's object), lit on the board while the prompt is open. */
+        subjectInstanceId?: string;
+        /** Its definition id, for the prompt's name and image: only ever
+         *  `getPublicCardIdentity`'s answer, so never a face-down permanent's
+         *  (CR 406.3). */
+        subjectCardId?: string;
     }) => boolean | undefined;
 
     /** Requests a NUMERIC nomination (CR 107.1b / 107.3f, issue #1701). On
@@ -9858,7 +9865,8 @@ export interface SpellContext {
      *  `zone` admits the two OPEN zones and the hand. A hand card is hidden
      *  (CR 400.2) and answers `undefined` UNLESS every player already knows it
      *  (`knownTo` names them all — a card revealed for Miracle, CR 702.94b),
-     *  which is the only way a hidden-zone card is public. The library is not
+     *  which is the only way a hidden-zone card is public. A battlefield card is
+     *  public unless it is face down (CR 406.3), whatever its controller. The library is not
      *  in the type: no cast-during-resolution offer names a library card.
      *
      *  VIEWER-BLIND, and it has to be: `subjectCardId` is ONE value reaching
@@ -9877,7 +9885,7 @@ export interface SpellContext {
     getPublicCardIdentity: (
         playerId: string,
         cardInstanceId: string,
-        zone: "graveyard" | "exile" | "hand"
+        zone: "graveyard" | "exile" | "hand" | "battlefield"
     ) => string | undefined;
     /** CR 116.2a / 305.2a / 305.3 / 305.2b (issue #1961) — the LAND twin of
      *  {@link getChosenCardCastable}, for a play-during-resolution permission

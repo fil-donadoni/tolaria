@@ -888,6 +888,56 @@ function resolveOfferedDraw(
     return { playerId, count };
 }
 
+/** The first `$event.<field>` object ref a Op tree names, depth first. */
+function firstEventObjectRef(node: unknown): string | undefined {
+    if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) {
+            const found = firstEventObjectRef(node[i]);
+            if (found !== undefined) return found;
+        }
+        return undefined;
+    }
+    if (typeof node !== "object" || node === null) return undefined;
+    const ref = (node as { ref?: unknown }).ref;
+    if (typeof ref === "string" && isEventRef(ref)) return ref;
+    const children = Object.values(node);
+    for (let i = 0; i < children.length; i++) {
+        const found = firstEventObjectRef(children[i]);
+        if (found !== undefined) return found;
+    }
+    return undefined;
+}
+
+/** What a `mayPay` is ABOUT: the battlefield permanent its firing event named
+ *  that the branch it gates acts on ("you may exile IT", `$event.damageSource`).
+ *  The instance id lights the board; the definition id names and pictures it,
+ *  and is absent for a face-down permanent (CR 406.3, the prompt reaches both
+ *  viewers). Undefined when the branch names no event object or the object has
+ *  left the battlefield (CR 608.2b): the prompt then stands as it was. */
+function mayPaySubject(
+    ctx: SpellContext,
+    op: OpOf<"mayPay">,
+    next: EffectOp | undefined
+): { subjectInstanceId: string; subjectCardId?: string } | undefined {
+    if (next?.op !== "if") return undefined;
+    const { predicate } = next;
+    if (!("binding" in predicate) || predicate.binding !== op.bind)
+        return undefined;
+    const ref = firstEventObjectRef(next.then);
+    if (ref === undefined) return undefined;
+    const object = resolveObjectRef(ctx, { ref });
+    if (object?.type !== "permanent") return undefined;
+    const cardId = ctx.getPublicCardIdentity(
+        ctx.apNapOrder()[0],
+        object.id,
+        "battlefield"
+    );
+    return {
+        subjectInstanceId: object.id,
+        ...(cardId !== undefined ? { subjectCardId: cardId } : {}),
+    };
+}
+
 /** The declined / unpaid half of the boolean payload (see `MAYPAY_YES`),
  *  written by an Op that decides its own boolean (`forage`). */
 const MAYPAY_NO = "no";
@@ -9556,6 +9606,7 @@ export const OP_EXECUTORS: {
     // carries it, and a player who can't draw is not asked.
     mayPay(ctx, op, _cursor, next) {
         const draw = resolveOfferedDraw(ctx, op, next);
+        const subject = mayPaySubject(ctx, op, next);
         if (op.player === "any-player") {
             const cost = resolveMayPayCost(ctx, op.cost);
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -9568,6 +9619,7 @@ export const OP_EXECUTORS: {
                     cost,
                     prompt: op.prompt,
                     ...(draw ? { offeredDraw: draw } : {}),
+                    ...subject,
                 });
                 if (paid === undefined) return "suspend"; // enqueued — wait
                 if (paid) {
@@ -9592,6 +9644,7 @@ export const OP_EXECUTORS: {
             cost: resolvedCost,
             prompt: op.prompt,
             ...(draw ? { offeredDraw: draw } : {}),
+            ...subject,
         });
         if (paid === undefined) return "suspend"; // enqueued — wait
     },

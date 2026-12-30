@@ -23547,6 +23547,14 @@ export function buildSpellContext(
                 entry.manaRestriction = req.manaRestriction;
             if (routed.actingPlayerId)
                 entry.actingPlayerId = routed.actingPlayerId;
+            // The permanent the offered action acts on: lit on the board, and
+            // named only when the caller established it is public.
+            if (req.subjectInstanceId !== undefined) {
+                entry.subjectInstanceId = req.subjectInstanceId;
+            }
+            if (req.subjectCardId !== undefined) {
+                entry.subjectCardId = req.subjectCardId;
+            }
             // CR 701.21a / 400.7 — when the may-pay's PERMANENT leg admits a
             // real permanent choice, light up the payer's battlefield so the
             // client can prompt WHICH permanent(s) to give up before
@@ -25546,6 +25554,23 @@ export function buildSpellContext(
             // unrepresentable rather than a branch returning `undefined`.
             // CR 400.1 — exile is ONE shared zone, kept here as a pile per
             // owner, so a cast during resolution may reach any player's pile.
+            if (zone === "battlefield") {
+                // CR 406.3 — a face-down permanent has no public identity,
+                // for its controller as for everyone else: this answer
+                // reaches both viewers. What it presents otherwise is what
+                // the board shows (a copy, a token).
+                for (let i = 0; i < state.players.length; i++) {
+                    const perm = state.players[i].battlefield.find(
+                        (c) => c.id === cardInstanceId
+                    );
+                    if (perm) {
+                        return perm.faceDown
+                            ? undefined
+                            : (perm.card as { id?: string }).id;
+                    }
+                }
+                return undefined;
+            }
             const owner = castZoneOwner(
                 state,
                 getPlayer(state, playerId),
