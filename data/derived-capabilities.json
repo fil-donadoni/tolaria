@@ -1,5 +1,5 @@
 {
-  "cardsRead": 15525,
+  "cardsRead": 15526,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2559,"unread":77},
     {"rule":"in-graveyard.land.enabler","fires":1325,"unread":77},
@@ -38,10 +38,10 @@
     {"rule":"land-enters.enabler","fires":284,"unread":0},
     {"rule":"land-enters.payoff","fires":133,"unread":0},
     {"rule":"ramp.payoff","fires":5733,"unread":0},
-    {"rule":"ramp.enabler","fires":958,"unread":0},
+    {"rule":"ramp.enabler","fires":959,"unread":0},
     {"rule":"spells-cast.enabler","fires":72,"unread":0},
     {"rule":"spells-cast.payoff","fires":188,"unread":0},
-    {"rule":"artifact-count.enabler","fires":1729,"unread":0},
+    {"rule":"artifact-count.enabler","fires":1730,"unread":0},
     {"rule":"artifact-count.payoff","fires":62,"unread":0},
     {"rule":"cheap-spell.enabler","fires":3346,"unread":0},
     {"rule":"cheap-spell.payoff","fires":233,"unread":0},
@@ -10643,6 +10643,7 @@
     {"id":"1a1d95b9-aa18-41e2-b972-93fda25e0b11","name":"Serra's Guardian","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"f7a18130-dbaa-4657-a885-3a96a985935a","name":"Serra's Sanctum","enabler":["ramp"],"payoff":[]},
     {"id":"bc8f0242-35e1-4409-9321-56e742e8fef4","name":"Serrated Scorpion","enabler":["direct-damage","aggro"],"payoff":["trigger.dies"],"hate":["aggro"]},
+    {"id":"8330afd6-f43a-4955-a704-8f2b963cd0c6","name":"Serum Powder","enabler":["ramp","artifact-count"],"payoff":[]},
     {"id":"f157d08a-7cd7-4120-a8bb-1b50fa0ba99b","name":"Serum Raker","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.dies","ramp"]},
     {"id":"d326bff1-5370-4817-8370-6da87a061058","name":"Serum Snare","enabler":["cheap-spell","removal.permanent"],"payoff":[]},
     {"id":"70d562aa-8b49-40a3-a5c1-3af8afa98edc","name":"Serum Sovereign","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp","cheap-spell"]},
