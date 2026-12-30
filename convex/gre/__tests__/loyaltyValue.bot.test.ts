@@ -108,7 +108,7 @@ const EXPECTED_CEILING: Record<string, number> = {
     "Nissa, Voice of Zendikar": 8,
     // start 5, spends 3/11
     "Nicol Bolas, the Deceiver": 12,
-    // start 5, spend 2
+    // start 5, spend 2 — starting count again
     "Ob Nixilis, the Hate-Twisted": 6,
     // start 4, spend 5
     "Oko, Thief of Crowns": 6,
