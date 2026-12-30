@@ -3378,6 +3378,17 @@ function orderedGroupFlags(
     return ordered ? flags : undefined;
 }
 
+/** CR 601.2c — a spell group with no printed maximum and no divide budget
+ *  ("any number of target spells"). */
+function isOpenEndedSpellGroup(req: TargetRequirement): boolean {
+    return (
+        req.type === "spell" &&
+        typeof req.count === "object" &&
+        req.count.max === undefined &&
+        req.divideAsChosen === undefined
+    );
+}
+
 /** Every legal target tuple for one (mode) requirement at a chosen X. Returns
  *  `[[]]` (the empty tuple) when the requirement is absent or satisfiable with
  *  zero targets, so a no-target cast is always represented.
@@ -3392,17 +3403,6 @@ function orderedGroupFlags(
  *  Every other group stays on combinations: for a symmetric group the
  *  orderings are the same spell, so permuting would only multiply the move set
  *  against the `MAX_COMBINATIONS` cap. */
-/** CR 601.2c — a spell group with no printed maximum and no divide budget
- *  ("any number of target spells"). */
-function isOpenEndedSpellGroup(req: TargetRequirement): boolean {
-    return (
-        req.type === "spell" &&
-        typeof req.count === "object" &&
-        req.count.max === undefined &&
-        req.divideAsChosen === undefined
-    );
-}
-
 function enumerateTargetTuples(
     state: GameState,
     player: PlayerState,

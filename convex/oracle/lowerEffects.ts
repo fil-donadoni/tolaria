@@ -3045,21 +3045,6 @@ function slotFor(
 }
 
 /**
- * CR 112.1 — the announced SPELL a stack verb acts on.
- *
- * `objectSelector`'s twin one zone over, and separate for the reason that
- * helper refuses a spell at all: the two sets of verbs are disjoint, and a
- * single selector serving both would make every battlefield verb able to read
- * a stack object by accident.
- *
- * Its own guard is UNENTERABLE today and deliberately kept: the counter rule
- * checks the same two facts before it builds the IR (`effectClause.ts` — a
- * subject that is not an announced spell fails the sentence), so no input
- * reaches this refusal. It is the second line, on the side that would still
- * be right if a future stack verb reached here from a rule that did not
- * check — which is the only way a lowering learns of a grammar's mistake.
- */
-/**
  * CR 701.13a — "Exile target spell" / "Exile any number of target spells":
  * each announced spell leaves the stack for its owner's exile through
  * `moveSpellFromStack`, which is not a counter (CR 701.6a), so "can't be
@@ -3120,6 +3105,21 @@ function exileSpellsOps(
     );
 }
 
+/**
+ * CR 112.1 — the announced SPELL a stack verb acts on.
+ *
+ * `objectSelector`'s twin one zone over, and separate for the reason that
+ * helper refuses a spell at all: the two sets of verbs are disjoint, and a
+ * single selector serving both would make every battlefield verb able to read
+ * a stack object by accident.
+ *
+ * Its own guard is UNENTERABLE today and deliberately kept: the counter rule
+ * checks the same two facts before it builds the IR (`effectClause.ts` — a
+ * subject that is not an announced spell fails the sentence), so no input
+ * reaches this refusal. It is the second line, on the side that would still
+ * be right if a future stack verb reached here from a rule that did not
+ * check — which is the only way a lowering learns of a grammar's mistake.
+ */
 function spellSelector(
     subject: SubjectIR,
     slots: TargetSlots,
