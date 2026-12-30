@@ -5471,12 +5471,6 @@
         {"key":"fc8f20649cb0","text":"Draw two cards. Then you may exile this spell and four cards named {self} from your graveyard. If you do, search your library for a Sphinx creature card, put it onto the battlefield, then shuffle.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Then you may exile this spell and four cards named {self} from your graveyard"}},
         {"key":"86d21686b6ba","text":"Draw two cards. This spell deals 2 damage to each opponent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"This spell deals 2 damage to each opponent"}},
         {"key":"51c39f0f89aa","text":"Draw two cards. {self} deals 2 damage to each player.","reason":"\"each player\" is not in grammar v0","cards":1},
-        {"key":"94f2744d40c4","text":"Dredge 1","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 1"}},
-        {"key":"eefeb980ca34","text":"Dredge 2","reason":"no slot consumed the line","cards":5,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 2"}},
-        {"key":"bc111080b86f","text":"Dredge 3","reason":"no slot consumed the line","cards":4,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 3"}},
-        {"key":"f9a905ccd8d6","text":"Dredge 4","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 4"}},
-        {"key":"dd82c6dbe5ca","text":"Dredge 5","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 5"}},
-        {"key":"965411ab887e","text":"Dredge 6","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Dredge 6"}},
         {"key":"d40714dfc4ef","text":"Duelist of the Mind's power is equal to the number of cards you've drawn this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause","number of set","object descriptor"],"span":"cards you've drawn this turn"}},
         {"key":"1dbb3fc43639","text":"Dungeon","reason":"unknown type-line word \"Dungeon\"","cards":4},
         {"key":"b309b4b4eca9","text":"During combat, players can't cast instant spells or activate abilities that aren't mana abilities.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"During combat, players can't cast instant spells or activate abilities that aren't mana abilities"}},
@@ -31523,7 +31517,7 @@
 
         {"oracleId":"1d9b8859-14e3-4bbe-ad92-916b25a37b31","name":"Raiding Party","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["9c9b5e68c889","f6dbe5da2309"]},
 
-        {"oracleId":"1d9b94af-3bfa-4257-8347-675468f0b0e5","name":"Shenanigans","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["94f2744d40c4"]},
+        {"oracleId":"1d9b94af-3bfa-4257-8347-675468f0b0e5","name":"Shenanigans","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["destroy"],"definition":{"name":"Shenanigans","types":["Sorcery"],"manaCost":{"X":1,"R":1},"oracleText":"Destroy target artifact.\nDredge 1 (If you would draw a card, you may mill a card instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 1"],"effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}},"botReach":"played"},
 
         {"oracleId":"1d9bd0a5-3ba0-44e5-9cb3-966f6b9dc14a","name":"Ravenous Baboons","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["destroy"],"definition":{"name":"Ravenous Baboons","types":["Creature"],"subtypes":["Monkey"],"manaCost":{"X":3,"R":1},"power":2,"toughness":2,"oracleText":"When this creature enters, destroy target nonbasic land.","triggerDescriptors":[{"id":"ravenous-baboons-trigger","oracleText":"When this creature enters, destroy target nonbasic land.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"Land","count":1,"excludeSupertypes":["Basic"]},"effects":[{"op":"destroy","target":{"target":0}}]}]},"botReach":"played"},
 
@@ -37509,7 +37503,7 @@
 
         {"oracleId":"34237f39-1db3-4b3d-b87b-5fd1fbd5462a","name":"Wolf Strike","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["37a7182676f3"]},
 
-        {"oracleId":"34242c44-a987-412c-9652-5242b9b5200c","name":"Golgari Brownscale","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["21cbf16e6f68","eefeb980ca34"]},
+        {"oracleId":"34242c44-a987-412c-9652-5242b9b5200c","name":"Golgari Brownscale","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["21cbf16e6f68"]},
 
         {"oracleId":"3424cd7f-4fe8-4ab5-8e24-fb2eb2478d1b","name":"Abyssal Lotus","state":"unparsed","gaps":["556d24f371a0"]},
 
@@ -50749,7 +50743,7 @@
 
         {"oracleId":"644379e7-782e-48e1-9b47-c4dc62e62d85","name":"Fractal Anomaly","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["3fe209142a7f"]},
 
-        {"oracleId":"64446130-46d0-4129-a718-ed6a04218100","name":"Darkblast","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["bc111080b86f"]},
+        {"oracleId":"64446130-46d0-4129-a718-ed6a04218100","name":"Darkblast","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["pump"],"definition":{"name":"Darkblast","types":["Instant"],"manaCost":{"B":1},"oracleText":"Target creature gets -1/-1 until end of turn.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 3"],"effects":[{"op":"pump","target":{"target":0},"power":-1,"toughness":-1,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"644a8946-4890-4c2b-978f-02eedc95b5ad","name":"Book Burning","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["6f5d99998bd6"]},
 
@@ -51933,7 +51927,7 @@
 
         {"oracleId":"686e0b86-121c-45be-842d-c83d3b6547f6","name":"Compelling Argument","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw","mill"],"definition":{"name":"Compelling Argument","types":["Sorcery"],"manaCost":{"X":1,"U":1},"oracleText":"Target player mills five cards.\nCycling {U} ({U}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {U} ({U}, Discard this card: Draw a card.)","cost":{"mana":{"U":1},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"effects":[{"op":"mill","player":{"target":0},"count":5}],"targetRequirement":{"type":"player","count":1}},"botReach":"played"},
 
-        {"oracleId":"686f4a37-b5e4-46d4-9e0e-11794b2d12cd","name":"Golgari Grave-Troll","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"bannedIn":["modern","vintage"],"gaps":["965411ab887e","cd6cd717d814"]},
+        {"oracleId":"686f4a37-b5e4-46d4-9e0e-11794b2d12cd","name":"Golgari Grave-Troll","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"bannedIn":["modern","vintage"],"gaps":["cd6cd717d814"]},
 
         {"oracleId":"68715465-6cf9-4006-87e9-31f227fe9ed3","name":"Furnace of Rath","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Furnace of Rath","types":["Enchantment"],"manaCost":{"X":1,"R":3},"oracleText":"If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.","compiledReplacements":[{"kind":"damage-multiply","id":"furnace-of-rath-damage-double","oracleText":"If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.","factor":2,"source":{"controller":"any"},"recipient":"any"}]},"botReach":"played"},
 
@@ -65867,7 +65861,7 @@
 
         {"oracleId":"9a538bd7-e665-4896-95df-bbab1e28f75e","name":"Watcher Sliver","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Watcher Sliver","types":["Creature"],"subtypes":["Sliver"],"manaCost":{"X":3,"W":1},"power":2,"toughness":2,"oracleText":"All Sliver creatures get +0/+2.","compiledStaticEffects":[{"kind":"pt-buff","filter":{"types":["Creature"],"subtypes":["Sliver"]},"power":0,"toughness":2}]},"botReach":"played"},
 
-        {"oracleId":"9a53ef0d-8e29-4128-9cc4-fbdd3e4fdb84","name":"Nightmare Void","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["eefeb980ca34"]},
+        {"oracleId":"9a53ef0d-8e29-4128-9cc4-fbdd3e4fdb84","name":"Nightmare Void","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["choice","discard","reveal"],"definition":{"name":"Nightmare Void","types":["Sorcery"],"manaCost":{"X":3,"B":1},"oracleText":"Target player reveals their hand. You choose a card from it. That player discards that card.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 2"],"effects":[{"op":"reveal","player":{"target":0},"zone":"hand"},{"op":"choice","kind":"choose-hand-card","player":"controller","zoneOwnerId":{"target":0},"zone":"hand","count":1,"prompt":"Choose a card from that player's hand.","bind":"$picked1"},{"op":"discard","player":{"target":0},"cards":{"ref":"$picked1"}}],"targetRequirement":{"type":"player","count":1}},"botReach":"played"},
 
         {"oracleId":"9a5b404c-b55f-47ad-8f5d-322a1ec6650f","name":"Squealing Devil","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["473f29e70393","f8de6c74de31"]},
 
@@ -66443,7 +66437,7 @@
 
         {"oracleId":"9c4ff8fe-7d69-42b9-bad1-9e2c8a3e29f1","name":"Dr. Madison Li","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2e8ef1407fef","7afba314dbba","a0aabffa6909","a3f7bb162ea9"]},
 
-        {"oracleId":"9c50f6b1-8850-4b08-a994-3ccc17f25b83","name":"Shambling Shell","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["bc111080b86f"]},
+        {"oracleId":"9c50f6b1-8850-4b08-a994-3ccc17f25b83","name":"Shambling Shell","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["counters"],"definition":{"name":"Shambling Shell","types":["Creature"],"subtypes":["Plant","Zombie"],"manaCost":{"X":1,"B":1,"G":1},"power":3,"toughness":1,"oracleText":"Sacrifice this creature: Put a +1/+1 counter on target creature.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 3"],"activatedAbilities":[{"id":"shambling-shell-ability","oracleText":"Sacrifice this creature: Put a +1/+1 counter on target creature.","cost":{"sacrifice":true},"useStack":true,"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"target":0},"count":1}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 
         {"oracleId":"9c51893f-9118-4d95-b88a-e264f4cbd7a8","name":"Foolish Fate","state":"unparsed","poolIn":["standard","pioneer","modern","legacy","vintage","commander"],"gaps":["dad0f492f7b0"]},
 
@@ -66777,7 +66771,7 @@
 
         {"oracleId":"9d8fe3f8-5027-4f9e-999e-e277caa96478","name":"Disperse","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["moveZone"],"definition":{"name":"Disperse","types":["Instant"],"manaCost":{"X":1,"U":1},"oracleText":"Return target nonland permanent to its owner's hand.","effects":[{"op":"moveZone","target":{"target":0},"to":"hand"}],"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"excludeTypes":["Land"]}},"botReach":"played"},
 
-        {"oracleId":"9d954def-0045-4860-b154-cb64b6835fe0","name":"Grave-Shell Scarab","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["94f2744d40c4"]},
+        {"oracleId":"9d954def-0045-4860-b154-cb64b6835fe0","name":"Grave-Shell Scarab","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["draw"],"definition":{"name":"Grave-Shell Scarab","types":["Creature"],"subtypes":["Insect"],"manaCost":{"X":2,"B":1,"G":2},"power":4,"toughness":4,"oracleText":"{1}, Sacrifice this creature: Draw a card.\nDredge 1 (If you would draw a card, you may mill a card instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 1"],"activatedAbilities":[{"id":"grave-shell-scarab-ability","oracleText":"{1}, Sacrifice this creature: Draw a card.","cost":{"mana":{"X":1},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"botReach":"played"},
 
         {"oracleId":"9d95d173-5c7f-4e0c-bcdc-9b90fcd7339b","name":"Glistener Elf","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Glistener Elf","types":["Creature"],"subtypes":["Phyrexian","Elf","Warrior"],"manaCost":{"G":1},"power":1,"toughness":1,"oracleText":"Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)","staticAbilities":["infect"]},"botReach":"played"},
 
@@ -68545,7 +68539,7 @@
 
         {"oracleId":"a422a5b0-1aff-4d07-bcc5-edfbda09dc44","name":"Themberchaud","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["70ee2b6a8ea1"]},
 
-        {"oracleId":"a426a258-fd8b-489c-8642-9868ee47de85","name":"Golgari Thug","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f9a905ccd8d6"]},
+        {"oracleId":"a426a258-fd8b-489c-8642-9868ee47de85","name":"Golgari Thug","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["moveZone"],"definition":{"name":"Golgari Thug","types":["Creature"],"subtypes":["Human","Warrior"],"manaCost":{"X":1,"B":1},"power":1,"toughness":1,"oracleText":"When this creature dies, put target creature card from your graveyard on top of your library.\nDredge 4 (If you would draw a card, you may mill four cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 4"],"triggerDescriptors":[{"id":"golgari-thug-trigger","oracleText":"When this creature dies, put target creature card from your graveyard on top of your library.","head":{"kind":"died","scope":"self"},"targetRequirement":{"type":"Creature","count":1,"zone":"graveyard","controller":"you"},"effects":[{"op":"moveZone","target":{"target":0},"to":"library-top"}]}]},"botReach":"played"},
 
         {"oracleId":"a4280cea-386b-450d-a7e9-29c7aa58ce5a","name":"Amphibian Downpour","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Amphibian Downpour","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":2,"U":1},"oracleText":"Flash\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies. Copies become tokens.)\nEnchant creature\nEnchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.","staticAbilities":["flash","storm"],"compiledStaticEffects":[{"kind":"type-remove","appliesTo":"host","types":["Artifact","Battle","Enchantment","Land","Planeswalker","Kindred"]},{"kind":"subtype-set","appliesTo":"host","subtypes":["Frog"],"family":"creature"},{"kind":"color-set","appliesTo":"host","colors":["U"]},{"kind":"ability-loss","appliesTo":"host"},{"kind":"pt-set","appliesTo":"host","power":1,"toughness":1}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
@@ -70109,7 +70103,7 @@
 
         {"oracleId":"aa1b7cdd-0296-418c-ac3b-7ad3c51f1760","name":"Hamlet Glutton","state":"unparsed","poolIn":["pauper","standard","pioneer","modern","legacy","vintage","commander"],"gaps":["8ceca044edcb"]},
 
-        {"oracleId":"aa1c40fb-c230-4e7f-99b1-4e2e8c39a168","name":"Necroplasm","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["eefeb980ca34"]},
+        {"oracleId":"aa1c40fb-c230-4e7f-99b1-4e2e8c39a168","name":"Necroplasm","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters","destroy","forEach","if"],"definition":{"name":"Necroplasm","types":["Creature"],"subtypes":["Ooze"],"manaCost":{"X":1,"B":2},"power":1,"toughness":1,"oracleText":"At the beginning of your upkeep, put a +1/+1 counter on this creature.\nAt the beginning of your end step, destroy each creature with mana value equal to the number of +1/+1 counters on this creature.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 2"],"triggerDescriptors":[{"id":"necroplasm-trigger","oracleText":"At the beginning of your upkeep, put a +1/+1 counter on this creature.","head":{"kind":"phase","phase":"UPKEEP","scope":"your"},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]},{"id":"necroplasm-trigger-2","oracleText":"At the beginning of your end step, destroy each creature with mana value equal to the number of +1/+1 counters on this creature.","head":{"kind":"phase","phase":"END_STEP","scope":"your"},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"if","predicate":{"left":{"manaValue":{"of":{"ref":"$each"}}},"op":"eq","right":{"counters":{"of":{"ref":"$source"},"type":"+1/+1"}}},"then":[{"op":"destroy","target":{"ref":"$each"}}]}]}]}]},"botReach":"played"},
 
         {"oracleId":"aa1d3608-675b-459b-a21b-7dd66ca13beb","name":"Chitinous Crawler","state":"unparsed","gaps":["25f69907098c","31802964517c"]},
 
@@ -70751,7 +70745,7 @@
 
         {"oracleId":"ac8cf699-f67b-44da-bb79-eb95cfc0026d","name":"Cartographer's Hawk","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["1583c5540b6a"]},
 
-        {"oracleId":"ac8fba34-512c-4f24-999a-ab72f1ce4acb","name":"Life from the Loam","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["bc111080b86f"]},
+        {"oracleId":"ac8fba34-512c-4f24-999a-ab72f1ce4acb","name":"Life from the Loam","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["moveZone"],"definition":{"name":"Life from the Loam","types":["Sorcery"],"manaCost":{"X":1,"G":1},"oracleText":"Return up to three target land cards from your graveyard to your hand.\nDredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 3"],"effects":[{"op":"moveZone","target":{"target":0},"to":"hand"},{"op":"moveZone","target":{"target":1},"to":"hand"},{"op":"moveZone","target":{"target":2},"to":"hand"}],"targetRequirement":{"type":"Land","count":{"min":0,"max":3},"zone":"graveyard","controller":"you"}},"botReach":"played"},
 
         {"oracleId":"ac905661-37c4-495a-ac76-96032c23a144","name":"Nissa, Genesis Mage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["48aee8ee9bb5","e5e902cb6aa8"]},
 
@@ -71411,7 +71405,7 @@
 
         {"oracleId":"aed587bf-c6e5-4850-baeb-2715cb27bf4c","name":"Noxious Groodion","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Noxious Groodion","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2,"oracleText":"Deathtouch","staticAbilities":["deathtouch"]},"botReach":"played"},
 
-        {"oracleId":"aedc3e69-3163-4b8d-97b2-0ad92f28a6dc","name":"Greater Mossdog","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["bc111080b86f"]},
+        {"oracleId":"aedc3e69-3163-4b8d-97b2-0ad92f28a6dc","name":"Greater Mossdog","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Greater Mossdog","types":["Creature"],"subtypes":["Plant","Dog"],"manaCost":{"X":3,"G":1},"power":3,"toughness":3,"oracleText":"Dredge 3 (If you would draw a card, you may mill three cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 3"]},"botReach":"played"},
 
         {"oracleId":"aedcd2fb-813a-4915-b7b9-ac7479863462","name":"Boon Satyr","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6beb5b7700c0"]},
 
@@ -79935,7 +79929,7 @@
 
         {"oracleId":"cdc0a1a5-d9e4-4923-b472-2fa78212167f","name":"Unbender Tine","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["tapUntap"],"definition":{"name":"Unbender Tine","types":["Artifact"],"manaCost":{"X":2,"W":1,"U":1},"oracleText":"{T}: Untap another target permanent.","activatedAbilities":[{"id":"unbender-tine-ability","oracleText":"{T}: Untap another target permanent.","cost":{"tap":true},"useStack":true,"effects":[{"op":"tapUntap","action":"untap","target":{"target":0}}],"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"excludeSource":true}}]},"botReach":"played"},
 
-        {"oracleId":"cdc4048a-73ec-4ec1-a179-2b36c397bf1a","name":"Dakmor Salvage","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["eefeb980ca34"]},
+        {"oracleId":"cdc4048a-73ec-4ec1-a179-2b36c397bf1a","name":"Dakmor Salvage","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","mana-ability","static"],"opsUsed":[],"definition":{"name":"Dakmor Salvage","types":["Land"],"oracleText":"This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 2"],"activatedAbilities":[{"id":"dakmor-salvage-mana","oracleText":"{T}: Add {B}.","cost":{"tap":true},"useStack":false,"manaProduced":{"B":1}}],"entersTapped":true},"botReach":"played"},
 
         {"oracleId":"cdc6e187-73d2-4f79-a0ff-daa6d2de5bdb","name":"Barbed Wire","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["bcf1bf959e62"]},
 
@@ -84319,7 +84313,7 @@
 
         {"oracleId":"dd0da475-55d0-462e-bfac-6eeb5d39a099","name":"Gaea's Skyfolk","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Gaea's Skyfolk","types":["Creature"],"subtypes":["Elf","Merfolk"],"manaCost":{"U":1,"G":1},"power":2,"toughness":2,"oracleText":"Flying","staticAbilities":["flying"]},"botReach":"played"},
 
-        {"oracleId":"dd106f2d-5ede-43f0-928a-1ab392b90854","name":"Moldervine Cloak","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["eefeb980ca34"]},
+        {"oracleId":"dd106f2d-5ede-43f0-928a-1ab392b90854","name":"Moldervine Cloak","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Moldervine Cloak","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":2,"G":1},"oracleText":"Enchant creature\nEnchanted creature gets +3/+3.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["dredge 2"],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":3,"toughness":3}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"dd1960ae-7e67-42aa-a2eb-59205126aa11","name":"Klement, Nature Acolyte","state":"ready","slots":["triggered"],"opsUsed":["createToken"],"definition":{"name":"Klement, Nature Acolyte","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Tiefling","Cleric"],"manaCost":{"X":1,"W":1,"G":1},"power":4,"toughness":4,"oracleText":"When Klement leaves the battlefield, create a 4/4 green Ox creature token.","triggerDescriptors":[{"id":"klement-nature-acolyte-trigger","oracleText":"When Klement leaves the battlefield, create a 4/4 green Ox creature token.","head":{"kind":"left","scope":"self"},"effects":[{"op":"createToken","token":{"name":"Ox","types":["Creature"],"subtypes":["Ox"],"power":4,"toughness":4,"colors":["G"]},"controller":"controller"}]}]},"botReach":"played"},
 
@@ -85061,7 +85055,7 @@
 
         {"oracleId":"e001d7e6-71c9-42fa-9d5c-9455da66e4ec","name":"Arcade Gannon","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2e8c72be0440"]},
 
-        {"oracleId":"e005bc76-4985-4ec6-b9f6-cf6d0d9f5df4","name":"Stinkweed Imp","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["dd82c6dbe5ca"]},
+        {"oracleId":"e005bc76-4985-4ec6-b9f6-cf6d0d9f5df4","name":"Stinkweed Imp","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["destroy"],"definition":{"name":"Stinkweed Imp","types":["Creature"],"subtypes":["Imp"],"manaCost":{"X":2,"B":1},"power":1,"toughness":2,"oracleText":"Flying\nWhenever this creature deals combat damage to a creature, destroy that creature.\nDredge 5 (If you would draw a card, you may mill five cards instead. If you do, return this card from your graveyard to your hand.)","staticAbilities":["flying","dredge 5"],"triggerDescriptors":[{"id":"stinkweed-imp-trigger","oracleText":"Whenever this creature deals combat damage to a creature, destroy that creature.","head":{"kind":"damage-dealt","source":"self","recipient":"creature","combat":true},"effects":[{"op":"destroy","target":{"ref":"$event.damagedPermanent"}}]}]},"botReach":"played"},
 
         {"oracleId":"e00810cd-8863-433b-aa7a-683b8f308a9b","name":"Diviner's Lockbox","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4ccde310615b"]},
 

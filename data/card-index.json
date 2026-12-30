@@ -27882,6 +27882,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dakmor Salvage",
+        "scryfallId": "8f7f06e8-d8ee-435c-965c-8e1302a8ec10",
+        "oracleId": "cdc4048a-73ec-4ec1-a179-2b36c397bf1a",
+        "firstSet": "fut",
+        "firstPrintId": "8f7f06e8-d8ee-435c-965c-8e1302a8ec10",
+        "firstPrintSet": "fut",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dakmor Scorpion",
         "scryfallId": "2d860dee-93a9-48e5-ba7a-80ad8cdc84e4",
         "oracleId": "008290c2-499d-425b-9a6c-c4aeb47c33ff",
@@ -28479,6 +28489,16 @@
         "firstPrintId": "69a57bfc-1de2-4b3a-84bc-19ec41087f0d",
         "firstPrintSet": "m19",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Darkblast",
+        "scryfallId": "0dcaba91-06d3-4492-9e07-36a1b858ca47",
+        "oracleId": "64446130-46d0-4129-a718-ed6a04218100",
+        "firstSet": "rav",
+        "firstPrintId": "0dcaba91-06d3-4492-9e07-36a1b858ca47",
+        "firstPrintSet": "rav",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -54512,6 +54532,16 @@
         "source": "compiled"
     },
     {
+        "name": "Golgari Thug",
+        "scryfallId": "87c39e21-3e2f-4cbf-9f99-69e977924a73",
+        "oracleId": "a426a258-fd8b-489c-8642-9868ee47de85",
+        "firstSet": "rav",
+        "firstPrintId": "87c39e21-3e2f-4cbf-9f99-69e977924a73",
+        "firstPrintSet": "rav",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Golgothian Sylex",
         "scryfallId": "856be1dd-a20b-49c2-be9d-7db76c7efd8b",
         "oracleId": "95197f8f-c24e-4d13-a106-7186b3cc59e0",
@@ -55160,6 +55190,16 @@
         "source": "compiled"
     },
     {
+        "name": "Grave-Shell Scarab",
+        "scryfallId": "23f7c7d0-a48b-4153-8386-a9ab71e01dbe",
+        "oracleId": "9d954def-0045-4860-b154-cb64b6835fe0",
+        "firstSet": "rav",
+        "firstPrintId": "23f7c7d0-a48b-4153-8386-a9ab71e01dbe",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gravebind",
         "scryfallId": "4782fd4f-2474-4d0d-8301-e0b52af93746",
         "oracleId": "0ce01e24-42db-42db-9ba2-38f653383991",
@@ -55607,6 +55647,16 @@
         "firstPrintId": "c0b9c148-5f31-405e-9215-a12bafcac99a",
         "firstPrintSet": "dst",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Greater Mossdog",
+        "scryfallId": "e1f75b44-01a3-47f6-96c9-9ce327111e64",
+        "oracleId": "aedc3e69-3163-4b8d-97b2-0ad92f28a6dc",
+        "firstSet": "rav",
+        "firstPrintId": "e1f75b44-01a3-47f6-96c9-9ce327111e64",
+        "firstPrintSet": "rav",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -82305,6 +82355,16 @@
         "source": "compiled"
     },
     {
+        "name": "Moldervine Cloak",
+        "scryfallId": "871c3f80-aaa7-485f-b519-57363f5905dd",
+        "oracleId": "dd106f2d-5ede-43f0-928a-1ab392b90854",
+        "firstSet": "rav",
+        "firstPrintId": "871c3f80-aaa7-485f-b519-57363f5905dd",
+        "firstPrintSet": "rav",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Moldervine Reclamation",
         "scryfallId": "618d21fe-8e3d-4887-b2e4-b92194ba1902",
         "oracleId": "68639a3d-2192-4921-8298-c76bb0cd6b02",
@@ -85545,6 +85605,16 @@
         "source": "compiled"
     },
     {
+        "name": "Necroplasm",
+        "scryfallId": "372424cf-85b3-4a78-bcf2-0543b0b88c0b",
+        "oracleId": "aa1c40fb-c230-4e7f-99b1-4e2e8c39a168",
+        "firstSet": "rav",
+        "firstPrintId": "372424cf-85b3-4a78-bcf2-0543b0b88c0b",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Necropolis",
         "scryfallId": "893e8e9c-983e-4db1-8d93-10637025a559",
         "oracleId": "c84adca4-19dd-432d-a363-e98d3b699af8",
@@ -86491,6 +86561,16 @@
         "firstSet": "ecl",
         "firstPrintId": "35dfa0f9-faf3-4a85-b02d-0c5830783511",
         "firstPrintSet": "ecl",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Nightmare Void",
+        "scryfallId": "892299e9-8ee9-4a81-b4aa-b03ad2565eb4",
+        "oracleId": "9a53ef0d-8e29-4128-9cc4-fbdd3e4fdb84",
+        "firstSet": "rav",
+        "firstPrintId": "892299e9-8ee9-4a81-b4aa-b03ad2565eb4",
+        "firstPrintSet": "rav",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -112411,6 +112491,16 @@
         "source": "compiled"
     },
     {
+        "name": "Shambling Shell",
+        "scryfallId": "4c93baa2-a23e-4e18-b4cd-779c992d2042",
+        "oracleId": "9c50f6b1-8850-4b08-a994-3ccc17f25b83",
+        "firstSet": "rav",
+        "firstPrintId": "4c93baa2-a23e-4e18-b4cd-779c992d2042",
+        "firstPrintSet": "rav",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Shambling Strider",
         "scryfallId": "8886ba2d-b25a-4b74-9299-911c509ae864",
         "oracleId": "fd65468c-d75a-4be2-8a0c-9c4e808e3dd0",
@@ -112868,6 +112958,16 @@
         "firstPrintId": "b0c945c7-6c31-4c4f-9203-3dc2aef50820",
         "firstPrintSet": "xln",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Shenanigans",
+        "scryfallId": "580c6fe2-ab43-491e-a1b2-d076a5c2a74e",
+        "oracleId": "1d9b94af-3bfa-4257-8347-675468f0b0e5",
+        "firstSet": "mh1",
+        "firstPrintId": "580c6fe2-ab43-491e-a1b2-d076a5c2a74e",
+        "firstPrintSet": "mh1",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -123765,6 +123865,16 @@
         "firstSet": "lrw",
         "firstPrintId": "428ba328-a0d8-4c52-ac2c-e9698486cc08",
         "firstPrintSet": "lrw",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stinkweed Imp",
+        "scryfallId": "628903a0-6695-4643-80f3-9a6efc4d6a27",
+        "oracleId": "e005bc76-4985-4ec6-b9f6-cf6d0d9f5df4",
+        "firstSet": "rav",
+        "firstPrintId": "628903a0-6695-4643-80f3-9a6efc4d6a27",
+        "firstPrintSet": "rav",
         "rarity": "common",
         "source": "compiled"
     },
