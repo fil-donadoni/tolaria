@@ -116,6 +116,9 @@ const ALLOSAURUS_SHEPHERD_ABILITY =
     "{4}{G}{G}: Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types.";
 const ALLOSAURUS_SHEPHERD_TEXT = `This spell can't be countered.\nGreen spells you control can't be countered.\n${ALLOSAURUS_SHEPHERD_ABILITY}`;
 
+const MOON_CIRCUIT_HACKER_TEXT =
+    "Ninjutsu {U} ({U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card unless this creature entered this turn.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -32455,6 +32458,98 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             op: "libraryLook",
                             action: "shuffle",
                             player: { ref: "$shuffled1.owner" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 608.2h — "If you do, discard a card unless this creature
+    // entered this turn": the discard is gated, inside the "if you do", on the
+    // source's own entry stamp as the ability resolves (last known once it
+    // has left). Exhibits the form the canned smoke scenario refuses — an
+    // `if` reading `$source`.
+    {
+        rule: "unless condition",
+        card: {
+            oracleId: "7cd8b017-8d59-4b55-bb9a-8d8e492ef1ac",
+            name: "Moon-Circuit Hacker",
+            manaCost: "{1}{U}",
+            typeLine: "Enchantment Creature — Human Ninja",
+            oracleText: MOON_CIRCUIT_HACKER_TEXT,
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Moon-Circuit Hacker",
+            types: ["Enchantment", "Creature"],
+            subtypes: ["Human", "Ninja"],
+            manaCost: { X: 1, U: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText: MOON_CIRCUIT_HACKER_TEXT,
+            activatedAbilities: [
+                {
+                    id: "ninjutsu",
+                    oracleText: MOON_CIRCUIT_HACKER_TEXT.split("\n")[0]!,
+                    cost: { mana: { U: 1 }, returnUnblockedAttacker: true },
+                    activateFromHand: true,
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            from: "hand",
+                            to: "battlefield",
+                            tapped: true,
+                            attacking: true,
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "moon-circuit-hacker-trigger",
+                    oracleText: MOON_CIRCUIT_HACKER_TEXT.split("\n")[1]!,
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Draw a card?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        objectMatchesFilter: { ref: "$source" },
+                                        filter: { enteredThisTurn: false },
+                                        lastKnown: true,
+                                    },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "choose-hand-card",
+                                            player: "controller",
+                                            zone: "hand",
+                                            count: 1,
+                                            prompt: "Discard a card.",
+                                            bind: "$discard2",
+                                        },
+                                        {
+                                            op: "discard",
+                                            player: "controller",
+                                            cards: { ref: "$discard2" },
+                                        },
+                                    ],
+                                },
+                            ],
                         },
                     ],
                 },

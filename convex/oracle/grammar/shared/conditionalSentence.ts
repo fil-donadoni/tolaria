@@ -144,7 +144,8 @@ export function playerAvoidsSentenceRule(
 
 // ── "<effect> unless <condition>" (CR 608.2c) ──────────────────────────────
 
-const UNLESS_STATE = /^(?!You may )(.+) unless ((?:there are|you control) .+)$/;
+const UNLESS_STATE =
+    /^(?!You may )(.+) unless ((?:there are|you control) .+|(?:this creature|\{self\}) entered this turn)$/;
 
 /**
  * CR 608.2c — "Then discard a card unless there are seven or more cards in your
@@ -158,6 +159,15 @@ export function unlessConditionSentenceRule(
     return rule(UNLESS_CONDITION, (span, ctx): RuleResult<SentenceIR> => {
         const match = span.match(UNLESS_STATE);
         if (match === null) return inner.run(span, ctx);
+        // CR 608.2h — the source's own entry this turn, as it resolves.
+        if (match[2]!.endsWith(" entered this turn"))
+            return gatedBody(
+                { kind: "self-not-entered-this-turn" },
+                match[1]!,
+                inner,
+                span,
+                ctx
+            );
         if (match[2]!.startsWith("there are ")) {
             const count = graveyardCountRule.run(match[2]!, ctx);
             if (!count.ok) return count;

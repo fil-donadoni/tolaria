@@ -406,10 +406,10 @@ describe("graveyard retrieval — the source returning itself (CR 113.6b)", () =
         ).toBe("unparsed");
     });
 
-    it("refuses the battlefield as the destination (no corpus evidence)", () => {
+    it("refuses the battlefield as the destination behind a head with no fixture", () => {
         expect(
             creature(
-                "At the beginning of your upkeep, you may return this card from your graveyard to the battlefield."
+                "Whenever another creature enters, you may return this card from your graveyard to the battlefield."
             ).state
         ).toBe("unparsed");
     });

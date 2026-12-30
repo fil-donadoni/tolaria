@@ -85,10 +85,10 @@ describe("activated self-reanimation from the graveyard (CR 113.6m)", () => {
         expect(creature(line).state).toBe("unparsed");
     });
 
-    it("CR 303.4f — the triggered spelling stays refused (no host for an Aura)", () => {
+    it("CR 303.4f — the triggered spelling stays refused behind a head with no fixture", () => {
         expect(
             creature(
-                "At the beginning of your upkeep, you may return this card from your graveyard to the battlefield."
+                "Whenever another creature enters, you may return this card from your graveyard to the battlefield."
             ).state
         ).toBe("unparsed");
     });

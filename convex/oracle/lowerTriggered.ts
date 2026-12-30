@@ -1599,10 +1599,11 @@ export function lowerTriggeredAbility(input: {
         input.head.kind === "card-drawn";
     // CR 303.4f — an Aura put onto the battlefield by an effect naming no host
     // has its controller choose one as it enters, a choice this lowering does
-    // not raise. A non-Aura source needs none; only the draw head has a
-    // fixture for it on this slot.
+    // not raise. A non-Aura source needs none; the draw and "at the beginning
+    // of" heads have a fixture for it on this slot.
     const hostlessReturn =
-        input.sourceNotAura === true && input.head.kind === "card-drawn";
+        input.sourceNotAura === true &&
+        (input.head.kind === "card-drawn" || input.head.kind === "phase");
     if (
         !hostlessReturn &&
         input.effects.some(returnsSelfToBattlefieldUnattached)
