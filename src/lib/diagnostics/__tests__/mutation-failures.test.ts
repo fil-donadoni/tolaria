@@ -20,6 +20,13 @@ const serverError = (name = "limitedEvents:leaveLimitedEvent") =>
         `[CONVEX M(${name})] [Request ID: d4d70746a6ed153a] Server Error`
     );
 
+/** A refusal as the client rebuilds it: the envelope of any failure, and the
+ *  `data` that tells it apart. */
+const refusal = (data: string | { code: string; retryAt: number }) =>
+    Object.assign(new ConvexError<typeof data>(serverError().message), {
+        data,
+    });
+
 function setup(outcome: () => Promise<unknown>) {
     const sent = vi.fn(outcome);
     const client = { mutation: sent } as unknown as ConvexReactClient;
@@ -48,8 +55,8 @@ describe("reportMutationFailures (issue #15346)", () => {
     });
 
     it.each([
-        ["text", new ConvexError("This event has already started.")],
-        ["an object", new ConvexError({ code: "RATE_LIMITED", retryAt: 1 })],
+        ["text", refusal("This event has already started.")],
+        ["an object", refusal({ code: "RATE_LIMITED", retryAt: 1 })],
     ])(
         "a ConvexError carrying %s is a refusal, not a failure",
         async (_, e) => {
