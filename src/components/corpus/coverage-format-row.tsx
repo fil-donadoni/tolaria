@@ -24,8 +24,8 @@ export default function CoverageFormatRow({
             </div>
             <CoverageProgress name={name} counts={counts} />
             <p className="type-secondary text-text-muted tabular-nums">
-                {formatCount(completeCount(counts))} of{" "}
-                {formatCount(counts.cards)} cards complete
+                {formatCount(completeCount(counts))}/{formatCount(counts.cards)}{" "}
+                cards
                 {breakdown &&
                     `: ${formatCount(counts.grammar)} from the card's text, ${formatCount(counts.handWritten)} by hand. Another ${formatCount(unusedCount(counts))} playable.`}
             </p>

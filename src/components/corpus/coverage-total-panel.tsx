@@ -29,8 +29,8 @@ export default function CoverageTotalPanel({
                         {completePercent(counts)}
                     </p>
                     <p className="type-body text-text-muted">
-                        {formatCount(completeCount(counts))} of{" "}
-                        {formatCount(counts.cards)} cards complete
+                        {formatCount(completeCount(counts))}/
+                        {formatCount(counts.cards)} cards
                     </p>
                 </div>
                 <CoverageProgress name="All cards" counts={counts} />

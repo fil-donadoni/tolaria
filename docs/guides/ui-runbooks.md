@@ -475,7 +475,7 @@ Card coverage (issue #15240): one navigation, no click sequence. A
 general-user route: the header's `Coverage` link, or `Me` → `Card coverage` on
 a portrait phone. It shows the share of the Card Corpus that is complete
 (playable, and the Bot was seen using it), in total and per Format: a
-percentage and "X of Y cards complete", nothing else. An admin also sees how the
+percentage and "X/Y cards", nothing else. An admin also sees how the
 counts break down (from the card's text, by hand, playable but not complete)
 and the list of playable cards the Bot does not use, one tab per reason,
 scrolling inside a fixed height, served by `corpusCoverage.listBotGaps`.

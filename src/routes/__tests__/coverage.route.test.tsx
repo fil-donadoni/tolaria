@@ -77,7 +77,7 @@ describe("CoverageRoute", () => {
         const text = countsText();
         for (const counts of [coverage.total, ...coverage.formats])
             expect(text).toContain(
-                `${formatCount(completeCount(counts))} of ${formatCount(counts.cards)} cards complete`
+                `${formatCount(completeCount(counts))}/${formatCount(counts.cards)} cards`
             );
         expect(text).not.toMatch(BREAKDOWN);
     });
