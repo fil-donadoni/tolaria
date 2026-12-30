@@ -90,7 +90,7 @@ function board(owner: string, controller: string): GameState {
         zone: "battlefield",
     });
     const state = makeState({
-        phase: "MAIN1",
+        phase: "PRECOMBAT_MAIN",
         players: [makePlayer("p1", { graveyard: [amalgam] }), makePlayer("p2")],
     });
     state.players.find((p) => p.id === controller)!.battlefield.push(bear);
