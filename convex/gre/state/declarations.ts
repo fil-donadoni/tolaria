@@ -4685,6 +4685,13 @@ export type PendingChoice = {
      *  Script needs no declaration, its own Ops are read
      *  (`nameDugFromOwnLibrary`, `nameSoughtInHandOf`). */
     nameSoughtIn?: NameSoughtIn;
+    /** The cards chosen across this effect's picks BECOME the chooser's whole
+     *  library, and this is how many they are (Doomsday: "search your library
+     *  and graveyard for five cards and exile the rest"). Declared by the
+     *  effect that asks, on every pick and on the ordering of the result. The
+     *  search reads it (`libraryPile.ts`): a pile is judged by whether it wins,
+     *  never card by card. The rules never do. */
+    remadeLibrarySize?: number;
 
     // --- random-reveal family (CR 705, ADR 0023) ---
     /** For `kind: "random-reveal"` only — which random device produced the

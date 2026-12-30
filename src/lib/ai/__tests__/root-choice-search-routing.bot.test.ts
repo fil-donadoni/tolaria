@@ -578,6 +578,29 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
                 ],
             }
         ),
+    // CR 401.4 (issue #14452) — the order of a library the bot has just remade
+    // (Doomsday). Any other permutation keeps its one forced answer.
+    "reorder-library": () =>
+        stateWithBotChoice(
+            {
+                kind: "reorder-library",
+                zone: "library",
+                candidateIds: ["lib-oracle", "lib-recall"],
+                count: 2,
+                remadeLibrarySize: 2,
+                prompt: "Order your library",
+            },
+            {
+                library: ["lib-oracle", "lib-recall"].map((id, i) =>
+                    makeInstance(
+                        getCardByName(
+                            i === 0 ? "Thassa's Oracle" : "Ancestral Recall"
+                        ).id,
+                        { id, controllerId: BOT, ownerId: BOT, zone: "library" }
+                    )
+                ),
+            }
+        ),
     "keep-hand": () =>
         stateWithBotChoice(
             {
@@ -907,6 +930,40 @@ describe("root pending choices route to the ISMCTS search (issue #1506)", () => 
         // fabricated ids the server rejects forever. The projection exposes the
         // searched pile to the chooser (`librarySearch`) — the adapter must use it.
         for (const id of picked) expect(realIds.has(id)).toBe(true);
+    });
+
+    it("a searched order of a remade library is a permutation the server can accept", async () => {
+        // The wire shows the chooser these cards as `libraryPeek`; a library
+        // rebuilt around it holds none of their ids.
+        const ids = ["lib-wurm", "lib-oracle", "lib-recall"];
+        const names = ["Craw Wurm", "Thassa's Oracle", "Ancestral Recall"];
+        const state = stateWithBotChoice(
+            {
+                kind: "reorder-library",
+                zone: "library",
+                candidateIds: ids,
+                count: ids.length,
+                remadeLibrarySize: ids.length,
+            },
+            {
+                library: ids.map((id, i) =>
+                    makeInstance(getCardByName(names[i]).id, {
+                        id,
+                        controllerId: BOT,
+                        ownerId: BOT,
+                        zone: "library",
+                    })
+                ),
+            }
+        );
+        const { move } = await consultBrain(
+            projectPublicState(state, 1, BOT),
+            BOT,
+            { iterations: 24 }
+        );
+        expect(move?.kind).toBe("resolution-choice");
+        const order = (move as { cardInstanceIds: string[] }).cardInstanceIds;
+        expect(order.slice().sort()).toEqual(ids.slice().sort());
     });
 });
 
