@@ -1010,7 +1010,9 @@ export default function CardsPile({
         const cardStyle: React.CSSProperties = topOnRight
             ? {
                   transform: `rotate(${rotations[cardIndex]}deg)`,
-                  zIndex: faceUpHere ? cards.length - cardIndex : 0,
+                  // Bounded by the rendered depth, never the pile size: the
+                  // count badge (z-10) must paint above every card (#15268).
+                  zIndex: faceUpHere ? COLLAPSED_DEPTH - cardIndex : 0,
               }
             : { transform: `rotate(${rotations[cardIndex]}deg)` };
 
