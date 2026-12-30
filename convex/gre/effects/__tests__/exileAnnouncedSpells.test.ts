@@ -14,7 +14,7 @@ import { getLegalTargets, NO_TARGETING_SOURCE } from "../../rules";
 import { registerTokenDefinition } from "../../../cards";
 import type { CardDefinition } from "../../../cards/types";
 import { validateEffectScript } from "../validate";
-import type { GameState, StackItem } from "../../types";
+import type { GameState, StackItem } from "../../state";
 
 const EXILER_ID = "test:exile-announced-spells";
 const SPELL_ID = "test:exile-announced-spells-victim";

@@ -19,7 +19,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import type { GameState } from "../types";
+import type { GameState } from "../state";
 
 const PROBE_ID = "test:opponent-spells-cast-probe";
 const FILLER_ID = "test:opponent-spells-cast-filler";
