@@ -16434,6 +16434,8 @@ export type PhaseTriggerScope =
     | "each"
     | "opponents"
     | "host-controller"
+    /** CR 702.5d — the player an Aura with enchant player is attached to. */
+    | "enchanted-player"
     | "chosen-player"
     /** CR 611.2c (issue #3379) — a player FIXED when the granting effect was
      *  created ("…gains 'At the beginning of that player's upkeep, …'"),

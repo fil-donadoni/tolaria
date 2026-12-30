@@ -11791,7 +11791,11 @@ function checkRefUses(
 ): void {
     const declared = new Map<string, BindingKind>();
     implicit.forEach((name) => {
-        declared.set(name, "snapshot");
+        // CR 303.4 + CR 702.5d — an Aura enchants an object OR a player, so
+        // `$host` reads as whichever it is attached to: the targets-set
+        // family's "object or player" (`holdsSnapshot` keeps every object
+        // read of it legal).
+        declared.set(name, name === "$host" ? "target" : "snapshot");
     });
     seeded?.forEach((kind, name) => {
         declared.set(name, kind);
