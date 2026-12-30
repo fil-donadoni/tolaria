@@ -9,6 +9,8 @@
  * or more cards can never be paid, the spell is only its unconditional part,
  * and passing on it is right — the card read `never-chosen`, a limit of the
  * harness, not a fact about the Bot. The hand learns the leg's size instead.
+ * The held cards are opaque placeholders with no characteristics: a leg that
+ * names a filter ("discard an instant card") still cannot be paid from them.
  *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input and sits inside the Bot
@@ -26,7 +28,11 @@ function handLegCounts(node: unknown, out: number[] = []): number[] {
     }
     if (node === null || typeof node !== "object") return out;
     const rec = node as Record<string, unknown>;
-    if (rec.op === "mayPay") {
+    // Only a leg the holder pays: an opponent's payment spends its own hand.
+    if (
+        rec.op === "mayPay" &&
+        (rec.player === undefined || rec.player === "controller")
+    ) {
         const hand = (rec.cost as CostLegs | undefined)?.hand;
         if (hand)
             out.push(hand.requirements.reduce((n, req) => n + req.count, 0));

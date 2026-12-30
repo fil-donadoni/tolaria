@@ -54,6 +54,17 @@ describe("mayPayHandCount", () => {
         expect(mayPayHandCount(discardToDrawSorcery(3))).toBe(3);
     });
 
+    it("reads zero for a hand leg the opponent pays", () => {
+        const probe = discardToDrawSorcery(2);
+        const opponentPays = {
+            ...probe,
+            effects: probe.effects!.map((op) =>
+                op.op === "mayPay" ? { ...op, player: "opponent" } : op
+            ),
+        } as CardDefinition;
+        expect(mayPayHandCount(opponentPays)).toBe(0);
+    });
+
     it("reads zero for a card with no hand leg", () => {
         expect(mayPayHandCount(getCardByName("Lightning Bolt")!)).toBe(0);
     });
