@@ -20,6 +20,16 @@
         "source": "compiled"
     },
     {
+        "name": "A Good Day to Die",
+        "scryfallId": "e2b350b2-0eda-4c2b-b9d6-b58ab4848545",
+        "oracleId": "4c4559a5-a7a4-4a40-8a8f-e7375c741748",
+        "firstSet": "trk",
+        "firstPrintId": "e2b350b2-0eda-4c2b-b9d6-b58ab4848545",
+        "firstPrintSet": "trk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "A Realm Reborn",
         "scryfallId": "d1af74e4-38d5-44b5-85e1-4d13f6970453",
         "oracleId": "fd230ab5-874e-4827-9b5c-6d39d079cee6",
@@ -11186,6 +11196,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bequeathal",
+        "scryfallId": "20aae577-9683-4d9b-bfd5-52702b38d3a7",
+        "oracleId": "2a9054ce-7276-4030-901a-cf6aa18f2b62",
+        "firstSet": "exo",
+        "firstPrintId": "20aae577-9683-4d9b-bfd5-52702b38d3a7",
+        "firstPrintSet": "exo",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bereaved Survivor // Dauntless Avenger",
         "scryfallId": "4adee830-62fd-4ab4-b1c6-a8bbe15331d1",
         "oracleId": "bfa60dd1-fcc8-4126-ab7a-4695c74f5bce",
@@ -11290,6 +11310,16 @@
         "firstSet": "dft",
         "firstPrintId": "b6a5adee-3482-4c5b-9260-58efa8fec5ba",
         "firstPrintSet": "dft",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Betrayal",
+        "scryfallId": "7f9b5c75-882e-4fe4-827f-584080e91485",
+        "oracleId": "9c3d2e1f-a5da-47f4-aea8-5861ef7e1b90",
+        "firstSet": "vis",
+        "firstPrintId": "7f9b5c75-882e-4fe4-827f-584080e91485",
+        "firstPrintSet": "vis",
         "rarity": "common",
         "source": "compiled"
     },
@@ -26654,6 +26684,16 @@
         "firstSet": "xln",
         "firstPrintId": "a66b0e45-e585-44f3-8d2b-e887330ba138",
         "firstPrintSet": "xln",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Crushing Disappointment",
+        "scryfallId": "7fbe8cf1-11df-4ca4-9a6b-265193c49250",
+        "oracleId": "77a1958e-ee24-4305-9dad-da8372803be8",
+        "firstSet": "stx",
+        "firstPrintId": "7fbe8cf1-11df-4ca4-9a6b-265193c49250",
+        "firstPrintSet": "stx",
         "rarity": "common",
         "source": "compiled"
     },
@@ -64750,6 +64790,16 @@
         "source": "compiled"
     },
     {
+        "name": "Insight",
+        "scryfallId": "1dfd9cb9-51f6-4d09-b5c0-5b0ed9d16542",
+        "oracleId": "c77afbeb-cc9b-4770-9a48-e7460562895f",
+        "firstSet": "tmp",
+        "firstPrintId": "1dfd9cb9-51f6-4d09-b5c0-5b0ed9d16542",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Insolence",
         "scryfallId": "d8009a37-f966-4a71-9a2a-469127758dc6",
         "oracleId": "33a6d78a-a3c7-44f1-8ce9-d6632123fec1",
@@ -86111,6 +86161,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "Nicol Bolas, the Deceiver",
+        "scryfallId": "74239d78-1608-4b27-b2fd-8c7453f6b86b",
+        "oracleId": "524b00ea-0372-40f9-a6a1-76a8497a1ea6",
+        "firstSet": "hou",
+        "firstPrintId": "74239d78-1608-4b27-b2fd-8c7453f6b86b",
+        "firstPrintSet": "hou",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Night // Day",
         "scryfallId": "e8f109f1-9798-4bd3-b51a-49f173251dfd",
         "oracleId": "cb32ab3e-ef76-4afb-959f-f8cc2d18416e",
@@ -86776,6 +86836,16 @@
         "firstPrintId": "c345e475-8095-41b5-90b4-771fcf80b939",
         "firstPrintSet": "rtr",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Niv-Mizzet, Parun",
+        "scryfallId": "6f3d2dc5-7b9d-4af6-9f3b-4de90fbf63c9",
+        "oracleId": "33666a98-812f-4892-9f8d-33e0cbecc340",
+        "firstSet": "grn",
+        "firstPrintId": "6f3d2dc5-7b9d-4af6-9f3b-4de90fbf63c9",
+        "firstPrintSet": "grn",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -130567,6 +130637,16 @@
         "firstSet": "tdm",
         "firstPrintId": "99e96b34-b1c4-4647-a38e-2cf1aedaaace",
         "firstPrintSet": "tdm"
+    },
+    {
+        "name": "Test of Conviction",
+        "scryfallId": "837d7cec-f3f8-4555-86f2-c5ea1849d7d1",
+        "oracleId": "beffaea5-beeb-4d4e-aca3-82c698caf6f8",
+        "firstSet": "trk",
+        "firstPrintId": "837d7cec-f3f8-4555-86f2-c5ea1849d7d1",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Test of Courage",

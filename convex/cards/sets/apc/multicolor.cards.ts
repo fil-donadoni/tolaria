@@ -405,9 +405,7 @@ export const putridWarrior = defineCard(() => ({
 // damage source, hence `source: $source`.)
 //
 // The granted ability lives on `grantTemplates[]` and an `activated-grant`
-// static pushes it onto the host (the Mystic Might shape). Built by hand: the
-// grammar has no rule for a granted quoted ability that damages and draws.
-// hand-tail: Enchanted creature has "{T}: This creature deals 1 damage to target player or planeswalker. You draw a card." (#4340)
+// static pushes it onto the host (the Mystic Might shape).
 export const quicksilverDagger = defineCard(() => ({
     id: "83c74012-6060-4fad-aa73-6e6afd33c482", // APC 118
     rarity: "common",
