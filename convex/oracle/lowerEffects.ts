@@ -11673,6 +11673,34 @@ function lowerMoveFrame(
         return unlowerable(
             `"${frame.phrase}" gives an entry counter to an object no target announced`
         );
+    // CR 701.24a + CR 603.6c — "shuffle it into its owner's library": the
+    // trigger's own card leaves the graveyard the head put it in for its
+    // owner's library, which is then shuffled. The owner is read off the
+    // moved card (CR 108.3 — a stolen permanent's owner is not the
+    // ability's controller).
+    if (frame.shuffle === true) {
+        if (
+            object.kind !== "subject" ||
+            !namesOwnCardInGraveyard(object.subject, site)
+        )
+            return unlowerable(
+                `"${frame.phrase}" shuffles an object no head put into a graveyard`
+            );
+        const bind = walk.nextBind("shuffled");
+        return lowered([
+            {
+                op: "moveZone",
+                target: { ref: "$source" },
+                to: "library",
+                bind,
+            },
+            {
+                op: "libraryLook",
+                action: "shuffle",
+                player: { ref: `${bind}.owner` },
+            },
+        ]);
+    }
     switch (object.kind) {
         // CR 701.38 — lowered by the chain, which holds the vote's binding.
         case "vote-winners":
