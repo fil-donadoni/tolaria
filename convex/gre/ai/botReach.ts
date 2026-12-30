@@ -204,25 +204,62 @@ function filteredSweepSurplus(def: CardDefinition): string[] {
         if (filter === UNREADABLE_SWEEP_FILTER) continue;
         for (let j = 0; j < FILTERED_SWEEP_CANDIDATES.length; j++) {
             const name = FILTERED_SWEEP_CANDIDATES[j];
-            const candidate = tryGetCardByName(name);
-            if (!candidate) continue;
-            const matches =
-                filter === undefined ||
-                matchesPermanentFilter(
-                    {
-                        id: candidate.id,
-                        types: candidate.types,
-                        subtypes: candidate.subtypes ?? [],
-                        supertypes: candidate.supertypes ?? [],
-                        colors: getCardColors(candidate),
-                        staticAbilities: candidate.staticAbilities ?? [],
-                    },
-                    filter
-                );
-            if (matches) names.add(name);
+            if (fillerMatches(name, filter)) names.add(name);
         }
     }
     return [...names];
+}
+
+/** Does the catalogue card `name` match the sweep filter `filter` (no filter
+ *  matches everything)? A name the registry does not hold matches nothing. */
+function fillerMatches(
+    name: string,
+    filter: ReturnType<typeof sweepPermanentFilter>
+): boolean {
+    if (filter === UNREADABLE_SWEEP_FILTER) return false;
+    const candidate = tryGetCardByName(name);
+    if (!candidate) return false;
+    return (
+        filter === undefined ||
+        matchesPermanentFilter(
+            {
+                id: candidate.id,
+                types: candidate.types,
+                subtypes: candidate.subtypes ?? [],
+                supertypes: candidate.supertypes ?? [],
+                colors: getCardColors(candidate),
+                staticAbilities: candidate.staticAbilities ?? [],
+            },
+            filter
+        )
+    );
+}
+
+/**
+ * The creature the opponent's surplus is made of for a removing creature
+ * sweep. A creature sweep whose filter also names a colour ("destroy all
+ * white creatures", CR 105.1) destroys none of the green filler, so it is
+ * posed against the first body of {@link CREATURE_SWEEP_CANDIDATES} that
+ * EVERY such filter matches; the filler when none does, or when a filter is
+ * one `sweepPermanentFilter` cannot read.
+ */
+function creatureSweepSurplus(def: CardDefinition): string {
+    const entries = battlefieldForEaches(def, true, selfEnterEffects(def));
+    const filters: ReturnType<typeof sweepPermanentFilter>[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const { select, effects } = entries[i];
+        if (select.controller !== undefined || !removesSomething(effects))
+            continue;
+        if (!selectsCreatures(select)) continue;
+        const filter = sweepPermanentFilter(select.filter);
+        if (filter === UNREADABLE_SWEEP_FILTER) return FILLER_CREATURE;
+        filters.push(filter);
+    }
+    return (
+        CREATURE_SWEEP_CANDIDATES.find((name) =>
+            filters.every((f) => fillerMatches(name, f))
+        ) ?? FILLER_CREATURE
+    );
 }
 
 /**
@@ -1003,6 +1040,16 @@ const FILLER_INERT_ENCHANTMENT = "Presence of the Master";
 /** A vanilla 1/1 — a body that dies to ANY toughness shrink, the surplus a
  *  shrinking sweep is posed against. */
 const FILLER_SMALL_CREATURE = "Mons's Goblin Raiders";
+/** The bodies a removing creature sweep's surplus is chosen from, the filler
+ *  first, then a vanilla two-drop of each other colour (CR 105.1): the colour
+ *  a sweep's filter names is the one it meets ({@link creatureSweepSurplus}). */
+const CREATURE_SWEEP_CANDIDATES = [
+    FILLER_CREATURE,
+    "Glory Seeker",
+    "Coral Merfolk",
+    "Walking Corpse",
+    "Goblin Assailant",
+] as const;
 
 /** What each filler puts on the battlefield, by permanent type — the types an
  *  edict pose reads to decide which of the holder's fillers it must not leave
@@ -1129,7 +1176,7 @@ export function botReachSpec(
             count: SWEEP_SURPLUS,
         });
     const surplus: Record<Exclude<SweepableType, "Land">, string> = {
-        Creature: FILLER_CREATURE,
+        Creature: creatureSweepSurplus(def),
         Artifact: FILLER_ARTIFACT,
         Enchantment: enchantment,
     };
