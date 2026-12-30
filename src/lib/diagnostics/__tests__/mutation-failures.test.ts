@@ -5,6 +5,7 @@ import { ConvexError } from "convex/values";
 import {
     MAX_REPORTS_PER_MUTATION,
     reportMutationFailures,
+    sendableErrorEvent,
     type MutationFailureSink,
 } from "../mutation-failures";
 
@@ -91,6 +92,41 @@ describe("reportMutationFailures (issue #15346)", () => {
         expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION);
         await client.mutation(TAP, {}).catch(() => {});
         expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION + 1);
+    });
+
+    it.each([
+        ["a refusal", () => refusal("Already started.")],
+        ["a server failure past the cap", () => serverError()],
+    ])("%s nobody handles is still an unhandled rejection", async (_, make) => {
+        const { client } = setup(() => Promise.reject(make()));
+        for (let i = 0; i < MAX_REPORTS_PER_MUTATION; i++) {
+            await client.mutation(LEAVE, {}).catch(() => {});
+        }
+        const heard = vi.fn();
+        const others = process.listeners("unhandledRejection");
+        process.removeAllListeners("unhandledRejection");
+        process.on("unhandledRejection", heard);
+        try {
+            void client.mutation(LEAVE, {});
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        } finally {
+            process.removeListener("unhandledRejection", heard);
+            for (const other of others) {
+                process.on("unhandledRejection", other);
+            }
+        }
+        expect(heard).toHaveBeenCalledTimes(1);
+    });
+
+    it("the event leaves without the page's address and the breadcrumbs", () => {
+        const context = {
+            request: { url: "https://www.tolaria.io/limited/secret-event" },
+            breadcrumbs: [{ message: "secret card" }],
+        };
+        const failure = { tags: { feature: "mutation-failure" }, ...context };
+        expect(sendableErrorEvent(failure)).toEqual({ tags: failure.tags });
+        const other = { tags: { feature: "verdict-quiz" }, ...context };
+        expect(sendableErrorEvent(other)).toBe(other);
     });
 
     it("a sink that throws costs the caller nothing", async () => {
