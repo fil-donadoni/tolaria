@@ -110,6 +110,10 @@ export type AutoTapSource = {
      *  (`AutoTapSourceOptions.combatWindow`). `solveSmartAutoTap` taps it only
      *  when no covering plan spares it. */
     combatBody?: true;
+    /** Sources with equal keys are interchangeable: the same card in the same
+     *  condition, so tapping either leaves positions of equal value. The
+     *  solver tries one of them, the lowest cardId. Absent = like no other. */
+    twinKey?: string;
 };
 
 /** Which combat the paying player's creatures can still take part in this
@@ -309,6 +313,34 @@ function restrictedOptionMayPay(
  *
  *  Sorted restricted-first (fewest options) so the minimal solution prefers
  *  inflexible sources (basics) and keeps flexible ones (Birds) for last. */
+/** Fields that differ between two copies of one card without making either
+ *  worth more: identity, and the turn a permanent that is no creature arrived.
+ *  `isSummoningSick` is not one: it marks an arrival THIS turn, which the
+ *  Evaluation reads on a land too (its land-tempo term). */
+const TWIN_BLIND_FIELDS: ReadonlySet<string> = new Set<string>([
+    "id",
+    "enteredOnTurn",
+    "staticSeq",
+]);
+
+/** {@link AutoTapSource.twinKey} of `card`: every other field, verbatim, so a
+ *  field nobody listed keeps two permanents apart. A creature (its arrival
+ *  matters) and a permanent something is attached to have none. */
+function sourceTwinKey(
+    card: CardInstanceState,
+    hostIds: ReadonlySet<string>
+): string | undefined {
+    if (card.types.includes("Creature") || hostIds.has(card.id)) {
+        return undefined;
+    }
+    const entries = Object.entries(card)
+        .filter(([key, value]) => {
+            return value !== undefined && !TWIN_BLIND_FIELDS.has(key);
+        })
+        .sort(([a], [b]) => (a < b ? -1 : 1));
+    return JSON.stringify(entries);
+}
+
 export function buildAutoTapSources(
     battlefield: CardInstanceState[],
     battlefields?: ReadonlyArray<{
@@ -323,6 +355,11 @@ export function buildAutoTapSources(
 ): AutoTapSource[] {
     const sources: AutoTapSource[] = [];
     const paymentRows = battlefields && paymentBattlefields(battlefields);
+    const hostIds = new Set(
+        (battlefields ?? [{ battlefield }]).flatMap((row) =>
+            row.battlefield.flatMap((c) => c.attachedTo ?? [])
+        )
+    );
     for (let i = 0; i < battlefield.length; i++) {
         const card = battlefield[i];
         if (card.isTapped) continue;
@@ -423,8 +460,10 @@ export function buildAutoTapSources(
         if (usable.length === 0) continue; // wholly restricted: leave manual
         const spendsTreasure = usable.some(({ opt }) => opt.sacrificesSource);
         const untapPrice = sourceUntapPrice(card);
+        const twinKey = sourceTwinKey(card, hostIds);
         sources.push({
             cardId: card.id,
+            ...(twinKey !== undefined ? { twinKey } : {}),
             ...(untapPrice !== undefined ? { untapPrice } : {}),
             ...(isCombatBodySource(card, sourceOptions?.combatWindow)
                 ? { combatBody: true as const }
@@ -797,15 +836,32 @@ function poolKey(pool: Record<string, number>): string {
  *  and lower: {@link AUTO_TAP_SCORED_PLAN_CAP}. */
 export const AUTO_TAP_PLAN_CAP = 512;
 
-/** Most plans one ranking hands to the position scorer (`scorePlan`, a state
- *  clone plus a static `evaluate()` each — about a millisecond apiece on the
- *  server's payment path). Up to this many collected plans, every one is
- *  scored and the ranking is exhaustive. Past it, the plans are first ordered
- *  on the scorer-free terms of the same ranking (preserved Demands, surplus,
- *  riders, flexibility, cardId order) and only the first this many are
- *  scored; the rest drop out. The answer is still a covering plan at the
- *  minimal tap count, never a throw. */
+/** Most plans one PAYMENT hands to the position scorer (`scorePlan`, a static
+ *  `evaluate()` each: the dominant cost of an Auto-Tap, under the 1 s a Convex
+ *  mutation may compute for). One payment runs several rankings (Treasures,
+ *  combat bodies, untap prices); they draw on this one budget
+ *  ({@link budgetScorer}). Each ranking orders its plans on the scorer-free
+ *  terms (preserved Demands, surplus, riders, flexibility, cardId order) and
+ *  scores them from the top; what the budget does not reach drops out. The
+ *  answer is still a covering plan at the minimal tap count, never a throw. */
 export const AUTO_TAP_SCORED_PLAN_CAP = 64;
+
+/** A {@link PlanPositionScorer} with the payment's budget: `null` once it is
+ *  spent. A plan already scored for this payment costs nothing again. */
+type BudgetedScorer = (plan: AutoTapPlan) => number | null;
+
+function budgetScorer(scorePlan: PlanPositionScorer): BudgetedScorer {
+    const scored = new Map<string, number>();
+    return (plan) => {
+        const key = JSON.stringify(plan);
+        const known = scored.get(key);
+        if (known !== undefined) return known;
+        if (scored.size >= AUTO_TAP_SCORED_PLAN_CAP) return null;
+        const value = scorePlan(plan);
+        scored.set(key, value);
+        return value;
+    };
+}
 
 /** Weight of one preserved Demand inside the unified auto-tap position score
  *  (issue #794 review fix). Chosen to strictly dominate any single-position
@@ -904,6 +960,37 @@ function planClassKey(
 }
 
 /**
+ * `sources` with interchangeable ones side by side, lowest cardId first, each
+ * group standing where its first member stood; `end[i]` is the index past the
+ * group of source `i`. Options are part of the group: the Treasure stages
+ * strip the sacrifice from some copies and not from others.
+ */
+function groupTwins(sources: AutoTapSource[]): {
+    ordered: AutoTapSource[];
+    end: number[];
+} {
+    const groups = new Map<string, AutoTapSource[]>();
+    for (let i = 0; i < sources.length; i++) {
+        const src = sources[i];
+        const key =
+            src.twinKey === undefined
+                ? `#${i}`
+                : `${JSON.stringify(src.options)}${src.twinKey}`;
+        const group = groups.get(key);
+        if (group) group.push(src);
+        else groups.set(key, [src]);
+    }
+    const ordered: AutoTapSource[] = [];
+    const end: number[] = [];
+    groups.forEach((group) => {
+        group.sort((a, b) => (a.cardId < b.cardId ? -1 : 1));
+        ordered.push(...group);
+        while (end.length < ordered.length) end.push(ordered.length);
+    });
+    return { ordered, end };
+}
+
+/**
  * Enumerate the covering plans of exactly `k` taps, one per
  * {@link planClassKey}, in deterministic order (sources in their given order,
  * options in index order); each class is represented by the first plan of it
@@ -913,16 +1000,20 @@ function planClassKey(
  *
  * Exact: the ranking's winner over these plans is the plan it picks over the
  * full option-by-option enumeration, because every plan dropped scores the
- * same as one kept that the walk reached first.
+ * same as one kept that the walk reached first. The same holds for
+ * interchangeable sources ({@link AutoTapSource.twinKey}): of a group, a plan
+ * tapping n taps the n lowest cardIds, the set the ranking's last tie-break
+ * picks among the equal ones.
  */
 function enumerateKTapPlans(
     pool: Record<string, number>,
     cost: Record<string, number>,
     substitutions: ManaSubstitution[],
-    sources: AutoTapSource[],
+    given: AutoTapSource[],
     k: number,
     cap: number
 ): { plans: AutoTapPlan[]; overflow: boolean } {
+    const { ordered: sources, end: twinsEnd } = groupTwins(given);
     const plans: AutoTapPlan[] = [];
     const classes = new Set<string>();
     let overflow = false;
@@ -1007,8 +1098,8 @@ function enumerateKTapPlans(
             );
             found = below || found;
         }
-        // Or skip it.
-        const skipped = dfs(index + 1, trialPool, chosen, riders);
+        // Or skip it, and with it the interchangeable ones that follow.
+        const skipped = dfs(twinsEnd[index], trialPool, chosen, riders);
         return skipped || found;
     }
 
@@ -1115,25 +1206,243 @@ export function planSurplus(
     return Math.min(units, SURPLUS_CAP);
 }
 
-/** True if `demand.cost` is payable from `pool` + `sources` (CR 601.2g). Reuses
- *  the minimal-tap solver as a pure feasibility check. */
-function isDemandAffordable(
-    demand: Demand,
+/**
+ * Whether `solveAutoTap` would find a plan, without finding one. Asked once per
+ * candidate plan and Demand, so it must not search for the MINIMAL payment:
+ * iterative deepening walks every smaller tap count to exhaustion first, and a
+ * Demand that cannot be paid walks them all (issue #15345).
+ *
+ * Tapping a source never makes a cost harder to cover, so none is skipped and
+ * the only branching is which option each gives; colours the cost does not name
+ * count alike, so they collapse into one bucket. An option with its own mana
+ * leg breaks the first premise: those boards keep the full search.
+ */
+export function canCoverCost(
     pool: Record<string, number>,
+    cost: Record<string, number>,
     substitutions: ManaSubstitution[],
     sources: AutoTapSource[]
 ): boolean {
-    return solveAutoTap(pool, demand.cost, substitutions, sources) !== null;
+    return coverProbe(cost, substitutions, sources)(pool, NO_CARDS);
 }
 
+const NO_CARDS: ReadonlySet<string> = new Set<string>();
+
+/** {@link canCoverCost} for one cost over one board, asked again and again with
+ *  another pool and other sources already `tapped`: what depends only on the
+ *  board is worked out once. */
+function coverProbe(
+    cost: Record<string, number>,
+    substitutions: ManaSubstitution[],
+    sources: AutoTapSource[]
+): (pool: Record<string, number>, tapped: ReadonlySet<string>) => boolean {
+    if (sources.some((src) => src.options.some((opt) => opt.cost))) {
+        return (pool, tapped) =>
+            solveAutoTap(
+                pool,
+                cost,
+                substitutions,
+                sources.filter((src) => !tapped.has(src.cardId))
+            ) !== null;
+    }
+    const named = coloursNamedBy(cost, substitutions);
+    const bucket = MANA_COLORS.find((color) => !named.has(color));
+    const collapse = (mana: Record<string, number | undefined>) => {
+        const out: Record<string, number> = {};
+        for (let i = 0; i < MANA_COLORS.length; i++) {
+            const color = MANA_COLORS[i];
+            const amount = mana[color] ?? 0;
+            if (amount === 0) continue;
+            const into = named.has(color) ? color : bucket!;
+            out[into] = (out[into] ?? 0) + amount;
+        }
+        return out;
+    };
+    const given = sources.map((src) => {
+        const seen = new Map<string, Record<string, number>>();
+        for (let i = 0; i < src.options.length; i++) {
+            const mana = collapse(src.options[i].mana);
+            seen.set(poolKey(mana), mana);
+        }
+        // Named colours first: a payable cost is usually met on the first path.
+        const options = [...seen.values()].sort(
+            (a, b) =>
+                Number(bucket !== undefined && (a[bucket] ?? 0) > 0) -
+                Number(bucket !== undefined && (b[bucket] ?? 0) > 0)
+        );
+        const most: ManaContribution = {};
+        for (let c = 0; c < MANA_COLORS.length; c++) {
+            const color = MANA_COLORS[c];
+            const gain = Math.max(0, ...options.map((m) => m[color] ?? 0));
+            if (gain > 0) most[color] = gain;
+        }
+        return {
+            cardId: src.cardId,
+            options,
+            most,
+            total: Math.max(0, ...options.map(manaTotal)),
+        };
+    });
+    const owed = manaTotal(cost) + (cost.X ?? 0);
+    return (pool, tapped) => {
+        const steps = given.filter((step) => !tapped.has(step.cardId));
+        // The most each colour, and the total, can still gain from step i on.
+        const reach: { mana: Record<string, number>; total: number }[] = [];
+        reach[steps.length] = { mana: {}, total: 0 };
+        for (let i = steps.length - 1; i >= 0; i--) {
+            reach[i] = {
+                mana: addContribution(reach[i + 1].mana, steps[i].most),
+                total: reach[i + 1].total + steps[i].total,
+            };
+        }
+        const dead = new Set<string>();
+        const walk = (index: number, have: Record<string, number>): boolean => {
+            if (isManaCostCovered(have, cost, substitutions)) return true;
+            if (index >= steps.length) return false;
+            if (manaTotal(have) + reach[index].total < owed) return false;
+            // Every colour at its best at once: more than any path can hold.
+            const most = addContribution(have, reach[index].mana);
+            if (!isManaCostCovered(most, cost, substitutions)) return false;
+            const key = `${index}|${poolKey(have)}`;
+            if (dead.has(key)) return false;
+            const { options } = steps[index];
+            for (let i = 0; i < options.length; i++) {
+                if (walk(index + 1, addContribution(have, options[i]))) {
+                    return true;
+                }
+            }
+            dead.add(key);
+            return false;
+        };
+        return walk(0, collapse(pool));
+    };
+}
+
+/** Total mana over the six mana types; any other key of a cost is left out. */
+function manaTotal(mana: Record<string, number>): number {
+    let total = 0;
+    for (let i = 0; i < MANA_COLORS.length; i++) {
+        total += mana[MANA_COLORS[i]] ?? 0;
+    }
+    return total;
+}
+
+/** The mana types whose identity matters to `cost`: those it asks for and those
+ *  that may stand in for them (CR 609.4b). Every type when the cost has a pip
+ *  of another kind (a hybrid one), whose colours this does not read. */
+function coloursNamedBy(
+    cost: Record<string, number>,
+    substitutions: ManaSubstitution[]
+): ReadonlySet<string> {
+    const plain: readonly string[] = [...MANA_COLORS, "X"];
+    if (Object.keys(cost).some((key) => !plain.includes(key))) {
+        return new Set(MANA_COLORS);
+    }
+    const named = new Set<string>(
+        MANA_COLORS.filter((color) => (cost[color] ?? 0) > 0)
+    );
+    const asked = new Set(named);
+    for (let i = 0; i < substitutions.length; i++) {
+        if (asked.has(substitutions[i].to)) named.add(substitutions[i].from);
+    }
+    return named;
+}
+
+/** What the rankings of one payment over one board ask again and again, each
+ *  answered once. */
+type PaymentBook = {
+    /** The smallest number of taps that pays with none of `spared` tapped, or
+     *  `null` ({@link minimalTapCount}). */
+    minimalTaps: (spared: ReadonlySet<string>) => number | null;
+    /** The plans of exactly `k` taps ({@link enumerateKTapPlans}) that tap none
+     *  of `spared`. */
+    plansOfSize: (k: number, spared: ReadonlySet<string>) => AutoTapPlan[];
+    /** The Demands affordable before the payment that `plan` keeps so. */
+    keptBy: (plan: AutoTapPlan) => Demand[];
+};
+
 /**
- * Preserved-Demand score of a candidate plan (ADR 0034, per-demand isolation).
- * Counts Demands that survive the payment: still individually affordable from
- * the *remaining untapped sources + leftover floating mana* after the plan
- * pays the cost. Demands are pre-filtered by the caller to those affordable
- * *before* payment, so this measures only what the plan strands. Isolation
- * over-count (two Demands sharing one source both count) is accepted.
+ * Preserved Demands of a candidate plan (ADR 0034, per-demand isolation): those
+ * that survive the payment, still individually affordable from the *remaining
+ * untapped sources + leftover floating mana* after the plan pays the cost. Only
+ * Demands affordable *before* the payment are asked about, so this measures
+ * only what the plan strands. Isolation over-count (two Demands sharing one
+ * source both count) is accepted.
  */
+function paymentBook(
+    pool: Record<string, number>,
+    cost: Record<string, number>,
+    substitutions: ManaSubstitution[],
+    sources: AutoTapSource[],
+    demands: Demand[]
+): PaymentBook {
+    const probes = demands
+        .map((demand) => ({
+            demand,
+            affordable: coverProbe(demand.cost, substitutions, sources),
+        }))
+        .filter(({ affordable }) => affordable(pool, NO_CARDS));
+    const answered = new Map<string, Demand[]>();
+    const bySize = new Map<string, AutoTapPlan[]>();
+    const minimal = new Map<string, number | null>();
+    const payable = coverProbe(cost, substitutions, sources);
+    const keyOf = (spared: ReadonlySet<string>) =>
+        [...spared].sort().join("\u0000");
+    const usable = (spared: ReadonlySet<string>) =>
+        spared.size === 0
+            ? sources
+            : sources.filter((src) => !spared.has(src.cardId));
+    return {
+        minimalTaps: (spared) => {
+            const key = keyOf(spared);
+            const known = minimal.get(key);
+            if (known !== undefined) return known;
+            // The minimal search walks every tap count before it answers that
+            // none pays, so it is asked only once one is known to.
+            const taps = payable(pool, spared)
+                ? minimalTapCount(pool, cost, substitutions, usable(spared))
+                : null;
+            minimal.set(key, taps);
+            return taps;
+        },
+        plansOfSize: (k, spared) => {
+            const key = `${k}|${keyOf(spared)}`;
+            const known = bySize.get(key);
+            if (known) return known;
+            const { plans } = enumerateKTapPlans(
+                pool,
+                cost,
+                substitutions,
+                usable(spared),
+                k,
+                AUTO_TAP_PLAN_CAP
+            );
+            bySize.set(key, plans);
+            return plans;
+        },
+        keptBy: (plan) => {
+            if (probes.length === 0) return [];
+            const key = JSON.stringify(plan);
+            const known = answered.get(key);
+            if (known) return known;
+            const tapped = new Set(plan.map((step) => step.cardId));
+            const leftover = floatingAfterPlan(
+                pool,
+                cost,
+                substitutions,
+                sources,
+                plan
+            );
+            const kept = probes
+                .filter(({ affordable }) => affordable(leftover, tapped))
+                .map(({ demand }) => demand);
+            answered.set(key, kept);
+            return kept;
+        },
+    };
+}
+
+/** How many of `demands` `plan` preserves ({@link paymentBook}). */
 export function scorePreservedDemands(
     pool: Record<string, number>,
     cost: Record<string, number>,
@@ -1142,30 +1451,8 @@ export function scorePreservedDemands(
     plan: AutoTapPlan,
     demands: Demand[]
 ): number {
-    if (demands.length === 0) return 0;
-    const remainingSources = sourcesAfterPlan(sources, plan);
-    const leftover = floatingAfterPlan(
-        pool,
-        cost,
-        substitutions,
-        sources,
-        plan
-    );
-    let score = 0;
-    for (let i = 0; i < demands.length; i++) {
-        const demand = demands[i];
-        if (
-            isDemandAffordable(
-                demand,
-                leftover,
-                substitutions,
-                remainingSources
-            )
-        ) {
-            score += 1;
-        }
-    }
-    return score;
+    return paymentBook(pool, cost, substitutions, sources, demands).keptBy(plan)
+        .length;
 }
 
 /** Distinct colors a source can produce across all its mana options.
@@ -1275,6 +1562,7 @@ export function solveSmartAutoTap(
     selfSourceId?: string,
     scorePlan?: PlanPositionScorer
 ): AutoTapPlan | null {
+    const scorer = scorePlan && budgetScorer(scorePlan);
     // CR 602.1 — the permanent whose ability is being paid for is never
     // sacrificed to pay for it.
     const candidates =
@@ -1301,7 +1589,7 @@ export function solveSmartAutoTap(
             ),
             demands,
             selfSourceId,
-            scorePlan
+            scorer
         );
     // CR 111.10a / 601.2g — the sacrifice is immediate and irreversible, so the
     // Treasure count outranks the tap count: pure sources first, even when
@@ -1344,7 +1632,7 @@ function solveSmartAutoTapPure(
     sources: AutoTapSource[],
     demands: Demand[],
     selfSourceId: string | undefined,
-    scorePlan: PlanPositionScorer | undefined
+    scorer: BudgetedScorer | undefined
 ): AutoTapPlan | null {
     // Deprioritize the activating permanent's own mana ability (issue #544):
     // first try to cover the cost without it. Only if that is impossible — the
@@ -1360,8 +1648,8 @@ function solveSmartAutoTapPure(
                 cost,
                 substitutions,
                 withoutSelf,
-                demands,
-                scorePlan
+                paymentBook(pool, cost, substitutions, withoutSelf, demands),
+                scorer
             );
             if (plan !== null) return plan;
             // Self-source is strictly necessary: fall through, taps included.
@@ -1372,8 +1660,8 @@ function solveSmartAutoTapPure(
         cost,
         substitutions,
         sources,
-        demands,
-        scorePlan
+        paymentBook(pool, cost, substitutions, sources, demands),
+        scorer
     );
 }
 
@@ -1392,8 +1680,8 @@ function solveSparingCombatBodies(
     cost: Record<string, number>,
     substitutions: ManaSubstitution[],
     sources: AutoTapSource[],
-    demands: Demand[],
-    scorePlan: PlanPositionScorer | undefined
+    book: PaymentBook,
+    scorer: BudgetedScorer | undefined
 ): AutoTapPlan | null {
     const bodies = new Set(
         sources.filter((src) => src.combatBody).map((src) => src.cardId)
@@ -1404,8 +1692,8 @@ function solveSparingCombatBodies(
             cost,
             substitutions,
             sources,
-            demands,
-            scorePlan,
+            book,
+            scorer,
             (candidate) =>
                 candidate.filter((step) => bodies.has(step.cardId)).length <=
                 cap
@@ -1417,8 +1705,8 @@ function solveSparingCombatBodies(
         cost,
         substitutions,
         sources,
-        demands,
-        scorePlan
+        book,
+        scorer
     );
 }
 
@@ -1435,30 +1723,6 @@ function planUntapPrice(sources: AutoTapSource[], plan: AutoTapPlan): number {
         total += byId.get(step.cardId)?.untapPrice ?? 0;
     }
     return total;
-}
-
-/** The Demands still affordable after `plan` pays `cost` (per-Demand
- *  isolation, as {@link scorePreservedDemands} counts them). */
-function preservedDemands(
-    pool: Record<string, number>,
-    cost: Record<string, number>,
-    substitutions: ManaSubstitution[],
-    sources: AutoTapSource[],
-    plan: AutoTapPlan,
-    demands: Demand[]
-): Demand[] {
-    if (demands.length === 0) return [];
-    const remainingSources = sourcesAfterPlan(sources, plan);
-    const leftover = floatingAfterPlan(
-        pool,
-        cost,
-        substitutions,
-        sources,
-        plan
-    );
-    return demands.filter((demand) =>
-        isDemandAffordable(demand, leftover, substitutions, remainingSources)
-    );
 }
 
 /** The subsets of `priced` rule 2 tries, cheapest total price first (then
@@ -1515,17 +1779,11 @@ function solveWithUntapPrices(
     cost: Record<string, number>,
     substitutions: ManaSubstitution[],
     sources: AutoTapSource[],
-    demands: Demand[],
-    scorePlan: PlanPositionScorer | undefined,
+    book: PaymentBook,
+    scorer: BudgetedScorer | undefined,
+    /** The combat-body cap: bounds every plan this gate considers. */
     within?: (plan: AutoTapPlan) => boolean
 ): AutoTapPlan | null {
-    // `within` (the combat-body cap) bounds every plan this gate considers.
-    const bounded =
-        (gate?: (plan: AutoTapPlan) => boolean) =>
-        (plan: AutoTapPlan): boolean =>
-            (!within || within(plan)) && (!gate || gate(plan));
-    const boundedOrNone = (gate?: (plan: AutoTapPlan) => boolean) =>
-        within || gate ? bounded(gate) : undefined;
     const priced = sources.filter((src) => src.untapPrice !== undefined);
     if (priced.length === 0) {
         return solveSmartAutoTapCore(
@@ -1533,41 +1791,37 @@ function solveWithUntapPrices(
             cost,
             substitutions,
             sources,
-            demands,
-            scorePlan,
-            boundedOrNone()
+            book,
+            scorer,
+            within
         );
     }
     const pricedIds = new Set(priced.map((src) => src.cardId));
-    const tapsOnly =
-        (allowed: ReadonlySet<string>) =>
-        (plan: AutoTapPlan): boolean =>
-            plan.every(
-                (step) =>
-                    !pricedIds.has(step.cardId) || allowed.has(step.cardId)
-            );
     const sparing = solveSmartAutoTapCore(
         pool,
         cost,
         substitutions,
         sources,
-        demands,
-        scorePlan,
-        bounded(tapsOnly(new Set()))
+        book,
+        scorer,
+        within,
+        pricedIds
     );
     if (sparing === null) {
         // Rule 2 — nothing else pays: the cheapest priced set that covers it.
         const subsetList = pricedSubsetsByPrice(priced);
         for (let i = 0; i < subsetList.length; i++) {
-            const subset = subsetList[i];
+            const spared = new Set(pricedIds);
+            subsetList[i].forEach((src) => spared.delete(src.cardId));
             const plan = solveSmartAutoTapCore(
                 pool,
                 cost,
                 substitutions,
                 sources,
-                demands,
-                scorePlan,
-                bounded(tapsOnly(new Set(subset.map((src) => src.cardId))))
+                book,
+                scorer,
+                within,
+                spared
             );
             if (plan !== null) return plan;
         }
@@ -1578,39 +1832,20 @@ function solveWithUntapPrices(
             cost,
             substitutions,
             sources,
-            demands,
-            scorePlan,
-            boundedOrNone()
+            book,
+            scorer,
+            within
         );
     }
     if (sparing.length === 0) return sparing;
-    const liveDemands = demands.filter((d) =>
-        isDemandAffordable(d, pool, substitutions, sources)
-    );
-    const sparedIds = new Set(
-        preservedDemands(
-            pool,
-            cost,
-            substitutions,
-            sources,
-            sparing,
-            liveDemands
-        ).map((d) => d.id)
-    );
+    const sparedIds = new Set(book.keptBy(sparing).map((d) => d.id));
     const admissible = (plan: AutoTapPlan): boolean => {
         const price = planUntapPrice(sources, plan);
         if (price === 0) return true;
         if (!Number.isFinite(price)) return false;
         const tapped = new Set(plan.map((step) => step.cardId));
         let benefit = 0;
-        const demandList = preservedDemands(
-            pool,
-            cost,
-            substitutions,
-            sources,
-            plan,
-            liveDemands
-        );
+        const demandList = book.keptBy(plan);
         for (let i = 0; i < demandList.length; i++) {
             const demand = demandList[i];
             if (sparedIds.has(demand.id)) continue;
@@ -1626,45 +1861,45 @@ function solveWithUntapPrices(
             cost,
             substitutions,
             sources,
-            demands,
-            scorePlan,
-            bounded(admissible)
+            book,
+            scorer,
+            (plan) => (!within || within(plan)) && admissible(plan)
         ) ?? sparing
     );
 }
 
 /** Core demand-aware minimal-tap selection (no self-source handling). With
  *  `admissible`, only plans it accepts compete, at the smallest tap count
- *  holding one — the minimal-tap invariant restated over admissible plans. */
+ *  holding one — the minimal-tap invariant restated over admissible plans. No
+ *  plan taps a source of `spared`, which still counts as left untapped. */
 function solveSmartAutoTapCore(
     pool: Record<string, number>,
     cost: Record<string, number>,
     substitutions: ManaSubstitution[],
     sources: AutoTapSource[],
-    demands: Demand[] = [],
-    scorePlan?: PlanPositionScorer,
-    admissible?: (plan: AutoTapPlan) => boolean
+    book: PaymentBook,
+    scorer?: BudgetedScorer,
+    admissible?: (plan: AutoTapPlan) => boolean,
+    spared: ReadonlySet<string> = NO_CARDS
 ): AutoTapPlan | null {
-    const minimal = minimalTapCount(pool, cost, substitutions, sources);
+    const minimal = book.minimalTaps(spared);
     if (minimal === null) return null;
     if (minimal === 0) return [];
 
     let plans: AutoTapPlan[] = [];
     for (let k = minimal; k <= sources.length; k++) {
-        const enumerated = enumerateKTapPlans(
-            pool,
-            cost,
-            substitutions,
-            sources,
-            k,
-            AUTO_TAP_PLAN_CAP
-        ).plans;
+        const enumerated = book.plansOfSize(k, spared);
         if (!admissible) {
             // Defensive: if the cap were hit before any covering plan was
             // collected, fall back to the single minimal plan the base
             // solver finds.
             if (enumerated.length === 0) {
-                return solveAutoTap(pool, cost, substitutions, sources);
+                return solveAutoTap(
+                    pool,
+                    cost,
+                    substitutions,
+                    sources.filter((src) => !spared.has(src.cardId))
+                );
             }
             plans = enumerated;
             break;
@@ -1673,12 +1908,6 @@ function solveSmartAutoTapCore(
         if (plans.length > 0) break;
     }
     if (plans.length === 0) return null;
-
-    // Demands affordable *before* this payment — only those can be stranded
-    // (ADR 0034 candidate filter (a)). Computed once, reused per plan.
-    const liveDemands = demands.filter((d) =>
-        isDemandAffordable(d, pool, substitutions, sources)
-    );
 
     // Unified position score (issue #794 + review fix; surplus term issue
     // #2247): a SINGLE scalar combining the post-payment Evaluation
@@ -1715,14 +1944,7 @@ function solveSmartAutoTapCore(
     // tie-breaks. CR-neutral (601.2g — auto-tap never dictates *which* legal
     // sources are tapped).
     const ranked = plans.map((plan) => {
-        const demandScore = scorePreservedDemands(
-            pool,
-            cost,
-            substitutions,
-            sources,
-            plan,
-            liveDemands
-        );
+        const demandScore = book.keptBy(plan).length;
         const surplus = planSurplus(pool, cost, substitutions, sources, plan);
         // CR 106.6 (issue #3384) — among plans that tie on everything above,
         // take the one that actually collects the rider the context asked for.
@@ -1752,37 +1974,29 @@ function solveSmartAutoTapCore(
         a.position > b.position ||
         (a.position === b.position && a.flex > b.flex) ||
         (a.position === b.position && a.flex === b.flex && a.lex < b.lex);
-    // Bounded scoring (AUTO_TAP_SCORED_PLAN_CAP): past the cap, only the plans
-    // leading on the scorer-free terms reach the scorer. A stable sort keeps
-    // walk order among full ties, so the earlier plan still wins one.
-    const unscored = (entry: (typeof ranked)[number]): Ranked => ({
-        ...entry,
-        position: entry.position(0),
-    });
-    const toScore =
-        scorePlan && ranked.length > AUTO_TAP_SCORED_PLAN_CAP
-            ? ranked
-                  .map((entry) => ({ entry, key: unscored(entry) }))
-                  .sort((a, b) =>
-                      outranks(a.key, b.key)
-                          ? -1
-                          : outranks(b.key, a.key)
-                            ? 1
-                            : 0
-                  )
-                  .slice(0, AUTO_TAP_SCORED_PLAN_CAP)
-                  .map(({ entry }) => entry)
-            : ranked;
-    let best: Ranked | null = null;
-    for (let i = 0; i < toScore.length; i++) {
-        const entry = toScore[i];
-        const candidate: Ranked = {
+    // Bounded scoring (AUTO_TAP_SCORED_PLAN_CAP): best first on the
+    // scorer-free terms, so what the budget cannot reach is the tail. A stable
+    // sort keeps walk order among full ties: the earlier plan still wins one.
+    const byLead = ranked
+        .map((entry): Ranked & { entry: (typeof ranked)[number] } => ({
             ...entry,
-            position: entry.position(scorePlan ? scorePlan(entry.plan) : 0),
-        };
+            position: entry.position(0),
+            entry,
+        }))
+        .sort((a, b) => (outranks(a, b) ? -1 : outranks(b, a) ? 1 : 0));
+    if (!scorer) return byLead[0].plan;
+    let best: Ranked | null = null;
+    for (let i = 0; i < byLead.length; i++) {
+        const { entry } = byLead[i];
+        const evalScore = scorer(entry.plan);
+        // Budget spent. What follows ranks lower, and a plan of it scored for
+        // an earlier ranking must not win only because this one was not.
+        if (evalScore === null) break;
+        const candidate = { ...entry, position: entry.position(evalScore) };
         if (best === null || outranks(candidate, best)) best = candidate;
     }
-    return best?.plan ?? null;
+    // Budget spent before this ranking began: its leader stands.
+    return (best ?? byLead[0]).plan;
 }
 
 /**
