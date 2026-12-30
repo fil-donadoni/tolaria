@@ -697,9 +697,8 @@ export const sunscapeMaster = defineCard(() => ({
 // activation cost (distinct from self-sacrifice) — the same primitive
 // `Balance`'s equalize helper uses for lands/creatures, here exposed on the
 // activated-ability cost shape directly (no new capability). The counter
-// ability targets an enchantment SPELL via `spellTypeFilter` (precedent:
-// `makeCircleOfProtection`'s artifact-source shape,
-// `{ type: ["Artifact", "spell"], spellTypeFilter: "Artifact" }`).
+// ability targets an enchantment SPELL: a stack target (`type: "spell"`)
+// narrowed by `spellTypeFilter` (CR 115.2 — no permanent is a legal target).
 export const teferisCare = defineCard(() => ({
     id: "031b1cc1-4468-4bc5-85c0-c22dce131225",
     rarity: "uncommon",
@@ -727,7 +726,7 @@ export const teferisCare = defineCard(() => ({
             cost: { mana: { X: 3, U: 2 } },
             useStack: true,
             targetRequirement: {
-                type: ["Enchantment", "spell"],
+                type: "spell",
                 count: 1,
                 spellTypeFilter: "Enchantment",
             },

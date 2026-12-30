@@ -89,7 +89,6 @@ export const mirrorpool = defineCard(() => ({
 //   - Counter: `spellTypeFilter: "Sorcery"` (CR 115.1a) then `counter`
 //     (CR 701.6a).
 //   - The Scion shares the Spawn's sacrifice mana ability (CR 605.3a).
-// hand-tail: Choose one — • Exile target creature with power or toughness 1 or less. • Counter target sorcery spell. • Create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}." (#8645)
 export const warpingWail = defineCard(() => ({
     id: "f2ef4db8-b51c-4f52-84f1-6fee31c4a14c",
     rarity: "uncommon",

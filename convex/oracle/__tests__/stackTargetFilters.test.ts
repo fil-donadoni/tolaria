@@ -737,10 +737,10 @@ describe("the neighbours these rules refuse (fail-closed, ADR 0105 § 2)", () =>
                 instant(
                     "Probe",
                     "{U}",
-                    "Counter target creature spell with mana value 3 or less."
+                    "Counter target creature spell with power 3 or less."
                 )
             )
-        ).toMatch(/creature spell with mana value 3 or less/);
+        ).toMatch(/creature spell with power 3 or less/);
     });
 
     it("refuses an activated ability narrowed by its source — Rust", () => {
@@ -892,7 +892,7 @@ describe("the unconditional mana-value bound on a stack target (CR 202.3, CR 115
         );
     });
 
-    it("refuses the neighbours: other colour pairs and non-upper bounds", () => {
+    it("refuses the neighbours: other colour pairs and a colour pair's lower bound", () => {
         expect(
             refusedAt(
                 instant(
@@ -907,9 +907,9 @@ describe("the unconditional mana-value bound on a stack target (CR 202.3, CR 115
                 instant(
                     "X",
                     "{U}",
-                    "Counter target spell with mana value 2 or greater."
+                    "Counter target red or green spell with mana value 6 or greater."
                 )
             )
-        ).toMatch(/spell with mana value 2 or greater/);
+        ).toMatch(/red or green spell with mana value 6 or greater/);
     });
 });

@@ -46,7 +46,11 @@ import {
     applyMayPaySubmit,
     applyPendingChoiceSubmit,
 } from "../../../../gre/pendingChoiceSubmit";
-import { raiseTriggerTargetSelection } from "../../../../gre/rules";
+import {
+    getLegalTargets,
+    NO_TARGETING_SOURCE,
+    raiseTriggerTargetSelection,
+} from "../../../../gre/rules";
 import {
     activateAbilityOnState,
     finalizeTargetSelection,
@@ -69,6 +73,7 @@ import {
     atalyaSamiteMaster as atalyaSamiteMasterExport,
     samiteMinistration as samiteMinistrationExport,
     spiritOfResistance as spiritOfResistanceExport,
+    teferisCare as teferisCareExport,
 } from "../white.cards";
 
 // The PR head carries no catalogue row for a newly shipped card (ADR 0157:
@@ -78,6 +83,7 @@ preloadDefinitions([
     resolveCardExport(spiritOfResistanceExport)!,
     resolveCardExport(atalyaSamiteMasterExport)!,
     resolveCardExport(samiteMinistrationExport)!,
+    resolveCardExport(teferisCareExport)!,
 ]);
 
 const alabasterLeech = getDefinition("c86b45d9-aba6-4c09-8605-037754ba7fd4");
@@ -2038,5 +2044,33 @@ describe("Samite Ministration (CR 615.1a shield + CR 603.7b per-prevention delay
             "R",
         ]);
         expect(ping(restored, "giant", 3)).toHaveLength(1);
+    });
+});
+
+describe("Teferi's Care (CR 115.2 — a counter targets a spell, never a permanent)", () => {
+    it("offers the enchantment spell on the stack and no enchantment on the battlefield", () => {
+        const care = resolveCardExport(teferisCareExport)!;
+        const counter = care.activatedAbilities!.find(
+            (a) => a.id === "teferis-care-counter"
+        )!;
+        const onBattlefield = makeInstance(care.id, {
+            id: "standing-enchantment",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", { battlefield: [onBattlefield] }),
+            ],
+        });
+        const spell = pushSpell(state, care.id, "p2");
+        const legal = getLegalTargets(
+            state,
+            counter.targetRequirement!,
+            { ...NO_TARGETING_SOURCE, types: ["Enchantment"] },
+            "p1"
+        ).map((t) => t.id);
+        expect(legal).toEqual([spell.id]);
     });
 });
