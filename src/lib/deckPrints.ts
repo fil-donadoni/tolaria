@@ -6,12 +6,9 @@
 // every preset at once and nothing is rewritten in the database.
 import type { CardPrinting } from "@convex/cards/catalogue";
 import { foldCardName } from "@convex/cards/textNormalize";
-import {
-    fromStoredDeckColumnLayout,
-    remapPinKeys,
-    storeZoneLayout,
-    type DeckZone,
-    type StoredDeckColumnLayout,
+import type {
+    StoredColumnLayout,
+    StoredDeckColumnLayout,
 } from "@convex/deckLayout";
 import { FORMAT_RULES, type FormatId } from "@convex/formats";
 import type { DeckCard } from "~/types/game";
@@ -25,8 +22,29 @@ export function followsUserPrints(format: FormatId): boolean {
     return format !== "limited" && FORMAT_RULES[format].allowedSets === null;
 }
 
-const VIEW = { grouping: "mv", ordering: "name" } as const;
-const ZONES: readonly DeckZone[] = ["maindeck", "sideboard"];
+const ZONES = ["maindeck", "sideboard"] as const;
+
+// Works on the STORED shape and imports `convex/deckLayout` for types only: its
+// runtime edge to the card registry would put the catalogue in the static
+// closure of every light surface that shows a deck (the Setup flow).
+
+/** One Zone's stored Pins with `staleIds` re-keyed to `printId`: a Pin already
+ *  at `printId` wins per namespace. The same object when no Pin moves. */
+function remapZonePins(
+    zone: StoredColumnLayout,
+    staleIds: readonly string[],
+    printId: string
+): StoredColumnLayout {
+    if (!zone.pins) return zone;
+    let pins = zone.pins;
+    for (const stale of staleIds) {
+        const moved = pins[stale];
+        if (!moved || stale === printId) continue;
+        const { [stale]: _gone, ...rest } = pins;
+        pins = { ...rest, [printId]: { ...moved, ...rest[printId] } };
+    }
+    return pins === zone.pins ? zone : { ...zone, pins };
+}
 
 /** A stored Layout whose Card Pins follow their card to a new printing: a Pin
  *  is keyed by the printing's id. The same object when no Pin moves. */
@@ -36,14 +54,12 @@ export function remapStoredPins(
     printId: string
 ): StoredDeckColumnLayout | undefined {
     if (!layout) return layout;
-    const live = fromStoredDeckColumnLayout(layout, {
-        maindeck: VIEW,
-        sideboard: VIEW,
-    });
     let next = layout;
     for (const zone of ZONES) {
-        const moved = remapPinKeys(live[zone], staleIds, printId);
-        if (moved !== live[zone]) next = storeZoneLayout(next, zone, moved);
+        const stored = layout[zone];
+        if (!stored) continue;
+        const moved = remapZonePins(stored, staleIds, printId);
+        if (moved !== stored) next = { ...next, [zone]: moved };
     }
     return next;
 }
