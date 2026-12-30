@@ -576,3 +576,23 @@ describe("an effect that finds the departed melded permanent finds BOTH cards (C
         expect(returned.every((c) => c.meldGroupId === undefined)).toBe(true);
     });
 });
+
+describe("a melded permanent counts as two CARDS put into a graveyard (CR 713.8e)", () => {
+    it("tallies each card for the player whose graveyard it reached", () => {
+        const state = board("p2");
+        meld(state);
+        removePermanentTo(state, "holder", "graveyard");
+        expect(
+            state.players.map((p) => p.cardsPutIntoGraveyardThisTurn)
+        ).toEqual([1, 1]);
+    });
+
+    it("one owner's pair counts twice", () => {
+        const state = board();
+        meld(state);
+        removePermanentTo(state, "holder", "graveyard");
+        expect(
+            state.players.map((p) => p.cardsPutIntoGraveyardThisTurn)
+        ).toEqual([2, undefined]);
+    });
+});

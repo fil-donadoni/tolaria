@@ -4386,6 +4386,8 @@ function advanceTurn(state: GameState): void {
     for (let j = 0; j < pList8.length; j++) {
         const p = pList8[j];
         p.leftGraveyardThisTurn = undefined;
+        // Its arrival twin: "put into their graveyard this turn".
+        p.cardsPutIntoGraveyardThisTurn = undefined;
     }
     // Issue #7209 — "put there this turn" is a look-back within one turn, so
     // its per-card stamp ends at the same boundary.

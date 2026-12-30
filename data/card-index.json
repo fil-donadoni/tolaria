@@ -99817,6 +99817,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ravenous Trap",
+        "scryfallId": "f4540013-11f9-4a8b-ad54-61f467f04756",
+        "oracleId": "e0bea449-7601-48ee-a522-f1bbe6905f6d",
+        "firstSet": "zen",
+        "firstPrintId": "f4540013-11f9-4a8b-ad54-61f467f04756",
+        "firstPrintSet": "zen",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ravine Raider",
         "scryfallId": "874510be-7ecd-4eff-abad-b9594eb4821a",
         "oracleId": "4c2e84dc-b4f5-4eca-af07-1c53a1caae7c",

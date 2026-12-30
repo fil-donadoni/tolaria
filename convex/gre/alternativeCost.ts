@@ -600,6 +600,15 @@ export function alternativeCostConditionMet(
                     p.id !== playerId &&
                     (p.spellsCastThisTurn ?? 0) >= condition.min
             );
+        // CR 118.9 — "If an opponent had N or more cards put into their
+        // graveyard from anywhere this turn": one opponent's own arrival tally
+        // reaches N, whether or not the cards are still there.
+        case "opponent-cards-put-into-graveyard-this-turn":
+            return state.players.some(
+                (p) =>
+                    p.id !== playerId &&
+                    (p.cardsPutIntoGraveyardThisTurn ?? 0) >= condition.min
+            );
     }
 }
 

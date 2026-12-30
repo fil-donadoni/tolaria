@@ -5405,7 +5405,7 @@ export function sendStackItemToGraveyard(
     const { destination } = redirect;
     item.zone = destination;
     resetStackTransientState(item);
-    if (destination === "graveyard") noteGraveyardArrival(item);
+    if (destination === "graveyard") noteGraveyardArrival(owner, item);
     // A CAST spell in the graveyard keeps its mana value on its caster's
     // curve (evaluate.ts `manaDevelopmentTerm`, issue #4931): the base paid
     // for it once. A permanent spell that resolves is read off the
@@ -10260,8 +10260,15 @@ export function removePermanentTo(
     // the destination after every replacement above, so a redirected departure
     // is not counted; a melded pair is one permanent, however many cards land.
     if (toZone === "graveyard") {
-        noteGraveyardArrival(creature, "battlefield");
-        if (meldPartner) noteGraveyardArrival(meldPartner, "battlefield");
+        noteGraveyardArrival(owner, creature, "battlefield");
+        // CR 713.8e — a melded permanent is TWO cards that moved.
+        if (meldPartner) {
+            noteGraveyardArrival(
+                getPlayer(state, meldPartner.ownerId),
+                meldPartner,
+                "battlefield"
+            );
+        }
         state.permanentsToGraveyardThisTurn =
             (state.permanentsToGraveyardThisTurn ?? 0) + 1;
     }
@@ -13923,10 +13930,11 @@ function stageReanimatedOnBattlefield(
         // (CR 611.2c). Drop the stamp with it (PR #3023 review, B1).
         discardEntryTypeLine(card);
         // A card lifted out of the graveyard itself never arrived anywhere.
-        if (card.zone !== "graveyard") noteGraveyardArrival(card);
+        const owner = getPlayer(state, card.ownerId);
+        if (card.zone !== "graveyard") noteGraveyardArrival(owner, card);
         card.zone = "graveyard";
         card.attachedTo = undefined;
-        getPlayer(state, card.ownerId).graveyard.push(card);
+        owner.graveyard.push(card);
         return false;
     }
     // CR 614.17 — "Creature cards in graveyards and libraries can't enter the
@@ -15858,12 +15866,13 @@ function abortStagedEntryTo(
     // CR 614.12a — the staged permanent is being abandoned, not entered, so a
     // pending entry type line never begins (PR #3023 review, B1).
     discardEntryTypeLine(card);
+    const owner = getPlayer(state, card.ownerId);
     // A card lifted out of the graveyard itself never arrived anywhere.
     if (destination === "graveyard" && card.zone !== "graveyard") {
-        noteGraveyardArrival(card);
+        noteGraveyardArrival(owner, card);
     }
     card.zone = destination;
-    getPlayer(state, card.ownerId)[destination].push(card);
+    owner[destination].push(card);
 }
 
 /** CR 707.6 / ADR 0100 D4 — the owed list is DISCOVERED, not fixed. An answer
@@ -27960,12 +27969,14 @@ function emitCardsLeftGraveyard(
 /** CR 400.7 (issue #7209) — the arrival twin of `noteGraveyardDeparture`: every
  *  path that puts a card INTO a graveyard calls it, once the replacements have
  *  settled the destination, so "put there from anywhere this turn" reads one
- *  stamp whatever the origin. The census: `moveCard` (discard, mill, the
+ *  stamp whatever the origin, and `player`, whose graveyard it is, counts one
+ *  more card (`PlayerState.cardsPutIntoGraveyardThisTurn`). The census: `moveCard` (discard, mill, the
  *  general movers), `removePermanentTo` and its meld partner,
  *  `sendStackItemToGraveyard`, and the two abandoned entries (a land barred
  *  from entering, a staged object). `restoreToCurrentZone` is deliberately not
  *  on it: that card never left (CR 712.11b). */
 export function noteGraveyardArrival(
+    player: PlayerState,
     card: CardInstanceState,
     from?: Zone
 ): void {
@@ -27974,6 +27985,10 @@ export function noteGraveyardArrival(
     // battlefield this turn").
     card.putIntoGraveyardThisTurn =
         from === "battlefield" ? "battlefield" : true;
+    // CR 111.6 — a token isn't a card; graveyard to graveyard is no arrival.
+    if (card.isToken === true || from === "graveyard") return;
+    player.cardsPutIntoGraveyardThisTurn =
+        (player.cardsPutIntoGraveyardThisTurn ?? 0) + 1;
 }
 
 /** CR 406 / 118.3 — moves one card from `player`'s graveyard to their exile
@@ -28306,7 +28321,7 @@ export function moveCard(
     // same reason.
     const targetZone = player[toField] as CardInstanceState[];
     targetZone.push(card);
-    if (to === "graveyard") noteGraveyardArrival(card, from);
+    if (to === "graveyard") noteGraveyardArrival(player, card, from);
 
     // CR 113.6c — a static ability that functions outside the battlefield is
     // re-derived for the zone the card just landed in (a no-op for every card

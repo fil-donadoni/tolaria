@@ -149,6 +149,7 @@ const TALLY_PLAYER_KEYS = [
     "spellRecordsCastThisTurn",
     "drawnThisTurn",
     "leftGraveyardThisTurn",
+    "cardsPutIntoGraveyardThisTurn",
     "nontokenCreaturesToGraveyardThisTurn",
     "creaturesDiedUnderControlThisTurn",
     "creaturesExiledUnderControlThisTurn",

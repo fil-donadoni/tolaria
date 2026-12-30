@@ -1912,6 +1912,10 @@ export const IGNORED_MOVER_PLAYER_KEYS = [
     // …and its per-spell card/subtype record.
     "spellRecordsCastThisTurn",
     "qualifyingActionThisTurn",
+    // The spent card itself reaches the mover's graveyard, so this tally moves
+    // on every cast, and only an opponent of the mover ever reads it. The cards
+    // that arrived are still compared, as the zone difference they are.
+    "cardsPutIntoGraveyardThisTurn",
 ] as const;
 
 /** `baseline` and the settled `probe` as the compare reads them: fresh copies,
