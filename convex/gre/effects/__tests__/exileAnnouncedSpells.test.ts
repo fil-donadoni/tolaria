@@ -137,7 +137,7 @@ describe("exile any number of target spells (CR 701.13a, CR 601.2c)", () => {
         expect(state.players[1].exile).toHaveLength(0);
     });
 
-    it("an ability on the stack is never a target of a spell requirement (CR 115.1)", () => {
+    it("an ability on the stack is not a spell, so never a target of one (CR 112.1)", () => {
         const state = board();
         const a = pushSpell(state, SPELL_ID, "p2");
         const ability = pushSpell(state, SPELL_ID, "p2");
