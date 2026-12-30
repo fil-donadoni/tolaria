@@ -134,6 +134,7 @@ import {
     basicLandTypesAddRule,
     chosenTypePumpRule,
     chosenTypeYouControlPumpRule,
+    readForEachTerm,
     selfPtCdaCountRule,
     selfPtCdaExiledTotalsRule,
     type CharacteristicStaticIR,
@@ -213,8 +214,10 @@ import { SELF_MARKER } from "../../normalize";
 import { BASIC_LAND_TYPES } from "../../typeLine";
 import type {
     CompiledAttackCondition,
+    CompiledCdaTerm,
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
+import { isOwnName } from "./ownName";
 import {
     DAMAGE_PARTY_FILTER_FIELDS,
     type DamageMultiplySource,
@@ -402,7 +405,12 @@ export type StaticClauseIR =
           readonly kind: "enters-with-counters";
           readonly counters: {
               readonly type: string;
-              readonly count: number | "X";
+              /** `countedSet`: CR 614.12 — "… on it for each <set>", one
+               *  counter per member of the set as the permanent enters. */
+              readonly count:
+                  | number
+                  | "X"
+                  | { readonly countedSet: CompiledCdaTerm };
           };
           /** CR 614.1c + CR 119.3 — "… on it if an opponent lost life this
            *  turn": the counters only when some opponent of the controller
@@ -1013,6 +1021,17 @@ export type StaticClauseIR =
           readonly cardTypes: readonly CardType[];
       }
     /**
+     * CR 613.4c — "This creature gets +N/+N for each <set>": the permanent's
+     * own layer-7c buff, per member of the static counted set, re-read at
+     * every stat read.
+     */
+    | {
+          readonly kind: "self-pt-buff-counted";
+          readonly power: number;
+          readonly toughness: number;
+          readonly count: CompiledCdaTerm;
+      }
+    /**
      * CR 613.4c — "This creature gets +N/+N for each [other] <descriptor> you
      * control": the permanent's own layer-7c buff, per permanent of its
      * controller's that `filter` matches. "Other" is the filter's
@@ -1121,11 +1140,13 @@ export type QuotedAbilityIR = Extract<
 export type HostEffectIR =
     /** CR 205.1 / 105.3 / 613.4b — what the permanent now IS. */
     | CharacteristicEffectIR
-    /** CR 613.4c layer 7c. */
+    /** CR 613.4c layer 7c. `count`: "+N/+N for each <set>", the pair per
+     *  member of the static counted set. */
     | {
           readonly kind: "pt-buff";
           readonly power: number;
           readonly toughness: number;
+          readonly count?: CompiledCdaTerm;
       }
     /** CR 613.1f layer 6. */
     | { readonly kind: "keyword-grant"; readonly keyword: KeywordIR }
@@ -1798,6 +1819,35 @@ const selfPumpPerNamesakeRule: Rule<StaticClauseIR> = rule(
             toughness: signedModifier(match[2]!),
             filter: { types: "Creature", name, excludeSource: true },
             ...(match[3] !== undefined ? { anyController: true as const } : {}),
+        });
+    }
+);
+
+const SELF_PUMP_COUNTED = /^(.+) gets ([+-]\d+)\/([+-]\d+) (for each .+)$/;
+
+/**
+ * CR 613.4c — "This creature gets +1/+1 for each artifact you control",
+ * "<name> gets +1/+0 for each card in your hand": the permanent's own bonus
+ * per member of the static counted set ({@link readForEachTerm}). The forms
+ * the narrower frames above read keep their own shape; any set the shared
+ * reader refuses, and any rider after it, fail here.
+ */
+const selfPumpPerCountedSetRule: Rule<StaticClauseIR> = rule(
+    "self pump per counted set",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(SELF_PUMP_COUNTED);
+        if (match === null)
+            return fail('not "<self> gets +N/+N for each <set>"', span);
+        const subject = match[1]!;
+        if (!isSelfPhrase(uncapitalise(subject)) && !isOwnName(subject, ctx))
+            return fail(`"${subject}" is not the permanent itself`, span);
+        const count = readForEachTerm(match[4]!, ctx);
+        if (!count.ok) return count;
+        return ok({
+            kind: "self-pt-buff-counted" as const,
+            power: signedModifier(match[2]!),
+            toughness: signedModifier(match[3]!),
+            count: count.value,
         });
     }
 );
@@ -3413,6 +3463,42 @@ const entersWithCounters: Rule<StaticClauseIR> = pattern(
         return ok({
             kind: "enters-with-counters" as const,
             counters: { type: match[3]!, count },
+        });
+    }
+);
+
+const ENTERS_WITH_COUNTED =
+    /^(.+) enters with an? (\S+) counter on (?:it|him|her) (for each .+)$/;
+
+/**
+ * CR 614.1c + CR 614.12 — "This creature enters with a +1/+1 counter on it for
+ * each creature card in your graveyard": one counter per member of the static
+ * counted set ({@link readForEachTerm}), counted once as the permanent enters.
+ * Only "a" counter per member: "two counters for each" is another form, and
+ * so is a set the shared reader refuses.
+ */
+const entersWithCountedRule: Rule<StaticClauseIR> = rule(
+    "enters with counters per counted set",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(ENTERS_WITH_COUNTED);
+        if (match === null)
+            return fail(
+                'not "<self> enters with a <kind> counter on it for each <set>"',
+                span
+            );
+        if (!isSelfPhrase(uncapitalise(match[1]!)))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        const count = readForEachTerm(match[3]!, ctx);
+        if (!count.ok) return count;
+        return ok({
+            kind: "enters-with-counters" as const,
+            counters: {
+                type: match[2]!,
+                count: { countedSet: count.value },
+            },
         });
     }
 );
@@ -5163,6 +5249,40 @@ registerQuotedAbilityReaders({
         ),
 });
 
+const COUNTED_PUMP =
+    /^gets ([+-]\d+)\/([+-]\d+) (for each .+?)(?: and has (.+))?$/;
+
+/**
+ * CR 613.4c — "gets +1/+1 for each enchantment you control[ and has first
+ * strike]": a host's bonus per member of the static counted set
+ * ({@link readForEachTerm}), re-read at every stat read, then at most one
+ * keyword list. `undefined` when the predicate prints no "for each".
+ */
+function readCountedPump(
+    predicate: string,
+    ctx: unknown
+): RuleResult<readonly HostEffectIR[]> | undefined {
+    const match = predicate.match(COUNTED_PUMP);
+    if (match === null) return undefined;
+    const count = readForEachTerm(match[3]!, ctx);
+    if (!count.ok) return count;
+    const effects: HostEffectIR[] = [
+        {
+            kind: "pt-buff",
+            power: signedModifier(match[1]!),
+            toughness: signedModifier(match[2]!),
+            count: count.value,
+        },
+    ];
+    if (match[4] !== undefined) {
+        const keywords = readGrantedKeywords(match[4]);
+        if (!keywords.ok) return keywords;
+        for (const keyword of keywords.value)
+            effects.push({ kind: "keyword-grant", keyword });
+    }
+    return ok(effects);
+}
+
 /** What follows "Enchanted <noun> gets +N/+N and" — or the whole predicate. */
 function readHostPredicate(
     span: string,
@@ -5248,6 +5368,13 @@ const enchantedHostRule: Rule<StaticClauseIR> = rule(
         if (landType !== undefined) {
             if (!landType.ok) return landType;
             effects.push(landType.value);
+            rest = "";
+        }
+        const counted =
+            host === "Creature" ? readCountedPump(rest, ctx) : undefined;
+        if (counted !== undefined) {
+            if (!counted.ok) return counted;
+            effects.push(...counted.value);
             rest = "";
         }
         const pt = rest.match(HOST_PT);
@@ -5354,6 +5481,14 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
                     },
                     { kind: "keyword-grant", keyword },
                 ],
+            });
+        }
+        const counted = readCountedPump(match[1]!, ctx);
+        if (counted !== undefined) {
+            if (!counted.ok) return counted;
+            return ok({
+                kind: "equipped-host" as const,
+                effects: counted.value,
             });
         }
         const effects = readPumpAndKeywords(
@@ -6778,6 +6913,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         canBeYourCommanderRule,
         anyNumberOfCopiesRule,
         entersWithCounters,
+        entersWithCountedRule,
         entersWithCountersIfOpponentLostLife,
         entersWithCountersIfCast,
         asEntersChooseCreatureType,
@@ -6856,6 +6992,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfPumpPerGraveyardCardRule,
         selfPumpPerControlledRule,
         selfPumpPerNamesakeRule,
+        selfPumpPerCountedSetRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,
         chosenTypeYouControlPumpRule,
