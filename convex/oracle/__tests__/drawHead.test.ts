@@ -394,7 +394,7 @@ describe("draw head — refused neighbours (ADR 0105 § 2)", () => {
         const outcome = compileCard(
             oracleCard({
                 oracleText:
-                    "At the beginning of your upkeep, return this card from your graveyard to the battlefield tapped.",
+                    "Whenever another creature enters, return this card from your graveyard to the battlefield tapped.",
             })
         );
         expect(outcome.state).toBe("unparsed");
