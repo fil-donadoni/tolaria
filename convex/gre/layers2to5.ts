@@ -1199,11 +1199,10 @@ function resolveAction(
  *
  *  Each every-zone entry is resolved against the card directly rather than
  *  through `deriveLayers2to5`: a hidden card carries no layer-2-5 ledger and
- *  no stored registry entry (both are purged on departure). Colour effects
- *  depend on nothing (CR 613.8a), so the only order among them is the
- *  timestamp (CR 613.7): the entries are walked in timestamp order once per
- *  sync, a set replacing every grant before it, and no per-card dependency
- *  sort is paid on the ISMCTS hot path. Bestow's all-zone type change is about a
+ *  no stored registry entry (both are purged on departure). The entries are
+ *  walked in timestamp order (CR 613.7), a set replacing every grant before
+ *  it; no per-card CR 613.8 dependency sort is paid on the ISMCTS hot path,
+ *  since no every-zone colour effect describes its objects by colour. Bestow's all-zone type change is about a
  *  SPELL (CR 702.103b) and is never resolved here.
  *
  *  Cost with no layer-2-5 source in play: two field reads per hidden card, to
