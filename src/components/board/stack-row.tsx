@@ -16,6 +16,7 @@ import {
     type StackAbilityKind,
 } from "~/lib/card-utils";
 import { formatOracleText } from "~/lib/oracle-text";
+import { eventSubjectName } from "~/lib/event-subject";
 import {
     ART_CROP_RATIO,
     getArtCropImageUrl,
@@ -145,6 +146,7 @@ export default function StackRow({
           ? KIND_LABEL[kind]
           : null;
     const modeLines = getStackModeLines(item);
+    const subjectName = eventSubjectName(item.eventSubject?.cardId);
     // Per-source marker art (issue #1305) wins over the designation's global
     // printing, so the Monarch tile matches the card that crowned the player:
     // the crowning card's `sourcePrintId` names the edition, and its Token
@@ -286,6 +288,17 @@ export default function StackRow({
                             viewerId={viewerId}
                         />
                     </span>
+
+                    {subjectName && (
+                        <span
+                            data-stack-event-subject={
+                                item.eventSubject?.instanceId
+                            }
+                            className="type-secondary leading-tight text-text"
+                        >
+                            For {subjectName}
+                        </span>
+                    )}
 
                     <StackRowTargets
                         item={item}

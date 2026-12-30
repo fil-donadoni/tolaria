@@ -53,7 +53,8 @@ const CONVEX_ROOT = path.join(__dirname, "..", "..");
 // mapped to its exact occurrence count (`bun run cr:ledger`-style: presence
 // AND count, both load-bearing):
 //  - `gre/effects/interpreter.ts` (1) — `ctx.getPublicCardIdentity(...)`, the
-//    sanctioned SpellContext path (resolve-time Cast/Decline offers).
+//    sanctioned SpellContext path (resolve-time Cast/Decline offers), and the
+//    `mayPay` Op's battlefield event subject (face-down answers nothing).
 //  - `gre/madness.ts` (1) / `gre/rebound.ts` (1) — SpellContext-less
 //    producers; the card was already made public by the PRECEDING step in
 //    the same turn (a public discard, a public stack object) before either
@@ -64,18 +65,19 @@ const CONVEX_ROOT = path.join(__dirname, "..", "..");
 //    object literal), which `projectPublicState` drops for every viewer who
 //    cannot act for its chooser, so the pin never reaches the opponent
 //    (`miracle.test.ts` § "Private Choice on the wire").
-//  - `gre/state.ts` (2) — TWO roles: (1) the generic `requestChoice`
+//  - `gre/state.ts` (3) — THREE roles (the third: `requestMayPay` forwards the
+//    caller's `subjectCardId` like the first): (1) the generic `requestChoice`
 //    plumbing FORWARDS a caller-supplied `req.subjectCardId` verbatim (the
 //    caller already did the public-identity check); (2) the as-enters
 //    (`stagedEntries`) staged-choice builder pins `presentedDefId(card)` —
 //    safe because a staged permanent (Aura host pick, CR 303.4f) is already
 //    entering the battlefield, a public zone transition, never face down.
 const ALLOWLIST: Record<string, number> = {
-    "gre/effects/interpreter.ts": 1,
+    "gre/effects/interpreter.ts": 2,
     "gre/madness.ts": 1,
     "gre/miracle.ts": 1,
     "gre/rebound.ts": 1,
-    "gre/state.ts": 2,
+    "gre/state.ts": 3,
 };
 
 // Matches an ORIGINATING or FORWARDING assignment: `subjectCardId: <expr>`,

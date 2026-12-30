@@ -4418,6 +4418,13 @@ export type PendingChoice = {
      *  correct in substance — a madness card was publicly discarded, a rebound
      *  card was public on the stack. */
     subjectCardId?: string;
+    /** The battlefield permanent this choice is ABOUT, by instance id: the
+     *  board lights it while the prompt is open, so two copies of one card can
+     *  be told apart. Only an id, which the board already shows, so it is safe
+     *  for a face-down permanent too (CR 708.2); the NAME and image ride on
+     *  `subjectCardId`, which a face-down subject never gets. Set by a
+     *  `mayPay` whose gated branch acts on an `$event` object. */
+    subjectInstanceId?: string;
     /** A PRIVATE CHOICE: projected only to a viewer who may act for its
      *  chooser (`viewerMayActForChooser`, `convex/gameProjections.ts`), and
      *  dropped from every other viewer's `pendingChoices`. For a choice whose
