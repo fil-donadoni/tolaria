@@ -932,11 +932,19 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "counters-put"
             ? { amount: { ref: "$event.added" } }
             : {}),
-        // The self `graveyard-entry` names its source ("it"), no other card.
         ...(head.kind === "dies" ||
         head.kind === "left-to-graveyard" ||
         (head.kind === "graveyard-entry" && head.scope !== "self")
             ? { card: { ref: "$event.card" } }
+            : {}),
+        // CR 113.8 + CR 400.7 — a self head that put the source into a
+        // graveyard from the library or from anywhere (never a
+        // leaves-the-battlefield ability, CR 603.6c): the card it names is
+        // the source itself, a card in that graveyard, which `moveZone`
+        // re-finds there by id and leaves alone once it has moved on.
+        ...((head.kind === "graveyard-entry" && head.scope === "self") ||
+        head.kind === "library-to-graveyard"
+            ? { card: { ref: "$source" } }
             : {}),
         // CR 404.1 — only a head that pins the card's OWNER to the ability's
         // controller may put it back onto the battlefield: the engine returns

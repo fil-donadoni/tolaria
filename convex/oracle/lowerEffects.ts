@@ -531,6 +531,36 @@ function pronounIsSource(site: SiteOptions): boolean {
 }
 
 /**
+ * CR 400.7 — the subject is the trigger's OWN card ("it", "this creature")
+ * and the head put that card into a graveyard (from the library, from the
+ * battlefield or from anywhere): a card in a graveyard, `$source`, which the
+ * `moveZone` target shape re-finds there by id. Read by every body that
+ * moves it (exile, the battlefield, its owner's library); one test per head
+ * position pins it (`ownCardFromGraveyard.test.ts`).
+ */
+function namesOwnCardInGraveyard(
+    subject: SubjectIR,
+    site: SiteOptions
+): boolean {
+    if (site.antecedents?.card === undefined) return false;
+    return (
+        subject.kind === "self" ||
+        (subject.kind === "pronoun" && pronounIsSource(site))
+    );
+}
+
+/** CR 113.8 — the head's card is the source itself, already in the graveyard
+ *  the ability fires from (`lowerTriggered.ts`): its controller is its owner. */
+function firesFromGraveyard(site: SiteOptions): boolean {
+    const card = site.antecedents?.card;
+    return (
+        card !== undefined &&
+        "ref" in card &&
+        (card as { ref?: unknown }).ref === "$source"
+    );
+}
+
+/**
  * CR 601.2d — a divided group's count, without the bound the budget already
  * imposes.
  *
@@ -11643,6 +11673,34 @@ function lowerMoveFrame(
         return unlowerable(
             `"${frame.phrase}" gives an entry counter to an object no target announced`
         );
+    // CR 701.24a + CR 400.7 — "shuffle it into its owner's library": the
+    // trigger's own card leaves the graveyard the head put it in for its
+    // owner's library, which is then shuffled. The owner is read off the
+    // moved card (CR 108.3 — a stolen permanent's owner is not the
+    // ability's controller).
+    if (frame.shuffle === true) {
+        if (
+            object.kind !== "subject" ||
+            !namesOwnCardInGraveyard(object.subject, site)
+        )
+            return unlowerable(
+                `"${frame.phrase}": only the trigger's own card, put into a graveyard by its head, is shuffled by this frame`
+            );
+        const bind = walk.nextBind("shuffled");
+        return lowered([
+            {
+                op: "moveZone",
+                target: { ref: "$source" },
+                to: "library",
+                bind,
+            },
+            {
+                op: "libraryLook",
+                action: "shuffle",
+                player: { ref: `${bind}.owner` },
+            },
+        ]);
+    }
     switch (object.kind) {
         // CR 701.38 — lowered by the chain, which holds the vote's binding.
         case "vote-winners":
@@ -15951,6 +16009,26 @@ function lowerMoveZone(
             )
         );
     }
+    // CR 400.7 + CR 110.2a — "put it onto the battlefield" behind a head
+    // that put the SOURCE into a graveyard: the card enters from the zone the
+    // head put it in, under the control of the player the effect tells to
+    // put it there (the ability's controller), or of its owner when the line
+    // says so. CR 113.8 — a head that fires from the graveyard (its card is
+    // `$source` itself) has the owner for controller, the `moveZone`
+    // default; only a battlefield departure's controller may be another
+    // player. A card gone from there by resolution is a new object
+    // (CR 400.7), and `moveZone` leaves it where it is.
+    if (zone.zone === "battlefield" && namesOwnCardInGraveyard(subject, site))
+        return lowered([
+            entering({
+                op: "moveZone",
+                target: { ref: "$source" },
+                to: "battlefield",
+                ...(zone.owner === "its-owner" || firesFromGraveyard(site)
+                    ? {}
+                    : { controller: "controller" as const }),
+            }),
+        ]);
     // CR 400.7e — "return that card to its owner's hand": the card the site's
     // zone change put into a graveyard. Only the hand is read — the one
     // destination a printed line asks for — so no other zone pair is claimed.
@@ -15958,6 +16036,12 @@ function lowerMoveZone(
         const card = site.antecedents?.card;
         if (card === undefined)
             return unlowerable('"that card" names no card at this site');
+        // A self head calls its own card "it" ("shuffle it into …"); "that
+        // card" there names no other card, and is left unread.
+        if (firesFromGraveyard(site))
+            return unlowerable(
+                '"that card" behind a self head names no card but the source'
+            );
         // CR 701.13a — "exile that card": the card sits in a graveyard, so it
         // is the graveyard-card `moveZone`, not the battlefield `exile` Op.
         if (zone.zone === "exile")

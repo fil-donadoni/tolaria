@@ -30,7 +30,10 @@
  *                 (CR 701.13a: "move it to the exile zone from wherever it
  *                 is"; CR 406.1 — exile is ONE shared holding area, so the
  *                 destination carries no owner slot and no "into exile"
- *                 spelling: the verb is the destination).
+ *                 spelling: the verb is the destination). "Shuffle <object>
+ *                 into its owner's library" and "its owner shuffles
+ *                 <object> into their library" are the same move into the
+ *                 owner's library, then its shuffle (CR 701.24a).
  *  - `shuffle`  — the bare "shuffle" (CR 701.24a), the "that player shuffles"
  *                 that closes a search of another player's library, and the
  *                 instant tutors' "shuffle and put <pronoun> on top", whose
@@ -451,6 +454,13 @@ export type FrameIR =
            * except by the player the instruction let look at it.
            */
           readonly faceDown?: true;
+          /**
+           * CR 701.24a — "shuffle it into its owner's library" /
+           * "its owner shuffles it into their library": the move into the
+           * library, then that library is shuffled. `to` is the owner's
+           * library with no end.
+           */
+          readonly shuffle?: true;
           /** The member as printed, the prompt a chooser reads. */
           readonly phrase: string;
       }
@@ -1996,7 +2006,12 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "moveZone",
-        opens: /^(?:put|exile|return) /i,
+        // CR 701.24a — the shuffle spellings of a move into the owner's
+        // library open it too, on "it" only: "Shuffle {self} into …" is the
+        // resolving spell's own sentence (CR 608.2n,
+        // `shuffle-self-into-library`), and a graveyard or an announced
+        // target shuffled in is another sentence's.
+        opens: /^(?:(?:put|exile|return) |shuffle it into its owner's library$|its owner shuffles it into their library$)/i,
     },
     {
         name: "shuffle",
@@ -2461,6 +2476,10 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
     ["a sorcery card", { type: "Sorcery" }],
 ]);
 
+/** CR 701.24a — the two spellings of shuffling one object into its owner's
+ *  library: the imperative, and the owner as the acting player. */
+const SHUFFLE_INTO_OWNERS_LIBRARY =
+    /^(?:shuffle (it) into its owner's library|its owner shuffles (it) into their library)$/;
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
 /** CR 400.3 — a card goes to its owner's graveyard, whose player "that player"
@@ -3183,6 +3202,33 @@ function readMoveMember(
             tapped: false,
             phrase: lower,
         });
+    const shuffled = lower.match(SHUFFLE_INTO_OWNERS_LIBRARY);
+    if (shuffled !== null) {
+        const object = readMoveObject(
+            shuffled[1] ?? shuffled[2]!,
+            ctx,
+            referent
+        );
+        if (!object.ok) return object;
+        // CR 701.24a — one object, its OWNER's library: the trigger's own
+        // card is the one the lowering reads (`namesOwnCardInGraveyard`).
+        if (
+            object.value.kind !== "subject" ||
+            object.value.subject.kind !== "pronoun"
+        )
+            return fail(
+                "only the source's own card is shuffled into its owner's library by this frame",
+                lower
+            );
+        return ok({
+            frame: "moveZone",
+            object: object.value,
+            to: { zone: "library", owner: "its-owner" },
+            tapped: false,
+            shuffle: true,
+            phrase: lower,
+        });
+    }
     const verb = lower.match(MOVE_VERB);
     if (verb === null) return null;
     const word = verb[1]!;

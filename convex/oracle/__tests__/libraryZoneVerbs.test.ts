@@ -375,13 +375,6 @@ describe("library-zone verbs — refused neighbours", () => {
         );
     });
 
-    it("refuses shuffling a permanent that dies (an ability has no card to shuffle)", () => {
-        expectUnparsed(
-            "When this creature dies, shuffle it into its owner's library.",
-            "Creature — Dragon"
-        );
-    });
-
     it("refuses shuffling the source from an ability (a creature's own trigger)", () => {
         expectUnparsed(
             "When Probe enters, shuffle Probe into its owner's library.",
