@@ -5,8 +5,10 @@ import CoverageFormatRow from "./coverage-format-row";
 
 export default function CoverageFormatsPanel({
     formats,
+    breakdown,
 }: {
     formats: CorpusCoverage["formats"];
+    breakdown: boolean;
 }) {
     return (
         <Panel>
@@ -21,6 +23,7 @@ export default function CoverageFormatsPanel({
                             key={row.format}
                             name={FORMAT_LABELS[row.format]}
                             counts={row}
+                            breakdown={breakdown}
                         />
                     ))}
                 </ul>

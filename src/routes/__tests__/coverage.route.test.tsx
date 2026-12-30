@@ -3,7 +3,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import coverage from "../../../data/corpus-coverage.json";
-import { completePercent } from "~/lib/corpusCoverage";
+import {
+    COVERAGE_ROWS,
+    completeCount,
+    completePercent,
+    formatCount,
+} from "~/lib/corpusCoverage";
 import CoverageRoute from "../coverage.route";
 
 const { useQuery } = vi.hoisted(() => ({ useQuery: vi.fn() }));
@@ -54,6 +59,36 @@ describe("CoverageRoute", () => {
             container.querySelectorAll("[data-coverage-format]")
         ).toHaveLength(coverage.formats.length);
         expect(getByText("Premodern")).toBeTruthy();
+    });
+
+    /** Everything the counts panels say, the admin list left out. */
+    function countsText(): string {
+        const { container } = render(<CoverageRoute />);
+        container.querySelector("[data-corpus-bot-gaps]")?.remove();
+        return container.textContent ?? "";
+    }
+    const BREAKDOWN = /by hand|from the card's text|playable/i;
+
+    it.each([
+        ["a non-admin", {}],
+        ["a user still loading", undefined],
+    ])("shows %s how many cards are complete, not how", (_who, user) => {
+        signedInAs(user);
+        const text = countsText();
+        for (const counts of [coverage.total, ...coverage.formats])
+            expect(text).toContain(
+                `${formatCount(completeCount(counts))} of ${formatCount(counts.cards)} cards complete`
+            );
+        expect(text).not.toMatch(BREAKDOWN);
+    });
+
+    it("shows an admin where the cards stand", () => {
+        signedInAs({ isAdmin: true });
+        const text = countsText();
+        for (const { label } of COVERAGE_ROWS) expect(text).toContain(label);
+        expect(text).toContain(
+            `${formatCount(coverage.formats[0].handWritten)} by hand`
+        );
     });
 
     it.each([
