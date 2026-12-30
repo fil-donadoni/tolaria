@@ -1828,13 +1828,22 @@ const SELF_PUMP_COUNTED = /^(.+) gets ([+-]\d+)\/([+-]\d+) (for each .+)$/;
 /**
  * CR 613.4c — "This creature gets +1/+1 for each artifact you control",
  * "<name> gets +1/+0 for each card in your hand": the permanent's own bonus
- * per member of the static counted set ({@link readForEachTerm}). The forms
- * the narrower frames above read keep their own shape; any set the shared
- * reader refuses, and any rider after it, fail here.
+ * per member of the static counted set ({@link readForEachTerm}). The one
+ * self-bonus rule over a set: the two frames above are its first readings,
+ * kept because a token's static key is chosen off their shape, and every
+ * other set goes to the shared reader. A set that reader refuses, and any
+ * rider after it, fail here.
  */
 const selfPumpPerCountedSetRule: Rule<StaticClauseIR> = rule(
     "self pump per counted set",
     (span, ctx): RuleResult<StaticClauseIR> => {
+        for (const frame of [
+            selfPumpPerGraveyardCardRule,
+            selfPumpPerControlledRule,
+        ]) {
+            const read = frame.run(span, ctx);
+            if (read.ok) return read;
+        }
         const match = span.match(SELF_PUMP_COUNTED);
         if (match === null)
             return fail('not "<self> gets +N/+N for each <set>"', span);
@@ -5266,6 +5275,20 @@ function readCountedPump(
     if (match === null) return undefined;
     const count = readForEachTerm(match[3]!, ctx);
     if (!count.ok) return count;
+    // "Other" names the object the sentence sets apart. On a host bonus that
+    // is the Aura or Equipment only when the set is of its kind and holds no
+    // creature: "each other creature you control" sets apart the HOST, which
+    // no filter can name, so it is refused.
+    const term = count.value;
+    if (
+        "filter" in term &&
+        term.filter.excludeSource === true &&
+        [term.filter.types ?? "Creature"].flat().includes("Creature")
+    )
+        return fail(
+            `"${match[3]}" — "other" beside a creature sets apart the host, not the source`,
+            predicate
+        );
     const effects: HostEffectIR[] = [
         {
             kind: "pt-buff",
@@ -6989,8 +7012,6 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,
         asLongAsStaticRule,
-        selfPumpPerGraveyardCardRule,
-        selfPumpPerControlledRule,
         selfPumpPerNamesakeRule,
         selfPumpPerCountedSetRule,
         abilityLossPtSetRule,
