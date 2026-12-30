@@ -10,7 +10,7 @@ import {
     makeState,
     pushSpell,
 } from "../../../__tests__/setup.helper";
-import { getCardByName, preloadDefinitions } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
 import { strongholdGambit } from "../red.cards";
 
 const GAMBIT = "0d18050e-9aad-471e-a6ae-66e5fa2bbb6f";
@@ -61,7 +61,7 @@ const onField = (s: GameState, i: number) =>
     s.players[i].battlefield.map((c) => c.id);
 const inHand = (s: GameState, i: number) => s.players[i].hand.map((c) => c.id);
 
-const WARDEN = getCardByName("Soul Warden").id; // Creature, MV 1, "another creature enters"
+const WARDEN = getDefinition("d96266b3-a7cb-40ce-a328-ac13719fe5f0").id; // Creature, MV 1, "another creature enters"
 
 describe("Stronghold Gambit (CR 101.4, 701.20a, 202.3)", () => {
     it("puts only the lower-mana-value creature onto the battlefield", () => {
