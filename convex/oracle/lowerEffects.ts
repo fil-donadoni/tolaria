@@ -6239,6 +6239,29 @@ function lowerSentenceBody(
                 return unlowerable(
                     "returning this card from the graveyard needs an ability that functions there"
                 );
+            // CR 603.7a + CR 603.7c — the delayed return captures the card
+            // where it sits now and moves it only if it is still in the
+            // graveyard at the next end step; a card that left and came back
+            // is a new object the capture no longer names (CR 400.7).
+            if (sentence.delayed !== undefined)
+                return lowered([
+                    {
+                        op: "delayedTrigger",
+                        timing: sentence.delayed,
+                        oracleText:
+                            "Return this card from your graveyard to the battlefield tapped at the beginning of the next end step.",
+                        capture: { $self: { ref: "$source" } },
+                        effects: [
+                            {
+                                op: "moveZone",
+                                target: { ref: "$self" },
+                                from: "graveyard",
+                                to: "battlefield",
+                                tapped: true,
+                            },
+                        ],
+                    },
+                ]);
             if (sentence.attachedTo === undefined)
                 return lowered([
                     {

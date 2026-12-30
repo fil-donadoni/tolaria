@@ -1341,6 +1341,16 @@ export function lowerCondition(
                 ? { kind: "was-cast", ...condition.test }
                 : '"if you cast it" needs a head that fires when one permanent enters';
         case "entered-or-cast-from-graveyard":
+            // CR 603.4 — "it" is the ONE permanent an "enters" head
+            // introduced; the event it entered on records its owner and its
+            // cast, whose graveyard "your graveyard" asks about.
+            if (condition.graveyard === "yours")
+                return head.kind === "enters" && head.oneOrMore !== true
+                    ? {
+                          kind: "entered-or-cast-from-graveyard",
+                          graveyard: "yours",
+                      }
+                    : '"if it entered from your graveyard" needs a head that fires when one permanent enters';
             // CR 603.4 — "they" are the permanents a "one or more … enter"
             // head introduced; the event each of them entered on carries the
             // provenance the condition reads.
@@ -1507,6 +1517,15 @@ function returnsSelfToBattlefieldUnattached(
     );
 }
 
+/** CR 603.7a — "return this card from your graveyard to the battlefield
+ *  tapped at the beginning of the next end step", the delayed form. */
+function isDelayedSelfReturn(sentence: EffectSentenceIR): boolean {
+    return (
+        sentence.kind === "return-self-from-graveyard" &&
+        sentence.delayed !== undefined
+    );
+}
+
 /** CR 113.6m — a (possibly optional or paid) "return this card from your
  *  graveyard". */
 function returnsSelfFromGraveyard(sentence: EffectSentenceIR): boolean {
@@ -1600,10 +1619,15 @@ export function lowerTriggeredAbility(input: {
     // CR 303.4f — an Aura put onto the battlefield by an effect naming no host
     // has its controller choose one as it enters, a choice this lowering does
     // not raise. A non-Aura source needs none; the draw and "at the beginning
-    // of" heads have a fixture for it on this slot.
+    // of" heads have a fixture for it on this slot, and so does the delayed
+    // return behind another permanent's "enters" head (CR 603.7a).
     const hostlessReturn =
         input.sourceNotAura === true &&
-        (input.head.kind === "card-drawn" || input.head.kind === "phase");
+        (input.head.kind === "card-drawn" ||
+            input.head.kind === "phase" ||
+            (input.head.kind === "enters" &&
+                input.head.scope !== "self" &&
+                input.effects.every(isDelayedSelfReturn)));
     if (
         !hostlessReturn &&
         input.effects.some(returnsSelfToBattlefieldUnattached)
