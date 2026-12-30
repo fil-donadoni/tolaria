@@ -219,6 +219,92 @@ describe("counted set — goldens, real corpus cards", () => {
     });
 });
 
+describe("counted set — the narrower frames' old neighbours, now forms of the set", () => {
+    it.each([
+        [
+            "This creature gets +1/+1 for each land card in your graveyard.",
+            {
+                power: 1,
+                count: { kind: "controller-graveyard-cards", types: ["Land"] },
+            },
+        ],
+        [
+            "This creature gets +1/+1 for each creature card in your opponents' graveyards.",
+            {
+                power: 1,
+                count: {
+                    kind: "graveyard-cards",
+                    whose: "opponents",
+                    types: ["Creature"],
+                },
+            },
+        ],
+        [
+            "Probe gets +1/+1 for each creature card in your graveyard.",
+            { power: 1, count: GRAVEYARD_CREATURES },
+        ],
+        [
+            "This creature gets -1/-1 for each creature card in your graveyard.",
+            { power: -1, count: GRAVEYARD_CREATURES },
+        ],
+        [
+            "This creature gets +1/+0 for each Rat an opponent controls.",
+            {
+                power: 1,
+                count: {
+                    kind: "battlefield-permanents",
+                    filter: {
+                        subtypes: ["Rat"],
+                        controllerRelation: "opponents",
+                    },
+                },
+            },
+        ],
+        [
+            "This creature gets +1/+0 for each other Rat on the battlefield.",
+            {
+                power: 1,
+                count: {
+                    kind: "battlefield-permanents",
+                    filter: { subtypes: ["Rat"], excludeSource: true },
+                },
+            },
+        ],
+    ])("%s", (text, expected) => {
+        const [effect, ...rest] =
+            compiled(creature(text, "Probe", "Creature — Rat"))
+                .compiledStaticEffects ?? [];
+        expect(rest).toEqual([]);
+        expect(effect).toMatchObject({
+            kind: "pt-buff",
+            appliesTo: "self",
+            ...expected,
+        });
+    });
+
+    it("Pennon Blade — an Equipment's bonus per creature you control", () => {
+        expect(
+            compiled(
+                equipment(
+                    "Equipped creature gets +1/+1 for each creature you control.",
+                    "Pennon Blade"
+                )
+            ).compiledStaticEffects
+        ).toEqual([
+            {
+                kind: "pt-buff",
+                appliesTo: "host",
+                power: 1,
+                toughness: 1,
+                count: {
+                    kind: "controlled-permanents",
+                    filter: { types: ["Creature"], controllerRelation: "you" },
+                },
+            },
+        ]);
+    });
+});
+
 describe("counted set — refused neighbours (fail-closed)", () => {
     it.each([
         [

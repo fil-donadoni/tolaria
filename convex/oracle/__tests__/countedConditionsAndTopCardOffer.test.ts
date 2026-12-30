@@ -177,7 +177,6 @@ describe("'gets +N/+N for each <permanent> you control' (CR 613.4c)", () => {
 
     it.each([
         "This creature gets +1/+0 for each other Rat.",
-        "This creature gets +1/+0 for each Rat an opponent controls.",
         "This creature gets +1/+0 for each basic land type among lands you control.",
     ])("refuses %j", (text) => {
         expect(refused(bear(text))).toBe(true);

@@ -107,10 +107,11 @@
  *
  *   "Equipped creature gets +N/+N and loses <keyword>"
  *
- * (Colossus Hammer, Starforged Sword). A quoted grant, "loses" with no P/T
- * clause before it or more than one keyword after it, "is every creature
- * type", a combat restriction and a "for each" count are each refused, as is
- * the sentence on a card that is not an Equipment.
+ * (Colossus Hammer, Starforged Sword), and a P/T clause "for each <set>"
+ * (Nettlecyst, `readCountedPump`). A quoted grant, "loses" with no P/T clause
+ * before it or more than one keyword after it, "is every creature type" and a
+ * combat restriction are each refused, as is the sentence on a card that is
+ * not an Equipment.
  *
  * SINGULAR "gets" with any OTHER subject is refused: essentially every printed
  * "<x> gets +N/+N." with a singular subject is either attached-scope or
@@ -5466,9 +5467,10 @@ const EQUIPPED_SUBJECT = /^Equipped creature (.+)$/;
  * to; the sentence names that ONE object, so the frame carries no filter. The
  * card must be an Equipment (CR 301.5): CR 301.5f lets any permanent say
  * "equipped creature", but no golden pins a non-Equipment printing it, so the
- * sentence there is refused, not read. Every tail beyond the P/T clause and
- * one keyword list — a quoted ability, "loses", "is every creature type",
- * "can't block", "for each …" — fails the frame whole.
+ * sentence there is refused, not read. The P/T clause may count a set ("for
+ * each artifact you control", `readCountedPump`). Every tail beyond the P/T
+ * clause and one keyword list — a quoted ability, "loses", "is every creature
+ * type", "can't block" — fails the frame whole.
  */
 const equippedHostRule: Rule<StaticClauseIR> = rule(
     "equipped host",
