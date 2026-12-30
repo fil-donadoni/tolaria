@@ -280,7 +280,7 @@ export const serumPowder = defineCard(() => ({
             cost: { tap: true },
             useStack: false,
             effect: (ctx) => ctx.addMana({ C: 1 }),
-            manaChoices: [{ C: 1 }],
+            manaProduced: { C: 1 },
         },
     ],
 }));
