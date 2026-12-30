@@ -6243,6 +6243,87 @@
     },
     "oath: declines the dig when its library holds no creature": null,
     "oath: takes the free body when its library is creature-dense": null,
+    "Open-ended spell group: exiles the creature spell on the stack with Mindbreak Trap": {
+        "cards": [
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mindbreak Trap",
+                "owner": "opp",
+                "zone": "hand"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "turn": 6,
+        "priority": "opp",
+        "passCount": 1,
+        "landsPlayed": {
+            "me": 1
+        },
+        "libraryCount": 20,
+        "stack": [
+            {
+                "kind": "spell",
+                "name": "Craw Wurm",
+                "controller": "me"
+            }
+        ]
+    },
     "opponent's choice: casts Chainer's Edict at the opponent's only creature": {
         "cards": [
             {
