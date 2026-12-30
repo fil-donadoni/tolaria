@@ -383,7 +383,14 @@ export const alternativeCostSlot: Rule<SlotIR> = rule<SlotIR>(
             // Only a hand pitch is read behind the gate: a permanent leg or a
             // life-plus-pitch on a turn condition is a different printed form.
             const pitch = readBody(notYourTurn[1]!);
-            if (pitch === null || pitch.hand === undefined)
+            // A turn-gated pitch of mana value X is a form no card prints.
+            if (
+                pitch === null ||
+                pitch.hand === undefined ||
+                pitch.hand.requirements.some(
+                    (r) => r.filter.manaValueEquals !== undefined
+                )
+            )
                 return fail(
                     `"${notYourTurn[1]}" is not a hand pitch this grammar reads behind "If it's not your turn" (CR 118.9)`,
                     span
