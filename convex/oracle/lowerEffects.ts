@@ -9715,9 +9715,11 @@ function lowerFrameChain(
             case "extraCombat":
                 ops.push({ op: "extraCombat" });
                 break;
-            // CR 614.10 — the controller's next turn does not happen.
+            // CR 614.10a — the controller's next turn does not happen; each
+            // further turn counted is one more skip, accumulated on the count.
             case "skipNextTurn":
-                ops.push({ op: "skipNextTurn", player: "controller" });
+                for (let i = 0; i < (frame.count ?? 1); i++)
+                    ops.push({ op: "skipNextTurn", player: "controller" });
                 break;
             // CR 701.71a — the keyword action's whole composition, the one
             // factory a hand-written definition splices (Guard C round-trip).
