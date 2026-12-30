@@ -17247,6 +17247,8 @@ export function buildSpellContext(
                         state,
                         lki
                     ),
+                    // CR 608.2h — the entry stamp the raw record carries.
+                    enteredThisTurn: lki.enteredOnTurn === state.turn,
                 },
                 filter,
                 { supertypesOf: liveSupertypesOf }

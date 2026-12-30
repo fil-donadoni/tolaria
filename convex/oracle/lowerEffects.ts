@@ -13167,6 +13167,19 @@ function gatePredicate(
             return unlowerable(
                 "two joined conditions are not one predicate (CR 608.2c)"
             );
+        // CR 608.2h — the source's entry stamp as it resolves, or as it last
+        // existed on the battlefield once it has left. A resolving spell is
+        // no permanent that entered.
+        case "self-not-entered-this-turn":
+            if (site.resolvingSpell === true)
+                return unlowerable(
+                    '"this creature entered this turn" names no permanent a resolving spell is'
+                );
+            return lowered({
+                objectMatchesFilter: { ref: "$source" },
+                filter: { enteredThisTurn: false },
+                lastKnown: true,
+            });
         // CR 608.2c — the source's own creature type, read as it resolves.
         case "self-is":
             return lowered({
