@@ -6764,7 +6764,7 @@ export type GameState = {
      *  become creatures later in the turn". Checked in
      *  `validateAttackerEligibility` ALONGSIDE the per-instance one, it covers
      *  every creature no matter when it entered. Set by
-     *  `SpellContext.setAllCreaturesCantAttackThisTurn`, the GAME-scoped
+     *  `SpellContext.setAllCreaturesCantAttack`, the GAME-scoped
      *  sibling of `setCantAttackThisTurn` — the same relationship
      *  `preventAllCombatDamageThisTurn` bears to a per-source damage shield.
      *  Cleared at CLEANUP (CR 514.2), same boundary as `allCreaturesMustAttack`. */
