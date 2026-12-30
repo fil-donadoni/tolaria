@@ -26904,7 +26904,14 @@ export type AlternativeCostCondition =
      *  which only a cast advances: a copy is never cast (CR 707.10), and a
      *  spell countered after it was cast still was. Opponents are counted
      *  one at a time, never summed. */
-    | { kind: "opponent-cast-spells-this-turn"; min: number };
+    | { kind: "opponent-cast-spells-this-turn"; min: number }
+    /** Only while ONE opponent of the caster has had at least `min` cards put
+     *  into their graveyard this turn, from any zone (CR 118.9 — "If an
+     *  opponent had three or more cards put into their graveyard from anywhere
+     *  this turn"). Reads that opponent's own
+     *  `PlayerState.cardsPutIntoGraveyardThisTurn`, which counts arrivals: a
+     *  card that has left since still counts, a token never does (CR 111.6). */
+    | { kind: "opponent-cards-put-into-graveyard-this-turn"; min: number };
 
 /** CR 601.3a — a card-level SELF cast condition: "Cast this spell only if
  *  <board predicate>" (Blizzard, ICE — "Cast this spell only if you control a

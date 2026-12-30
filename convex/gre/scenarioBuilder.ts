@@ -2815,6 +2815,9 @@ function seedSeatTurnHistory(
         history.creaturesExiledUnderControlThisTurn
     );
     player.leftGraveyardThisTurn = positive(history.leftGraveyardThisTurn);
+    player.cardsPutIntoGraveyardThisTurn = positive(
+        history.cardsPutIntoGraveyardThisTurn
+    );
     if (history.sacrificedThisTurn?.length) {
         player.sacrificedThisTurn = history.sacrificedThisTurn.map((r) => ({
             types: [...r.types],
@@ -2884,6 +2887,10 @@ function lowerSeatTurnHistory(
     }
     if (player.leftGraveyardThisTurn) {
         seat.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
+    }
+    if (player.cardsPutIntoGraveyardThisTurn) {
+        seat.cardsPutIntoGraveyardThisTurn =
+            player.cardsPutIntoGraveyardThisTurn;
     }
     if (player.sacrificedThisTurn?.length) {
         seat.sacrificedThisTurn = player.sacrificedThisTurn.map((r) => ({
@@ -3369,6 +3376,8 @@ export function buildStateFromScenario(
     p2.drawnThisTurn = undefined;
     p1.leftGraveyardThisTurn = undefined;
     p2.leftGraveyardThisTurn = undefined;
+    p1.cardsPutIntoGraveyardThisTurn = undefined;
+    p2.cardsPutIntoGraveyardThisTurn = undefined;
     p1.nontokenCreaturesToGraveyardThisTurn = undefined;
     p2.nontokenCreaturesToGraveyardThisTurn = undefined;
     p1.creaturesDiedUnderControlThisTurn = undefined;

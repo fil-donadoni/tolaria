@@ -2613,6 +2613,9 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     creaturesExiledUnderControlThisTurn: v.optional(v.number()),
     // CR 400.7 — cards that left this seat's graveyard this turn.
     leftGraveyardThisTurn: v.optional(v.number()),
+    // CR 404.1 — cards put into this seat's graveyard this turn, from any
+    // zone, those that have since left included.
+    cardsPutIntoGraveyardThisTurn: v.optional(v.number()),
     // CR 701.21a / 400.7 — the last known types and subtypes of each
     // permanent this seat sacrificed this turn.
     sacrificedThisTurn: v.optional(
@@ -4681,6 +4684,7 @@ export type ScenarioSeatTurnHistory = {
     creaturesDiedUnderControlThisTurn?: number;
     creaturesExiledUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
+    cardsPutIntoGraveyardThisTurn?: number;
     sacrificedThisTurn?: { types: CardType[]; subtypes: string[] }[];
     enteredUnderControlThisTurn?: {
         types: CardType[];
@@ -5358,6 +5362,7 @@ function normalizeSeatTurnHistory(
         "creaturesDiedUnderControlThisTurn",
         "creaturesExiledUnderControlThisTurn",
         "leftGraveyardThisTurn",
+        "cardsPutIntoGraveyardThisTurn",
         "equipActivationsThisTurn",
         "spellsWarpedThisTurn",
         "manaSpentOnSpellsThisTurn",

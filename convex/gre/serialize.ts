@@ -812,6 +812,7 @@ type CompactPlayer = {
     lastDrawnCardId?: string;
     drawnThisTurn?: string[];
     leftGraveyardThisTurn?: number;
+    cardsPutIntoGraveyardThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
     creaturesExiledUnderControlThisTurn?: number;
@@ -930,6 +931,11 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     // survive a save/load taken between the two end steps of the same turn.
     if (player.leftGraveyardThisTurn) {
         out.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
+    }
+    // CR 118.9 — its arrival twin gates an alternative cost for the whole turn.
+    if (player.cardsPutIntoGraveyardThisTurn) {
+        out.cardsPutIntoGraveyardThisTurn =
+            player.cardsPutIntoGraveyardThisTurn;
     }
     // CR 700.4 — a mid-turn save/load must not zero a count a later "for each"
     // reads.
@@ -1099,6 +1105,10 @@ function expandPlayer(
     }
     if (player.leftGraveyardThisTurn !== undefined) {
         result.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
+    }
+    if (player.cardsPutIntoGraveyardThisTurn !== undefined) {
+        result.cardsPutIntoGraveyardThisTurn =
+            player.cardsPutIntoGraveyardThisTurn;
     }
     if (player.nontokenCreaturesToGraveyardThisTurn !== undefined) {
         result.nontokenCreaturesToGraveyardThisTurn =
