@@ -2797,6 +2797,15 @@ export const targetFilterRule: Rule<TargetRequirement> = subGrammar(
         // cannot express, and each stays refused under its own gap key.
         if (span === "target spell")
             return ok({ type: "spell", count: 1 } as TargetRequirement);
+        // CR 112.2 — a spell's controller is the player who put it on the
+        // stack; CR 102.2 — in a two-player game (ADR 0010) the one who
+        // isn't you is your opponent.
+        if (span === "target spell you don't control")
+            return ok({
+                type: "spell",
+                count: 1,
+                controller: "opponent",
+            } as TargetRequirement);
         if (span === ANY_NUMBER_OF_TARGET_SPELLS)
             return ok({
                 type: "spell",

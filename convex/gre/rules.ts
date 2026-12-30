@@ -5894,14 +5894,20 @@ function raiseTriggerModeAnnouncement(state: GameState): boolean {
             continue;
         }
         if (lists.length === 1) {
-            stampAnnouncedModes(item, lists[0]);
+            // CR 700.2b — "If no mode is chosen, the ability is removed
+            // from the stack": the sole list is the empty one when an "up
+            // to one" trigger has no choosable mode.
+            if (lists[0].length === 0) state.stack.splice(i, 1);
+            else stampAnnouncedModes(item, lists[0]);
             continue;
         }
         const bounds = modeSelectionBounds(selection, facts);
         const max = bounds.repeats
             ? bounds.max
             : Math.min(bounds.max, choosable.length);
-        const several = max > 1;
+        // CR 700.2b — "choose up to one" is a pick of one mode or none: the
+        // same multi-select surface, confirmed with nothing picked.
+        const several = max > 1 || bounds.min === 0;
 
         state.pendingChoices = [
             ...(state.pendingChoices ?? []),
@@ -5922,9 +5928,12 @@ function raiseTriggerModeAnnouncement(state: GameState): boolean {
                     // A multi-select row shows the whole bullet line.
                     ...(several ? { oracleText: m.oracleText } : {}),
                 })),
-                prompt: several
-                    ? "Choose the modes for this triggered ability."
-                    : "Choose a mode for this triggered ability.",
+                prompt:
+                    max > 1
+                        ? "Choose the modes for this triggered ability."
+                        : several
+                          ? "Choose up to one mode for this triggered ability."
+                          : "Choose a mode for this triggered ability.",
             },
         ];
         state.priorityPlayerId = state.pendingChoices[0].playerId;

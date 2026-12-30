@@ -2674,6 +2674,7 @@ function withAnnouncedModes(
     const built = resolveTriggerHead({
         ...descriptor,
         modes: undefined,
+        modeSelection: undefined,
         effects: script,
     });
     if (built.effects !== script || built.resolve !== undefined)

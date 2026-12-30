@@ -258,6 +258,10 @@ export function modePickerHeading(constraint: ModePickerConstraint): string {
     if (constraint.min === constraint.max) {
         return `Choose ${countWord(constraint.min)}`;
     }
+    // CR 700.2b — "choose up to one": no mode is a legal answer.
+    if (constraint.min === 0) {
+        return `Choose up to ${countWord(constraint.max)}`;
+    }
     return `Choose ${constraint.min}–${constraint.max}`;
 }
 
