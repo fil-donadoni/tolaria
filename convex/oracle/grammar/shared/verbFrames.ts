@@ -1893,6 +1893,13 @@ export type GateConditionIR =
      */
     | { readonly kind: "self-is"; readonly subtype: string }
     /**
+     * CR 608.2c + CR 608.2h — "<effect> unless this creature entered this
+     * turn": the ability's own source has NOT entered the battlefield this
+     * turn as the ability resolves, read off its last known information once
+     * it has left.
+     */
+    | { readonly kind: "self-not-entered-this-turn" }
+    /**
      * CR 119.3 + CR 608.2c — "If they lost life this turn, <effect>": the
      * named player's per-turn life-loss tally is above zero as the ability
      * resolves (losing 0 life never enters it). `player` is the player a
@@ -5628,6 +5635,14 @@ export function gatedBody(
             condition,
             body: parsed.value,
         });
+    // CR 608.2c — "If you do, <effect> unless <condition>": the condition
+    // gates the effect the "if you do" sentence performs, inside it.
+    if (parsed.value.role === "if-you-do")
+        return ok({
+            ...parsed.value,
+            text: span,
+            effect: gateFrame(condition, parsed.value.effect),
+        });
     if (parsed.value.role !== "effect")
         return fail(
             `a condition gates an effect, not a ${parsed.value.role}`,
@@ -5635,16 +5650,16 @@ export function gatedBody(
         );
     return ok({
         role: "effect" as const,
-        effect: {
-            frames: [
-                {
-                    frame: "gate" as const,
-                    condition,
-                    effect: parsed.value.effect,
-                },
-            ],
-        },
+        effect: gateFrame(condition, parsed.value.effect),
     });
+}
+
+/** The one `gate` frame holding `effect` behind `condition`. */
+function gateFrame(
+    condition: GateConditionIR,
+    effect: EffectSentenceIR
+): EffectSentenceIR {
+    return { frames: [{ frame: "gate" as const, condition, effect }] };
 }
 
 /** CR 608.2c — a replacement's clause without its "instead", printed leading
