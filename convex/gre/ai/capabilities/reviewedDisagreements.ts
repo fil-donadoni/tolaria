@@ -83,8 +83,8 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
         {
             // Transmute Artifact
             cardId: "6eab6765-eba3-4844-81ca-ae37a6e903df",
-            rule: "in-graveyard.enabler",
-            reason: "its body is a closure with no script beside it: no rule can read it",
+            rule: "cheat.enabler",
+            reason: "a found artifact above the sacrificed one's mana value enters only if the difference is paid, so the card is tutored at its price: the rule reads a ceiling off the pick's filter alone, and a bound set by the card sacrificed is none there",
         },
         {
             // Oath of Lim-Dûl
