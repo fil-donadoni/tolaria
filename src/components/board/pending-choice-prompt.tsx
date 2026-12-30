@@ -50,6 +50,7 @@ import ShortcutResponsePrompt from "~/components/board/shortcut-response-prompt"
 import TriggerOrderPrompt from "~/components/board/trigger-order-prompt";
 import OptionalAnswerToggles from "~/components/board/optional-answer-toggles";
 import { useOptionalAnswer } from "~/hooks/useOptionalAnswer";
+import { usePendingChoiceHighlight } from "~/hooks/usePendingChoiceHighlight";
 import PendingChoiceDoneButton from "~/components/board/pending-choice-done-button";
 import TriggerModeMultiPick from "~/components/board/trigger-mode-multi-pick";
 
@@ -75,6 +76,7 @@ export default function PendingChoicePrompt({
     gameId: Id<"games">;
 }) {
     const { allPlayers } = useGameContext();
+    usePendingChoiceHighlight(choice.subjectInstanceId);
     // Issue #1813 (review fixup #1823) — pin only when THIS choice requires a
     // board tap WHILE THE PROMPT IS OPEN: every `zone: "battlefield"` choice
     // (a may-pay sacrifice/threshold leg, `choose-aura-host`, a zone-pick from
