@@ -1246,6 +1246,12 @@ function resolveValueAgainstBoard(
     // clamp here would instead price Dark Suspicions as if it always did
     // something.
     if ("difference" in v) {
+        // A bound characteristic or a `sum` over a pick reads what an earlier
+        // Op chose at resolution: nothing a pre-cast valuation can see.
+        const unseen = (o: EffectDifferenceTallyOperand): boolean =>
+            typeof o !== "number" && ("ref" in o || "sum" in o);
+        if (unseen(v.difference.from) || unseen(v.difference.minus))
+            return CF_ASSUMED_REF_FALLBACK;
         const operand = (o: EffectDifferenceTallyOperand): number => {
             if (typeof o === "number") return o;
             // issue #3240 — the third terminal `difference` accepts. Same
@@ -1258,6 +1264,7 @@ function resolveValueAgainstBoard(
                           ?.drawnThisTurn?.length ?? 0)
                     : CF_ASSUMED_REF_FALLBACK;
             }
+            if ("ref" in o || "sum" in o) return CF_ASSUMED_REF_FALLBACK;
             return resolveCountSpecAgainstBoard(
                 state,
                 perspectivePlayerId,

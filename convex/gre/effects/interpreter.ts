@@ -108,6 +108,7 @@ import type {
     GainControlDuration,
     ManaCost,
     MayPayCost,
+    EffectSumValue,
     CardType,
     MillRepeatCondition,
     MovableZone,

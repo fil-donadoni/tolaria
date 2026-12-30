@@ -150,8 +150,8 @@ function movesFound(ops: readonly EffectOp[], found: string): boolean {
         move.op === "moveZone" &&
         onlyKeys(move, ["op", "cards", "player", "from", "to"]) &&
         isRef((move as { cards?: unknown }).cards, found) &&
-        move.player === "controller" &&
-        move.from === "library" &&
+        (move as { player?: unknown }).player === "controller" &&
+        (move as { from?: unknown }).from === "library" &&
         move.to === "battlefield"
     );
 }
