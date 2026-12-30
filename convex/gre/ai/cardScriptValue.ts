@@ -69,6 +69,7 @@ import {
     tappedOnNextStepOf,
 } from "./latentBoard";
 import { activationCostPrice } from "./activationCostPrice";
+import { withAnnouncedOpponents, type TargetAnnouncement } from "./targetSlots";
 import type { CardInstanceState } from "../state";
 import type { OpValue, ValueTag } from "./featureBasis";
 import {
@@ -397,7 +398,8 @@ export function dslSpellScriptOpValue(
     ctx: GroundingContext = contextFreeGrounding()
 ): OpValue | undefined {
     const script = effectiveScript(def);
-    if (script) return valueEffectScript(script, ctx);
+    if (script)
+        return valueEffectScript(script, withAnnouncedOpponents(ctx, def));
     return modesScriptOpValue(def, ctx);
 }
 
@@ -432,11 +434,11 @@ const CONTEXT_FREE_MODE_FACTS = NO_MODE_FACTS;
  *  fully-imperative modal card. */
 function bestModeCombinationOpValue(
     modes:
-        | readonly {
+        | readonly (TargetAnnouncement & {
               id: string;
               effects?: EffectOp[];
               aiEffects?: EffectOp[];
-          }[]
+          })[]
         | undefined,
     selection: ModeSelection | undefined,
     ctx: GroundingContext
@@ -446,7 +448,12 @@ function bestModeCombinationOpValue(
     for (let i = 0; i < modes.length; i++) {
         const mode = modes[i];
         const script = effectiveScript(mode);
-        if (script) valueById.set(mode.id, valueEffectScript(script, ctx));
+        // CR 700.2d — a mode announces its own targets.
+        if (script)
+            valueById.set(
+                mode.id,
+                valueEffectScript(script, withAnnouncedOpponents(ctx, mode))
+            );
     }
     if (valueById.size === 0) return undefined;
     let best: OpValue | undefined;
@@ -478,11 +485,11 @@ function bestModeCombinationOpValue(
  *  "choose three" must offer the lists worth most rather than the ones whose
  *  modes happen to be printed first. */
 export function rankModeListsByScriptValue(
-    modes: readonly {
+    modes: readonly (TargetAnnouncement & {
         id: string;
         effects?: EffectOp[];
         aiEffects?: EffectOp[];
-    }[],
+    })[],
     lists: readonly string[][],
     ctx: GroundingContext = contextFreeGrounding()
 ): string[][] {
@@ -491,7 +498,12 @@ export function rankModeListsByScriptValue(
             const script = effectiveScript(mode);
             return [
                 mode.id,
-                script ? valueEffectScript(script, ctx).points : 0,
+                script
+                    ? valueEffectScript(
+                          script,
+                          withAnnouncedOpponents(ctx, mode)
+                      ).points
+                    : 0,
             ] as const;
         })
     );
@@ -728,6 +740,7 @@ function abilityScriptOpValue(
         head?: TriggeredAbility["head"];
         factoryHead?: TriggeredAbility["factoryHead"];
         targetRequirement?: TargetRequirement;
+        additionalTargetRequirements?: readonly TargetRequirement[];
         cost?: Partial<ActivatedAbility["cost"]>;
         /** CR 605.1a / 605.1b — a mana ability, on either shape: an activated
          *  one classified by the engine's one predicate
@@ -813,13 +826,14 @@ function abilityScriptOpValue(
         // ("whenever a creature you control dies"), whose source still stands.
         // Every other ability (the overwhelming majority of both shapes)
         // keeps the outer `ctx` unchanged.
+        const targetCtx = withAnnouncedOpponents(ctx, ability);
         const sourceCtx =
             ability.zone === "graveyard" ||
             ability.zone === "exile" ||
             ability.activateFromGraveyard === true ||
             (ability.head !== undefined && firesOnOwnDeparture(ability.head))
-                ? withGraveyardSource(ctx)
-                : ctx;
+                ? withGraveyardSource(targetCtx)
+                : targetCtx;
         const abilityCtx =
             selection === "etb" ? etbGrounding(sourceCtx, ability) : sourceCtx;
         const script = effectiveScript(ability);
@@ -1106,7 +1120,10 @@ export function dslEtbAbilityInFlightValue(
     );
     if (ability === undefined || !firesOnOwnEntryAtAll(ability)) return 0;
     const script = effectiveScript(ability);
-    const etbCtx = etbGrounding(hostGrounding(def, ctx), ability);
+    const etbCtx = etbGrounding(
+        withAnnouncedOpponents(hostGrounding(def, ctx), ability),
+        ability
+    );
     const raw = script
         ? valueEffectScript(script, etbCtx)
         : bestModeCombinationOpValue(ability.modes, undefined, etbCtx);
@@ -1523,7 +1540,7 @@ function selfConsumingNet(
             ? board && boardGrounding(ctx, ability, board)
             : { ctx, consulted: () => true };
     if (!grounded) return undefined;
-    const abilityCtx = grounded.ctx;
+    const abilityCtx = withAnnouncedOpponents(grounded.ctx, ability);
     const price = activationCostPrice(ability.cost, ctx.latent.weights);
     if (price === undefined) return undefined;
     const script = effectiveScript(ability);

@@ -349,7 +349,7 @@ export function latentValue(chars: {
         const worth =
             body +
             Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE);
-        return chars.etbSacrificeMeasured === true ? Math.max(0, worth) : worth;
+        return Math.max(0, worth);
     }
     // A non-creature: an explicit `aiValue` override wins outright (issue
     // #1512 — PRD #1423's order applied to this branch too, matching the

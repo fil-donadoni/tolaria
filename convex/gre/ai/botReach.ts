@@ -72,11 +72,8 @@ import type {
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { namedSweepsOf, readAsSweep } from "./namedSweep";
-import {
-    sweepPermanentFilter,
-    targetSlotRequirements,
-    UNREADABLE_SWEEP_FILTER,
-} from "./latentBoard";
+import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
+import { targetSlotRequirements } from "./targetSlots";
 import { castShape } from "./botReachForm";
 import { etbAbilities } from "./botReachTriggers";
 import {
