@@ -3,6 +3,8 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
+import { CLUE_TOKEN_SPEC } from "../../abilities/tokens/clueToken";
+import { FOOD_TOKEN, JUNK_TOKEN } from "../../sharedTokens";
 import { defineCard } from "../../types";
 
 // Securitron Squadron — {1}{W} Artifact Creature — Robot, 2/2. "Squad {3} (As
@@ -152,6 +154,94 @@ export const securitronSquadron = defineCard(() => ({
                     counter: "+1/+1",
                     target: { ref: "$event.instanceId" },
                     count: 1,
+                },
+            ],
+        },
+    ],
+}));
+
+// Overencumbered — {1}{W} Enchantment — Aura (PIP, issue #14443).
+//   - "Enchant opponent" — CR 702.5d: the Aura targets and is attached to a
+//     player, an opponent of its controller (`playerController`).
+//   - The ETB: "enchanted opponent" is `$host`, read as the player the Aura
+//     is attached to; the three predefined tokens go to that player.
+//   - The combat tax: at the beginning of combat on the enchanted player's
+//     turn (`scope: "enchanted-player"`) that player may pay {1} for each
+//     artifact they control, counted as the ability resolves; a tally of 0 is
+//     an empty cost they can always pay (CR 118.3a). Declined, no creature
+//     can attack (CR 508.1c).
+// divergence: "this combat" is carried by the turn-scoped `cant-attack-all`,
+// which also binds an additional combat phase later in the same turn.
+// tracked-by: #15384
+// hand-tail: When this Aura enters, enchanted opponent creates a Clue token, a Food token, and a Junk token. (#14443)
+export const overencumbered = defineCard(() => ({
+    id: "47058eaa-348d-4bbb-8df5-b931eba067f3", // PIP 18
+    name: "Overencumbered",
+    rarity: "rare",
+    manaCost: { X: 1, W: 1 },
+    types: ["Enchantment"],
+    subtypes: ["Aura"],
+    oracleText:
+        "Enchant opponent\nWhen this Aura enters, enchanted opponent creates a Clue token, a Food token, and a Junk token.\nAt the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat.",
+    targetRequirement: { type: "player", count: 1, controller: "opponent" },
+    triggerDescriptors: [
+        {
+            id: "overencumbered-tokens",
+            oracleText:
+                "When this Aura enters, enchanted opponent creates a Clue token, a Food token, and a Junk token.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "createToken",
+                    token: CLUE_TOKEN_SPEC,
+                    controller: { ref: "$host" },
+                },
+                {
+                    op: "createToken",
+                    token: FOOD_TOKEN,
+                    controller: { ref: "$host" },
+                },
+                {
+                    op: "createToken",
+                    token: JUNK_TOKEN,
+                    controller: { ref: "$host" },
+                },
+            ],
+        },
+        {
+            id: "overencumbered-combat-tax",
+            oracleText:
+                "At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat.",
+            head: {
+                kind: "phase",
+                phase: "BEGINNING_OF_COMBAT",
+                scope: "enchanted-player",
+            },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: { ref: "$event.activePlayerId" },
+                    cost: {
+                        genericEqualTo: {
+                            count: {
+                                zone: "battlefield",
+                                controller: { ref: "$event.activePlayerId" },
+                                filter: { type: "Artifact" },
+                            },
+                        },
+                    },
+                    prompt: "Pay {1} for each artifact you control so creatures can attack this combat?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [
+                        {
+                            op: "restrictCombat",
+                            restriction: "cant-attack-all",
+                        },
+                    ],
                 },
             ],
         },
