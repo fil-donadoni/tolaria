@@ -99,20 +99,21 @@ describe("draw head, Nth draw each turn — the head is no longer a gap", () => 
 
 describe("draw head, Nth draw each turn — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
-        // Only the printed ordinal is a row; another ordinal is its own form.
+        // The possessive names the drawer: an opponent's draw is never
+        // "your" card.
         [
-            "the third card each turn",
-            "Whenever an opponent draws their third card each turn",
+            "a possessive the drawer does not take",
+            "Whenever an opponent draws your second card each turn",
         ],
-        // Only the opponent scope is printed here.
+        // Two ordinals are two events the head does not join (Lady Octopus).
         [
-            "a player's second draw",
-            "Whenever a player draws their second card each turn",
+            "two ordinals",
+            "Whenever you draw your first or second card each turn",
         ],
-        // The ordinal counts the turn's draws, not a card "in a turn" of yours.
+        // The draw step's own first draw is another count (Wiretapping).
         [
-            "the second card in a turn",
-            "Whenever an opponent draws their second card in a turn",
+            "the first card of a draw step",
+            "Whenever you draw your first card during each of your draw steps",
         ],
     ])("%s: %s", (_form, span) => {
         expect(head(span)).toBeNull();
