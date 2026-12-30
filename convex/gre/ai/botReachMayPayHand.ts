@@ -28,10 +28,13 @@ function handLegCounts(node: unknown, out: number[] = []): number[] {
     }
     if (node === null || typeof node !== "object") return out;
     const rec = node as Record<string, unknown>;
-    // Only a leg the holder pays: an opponent's payment spends its own hand.
+    // Only a leg the holder can pay: an opponent's payment spends its own
+    // hand; "any player may" includes the holder.
     if (
         rec.op === "mayPay" &&
-        (rec.player === undefined || rec.player === "controller")
+        (rec.player === undefined ||
+            rec.player === "controller" ||
+            rec.player === "any-player")
     ) {
         const hand = (rec.cost as CostLegs | undefined)?.hand;
         if (hand)
