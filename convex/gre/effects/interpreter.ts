@@ -108,6 +108,7 @@ import type {
     GainControlDuration,
     ManaCost,
     MayPayCost,
+    EffectSumValue,
     CardType,
     MillRepeatCondition,
     MovableZone,
@@ -1807,8 +1808,14 @@ function resolveValue(
     // Dark Suspicions' Oracle ruling: a negative X loses no life and never
     // becomes a life gain.
     if ("difference" in value) {
-        const from = resolveDifferenceOperand(ctx, value.difference.from);
-        const minus = resolveDifferenceOperand(ctx, value.difference.minus);
+        const from = resolveDifferenceTallyOperand(ctx, value.difference.from);
+        const minus = resolveDifferenceTallyOperand(
+            ctx,
+            value.difference.minus
+        );
+        // An operand read off a binding that captured nothing leaves the value
+        // undetermined, and the reading Op skips.
+        if (from === undefined || minus === undefined) return undefined;
         return from - minus;
     }
     // plus (issue #12359) — `value` PLUS `add`, `difference`'s addition
@@ -1856,13 +1863,27 @@ function resolveValue(
     return countSet(ctx, value.count);
 }
 
-/** One operand of a `difference` value (issue #2006): a literal integer or a
- *  single `count`. A count that cannot resolve its player is already 0 in
- *  `countSet` (CR 608.2b), so an operand never makes the whole difference
- *  unresolvable — unlike a `ref`, which is not a legal operand here. */
-function resolveDifferenceOperand(
+/** A `difference` operand: {@link resolveDifferenceOperand}'s terminals, or a
+ *  bound characteristic (`$sac.manaValue`) or a bound pick's mana value
+ *  (`sum`), read the way the standalone value is; a ref whose binding
+ *  captured nothing is `undefined`. */
+function resolveDifferenceTallyOperand(
     ctx: SpellContext,
     operand: EffectDifferenceTallyOperand
+): number | undefined {
+    if (typeof operand === "object" && ("ref" in operand || "sum" in operand)) {
+        return resolveValue(ctx, operand);
+    }
+    return resolveDifferenceOperand(ctx, operand);
+}
+
+/** One terminal operand of a `difference` value (issue #2006): a literal
+ *  integer, a single `count` or a per-turn tally. A count that cannot resolve
+ *  its player is already 0 in `countSet`, so a terminal never
+ *  makes the whole difference unresolvable; only a ref operand can. */
+function resolveDifferenceOperand(
+    ctx: SpellContext,
+    operand: Exclude<EffectDifferenceTallyOperand, EffectRef | EffectSumValue>
 ): number {
     if (typeof operand === "number") return operand;
     // CR 121.1 (issue #3240) — the one non-`count` terminal `difference`

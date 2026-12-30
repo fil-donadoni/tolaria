@@ -2407,7 +2407,31 @@ function isDifferenceOperand(value: unknown): boolean {
  *  `isEffectValue`: `cardsDrawnThisTurn` is a leaf read with no nested value
  *  slot, so the grammar stays depth-1. */
 function isDifferenceTallyOperand(value: unknown): boolean {
-    return isDifferenceOperand(value) || isCardsDrawnThisTurnValue(value);
+    return (
+        isDifferenceOperand(value) ||
+        isCardsDrawnThisTurnValue(value) ||
+        // A bound characteristic (`$sac.manaValue`) or a bound pick's mana
+        // value (`sum`): leaf reads the ordered ref pass checks like every
+        // other ref.
+        isBoundCharacteristicRef(value) ||
+        isSumValue(value)
+    );
+}
+
+/** `{ ref: "$<binding>.<characteristic>" }` over a binding an earlier Op
+ *  declared — never a reserved `$source` / `$event` / target-slot read, which
+ *  keeps the cast-time X out of a `difference` as `X` itself is. */
+function isBoundCharacteristicRef(value: unknown): boolean {
+    if (!isRefValue(value)) return false;
+    const match =
+        /^(\$[A-Za-z][A-Za-z0-9]*)\.(manaValue|power|toughness)$/.exec(
+            (value as { ref: string }).ref
+        );
+    if (!match) return false;
+    const binding = match[1]!;
+    return (
+        binding !== "$source" && binding !== "$event" && isBindingName(binding)
+    );
 }
 
 /** `{ difference: { from, minus } }` — SHAPE of the subtraction value construct
