@@ -1147,6 +1147,18 @@ function resolveScenarioPlayer(
     // A player the host's grant froze (CR 611.2c, `grantPayloadOf`).
     if ("ref" in ref && payloadPlayersOf(req.host).includes(ref.ref))
         return OPPONENT_ID;
+    // CR 702.5d — "enchanted player": an Aura source seeded attached to the
+    // opponent (never to its controller, so a body acting on the controller
+    // instead is seen).
+    if (
+        "ref" in ref &&
+        ref.ref === "$host" &&
+        seedableSource(req)?.subtypes?.includes("Aura") === true
+    ) {
+        req.hostPlayer = true;
+        req.sourceSubject = true;
+        return OPPONENT_ID;
+    }
     // CR 102.2 — the other seat of a resolved player (`opponentOf`, two-player).
     if ("opponentOf" in ref) {
         const inner = resolveScenarioPlayer(ref.opponentOf, req);
@@ -1582,6 +1594,9 @@ interface Requirements {
     /** Whether an Op acts on `$host`: the source is then seeded attached to a
      *  filler creature the opponent controls. */
     hostSubject: boolean;
+    /** CR 702.5d — a player Op names `$host`: the source Aura is seeded
+     *  attached to the opponent, who is then "enchanted player". */
+    hostPlayer?: true;
     /** The `moveZone` that moves `$source` itself (`analyseSourceMove`),
      *  modelled only when nothing else reads the source (`settleSourceMove`). */
     movedSource?: MoveZoneOp;
@@ -9814,7 +9829,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                     isTapped: req.sourceTapAction === "untap",
                     ...(req.hostSubject
                         ? { attachedTo: HOST_PERMANENT_ID }
-                        : {}),
+                        : req.hostPlayer === true
+                          ? { attachedTo: OPPONENT_ID }
+                          : {}),
                     ...(sourceCounters === undefined
                         ? {}
                         : { counters: sourceCounters }),

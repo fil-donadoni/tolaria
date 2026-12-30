@@ -16,7 +16,7 @@ import { markLethalDamageDeparture } from "./feedbackEvents";
 import type { LegendRuleExemption } from "./legendRuleExemption";
 import type { CardInstanceState, GameState } from "./state";
 import {
-    auraEnchantsPlayers,
+    auraAcceptsPlayerHost,
     hostMatchesEnchantRestriction,
     destroyWithReplacements,
     endGame,
@@ -211,7 +211,11 @@ export function checkAuraAttachmentSBA(state: GameState): boolean {
             // text-changing effect could, in principle, rewrite it away, CR
             // 612.6).
             if (state.players.some((p) => p.id === hostId)) {
-                if (!auraEnchantsPlayers(card)) toDetach.push(card.id);
+                // CR 702.5d — "Enchant opponent" also needs the player to be
+                // an opponent of the Aura's controller (a control change of
+                // the Aura makes its own controller an illegal host).
+                if (!auraAcceptsPlayerHost(card, hostId))
+                    toDetach.push(card.id);
                 continue;
             }
             const host = findOnBattlefield(state, hostId);

@@ -7588,6 +7588,11 @@ export function resolveEnchantRestriction(
     clauses.push({
         types,
         players,
+        // CR 702.5d — "Enchant opponent" announces a player target its
+        // controller's opponent must be; the same words bound the host.
+        ...(players && req.controller === "opponent"
+            ? { playerController: "opponent" as const }
+            : {}),
         ...(req.typeOrSubtypeFilter
             ? { typeOrSubtype: req.typeOrSubtypeFilter }
             : {}),
@@ -7644,6 +7649,29 @@ export function hostMatchesEnchantRestriction(
 export function auraEnchantsPlayers(aura: CardInstanceState): boolean {
     const clauses = resolveEnchantRestriction(aura);
     return clauses.length > 0 && clauses.every((c) => c.players === true);
+}
+
+/** CR 303.4 + CR 702.5d — true if `aura` may enchant the PLAYER `playerId`:
+ *  every instance of enchant accepts players (`auraEnchantsPlayers`), and an
+ *  "Enchant opponent" instance also names an opponent of the Aura's
+ *  controller (`playerController`). The player-host half of every host gate:
+ *  the CR 303.4f entry scan, its re-validation and the CR 704.5m sweep. */
+export function auraAcceptsPlayerHost(
+    aura: CardInstanceState,
+    playerId: string,
+    /** The player the Aura enters under, when it is not yet the stamped
+     *  `controllerId` (a CR 303.4f entry from another player's zone). */
+    controllerId: string = aura.controllerId
+): boolean {
+    const clauses = resolveEnchantRestriction(aura);
+    return (
+        clauses.length > 0 &&
+        clauses.every(
+            (c) =>
+                c.players === true &&
+                (c.playerController !== "opponent" || playerId !== controllerId)
+        )
+    );
 }
 
 /** CR 400.7 — "An object that moves from one zone to another becomes a new
@@ -7727,7 +7755,8 @@ type AuraHostCandidate =
 function findAllLegalAuraHosts(
     state: GameState,
     aura: CardInstanceState,
-    excludeId?: string
+    excludeId?: string,
+    controllerId?: string
 ): AuraHostCandidate[] {
     const hosts: AuraHostCandidate[] = [];
     const playerList = state.players;
@@ -7744,12 +7773,11 @@ function findAllLegalAuraHosts(
             }
         }
     }
-    if (auraEnchantsPlayers(aura)) {
-        const playerList2 = state.players;
-        for (let i = 0; i < playerList2.length; i++) {
-            const player = playerList2[i];
+    const playerList2 = state.players;
+    for (let i = 0; i < playerList2.length; i++) {
+        const player = playerList2[i];
+        if (auraAcceptsPlayerHost(aura, player.id, controllerId))
             hosts.push({ kind: "player", id: player.id });
-        }
     }
     return hosts;
 }
@@ -7766,12 +7794,12 @@ function findAllLegalAuraHosts(
 function resolveAuraHostCandidate(
     state: GameState,
     aura: CardInstanceState,
-    hostId: string
+    hostId: string,
+    controllerId?: string
 ): AuraHostCandidate | undefined {
-    if (auraEnchantsPlayers(aura)) {
-        const player = state.players.find((p) => p.id === hostId);
-        if (player) return { kind: "player", id: player.id };
-    }
+    const player = state.players.find((p) => p.id === hostId);
+    if (player && auraAcceptsPlayerHost(aura, player.id, controllerId))
+        return { kind: "player", id: player.id };
     const host = findOnBattlefield(state, hostId)?.card;
     // CR 303.4f — same non-cast entry path as `findAllLegalAuraHosts`: the
     // Aura is a permanent, never a spell (CR 112.1).
@@ -14699,10 +14727,15 @@ export function putReanimatedSetOnBattlefield(
         // pre-existing permanents (exclude the Aura's own object).
         const hosts =
             hostId !== undefined
-                ? [resolveAuraHostCandidate(state, card, hostId)].filter(
-                      (h): h is AuraHostCandidate => h !== undefined
-                  )
-                : findAllLegalAuraHosts(state, card, card.id);
+                ? [
+                      resolveAuraHostCandidate(
+                          state,
+                          card,
+                          hostId,
+                          controllerId
+                      ),
+                  ].filter((h): h is AuraHostCandidate => h !== undefined)
+                : findAllLegalAuraHosts(state, card, card.id, controllerId);
         if (hosts.length === 0) {
             // CR 303.4g — no legal object to enchant (not even a non-Aura
             // sibling that entered as part of this same event): the Aura
@@ -14969,7 +15002,12 @@ function enqueueAsEntersChoice(state: GameState, entry: StagedEntry): void {
             // still intact, so the client and the Bot never guess whether an
             // opaque id names a player or a permanent. `candidateIds` stays
             // the permanent-host allow-list.
-            const hosts = findAllLegalAuraHosts(state, card, card.id);
+            const hosts = findAllLegalAuraHosts(
+                state,
+                card,
+                card.id,
+                entry.controllerId
+            );
             const candidateIds = hosts
                 .filter((h) => h.kind === "permanent")
                 .map((h) => h.id);
@@ -15608,7 +15646,12 @@ function applyAsEntersAnswer(
         case "aura-host": {
             const hostId = selected[0];
             const resolvedHost = hostId
-                ? resolveAuraHostCandidate(state, card, hostId)
+                ? resolveAuraHostCandidate(
+                      state,
+                      card,
+                      hostId,
+                      entry.controllerId
+                  )
                 : undefined;
             if (!resolvedHost) {
                 // CR 303.4g — the chosen host is no longer a legal object: the
