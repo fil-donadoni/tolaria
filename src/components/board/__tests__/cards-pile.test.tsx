@@ -306,6 +306,44 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
     }
 });
 
+describe("CardsPile — a known library top card stays under the count badge (issue #15268)", () => {
+    const BADGE_RANK = 10; // the badge's `z-10`
+    function renderLibrary(size: number) {
+        const cards = Array.from({ length: size }, (_, n) => makeCard(`c${n}`));
+        const { baseElement } = render(
+            <CardsPile
+                cards={cards}
+                isFaceDown
+                collapsedFaceUpIds={new Set(["c0"])}
+                title="Library"
+                topOnRight
+            />
+        );
+        const rank = (id: string) =>
+            Number(
+                baseElement.querySelector<HTMLElement>(
+                    `[data-flight-id="${id}"]`
+                )?.style.zIndex
+            );
+        return { baseElement, rank };
+    }
+
+    it("ranks every collapsed card below the count badge in a deep library", () => {
+        const { baseElement, rank } = renderLibrary(40);
+        const badge = baseElement.querySelector("[data-pile-count]");
+        expect(badge?.className).toContain(`z-${BADGE_RANK}`);
+        for (const id of ["c0", "c1", "c2"]) {
+            expect(rank(id)).toBeLessThan(BADGE_RANK);
+        }
+    });
+
+    it("still ranks the known top card above the backs beneath it", () => {
+        const { rank } = renderLibrary(40);
+        expect(rank("c0")).toBeGreaterThan(rank("c1"));
+        expect(rank("c0")).toBeGreaterThan(rank("c2"));
+    });
+});
+
 describe("CardsPile — collapsed stack flights + depth (zone-change animations)", () => {
     // The collapsed pile participates in the board's shared-layout identity:
     // every rendered card carries a `data-flight-id` keyed by its STABLE
