@@ -824,6 +824,7 @@ const COMBAT_RULES: ScenarioSpec = {
         playerAttackRequirements: "opp",
         allCreaturesMustAttack: "opp",
         cantAttackThisTurn: true,
+        cantAttackThisCombat: true,
         allCreaturesCantBlockThisTurn: true,
     },
 };

@@ -10413,9 +10413,9 @@ export const OP_EXECUTORS: {
     restrictCombat(ctx, op) {
         // CR 508.1c (issue #2002) — the GAME-scoped "cant-attack-all" mode has
         // no target: it sets the global flag directly, covering creatures
-        // that enter the battlefield later this same turn.
+        // that enter the battlefield later, for the turn or this combat.
         if (op.restriction === "cant-attack-all") {
-            ctx.setAllCreaturesCantAttackThisTurn();
+            ctx.setAllCreaturesCantAttack(op.scope);
             return;
         }
         // CR 509.1b / 611.2c — its blocking twin (Chaos), same global shape.

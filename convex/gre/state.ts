@@ -62,7 +62,7 @@ import {
     type SpellStackDestination,
     type StaticCostModifier,
     type StaticEffect,
-    type MustBlockScope,
+    type CombatRestrictionScope,
     type TargetCountQuantity,
     type ManaValueBound,
     type TargetRequirement,
@@ -22934,7 +22934,7 @@ export function buildSpellContext(
         setMustBlockAttacker(
             blocker: TargetSelection,
             attacker: TargetSelection,
-            scope: MustBlockScope = "turn"
+            scope: CombatRestrictionScope = "turn"
         ): void {
             // CR 509.1c — "target creature blocks <attacker> this turn if
             // able". Records the attacker's instance id on the BLOCKER; the
@@ -22975,13 +22975,17 @@ export function buildSpellContext(
             found.card.cantAttackThisTurn = true;
         },
 
-        setAllCreaturesCantAttackThisTurn(): void {
+        setAllCreaturesCantAttack(
+            scope: CombatRestrictionScope = "turn"
+        ): void {
             // CR 508.1c (issue #2002) — the GAME-scoped sibling of
             // `setCantAttackThisTurn`: covers every creature, including one
-            // that enters the battlefield LATER this turn, before attackers
-            // are declared. Read by `validateAttackerEligibility`; cleared at
-            // CLEANUP (CR 514.2).
-            state.cantAttackThisTurn = true;
+            // that enters the battlefield LATER, before attackers are
+            // declared. Read by `validateAttackerEligibility`; the turn flag
+            // is cleared at CLEANUP (CR 514.2), the combat one as the combat
+            // phase ends (CR 511.3).
+            if (scope === "combat") state.cantAttackThisCombat = true;
+            else state.cantAttackThisTurn = true;
         },
 
         setAllCreaturesCantBlockThisTurn(): void {

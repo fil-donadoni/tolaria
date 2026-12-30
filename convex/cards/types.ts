@@ -8276,7 +8276,7 @@ export interface SpellContext {
     setMustBlockAttacker: (
         blocker: TargetSelection,
         attacker: TargetSelection,
-        scope?: MustBlockScope
+        scope?: CombatRestrictionScope
     ) => void;
     /** Marks a target permanent as unable to block this turn (CR 509.1b).
      *  Twin of `setMustBlockAll`. Cleared at CLEANUP. Used by Ydwen Efreet's
@@ -8288,15 +8288,16 @@ export interface SpellContext {
      *  Cleared at CLEANUP. Used by Fight or Flight's unchosen pile. No-op if
      *  target is not a permanent on the battlefield. */
     setCantAttackThisTurn: (target: TargetSelection) => void;
-    /** Marks EVERY creature as unable to attack this turn (CR 508.1c, issue
-     *  #2002 — Orim's Chant's kicked mode: "creatures can't attack this
-     *  turn"). The GAME-scoped sibling of `setCantAttackThisTurn`: unlike a
-     *  `forEach` sweep setting the per-instance flag on each currently-
-     *  existing creature, this also covers a creature that enters the
-     *  battlefield LATER this turn, before attackers are declared. Sets
-     *  `GameState.cantAttackThisTurn`, read by `validateAttackerEligibility`
-     *  alongside the per-instance flag. Cleared at CLEANUP. */
-    setAllCreaturesCantAttackThisTurn: () => void;
+    /** Marks EVERY creature as unable to attack (CR 508.1c, issue #2002 —
+     *  Orim's Chant's kicked mode: "creatures can't attack this turn"). The
+     *  GAME-scoped sibling of `setCantAttackThisTurn`: unlike a `forEach`
+     *  sweep setting the per-instance flag on each currently-existing
+     *  creature, this also covers a creature that enters the battlefield
+     *  LATER, before attackers are declared. `scope: "turn"` (the default)
+     *  sets `GameState.cantAttackThisTurn`, cleared at CLEANUP; `"combat"`
+     *  sets `GameState.cantAttackThisCombat`, cleared as the combat phase
+     *  ends (CR 511.3). Both are read by `validateAttackerEligibility`. */
+    setAllCreaturesCantAttack: (scope?: CombatRestrictionScope) => void;
     /** CR 509.1b / 611.2c — GAME-scoped "creatures can't block this turn"
      *  (Chaos): sets `GameState.allCreaturesCantBlockThisTurn`, read live by
      *  `validateBlockerEligibility`, cleared at CLEANUP (CR 514.2). */
@@ -18015,10 +18016,11 @@ export type EffectObjectSelector = EffectTargetRef | EffectRef;
  *  validate and then silently no-op. Accepted only by `moveCounters.source`. */
 export type EffectDepartedObjectSelector = { departed: true };
 
-/** How long an attacker-named block requirement lasts: every declare-blockers
- *  step of the turn (CR 509.1c, the default), or the current combat phase only
- *  (CR 702.39a). */
-export type MustBlockScope = "turn" | "combat";
+/** How long a combat restriction or requirement lasts: the whole turn, so
+ *  every combat phase of it (CR 509.1c, the default), or the current combat
+ *  phase only, ending with it (CR 511.3 — Provoke's "this combat",
+ *  CR 702.39a). */
+export type CombatRestrictionScope = "turn" | "combat";
 
 /** CR 506.2 / 508.1b (issue #3244) — "the player or planeswalker THIS
  *  CREATURE IS ATTACKING": the recipient an attacking creature's own ability
@@ -26092,7 +26094,7 @@ export type EffectOp =
       }
     /** CR 508.1c (issue #2002) — Orim's Chant's kicked mode: "creatures can't
      *  attack this turn", EVERY creature rather than one target. A thin
-     *  declarative skin over `SpellContext.setAllCreaturesCantAttackThisTurn`,
+     *  declarative skin over `SpellContext.setAllCreaturesCantAttack`,
      *  the GAME-scoped sibling of `restrictCombat` above — no `target` field,
      *  because `EffectObjectSelector` only ever resolves to ONE object
      *  (`resolveObjectRef`), so a genuinely global restriction (one that also
@@ -26103,6 +26105,10 @@ export type EffectOp =
     | {
           op: "restrictCombat";
           restriction: "cant-attack-all";
+          /** `"combat"` — "creatures can't attack this combat": the
+           *  restriction ends with the current combat phase (CR 511.3), so a
+           *  later combat phase of the same turn is free (CR 500.8). */
+          scope?: CombatRestrictionScope;
       }
     /** CR 509.1b / 611.2c — Chaos's "creatures can't block this turn": the
      *  blocking twin of `"cant-attack-all"` above, a thin skin over
@@ -26131,7 +26137,7 @@ export type EffectOp =
           restriction: "must-block";
           target: EffectObjectSelector;
           attacker: EffectObjectSelector;
-          scope?: MustBlockScope;
+          scope?: CombatRestrictionScope;
       }
     /** CR 508.1c (issue #1283) — Island Sanctuary's player-scoped "until your
      *  next turn, you can't be attacked except by creatures with flying

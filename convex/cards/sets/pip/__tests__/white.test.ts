@@ -8,6 +8,8 @@ import {
     pushSpell,
 } from "../../../__tests__/setup.helper";
 import { resolveTopOfStack } from "../../../../gre/state";
+import { validateAttackerEligibility } from "../../../../gre/combat";
+import { advancePhase } from "../../../../gre/phases";
 import { collectTriggers } from "../../../../gre/triggers";
 import { checkAuraAttachmentSBA } from "../../../../gre/sba";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
@@ -126,13 +128,29 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         expect(head.cost).toEqual({ mana: { generic: 2 } });
     });
 
-    it("declined, creatures can't attack", () => {
+    it("declined, creatures can't attack this combat", () => {
         const state = enchanting(2);
         combatBegins(state, "p2");
         resolveTopOfStack(state);
         applyMayPaySubmit(state, { playerId: "p2", accept: false });
-        expect(state.cantAttackThisTurn).toBe(true);
-        expect(projectPublicState(state, 1, "p1").cantAttackThisTurn).toBe(
+        const attacker = state.players[1].battlefield[0];
+        expect(validateAttackerEligibility(attacker, [], state).eligible).toBe(
+            false
+        );
+        expect(projectPublicState(state, 1, "p1").cantAttackThisCombat).toBe(
+            true
+        );
+    });
+
+    it("declined, creatures may attack again in a later combat this turn (CR 511.3, CR 500.8)", () => {
+        const state = enchanting(2);
+        combatBegins(state, "p2");
+        resolveTopOfStack(state);
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        state.phase = "END_OF_COMBAT";
+        advancePhase(state);
+        const attacker = state.players[1].battlefield[0];
+        expect(validateAttackerEligibility(attacker, [], state).eligible).toBe(
             true
         );
     });
@@ -142,7 +160,7 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         combatBegins(state, "p2");
         resolveTopOfStack(state);
         applyMayPaySubmit(state, { playerId: "p2", accept: true });
-        expect(state.cantAttackThisTurn).toBeUndefined();
+        expect(state.cantAttackThisCombat).toBeUndefined();
         expect(state.players[1].manaPool.C).toBe(1);
     });
 
@@ -152,6 +170,6 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         resolveTopOfStack(state);
         expect(state.pendingChoices![0].cost).toEqual({ mana: {} });
         applyMayPaySubmit(state, { playerId: "p2", accept: true });
-        expect(state.cantAttackThisTurn).toBeUndefined();
+        expect(state.cantAttackThisCombat).toBeUndefined();
     });
 });

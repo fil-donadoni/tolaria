@@ -8842,9 +8842,13 @@ const OP_SCHEMAS: OpSchemaTable = {
                     '"attacker" is only allowed when "restriction" is "must-block"'
                 );
             }
-            if (entry.restriction !== "must-block" && entry.scope !== undefined)
+            if (
+                entry.restriction !== "must-block" &&
+                entry.restriction !== "cant-attack-all" &&
+                entry.scope !== undefined
+            )
                 problems.push(
-                    '"scope" is only allowed when "restriction" is "must-block"'
+                    '"scope" is only allowed when "restriction" is "must-block" or "cant-attack-all"'
                 );
             return problems;
         },

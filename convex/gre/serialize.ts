@@ -1901,6 +1901,7 @@ export const PERSISTED_OPTIONAL_KEYS = [
     "manaProductionColorThisTurn",
     "allCreaturesMustAttack",
     "cantAttackThisTurn",
+    "cantAttackThisCombat",
     "allCreaturesCantBlockThisTurn",
     "abilityResolutionCounts",
     "destroyReplacementShields",
