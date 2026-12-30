@@ -15,7 +15,12 @@
  * CR 701.13 exile) in the two shapes the corpus prints:
  *
  *   - "exile a <colour> card from your hand"      (Force of Will family)
+ *   - "exile a <colour> card with mana value X from your hand"
+ *                                                  (Shoal cycle, CR 107.3a)
  *   - "discard an Island card and another card"   (Foil)
+ *
+ * the first of them also behind "If it's not your turn, …" (Force of
+ * Negation; the engine's `not-your-turn` condition),
  *
  * the GRAVEYARD leg `CostLegs.graveyard` pays (issue #6440):
  *
@@ -55,7 +60,7 @@
  * ("exile a creature card from your graveyard" — the leg selects by position
  * and colour only), a REVEAL cost
  * over a non-type hand condition ("If you have no red cards in hand"), a
- * life-plus-pitch cost and a turn-gated one (separate printed forms, separate
+ * life-plus-pitch cost and a turn-gated permanent leg (separate printed forms, separate
  * gaps), every other free-cast condition ("If you control a commander"), a
  * mana cost on any other condition ("If an opponent searched their library
  * this turn") or on a NARROWED spell count ("a red instant or sorcery
@@ -89,8 +94,11 @@ export const ALTERNATIVE_COST_SLOT = "alternative-cost";
 const ALTERNATIVE_COST =
     /^You may (.+) rather than pay this spell's mana cost\.$/;
 
-/** CR 701.13 — "exile a <colour> card from your hand". */
-const EXILE_COLOURED = /^exile an? (\w+) card from your hand$/;
+/** CR 701.13 — "exile a <colour> card from your hand", and the Shoal cycle's
+ *  "exile a <colour> card with mana value X from your hand": an X in an
+ *  alternative cost is the value announced for the spell (CR 107.3a). */
+const EXILE_COLOURED =
+    /^exile an? (\w+) card( with mana value X)? from your hand$/;
 
 /** CR 701.13 — "exile two <colour> cards from your hand". */
 const EXILE_COLOURED_MANY = /^exile ([a-z]+) (\w+) cards from your hand$/;
@@ -120,12 +128,20 @@ function readBody(body: string): AlternativeCostIR | null {
     if (exile !== null) {
         const colour = COLOR_WORDS.get(exile[1]!);
         if (colour === undefined) return null;
+        const announcedX = exile[2] !== undefined;
         return {
-            id: `pitch-exile-${exile[1]}`,
+            id: `pitch-exile-${exile[1]}${announcedX ? "-mana-value-x" : ""}`,
             description: `Exile ${body.slice("exile ".length)}`,
             hand: {
                 action: "exile",
-                requirements: [{ filter: { color: colour }, count: 1 }],
+                requirements: [
+                    {
+                        filter: announcedX
+                            ? { color: colour, manaValueEquals: { X: true } }
+                            : { color: colour },
+                        count: 1,
+                    },
+                ],
             },
         };
     }
@@ -163,6 +179,11 @@ function readBody(body: string): AlternativeCostIR | null {
     }
     return null;
 }
+
+/** CR 118.9 — a pitch gated on the turn: "If it's not your turn, you may
+ *  <hand leg> rather than pay this spell's mana cost" (the Force cycle). */
+const NOT_YOUR_TURN_PITCH =
+    /^If it's not your turn, you may (.+) rather than pay this spell's mana cost\.$/;
 
 const SACRIFICE_LEG = /^sacrifice (\S+) (.+)$/;
 const RETURN_LEG =
@@ -356,6 +377,21 @@ export const alternativeCostSlot: Rule<SlotIR> = rule<SlotIR>(
             return cost.ok
                 ? ok({ kind: "alternative-cost" as const, cost: cost.value })
                 : cost;
+        }
+        const notYourTurn = NOT_YOUR_TURN_PITCH.exec(span);
+        if (notYourTurn !== null) {
+            // Only a hand pitch is read behind the gate: a permanent leg or a
+            // life-plus-pitch on a turn condition is a different printed form.
+            const pitch = readBody(notYourTurn[1]!);
+            if (pitch === null || pitch.hand === undefined)
+                return fail(
+                    `"${notYourTurn[1]}" is not a hand pitch this grammar reads behind "If it's not your turn" (CR 118.9)`,
+                    span
+                );
+            return ok({
+                kind: "alternative-cost" as const,
+                cost: { ...pitch, condition: { kind: "not-your-turn" } },
+            });
         }
         const free = FREE_CAST.exec(span);
         if (free !== null) {

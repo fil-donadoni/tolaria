@@ -89,6 +89,7 @@ import { splitSecondSpellOnStack } from "../cards/abilities/splitSecond";
 import { activationPreconditionViolation } from "./activationPrecondition";
 import {
     affordableAlternativeCosts,
+    announceableXForHandLeg,
     altCostPermanentLegSparesTapPlan,
     handCardMatchesFilter,
 } from "./alternativeCost";
@@ -4896,12 +4897,20 @@ function enumerateCastMovesFromZone(
         player,
         def?.additionalCosts
     );
+    // CR 107.3a — an alternative cost whose hand leg names X ("exile a black
+    // card with mana value X", the Shoal cycle): X is announced, and the only
+    // values worth a Move are the mana values the hand can actually pitch.
+    const pitchXValues =
+        chosenAltCost !== undefined
+            ? announceableXForHandLeg(player, chosenAltCost, card.id)
+            : undefined;
     const xLockedToZero =
         !hasX &&
         typeof getInstanceManaCost(card)?.X === "string" &&
         flashbackExileX === undefined &&
         discardXCeiling === undefined &&
-        payXLifeCeiling === undefined;
+        payXLifeCeiling === undefined &&
+        pitchXValues === undefined;
     // CR 118.8 (issue #2980) — when the variable is paid in GRAVEYARD CARDS
     // rather than mana, the eligible fodder is the ceiling: `maxAffordableX`
     // prices X against untapped mana and would answer 0 for a flashback cast
@@ -4937,12 +4946,14 @@ function enumerateCastMovesFromZone(
     // through `applyAdditionalCostLegForSearch`.
     const announceableXValues: (number | undefined)[] = xLockedToZero
         ? [0]
-        : hasX ||
-            flashbackExileX !== undefined ||
-            discardXCeiling !== undefined ||
-            payXLifeCeiling !== undefined
-          ? Array.from({ length: xCeiling + 1 }, (_, i) => i)
-          : [undefined];
+        : pitchXValues !== undefined
+          ? pitchXValues
+          : hasX ||
+              flashbackExileX !== undefined ||
+              discardXCeiling !== undefined ||
+              payXLifeCeiling !== undefined
+            ? Array.from({ length: xCeiling + 1 }, (_, i) => i)
+            : [undefined];
     // CR 601.2e / 202.3e — the castability gate judged the spell at X = 0;
     // `announceCast` refuses an X whose mana value a lock forbids, so it is
     // never enumerated. Card-level, not per variant: a Kicker's own X
