@@ -31576,11 +31576,8 @@ function declaresEachPlayerManaSubstitution(
     if (!effects) return false;
     for (let i = 0; i < effects.length; i++) {
         const effect = effects[i];
-        if (
-            effect.kind === "mana-substitution" &&
-            effect.grantee === "each-player"
-        )
-            return true;
+        if (effect.kind !== "mana-substitution") continue;
+        if (effect.grantee === "each-player") return true;
     }
     return false;
 }
