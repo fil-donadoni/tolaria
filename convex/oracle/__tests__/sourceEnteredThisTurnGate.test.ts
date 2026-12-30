@@ -78,6 +78,46 @@ describe("positions — one gate behind each sentence that carries it", () => {
     });
 });
 
+describe('"If you do," — the shared trailing gate sits inside it', () => {
+    it("another unless condition: the graveyard count gates the life gain, not the draw", () => {
+        expect(
+            triggerEffects(
+                `${HEAD}you may draw a card. If you do, you gain 1 life unless there are seven or more cards in your graveyard.`
+            )
+        ).toEqual([
+            {
+                op: "mayPay",
+                player: "controller",
+                prompt: "Draw a card?",
+                bind: "$may1",
+            },
+            {
+                op: "if",
+                predicate: { binding: "$may1" },
+                then: [
+                    { op: "draw", player: "controller", count: 1 },
+                    {
+                        op: "if",
+                        predicate: {
+                            left: {
+                                count: {
+                                    zone: "graveyard",
+                                    controller: "controller",
+                                },
+                            },
+                            op: "lt",
+                            right: 7,
+                        },
+                        then: [
+                            { op: "gainLife", player: "controller", amount: 1 },
+                        ],
+                    },
+                ],
+            },
+        ]);
+    });
+});
+
 describe("refusals — the neighbours the gate does not read", () => {
     it.each([
         // Another object's entry is not the source's.
