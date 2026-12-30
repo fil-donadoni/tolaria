@@ -507,3 +507,72 @@ describe("site ceilings — an ability declares neither shape (CR 603.3d)", () =
     // the second line, on the side that stays right if the grammar ever reads
     // one — an ability has no `kickedTargetRequirement` to declare.
 });
+
+describe("later group — 'up to one other target …' (CR 115.3)", () => {
+    it("Mabel's Mettle: the second group excludes the first pick, not the source", () => {
+        const def = compiled(
+            oracleCard({
+                name: "Mabel's Mettle",
+                manaCost: "{1}{W}",
+                typeLine: "Instant",
+                oracleText:
+                    "Target creature gets +2/+2 until end of turn. Up to one other target creature gets +1/+1 until end of turn.",
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(def.targetRequirement).toEqual({ type: "Creature", count: 1 });
+        expect(def.additionalTargetRequirements).toEqual([
+            {
+                type: "Creature",
+                count: { min: 0, max: 1 },
+                excludePriorTargets: true,
+            },
+        ]);
+    });
+
+    it("Rally Maneuver: the same exclusion under a pump and a grant", () => {
+        const def = compiled(
+            oracleCard({
+                name: "Rally Maneuver",
+                manaCost: "{2}{W}",
+                typeLine: "Instant",
+                oracleText:
+                    "Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.",
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        expect(def.additionalTargetRequirements).toEqual([
+            {
+                type: "Creature",
+                count: { min: 0, max: 1 },
+                excludePriorTargets: true,
+            },
+        ]);
+    });
+
+    it("refuses a first-group 'up to one other target' on a spell", () => {
+        // A spell has no source on the battlefield to be other than, and no
+        // earlier target: `excludeSource` would exclude nothing.
+        expect(
+            refusalReason(
+                spell(
+                    "Up to one other target creature gets +1/+1 until end of turn."
+                )
+            )
+        ).toMatch(/names no earlier target/);
+    });
+
+    it("a first group on a permanent's ability still means other than the source", () => {
+        const def = compiled(
+            oracleCard({
+                oracleText:
+                    "When this creature enters, return up to one other target creature to its owner's hand.",
+            })
+        );
+        const requirement = JSON.stringify(def);
+        expect(requirement).toContain('"excludeSource":true');
+        expect(requirement).not.toContain("excludePriorTargets");
+    });
+});
