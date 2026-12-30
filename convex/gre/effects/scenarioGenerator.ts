@@ -10340,6 +10340,8 @@ interface SweepCardSpec {
     readonly color?: string;
     readonly ability?: string;
     readonly manaValue?: number;
+    /** CR 208.1 — the seated creature's power (`powerAtLeast` / `powerAtMost`). */
+    readonly power?: number;
     /** CR 400.7 — `true` seats a card stamped as entered on the scenario's
      *  turn, `false` one that entered earlier (`enteredThisTurn` clause). */
     readonly enteredThisTurn?: boolean;
@@ -10500,6 +10502,8 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeSubtype",
     "excludeAbility",
     "manaValueAtMost",
+    "powerAtLeast",
+    "powerAtMost",
     "enteredThisTurn",
     "any",
 ]);
@@ -10950,6 +10954,12 @@ function sweepFilterSpecs(
     const ceiling = f.manaValueAtMost;
     if (ceiling !== undefined && typeof ceiling !== "number") return null;
     const types = asList<SweepCardType>(f.type);
+    // CR 208.1 — a power bound seats every member AT it and one bystander just
+    // outside; only a creature has a power to bound.
+    const hasPowerBound =
+        f.powerAtLeast !== undefined || f.powerAtMost !== undefined;
+    if (hasPowerBound && !types.includes("Creature")) return null;
+    const memberPower = f.powerAtLeast ?? f.powerAtMost;
     const subtypes = asList<string>(f.subtype as string | string[] | undefined);
     const noTypes = asList<SweepCardType>(f.excludeType);
     const noSubtypes = asList<string>(f.excludeSubtype);
@@ -10973,6 +10983,7 @@ function sweepFilterSpecs(
         subtypes: [subtypes[0] ?? otherSubtype],
         ...(memberColor === undefined ? {} : { color: memberColor }),
         ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+        ...(memberPower === undefined ? {} : { power: memberPower }),
         ...(f.enteredThisTurn === undefined
             ? {}
             : { enteredThisTurn: f.enteredThisTurn }),
@@ -11008,6 +11019,10 @@ function sweepFilterSpecs(
         bystanders.push({ ...base, ability: f.excludeAbility });
     if (ceiling !== undefined)
         bystanders.push({ ...base, manaValue: ceiling + 1 });
+    if (f.powerAtLeast !== undefined && f.powerAtLeast > 0)
+        bystanders.push({ ...base, power: f.powerAtLeast - 1 });
+    if (f.powerAtMost !== undefined)
+        bystanders.push({ ...base, power: f.powerAtMost + 1 });
     // CR 400.7 — the opposite entry stamp, every other clause satisfied: only
     // the entry clause tells this bystander from a member.
     if (f.enteredThisTurn !== undefined)
@@ -11999,6 +12014,9 @@ function seedSweep(
                 ownerId: seat.owner,
                 zone: inGraveyard ? "graveyard" : "battlefield",
                 isTapped: plan.outcome.kind === "untap",
+                ...(seat.spec.power === undefined
+                    ? {}
+                    : { power: seat.spec.power }),
                 ...(seat.spec.enteredThisTurn === true
                     ? { enteredOnTurn: SWEEP_SCENARIO_TURN }
                     : {}),
