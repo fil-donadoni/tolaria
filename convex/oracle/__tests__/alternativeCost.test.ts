@@ -219,8 +219,12 @@ describe("alternative cost — refusals (fail-closed)", () => {
             "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.",
         ],
         [
-            "turn-gated pitch — a different printed form",
-            "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.",
+            "turn-gated permanent leg — only a hand pitch is read behind the gate",
+            "If it's not your turn, you may sacrifice a Mountain rather than pay this spell's mana cost.",
+        ],
+        [
+            "turn-gated life-plus-pitch — a different printed form",
+            "If it's not your turn, you may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.",
         ],
         [
             "not a colour word",

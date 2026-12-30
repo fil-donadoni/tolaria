@@ -1342,6 +1342,9 @@ function lowerPumpX(
         });
     // CR 207.2c + CR 305.6 — Domain, one step per basic land type.
     if (amount.kind === "domain") return lowerAmount(amount, site);
+    // CR 107.3a — the X the source announced; a site that announces none
+    // refuses it (`lowerAmount`).
+    if (amount.kind === "x") return lowerAmount(amount, site);
     // CR 119.3 — the controller's life gained this turn, read as the pump is
     // applied (CR 608.2h).
     if (amount.kind === "life-gained-this-turn")
