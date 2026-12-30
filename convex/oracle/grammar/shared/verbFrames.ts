@@ -734,9 +734,11 @@ export type FrameIR =
            * CR 614.10 — "You skip your next turn": the controller skips
            * their next turn. Only the controller is read; "target player
            * skips their next turn" earns the wider subject when a card
-           * prints it standalone.
+           * prints it standalone. `count` is a printed cardinal of two or
+           * more ("you skip your next two turns"); absent, one turn.
            */
           readonly frame: "skipNextTurn";
+          readonly count?: number;
       }
     | {
           /**
@@ -2075,7 +2077,8 @@ export const VERB_FRAMES: readonly {
         // open a member, or the comma split would cut the sentence in two.
         opens: /^(?:after this phase, there is an additional combat phase)\b/i,
     },
-    { name: "skipNextTurn", opens: /^you skip your next turn$/i },
+    // Turns only: "your next untap step" is another skip, never opened here.
+    { name: "skipNextTurn", opens: /^you skip your next (?:\w+ )?turns?$/i },
     {
         name: "restrictLifeGain",
         // A player reference the shared sub-grammar reads, then the lock.
@@ -2460,6 +2463,8 @@ const CONTROL_NEXT_TURN =
  *  (CR 514.2); nothing trails either duration. */
 const RESTRICT_LIFE_GAIN =
     /^(.+?) can't gain life (for the rest of the game|this turn)$/;
+/** CR 614.10 — one turn, or a spelled cardinal of turns; nothing trails. */
+const SKIP_NEXT_TURNS = /^you skip your next (?:turn|(\w+) turns)$/i;
 /** CR 500.8 — the combat-anchored spellings, each ending at the phase noun. */
 const EXTRA_COMBAT =
     /^(?:after this phase, there is an additional combat phase)$/;
@@ -4465,8 +4470,23 @@ function readMember(
             };
         return { frames: [{ frame: "extraCombat" }], referent };
     }
-    if (opensFrame("skipNextTurn", lower))
-        return { frames: [{ frame: "skipNextTurn" }], referent };
+    if (opensFrame("skipNextTurn", lower)) {
+        const skipped = lower.match(SKIP_NEXT_TURNS);
+        const count =
+            skipped?.[1] === undefined ? 1 : readNumberWord(skipped[1]);
+        if (skipped === null || count === null || (skipped[1] && count < 2))
+            return {
+                refused: `"${member}" — only "you skip your next turn" and "you skip your next <N> turns" are read`,
+            };
+        return {
+            frames: [
+                count === 1
+                    ? { frame: "skipNextTurn" }
+                    : { frame: "skipNextTurn", count },
+            ],
+            referent,
+        };
+    }
     if (opensFrame("restrictLifeGain", lower)) {
         const locked = lower.match(RESTRICT_LIFE_GAIN);
         if (locked === null)

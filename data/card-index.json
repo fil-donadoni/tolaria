@@ -37310,6 +37310,16 @@
         "source": "compiled"
     },
     {
+        "name": "Eater of Days",
+        "scryfallId": "ef6870db-8aca-4aee-8e4d-c56a7d8dc242",
+        "oracleId": "205f6384-7203-42ed-bc0f-8803cf1f4514",
+        "firstSet": "dst",
+        "firstPrintId": "ef6870db-8aca-4aee-8e4d-c56a7d8dc242",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Eater of Hope",
         "scryfallId": "f75f3d3f-925d-45ef-92e6-22aca22e5451",
         "oracleId": "3055381a-fb6b-47a3-8e77-a44768808e27",
