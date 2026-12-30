@@ -299,7 +299,11 @@ describe("choice-node candidate contract (CR 608.2 / ADR 0016, issue #1425)", ()
         // CR 701.20e (issue #14640) — a pick from the chooser's own looked-at
         // library window. Unregistered, every "you may" pick took nothing.
         expect(hasChoiceCandidateGenerator("choose-library-card")).toBe(true);
-        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(29);
+        // Issue #14452 — the ordering of a library the chooser just remade
+        // (Doomsday). Unregistered, the pile kept its one forced best-first
+        // order whether or not that order wins.
+        expect(hasChoiceCandidateGenerator("reorder-library")).toBe(true);
+        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(30);
     });
 
     it("searchable is per-CHOICE, not per-kind: a mandatory hand pick is not a node (PR #1914 review finding 2)", () => {
