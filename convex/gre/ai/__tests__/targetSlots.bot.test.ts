@@ -18,6 +18,7 @@ import {
 import { contextFreeGrounding } from "../grounding";
 import { withAnnouncedOpponents } from "../targetSlots";
 import { valueEffectScript } from "../opValuers";
+import { dslLatentPieces, latentValue } from "../../cardValue";
 
 const ANY_PLAYER: TargetRequirement = { type: "player", count: 1 };
 const OPPONENT: TargetRequirement = { ...ANY_PLAYER, controller: "opponent" };
@@ -147,6 +148,7 @@ describe("a player slot confined to opponents reads as the opponent (CR 601.2c)"
         const mode = (id: string, targetRequirement: TargetRequirement) => ({
             id,
             label: id,
+            oracleText: id,
             targetRequirement,
             effects: [TOKENS],
         });
@@ -215,5 +217,21 @@ describe("a player slot confined to opponents reads as the opponent (CR 601.2c)"
         expect(
             withAnnouncedOpponents(ctx, { targetRequirement: ANY_PLAYER })
         ).toBe(ctx);
+    });
+
+    it("a creature whose drawback outweighs its body is worth nothing in hand, never a debt", () => {
+        const def = etb(OPPONENT);
+        const { dslAbilityValue } = dslLatentPieces(def);
+        const body = {
+            isCreature: true,
+            power: 1,
+            toughness: 1,
+            manaValue: 2,
+            staticAbilities: [],
+        };
+        const bare = latentValue(body);
+        expect(bare).toBeGreaterThan(0);
+        expect(bare + (dslAbilityValue ?? 0)).toBeLessThan(0);
+        expect(latentValue({ ...body, dslAbilityValue })).toBe(0);
     });
 });

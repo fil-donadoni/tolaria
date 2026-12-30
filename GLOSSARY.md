@@ -1001,8 +1001,11 @@ INCOMPLETE: an uplift that protects a card whose Ops the valuation vocabulary
 cannot yet price. It does not hold for a script measured on a real board (the
 lens answered) nor for a **Complete Script** read context-free — both read their
 own number, floored at 0 (issue #5161: a card in hand is never cast at a loss, so
-a negative reading would make dumping a self-harm spell look like profit). Distinct from the UI **Floor** (a count held at
-zero), which shares nothing but the word.
+a negative reading would make dumping a self-harm spell look like profit). A
+creature card has no mana-value fallback, and reads from 0 up for the same reason:
+a drawback larger than its body makes it worthless in hand, never a debt.
+Distinct from the UI **Floor** (a count held at zero), which shares nothing but
+the word.
 _Avoid_: Floor (alone), base value, minimum value, uplift (the mechanism, not the
 name)
 
