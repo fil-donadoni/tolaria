@@ -186,6 +186,10 @@
         "issue": 11483
     },
     {
+        "class": "field:mulliganAction",
+        "issue": 11483
+    },
+    {
         "class": "field:noteManaSpent",
         "issue": 11483
     },
