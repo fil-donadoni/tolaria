@@ -8789,9 +8789,11 @@ const BASIC_LAND_TYPE_LEGS: ReadonlyMap<string, string> = new Map(
 /**
  * CR 121.1 — "Draw N cards", whole. CR 120.3 — "that many" is the count-noun
  * twin of "that much": the magnitude the trigger's own event carried, bound
- * by the lowering site (a head with no amount refuses the line).
+ * by the lowering site (a head with no amount refuses the line). The explicit
+ * "You draw N cards" names the same drawer the imperative leaves implicit:
+ * the controller.
  */
-const DRAW_SELF = /^Draw (\S+|that many) (cards?)$/;
+const DRAW_SELF = /^(?:You draw|Draw) (\S+|that many) (cards?)$/;
 /** CR 504.1 + CR 121.1 — "Draw an additional card" / "Draw N additional
  *  cards", whole. */
 const DRAW_ADDITIONAL_SELF =
