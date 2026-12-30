@@ -232,6 +232,7 @@ function isMulliganAction(action: BotAction): boolean {
     return (
         action.kind === "keep" ||
         action.kind === "mull" ||
+        action.kind === "exile-hand" ||
         action.kind === "mulligan-bottom"
     );
 }

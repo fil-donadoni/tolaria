@@ -21,6 +21,7 @@ import { openingHandStatus } from "~/lib/opening-hand";
 import { SCENE_EXIT_S } from "~/lib/opening-hand-motion";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { Button } from "~/components/ui/button";
+import { tryGetDefinition } from "@convex/cards";
 import OpeningHandCards from "./opening-hand-cards";
 
 const NO_PICKS: string[] = [];
@@ -151,7 +152,13 @@ export default function MulliganPrompt({
     );
     if (isDeclarer) {
         const nextHandSize = handSizeAfterNextMulligan(viewerMulls);
-        const declare = async (decision: "keep" | "mull") => {
+        // CR 103.5b — a card in hand that exiles the hand and redraws.
+        const canExileHand = cards.some(
+            (c) =>
+                tryGetDefinition(c.card.id)?.mulliganAction ===
+                "exile-hand-redraw"
+        );
+        const declare = async (decision: "keep" | "mull" | "exile-hand") => {
             if (isBusy) return;
             setIsBusy(true);
             try {
@@ -185,6 +192,16 @@ export default function MulliganPrompt({
                 }}
             >
                 {hand}
+                {canExileHand && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={!isPresent || isBusy}
+                        onClick={() => void declare("exile-hand")}
+                    >
+                        Exile hand and draw that many
+                    </Button>
+                )}
             </FocusedChoice>
         );
     }

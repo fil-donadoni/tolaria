@@ -46,6 +46,7 @@ import {
     applyMayPaySubmit,
     applyNameCardSubmit,
     applyReplacementOrderSubmit,
+    exileHandAndRedraw,
     recordDeclaration,
 } from "@convex/gre";
 import {
@@ -506,7 +507,9 @@ export function runHeadlessGame(
                 // drive it through the real mulligan engine, as the live
                 // `declareMulligan` mutation does.
                 if (move.kind === "mulligan") {
-                    recordDeclaration(state, pid, move.decision);
+                    if (move.decision === "exile-hand")
+                        exileHandAndRedraw(state, pid);
+                    else recordDeclaration(state, pid, move.decision);
                 } else {
                     applyMoveInSearch(state, pid, move);
                 }

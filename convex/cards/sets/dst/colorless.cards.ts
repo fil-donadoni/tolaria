@@ -253,3 +253,34 @@ function chooseLandOfEachBasicTypeThenDestroy(): EffectOp[] {
     }));
     return [...choices, ...destroys];
 }
+
+// Serum Powder — Artifact (DST). "{T}: Add {C}.\nAny time you could mulligan and
+// this card is in your hand, you may exile all the cards from your hand, then
+// draw that many cards. (You can do this in addition to taking mulligans.)"
+//
+// CR 103.5b — `mulliganAction: "exile-hand-redraw"` is taken at a mulligan
+// declaration (`gre/mulligan.ts`, `declareMulligan` decision "exile-hand"):
+// the whole hand, this card included, is exiled and as many cards drawn. It is
+// not a mulligan, so no extra card goes to the bottom (CR 103.5). CR 605.1a —
+// the mana ability is a {T} ability with no target that adds mana.
+// hand-tail: Any time you could mulligan and this card is in your hand, you may exile all the cards from your hand, then draw that many cards. (#14436)
+export const serumPowder = defineCard(() => ({
+    id: "8330afd6-f43a-4955-a704-8f2b963cd0c6",
+    name: "Serum Powder",
+    rarity: "rare",
+    oracleText:
+        "{T}: Add {C}.\nAny time you could mulligan and this card is in your hand, you may exile all the cards from your hand, then draw that many cards. (You can do this in addition to taking mulligans.)",
+    manaCost: { generic: 3 },
+    types: ["Artifact"],
+    mulliganAction: "exile-hand-redraw",
+    activatedAbilities: [
+        {
+            id: "serum-powder-mana",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            effect: (ctx) => ctx.addMana({ C: 1 }),
+            manaChoices: [{ C: 1 }],
+        },
+    ],
+}));

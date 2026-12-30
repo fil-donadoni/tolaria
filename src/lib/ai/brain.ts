@@ -78,6 +78,9 @@ export type MulliganHandCard = {
     name: string;
     /** CR 205.2a — "Land" among the card's printed card types. */
     isLand: boolean;
+    /** CR 103.5b — the card lets its owner exile the hand and redraw any time
+     *  they could mulligan (`CardDefinition.mulliganAction`). */
+    exilesHand?: true;
     /** CR 105.2 / 202.2 — the card's printed colours (cost + colour
      *  indicator); a basic land is colourless. */
     colors: Color[];
@@ -441,6 +444,7 @@ export type OwedChoice = {
  *  (no new move surface — issue #109 / ADR 0000):
  *   - `keep`              → `declareMulligan({ decision: "keep" })`
  *   - `mull`              → `declareMulligan({ decision: "mull" })`
+ *   - `exile-hand`        → `declareMulligan({ decision: "exile-hand" })`
  *   - `mulligan-bottom`   → `submitResolutionChoice` (kind "mulligan-bottom")
  *   - `resolution-choice` → `submitResolutionChoice` (any zone-pick kind, ADR 0016)
  *   - `may-pay`           → `submitMayPay` (yes-no family, ADR 0016)
@@ -466,6 +470,7 @@ export type BotAction =
       }
     | { kind: "keep" }
     | { kind: "mull" }
+    | { kind: "exile-hand" }
     | { kind: "mulligan-bottom"; cardInstanceIds: string[] }
     | { kind: "resolution-choice"; cardInstanceIds: string[] }
     | {
@@ -709,6 +714,7 @@ export function botActionRealisation(
             return "unanswered";
         case "keep":
         case "mull":
+        case "exile-hand":
         case "mulligan-bottom":
         case "resolution-choice":
         case "may-pay":
@@ -777,12 +783,19 @@ function decideMulligan(view: BotView): BotAction {
     const hand = view.mulliganHand ?? [];
     const lands = hand.filter((c) => c.isLand).length;
     const spells = hand.length - lands;
-    if (lands === 0 || spells === 0) return { kind: "mull" };
+    // CR 103.5b — a hand the rule would mulligan is redrawn for free instead
+    // when a card in it exiles the hand: no card is lost, no bottom owed. The
+    // card leaves with the hand, so the loop ends once none is left.
+    const redrawsFree = hand.some((c) => c.exilesHand === true);
+    const mull: BotAction = redrawsFree
+        ? { kind: "exile-hand" }
+        : { kind: "mull" };
+    if (lands === 0 || spells === 0) return mull;
     if (
         taken < MULLIGAN_BAND_RELAXES_AT &&
         (lands < MULLIGAN_KEEP_LANDS.min || lands > MULLIGAN_KEEP_LANDS.max)
     ) {
-        return { kind: "mull" };
+        return mull;
     }
     return { kind: "keep" };
 }

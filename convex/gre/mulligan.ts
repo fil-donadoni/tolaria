@@ -114,6 +114,41 @@ export function recordDeclaration(
     executeMulliganRound(state);
 }
 
+/** CR 103.5b — whether `playerId` may exile their hand and redraw now: it is
+ *  their turn to declare, bottoming has not begun, and a card in their hand
+ *  allows it ("any time you could mulligan and this card is in your hand"). */
+export function canExileHandAtMulligan(
+    state: GameState,
+    playerId: string
+): boolean {
+    const m = state.mulligan;
+    if (!m || m.bottoming || m.declaringPlayerId !== playerId) return false;
+    const player = state.players.find((p) => p.id === playerId);
+    if (!player) return false;
+    return player.hand.some(
+        (card) =>
+            tryGetDefinition((card.card as { id?: string }).id ?? "")
+                ?.mulliganAction === "exile-hand-redraw"
+    );
+}
+
+/** CR 103.5b — exile every card from the player's hand (the allowing card
+ *  included), then draw that many. Exile is public, so the opponent sees the
+ *  cards. It is not a mulligan: `mulligansTaken` is untouched, so no extra
+ *  card goes to the bottom (CR 103.5), and the player still declares keep or
+ *  mulligan afterwards — or may do this again with another copy in the new
+ *  hand. A library shorter than the hand draws what it has. */
+export function exileHandAndRedraw(state: GameState, playerId: string): void {
+    if (!canExileHandAtMulligan(state, playerId)) {
+        throw new Error("Cannot exile your hand: no card allows it right now");
+    }
+    const player = state.players.find((p) => p.id === playerId)!;
+    const ids = player.hand.map((c) => c.id);
+    for (let i = 0; i < ids.length; i++)
+        moveCard(player, ids[i], "hand", "exile", state);
+    for (let i = 0; i < ids.length; i++) drawTopOfLibrary(player);
+}
+
 /** Apply the current round's declarations: mull players reshuffle hand into
  *  library, shuffle, and redraw STARTING_HAND_SIZE; keep players lock.
  *  Resets declarations for the next round. If everyone is locked at the end,

@@ -111563,6 +111563,14 @@
         "source": "compiled"
     },
     {
+        "name": "Serum Powder",
+        "scryfallId": "8330afd6-f43a-4955-a704-8f2b963cd0c6",
+        "oracleId": "4e734493-9cb8-4409-8a30-cc15d519a27e",
+        "firstSet": "dst",
+        "firstPrintId": "8330afd6-f43a-4955-a704-8f2b963cd0c6",
+        "firstPrintSet": "dst"
+    },
+    {
         "name": "Serum Raker",
         "scryfallId": "f157d08a-7cd7-4120-a8bb-1b50fa0ba99b",
         "oracleId": "7bb7b937-a7ad-4f5c-b173-df71556c48e9",

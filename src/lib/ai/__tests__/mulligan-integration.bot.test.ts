@@ -16,6 +16,7 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import {
+    exileHandAndRedraw,
     recordDeclaration,
     applyMulliganBottomChoice,
 } from "@convex/gre/mulligan";
@@ -76,7 +77,8 @@ function engineMutations(state: GameState): MoveMutations {
         confirmBlockers: reject,
         confirmDamage: reject,
         declareMulligan: async ({ playerId, decision }) => {
-            recordDeclaration(state, playerId, decision);
+            if (decision === "exile-hand") exileHandAndRedraw(state, playerId);
+            else recordDeclaration(state, playerId, decision);
         },
         submitResolutionChoice: async ({ cardInstanceIds }) => {
             applyMulliganBottomChoice(state, cardInstanceIds);
