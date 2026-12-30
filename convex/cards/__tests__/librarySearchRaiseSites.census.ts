@@ -49,12 +49,6 @@ export const LIBRARY_SEARCH_RAISE_SITES: readonly LibrarySearchRaiseSite[] = [
     },
     // ── Imperative genuine searches ────────────────────────────────────────
     {
-        key: "convex/cards/sets/atq/blue.cards.ts::transmuteArtifact#1",
-        classification: "search",
-        semantics:
-            "Transmute Artifact: search your library for an artifact card",
-    },
-    {
         key: "convex/cards/sets/con/white.cards.ts::pathToExile#1",
         classification: "search",
         semantics:

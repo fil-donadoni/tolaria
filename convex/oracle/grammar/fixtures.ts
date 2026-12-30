@@ -89,6 +89,9 @@ const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked exc
 const WISHING_WELL_TEXT =
     "{T}: Put a coin counter on this artifact. When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. Activate only as a sorcery.";
 
+const LEMBAS_TEXT =
+    "When this artifact enters, scry 1, then draw a card.\n{2}, {T}, Sacrifice this artifact: You gain 3 life.\nWhen this artifact is put into a graveyard from the battlefield, its owner shuffles it into their library.";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 const BESEECH_THE_MIRROR_TEXT =
@@ -32381,6 +32384,79 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         kind: "opponent-cast-spells-this-turn",
                         min: 3,
                     },
+                },
+            ],
+        },
+    },
+    // CR 701.24a + CR 400.7 — "its owner shuffles it into their library"
+    // behind the source's own trip to a graveyard: the card moves from that
+    // graveyard by id (`moveZone` on `$source`, bound) and its owner, read
+    // off the bound card, shuffles. The canned smoke scenario models neither
+    // the graveyard-sourced library move nor the bound owner. The per-card
+    // proof is Worldspine Wurm's (`sets/rtr/__tests__/green.test.ts`), the
+    // same two Ops behind every way the card reaches a graveyard.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "f71fcdc3-5e96-416e-a49d-37019806e2e2",
+            name: "Lembas",
+            manaCost: "{2}",
+            typeLine: "Artifact — Food",
+            oracleText: LEMBAS_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Lembas",
+            types: ["Artifact"],
+            subtypes: ["Food"],
+            manaCost: { X: 2 },
+            oracleText: LEMBAS_TEXT,
+            activatedAbilities: [
+                {
+                    id: "lembas-ability",
+                    oracleText:
+                        "{2}, {T}, Sacrifice this artifact: You gain 3 life.",
+                    cost: { mana: { X: 2 }, tap: true, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 3 },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "lembas-trigger",
+                    oracleText:
+                        "When this artifact enters, scry 1, then draw a card.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 1,
+                            destination: "library-bottom",
+                        },
+                        { op: "draw", player: "controller", count: 1 },
+                    ],
+                },
+                {
+                    id: "lembas-trigger-2",
+                    oracleText:
+                        "When this artifact is put into a graveyard from the battlefield, its owner shuffles it into their library.",
+                    head: { kind: "left-to-graveyard", scope: "self" },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            to: "library",
+                            bind: "$shuffled1",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { ref: "$shuffled1.owner" },
+                        },
+                    ],
                 },
             ],
         },
