@@ -58,6 +58,20 @@ export function convexErrorData(error: unknown): string | undefined {
     return typeof data === "string" && data.length > 0 ? data : undefined;
 }
 
+/** True when the server failed rather than refused: a timeout, a crash, a lost
+ *  connection. A `ConvexError` is the app's own refusal, whatever its `data`
+ *  holds. In production a refusal thrown as a plain `Error` arrives as a bare
+ *  "Server Error" too, and so counts as a failure here: the client cannot tell
+ *  the two apart. */
+export function isServerFailure(error: unknown): boolean {
+    if (typeof error !== "object" || error === null) return false;
+    if ("data" in error) return false;
+    return (
+        error instanceof Error &&
+        infrastructureMessage(error.message) !== undefined
+    );
+}
+
 /** Extracts the user-facing message from a Convex mutation error. The rest of
  *  the envelope is noise for the user. */
 export function extractMutationErrorMessage(error: unknown): string {

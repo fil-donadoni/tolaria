@@ -1,7 +1,8 @@
 ---
 title: A server error on the Limited event page never reaches Sentry
 discoveredBy: 15273
-status: draft
+status: triaged
+issue: 15346
 confidence: medium
 ---
 
