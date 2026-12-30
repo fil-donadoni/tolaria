@@ -867,7 +867,7 @@ describe("modal triggered ability — refused neighbours", () => {
     const UNANNOUNCED =
         "a modal trigger needs a head whose ability is announced on the stack (CR 603.3c)";
 
-    it("a mana ability's head: it resolves without the stack (CR 605.3a)", () =>
+    it("a mana ability's head: it never goes on the stack (CR 605.4a)", () =>
         refused(
             "Whenever you tap a land for mana, choose one —\n• Add {G}.\n• Add {U}.",
             UNANNOUNCED

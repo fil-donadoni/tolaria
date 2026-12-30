@@ -2,7 +2,7 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13508,
+        "grammar": 13525,
         "handWritten": 1794,
         "botGap": 319,
         "untested": 7
@@ -11,7 +11,7 @@
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2403,
+            "grammar": 2409,
             "handWritten": 238,
             "botGap": 31,
             "untested": 0
@@ -19,7 +19,7 @@
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 6837,
+            "grammar": 6851,
             "handWritten": 389,
             "botGap": 106,
             "untested": 2
@@ -27,7 +27,7 @@
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10317,
+            "grammar": 10332,
             "handWritten": 747,
             "botGap": 197,
             "untested": 4
@@ -43,7 +43,7 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13410,
+            "grammar": 13426,
             "handWritten": 1794,
             "botGap": 316,
             "untested": 7
@@ -51,7 +51,7 @@
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13410,
+            "grammar": 13426,
             "handWritten": 1794,
             "botGap": 316,
             "untested": 7

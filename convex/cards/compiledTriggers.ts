@@ -1657,10 +1657,11 @@ export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
 >(["entered", "attacks", "enters-or-attacks", "tapped", "damage-dealt"]);
 
-/** CR 603.3c — the heads whose ability never goes through the announcement
- *  sweep that asks for a mode: a mana ability resolves without the stack
- *  (CR 605.3a), and a state trigger is pushed with no announcement at all
- *  (`applyStateTriggers`). A mode list behind them could never be chosen. */
+/** CR 603.3c — the heads whose ability can skip the announcement sweep that
+ *  asks for a mode: a tapped-for-mana trigger that could add mana is a mana
+ *  ability, which never goes on the stack (CR 605.4a), and a state trigger is
+ *  pushed with no announcement at all (`applyStateTriggers`). A mode list
+ *  behind them could go unchosen, so it is refused. */
 const UNANNOUNCED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
 >(["tapped-for-mana", "state"]);
