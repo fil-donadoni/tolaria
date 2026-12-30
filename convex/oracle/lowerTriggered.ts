@@ -86,6 +86,7 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
         types,
         subtypes,
         colors,
+        excludeColors,
         hasCounter: _lowered,
         ...scalars
     } = filter;
@@ -93,6 +94,9 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
         ...(types !== undefined ? { types: [...types] } : {}),
         ...(subtypes !== undefined ? { subtypes: [...subtypes] } : {}),
         ...(colors !== undefined ? { colors: [...colors] } : {}),
+        ...(excludeColors !== undefined
+            ? { excludeColors: [...excludeColors] }
+            : {}),
         ...scalars,
     };
 }
@@ -351,6 +355,21 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     ? { filter: { subtypes: head.subtype } }
                     : {}),
                 ...(head.token === true ? { filter: { isToken: true } } : {}),
+                ...(head.filter !== undefined
+                    ? {
+                          filter: {
+                              ...(head.filter.types !== undefined
+                                  ? { types: [...head.filter.types] }
+                                  : {}),
+                              ...(head.filter.subtypes !== undefined
+                                  ? { subtypes: [...head.filter.subtypes] }
+                                  : {}),
+                              ...(head.filter.isToken !== undefined
+                                  ? { isToken: head.filter.isToken }
+                                  : {}),
+                          },
+                      }
+                    : {}),
                 ...(head.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
             };
         case "library-searched":

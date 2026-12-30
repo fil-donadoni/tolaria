@@ -159,6 +159,7 @@ export const EVENT_FIELD_KINDS: {
         manaValue: "scalar",
         isToken: "scalar",
         enteredTapped: "scalar",
+        colors: "scalar",
         departedAs: "scalar",
     },
     // CR 603.6c / 603.10 — a permanent left the battlefield.

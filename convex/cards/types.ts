@@ -14535,6 +14535,13 @@ export interface PermanentEnteredEvent {
      *  ("whenever a permanent you control enters tapped" — Amulet of Vigor).
      *  Snapshotted at `emitPermanentEntered`; absent = entered untapped. */
     enteredTapped?: boolean;
+    /** CR 105.2 + CR 603.6a — the entering permanent's colours as it entered,
+     *  continuous effects applied (`getEffectiveColors`): empty for a
+     *  colourless permanent (CR 105.2c). Read by `PermanentFilter.colors` /
+     *  `excludeColors` on an entry trigger ("whenever another colorless
+     *  creature you control enters"). Absent on an event emitted before the
+     *  snapshot existed: a colour filter then fails CLOSED (`enteredTrigger`). */
+    colors?: Color[];
     /** Effective power/toughness (CR 613.4) of the entering permanent,
      *  snapshotted at `emitPermanentEntered` — present ONLY when `types`
      *  includes "Creature" (a noncreature has no meaningful P/T). Read by an
