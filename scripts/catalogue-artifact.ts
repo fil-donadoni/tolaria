@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * `bun run catalogue:pack` — runs THE catalogue merge and writes its
- * renderings (issue #3052, ADR 0113 §2, ADR 0114 §2/§3).
+ * renderings (ADR 0113 §2, ADR 0114 §2/§3).
  *
  * One merge, holding:
  *
@@ -17,7 +17,7 @@
  * (`data/card-index.json`, for the `id`/`rarity` the compiler is forbidden
  * from emitting and for the oracle id a hand-written definition covers).
  *
- * ── It writes BOTH renderings of ADR 0113 §2's asymmetry (issue #3055) ─────
+ * ── It writes BOTH renderings of ADR 0113 §2's asymmetry ─────────────
  *
  * The server cannot fetch and the client cannot afford the bundle bytes, so
  * the same definitions are delivered two ways. The ADR names the price
@@ -34,23 +34,22 @@
  *     `convex/cards/compiledCatalogue.ts` and the packed corpus below carries
  *     it too: two independently written records of one generation, so taking
  *     one side of a merge is visible;
- *   - `data/catalogue/packed-corpus.json` — the SERVER rendering (issue
- *     #4164, ADR 0113 Amendment III): `merge.rows` FILTERED
+ *   - `data/catalogue/packed-corpus.json` — the SERVER rendering (ADR 0113
+ *     Amendment III): `merge.rows` FILTERED
  *     (`merge.serverRows`), never a second join, deflated in blocks against
  *     one shared dictionary, with its first-id and name indexes, carrying the
  *     same source hash (`scripts/lib/packed-corpus.ts`). The server bundles
  *     it and reads a block on first request — its ONLY rendering of the
- *     compiled rows since issue #4168 retired the pretty-printed literal pool
- *     (`data/oracle-compiled-pool.json`, itself the heir of the retired
- *     `scripts/oracle-pool.ts`, issue #3055); the CLIENT fetches the same
- *     file as its catalogue (issue #4861). It also carries the COMPILED
- *     section of the Definition Index (issue #4856);
+ *     compiled rows since the pretty-printed literal pool
+ *     (`data/oracle-compiled-pool.json`) was retired; the CLIENT fetches the same
+ *     file as its catalogue. It also carries the COMPILED
+ *     section of the Definition Index;
  *   - `data/catalogue/definition-index.json` — the HAND-WRITTEN section of
- *     the Definition Index (issue #4856, `scripts/lib/definition-index.ts`):
+ *     the Definition Index (`scripts/lib/definition-index.ts`):
  *     every hand-written definition's id, name, Set and export, plus the
  *     lookups the catalogue reads at load instead of walking the modules;
  *   - `data/catalogue/search-index.json` — the deck-builder search index
- *     (issue #4861, `scripts/lib/search-index.ts`): one row per catalogue
+ *     (`scripts/lib/search-index.ts`): one row per catalogue
  *     card, so the client searches the whole catalogue without decoding it.
  *
  * Beside them, outside `data/catalogue/` because no engine reads them (a
@@ -61,7 +60,7 @@
  *
  * Until issue #5124 the merge was also committed whole, as
  * `data/catalogue/catalogue-<hash>.json` (2.8 MB, every merged row, named by
- * its own content hash). It was the client asset until issue #4861 moved the
+ * its own content hash). It was the client asset until the move of the
  * client onto the packed corpus; after that nothing fetched it, and it
  * survived only as the anchor the committed packed corpus was compared with
  * and as the carrier of the source hash in its name. Both roles are now held

@@ -338,15 +338,14 @@ export default defineSchema({
         description: v.optional(v.string()),
         colors: v.array(v.string()),
         // Maindeck: the cards that build the starting Library. `cardId` is
-        // the chosen PRINTING (Card Prints, ADR 0140/issue #4117 — it long
+        // the chosen PRINTING (Card Prints, ADR 0140 — it long
         // predates the split and is kept, unrenamed, to avoid rippling the
-        // ~100 downstream readers of this shape). `definitionId` (issue
-        // #4117) is the card's canonical Card Definition id, filled
+        // ~100 downstream readers of this shape). `definitionId` is the card's canonical Card Definition id, filled
         // server-side by `withDefinitionId` on every write whether or not
         // the caller sent one.
         //
-        // REQUIRED on the stored row (issue #4386, the NARROW after issue
-        // #4117's widen + `migrateDefinitionIds` backfills): every write goes
+        // REQUIRED on the stored row (the NARROW after the widen +
+        // `migrateDefinitionIds` backfills): every write goes
         // through `withDefinitionId`, so a caller that sends none is still
         // served and the row never lacks one. Only the mutation ARGS
         // validators stay optional.
