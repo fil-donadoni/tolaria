@@ -1589,8 +1589,9 @@ export function lowerTriggeredAbility(input: {
         // return this card from your graveyard": the graveyard scan watches
         // every draw, so the card must already be there as the card is drawn.
         input.head.kind === "card-drawn";
-    // CR 303.4f — an Aura returned to the battlefield owes a host the effect
-    // leaves open. A non-Aura source owes none; only the draw head has a
+    // CR 303.4f — an Aura put onto the battlefield by an effect naming no host
+    // has its controller choose one as it enters, a choice this lowering does
+    // not raise. A non-Aura source needs none; only the draw head has a
     // fixture for it on this slot.
     const hostlessReturn =
         input.sourceNotAura === true && input.head.kind === "card-drawn";
@@ -1605,7 +1606,7 @@ export function lowerTriggeredAbility(input: {
     if (fromGraveyard && !graveyardCapableHead)
         return {
             ok: false,
-            reason: 'a graveyard-zone ability needs an "at the beginning of", another-permanent "enters" or "you attack with one or more" head (CR 113.6m)',
+            reason: 'a graveyard-zone ability needs an "at the beginning of", another-permanent "enters", "you attack with one or more" or draw head (CR 113.6m)',
         };
     // CR 603.4 — the cycled factory takes no intervening-if, so a condition
     // behind this head would be dropped silently: refuse it instead.
