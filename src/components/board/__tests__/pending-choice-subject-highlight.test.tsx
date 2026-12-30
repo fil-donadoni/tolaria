@@ -1,52 +1,54 @@
-// Issue #15271 — a may-pay prompt about a battlefield permanent lights that
-// permanent on the board while it is open, and lets go when it closes.
+// Issue #15271 — the permanent a pending choice is about is lit on the board
+// while the choice is open, and let go when it is answered. The prompt renders
+// OUTSIDE the arrow-highlight provider, so the board surface mounts this
+// component inside it: the test mounts it the same way.
 import { describe, it, expect } from "vitest";
-import { fireEvent, render, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { render } from "@testing-library/react";
 import { ArrowHighlightProvider } from "~/hooks/ArrowHighlightProvider";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
-import { usePendingChoiceHighlight } from "~/hooks/usePendingChoiceHighlight";
-
-function Probe({ subject }: { subject: string | undefined }) {
-    usePendingChoiceHighlight(subject);
-    return null;
-}
+import { GameContext } from "~/hooks/useGameContext";
+import type { PendingChoice } from "~/types/game";
+import PendingChoiceSubjectHighlight from "../pending-choice-subject-highlight";
 
 function Reader() {
     const group = useArrowHighlight()?.group;
     return <output data-testid="lit">{[...(group ?? [])].join(",")}</output>;
 }
 
-function Harness({ initial }: { initial: string | undefined }) {
-    const [subject, setSubject] = useState(initial);
+function tree(choices: Partial<PendingChoice>[]) {
+    const value = {
+        pendingChoices: choices,
+    } as unknown as React.ContextType<typeof GameContext>;
     return (
-        <ArrowHighlightProvider>
-            <Probe subject={subject} />
-            <Reader />
-            <button onClick={() => setSubject(undefined)}>close</button>
-            <button onClick={() => setSubject("bear-b")}>next</button>
-        </ArrowHighlightProvider>
+        <GameContext value={value}>
+            <ArrowHighlightProvider>
+                <PendingChoiceSubjectHighlight />
+                <Reader />
+            </ArrowHighlightProvider>
+        </GameContext>
     );
 }
 
-describe("usePendingChoiceHighlight", () => {
-    it("lights only the instance asked about, then the next prompt's own", async () => {
-        const { getByTestId, getByText } = render(<Harness initial="bear-a" />);
-        expect(getByTestId("lit").textContent).toBe("bear-a");
-        fireEvent.click(getByText("next"));
-        await waitFor(() =>
-            expect(getByTestId("lit").textContent).toBe("bear-b")
+describe("PendingChoiceSubjectHighlight", () => {
+    it("lights the instance asked about, then the next prompt's own", () => {
+        const { getByTestId, rerender } = render(
+            tree([{ subjectInstanceId: "bear-a" }])
         );
+        expect(getByTestId("lit").textContent).toBe("bear-a");
+        rerender(tree([{ subjectInstanceId: "bear-b" }]));
+        expect(getByTestId("lit").textContent).toBe("bear-b");
     });
 
-    it("lets go when the prompt closes", async () => {
-        const { getByTestId, getByText } = render(<Harness initial="bear-a" />);
-        fireEvent.click(getByText("close"));
-        await waitFor(() => expect(getByTestId("lit").textContent).toBe(""));
+    it("lets go when the choice is answered", () => {
+        const { getByTestId, rerender } = render(
+            tree([{ subjectInstanceId: "bear-a" }])
+        );
+        rerender(tree([]));
+        expect(getByTestId("lit").textContent).toBe("");
     });
 
-    it("lights nothing for a prompt with no subject", () => {
-        const { getByTestId } = render(<Harness initial={undefined} />);
+    it("lights nothing for a choice with no subject", () => {
+        const { getByTestId } = render(tree([{}]));
         expect(getByTestId("lit").textContent).toBe("");
     });
 });

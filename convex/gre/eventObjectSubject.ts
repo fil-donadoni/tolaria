@@ -1,7 +1,7 @@
 import { getEventFieldRow } from "../cards/eventFields";
-import type { EffectOp } from "../cards/types";
+import type { EffectOp, GameEvent } from "../cards/types";
 import { getEffectivePower } from "./layers";
-import type { GameEvent, GameState } from "./state";
+import type { GameState } from "./state";
 
 /** The battlefield permanent a trigger's firing event named, as the prompt of
  *  a `mayPay` and the trigger's stack row show it. */

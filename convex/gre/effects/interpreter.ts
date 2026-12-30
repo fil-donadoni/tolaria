@@ -908,6 +908,8 @@ function mayPaySubject(
     if (ref === undefined) return undefined;
     const object = resolveObjectRef(ctx, { ref });
     if (object?.type !== "permanent") return undefined;
+    // The first argument only names whose zone to read; a battlefield card
+    // is looked up in every player's.
     const cardId = ctx.getPublicCardIdentity(
         ctx.apNapOrder()[0],
         object.id,

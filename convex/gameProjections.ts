@@ -3,6 +3,7 @@ import {
     type OffBoardSourceCandidate,
 } from "./gre/damageSourceChoice";
 import { redactHiddenPicks } from "./gre/hiddenPicks";
+import { effectScriptOfStackItem } from "./gre/stackItemScript";
 import { eventSubjectOf, type EventSubject } from "./gre/eventObjectSubject";
 import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
@@ -938,7 +939,7 @@ function projectStackItem(
     knowers: readonly string[] = [viewerId],
     state?: GameState
 ): SlimStackItem {
-    const slimmed = slimCard(item);
+    const slimmed: SlimStackItem = slimCard(item);
     const subject = state && stackItemEventSubject(state, item);
     if (subject) slimmed.eventSubject = subject;
     if (slimmed.collectedChoices) {
@@ -967,9 +968,7 @@ function stackItemEventSubject(
     item: StackItem
 ): EventSubject | undefined {
     if (!item.triggeredAbilityId || !item.triggerEvent) return undefined;
-    const effects = tryGetDefinition(item.card.id)?.triggeredAbilities?.find(
-        (a) => a.id === item.triggeredAbilityId
-    )?.effects;
+    const effects = effectScriptOfStackItem(item);
     if (!effects) return undefined;
     return eventSubjectOf(
         state,
@@ -2462,7 +2461,7 @@ export function projectPublicState(
         // the face-down permanent that is its source. A bare `slimCard` sent
         // that permanent's real card id straight to the opponent.
         pendingTriggerBatch: state.pendingTriggerBatch?.map((i) =>
-            projectStackItem(i, withheld, viewerId, knowers)
+            projectStackItem(i, withheld, viewerId, knowers, state)
         ),
         // CR 702.50a — an epic trigger's spell is a full stack item; the raw
         // spread would ship its fat card def.

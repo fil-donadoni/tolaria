@@ -28,6 +28,7 @@ import { isCombatLineHot } from "~/lib/board-chrome-v4";
 import { CARD_WIDTH, CARD_HEIGHT, type Placement } from "~/lib/board-layout";
 import { ArrowAnchorProvider } from "~/hooks/useArrowAnchors";
 import { ArrowHighlightProvider } from "~/hooks/ArrowHighlightProvider";
+import PendingChoiceSubjectHighlight from "./pending-choice-subject-highlight";
 import type { ManualArrowPair } from "~/lib/target-arrow-geometry";
 import BoardBattlefield, {
     type BattlefieldRowClassifier,
@@ -182,6 +183,7 @@ export default function BoardSurface({
     return (
         <ArrowAnchorProvider>
             <ArrowHighlightProvider>
+                <PendingChoiceSubjectHighlight />
                 <LayoutGroup>
                     <div
                         className="absolute inset-0"
