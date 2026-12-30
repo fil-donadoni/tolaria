@@ -80,30 +80,6 @@ describe("tapped-for-mana head — goldens (CR 605.1b)", () => {
 });
 
 describe("tapped-for-mana head — refusals", () => {
-    it("refuses 'one mana of any color' (Fertile Ground): no Op adds a chosen colour", () => {
-        expect(
-            refused(
-                aura(
-                    "Fertile Ground",
-                    "{1}{G}",
-                    "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color."
-                )
-            )
-        ).toBe(true);
-    });
-
-    it("refuses 'two mana in any combination of colors' (Dawn's Reflection)", () => {
-        expect(
-            refused(
-                aura(
-                    "Dawn's Reflection",
-                    "{3}{G}",
-                    "Whenever enchanted land is tapped for mana, its controller adds an additional two mana in any combination of colors."
-                )
-            )
-        ).toBe(true);
-    });
-
     it("refuses 'its controller adds' behind a head that names no tapped land", () => {
         expect(
             refused(

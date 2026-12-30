@@ -229,6 +229,7 @@ export const EVENT_FIELD_KINDS: {
         controllerId: "player",
         permanentTypes: "scalar",
         permanentSubtypes: "scalar",
+        permanentSupertypes: "scalar",
         forMana: "scalar",
         manaProduced: "scalar",
         manaTriggersResolved: "scalar",

@@ -4793,6 +4793,31 @@ describe("a filter-only graveyard moveZone sweep (CR 400.7, CR 105.2)", () => {
         });
     });
 
+    it("a power floor seats every member at it and a bystander just below (CR 208.1)", () => {
+        const destroyBig = (powerAtLeast: number): EffectOp[] => [
+            {
+                op: "forEach",
+                select: {
+                    set: "permanents",
+                    zone: "battlefield",
+                    filter: { type: ["Creature"], powerAtLeast },
+                },
+                effects: [{ op: "destroy", target: { ref: "$each" } }],
+            },
+        ];
+        // The right floor passes; one lower or one higher is caught.
+        [
+            [4, 0],
+            [3, 1],
+            [5, 1],
+        ].forEach(([floor, failed]) => {
+            const plan = planSmokeTest(destroyBig(4));
+            if (plan.kind !== "run") throw new Error("expected a run");
+            resolveSweep(plan, destroyBig(floor!), `gen-power-sweep-${floor}`);
+            expect(failedAssertions(plan)).toHaveLength(failed!);
+        });
+    });
+
     it("a pair sweeping both graveyards reads one board twice: skipped as proven alone, an op-covered skip", () => {
         const plan = planSmokeTest([
             ...sweep({ player: "controller" }),

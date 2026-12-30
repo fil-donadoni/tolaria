@@ -24,6 +24,7 @@ import {
     processPendingActionTriggers,
     type GameState,
     type PendingChoice,
+    suspendedManaTriggerTapper,
 } from "./state";
 import { recordAssistAnswer } from "./assist";
 import { revealForMiracle } from "./miracle";
@@ -493,7 +494,9 @@ export function applyReplacementOrderSubmit(
         resumeSuspendedCostPayment(state, COST_PAYMENT_COMMITS);
         return;
     }
+    const heldPayment = suspendedManaTriggerTapper(state) !== null;
     resumeAfterChoice(state, RESUME_WITH_RETARGET);
+    if (heldPayment) commitHeldPayment(state);
 }
 
 export type SubmitLandEntryArgs = {
@@ -1080,5 +1083,19 @@ export function applyPendingChoiceSubmit(
         return;
     }
 
+    const heldPayment = suspendedManaTriggerTapper(state) !== null;
     pendingChoiceHandlerFor(head.kind).submit(state, head, queue, args);
+    if (heldPayment) commitHeldPayment(state);
+}
+
+/** CR 601.2g / 602.2b — the choice of a triggered mana ability held back the
+ *  payment it was fired by. Once no choice is left the mana is in the pool, so
+ *  the payment commits; each commit is a no-op while its cost is short. */
+function commitHeldPayment(state: GameState): void {
+    if ((state.pendingChoices?.length ?? 0) > 0) return;
+    if (state.pendingActivation)
+        tryAutoCommitPendingActivation(state, state.pendingActivation.playerId);
+    if (state.pendingCast)
+        tryAutoCommitPendingCast(state, state.pendingCast.playerId);
+    tryCommitAttackManaTax(state);
 }

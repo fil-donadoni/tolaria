@@ -14803,6 +14803,9 @@ export interface PermanentTappedEvent {
     controllerId: string;
     permanentTypes: ReadonlyArray<CardType>;
     permanentSubtypes: ReadonlyArray<string>;
+    /** CR 205.4a — the permanent's live supertypes as it was tapped, for a
+     *  "basic land" / "nonbasic land" narrowing. The emitter always sets it. */
+    permanentSupertypes?: ReadonlyArray<string>;
     forMana: boolean;
     /** Mana produced by the activated ability that did this tap. Set only
      *  when `forMana` is true. Used by Mana Flare ("adds one mana of any
@@ -16818,8 +16821,12 @@ export interface TapManaBonusForPotential {
      *  - `anyColor` — `count` mana of any one colour, freely chosen at resolve
      *    (Fertile Ground). Modelled as fully flexible (errs toward affordable).
      *  - `perProducedColor` — `count` mana matching a colour the tapped land
-     *    itself produced (Mana Flare "one mana of any type that land produced"). */
+     *    itself produced (Mana Flare "one mana of any type that land produced").
+     *  - `chosenColor` — `count` mana of the colour the bonus's SOURCE stored as
+     *    it entered (Utopia Sprawl); read per permanent, so the models are
+     *    handed it as `fixed` (`getActiveTapManaBonuses`). */
     amount:
+        | { kind: "chosenColor"; count: number }
         | { kind: "fixed"; mana: Partial<Record<Color, number>> }
         | { kind: "anyColor"; count: number }
         | { kind: "perProducedColor"; count: number };
@@ -19782,8 +19789,13 @@ export type EffectSignedValue = EffectValue | EffectNegatedValue;
  *  read at resolution ("add {U} for each Island target opponent controls": a
  *  `count`, a `ref`, …); a value that reads 0 or less adds nothing (CR 106.1).
  *  No variable `{X}`/generic slot and no "mana of any colour" — that choice
- *  composes from `optionChoice`, one `addMana` mode per colour. */
+ *  composes from `optionChoice`, one `addMana` mode per colour.
+ *
+ *  `chosen` is "of the chosen color" (CR 607.2d): the colour the SOURCE
+ *  permanent stored as it entered (`chosenModeId`), read at resolution; a
+ *  source that stored none adds nothing (CR 106.5). */
 export interface EffectManaPool {
+    chosen?: EffectValue;
     W?: EffectValue;
     U?: EffectValue;
     B?: EffectValue;

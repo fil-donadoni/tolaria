@@ -19,6 +19,7 @@
  * exactly as every smoke skip did before this registry existed.
  */
 
+import { colorChoiceModes } from "../../cards/abilities/chooseColor";
 import type { CompiledDefinition, OracleCard } from "../types";
 
 export interface GoldenFixture {
@@ -32276,6 +32277,57 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     ],
                                 },
                             ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "09381494-393d-4ddf-b79f-7c0ae5dce912",
+            name: "Verdant Haven",
+            manaCost: "{2}{G}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant land\nWhen this Aura enters, you gain 2 life.\nWhenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Verdant Haven",
+            types: ["Enchantment"],
+            subtypes: ["Aura"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "Enchant land\nWhen this Aura enters, you gain 2 life.\nWhenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.",
+            targetRequirement: { type: "Land", count: 1 },
+            triggerDescriptors: [
+                {
+                    id: "verdant-haven-trigger",
+                    oracleText: "When this Aura enters, you gain 2 life.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        { op: "gainLife", amount: 2, player: "controller" },
+                    ],
+                },
+                {
+                    id: "verdant-haven-trigger-2",
+                    oracleText:
+                        "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.",
+                    head: { kind: "tapped-for-mana", scope: "host" },
+                    effects: [
+                        {
+                            op: "optionChoice",
+                            player: { ref: "$event.controllerId" },
+                            prompt: "Verdant Haven: add mana of which color?",
+                            modes: colorChoiceModes((color) => [
+                                {
+                                    op: "addMana",
+                                    mana: { [color]: 1 },
+                                    player: { ref: "$event.controllerId" },
+                                },
+                            ]),
                         },
                     ],
                 },

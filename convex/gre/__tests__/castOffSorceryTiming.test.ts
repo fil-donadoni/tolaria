@@ -55,6 +55,7 @@ import {
     finalizeTargetSelection,
     tapSourceIntoPayment,
 } from "../../game";
+import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { applyMoveForSearch } from "../applyMove";
 import type { Move } from "../moves";
 import { compactState, expandState } from "../serialize";
@@ -523,7 +524,18 @@ describe("cast off sorcery timing — a suspended triggered mana ability must no
         return state;
     }
 
-    it("Fertile Ground's parked colour pick sits on the stack at commit, and the spell is still recorded as cast at SORCERY timing", () => {
+    function answerColourPick(state: GameState): void {
+        const head = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: "p1",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: ["W"],
+        });
+    }
+
+    it("the cast waits for Fertile Ground's colour pick, and the spell is still recorded as cast at SORCERY timing", () => {
         const state = fertileGroundPaymentBoard();
         const player = getPlayer(state, "p1");
         const forest = player.battlefield.find((c) => c.id === "forest")!;
@@ -544,14 +556,14 @@ describe("cast off sorcery timing — a suspended triggered mana ability must no
             )
         ).toBe(true);
 
-        tryAutoCommitPendingCast(state, "p1");
+        // Nothing goes on the stack above it: the answer commits the cast.
+        expect(tryAutoCommitPendingCast(state, "p1")).toBeNull();
+        answerColourPick(state);
 
         const stackItem = state.stack.find((s) => s.id === "greenprobe");
         expect(stackItem).toBeDefined();
         // The cast was proposed in p1's own main phase with an empty stack: a
-        // sorcery COULD have been cast. Re-deriving at commit reads the
-        // suspended mana trigger and answers `true` — the shipped-card false
-        // positive this regression pins.
+        // sorcery COULD have been cast.
         expect((stackItem as StackItem).castOffSorceryTiming).toBe(undefined);
     });
 
@@ -567,7 +579,7 @@ describe("cast off sorcery timing — a suspended triggered mana ability must no
             undefined,
             state.pendingCast!.tappedLandIds
         );
-        tryAutoCommitPendingCast(state, "p1");
+        answerColourPick(state);
         const stackItem = state.stack.find((s) => s.id === "greenprobe");
         expect(stackItem).toBeDefined();
         expect((stackItem as StackItem).castOffSorceryTiming).toBe(true);

@@ -297,6 +297,7 @@ import {
     requirementAdmitsSpellTarget,
     shorthandArray,
 } from "./targetFilters";
+import type { PermanentTappedEvent } from "../cards/types";
 import type {
     FilterKey,
     SpellFilterKey,
@@ -2527,10 +2528,16 @@ export function resolveTopOfStack(state: GameState): StackItem | null {
     const poolBefore = scriptedManaTap
         ? floatingManaByColor(getPlayer(state, top.castById))
         : {};
+    const tapBonus = tapBonusRecorder(state, top);
     let result: StackItem | null = null;
     withReplacementChoiceSession(state, false, () => {
         result = resolveTopOfStackInner(state);
     });
+    tapBonus?.();
+    // CR 603.3 — a cost still being paid: what this mana ability triggered waits
+    // for the payment's own flush.
+    if (result !== null && tapBonus !== undefined && isCostBeingPaid(state))
+        return result;
     if (result !== null) {
         if (scriptedManaTap) {
             const activator = getPlayer(state, top.castById);
@@ -2622,20 +2629,109 @@ function isManaAbilityTriggerItem(item: StackItem): boolean {
     return ability?.manaAbility === true;
 }
 
-/** CR 605.4 — resolve a triggered mana ability in place, in the same game
- *  action that fired it, WITHOUT granting priority. The item is pushed only
- *  transiently so the standard resolution path (`resolveTopOfStack`) can run
- *  it; on success it pops itself and the mana is in the pool. If resolution
- *  suspends on a player choice made as it resolves (CR 605.4a — Fertile
- *  Ground's colour pick), the item stays on the stack with a pending choice
- *  and finishes once that choice is submitted; a triggered mana ability still
- *  never hands priority to the non-active player to respond. */
-function resolveManaAbilityTriggerImmediately(
+/** CR 605.4 — resolve an action's triggered mana abilities in place, in the
+ *  same game action that fired them, WITHOUT granting priority. An item is
+ *  pushed only transiently so the standard resolution path
+ *  (`resolveTopOfStack`) can run it; on success it pops itself and the mana is
+ *  in the pool. If it asks a choice as it resolves (CR 605.4a — Fertile
+ *  Ground's colour pick), it stays on top of the stack until that choice is
+ *  submitted (`suspendedManaTriggerTapper`); the others do not wait for it.
+ *
+ *  Each runs apart from the choices already open: a tap made inside a may-pay
+ *  window (CR 608.2g), or beside another ability's colour pick, is not
+ *  suspended on them. */
+function resolveManaAbilityTriggersImmediately(
+    state: GameState,
+    items: readonly StackItem[]
+): void {
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const open = state.pendingChoices ?? [];
+        const priorityPlayerId = state.priorityPlayerId;
+        state.pendingChoices = undefined;
+        state.stack.push(item);
+        resolveTopOfStack(state);
+        if (open.length > 0) {
+            state.pendingChoices = open.concat(state.pendingChoices ?? []);
+            state.priorityPlayerId = priorityPlayerId;
+        }
+        const at = state.stack.findIndex((s) => s.id === item.id);
+        if (at === -1) continue;
+        // Below the ones already waiting: choices are answered in the order
+        // they were asked, and the answers resume the TOP of the stack.
+        state.stack.splice(at, 1);
+        let below = state.stack.length;
+        while (below > 0 && manaAbilityTap(state.stack[below - 1])) below--;
+        state.stack.splice(below, 0, item);
+    }
+}
+
+/** True while a cost is being paid: what a payment's taps trigger is put on
+ *  the stack by the payment's own commit (CR 603.3). */
+function isCostBeingPaid(state: GameState): boolean {
+    return (
+        state.pendingCast !== undefined ||
+        state.pendingActivation !== undefined ||
+        state.fundedActivation !== undefined ||
+        state.combat?.pendingAttackManaTax !== undefined
+    );
+}
+
+/** The for-mana tap `item` is a triggered mana ability of (CR 605.1b). */
+function manaAbilityTap(
+    item: StackItem | undefined
+): PermanentTappedEvent | undefined {
+    const event = item?.triggerEvent;
+    return event?.type === "PERMANENT_TAPPED" && isManaAbilityTriggerItem(item!)
+        ? event
+        : undefined;
+}
+
+/** Who tapped the permanent whose triggered mana ability is on top of the
+ *  stack, null when anything else is there. One is there only while it waits on
+ *  a choice it asked (Fertile Ground's colour): until it finishes nothing else
+ *  may be put on the stack, and no cost is paid (CR 605.4a). */
+export function suspendedManaTriggerTapper(state: GameState): string | null {
+    return (
+        manaAbilityTap(state.stack[state.stack.length - 1])?.controllerId ??
+        null
+    );
+}
+
+/** CR 605.4a / 106.4 — a triggered mana ability is part of the tap that fired
+ *  it, so the mana it adds and the life it costs the tapper are recorded on
+ *  the tapped source (`tapBonusMana`, `lifePaidThisTap`): undoing the tap
+ *  reverses both. Snapshots the tapper and returns the recorder to run once
+ *  `item` has resolved, or as far as a choice let it; undefined when `item` is
+ *  no such ability. */
+function tapBonusRecorder(
     state: GameState,
     item: StackItem
-): void {
-    state.stack.push(item);
-    resolveTopOfStack(state);
+): (() => void) | undefined {
+    const tap = manaAbilityTap(item);
+    if (tap === undefined) return undefined;
+    const tapper = getPlayer(state, tap.controllerId);
+    const poolBefore = { ...tapper.manaPool };
+    const lifeBefore = tapper.life;
+    return () => {
+        const source = tapper.battlefield.find((c) => c.id === tap.permanentId);
+        if (source === undefined) return;
+        // The spent delta read backwards: what the pool gained.
+        const gained = Object.entries(
+            manaSpentDelta(tapper.manaPool, poolBefore)
+        );
+        if (gained.length > 0) {
+            const bonus: CardManaCost = { ...source.tapBonusMana };
+            for (let i = 0; i < gained.length; i++) {
+                const color = gained[i][0] as Color;
+                bonus[color] = (bonus[color] ?? 0) + gained[i][1];
+            }
+            source.tapBonusMana = bonus;
+        }
+        const paid = lifeBefore - tapper.life;
+        if (paid > 0)
+            source.lifePaidThisTap = (source.lifePaidThisTap ?? 0) + paid;
+    };
 }
 
 /** Drains `state.pendingEvents`, scans for matching triggered abilities, and
@@ -2684,6 +2780,7 @@ export function processPendingActionTriggers(
     const triggers = reflexive.concat(collectTriggers(state, events));
     if (triggers.length === 0) return;
     const stackTriggers: StackItem[] = [];
+    const manaTriggers: StackItem[] = [];
     for (let i = 0; i < triggers.length; i++) {
         const trigger = triggers[i];
         if (isManaAbilityTriggerItem(trigger)) {
@@ -2700,12 +2797,21 @@ export function processPendingActionTriggers(
             ) {
                 continue;
             }
-            resolveManaAbilityTriggerImmediately(state, trigger);
+            manaTriggers.push(trigger);
         } else {
             stackTriggers.push(trigger);
         }
     }
+    resolveManaAbilityTriggersImmediately(state, manaTriggers);
     if (stackTriggers.length === 0) return;
+    if (suspendedManaTriggerTapper(state) !== null) {
+        // CR 603.3 — these still wait to be put on the stack; the drain behind
+        // the answered choice places them (as reflexive ones).
+        state.pendingReflexiveTriggers = (
+            state.pendingReflexiveTriggers ?? []
+        ).concat(stackTriggers);
+        return;
+    }
     // CR 603.3b (ADR 0058) — route through the shared placement helper so each
     // controller can order their own simultaneous triggers. LANDED → grant
     // priority to the active player as before; SUSPENDED → the helper already
@@ -2749,26 +2855,33 @@ const MAX_ANNOUNCEMENT_REDRAINS = 8;
  *  discard the event. The flag keeps the commit-time flush from re-resolving
  *  the mana bonus (see `processPendingActionTriggers`).
  *
- *  Returns nothing; the caller measures the pool delta to attribute the bonus
- *  to the just-tapped source (`CardInstanceState.tapBonusMana`). Idempotent:
- *  events already flagged are skipped, so calling it once per tap resolves only
- *  that tap's newly-emitted event. */
+ *  Returns nothing; each resolution records its bonus on the just-tapped source
+ *  (`tapBonusRecorder`). Idempotent: events already flagged are skipped, so
+ *  calling it once per tap resolves only that tap's newly-emitted event. */
 export function realizeManaAbilityTapBonus(state: GameState): void {
     const events = flushPendingEvents(state);
     if (events.length === 0) return;
     const triggers = collectTriggers(state, events);
+    // One tap may fire several mana abilities (two Auras on one Forest): all of
+    // them resolve, so the events are flagged only once they are gathered.
+    const realized: StackItem[] = [];
     for (let i = 0; i < triggers.length; i++) {
         const trigger = triggers[i];
         if (!isManaAbilityTriggerItem(trigger)) continue;
         const ev = trigger.triggerEvent;
         if (ev?.type !== "PERMANENT_TAPPED") continue;
         if (ev.manaTriggersResolved === true) continue;
-        // Resolve off-stack. `pendingEvents` is currently empty (drained
-        // above), so the nested trigger flush inside `resolveTopOfStack` sees
-        // no events and cannot stack the deferred non-mana triggers early.
-        resolveManaAbilityTriggerImmediately(state, trigger);
-        ev.manaTriggersResolved = true;
+        realized.push(trigger);
     }
+    for (let i = 0; i < events.length; i++) {
+        const event = events[i];
+        if (event.type === "PERMANENT_TAPPED" && event.forMana)
+            event.manaTriggersResolved = true;
+    }
+    // Resolve off-stack. `pendingEvents` is currently empty (drained above), so
+    // the nested trigger flush inside `resolveTopOfStack` sees no events and
+    // cannot stack the deferred non-mana triggers early.
+    resolveManaAbilityTriggersImmediately(state, realized);
     // Restore the (now-flagged) events so the tap's non-mana triggers still
     // fire at cast commit and an undo can still discard them. Any new events the
     // bonus resolution emitted go first (preserve their arrival order).
@@ -12483,6 +12596,10 @@ export function emitPermanentTapped(
     forMana: boolean,
     manaProduced?: CardManaCost
 ): void {
+    // A new tap for mana starts with no bonus: what its triggered mana
+    // abilities add is recorded on it as they resolve.
+    if (forMana && card.tapBonusMana !== undefined)
+        card.tapBonusMana = undefined;
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
             type: "PERMANENT_TAPPED",
@@ -12490,6 +12607,7 @@ export function emitPermanentTapped(
             controllerId: card.controllerId,
             permanentTypes: card.types.slice(),
             permanentSubtypes: card.subtypes.slice(),
+            permanentSupertypes: liveSupertypesOf(card),
             forMana,
             ...(manaProduced ? { manaProduced } : {}),
         },
