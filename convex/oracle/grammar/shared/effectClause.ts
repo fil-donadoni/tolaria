@@ -130,6 +130,7 @@ import {
     foldDistributedBound,
     isUpToOneTarget,
     opensTargetPhrase,
+    opensOtherTargetPhrase,
     sacrificeFilterFromDescriptor,
     unqualifiedPermanentChoiceFilter,
     targetDescriptorRule,
@@ -567,6 +568,14 @@ export type SubjectIR =
            * mean, and refuses the site that can mean neither.
            */
           readonly another?: true;
+          /**
+           * CR 115.3 — the sentence printed "up to N OTHER target …". The
+           * requirement already carries `excludeSource` (the first-group
+           * reading on a permanent's ability); in a LATER group the lowering
+           * swaps it for `excludePriorTargets`, the same exclusion "another"
+           * gets there.
+           */
+          readonly other?: true;
       }
     /** A player named without targeting (CR 109.5 — "you"). */
     | { readonly kind: "player"; readonly player: PlayerRefIR }
@@ -7165,6 +7174,9 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
                 kind: "target" as const,
                 requirement: requirement.value,
                 ...(another ? { another: true as const } : {}),
+                ...(!another && opensOtherTargetPhrase(phrase)
+                    ? { other: true as const }
+                    : {}),
             });
         }
         const player = playerRefRule.run(span, ctx);

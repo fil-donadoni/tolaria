@@ -1810,6 +1810,38 @@ function isAllocationOf(
  *  or another creature you control dies, return ANOTHER target …"). */
 export type FirstAnother = "source" | "event-object";
 
+/**
+ * CR 115.3 — how a group's sentence marks an exclusion: `true` for a printed
+ * "another target …", `"other"` for "up to N other target …" (whose
+ * requirement already carries the first-group `excludeSource`), `false` for a
+ * plain "target …".
+ */
+export type PrintedExclusion = boolean | "other";
+
+/** The {@link PrintedExclusion} a target subject's sentence printed. */
+export function printedExclusion(subject: {
+    readonly another?: true;
+    readonly other?: true;
+}): PrintedExclusion {
+    if (subject.another === true) return true;
+    return subject.other === true ? "other" : false;
+}
+
+/**
+ * CR 115.3 — a LATER group printing "another" or "other" may not name what an
+ * earlier group named (`excludePriorTargets`). The "other" requirement's
+ * `excludeSource` was the first-group reading, so it gives way here.
+ */
+function excludingPriorPicks(
+    requirement: TargetRequirement,
+    another: PrintedExclusion
+): TargetRequirement {
+    if (another !== "other")
+        return { ...requirement, excludePriorTargets: true };
+    const { excludeSource: _source, ...rest } = requirement;
+    return { ...rest, excludePriorTargets: true };
+}
+
 function firstAnother(
     other: FirstAnother
 ): Pick<TargetRequirement, "excludeSource" | "excludeEventObject"> {
@@ -1837,9 +1869,13 @@ export class TargetSlots {
      * `allocate`); absent, the word is refused.
      */
     private readonly firstAnotherThan: FirstAnother | undefined;
+    /** Is this a spell's announcement? It has no source on the battlefield
+     *  for a first group's "other" to exclude. */
+    private readonly onSpell: boolean;
 
-    constructor(firstAnotherThan?: FirstAnother) {
+    constructor(firstAnotherThan?: FirstAnother, onSpell: boolean = false) {
         this.firstAnotherThan = firstAnotherThan;
+        this.onSpell = onSpell;
     }
 
     private readonly groups: TargetRequirement[] = [];
@@ -1868,6 +1904,11 @@ export class TargetSlots {
      *     never widened into the first group's count (that would forbid the
      *     repeat CR 601.2c allows, a narrower spell than the card);
      *
+     * `"other"` is "up to N OTHER target …": its requirement already
+     * carries `excludeSource`, which a FIRST group on a permanent's ability
+     * keeps; a first group on a spell refuses (there is no source to be other
+     * than), and a LATER group reads it as "another" (CR 115.3).
+     *
      * Two further refusals keep a LATER group honest, and both are about
      * something the announcement cannot say rather than about the sentence:
      *
@@ -1888,7 +1929,7 @@ export class TargetSlots {
      */
     allocate(
         requirement: TargetRequirement,
-        another: boolean = false,
+        another: PrintedExclusion = false,
         sweptSet: boolean | "narrowed" = false
     ): Lowered<number> {
         const slots = announcedSlots(requirement.count);
@@ -1935,18 +1976,25 @@ export class TargetSlots {
                 "a variable target count has no positional slot (CR 601.2c)"
             );
         if (this.groups.length === 0) {
-            if (another && this.firstAnotherThan === undefined)
+            if (another === "other") {
+                if (this.onSpell)
+                    return unlowerable(
+                        '"other target" names no earlier target here (CR 115.3)'
+                    );
+                this.groups.push(requirement);
+            } else if (another && this.firstAnotherThan === undefined)
                 return unlowerable(
                     '"another target" names no earlier target here (CR 115.3)'
                 );
-            this.groups.push(
-                another
-                    ? {
-                          ...requirement,
-                          ...firstAnother(this.firstAnotherThan!),
-                      }
-                    : requirement
-            );
+            else
+                this.groups.push(
+                    another
+                        ? {
+                              ...requirement,
+                              ...firstAnother(this.firstAnotherThan!),
+                          }
+                        : requirement
+                );
         } else {
             // CR 115.3 — the word "another" is the ONLY thing that excludes an
             // earlier pick. A plain second "target" (issue #3875: Agony Warp's
@@ -1973,9 +2021,7 @@ export class TargetSlots {
             // `getLegalTargets`, `selectTarget` and the client's highlight
             // already read.
             this.groups.push(
-                plain
-                    ? requirement
-                    : { ...requirement, excludePriorTargets: true }
+                plain ? requirement : excludingPriorPicks(requirement, another)
             );
         }
         this.firsts.push(this.width);
@@ -2238,7 +2284,7 @@ class ReplayedTargetSlots extends TargetSlots {
     }
     override allocate(
         requirement: TargetRequirement,
-        another: boolean = false
+        another: PrintedExclusion = false
     ): Lowered<number> {
         const prior = this.source.requirements()[this.next];
         // The base allocated the group, so the base's `excludePriorTargets`
@@ -2248,13 +2294,14 @@ class ReplayedTargetSlots extends TargetSlots {
         // is nothing for it to exclude, and the base class refuses the word
         // outright there — so the replay refuses it too rather than dropping
         // it and letting the equality pass.
-        if (another && this.next === 0)
+        if (another === true && this.next === 0)
             return unlowerable(
                 '"another target" names no earlier target here (CR 115.3)'
             );
-        const asAllocated = another
-            ? { ...requirement, excludePriorTargets: true }
-            : requirement;
+        const asAllocated =
+            another === false || (another === "other" && this.next === 0)
+                ? requirement
+                : excludingPriorPicks(requirement, another);
         if (
             prior === undefined ||
             JSON.stringify(prior) !== JSON.stringify(asAllocated)
@@ -2835,7 +2882,10 @@ function selectorsFor(
         return unlowerable(
             "a target filter reads X but its source announces no {X} (CR 107.3)"
         );
-    const first = slots.allocate(subject.requirement, subject.another === true);
+    const first = slots.allocate(
+        subject.requirement,
+        printedExclusion(subject)
+    );
     if (!first.ok) return first;
     return lowered(
         Array.from({ length: width }, (_, i) => ({ target: first.value + i }))
@@ -3145,7 +3195,10 @@ function spellSelector(
         return unlowerable(
             "a target filter reads X but its source announces no {X} (CR 107.3)"
         );
-    const index = slots.allocate(subject.requirement, subject.another === true);
+    const index = slots.allocate(
+        subject.requirement,
+        printedExclusion(subject)
+    );
     return index.ok ? lowered({ target: index.value }) : index;
 }
 
@@ -15771,7 +15824,7 @@ function lowerGroupReturn(
         );
     const index = slots.allocate(
         requirement,
-        subject.kind === "target" && subject.another === true,
+        subject.kind === "target" ? printedExclusion(subject) : false,
         "narrowed"
     );
     if (!index.ok) return index;

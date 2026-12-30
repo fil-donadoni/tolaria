@@ -2471,6 +2471,20 @@ export function opensTargetPhrase(span: string): boolean {
     return false;
 }
 
+/**
+ * CR 115.3 — does this span open with "up to N OTHER target …"? The word sits
+ * between the count and "target", so the subject reader asks here rather than
+ * spelling the heads again. The requirement this file builds for it carries
+ * `excludeSource`, the reading of a FIRST group on a permanent's ability; a
+ * later group means other than the earlier picks, which only the lowering's
+ * walk can tell apart.
+ */
+export function opensOtherTargetPhrase(span: string): boolean {
+    for (const head of COUNT_HEADS.keys())
+        if (span.startsWith(otherHead(head))) return true;
+    return false;
+}
+
 /** CR 601.2c — each of the group may be of either type. */
 const EITHER_TYPE_NOUN = /^(\w+s) and\/or (\w+s)$/;
 /** CR 601.2c — "creature cards EACH with mana value 2 or less": the bound is
