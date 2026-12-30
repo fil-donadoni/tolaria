@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 429;
+export const UNGUARDED_SMOKE_SITES_CEILING = 427;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -170,7 +170,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
     'Garruk, Curse Breaker (90ca5812-ceb5-46bd-b049-aed7ff10e6af) ability "garruk-curse-breaker-minus4"',
     'Gau, Feral Youth (89175ce1-0746-4ba1-970e-617d134b0527) ability "gau-feral-youth-end-step"',
-    'Generous Plunderer (4c6cf93a-d073-48ac-88db-c46bf3e10beb) ability "generous-plunderer-upkeep-treasure"',
     "Gerrard's Verdict (583740c0-68cf-4205-b682-2f97c0880d42)",
     "Get Lost (522aa72b-2b8c-484c-872b-f082101cee35)",
     'Ghost Vacuum (abf254c0-7c3c-4b68-8b3e-4ae444baa886) ability "ghost-vacuum-return"',
@@ -301,7 +300,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Protective Sphere (ef5ef13e-1cf0-42a9-95d0-30ade254d6a8) ability "protective-sphere-prevent"',
     'Psionic Entity (ec082062-5394-4340-bc29-0efd2af4b822) ability "psionic-entity-zap"',
     'Pyre Zombie (6c030108-2995-4fb0-9b80-efdfdd0f11e0) ability "pyre-zombie-upkeep-return"',
-    'Questing Phelddagrif (cea4cfef-6736-42a5-9f3e-10de8d0cd8d3) ability "questing-phelddagrif-green"',
     'Rakalite (0fd7c711-3ff4-4691-914f-242e6737066c) ability "rakalite-prevent"',
     'Ral, Monsoon Mage (438d8a26-ddc9-4829-8aff-22d6af6575cf) ability "ral-monsoon-mage-flip"',
     'Rampant Elephant (752642d2-3dad-4f58-b154-beb5982141dc) ability "rampant-elephant-must-block"',

@@ -28,9 +28,14 @@
 // modelled — you almost always control your own mana rocks/auras, and the real
 // tap still adds the mana; only the prediction under-counts in that rare case.
 
-import type { Color, TapManaBonusForPotential } from "../cards/types";
+import {
+    chosenColorOf,
+    type Color,
+    type TapManaBonusForPotential,
+} from "../cards/types";
 import type { CardInstanceState } from "./state/declarations";
 import { matchesPermanentFilter } from "../cards/filters";
+import { liveSupertypesOf } from "../cards/snowReads";
 import { tryGetDefinition } from "../cards";
 import {
     abilitiesSuppressed,
@@ -38,7 +43,25 @@ import {
     MANA_COLORS,
 } from "./constants";
 
-type BonusAmount = TapManaBonusForPotential["amount"];
+/** What a bonus adds once its source is known: a `chosenColor` one is read off
+ *  the source into `fixed`. */
+type BonusAmount = Exclude<
+    TapManaBonusForPotential["amount"],
+    { kind: "chosenColor" }
+>;
+
+/** CR 607.2d — the colour `source` stored as it entered, as a fixed amount;
+ *  `undefined` when it stored none (it adds nothing, CR 106.5). */
+function resolveBonusAmount(
+    source: CardInstanceState,
+    amount: TapManaBonusForPotential["amount"]
+): BonusAmount | undefined {
+    if (amount.kind !== "chosenColor") return amount;
+    const color = chosenColorOf(source)[0];
+    return color === undefined
+        ? undefined
+        : { kind: "fixed", mana: { [color]: amount.count } };
+}
 
 /** Does `bonus` (declared on `source`) fire on a for-mana tap of `land`? */
 function bonusAppliesToLand(
@@ -61,7 +84,10 @@ function bonusAppliesToLand(
             staticAbilities: land.staticAbilities ?? [],
             controllerId: land.controllerId,
         },
-        bonus.appliesTo.filter
+        bonus.appliesTo.filter,
+        // CR 205.4a — "a basic land": read off the live land, not the matcher's
+        // copy of it.
+        { supertypesOf: () => liveSupertypesOf(land) }
     );
 }
 
@@ -102,7 +128,8 @@ export function getActiveTapManaBonuses(
             const bonus = ability.manaBonusForPotential;
             if (!bonus) continue;
             if (!bonusAppliesToLand(perm, bonus, land)) continue;
-            out.push(bonus.amount);
+            const amount = resolveBonusAmount(perm, bonus.amount);
+            if (amount !== undefined) out.push(amount);
         }
     }
     return out;

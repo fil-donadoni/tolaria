@@ -34,7 +34,7 @@ No `raiseTriggerTargetSelection`, unlike `placeTriggersOnStack`
 `applySelectTarget`'s trigger branch (`pendingTargetOrigin.ts:277`) and
 `cancelTriggerTargetSelection` (`game.ts:10129`). The target half of the gap
 predates #2461 — the mode half is inherited by the same omission, not created
-by it. `resolveManaAbilityTriggerImmediately` (`convex/gre/state.ts:4497`) is a
+by it. `resolveManaAbilityTriggersImmediately` (`convex/gre/state.ts:4497`) is a
 second bypass, but CR 605.4a arguably excuses that one: a mana ability's trigger
 resolves immediately and never uses the stack.
 

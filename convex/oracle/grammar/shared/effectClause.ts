@@ -992,11 +992,24 @@ export type EffectSentenceIR =
            */
           readonly thatPlayer?: true;
           /**
-           * CR 605.4 — "Its controller adds an additional {G}":
-           * the mana goes to the controller of the permanent a host-tapped
-           * head named (`SiteAntecedents.landController`).
+           * CR 605.1b — "adds an additional …": mana beside what the tap
+           * produced, read only behind a tapped-for-mana head
+           * (`SiteAntecedents.tappedForMana`).
+           */
+          readonly additional?: true;
+          /**
+           * CR 303.4b — "Its controller adds an additional {G}": the mana goes
+           * to the controller of the permanent the head named
+           * (`SiteAntecedents.landController`). Only with `additional`.
            */
           readonly itsController?: true;
+          /**
+           * CR 106.1a — "one mana of any color" is 1, "two mana in any
+           * combination of colors" 2: this many mana, the colour of each its
+           * own pick as the ability resolves. `mana` is then empty. Only with
+           * `additional`.
+           */
+          readonly anyColorPicks?: 1 | 2;
           /**
            * CR 106.1 + CR 107.1 — "Add {R} for each creature you control": each
            * pip of `mana` is produced once per member of the counted set, read
@@ -1977,9 +1990,12 @@ export type EffectSentenceIR =
            * CR 111.1 — create one or more creature tokens whose
            * characteristics the sentence defines (CR 111.3). Read by the
            * `tokenSpec.ts` sub-grammar; the controller creates them
-           * (CR 111.2), the only creator this form prints.
+           * (CR 111.2) unless `creator` names the player who does: "Target
+           * opponent creates a …", read only over a fixed number of defined
+           * tokens.
            */
           readonly kind: "create-token";
+          readonly creator?: PlayerRefIR;
       } & CreateTokenIR)
     | {
           /**
@@ -8978,8 +8994,17 @@ const CHOOSE_DRAWN_THIS_TURN =
 const PAY_LIFE_OR_TOPDECK =
     /^For each of those cards, pay (\S+) life or put the card on top of your library$/;
 /** CR 106.1 — "Add " then one or more coloured / colorless pip symbols, whole. */
-const ADD_MANA =
-    /^(That player adds|Its controller adds an additional|Add) ((?:\{[WUBRGC]\})+)$/;
+const ADD_MANA = /^(That player adds|Add) ((?:\{[WUBRGC]\})+)$/;
+/** CR 605.1b — "Its controller adds an additional <mana>" / "Add an additional
+ *  <mana>": the recipient, then the mana `readAdditionalMana` reads. */
+const ADD_ADDITIONAL_MANA = /^(Its controller adds|Add) an additional (.+)$/;
+/** "{G}{G}" or "{G} for each Elf on the battlefield". */
+const ADDITIONAL_PIPS = /^((?:\{[WUBRGC]\})+)(?: (for each .+))?$/;
+/** CR 608.2c — "That player adds one mana of any type that land produced, and
+ *  this enchantment deals 1 damage to the player": two halves in printed
+ *  order, "the player" being "that player". */
+const ADD_PRODUCED_AND_DAMAGE =
+    /^(That player adds one mana of any type that land produced), and (.+ deals \d+ damage) to the player$/;
 /** CR 106.1 + CR 107.1 — "Add {R} for each creature you control": the pips,
  *  then the counted-set clause `countedSetRule` reads. */
 const ADD_MANA_FOR_EACH = /^Add ((?:\{[WUBRGC]\})+) (for each .+)$/;
@@ -9022,6 +9047,39 @@ function readManaPips(pips: string): EffectManaPool {
         tally[symbol] = (tally[symbol] ?? 0) + 1;
     }
     return tally as EffectManaPool;
+}
+
+/** The mana an "adds an additional …" sentence adds. */
+type AdditionalManaIR = Pick<
+    Extract<EffectSentenceIR, { readonly kind: "add-mana" }>,
+    "mana" | "perSet" | "anyColorPicks"
+>;
+
+/**
+ * The argument of "adds an additional …", read whole: fixed pips, pips per
+ * counted set, one mana of any color, one of the chosen color (CR 607.2d), or
+ * two in any combination. Any other amount is refused.
+ */
+function readAdditionalMana(
+    span: string,
+    ctx: RuleContext
+): RuleResult<AdditionalManaIR> {
+    if (span === "one mana of any color")
+        return ok({ mana: {}, anyColorPicks: 1 as const });
+    if (span === "two mana in any combination of colors")
+        return ok({ mana: {}, anyColorPicks: 2 as const });
+    if (span === "one mana of the chosen color")
+        return ok({ mana: { chosen: 1 } });
+    const pips = span.match(ADDITIONAL_PIPS);
+    if (pips === null)
+        return fail(
+            "not an amount of additional mana this grammar knows",
+            span
+        );
+    const mana = readManaPips(pips[1]!);
+    if (pips[2] === undefined) return ok({ mana });
+    const set = countedSetRule.run(pips[2], ctx);
+    return set.ok ? ok({ mana, perSet: set.value }) : set;
 }
 /** CR 119.3 + CR 702.179f — "You gain life equal to your speed" (Momentum
  *  Breaker). */
@@ -9351,6 +9409,8 @@ const EXILE_SAME_NAME_LIBRARY_COPIES =
 const MILL_IMPERATIVE = /^Mill (\S+) cards?$/;
 /** CR 701.17a — "Target player mills three cards". */
 const MILL_PLAYER = /^(.+) mills (\S+) cards?$/;
+/** CR 111.2 — "Target opponent creates a 1/1 colorless Spirit creature token". */
+const OPPONENT_CREATES = /^(Target opponent) creates (.+)$/;
 /** CR 401.4 — "Target opponent puts a card from their hand on top of their library". */
 const PUT_BACK_PLAYER =
     /^(.+) puts (\S+) cards? from their hand on top of their library( in any order)?$/;
@@ -13274,10 +13334,38 @@ function verbSentence(
             ...(addMana[1] === "That player adds"
                 ? { thatPlayer: true as const }
                 : {}),
-            ...(addMana[1] === "Its controller adds an additional"
+        });
+    }
+
+    // ── additional mana behind a tapped-for-mana head (CR 605.1b) ──────────
+    const additional = span.match(ADD_ADDITIONAL_MANA);
+    if (additional !== null) {
+        const added = readAdditionalMana(additional[2]!, ctx);
+        if (!added.ok) return added;
+        return ok({
+            kind: "add-mana" as const,
+            additional: true as const,
+            ...(additional[1] === "Its controller adds"
                 ? { itsController: true as const }
                 : {}),
+            ...added.value,
         });
+    }
+    const producedAndDamage = span.match(ADD_PRODUCED_AND_DAMAGE);
+    if (producedAndDamage !== null) {
+        const effects: EffectSentenceIR[] = [];
+        for (const clause of [
+            producedAndDamage[1]!,
+            capitalise(`${producedAndDamage[2]!} to that player`),
+        ]) {
+            const read = effectSentence(clause, ctx);
+            if (!read.ok) return read;
+            effects.push(read.value);
+        }
+        return ok({
+            kind: "conjunction" as const,
+            effects,
+        } satisfies EffectSentenceIR);
     }
 
     // ── add mana per counted set (CR 106.1, CR 107.1) ──────────────────────
@@ -15488,6 +15576,33 @@ function verbSentence(
         return ok({
             kind: "create-token" as const,
             ...created.value,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── a target opponent creates the tokens (CR 111.2) ─────────────────────
+    const opponentCreates = span.match(OPPONENT_CREATES);
+    if (opponentCreates !== null) {
+        const creator = playerSubject(opponentCreates[1]!, ctx);
+        const created = createTokenRule.run(
+            `Create ${opponentCreates[2]!}`,
+            ctx
+        );
+        if (!created.ok) return created;
+        const tokens = created.value;
+        if (
+            creator === null ||
+            !("token" in tokens) ||
+            tokens.count.kind !== "fixed" ||
+            tokens.tappedAndAttacking === true
+        )
+            return fail(
+                "a target opponent creates a fixed number of defined tokens",
+                span
+            );
+        return ok({
+            kind: "create-token" as const,
+            creator,
+            ...tokens,
         } satisfies EffectSentenceIR);
     }
 

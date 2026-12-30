@@ -63,6 +63,7 @@ import type {
     SourceTapCondition,
     SpellContext,
     TapManaBonusForPotential,
+    EffectPlayerRef,
     TargetRequirement,
     TriggeredAbility,
     TriggerStateView,
@@ -1265,8 +1266,8 @@ export type TriggerHead =
      * taps a land for mana" (CR 106.12): every land, whoever controls it, or
      * every permanent matching `filter` ("whenever a Mountain is tapped for
      * mana"). `yours` is "whenever you tap a <filter> for mana": a permanent
-     * you control matching `filter`. The host scope fixes its object, so it
-     * takes no filter. `self` is the source's own tap for mana, the rider a
+     * you control matching `filter`. On `host` a filter is the kind the head
+     * calls the host by ("enchanted Forest"). `self` is the source's own tap for mana, the rider a
      * pain creature's "{T}: Add {B}. This creature deals 1 damage to you." is
      * written as; a body that adds no mana uses the stack.
      */
@@ -3121,44 +3122,36 @@ function resolveTriggerHead(
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
             });
         case "tapped-for-mana": {
-            // CR 605.1b — a for-mana tap trigger is a mana ability only when
-            // it could add mana; any other body (a rider like Manabarbs')
-            // uses the stack.
-            // CR 605.4 — a fixed extra amount is declared to the predictive
-            // potential-mana models (castability gate + auto-tap solver).
+            // CR 605.1b — a for-mana tap trigger is a mana ability when it has
+            // no target and COULD add mana, whatever else it does beside it
+            // (Overabundance); any other body (a rider like Manabarbs') uses
+            // the stack.
             const addsMana =
-                common.effects !== undefined &&
-                common.effects.length > 0 &&
-                common.effects.every(addsManaOnly);
-            const fixed = fixedExtraMana(
-                common.effects,
-                head.scope === "yours"
-            );
-            if (head.filter !== undefined && head.scope === "host")
-                throw new Error(
-                    `compiled trigger ${descriptor.id}: a tapped-for-mana filter narrows a "yours" or "any" scope, never host`
-                );
+                common.targetRequirement === undefined &&
+                common.effects?.some(couldAddMana) === true;
             // CR 205.2a — "a player taps a LAND": the tapped permanent's type,
             // unless the head names a narrower one ("whenever a Mountain is
             // tapped for mana").
             const anyLand = head.scope === "any" && head.filter === undefined;
             const filter = anyLand ? { types: "Land" as const } : head.filter;
-            // CR 605.4 — the host's bonus, and one over a filter, are
-            // declared; the predictive models are not told of an unfiltered
-            // any-land one (the corpus prints none), so they under- rather
-            // than over-count.
-            const producedType = producedTypeExtraMana(
-                common.effects,
-                head.scope === "yours"
-            );
-            // CR 605.4 — a produced-type bonus over every land is stated: its
-            // unit is the land's own colours, so it never over-counts.
+            // CR 605.4 — the extra mana is declared to the predictive
+            // potential-mana models (castability gate + auto-tap solver).
+            const amount = addsMana
+                ? potentialExtraMana(
+                      common.effects ?? [],
+                      head.scope === "yours"
+                  )
+                : undefined;
+            // The host's bonus and one over a filter are declared; over every
+            // land only a produced-type one is, whose unit is the land's own
+            // colours: the models under- rather than over-count.
             const appliesTo =
                 head.scope === "host"
                     ? ("host" as const)
                     : head.filter !== undefined
                       ? { filter: head.filter }
-                      : producedType && filter !== undefined
+                      : amount?.kind === "perProducedColor" &&
+                          filter !== undefined
                         ? { filter }
                         : undefined;
             return tappedTrigger({
@@ -3167,41 +3160,8 @@ function resolveTriggerHead(
                 ...(filter !== undefined ? { filter } : {}),
                 forMana: true,
                 ...(addsMana ? { manaAbility: true } : {}),
-                ...(appliesTo !== undefined
-                    ? fixed !== undefined
-                        ? {
-                              manaBonusForPotential: {
-                                  appliesTo,
-                                  amount: {
-                                      kind: "fixed" as const,
-                                      mana: fixed,
-                                  },
-                              },
-                          }
-                        : anyColorExtraMana(
-                                common.effects,
-                                head.scope === "yours"
-                            )
-                          ? {
-                                manaBonusForPotential: {
-                                    appliesTo,
-                                    amount: {
-                                        kind: "anyColor" as const,
-                                        count: 1,
-                                    },
-                                },
-                            }
-                          : producedType
-                            ? {
-                                  manaBonusForPotential: {
-                                      appliesTo,
-                                      amount: {
-                                          kind: "perProducedColor" as const,
-                                          count: 1,
-                                      },
-                                  },
-                              }
-                            : {}
+                ...(appliesTo !== undefined && amount !== undefined
+                    ? { manaBonusForPotential: { appliesTo, amount } }
                     : {}),
             });
         }
@@ -4067,62 +4027,77 @@ export function expandCompiledTriggers(
 }
 
 /**
- * CR 605.1b — an op that could only add mana: an `addMana`, or a choice whose
- * every mode adds mana and does nothing else ("adds an additional one mana of
- * any color" is one `optionChoice` over the colours).
+ * CR 605.1b — an op that could add mana as it resolves: an `addMana`, or a
+ * choice one of whose modes adds some ("adds an additional one mana of any
+ * color" is one `optionChoice` over the colours).
  */
-function addsManaOnly(op: EffectOp): boolean {
+function couldAddMana(op: EffectOp): boolean {
     if (op.op === "addMana" || op.op === "addManaOfProducedType") return true;
     return (
         op.op === "optionChoice" &&
-        op.modes.length > 0 &&
-        op.modes.every(
-            (mode) =>
-                mode.effects.length > 0 && mode.effects.every(addsManaOnly)
-        )
+        op.modes.some((mode) => mode.effects.some(couldAddMana))
+    );
+}
+
+/** True when `player` is who tapped the permanent: its controller, or the
+ *  ability's own controller behind a head that makes them one (`yours`). */
+function namesTapper(
+    player: EffectPlayerRef | undefined,
+    tapperIsController: boolean
+): boolean {
+    return (
+        (typeof player === "object" &&
+            "ref" in player &&
+            player.ref === "$event.controllerId") ||
+        (tapperIsController &&
+            (player === undefined || player === "controller"))
     );
 }
 
 /**
- * CR 605.4 — "one mana of any type that land produced" to the tapper: ONE
- * `addManaOfProducedType` Op whose recipient is the tapped permanent's
- * controller. The predictive models read it as `perProducedColor`.
+ * CR 605.4 — the extra mana a tapped-for-mana body guarantees the tapper, as
+ * the predictive models state it, or undefined when they could not: what the
+ * body does beside adding mana is no part of the answer.
  */
-function producedTypeExtraMana(
-    effects: EffectOp[] | undefined,
+function potentialExtraMana(
+    effects: readonly EffectOp[],
     tapperIsController: boolean
-): boolean {
-    if (effects === undefined || effects.length !== 1) return false;
-    const op = effects[0];
-    if (op.op !== "addManaOfProducedType") return false;
-    return (
-        (typeof op.player === "object" &&
-            "ref" in op.player &&
-            op.player.ref === "$event.controllerId") ||
-        (tapperIsController &&
-            (op.player === undefined || op.player === "controller"))
-    );
+): TapManaBonusForPotential["amount"] | undefined {
+    const adding = effects.filter(couldAddMana);
+    const only = adding.length === 1 ? adding[0] : undefined;
+    // "One mana of any type that land produced."
+    if (only?.op === "addManaOfProducedType")
+        return namesTapper(only.player, tapperIsController)
+            ? { kind: "perProducedColor", count: 1 }
+            : undefined;
+    // "One mana of the chosen color" (CR 607.2d).
+    if (only?.op === "addMana" && only.mana.chosen !== undefined)
+        return Object.keys(only.mana).length === 1 &&
+            typeof only.mana.chosen === "number" &&
+            namesTapper(only.player, tapperIsController)
+            ? { kind: "chosenColor", count: only.mana.chosen }
+            : undefined;
+    // "One mana of any color", "two mana in any combination of colors": one
+    // choice per mana.
+    if (adding.every((op) => isAnyColorChoice(op, tapperIsController)))
+        return { kind: "anyColor", count: adding.length };
+    const mana = fixedExtraMana(adding, tapperIsController);
+    return mana === undefined ? undefined : { kind: "fixed", mana };
 }
 
 /** The five colours (CR 105.1) a choice must offer to be "any color". */
 const ANY_COLOR: readonly Color[] = ["W", "U", "B", "R", "G"];
 
 /**
- * CR 605.4 — "one mana of any color" to the tapper: ONE `optionChoice` whose
- * modes each add exactly one mana of one colour to the tapped permanent's
- * controller, the five colours among them. The predictive models read it as
- * `anyColor`; fewer colours are no bonus they could state.
+ * "One mana of any color" to the tapper: an `optionChoice` whose modes each add
+ * exactly one mana of one colour, the five colours among them. Fewer colours
+ * are no bonus the models could state.
  */
-function anyColorExtraMana(
-    effects: EffectOp[] | undefined,
-    tapperIsController: boolean
-): boolean {
-    if (effects === undefined || effects.length !== 1) return false;
-    const choice = effects[0];
-    if (choice.op !== "optionChoice") return false;
+function isAnyColorChoice(op: EffectOp, tapperIsController: boolean): boolean {
+    if (op.op !== "optionChoice") return false;
     const colors = new Set<Color>();
-    for (let i = 0; i < choice.modes.length; i++) {
-        const mode = choice.modes[i];
+    for (let i = 0; i < op.modes.length; i++) {
+        const mode = op.modes[i];
         if (mode.effects.length !== 1) return false;
         const one = fixedExtraMana(mode.effects, tapperIsController);
         const entries = one === undefined ? [] : Object.entries(one);
@@ -4137,27 +4112,22 @@ function anyColorExtraMana(
  *  `tapperIsController` is a head whose tapped permanent the ability's
  *  controller controls (`yours`), so the controller is the tapper too. */
 function fixedExtraMana(
-    effects: EffectOp[] | undefined,
-    tapperIsController = false
+    effects: readonly EffectOp[],
+    tapperIsController: boolean
 ): Partial<Record<Color, number>> | undefined {
-    if (effects === undefined || effects.length === 0) return undefined;
+    if (effects.length === 0) return undefined;
     const total: Partial<Record<Color, number>> = {};
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
         if (op.op !== "addMana") return undefined;
         // The models credit the TAPPED permanent's controller: any other
         // recipient gets no bonus.
-        const toTapper =
-            (typeof op.player === "object" &&
-                "ref" in op.player &&
-                op.player.ref === "$event.controllerId") ||
-            (tapperIsController &&
-                (op.player === undefined || op.player === "controller"));
-        if (!toTapper) return undefined;
+        if (!namesTapper(op.player, tapperIsController)) return undefined;
         const entries2 = Object.entries(op.mana);
         for (let j = 0; j < entries2.length; j++) {
             const [color, amount] = entries2[j];
-            if (typeof amount !== "number") return undefined;
+            if (typeof amount !== "number" || color === "chosen")
+                return undefined;
             total[color as Color] = (total[color as Color] ?? 0) + amount;
         }
     }

@@ -3695,12 +3695,10 @@ export type PendingCast = {
      *  (`announceCast`, before any cost is paid) and carried here so the
      *  deferred commit stamps the same value it would have stamped had the
      *  cast completed in one mutation. Re-deriving it at commit is NOT
-     *  equivalent: paying mana is part of casting (CR 601.2g/h), and
-     *  `tapForPayment` → `resolveManaAbilityTriggerImmediately` can leave a
-     *  SUSPENDED triggered mana ability (CR 605.4a — Fertile Ground's colour
-     *  pick) sitting on the stack when `tryAutoCommitPendingCast` runs in the
-     *  same mutation, which would turn an ordinary sorcery-speed main-phase
-     *  cast into a false positive. Same announcement-snapshot shape as
+     *  equivalent: paying mana is part of casting (CR 601.2g/h), and a
+     *  triggered mana ability that asks a choice (CR 605.4a — Fertile Ground's
+     *  colour pick) defers the commit to a later mutation. Same
+     *  announcement-snapshot shape as
      *  `evoked`/`dashed` above; absent = the cast WAS at sorcery timing. */
     castOffSorceryTiming?: boolean;
     /** CR 601.2b / 118.8 — id of the ADDITIONAL-cost leg the caster picked out

@@ -8492,6 +8492,16 @@
         "source": "compiled"
     },
     {
+        "name": "Baffling End",
+        "scryfallId": "208c6f51-3c00-4fc6-8579-8f57444d0e97",
+        "oracleId": "03c35670-84ac-4825-b395-cefb76ceb89a",
+        "firstSet": "rix",
+        "firstPrintId": "208c6f51-3c00-4fc6-8579-8f57444d0e97",
+        "firstPrintSet": "rix",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bag End Banquet",
         "scryfallId": "028f284b-4b4c-44e2-8ded-bc59ec71250f",
         "oracleId": "2522a9dd-bcf3-4b84-abff-52b9e6dbde34",
@@ -17034,6 +17044,16 @@
         "source": "compiled"
     },
     {
+        "name": "Buried in the Garden",
+        "scryfallId": "7e144609-e1f6-4bdc-8d14-b735ef4140d3",
+        "oracleId": "f1f0eab3-681b-4c2d-b590-555951920880",
+        "firstSet": "mkm",
+        "firstPrintId": "7e144609-e1f6-4bdc-8d14-b735ef4140d3",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Buried Ruin",
         "scryfallId": "e910cf59-f7aa-44b1-bb8a-c2211179137c",
         "oracleId": "3644f316-f9a3-46c9-9b1e-747f86cf4ead",
@@ -17121,6 +17141,16 @@
         "firstPrintId": "e2b8f443-dba5-45a5-bb2e-f57b4fdd1d01",
         "firstPrintSet": "por",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Burning Earth",
+        "scryfallId": "1df3a7c9-5c8d-438c-a5ad-3c9754c6ea5d",
+        "oracleId": "21b8192e-46a2-4a6a-abd5-3a074efa30a9",
+        "firstSet": "m14",
+        "firstPrintId": "1df3a7c9-5c8d-438c-a5ad-3c9754c6ea5d",
+        "firstPrintSet": "m14",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -26646,6 +26676,16 @@
         "source": "compiled"
     },
     {
+        "name": "Crypt Ghast",
+        "scryfallId": "3795a4e7-646f-4bb7-b154-2610eb740e8d",
+        "oracleId": "a3c8d817-7949-4dae-b9f5-f9d952479270",
+        "firstSet": "gtc",
+        "firstPrintId": "3795a4e7-646f-4bb7-b154-2610eb740e8d",
+        "firstPrintSet": "gtc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Crypt Lurker",
         "scryfallId": "c0bba170-5176-4fab-a10d-e23d70128875",
         "oracleId": "f0cbf361-d7dc-4556-a654-71c08785095a",
@@ -28892,6 +28932,16 @@
         "firstSet": "ecl",
         "firstPrintId": "76e80656-6bcb-4d99-8bd2-ca5f75f40daf",
         "firstPrintSet": "ecl",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Dawn's Reflection",
+        "scryfallId": "131a124f-f11e-4ea1-a7b2-b94eea988d4e",
+        "oracleId": "362b7838-3b70-4a00-8c26-1c8b8a3b6acf",
+        "firstSet": "5dn",
+        "firstPrintId": "131a124f-f11e-4ea1-a7b2-b94eea988d4e",
+        "firstPrintSet": "5dn",
         "rarity": "common",
         "source": "compiled"
     },
@@ -33660,6 +33710,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dowsing Dagger // Lost Vale",
+        "scryfallId": "514d53be-6ade-4f73-a844-e9ae2dafd6ce",
+        "oracleId": "df34a6ad-ae1c-4470-8c9e-49815bba1973",
+        "firstSet": "xln",
+        "firstPrintId": "514d53be-6ade-4f73-a844-e9ae2dafd6ce",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dowsing Device // Geode Grotto",
         "scryfallId": "3d715e9f-223d-462e-8ce3-eebbaf1cd021",
         "oracleId": "2f4374f6-c695-4a5d-a6d6-0e41eaa587ca",
@@ -38090,6 +38150,16 @@
         "firstPrintSet": "fem",
         "source": "compiled",
         "rarity": "common"
+    },
+    {
+        "name": "Elvish Guidance",
+        "scryfallId": "8698c46b-2628-4482-88f9-e37a01ade274",
+        "oracleId": "8d6b94d5-bb53-4941-8c6b-7ebef764c1ce",
+        "firstSet": "ons",
+        "firstPrintId": "8698c46b-2628-4482-88f9-e37a01ade274",
+        "firstPrintSet": "ons",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Elvish Harbinger",
@@ -46728,6 +46798,16 @@
         "firstSet": "ice",
         "firstPrintId": "5fc225cf-4fe2-4a5b-828e-ffcb99e404e8",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Forbidden Orchard",
+        "scryfallId": "88d78261-c8c9-4e0e-b157-f70ed46c3a25",
+        "oracleId": "cfd60d1f-9832-4408-b84e-0fd3018b015b",
+        "firstSet": "chk",
+        "firstPrintId": "88d78261-c8c9-4e0e-b157-f70ed46c3a25",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Forbidding Watchtower",
@@ -61794,6 +61874,46 @@
         "source": "compiled"
     },
     {
+        "name": "Hunted Dragon",
+        "scryfallId": "d2b9cc6e-47db-47d5-84c9-975e4b618261",
+        "oracleId": "39a4416f-9b40-432e-aeb6-cc7bf519b37a",
+        "firstSet": "rav",
+        "firstPrintId": "d2b9cc6e-47db-47d5-84c9-975e4b618261",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Hunted Lammasu",
+        "scryfallId": "b84de052-65e5-4723-a746-5c554fa1612d",
+        "oracleId": "a76667b5-2144-4395-a5c1-57cb3c29a99e",
+        "firstSet": "rav",
+        "firstPrintId": "b84de052-65e5-4723-a746-5c554fa1612d",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Hunted Phantasm",
+        "scryfallId": "faec8ab3-80c6-4b8f-a60d-50cc683e66b4",
+        "oracleId": "ef4b334b-8407-4147-b434-602e59806906",
+        "firstSet": "rav",
+        "firstPrintId": "faec8ab3-80c6-4b8f-a60d-50cc683e66b4",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Hunted Troll",
+        "scryfallId": "fd9d891e-ae8c-485a-b999-d1e08fffd164",
+        "oracleId": "1f789fcf-3df6-45a6-a732-9f43e33718d6",
+        "firstSet": "rav",
+        "firstPrintId": "fd9d891e-ae8c-485a-b999-d1e08fffd164",
+        "firstPrintSet": "rav",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hunted Witness",
         "scryfallId": "8c31b8e5-2349-4119-9dc2-3e41c5364a78",
         "oracleId": "1fde570c-aa96-45ca-a6be-f59c8e4f4b6a",
@@ -68232,6 +68352,16 @@
         "source": "compiled"
     },
     {
+        "name": "Keeper of Progenitus",
+        "scryfallId": "bcb023a2-e929-47e9-bd58-cbc6f241e7a4",
+        "oracleId": "a30241b4-5e92-44cd-b19b-7d6d59e95ada",
+        "firstSet": "ala",
+        "firstPrintId": "bcb023a2-e929-47e9-bd58-cbc6f241e7a4",
+        "firstPrintSet": "ala",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Keeper of the Nine Gales",
         "scryfallId": "f75eef50-b474-44bb-8222-3e473928304a",
         "oracleId": "39c4357b-6093-486b-8131-041a3f89af75",
@@ -71641,6 +71771,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lavaleaper",
+        "scryfallId": "82902488-d178-4752-bcfb-dd3050654d23",
+        "oracleId": "a107fb84-6874-4964-a729-4425dad98330",
+        "firstSet": "ecl",
+        "firstPrintId": "82902488-d178-4752-bcfb-dd3050654d23",
+        "firstPrintSet": "ecl",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Lavaspur Boots",
         "scryfallId": "e50709de-e6ef-4dbc-af1e-290fed279f34",
         "oracleId": "63bfb9ca-d9d5-4c17-be39-82eb115bc20c",
@@ -72319,6 +72459,16 @@
         "firstSet": "dmu",
         "firstPrintId": "3c3ac3dd-35db-447f-8674-37b4680a1ef7",
         "firstPrintSet": "dmu",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Leyline of Abundance",
+        "scryfallId": "c68e8342-78d2-4826-a287-64c371b97d19",
+        "oracleId": "1197a595-3afc-4f18-b868-bbb096771922",
+        "firstSet": "m20",
+        "firstPrintId": "c68e8342-78d2-4826-a287-64c371b97d19",
+        "firstPrintSet": "m20",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -77213,6 +77363,16 @@
         "firstSet": "uds",
         "firstPrintId": "5cbd3c78-197a-40b9-94d1-bbb1ec1e64b1",
         "firstPrintSet": "uds",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Market Festival",
+        "scryfallId": "c3a70329-ecae-4647-b912-75d936a6c8c5",
+        "oracleId": "15c63f9b-d071-4522-b9f0-a1f441a61b81",
+        "firstSet": "jou",
+        "firstPrintId": "c3a70329-ecae-4647-b912-75d936a6c8c5",
+        "firstPrintSet": "jou",
         "rarity": "common",
         "source": "compiled"
     },
@@ -86131,6 +86291,16 @@
         "source": "compiled"
     },
     {
+        "name": "Nirkana Revenant",
+        "scryfallId": "aa7c53cf-d314-4f60-bb5b-cf5068ed9915",
+        "oracleId": "6dff1def-5b94-40c8-a942-dea8743ab47c",
+        "firstSet": "roe",
+        "firstPrintId": "aa7c53cf-d314-4f60-bb5b-cf5068ed9915",
+        "firstPrintSet": "roe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Nissa Revane",
         "scryfallId": "1b4c26ab-0f7b-4163-b9e4-a415b91352a6",
         "oracleId": "113fc13a-6df9-4eed-b9d4-002a85a036a1",
@@ -89573,6 +89743,16 @@
         "source": "compiled"
     },
     {
+        "name": "Overabundance",
+        "scryfallId": "4183e73d-609a-4292-b173-e39eb51949f3",
+        "oracleId": "b1ee0503-be92-4a06-89cd-5dfa937930d3",
+        "firstSet": "inv",
+        "firstPrintId": "4183e73d-609a-4292-b173-e39eb51949f3",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Overbeing of Myth",
         "scryfallId": "11bbc404-a456-4a4b-af88-23921d80d671",
         "oracleId": "5391f601-b778-413f-a31f-9f8b23b40f5c",
@@ -91770,6 +91950,16 @@
         "firstPrintId": "f3dcd1ce-717c-431a-9895-f7701d276743",
         "firstPrintSet": "ths",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Phelddagrif",
+        "scryfallId": "d9631cb2-d53b-4401-b53b-29d27bdefc44",
+        "oracleId": "d0e99535-0ea0-4aa5-99f5-6c5255b27c38",
+        "firstSet": "all",
+        "firstPrintId": "d9631cb2-d53b-4401-b53b-29d27bdefc44",
+        "firstPrintSet": "all",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -107308,6 +107498,16 @@
         "firstPrintId": "0374f269-b07e-43af-911a-5454b35f14e6",
         "firstPrintSet": "tmp",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Scald",
+        "scryfallId": "5ff97d4b-301f-4ade-a6df-2667dff566c2",
+        "oracleId": "1de0b522-f12a-4597-9d5f-9a246443487e",
+        "firstSet": "usg",
+        "firstPrintId": "5ff97d4b-301f-4ade-a6df-2667dff566c2",
+        "firstPrintSet": "usg",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -134515,6 +134715,16 @@
         "source": "compiled"
     },
     {
+        "name": "Trace of Abundance",
+        "scryfallId": "6151001a-cf4b-4f95-a986-7181313e2224",
+        "oracleId": "530140f1-e992-4b5e-882c-c15bacc328fa",
+        "firstSet": "arb",
+        "firstPrintId": "6151001a-cf4b-4f95-a986-7181313e2224",
+        "firstPrintSet": "arb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Track Down",
         "scryfallId": "b41b6c8a-bd76-4b69-ae72-4c8acac379b4",
         "oracleId": "8f28b65b-4b73-4080-9cdc-d236ad99f39c",
@@ -138955,6 +139165,16 @@
         "source": "compiled"
     },
     {
+        "name": "Utopia Sprawl",
+        "scryfallId": "5047e271-fbf1-402c-9eb9-0806e5988f76",
+        "oracleId": "00d8efa6-a2d9-4249-8da7-b45173675329",
+        "firstSet": "dis",
+        "firstPrintId": "5047e271-fbf1-402c-9eb9-0806e5988f76",
+        "firstPrintSet": "dis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Utopia Tree",
         "scryfallId": "720452e9-3245-4b0e-94b6-843cbcb641a5",
         "oracleId": "73a9122c-60d2-4fdc-bc7b-3576bcbca241",
@@ -140501,6 +140721,16 @@
         "source": "compiled"
     },
     {
+        "name": "Verdant Haven",
+        "scryfallId": "c59109a0-fdab-49cb-bbf6-d405de4d1645",
+        "oracleId": "09381494-393d-4ddf-b79f-7c0ae5dce912",
+        "firstSet": "gtc",
+        "firstPrintId": "c59109a0-fdab-49cb-bbf6-d405de4d1645",
+        "firstPrintSet": "gtc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Verdeloth the Ancient",
         "scryfallId": "72d5fab1-fa20-4006-b19d-179d36238c9b",
         "oracleId": "8222321f-b74d-4f74-9ee7-79455433345a",
@@ -140586,6 +140816,16 @@
         "firstPrintId": "efddad21-553e-4947-80d2-833b42c45f77",
         "firstPrintSet": "grn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Vernal Bloom",
+        "scryfallId": "80a49c80-02ee-4d5a-83cb-53ac3e7870e7",
+        "oracleId": "238b270c-152a-48e5-a955-65f5cb80c174",
+        "firstSet": "usg",
+        "firstPrintId": "80a49c80-02ee-4d5a-83cb-53ac3e7870e7",
+        "firstPrintSet": "usg",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -150274,6 +150514,16 @@
         "firstPrintId": "2076308f-0f4e-4b31-9e75-c2965942e7d1",
         "firstPrintSet": "dgm",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Zhur-Taa Druid",
+        "scryfallId": "fd565782-8b2f-4b9f-a62d-4af60af20a82",
+        "oracleId": "5979310e-38c8-489f-ab9e-2723af98a3a5",
+        "firstSet": "dgm",
+        "firstPrintId": "fd565782-8b2f-4b9f-a62d-4af60af20a82",
+        "firstPrintSet": "dgm",
+        "rarity": "common",
         "source": "compiled"
     },
     {

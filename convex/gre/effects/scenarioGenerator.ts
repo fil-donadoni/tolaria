@@ -787,6 +787,10 @@ const EACH_OPPONENT_COUNT_SET_SIZE = 1;
  *  `LIBRARY_DEPTH`, so no outcome is clamped. */
 const SMOKE_CHOSEN_X = 4;
 
+/** CR 607.2d — the colour a seeded source chose as it entered: not the {G} the
+ *  seeded tap produced, so the two cannot be confused. */
+const SMOKE_CHOSEN_COLOR = "U";
+
 /** The mana a converge scenario records as spent to cast the spell: two
  *  colours (CR 105.1) plus colourless that must not count. */
 const SMOKE_NOTED_MANA_SPENT = { W: 1, U: 1, C: 2 } as const;
@@ -1608,6 +1612,9 @@ interface Requirements {
     /** An amount reads the X the seeded source was cast with
      *  (`$source.chosenXOnCast`): stamp `SMOKE_CHOSEN_X` on it. */
     readsSourceChosenX?: boolean;
+    /** An `addMana` adds "of the chosen color": the seeded source stored
+     *  `SMOKE_CHOSEN_COLOR` as it entered (CR 607.2d). */
+    readsSourceChosenColor?: boolean;
     /** An amount reads the colours of mana spent to cast: record a payment. */
     readsColorsSpent?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
@@ -8425,6 +8432,20 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                     analyseValue(amount, req);
                 }
             }
+            // CR 607.2d — the colour is the source's own stored choice, which
+            // only a source this run seeds on the battlefield can carry.
+            if (op.mana.chosen !== undefined) {
+                if (seedableSource(req) === undefined)
+                    skipBecause(
+                        req,
+                        "unmodelled-object-or-zone",
+                        `Op "addMana" reads the color a source this run does not seed chose`
+                    );
+                else {
+                    req.sourceSubject = true;
+                    req.readsSourceChosenColor = true;
+                }
+            }
             return;
         case "addManaOfProducedType": {
             // CR 106.1b + CR 605.4a — the Op reads the mana the FIRING tap
@@ -8990,12 +9011,16 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // 107.3a; counters on `$source`, CR 608.2h; a count set; the
             // firing event's magnitude) it seeds and `predictAmount` reads
             // back, and what it does not model it skips under its own
-            // reason. A targeted / ref controller is not modelled — skip and
-            // let the card's own per-card test cover it.
+            // reason. A targeted player (CR 111.2 — "target opponent creates
+            // …") is the announced slot, seeded as the opponent; a ref
+            // controller is not modelled — skip and let the card's own
+            // per-card test cover it.
             recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
-            if (
+            if (typeof op.controller === "object" && "target" in op.controller)
+                analysePlayer(op.controller, req, false);
+            else if (
                 op.controller !== "controller" &&
                 op.controller !== "opponent"
             ) {
@@ -9788,6 +9813,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                     ...(req.readsSourceChosenX === true
                         ? { chosenXOnCast: SMOKE_CHOSEN_X }
                         : {}),
+                    ...(req.readsSourceChosenColor === true
+                        ? { chosenModeId: SMOKE_CHOSEN_COLOR }
+                        : {}),
                 }
             )
         );
@@ -10340,6 +10368,8 @@ interface SweepCardSpec {
     readonly color?: string;
     readonly ability?: string;
     readonly manaValue?: number;
+    /** CR 208.1 — a creature's printed power; the filler's when absent. */
+    readonly power?: number;
     /** CR 400.7 — `true` seats a card stamped as entered on the scenario's
      *  turn, `false` one that entered earlier (`enteredThisTurn` clause). */
     readonly enteredThisTurn?: boolean;
@@ -10500,6 +10530,7 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeSubtype",
     "excludeAbility",
     "manaValueAtMost",
+    "powerAtLeast",
     "enteredThisTurn",
     "any",
 ]);
@@ -10950,6 +10981,10 @@ function sweepFilterSpecs(
     const ceiling = f.manaValueAtMost;
     if (ceiling !== undefined && typeof ceiling !== "number") return null;
     const types = asList<SweepCardType>(f.type);
+    // CR 208.1 — "with power 4 or greater": every member at the floor, one
+    // bystander just below. Only a creature has a power.
+    const powerFloor = f.powerAtLeast;
+    if (powerFloor !== undefined && types.join() !== "Creature") return null;
     const subtypes = asList<string>(f.subtype as string | string[] | undefined);
     const noTypes = asList<SweepCardType>(f.excludeType);
     const noSubtypes = asList<string>(f.excludeSubtype);
@@ -10973,6 +11008,7 @@ function sweepFilterSpecs(
         subtypes: [subtypes[0] ?? otherSubtype],
         ...(memberColor === undefined ? {} : { color: memberColor }),
         ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+        ...(powerFloor === undefined ? {} : { power: powerFloor }),
         ...(f.enteredThisTurn === undefined
             ? {}
             : { enteredThisTurn: f.enteredThisTurn }),
@@ -11000,6 +11036,9 @@ function sweepFilterSpecs(
                       types: base.types,
                       subtypes: base.subtypes,
                       ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+                      ...(powerFloor === undefined
+                          ? {}
+                          : { power: powerFloor }),
                   }
                 : { ...base, color: outside }
         );
@@ -11008,6 +11047,8 @@ function sweepFilterSpecs(
         bystanders.push({ ...base, ability: f.excludeAbility });
     if (ceiling !== undefined)
         bystanders.push({ ...base, manaValue: ceiling + 1 });
+    if (powerFloor !== undefined)
+        bystanders.push({ ...base, power: powerFloor - 1 });
     // CR 400.7 — the opposite entry stamp, every other clause satisfied: only
     // the entry clause tells this bystander from a member.
     if (f.enteredThisTurn !== undefined)
@@ -11369,6 +11410,7 @@ function manaPayoff(
         if (!holdsOnlyKeys(add, ["mana"])) return null;
         const pips = Object.entries(add.mana);
         if (pips.length !== 1 || pips[0]![1] !== 1) return null;
+        if (pips[0]![0] === "chosen") return null;
         colors.push(pips[0]![0]);
     }
     const last = op.modes.length - 1;
@@ -11868,7 +11910,7 @@ function isPlannedSweep(
  *  on the spec itself, as `sourceCardId` is. */
 function sweepCardId(spec: SweepCardSpec): string {
     const manaValue = spec.manaValue ?? SWEEP_LOW_MANA_VALUE;
-    const id = `gen-sweep-${spec.types.join("-")}|${spec.subtypes.join("-")}|${spec.color ?? ""}|${spec.ability ?? ""}|${manaValue}`;
+    const id = `gen-sweep-${spec.types.join("-")}|${spec.subtypes.join("-")}|${spec.color ?? ""}|${spec.ability ?? ""}|${manaValue}|${spec.power ?? ""}`;
     registerTokenDefinition({
         id,
         name: id,
@@ -11882,7 +11924,7 @@ function sweepCardId(spec: SweepCardSpec): string {
             : { staticAbilities: [spec.ability] }),
         ...(spec.types.includes("Creature")
             ? {
-                  power: FILLER_CARD_DEFINITION.power!,
+                  power: spec.power ?? FILLER_CARD_DEFINITION.power!,
                   toughness: FILLER_CARD_DEFINITION.toughness!,
               }
             : {}),
@@ -13817,9 +13859,10 @@ const OP_ASSERTORS: AssertorTable = {
         const added: [string, number][] = [];
         const entries2 = Object.entries(op.mana);
         for (let i = 0; i < entries2.length; i++) {
-            const [color, value] = entries2[i];
+            const [key, value] = entries2[i];
             const n = predictAmount(value, scenario);
             if (n === null) return null;
+            const color = key === "chosen" ? SMOKE_CHOSEN_COLOR : key;
             if (n > 0) added.push([color, n]);
         }
         const before = Object.fromEntries(

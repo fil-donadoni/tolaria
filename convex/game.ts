@@ -1838,35 +1838,6 @@ function manaTapBattlefields(state: GameState): ReadonlyArray<{
     return manaGateBattlefields(state);
 }
 
-/** CR 605.4 — realize this tap's Wild-Growth-style triggered mana bonus into
- *  the pool NOW (so a cost payment sees it for the affordability check) and
- *  attribute the extra mana to the just-tapped `card` as `tapBonusMana`, so an
- *  undo (`untapForPayment`) reverses the bonus too. Measures the pool delta
- *  across `realizeManaAbilityTapBonus` — which resolves only the mana-ability
- *  triggers and leaves the non-mana ones deferred to cast commit. No-op when no
- *  bonus applies. Skips the stamp on a sacrificed source (it has no untap
- *  branch); the bonus, if any, still lands in the pool. */
-function realizeAndStampTapBonus(
-    state: GameState,
-    player: PlayerState,
-    card: CardInstanceState
-): void {
-    const before = { ...player.manaPool };
-    realizeManaAbilityTapBonus(state);
-    const bonus: Record<string, number> = {};
-    for (const [color, after] of Object.entries(player.manaPool)) {
-        if (color === "X" || typeof after !== "number") continue;
-        const delta = after - (before[color as keyof typeof before] ?? 0);
-        if (delta > 0) bonus[color] = delta;
-    }
-    if (
-        Object.keys(bonus).length > 0 &&
-        player.battlefield.some((c) => c.id === card.id)
-    ) {
-        card.tapBonusMana = bonus as ManaCost;
-    }
-}
-
 /** Activates a FIXED-output mana ability whose cost is "Sacrifice this" with NO
  *  {T} component (CR 605.1a / 302.6, issue #2021): Tinder Wall, Gaea's Touch,
  *  Coal Golem, the five Invasion Attendants, the Eldrazi Spawn token.
@@ -2185,8 +2156,9 @@ export function tapSourceIntoPayment(
         // source, and a sacrificed source has no untap branch anyway).
         recordLifePaidOnTap(card, lifeBeforeTap, player.life);
         // CR 605.4 — resolve this tap's Wild-Growth-style mana bonus into the
-        // pool now (so the affordability check sees it) and record it for undo.
-        if (!isSacrifice) realizeAndStampTapBonus(state, player, card);
+        // pool now (so the affordability check sees it). It records itself, and
+        // the life it cost, on the source for the undo.
+        if (!isSacrifice) realizeManaAbilityTapBonus(state);
         tappedLandIds.push(card.id);
         // CR 605.1a / 118.3 — the FIXED counter-removal leg of this mana
         // ability's cost (the depletion lands' "Remove a depletion counter
@@ -2368,8 +2340,9 @@ export function tapSourceIntoPayment(
     // sacrifice path: the source is gone and has no untap branch.
     if (!isSacrifice) recordLifePaidOnTap(card, lifeBeforeTap, player.life);
     // CR 605.4 — resolve this tap's Wild-Growth-style mana bonus into the pool
-    // now (so the affordability check sees it) and record it for undo.
-    if (!isSacrifice) realizeAndStampTapBonus(state, player, card);
+    // now (so the affordability check sees it). It records itself, and the life
+    // it cost, on the source for the undo.
+    if (!isSacrifice) realizeManaAbilityTapBonus(state);
     // CR 605.1a / 118.3 — the FIXED counter-removal leg of this mana
     // ability's cost (the depletion lands' "Remove a depletion counter
     // from this land"). Paid here, in the same place the life / exert /
@@ -6857,10 +6830,9 @@ export const announceCast = mutation({
         // payment), so the value is computed ONCE here and threaded on
         // `pendingTarget` / `pendingCast` — the same shape `evoked`/`dashed`
         // use for the same deferred-commit boundary. Re-deriving it at commit
-        // is provably wrong: `tapForPayment` →
-        // `resolveManaAbilityTriggerImmediately` (CR 605.4a) can leave a
-        // SUSPENDED triggered mana ability (Fertile Ground's colour pick) on
-        // the stack when `tryAutoCommitPendingCast` runs in the same mutation.
+        // is wrong: paying can change the turn's board, and a triggered mana
+        // ability that asks a choice (Fertile Ground's colour, CR 605.4a)
+        // defers the commit to a later mutation.
         const castOffSorceryTiming = wasCastOffSorceryTiming(
             state,
             args.playerId
@@ -15388,9 +15360,10 @@ export const tapUntap = mutation({
 
         // CR 106.4 / 605.1a — record the life the controller actually lost to
         // this tap-for-mana's self-damage / life-cost riders (painland ping,
-        // Ancient Tomb, Mana Confluence). The trigger flush below never changes
-        // life (triggers go on the stack unresolved), so the delta captured
-        // here is complete. Snapshotted so an untap-toggle that reverses the
+        // Ancient Tomb, Mana Confluence). A stackless triggered mana ability of
+        // the flush below adds its own life cost to it (Overabundance); every
+        // other trigger goes on the stack unresolved.
+        // Snapshotted so an untap-toggle that reverses the
         // whole activation (before the mana is spent, and only while no becomes-
         // tapped trigger has committed) restores it — the life-side sibling of
         // the mana / charge-counter refund. Always reassigned on a tap so a
@@ -15414,26 +15387,11 @@ export const tapUntap = mutation({
             // mana and untap the land while the trigger's effect (e.g. lost
             // life) stays applied — a state with no legal MTG equivalent.
             const stackSizeBeforeTriggers = state.stack.length;
-            // CR 605.4 — snapshot the pool so the extra mana a Wild-Growth-style
-            // triggered MANA ability adds off-stack during this flush can be
-            // attributed to THIS tap and recorded on the source, so the
-            // untap-toggle refunds it too (otherwise the bonus stays floating —
-            // the infinite-mana leak on tap/untap).
-            const poolBeforeTriggers = { ...player.manaPool };
+            // CR 605.4 — a Wild-Growth-style triggered mana ability resolves
+            // off-stack in this flush and records the mana it added on the
+            // source, so the untap-toggle refunds it too.
             processPendingActionTriggers(state);
             markTapTriggerCommitment(state, card, stackSizeBeforeTriggers);
-            const bonus: Record<string, number> = {};
-            for (const [color, after] of Object.entries(player.manaPool)) {
-                if (color === "X" || typeof after !== "number") continue;
-                const delta =
-                    after -
-                    (poolBeforeTriggers[
-                        color as keyof typeof poolBeforeTriggers
-                    ] ?? 0);
-                if (delta > 0) bonus[color] = delta;
-            }
-            card.tapBonusMana =
-                Object.keys(bonus).length > 0 ? (bonus as ManaCost) : undefined;
         }
         if (isAssistWindow) noteAssistantManaTap(state, card.id, card.isTapped);
 
