@@ -160,8 +160,20 @@ function spellFits(name: string, req: TargetRequirement): boolean {
         (anyColor.length === 0 || anyColor.some((c) => colors.includes(c))) &&
         // The holder announces X (CR 601.2b), so a bound of X is read as the
         // stacked spell's own mana value.
-        matchesMvFilter(resolveMvFilter(req.mvFilter, mv), mv)
+        matchesMvFilter(resolveMvFilter(posedMvFilter(req.mvFilter), mv), mv)
     );
+}
+
+/** A bound read off the source or the board when the target is chosen
+ *  (counters on the source, life gained this turn, "the number of Faeries you
+ *  control") is unknown here, but a tally is never below 0: under such an
+ *  upper bound the spell posed is one of mana value 0. Every other bound is
+ *  read as it stands. */
+function posedMvFilter(
+    filter: TargetRequirement["mvFilter"]
+): TargetRequirement["mvFilter"] {
+    if (filter === undefined || typeof filter.max !== "object") return filter;
+    return { ...filter, max: 0 };
 }
 
 /**

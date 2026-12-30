@@ -31,6 +31,7 @@ import type {
     Color,
     EffectCardFilter,
     EffectManaPool,
+    ManaValueBound,
     MayPayCost,
     TargetRequirement,
 } from "../../../cards/types";
@@ -127,6 +128,7 @@ import {
     ownPermanentChoiceFilterFromDescriptor,
     dividedTargetsRule,
     narrowedStackRequirement,
+    permanentFilterFromDescriptor,
     foldDistributedBound,
     isUpToOneTarget,
     opensTargetPhrase,
@@ -12935,17 +12937,49 @@ function readCountedLibraryExile(
 
 /** "<zone change of a target with mana value X or less>, where X is <amount>". */
 const WHERE_X_IS_ANY = /^(.+), where X is (.+)$/;
+/** CR 701.6a — "counter target spell with mana value X or less": the counter
+ *  head whose bound a "where X is …" tail defines. */
+const COUNTER_SPELL_X_OR_LESS = /^counter (.+) with mana value X or less$/;
 
 /**
- * CR 107.3 + CR 119.3 — a zone change of ONE announced card whose mana-value
- * bound prints X, the X a "where X is the amount of life you gained this turn"
- * tail defines: "return up to one target creature card with mana value X or
- * less from your graveyard to the battlefield, where X is …". The bound becomes
- * the controller's tally (`TargetRequirement.mvFilter`'s
- * `{ lifeGainedThisTurn }`), read as the target is chosen and again on
- * resolution (CR 608.2b). Only that amount has a target-bound encoding; every
- * other tail, and a head with no X bound, is `null` so the line's own refusal
- * stands.
+ * CR 107.3 — the amount a "where X is …" tail defines, as the target bound
+ * `TargetRequirement.mvFilter` reads: the life the controller gained this turn
+ * (CR 119.3), or the number of permanents they control that a descriptor
+ * matches (CR 109.5). `null` for every other amount, so the line's own
+ * refusal stands: a doubled count, another player's permanents, a count over
+ * a zone or the whole battlefield, a clause the filter cannot carry.
+ */
+function whereXTargetBound(tail: string, ctx: unknown): ManaValueBound | null {
+    const amount = whereXAmount(tail, ctx);
+    if (!amount.ok) return null;
+    if (amount.value.kind === "life-gained-this-turn")
+        return { lifeGainedThisTurn: "controller" };
+    if (amount.value.kind !== "counted" || amount.value.times !== 1)
+        return null;
+    const { set } = amount.value;
+    if (
+        set.kind !== "permanents" ||
+        set.wholeBoard === true ||
+        set.descriptor.controller !== "you"
+    )
+        return null;
+    const { controller: _you, ...descriptor } = set.descriptor;
+    const filter = permanentFilterFromDescriptor(descriptor, {
+        colors: true,
+        excludeSource: true,
+    });
+    return filter.ok ? { controlledCount: filter.value } : null;
+}
+
+/**
+ * CR 107.3 — an announced target whose mana-value bound prints X, the X a
+ * "where X is <amount>" tail defines (`whereXTargetBound`): a zone change of
+ * ONE card ("return up to one target creature card with mana value X or less
+ * from your graveyard to the battlefield, where X is the amount of life you
+ * gained this turn"), or a counter ("counter target spell with mana value X or
+ * less, where X is the number of Faeries you control"). The bound is read as
+ * the target is chosen and again on resolution (CR 608.2b). A head with no X
+ * bound, or an X anywhere else, is `null` so the line's own refusal stands.
  */
 function readWhereXTargetBound(
     span: string,
@@ -12953,9 +12987,10 @@ function readWhereXTargetBound(
 ): RuleResult<SentenceIR> | null {
     const m = span.match(WHERE_X_IS_ANY);
     if (m === null) return null;
-    const amount = whereXAmount(m[2]!, ctx);
-    if (!amount.ok || amount.value.kind !== "life-gained-this-turn")
-        return null;
+    const bound = whereXTargetBound(m[2]!, ctx);
+    if (bound === null) return null;
+    const counter = readWhereXCounter(uncapitalise(m[1]!), bound);
+    if (counter !== null) return counter;
     const head = readFrameChain(m[1]!, ctx);
     if (head === null || !head.ok || head.value.frames.length !== 1)
         return null;
@@ -12991,14 +13026,47 @@ function readWhereXTargetBound(
                             ...subject,
                             requirement: {
                                 ...subject.requirement,
-                                mvFilter: {
-                                    max: { lifeGainedThisTurn: "controller" },
-                                },
+                                mvFilter: { max: bound },
                             },
                         },
                     },
                 },
             ],
+        },
+    });
+}
+
+/**
+ * CR 701.6a + CR 115.2 — "counter <stack target> with mana value X or less":
+ * the stack phrase is the counter verb's own (`narrowedStackRequirement`, the
+ * bare "target spell" included), carrying no mana-value facet of its own; the
+ * bound is the tail's.
+ */
+function readWhereXCounter(
+    head: string,
+    bound: ManaValueBound
+): RuleResult<SentenceIR> | null {
+    const m = head.match(COUNTER_SPELL_X_OR_LESS);
+    if (m === null) return null;
+    const phrase = m[1]!;
+    const narrowed =
+        phrase === "target spell"
+            ? ({ type: "spell", count: 1 } as TargetRequirement)
+            : narrowedStackRequirement(phrase);
+    if (
+        narrowed === null ||
+        narrowed.type !== "spell" ||
+        narrowed.mvFilter !== undefined
+    )
+        return null;
+    return ok({
+        role: "effect" as const,
+        effect: {
+            kind: "counter" as const,
+            subject: {
+                kind: "target" as const,
+                requirement: { ...narrowed, mvFilter: { max: bound } },
+            },
         },
     });
 }
