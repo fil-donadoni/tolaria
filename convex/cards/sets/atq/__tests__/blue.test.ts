@@ -873,7 +873,7 @@ describe("Transmute Artifact (ATQ cluster H — library tutor → battlefield, C
 
         expect(state.pendingChoices?.[0]).toMatchObject({
             kind: "may-pay",
-            cost: { X: 2 },
+            cost: { mana: { generic: 2 } },
         });
         applyMayPaySubmit(state, { playerId: "p1", accept: true });
 

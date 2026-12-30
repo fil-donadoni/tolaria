@@ -19078,7 +19078,13 @@ export type EffectDifferenceOperand = number | EffectCount;
  *  `EffectDifferenceOperand` documents is unchanged. */
 export type EffectDifferenceTallyOperand =
     | EffectDifferenceOperand
-    | EffectCardsDrawnThisTurnValue;
+    | EffectCardsDrawnThisTurnValue
+    // "X, where X is the difference" between two objects an earlier Op
+    // picked or sacrificed: a sacrificed object's last-known characteristic
+    // (`$sac.manaValue`) or the mana value of a bound pick (`sum`). Leaf reads
+    // like the tally above, so the grammar stays depth-1.
+    | EffectRef
+    | EffectSumValue;
 
 /** difference — `from` MINUS `minus` (issue #2006), the one place the value
  *  grammar performs arithmetic between two operands.

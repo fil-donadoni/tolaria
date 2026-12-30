@@ -112,6 +112,7 @@ import {
     type StackSpellSeed,
 } from "./scenarioStackSpell";
 import { planHandPickReads } from "./scenarioHandPickReads";
+import { planSacrificeFind } from "./scenarioSacrificeFind";
 
 /** The two fixed seats every generated scenario uses: p1 casts, p2 is the
  *  opponent / target owner. CR 102.2 — a two-player game. */
@@ -17424,6 +17425,19 @@ export function planSmokeBranches(
               })
             : null;
     if (handPicks !== null) return handPicks;
+    // Sacrifice, find, compare mana values (`scenarioSacrificeFind.ts`): the
+    // `then` world of one comparison, decided from the seeded mana values.
+    const sacrificeFind =
+        host.site === "spell"
+            ? planSacrificeFind(authored, {
+                  casterId: CASTER_ID,
+                  buildBase: () => {
+                      const built = buildScenario(emptyRequirements(host));
+                      return "skip" in built ? null : built;
+                  },
+              })
+            : null;
+    if (sacrificeFind !== null) return sacrificeFind;
     const effects = flattenNestedSacrificeGates(authored);
     const legacy = (): SmokeBranchPlans => ({
         plans: [
