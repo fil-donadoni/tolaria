@@ -193,12 +193,17 @@ const ENCHANT_HEAD = "Enchant ";
  * hand-written Aura writes "Enchant creature" as `{ type: "Creature", count: 1
  * }` — so this rule emits exactly that, and lowering hangs it on the card.
  *
+ * A PLAYER ("Enchant player", "Enchant opponent") is read as the player
+ * target its Aura spell announces: CR 702.5d — "Auras that can enchant a
+ * player can target and be attached to players. Such Auras can't target
+ * permanents and can't be attached to permanents." The engine reads the
+ * player branch off that requirement (`resolveEnchantRestriction`), and the
+ * opponent narrowing bounds the host as well as the target. The requirement
+ * comes off the same descriptor reader as "target opponent", so the two
+ * cannot disagree.
+ *
  * Refused, each for a reason the filter cannot carry:
  *
- *  - a PLAYER ("Enchant player", "Enchant opponent") — CR 702.5d makes such an
- *    Aura one that "can't target permanents and can't be attached to
- *    permanents", a different attachment branch (`auraEnchantsPlayers`) that
- *    no hand-written Aura exercises through this seam yet;
  *  - a CARD outside a graveyard — only "creature card in a graveyard" is
  *    printed (Animate Dead, CR 303.4a), and it is read, not refused;
  *  - a PLURAL noun — "Enchant creatures" is not a printed shape, so reading
@@ -212,11 +217,8 @@ export const enchantRule: Rule<SlotIR> = rule("enchant", (span, ctx) => {
     const descriptor = targetDescriptorRule.run(phrase, ctx);
     if (!descriptor.ok) return descriptor;
     const d = descriptor.value;
-    if (d.player !== undefined || d.anyTarget === true)
-        return fail(
-            "an Aura that enchants a player is not a permanent filter (CR 702.5d)",
-            phrase
-        );
+    if (d.anyTarget === true)
+        return fail('an Aura never enchants "any target"', phrase);
     // "Enchant attacking creature" is not a printed shape: the Aura would be
     // legal to cast only mid-combat and fall off at end of combat, which no
     // card means. Reading one means the line was misread.

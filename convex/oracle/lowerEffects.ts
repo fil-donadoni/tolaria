@@ -3292,6 +3292,11 @@ function playerRef(
                       '"they" names the chosen player only when exactly one player target was announced'
                   );
         }
+        // CR 702.5d — the player the source Aura is attached to: the
+        // ability site's `$host`, which reads as a player when the Aura
+        // enchants one (and skips the Op otherwise, CR 608.2b).
+        case "enchanted-player":
+            return lowered({ ref: "$host" });
         case "defending-player":
             return site.antecedents?.defendingPlayer !== undefined
                 ? lowered(site.antecedents.defendingPlayer)

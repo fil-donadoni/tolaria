@@ -889,6 +889,11 @@ export interface EnchantRestriction {
      *  Never a battlefield object, so it is a separate flag rather than a
      *  member of `types`. */
     players?: boolean;
+    /** CR 702.5d — "Enchant opponent": a player host must ALSO be an
+     *  opponent of the Aura's controller. Read off a printed player
+     *  `targetRequirement.controller: "opponent"`; meaningless without
+     *  `players`. */
+    playerController?: "opponent";
     /** CR 303.4 — a restriction naming ONE specific object rather than a
      *  characteristic ("enchant creature put onto the battlefield with
      *  Necromancy"). When set, ONLY the permanent with this instance id is a
@@ -16434,6 +16439,8 @@ export type PhaseTriggerScope =
     | "each"
     | "opponents"
     | "host-controller"
+    /** CR 702.5d — the player an Aura with enchant player is attached to. */
+    | "enchanted-player"
     | "chosen-player"
     /** CR 611.2c (issue #3379) — a player FIXED when the granting effect was
      *  created ("…gains 'At the beginning of that player's upkeep, …'"),
