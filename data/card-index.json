@@ -2504,6 +2504,16 @@
         "source": "compiled"
     },
     {
+        "name": "Alabaster Dragon",
+        "scryfallId": "1edc6ec1-3b34-45e0-8573-39eba1d10efa",
+        "oracleId": "2392a41a-59d3-4749-be94-4d9df0af9c4c",
+        "firstSet": "por",
+        "firstPrintId": "1edc6ec1-3b34-45e0-8573-39eba1d10efa",
+        "firstPrintSet": "por",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Alabaster Host Sanctifier",
         "scryfallId": "efbd934a-39c4-4ce7-af2a-34ca226d7f23",
         "oracleId": "ad172d4e-febf-4844-9544-861d03e27ab5",
@@ -3984,6 +3994,16 @@
         "firstSet": "isd",
         "firstPrintId": "8dfe629f-485c-4619-9713-32d2ae406e63",
         "firstPrintSet": "isd",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Angel of Fury",
+        "scryfallId": "2461bf0b-53e4-4103-8485-88a940ad66fd",
+        "oracleId": "07eb70cf-e6af-4924-a00d-bdf2c6ba78e1",
+        "firstSet": "p02",
+        "firstPrintId": "2461bf0b-53e4-4103-8485-88a940ad66fd",
+        "firstPrintSet": "p02",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -19748,6 +19768,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cavalier of Gales",
+        "scryfallId": "a5356b11-e505-4838-aecb-327689eeead1",
+        "oracleId": "08e2fead-53e9-445b-8fd1-c108bb09d81c",
+        "firstSet": "m20",
+        "firstPrintId": "a5356b11-e505-4838-aecb-327689eeead1",
+        "firstPrintSet": "m20",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Cavalier of Night",
         "scryfallId": "f03109b9-54a8-4d68-97c2-e42c7d5c2d41",
         "oracleId": "27c2b8ce-17b9-4f6c-8444-3bdc636dd413",
@@ -25961,6 +25991,16 @@
         "firstPrintId": "c70f3a79-5b79-4496-9234-58baeae74af3",
         "firstPrintSet": "c14",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Creeping Chill",
+        "scryfallId": "f5456173-7a08-4b5c-8450-7123375f4a86",
+        "oracleId": "dc0d4e58-db39-4a05-b27c-452180c86d47",
+        "firstSet": "grn",
+        "firstPrintId": "f5456173-7a08-4b5c-8450-7123375f4a86",
+        "firstPrintSet": "grn",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -72635,6 +72675,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Lembas",
+        "scryfallId": "3b46aacf-b31a-4380-9e4b-82795fbaba3b",
+        "oracleId": "f71fcdc3-5e96-416e-a49d-37019806e2e2",
+        "firstSet": "ltr",
+        "firstPrintId": "3b46aacf-b31a-4380-9e4b-82795fbaba3b",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Leo's Guidance",
         "scryfallId": "a9498b8c-cb1c-46e2-a0b0-6c53d27d0bc9",
         "oracleId": "f386bca6-a08e-462b-b1d9-c3b03929c68d",
@@ -84915,6 +84965,16 @@
         "firstSet": "tor",
         "firstPrintId": "eea658dd-7567-4b93-88a4-08b4ffb3dad7",
         "firstPrintSet": "tor",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Narcomoeba",
+        "scryfallId": "f76b3746-2e2c-4560-a2d2-e7b5b92833b2",
+        "oracleId": "dc65bb62-4ba2-4ec1-b3b9-9c51e64cbfc8",
+        "firstSet": "fut",
+        "firstPrintId": "f76b3746-2e2c-4560-a2d2-e7b5b92833b2",
+        "firstPrintSet": "fut",
         "rarity": "uncommon",
         "source": "compiled"
     },
