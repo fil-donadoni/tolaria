@@ -159,3 +159,33 @@ describe("CR 603.2 — a may-pay prompt names the object its event named", () =>
         expect(choice?.subjectCardId).toBeUndefined();
     });
 });
+
+describe("CR 603.2 — a stack row names the object its trigger's event named", () => {
+    it("each trigger of one ability names its own creature, via the wire", () => {
+        const { state, talent } = board([bear("bear-a"), bear("bear-b")]);
+        pushDamageTrigger(state, talent, "bear-a");
+        pushDamageTrigger(state, talent, "bear-b");
+        const stack = projectPublicState(state, 1, "p2").stack;
+        expect(stack.map((i) => i.eventSubject)).toEqual([
+            { instanceId: "bear-a", cardId: BEAR_ID },
+            { instanceId: "bear-b", cardId: BEAR_ID },
+        ]);
+    });
+
+    it("CR 406.3 — a face-down object is not named, for either viewer", () => {
+        const { state, talent } = board([bear("bear-a", { faceDown: true })]);
+        pushDamageTrigger(state, talent, "bear-a");
+        for (const viewer of ["p1", "p2"]) {
+            const row = projectPublicState(state, 1, viewer).stack[0];
+            expect(row.eventSubject?.cardId).toBeUndefined();
+        }
+    });
+
+    it("a row with no event object, or one that left, carries nothing", () => {
+        const { state, talent } = board([]);
+        pushDamageTrigger(state, talent, "gone");
+        expect(
+            projectPublicState(state, 1, "p2").stack[0].eventSubject
+        ).toBeUndefined();
+    });
+});

@@ -3,6 +3,7 @@ import {
     type OffBoardSourceCandidate,
 } from "./gre/damageSourceChoice";
 import { redactHiddenPicks } from "./gre/hiddenPicks";
+import { eventSubjectOf, type EventSubject } from "./gre/eventObjectSubject";
 import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
     CardInstanceState,
@@ -386,6 +387,10 @@ export type PublicLibrary = { count: number; known: KnownLibraryCard[] };
 export type SlimStackItem = Omit<StackItem, "card"> & {
     card: { id: string };
     knownCardId?: string;
+    /** The permanent a trigger's firing event named, when its effect acts on
+     *  it (`$event.<field>`): the row shows its name so two triggers of one
+     *  ability can be told apart. No `cardId` when it is face down (CR 406.3). */
+    eventSubject?: EventSubject;
 };
 
 /** Granted ability hydrated with its template data so clients can render
@@ -930,9 +935,12 @@ function projectStackItem(
     withheld: () => ReadonlySet<string>,
     viewerId: string,
     /** CR 724.4 (ADR 0181) — see `projectBattlefieldCard`. */
-    knowers: readonly string[] = [viewerId]
+    knowers: readonly string[] = [viewerId],
+    state?: GameState
 ): SlimStackItem {
     const slimmed = slimCard(item);
+    const subject = state && stackItemEventSubject(state, item);
+    if (subject) slimmed.eventSubject = subject;
     if (slimmed.collectedChoices) {
         // CR 101.1 over 101.4b — another player's hidden number stays hidden.
         // CR 101.4a — so does a picked card the viewer cannot see now.
@@ -951,6 +959,24 @@ function projectStackItem(
     }
     hideFaceDownIdentity(slimmed);
     return slimmed;
+}
+
+/** The object a triggered ability's event named and its effect acts on. */
+function stackItemEventSubject(
+    state: GameState,
+    item: StackItem
+): EventSubject | undefined {
+    if (!item.triggeredAbilityId || !item.triggerEvent) return undefined;
+    const effects = tryGetDefinition(item.card.id)?.triggeredAbilities?.find(
+        (a) => a.id === item.triggeredAbilityId
+    )?.effects;
+    if (!effects) return undefined;
+    return eventSubjectOf(
+        state,
+        item.triggerEvent,
+        item.triggerSourceId ?? item.id,
+        effects
+    );
 }
 
 /** ADR 0026 / PRD #338 (slice 6) — projects one exile card for a given viewer.
@@ -2421,7 +2447,7 @@ export function projectPublicState(
         // (`publicViewNeedsLifeSeries`), which holds because of this gate.
         lifeSeries: endOfGameOnly(state, state.lifeSeries),
         stack: state.stack.map((item) =>
-            projectStackItem(item, withheld, viewerId, knowers)
+            projectStackItem(item, withheld, viewerId, knowers, state)
         ),
         // CR 603.3b / ADR 0058 — the off-stack simultaneous-trigger batch is
         // public (the triggers are going on the stack); slim it like `stack` so

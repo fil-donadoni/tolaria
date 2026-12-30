@@ -148,6 +148,7 @@ import {
 } from "./targetRef";
 import { librarySearchFloor } from "./librarySearchFloor";
 import { offeredDraw } from "./offeredDraw";
+import { firstEventObjectRef } from "../eventObjectSubject";
 import { tallyVotes } from "../voteTally";
 import { keywordDenotes } from "../hexproofQuality";
 import {
@@ -886,26 +887,6 @@ function resolveOfferedDraw(
     const count = resolveValue(ctx, draw.count);
     if (playerId === undefined || count === undefined) return undefined;
     return { playerId, count };
-}
-
-/** The first `$event.<field>` object ref a Op tree names, depth first. */
-function firstEventObjectRef(node: unknown): string | undefined {
-    if (Array.isArray(node)) {
-        for (let i = 0; i < node.length; i++) {
-            const found = firstEventObjectRef(node[i]);
-            if (found !== undefined) return found;
-        }
-        return undefined;
-    }
-    if (typeof node !== "object" || node === null) return undefined;
-    const ref = (node as { ref?: unknown }).ref;
-    if (typeof ref === "string" && isEventRef(ref)) return ref;
-    const children = Object.values(node);
-    for (let i = 0; i < children.length; i++) {
-        const found = firstEventObjectRef(children[i]);
-        if (found !== undefined) return found;
-    }
-    return undefined;
 }
 
 /** What a `mayPay` is ABOUT: the battlefield permanent its firing event named
