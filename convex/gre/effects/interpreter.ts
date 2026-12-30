@@ -148,6 +148,7 @@ import {
 } from "./targetRef";
 import { librarySearchFloor } from "./librarySearchFloor";
 import { offeredDraw } from "./offeredDraw";
+import { firstEventObjectRef } from "../eventObjectSubject";
 import { tallyVotes } from "../voteTally";
 import { keywordDenotes } from "../hexproofQuality";
 import {
@@ -886,6 +887,38 @@ function resolveOfferedDraw(
     const count = resolveValue(ctx, draw.count);
     if (playerId === undefined || count === undefined) return undefined;
     return { playerId, count };
+}
+
+/** What a `mayPay` is ABOUT: the battlefield permanent its firing event named
+ *  that the branch it gates acts on ("you may exile IT", `$event.damageSource`).
+ *  The instance id lights the board; the definition id names and pictures it,
+ *  and is absent for a face-down permanent (CR 708.2: the prompt reaches both
+ *  viewers). Undefined when the branch names no event object or the object has
+ *  left the battlefield: the prompt then stands as it was. */
+function mayPaySubject(
+    ctx: SpellContext,
+    op: OpOf<"mayPay">,
+    next: EffectOp | undefined
+): { subjectInstanceId: string; subjectCardId?: string } | undefined {
+    if (next?.op !== "if") return undefined;
+    const { predicate } = next;
+    if (!("binding" in predicate) || predicate.binding !== op.bind)
+        return undefined;
+    const ref = firstEventObjectRef(next.then);
+    if (ref === undefined) return undefined;
+    const object = resolveObjectRef(ctx, { ref });
+    if (object?.type !== "permanent") return undefined;
+    // The first argument only names whose zone to read; a battlefield card
+    // is looked up in every player's.
+    const cardId = ctx.getPublicCardIdentity(
+        ctx.apNapOrder()[0],
+        object.id,
+        "battlefield"
+    );
+    return {
+        subjectInstanceId: object.id,
+        ...(cardId !== undefined ? { subjectCardId: cardId } : {}),
+    };
 }
 
 /** The declined / unpaid half of the boolean payload (see `MAYPAY_YES`),
@@ -9556,6 +9589,7 @@ export const OP_EXECUTORS: {
     // carries it, and a player who can't draw is not asked.
     mayPay(ctx, op, _cursor, next) {
         const draw = resolveOfferedDraw(ctx, op, next);
+        const subject = mayPaySubject(ctx, op, next);
         if (op.player === "any-player") {
             const cost = resolveMayPayCost(ctx, op.cost);
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -9568,6 +9602,7 @@ export const OP_EXECUTORS: {
                     cost,
                     prompt: op.prompt,
                     ...(draw ? { offeredDraw: draw } : {}),
+                    ...subject,
                 });
                 if (paid === undefined) return "suspend"; // enqueued — wait
                 if (paid) {
@@ -9592,6 +9627,7 @@ export const OP_EXECUTORS: {
             cost: resolvedCost,
             prompt: op.prompt,
             ...(draw ? { offeredDraw: draw } : {}),
+            ...subject,
         });
         if (paid === undefined) return "suspend"; // enqueued — wait
     },
