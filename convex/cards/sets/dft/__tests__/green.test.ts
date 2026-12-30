@@ -1,7 +1,7 @@
 // Per-card behavior tests for the green cards of Aetherdrift.
 
 import { describe, it, expect } from "vitest";
-import { getCardByName, getDefinition } from "../../../index";
+import { getDefinition } from "../../../index";
 import {
     makeInstance,
     makePlayer,
@@ -15,7 +15,7 @@ import {
 } from "../../../../gre/layers";
 import { projectPublicState } from "../../../../gameProjections";
 
-const worldwagonDef = getCardByName("Lumbering Worldwagon");
+const worldwagonDef = getDefinition("9f989c59-7b2a-4036-9ea2-cd0c7e85c15b");
 const forest = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 function board(mine: number, theirs: number) {
