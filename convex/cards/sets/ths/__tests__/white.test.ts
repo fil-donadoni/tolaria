@@ -134,7 +134,7 @@ describe("Elspeth, Sun's Champion (issue #15233)", () => {
             "p1",
             1
         );
-        const late = { id: typeof lateRef === "string" ? lateRef : lateRef.id };
+        const late = { id: lateRef };
         const projected = projectPublicState(state, 1, "p1");
         const find = (pl: number, id: string) =>
             projected.players[pl].battlefield.find((c) => c.id === id)!;
