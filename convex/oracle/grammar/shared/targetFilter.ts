@@ -2604,7 +2604,7 @@ const STACK_TYPE_WORDS: ReadonlyMap<string, CardType> = new Map([
  *    negation ("nonartifact spell", `spellExcludeTypeFilter`), or a list of
  *    two or three ("artifact or enchantment", "enchantment, instant, or
  *    sorcery"): a spell of ANY of them. A subtype ("Aura") or supertype
- *    ("legendary") is not a card type (CR 205.4b), so it stays refused.
+ *    ("legendary") is not a card type (CR 205.2a), so it stays refused.
  *  - The MANA VALUE facet (CR 202.3): exactly N, "N or less", "N or greater",
  *    or X — the X the source announced, which is the number chosen for it
  *    while the countered spell is on the stack too (CR 202.3e). A source with
