@@ -212,6 +212,69 @@ describe("Alternative cost line — golden fixtures (CR 118.9)", () => {
     });
 });
 
+describe("Conditional mana alternative cost — golden fixture (CR 118.9)", () => {
+    it("an opponent cast N or more spells this turn: Mindbreak Trap", () => {
+        const oracleText =
+            "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost.\nExile any number of target spells.";
+        const card = oracleCard({
+            name: "Mindbreak Trap",
+            manaCost: "{2}{U}{U}",
+            oracleText,
+            typeLine: "Instant — Trap",
+            power: undefined,
+            toughness: undefined,
+        });
+        expectDefinition(card, {
+            name: "Mindbreak Trap",
+            types: ["Instant"],
+            subtypes: ["Trap"],
+            manaCost: { X: 2, U: 2 },
+            oracleText,
+            targetRequirement: { type: "spell", count: { min: 0 } },
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "targets", zone: "stack" },
+                    effects: [
+                        {
+                            op: "moveSpellFromStack",
+                            target: { ref: "$each" },
+                            destination: "exile",
+                        },
+                    ],
+                },
+            ],
+            alternativeCosts: [
+                {
+                    id: "pay-0",
+                    description: "Pay {0}",
+                    mana: {},
+                    condition: {
+                        kind: "opponent-cast-spells-this-turn",
+                        min: 3,
+                    },
+                },
+            ],
+        });
+    });
+
+    it("the printed mana is the cost: {1}{U} on the same condition", () => {
+        const line =
+            "If an opponent cast two or more spells this turn, you may pay {1}{U} rather than pay this spell's mana cost.";
+        const definition = compiled(
+            instant("Probe", "{3}{U}", `${line}\nDraw a card.`)
+        );
+        expect(definition.alternativeCosts).toEqual([
+            {
+                id: "pay-1u",
+                description: "Pay {1}{U}",
+                mana: { X: 1, U: 1 },
+                condition: { kind: "opponent-cast-spells-this-turn", min: 2 },
+            },
+        ]);
+    });
+});
+
 describe("Alternative cost refusals (fail-closed)", () => {
     it.each([
         [
@@ -228,6 +291,26 @@ describe("Alternative cost refusals (fail-closed)", () => {
             "Fierce Guardianship",
             "If you control a commander, you may cast this spell without paying its mana cost.",
             "a commander condition",
+        ],
+        [
+            "Refraction Trap",
+            "If an opponent cast a red instant or sorcery spell this turn, you may pay {W} rather than pay this spell's mana cost.",
+            "a spell count narrowed by colour and type",
+        ],
+        [
+            "Archive Trap",
+            "If an opponent searched their library this turn, you may pay {0} rather than pay this spell's mana cost.",
+            "a condition other than a spell count",
+        ],
+        [
+            "Mindbreak Trap",
+            "If an opponent cast three or more spells this turn, you may pay {X} rather than pay this spell's mana cost.",
+            "a variable mana cost",
+        ],
+        [
+            "Mindbreak Trap",
+            "If an opponent cast three or more creature spells this turn, you may pay {0} rather than pay this spell's mana cost.",
+            "a spell count narrowed by type",
         ],
         [
             "Fireblast",

@@ -3059,6 +3059,67 @@ function slotFor(
  * be right if a future stack verb reached here from a rule that did not
  * check — which is the only way a lowering learns of a grammar's mistake.
  */
+/**
+ * CR 701.13a — "Exile target spell" / "Exile any number of target spells":
+ * each announced spell leaves the stack for its owner's exile through
+ * `moveSpellFromStack`, which is not a counter (CR 701.6a), so "can't be
+ * countered" does not stop it. The one spell is its slot; the open-ended group
+ * (CR 601.2c, from zero) is the announcement's only group, read through the
+ * stack-narrowed `forEach { set: "targets", zone: "stack" }`. A flicker of a
+ * spell and every other width are refused.
+ */
+function exileSpellsOps(
+    sentence: Extract<EffectSentenceIR, { kind: "exile" }>,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const subject = sentence.subject;
+    if (subject.kind !== "target")
+        return unlowerable("a stack verb names an announced spell (CR 112.1)");
+    if (sentence.returnsToBattlefield === true)
+        return unlowerable(
+            "a spell exiled from the stack is not returned by this frame (CR 400.7)"
+        );
+    const count = subject.requirement.count;
+    if (count === 1) {
+        const spell = spellSelector(subject, slots, site);
+        if (!spell.ok) return spell;
+        if ("ref" in spell.value)
+            return unlowerable("an exiled spell is an announced spell");
+        return lowered([
+            {
+                op: "moveSpellFromStack",
+                target: spell.value,
+                destination: "exile",
+            },
+        ]);
+    }
+    if (
+        typeof count === "object" &&
+        count.min === 0 &&
+        count.max === undefined
+    ) {
+        const index = slots.allocate(subject.requirement, false, true);
+        if (!index.ok) return index;
+        return lowered([
+            {
+                op: "forEach",
+                select: { set: "targets", zone: "stack" },
+                effects: [
+                    {
+                        op: "moveSpellFromStack",
+                        target: { ref: "$each" },
+                        destination: "exile",
+                    },
+                ],
+            },
+        ]);
+    }
+    return unlowerable(
+        "a spell group is exiled one spell or any number at a time (CR 601.2c)"
+    );
+}
+
 function spellSelector(
     subject: SubjectIR,
     slots: TargetSlots,
@@ -5422,6 +5483,13 @@ function lowerSentenceBody(
         // CR 701.13a — exile the announced permanent. `bind` is stamped by
         // `recordActedOn` when a later sentence names it (CR 608.2h).
         case "exile": {
+            // CR 701.13a + CR 112.1 — a spell is exiled off the STACK: the
+            // stack departure, never the battlefield `exile` Op.
+            if (
+                sentence.subject.kind === "target" &&
+                sentence.subject.requirement.type === "spell"
+            )
+                return exileSpellsOps(sentence, slots, site);
             // CR 400.7 — "it" behind a head that moved its object off the
             // battlefield (it died, left, went to a graveyard) names a card,
             // not a permanent: the `exile` Op's object is a permanent, so the

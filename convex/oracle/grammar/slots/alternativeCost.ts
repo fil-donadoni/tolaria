@@ -40,6 +40,11 @@
  *   - "If you have no land cards in hand, you may reveal your hand rather
  *     than pay this spell's mana cost"             (Land Grant)
  *
+ * and a MANA cost on a cast condition the engine keeps a tally for:
+ *
+ *   - "If an opponent cast three or more spells this turn, you may pay {0}
+ *     rather than pay this spell's mana cost"      (Mindbreak Trap)
+ *
  * ── What is refused, and why ───────────────────────────────────────────────
  *
  * Everything else, fail-closed. In particular the neighbours the engine has no
@@ -48,7 +53,10 @@
  * and colour only), a REVEAL cost
  * over a non-type hand condition ("If you have no red cards in hand"), a
  * life-plus-pitch cost and a turn-gated one (separate printed forms, separate
- * gaps), every other free-cast condition ("If you control a commander"), and
+ * gaps), every other free-cast condition ("If you control a commander"), a
+ * mana cost on any other condition ("If an opponent searched their library
+ * this turn") or on a NARROWED spell count ("a red instant or sorcery
+ * spell", "three or more creature spells"), a variable {X} mana cost, and
  * a permanent leg whose count, noun and pronoun disagree ("two Mountain",
  * "an Island … their owner's hand") — a line we have misread.
  */
@@ -61,6 +69,7 @@ import {
 import { singularControlledFilter } from "../shared/condition";
 import { CARD_TYPE_ADJECTIVES } from "../shared/cost";
 import { readNumberWord } from "../shared/quantity";
+import { readManaCost } from "../../manaCost";
 import {
     fail,
     ok,
@@ -157,6 +166,16 @@ const RETURN_LEG =
 const FREE_CAST =
     /^If an opponent controls (.+?) and you control (.+), you may cast this spell without paying its mana cost\.$/;
 
+/** CR 118.9 — "If <condition>, you may pay <mana> rather than pay this
+ *  spell's mana cost." */
+const CONDITIONAL_MANA =
+    /^If (.+), you may pay ((?:\{[^}]+\})+) rather than pay this spell's mana cost\.$/;
+
+/** CR 118.9 — "an opponent cast <N> or more spells this turn": one opponent's
+ *  own cast tally (`opponent-cast-spells-this-turn`). */
+const OPPONENT_CAST_SPELLS =
+    /^an opponent cast ([a-z]+) or more spells this turn$/;
+
 const REVEAL_HAND =
     /^If you have no (\w+) cards in hand, you may reveal your hand rather than pay this spell's mana cost\.$/;
 
@@ -179,6 +198,40 @@ function readRevealHand(
         description: "Reveal your hand",
         condition: { kind: "no-hand-cards", filter: { type } },
         revealHand: true,
+    });
+}
+
+/**
+ * CR 118.9 — a mana cost paid instead of the printed one, on a cast condition
+ * read here. The one condition read is an opponent's spell count this turn;
+ * every other condition is refused under its own reason. The id and the
+ * description name the printed mana ("pay-0" / "Pay {0}").
+ */
+function readConditionalMana(
+    match: RegExpExecArray,
+    span: string
+): RuleResult<AlternativeCostIR> {
+    const spells = OPPONENT_CAST_SPELLS.exec(match[1]!);
+    if (spells === null)
+        return fail(
+            `"${match[1]}" is not a cast condition this grammar reads (CR 118.9)`,
+            span
+        );
+    const min = readNumberWord(spells[1]!);
+    if (min === null) return fail(`"${spells[1]}" is not a count`, span);
+    const printed = match[2]!;
+    const read = readManaCost(printed);
+    if (!read.ok) return fail(read.reason, read.fragment);
+    if (read.cost.X === "X" || read.cost.xFactor !== undefined)
+        return fail(
+            "a variable {X} alternative cost has no announced X",
+            printed
+        );
+    return ok({
+        id: `pay-${printed.replace(/[{}]/g, "").toLowerCase()}`,
+        description: `Pay ${printed}`,
+        mana: read.cost,
+        condition: { kind: "opponent-cast-spells-this-turn", min },
     });
 }
 
@@ -262,6 +315,13 @@ export const alternativeCostSlot: Rule<SlotIR> = rule<SlotIR>(
         const reveal = REVEAL_HAND.exec(span);
         if (reveal !== null) {
             const cost = readRevealHand(reveal, span);
+            return cost.ok
+                ? ok({ kind: "alternative-cost" as const, cost: cost.value })
+                : cost;
+        }
+        const conditionalMana = CONDITIONAL_MANA.exec(span);
+        if (conditionalMana !== null) {
+            const cost = readConditionalMana(conditionalMana, span);
             return cost.ok
                 ? ok({ kind: "alternative-cost" as const, cost: cost.value })
                 : cost;
