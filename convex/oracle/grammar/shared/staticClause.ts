@@ -681,6 +681,21 @@ export type StaticClauseIR =
           readonly count: number;
           readonly perOpponentWhoLostLife?: true;
       }
+    /** CR 105.3 / 109.2a / 109.2b — "All cards that aren't on the
+     *  battlefield, spells, and permanents are colorless": a layer-5 colour
+     *  set over every object in every zone. */
+    | {
+          readonly kind: "every-object-color-set";
+          readonly colors: readonly Color[];
+      }
+    /** CR 609.4b — "<You|Players> may spend mana as though it were mana of
+     *  any color": the battlefield fixing permission, for the source's
+     *  controller or for every player. */
+    | {
+          readonly kind: "mana-substitution";
+          readonly breadth: "any-color";
+          readonly grantee?: "each-player";
+      }
     /** CR 704.5j — "The "legend rule" doesn't apply to creatures you
      *  control": the matching permanents are left out of that state-based
      *  action. */
@@ -5632,6 +5647,66 @@ const setCharacteristicsRule: Rule<StaticClauseIR> = rule(
     }
 );
 
+const SET_COLORLESS = /^(.+) are colorless$/;
+
+/** CR 109.2a / 109.2b — the subject naming every object in every zone: cards
+ *  outside the battlefield, spells on the stack, and permanents. */
+const EVERY_OBJECT =
+    "All cards that aren't on the battlefield, spells, and permanents";
+
+/**
+ * "<Set> are colorless" (Thran Lens, Ghostflame Sliver) and its every-object
+ * subject (Mycosynth Lattice). CR 105.3: "Effects may also make a colored
+ * object become colorless" — a layer-5 colour SET (CR 613.1e) to no colour
+ * (CR 105.2c), never "in addition". A described set is read as the anthem
+ * subjects are; the every-object subject is read whole, since CR 109.2a /
+ * 109.2b lift it off the battlefield and the descriptor grammar names
+ * permanents only. A colour word, a tail or a narrower list of zones is
+ * another form.
+ */
+const setColorlessRule: Rule<StaticClauseIR> = rule(
+    "set colorless",
+    (span): RuleResult<StaticClauseIR> => {
+        const match = span.match(SET_COLORLESS);
+        if (match === null) return fail('not "<set> are colorless"', span);
+        const subject = match[1]!;
+        if (subject === EVERY_OBJECT)
+            return ok({ kind: "every-object-color-set" as const, colors: [] });
+        const filter = readSubject(subject, "materialised", "admitted");
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "set-characteristics" as const,
+            filter: filter.value,
+            effects: [{ kind: "colors" as const, mode: "set", colors: [] }],
+        });
+    }
+);
+
+const SPEND_MANA_AS_ANY_COLOR =
+    /^(You|Players) may spend mana as though it were mana of any color$/;
+
+/**
+ * "You may spend mana as though it were mana of any color" (Chromatic
+ * Orrery), "Players may spend …" (Mycosynth Lattice). CR 609.4b: the
+ * permission changes only how a cost may be paid; "any color" is the five
+ * colours (CR 105.1), so a {C} pip still wants colourless mana. "You" is the
+ * source's controller (CR 109.5); "Players" is every player. A "to <cost>"
+ * tail scopes the permission to one cost and is another form, as are "any
+ * type" and a coloured source mana ("white mana as though …").
+ */
+const spendManaAsAnyColorRule: Rule<StaticClauseIR> = pattern(
+    "spend mana as any color",
+    SPEND_MANA_AS_ANY_COLOR,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "mana-substitution" as const,
+            breadth: "any-color" as const,
+            ...(match[1] === "Players"
+                ? { grantee: "each-player" as const }
+                : {}),
+        })
+);
+
 /** The plural of each basic land type (CR 305.6), as a set sentence prints it. */
 const BASIC_LAND_TYPE_PLURALS: ReadonlyMap<string, string> = new Map([
     ["Plains", "Plains"],
@@ -6794,6 +6869,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         hostCharacteristicsRule,
         setLandTypeRule,
         setCharacteristicsRule,
+        setColorlessRule,
+        spendManaAsAnyColorRule,
         maxSpeedStaticRule,
     ])
 );

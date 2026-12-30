@@ -1392,6 +1392,37 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 105.3 / 109.2a / 109.2b — a colour set over every object, in
+        // every zone.
+        case "every-object-color-set":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "color-set",
+                            appliesTo: "every-object",
+                            colors: clause.colors,
+                        },
+                    ],
+                },
+            };
+        // CR 609.4b — the engine's `mana-substitution`, verbatim.
+        case "mana-substitution":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "mana-substitution",
+                            breadth: clause.breadth,
+                            ...(clause.grantee !== undefined
+                                ? { grantee: clause.grantee }
+                                : {}),
+                        },
+                    ],
+                },
+            };
         // CR 704.5j — the engine's `legend-rule-exemption`.
         case "legend-rule-exemption":
             return {

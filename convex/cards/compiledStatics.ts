@@ -81,6 +81,7 @@ import type {
     StaticCastPermission,
     StaticDamageUnpreventable,
     StaticLegendRuleExemption,
+    ManaSubstitutionBreadth,
     StaticMayExertAsAttacks,
     StaticEffect,
     StaticEffectContext,
@@ -579,6 +580,23 @@ export type CompiledStaticEffect =
           readonly kind: "color-set";
           readonly colors: readonly Color[];
       } & CompiledStaticScope)
+    /** CR 105.3 / 109.2a / 109.2b layer 5 — "All cards that aren't on the
+     *  battlefield, spells, and permanents are colorless": the set reaches
+     *  every object in every zone (`StaticColorSet.affectsEveryZone`). */
+    | {
+          readonly kind: "color-set";
+          readonly colors: readonly Color[];
+          readonly appliesTo: "every-object";
+          readonly filter?: never;
+      }
+    /** CR 609.4b — "<You|Players> may spend mana as though it were mana of
+     *  any color": the engine's battlefield `mana-substitution` at a breadth,
+     *  unscoped. Pure data, rebuilt field by field. */
+    | {
+          readonly kind: "mana-substitution";
+          readonly breadth: ManaSubstitutionBreadth;
+          readonly grantee?: "each-player";
+      }
     /** CR 105.3 layer 5 — "in addition to its other colors and types". */
     | ({
           readonly kind: "color-grant";
@@ -1638,6 +1656,13 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             };
         case "color-set":
         case "color-grant":
+            if (descriptor.appliesTo === "every-object")
+                return {
+                    kind: "color-set",
+                    applies: () => true,
+                    colors: descriptor.colors.slice(),
+                    affectsEveryZone: true,
+                };
             return {
                 kind: descriptor.kind,
                 applies: scopePredicate(descriptor),
@@ -2010,6 +2035,16 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
         // CR 704.5j — verbatim, by the same argument.
         case "legend-rule-exemption":
             return descriptor;
+        // CR 609.4b — rebuilt field by field: the engine's union forbids a
+        // `from`/`to` pair beside a breadth.
+        case "mana-substitution":
+            return {
+                kind: "mana-substitution",
+                breadth: descriptor.breadth,
+                ...(descriptor.grantee !== undefined
+                    ? { grantee: descriptor.grantee }
+                    : {}),
+            };
         // CR 701.43d — verbatim, by the same argument.
         case "may-exert-as-attacks":
             return descriptor;
