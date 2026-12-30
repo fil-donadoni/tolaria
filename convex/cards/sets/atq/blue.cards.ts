@@ -344,7 +344,7 @@ export const transmuteArtifact = defineCard(() => ({
         { op: "sacrifice", permanents: { ref: "$sacPick" }, bind: "$sac" },
         {
             op: "if",
-            predicate: { picksNonEmpty: { ref: "$sacPick" } },
+            predicate: { boundMatchesFilter: { ref: "$sac" }, filter: {} },
             then: [
                 {
                     op: "choice",

@@ -235,12 +235,6 @@
     },
     {
         "class": "card",
-        "cardId": "6eab6765-eba3-4844-81ca-ae37a6e903df",
-        "name": "Transmute Artifact",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "21d00299-e183-4b3d-b015-18808e7135b9",
         "name": "Visions",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
