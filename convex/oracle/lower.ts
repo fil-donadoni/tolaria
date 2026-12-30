@@ -47,7 +47,7 @@ import type {
     TriggerDescriptor,
     TriggerCondition,
 } from "../cards/compiledTriggers";
-import { MODAL_TRIGGER_HEADS } from "../cards/compiledTriggers";
+import { headTakesModes } from "../cards/compiledTriggers";
 import { affinity } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
@@ -910,11 +910,11 @@ function lowerLine(
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
-            // CR 700.2b — modes are chosen as the ability is put on the
-            // stack, whatever its trigger event; the gate is the engine's:
-            // only the trigger factories that carry modes take them.
-            if (!MODAL_TRIGGER_HEADS.has(lowered.ability.head.kind))
-                return "a modal trigger is read behind an entered, attacks, enters-or-attacks, tapped or damage-dealt head only";
+            // CR 700.2b / 603.3c — modes are chosen as the ability is put on
+            // the stack, whatever its trigger event; the gate is the
+            // engine's: a mana ability or a state trigger is never announced.
+            if (!headTakesModes(lowered.ability.head.kind))
+                return "a modal trigger needs a head whose ability is announced on the stack (CR 603.3c)";
             const modes: AbilityMode[] = [];
             for (const [at, mode] of ir.modes.entries()) {
                 censusGrantedKeywords(mode.effects, acc);

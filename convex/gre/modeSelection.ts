@@ -154,7 +154,8 @@ export function chosenModeIdsViolation(args: {
 }): string | undefined {
     const { modes, selection, facts, isModeLegal, ownerName } = args;
     const ids = args.ids ?? [];
-    if (ids.length === 0) {
+    // CR 700.2b — "choose up to one" makes no mode a legal announcement.
+    if (ids.length === 0 && modeSelectionBounds(selection, facts).min > 0) {
         return "Modal spell — must choose a mode at announcement";
     }
     for (let i = 0; i < ids.length; i++) {
@@ -276,13 +277,16 @@ export function choosableModeLists(
         ? modes.length > 0
         : modes.length >= bounds.min;
     if (!reachable) return [];
-    return announceableModeCombinations({
+    const lists = announceableModeCombinations({
         modes,
         selection,
         facts,
         isModeLegal: () => true,
         ownerName: "Triggered ability",
     });
+    // CR 700.2b — under "choose up to one" choosing no mode is a legal
+    // announcement too: the ability is then removed from the stack.
+    return bounds.min === 0 ? [[], ...lists] : lists;
 }
 
 /** A raised mode announcement as it crosses the wire: the choosable modes, the

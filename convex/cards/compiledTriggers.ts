@@ -1650,11 +1650,28 @@ type TriggerDescriptorBody =
  * Gap issue for the missing vocabulary item, on the comment run directly
  * above it (`triggerEscapes.test.ts`).
  */
-/** CR 700.2b — the head kinds whose trigger factories take `modes`: the one
- *  authority the expansion's check and the compiler's modal gate share. */
+/** CR 700.2b — the head kinds whose trigger factories take `modes` as an
+ *  argument of their own. Every other head carries them through
+ *  {@link withAnnouncedModes}. */
 export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
 >(["entered", "attacks", "enters-or-attacks", "tapped", "damage-dealt"]);
+
+/** CR 603.3c — the heads whose ability can skip the announcement sweep that
+ *  asks for a mode: a tapped-for-mana trigger that could add mana is a mana
+ *  ability, which never goes on the stack (CR 605.4a), and a state trigger
+ *  (`state`, and `power-reached`, which `stateTrigger` builds) is pushed with
+ *  no announcement at all (`applyStateTriggers`). A mode list behind them
+ *  could go unchosen, so it is refused. */
+const UNANNOUNCED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
+    TriggerHead["kind"]
+>(["tapped-for-mana", "state", "power-reached"]);
+
+/** CR 700.2b — whether a modal triggered ability may stand behind `kind`: the
+ *  one authority the expansion's check and the compiler's modal gate share. */
+export function headTakesModes(kind: TriggerHead["kind"]): boolean {
+    return !UNANNOUNCED_HEADS.has(kind);
+}
 
 /** CR 603.3d + CR 601.2c — the head kinds whose trigger factories take
  *  `additionalTargetRequirements`, a second instance of the word "target": the
@@ -2634,11 +2651,58 @@ function conditionGating(
         : { condition: gate, interveningIf: gate };
 }
 
+/**
+ * CR 700.2b / 603.3c — a mode list behind a head whose factory takes no
+ * `modes`. The modes are chosen as the ability is put on the stack and the
+ * chosen ones resolve (`resolveChosenModes`), whatever the trigger event, so
+ * the head's factory builds the ability around an empty script and the modes
+ * replace that script. A factory that wraps or extends its script would leave
+ * part of its body outside the modes: it is refused, never half-applied.
+ */
+function withAnnouncedModes(
+    descriptor: TriggerDescriptor & { modes: readonly AbilityMode[] },
+    body: KeywordTriggerBody | undefined
+): TriggeredAbility {
+    const kind = descriptor.head.kind;
+    if (!headTakesModes(kind))
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a ${kind} head's ability is never announced, so no mode can be chosen (CR 603.3c)`
+        );
+    if (body !== undefined)
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a keyword body is no mode list`
+        );
+    const script: EffectOp[] = [];
+    const built = resolveTriggerHead({
+        ...descriptor,
+        modes: undefined,
+        modeSelection: undefined,
+        effects: script,
+    });
+    if (
+        built.effects !== script ||
+        built.resolve !== undefined ||
+        built.resolveSteps !== undefined
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: the ${kind} factory wraps its script, so a mode list has nowhere to ride (CR 700.2b)`
+        );
+    const { effects: _script, ...ability } = built;
+    return { ...ability, modes: descriptor.modes.slice() };
+}
+
 function resolveTriggerHead(
     descriptor: TriggerDescriptor,
     body?: KeywordTriggerBody
 ): TriggeredAbility {
     const head = descriptor.head;
+    if (descriptor.modes !== undefined && !MODAL_TRIGGER_HEADS.has(head.kind))
+        return withAnnouncedModes(
+            descriptor as TriggerDescriptor & {
+                modes: readonly AbilityMode[];
+            },
+            body
+        );
     // A keyword's own body in the factory's shape stands in for the script.
     const imperative =
         body?.resolve !== undefined || body?.resolveSteps !== undefined;
@@ -2686,10 +2750,6 @@ function resolveTriggerHead(
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
-        );
-    if (descriptor.modes !== undefined && !MODAL_TRIGGER_HEADS.has(head.kind))
-        throw new Error(
-            `compiled trigger ${descriptor.id}: modes need an entered, attacks, enters-or-attacks, tapped or damage-dealt head`
         );
     // CR 700.2 — a mode count counts the modes beside it.
     if (

@@ -1,11 +1,13 @@
 // A modal triggered ability (CR 700.2b / 603.3c) behind every trigger head
-// whose factory carries modes — not only "When this creature enters".
+// whose ability is announced as it is put on the stack — "choose one" and
+// "choose up to one" alike.
 //
 //  1. GOLDENS — one real corpus card per accepted head, compiled whole and
 //     compared with its full Compiled Definition. The "Whenever you attack"
 //     form (Warren Warleader) is a `GOLDEN_FIXTURES` row instead: its mass
 //     pump is a card-dependent smoke skip only a fixture clears.
-//  2. REFUSALS — heads whose trigger factory takes no modes.
+//  2. REFUSALS — heads whose ability is never announced (a mana ability, a
+//     state trigger), and a count this grammar does not read.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -422,6 +424,411 @@ const GOLDENS = [
             ],
         },
     },
+    {
+        form: "a beginning-of-combat head (CR 603.2b)",
+        card: oracleCard({
+            name: "Ferocification",
+            manaCost: "{2}{R}",
+            typeLine: "Enchantment",
+            oracleText:
+                "At the beginning of combat on your turn, choose one —\n• Target creature you control gets +2/+0 until end of turn.\n• Target creature you control gains menace and haste until end of turn.",
+            oracleId: "814e06c0-9b61-4a64-8c67-73a8eb00a768",
+            layout: "normal",
+        }),
+        expected: {
+            manaCost: { R: 1, X: 2 },
+            name: "Ferocification",
+            oracleText:
+                "At the beginning of combat on your turn, choose one —\n• Target creature you control gets +2/+0 until end of turn.\n• Target creature you control gains menace and haste until end of turn.",
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    id: "ferocification-trigger",
+                    modes: [
+                        {
+                            effects: [
+                                {
+                                    duration: { phase: "end-of-turn" },
+                                    op: "pump",
+                                    power: 2,
+                                    target: { target: 0 },
+                                    toughness: 0,
+                                },
+                            ],
+                            id: "ferocification-trigger-mode-1",
+                            label: "Target creature you control gets +2/+0 until end of turn",
+                            oracleText:
+                                "Target creature you control gets +2/+0 until end of turn.",
+                            targetRequirement: {
+                                controller: "you",
+                                count: 1,
+                                type: "Creature",
+                            },
+                        },
+                        {
+                            effects: [
+                                {
+                                    ability: "menace",
+                                    duration: { phase: "end-of-turn" },
+                                    op: "grantAbility",
+                                    target: { target: 0 },
+                                },
+                                {
+                                    ability: "haste",
+                                    duration: { phase: "end-of-turn" },
+                                    op: "grantAbility",
+                                    target: { target: 0 },
+                                },
+                            ],
+                            id: "ferocification-trigger-mode-2",
+                            label: "Target creature you control gains menace and haste until end of turn",
+                            oracleText:
+                                "Target creature you control gains menace and haste until end of turn.",
+                            targetRequirement: {
+                                controller: "you",
+                                count: 1,
+                                type: "Creature",
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "At the beginning of combat on your turn, choose one —\n• Target creature you control gets +2/+0 until end of turn.\n• Target creature you control gains menace and haste until end of turn.",
+                },
+            ],
+            types: ["Enchantment"],
+        },
+    },
+    {
+        form: "choose up to one behind a cast head (CR 700.2b)",
+        card: oracleCard({
+            name: "Hullbreaker Horror",
+            manaCost: "{5}{U}{U}",
+            typeLine: "Creature — Kraken Horror",
+            oracleText:
+                "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
+            power: "7",
+            toughness: "8",
+            oracleId: "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15",
+            layout: "normal",
+        }),
+        expected: {
+            cantBeCountered: true,
+            manaCost: { U: 2, X: 5 },
+            name: "Hullbreaker Horror",
+            oracleText:
+                "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
+            power: 7,
+            staticAbilities: ["flash"],
+            subtypes: ["Kraken", "Horror"],
+            toughness: 8,
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: { kind: "spell-cast", scope: "you" },
+                    id: "hullbreaker-horror-trigger",
+                    modeSelection: { max: 1, min: 0 },
+                    modes: [
+                        {
+                            effects: [
+                                {
+                                    destination: "hand",
+                                    op: "moveSpellFromStack",
+                                    target: { target: 0 },
+                                },
+                            ],
+                            id: "hullbreaker-horror-trigger-mode-1",
+                            label: "Return target spell you don't control to its owner's hand",
+                            oracleText:
+                                "Return target spell you don't control to its owner's hand.",
+                            targetRequirement: {
+                                controller: "opponent",
+                                count: 1,
+                                type: "spell",
+                            },
+                        },
+                        {
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { target: 0 },
+                                    to: "hand",
+                                },
+                            ],
+                            id: "hullbreaker-horror-trigger-mode-2",
+                            label: "Return target nonland permanent to its owner's hand",
+                            oracleText:
+                                "Return target nonland permanent to its owner's hand.",
+                            targetRequirement: {
+                                count: 1,
+                                excludeTypes: ["Land"],
+                                type: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "Whenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    {
+        form: "choose up to one behind an enters head (CR 700.2b)",
+        card: oracleCard({
+            name: "Sawblade Slinger",
+            manaCost: "{3}{G}",
+            typeLine: "Creature — Human Archer",
+            oracleText:
+                "When this creature enters, choose up to one —\n• Destroy target artifact an opponent controls.\n• This creature fights target Zombie an opponent controls.",
+            power: "4",
+            toughness: "3",
+            oracleId: "df7397b6-9a37-4012-8677-ae8e3b7c4bc3",
+            layout: "normal",
+        }),
+        expected: {
+            manaCost: { G: 1, X: 3 },
+            name: "Sawblade Slinger",
+            oracleText:
+                "When this creature enters, choose up to one —\n• Destroy target artifact an opponent controls.\n• This creature fights target Zombie an opponent controls.",
+            power: 4,
+            subtypes: ["Human", "Archer"],
+            toughness: 3,
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: { kind: "entered", scope: "self" },
+                    id: "sawblade-slinger-trigger",
+                    modeSelection: { max: 1, min: 0 },
+                    modes: [
+                        {
+                            effects: [{ op: "destroy", target: { target: 0 } }],
+                            id: "sawblade-slinger-trigger-mode-1",
+                            label: "Destroy target artifact an opponent controls",
+                            oracleText:
+                                "Destroy target artifact an opponent controls.",
+                            targetRequirement: {
+                                controller: "opponent",
+                                count: 1,
+                                type: "Artifact",
+                            },
+                        },
+                        {
+                            effects: [
+                                {
+                                    creature: { ref: "$source" },
+                                    op: "fight",
+                                    other: { target: 0 },
+                                },
+                            ],
+                            id: "sawblade-slinger-trigger-mode-2",
+                            label: "This creature fights target Zombie an opponent controls",
+                            oracleText:
+                                "This creature fights target Zombie an opponent controls.",
+                            targetRequirement: {
+                                controller: "opponent",
+                                count: 1,
+                                subtypeFilter: ["Zombie"],
+                                type: "Creature",
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "When this creature enters, choose up to one —\n• Destroy target artifact an opponent controls.\n• This creature fights target Zombie an opponent controls.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    {
+        form: "a second-spell cast head (CR 601.2i)",
+        card: oracleCard({
+            name: "Cosmogrand Zenith",
+            manaCost: "{2}{W}",
+            typeLine: "Creature — Human Soldier",
+            oracleText:
+                "Whenever you cast your second spell each turn, choose one —\n• Create two 1/1 white Human Soldier creature tokens.\n• Put a +1/+1 counter on each creature you control.",
+            power: "2",
+            toughness: "4",
+            oracleId: "e2cd65f6-7cbc-497c-bdc9-698ff17da31e",
+            layout: "normal",
+        }),
+        expected: {
+            manaCost: { W: 1, X: 2 },
+            name: "Cosmogrand Zenith",
+            oracleText:
+                "Whenever you cast your second spell each turn, choose one —\n• Create two 1/1 white Human Soldier creature tokens.\n• Put a +1/+1 counter on each creature you control.",
+            power: 2,
+            subtypes: ["Human", "Soldier"],
+            toughness: 4,
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: {
+                        kind: "spell-cast",
+                        nthSpellThisTurn: 2,
+                        scope: "you",
+                    },
+                    id: "cosmogrand-zenith-trigger",
+                    modes: [
+                        {
+                            effects: [
+                                {
+                                    controller: "controller",
+                                    count: 2,
+                                    op: "createToken",
+                                    token: {
+                                        colors: ["W"],
+                                        name: "Human Soldier",
+                                        power: 1,
+                                        subtypes: ["Human", "Soldier"],
+                                        toughness: 1,
+                                        types: ["Creature"],
+                                    },
+                                },
+                            ],
+                            id: "cosmogrand-zenith-trigger-mode-1",
+                            label: "Create two 1/1 white Human Soldier creature tokens",
+                            oracleText:
+                                "Create two 1/1 white Human Soldier creature tokens.",
+                        },
+                        {
+                            effects: [
+                                {
+                                    effects: [
+                                        {
+                                            action: "add",
+                                            count: 1,
+                                            counter: "+1/+1",
+                                            op: "counters",
+                                            target: { ref: "$each" },
+                                        },
+                                    ],
+                                    op: "forEach",
+                                    select: {
+                                        controller: "controller",
+                                        filter: { type: "Creature" },
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                    },
+                                },
+                            ],
+                            id: "cosmogrand-zenith-trigger-mode-2",
+                            label: "Put a +1/+1 counter on each creature you control",
+                            oracleText:
+                                "Put a +1/+1 counter on each creature you control.",
+                        },
+                    ],
+                    oracleText:
+                        "Whenever you cast your second spell each turn, choose one —\n• Create two 1/1 white Human Soldier creature tokens.\n• Put a +1/+1 counter on each creature you control.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
+    {
+        form: "a dies head (CR 700.4)",
+        card: oracleCard({
+            name: "Shambling Ghast",
+            manaCost: "{B}",
+            typeLine: "Creature — Zombie",
+            oracleText:
+                'When this creature dies, choose one —\n• Target creature an opponent controls gets -1/-1 until end of turn.\n• Create a Treasure token. (It\'s an artifact with "{T}, Sacrifice this token: Add one mana of any color.")',
+            power: "1",
+            toughness: "1",
+            oracleId: "e5e6229a-3422-4afd-9a87-86daa2d31d3a",
+            layout: "normal",
+        }),
+        expected: {
+            manaCost: { B: 1 },
+            name: "Shambling Ghast",
+            oracleText:
+                'When this creature dies, choose one —\n• Target creature an opponent controls gets -1/-1 until end of turn.\n• Create a Treasure token. (It\'s an artifact with "{T}, Sacrifice this token: Add one mana of any color.")',
+            power: 1,
+            subtypes: ["Zombie"],
+            toughness: 1,
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: { kind: "died", scope: "self" },
+                    id: "shambling-ghast-trigger",
+                    modes: [
+                        {
+                            effects: [
+                                {
+                                    duration: { phase: "end-of-turn" },
+                                    op: "pump",
+                                    power: -1,
+                                    target: { target: 0 },
+                                    toughness: -1,
+                                },
+                            ],
+                            id: "shambling-ghast-trigger-mode-1",
+                            label: "Target creature an opponent controls gets -1/-1 until end of turn",
+                            oracleText:
+                                "Target creature an opponent controls gets -1/-1 until end of turn.",
+                            targetRequirement: {
+                                controller: "opponent",
+                                count: 1,
+                                type: "Creature",
+                            },
+                        },
+                        {
+                            effects: [
+                                {
+                                    controller: "controller",
+                                    op: "createToken",
+                                    token: {
+                                        activatedAbilities: [
+                                            {
+                                                cost: {
+                                                    sacrifice: true,
+                                                    tap: true,
+                                                },
+                                                id: "treasure-token-mana",
+                                                manaChoices: [
+                                                    { W: 1 },
+                                                    { U: 1 },
+                                                    { B: 1 },
+                                                    { R: 1 },
+                                                    { G: 1 },
+                                                ],
+                                                oracleText:
+                                                    "{T}, Sacrifice this artifact: Add one mana of any color.",
+                                                useStack: false,
+                                            },
+                                        ],
+                                        imagePrintId:
+                                            "284ec798-2725-4741-8748-578c259d0623",
+                                        name: "Treasure",
+                                        subtypes: ["Treasure"],
+                                        types: ["Artifact"],
+                                    },
+                                },
+                            ],
+                            id: "shambling-ghast-trigger-mode-2",
+                            label: "Create a Treasure token",
+                            oracleText: "Create a Treasure token.",
+                        },
+                    ],
+                    oracleText:
+                        "When this creature dies, choose one —\n• Target creature an opponent controls gets -1/-1 until end of turn.\n• Create a Treasure token.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
 ] as const;
 
 describe("modal triggered ability behind any mode-carrying head (CR 700.2b) — goldens", () => {
@@ -446,24 +853,33 @@ describe("modal triggered ability behind any mode-carrying head (CR 700.2b) — 
     });
 });
 
-describe("modal triggered ability — heads whose factory takes no modes are refused", () => {
+describe("modal triggered ability — refused neighbours", () => {
     const MODES =
         "\n• Draw two cards.\n• Target creature gets -5/-5 until end of turn.";
-    const refused = (head: string) => {
+    const refused = (line: string, reason: string) => {
         const outcome = compileCard(
-            oracleCard({
-                name: "Test Modal",
-                oracleText: `${head}, choose one —${MODES}`,
-            })
+            oracleCard({ name: "Test Modal", oracleText: line })
         );
         expect(outcome.state).toBe("unparsed");
         if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps[0]!.reason).toBe(
-            "a modal trigger is read behind an entered, attacks, enters-or-attacks, tapped or damage-dealt head only"
-        );
+        expect(outcome.gaps[0]!.reason).toBe(reason);
     };
+    const UNANNOUNCED =
+        "a modal trigger needs a head whose ability is announced on the stack (CR 603.3c)";
 
-    it("a beginning-of-phase head (CR 503.1a)", () =>
-        refused("At the beginning of your upkeep"));
-    it("a dies head (CR 700.4)", () => refused("When this creature dies"));
+    it("a mana ability's head: it never goes on the stack (CR 605.4a)", () =>
+        refused(
+            "Whenever you tap a land for mana, choose one —\n• Add {G}.\n• Add {U}.",
+            UNANNOUNCED
+        ));
+    it("a state trigger's head: it is put on the stack unannounced", () =>
+        refused(
+            `When you control no Islands, choose one —${MODES}`,
+            UNANNOUNCED
+        ));
+    it('"choose up to two" is not "choose up to one"', () =>
+        refused(
+            `When this creature enters, choose up to two —${MODES}`,
+            "no slot consumed the line"
+        ));
 });
