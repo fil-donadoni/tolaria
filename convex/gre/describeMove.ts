@@ -411,7 +411,11 @@ export function describeMove(
         case "pass":
             return "pass";
         case "mulligan":
-            return move.decision === "keep" ? "keep hand" : "mulligan";
+            return move.decision === "keep"
+                ? "keep hand"
+                : move.decision === "exile-hand"
+                  ? "exile hand and redraw"
+                  : "mulligan";
         case "mulligan-bottom":
             return `bottom ${move.cardInstanceIds.length} card${
                 move.cardInstanceIds.length === 1 ? "" : "s"

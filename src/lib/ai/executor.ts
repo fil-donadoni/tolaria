@@ -245,7 +245,7 @@ export type MoveMutations = {
      *  so the bot only needs to confirm. */
     confirmDamage: (a: GP) => Promise<unknown>;
     declareMulligan: (
-        a: GP & { decision: "keep" | "mull" }
+        a: GP & { decision: "keep" | "mull" | "exile-hand" }
     ) => Promise<unknown>;
     submitResolutionChoice: (
         a: GP & {

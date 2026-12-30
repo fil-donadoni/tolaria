@@ -481,7 +481,11 @@ import {
 // the callers (and tests) that have always imported it from here.
 import { payLoyaltyCost } from "./gre/loyalty";
 import { freshSeed, seededShuffle } from "./gre/rng";
-import { makeMulliganState, recordDeclaration } from "./gre/mulligan";
+import {
+    exileHandAndRedraw,
+    makeMulliganState,
+    recordDeclaration,
+} from "./gre/mulligan";
 import type { Phase } from "./gre/types";
 // CR 611.2a / 613.1f (issue #1880) — the post-layer activated-ability set now
 // lives at GRE level so the leaf `gre/constants.ts` mana probes can reach it
@@ -14031,7 +14035,11 @@ export const declareMulligan = mutation({
     args: {
         gameId: v.id("games"),
         playerId: v.string(),
-        decision: v.union(v.literal("keep"), v.literal("mull")),
+        decision: v.union(
+            v.literal("keep"),
+            v.literal("mull"),
+            v.literal("exile-hand")
+        ),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -14053,7 +14061,12 @@ export const declareMulligan = mutation({
             throw new Error("Cannot declare mulligan during bottoming");
         }
 
-        recordDeclaration(state, args.playerId, args.decision);
+        if (args.decision === "exile-hand") {
+            // CR 103.5b — performed at a declaration, then the player declares.
+            exileHandAndRedraw(state, args.playerId);
+        } else {
+            recordDeclaration(state, args.playerId, args.decision);
+        }
 
         const nextSeq = gameState.seq + 1;
         await saveGameState(ctx, args.gameId, nextSeq, state, gameState);

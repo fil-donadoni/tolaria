@@ -138,6 +138,9 @@ function toMulliganHandCard(card: SlimCardInstance): MulliganHandCard {
         id: card.id,
         name: def?.name ?? card.card.id,
         isLand,
+        ...(def?.mulliganAction === "exile-hand-redraw"
+            ? { exilesHand: true as const }
+            : {}),
         ...(def
             ? mulliganCardFieldsOf(def, isLand)
             : { colors: [], producedColors: [] }),
@@ -1517,6 +1520,7 @@ export function botActionToMove(
     switch (action.kind) {
         case "keep":
         case "mull":
+        case "exile-hand":
             return { kind: "mulligan", decision: action.kind };
         case "mulligan-bottom": {
             const head = state.pendingChoices?.[0];

@@ -6,7 +6,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { Id } from "@convex/_generated/dataModel";
-import type { MulliganState, Player } from "~/types/game";
+import type { CardInstance, MulliganState, Player } from "~/types/game";
+import { preloadDefinitions } from "@convex/cards";
+import { serumPowder } from "@convex/cards/sets/dst/colorless.cards";
 
 type MutArgs = Record<string, unknown>;
 type MutFn = (args?: MutArgs) => Promise<void>;
@@ -81,6 +83,40 @@ describe("MulliganPrompt (CR 103.5)", () => {
             playerId: "me",
             decision: "keep",
         });
+    });
+
+    it("offers the exile-hand action only while a card in hand allows it (CR 103.5b)", () => {
+        const powder = serumPowder();
+        preloadDefinitions([powder]);
+        const hand = [{ id: "c1", card: { id: powder.id } }] as CardInstance[];
+        const opp = player({ id: "opp", name: "Opp" });
+        const { rerender } = render(
+            <MulliganPrompt
+                gameId={"g1" as Id<"games">}
+                viewerId="me"
+                mulligan={mulligan()}
+                allPlayers={[player({ hand }), opp]}
+            />
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: /exile hand and draw/i })
+        );
+        expect(declareMulligan).toHaveBeenCalledWith({
+            gameId: "g1",
+            playerId: "me",
+            decision: "exile-hand",
+        });
+        rerender(
+            <MulliganPrompt
+                gameId={"g1" as Id<"games">}
+                viewerId="me"
+                mulligan={mulligan()}
+                allPlayers={[player(), opp]}
+            />
+        );
+        expect(
+            screen.queryByRole("button", { name: /exile hand/i })
+        ).toBeNull();
     });
 
     it("shows a waiting line naming the declaring opponent, not Beleren", () => {

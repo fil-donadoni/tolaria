@@ -3419,6 +3419,16 @@ const OPENING_HAND_ACTIONS: MechanicRow[] = [
             'CardDefinition.openingHandAction: "reveal" + CardDefinition.openingHandReveal (cards/types.ts OpeningHandAction, OpeningHandRevealTrigger) + gre/mulligan.ts (openingHandActionCards offers a not-yet-revealed card in the same "opening-hand-action" PendingChoice as the begin-on-battlefield cards; applyOpeningHandChoice reveals it through revealOpeningHandCard: knownTo every player, OpeningHandWindow.revealed, and an inline "next-upkeep" delayed trigger scoped to the revealing player via targetPlayerId; startFirstTurn ends the reveal) + the Bot\'s chooseResolution (src/lib/ai/brain.ts: take every offered action).',
         note: "CR 103.6b: \"If a card allows a player to reveal it from their opening hand, the player taking this action does so. The card remains revealed until the first turn begins. Each card may be revealed this way only once.\" The card stays in hand. The delayed triggered ability (CR 603.7) the reveal creates fires at the beginning of THAT player's first upkeep: the starting player's in turn 1, any other player's at their own first turn.",
     },
+    {
+        id: "mulligan-exile-hand-redraw",
+        name: "Exile Your Hand at a Mulligan",
+        kind: "opening-hand-action",
+        cr: "103.5b",
+        status: "implemented",
+        binding:
+            'CardDefinition.mulliganAction: "exile-hand-redraw" (cards/types.ts MulliganAction) + gre/mulligan.ts (canExileHandAtMulligan, exileHandAndRedraw) + declareMulligan decision "exile-hand" (convex/game.ts) + the Move { kind: "mulligan", decision: "exile-hand" } (gre/moves.ts enumerateMoves) + the Bot\'s decideMulligan (src/lib/ai/brain.ts: redraw instead of mulligan) + MulliganPrompt (src/components/board/mulligan-prompt.tsx).',
+        note: 'CR 103.5b: "If an effect allows a player to perform an action "any time [that player] could mulligan," the player may perform that action at a time they would declare whether they will take a mulligan." Serum Powder: "you may exile all the cards from your hand, then draw that many cards." The action is taken at the player\'s own declaration, as often as a card in hand allows, and then the player declares keep or mulligan. It is not a mulligan, so it adds nothing to the cards put on the bottom (CR 103.5). Exile is public: the opponent sees the cards.',
+    },
 ];
 
 /** CR 113.6n deck-construction abilities, one row per
