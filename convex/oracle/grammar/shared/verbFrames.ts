@@ -30,7 +30,10 @@
  *                 (CR 701.13a: "move it to the exile zone from wherever it
  *                 is"; CR 406.1 — exile is ONE shared holding area, so the
  *                 destination carries no owner slot and no "into exile"
- *                 spelling: the verb is the destination).
+ *                 spelling: the verb is the destination). "Shuffle <object>
+ *                 into its owner's library" and "its owner shuffles
+ *                 <object> into their library" are the same move into the
+ *                 owner's library, then its shuffle (CR 701.24a).
  *  - `shuffle`  — the bare "shuffle" (CR 701.24a), the "that player shuffles"
  *                 that closes a search of another player's library, and the
  *                 instant tutors' "shuffle and put <pronoun> on top", whose
