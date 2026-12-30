@@ -10,7 +10,9 @@ import { withTemporaryDefinition } from "../../../cards/registry";
 import type { CardDefinition } from "../../../cards/types";
 import { getCardColors } from "../../../cards/colors";
 import { manaValue } from "../../constants";
-import { playBotReach } from "../botReach";
+import { checkStateBasedActions } from "../../sba";
+import { resolveTopOfStack } from "../../state";
+import { buildBotReachState, playBotReach } from "../botReach";
 import { stackPose } from "../botReachStack";
 
 describe("stackPose", () => {
@@ -58,14 +60,57 @@ describe("stackPose", () => {
     });
 
     // Three damage to a player at 20 life is a spell the counter is rightly
-    // held against, so an "instant or sorcery" counter is posed against a
-    // sorcery that costs the holder their board (issue #14347).
-    it("stacks a sorcery worth countering for 'instant or sorcery spell'", () => {
-        const pose = stackPose(getCardByName("Miscast")!, "Island");
-        expect(pose?.stack).toEqual([
-            { kind: "spell", name: "Wrath of God", controller: "opp" },
-        ]);
-    });
+    // held against, and so is a sweep on a board where the opponent has more
+    // creatures: a counter narrowed to a card type or a mana value is posed
+    // against a spell that removes the holder's creature (issue #15337).
+    it.each([
+        ["Miscast", "Flame Slash"],
+        ["Warping Wail", "Flame Slash"],
+        ["Mental Misstep", "Flame Slash"],
+        ["Dispel", "Swords to Plowshares"],
+        ["Flash Counter", "Swords to Plowshares"],
+    ])(
+        "stacks removal aimed at the holder's creature for %s",
+        (name, spell) => {
+            const pose = stackPose(getCardByName(name)!, "Island");
+            expect(pose?.stack).toEqual([
+                {
+                    kind: "spell",
+                    name: spell,
+                    controller: "opp",
+                    targets: [
+                        {
+                            kind: "permanent",
+                            name: "Grizzly Bears",
+                            seat: "me",
+                        },
+                    ],
+                },
+            ]);
+        }
+    );
+
+    // The position gives the holder's untapped creatures +0/+2, so the posed
+    // removal must outsize the printed toughness: resolved, the creature is
+    // gone. Otherwise the counter answers a spell that does nothing.
+    it.each(["Mental Misstep", "Dispel", "Warping Wail", "Confound"])(
+        "the spell posed for %s removes the holder's creature when it resolves",
+        (name) => {
+            const { state, holderId } = buildBotReachState(
+                getCardByName(name)!,
+                0
+            );
+            const targetId = state.stack[0]!.targets![0]!.id;
+            const holds = () =>
+                state.players
+                    .find((p) => p.id === holderId)!
+                    .battlefield.some((c) => c.id === targetId);
+            expect(holds()).toBe(true);
+            resolveTopOfStack(state);
+            checkStateBasedActions(state);
+            expect(holds()).toBe(false);
+        }
+    );
 
     // CR 111.2 — "Its controller creates a 2/2 blue Bird creature token with
     // flying": against the plain 2/2 creature spell the counter trades it for
@@ -148,7 +193,10 @@ describe("stackPose", () => {
     // announces exactly one target.
     it("stacks a spell with one target for 'spell with a single target' (CR 115.7)", () => {
         const pose = stackPose(getCardByName("Misdirection")!, "Island");
-        expect(pose?.stack[0]?.targets).toHaveLength(1);
+        // Aimed at the holder, which also meets "if that target is you".
+        expect(pose?.stack[0]?.targets).toEqual([
+            { kind: "player", seat: "me" },
+        ]);
     });
 
     // CR 202.3e — the holder announces X, so a bound of X narrows nothing.
@@ -173,6 +221,10 @@ describe("playBotReach on narrowed counterspells", () => {
         "Precise Redaction",
         "Gainsay",
         "Miscast",
+        "Dispel",
+        "Flash Counter",
+        "Mental Misstep",
+        "Warping Wail",
         "Spider-Sense",
         "Consign to Memory",
         "Misdirection",
