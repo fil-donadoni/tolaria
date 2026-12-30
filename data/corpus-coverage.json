@@ -2,7 +2,7 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13525,
+        "grammar": 13526,
         "handWritten": 1794,
         "botGap": 319,
         "untested": 7
@@ -27,7 +27,7 @@
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10332,
+            "grammar": 10333,
             "handWritten": 747,
             "botGap": 197,
             "untested": 4
@@ -43,7 +43,7 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13426,
+            "grammar": 13427,
             "handWritten": 1794,
             "botGap": 316,
             "untested": 7
@@ -51,7 +51,7 @@
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13426,
+            "grammar": 13427,
             "handWritten": 1794,
             "botGap": 316,
             "untested": 7
