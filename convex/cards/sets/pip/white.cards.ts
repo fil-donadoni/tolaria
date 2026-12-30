@@ -170,9 +170,9 @@ export const securitronSquadron = defineCard(() => ({
 //     artifact they control, counted as the ability resolves; a tally of 0 is
 //     an empty cost they can always pay (CR 118.3a). Declined, no creature
 //     can attack (CR 508.1c).
-// divergence: "this combat" is carried by the turn-scoped `cant-attack-all`,
-// which also binds an additional combat phase later in the same turn.
-// tracked-by: #15384
+// divergence (tracked-by: #15384): "this combat" is carried by the
+// turn-scoped `cant-attack-all`, which also binds an additional combat phase
+// later in the same turn.
 // hand-tail: When this Aura enters, enchanted opponent creates a Clue token, a Food token, and a Junk token. (#14443)
 export const overencumbered = defineCard(() => ({
     id: "47058eaa-348d-4bbb-8df5-b931eba067f3", // PIP 18
