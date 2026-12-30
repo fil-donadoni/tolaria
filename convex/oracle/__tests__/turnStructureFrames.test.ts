@@ -188,6 +188,48 @@ describe("turn-structure frames — golden fixtures (CR 500.7, CR 500.8, CR 614.
         );
     });
 
+    it("skip your next two turns — a count, one Op per turn (Eater of Days, CR 614.10a)", () => {
+        const oracleText =
+            "Flying, trample\nWhen this creature enters, you skip your next two turns.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Eater of Days",
+                manaCost: "{4}",
+                typeLine: "Artifact Creature — Leviathan",
+                oracleText,
+                power: "9",
+                toughness: "8",
+            })
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.state).toBe("ready");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Eater of Days",
+                types: ["Artifact", "Creature"],
+                subtypes: ["Leviathan"],
+                manaCost: { X: 4 },
+                power: 9,
+                toughness: 8,
+                oracleText,
+                staticAbilities: ["flying", "trample"],
+                triggerDescriptors: [
+                    {
+                        id: "eater-of-days-trigger",
+                        oracleText:
+                            "When this creature enters, you skip your next two turns.",
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            { op: "skipNextTurn", player: "controller" },
+                            { op: "skipNextTurn", player: "controller" },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
     it("skip this turn's draw step gated on the choice to search (Elfhame Sanctuary, CR 118.12b)", () => {
         const outcome = compileCard(
             oracleCard({
@@ -431,6 +473,16 @@ describe("turn-structure frames — refused neighbours (fail-closed)", () => {
                 "After this main phase, there is an additional combat phase followed by an additional main phase."
             )
         ).toBe("unparsed");
+    });
+
+    it("a count of one spelled as plural, or a variable count (CR 614.10a)", () => {
+        for (const text of [
+            "You skip your next one turns.",
+            "You skip your next X turns.",
+            "You skip your next two turn.",
+            "Target opponent skips their next two turns.",
+        ])
+            expect(state("Test Spell", "Sorcery", text)).toBe("unparsed");
     });
 
     it("the bare imperative skip (Magosi, the Waterveil)", () => {
