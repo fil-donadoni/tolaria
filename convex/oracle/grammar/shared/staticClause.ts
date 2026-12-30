@@ -5277,9 +5277,10 @@ function readCountedPump(
     const count = readForEachTerm(match[3]!, ctx);
     if (!count.ok) return count;
     // "Other" names the object the sentence sets apart. On a host bonus that
-    // is the Aura or Equipment only when the set is of its kind and holds no
-    // creature: "each other creature you control" sets apart the HOST, which
-    // no filter can name, so it is refused.
+    // is the Aura or Equipment only when the set names a card type and it is
+    // not creature: "each other creature you control" sets apart the HOST,
+    // which no filter can name, and a set with no card type ("each other Elf")
+    // may hold the host too, so both are refused.
     const term = count.value;
     if (
         "filter" in term &&

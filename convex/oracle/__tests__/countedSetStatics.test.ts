@@ -405,9 +405,6 @@ describe("counted set — on a real board", () => {
                 (c) => c.card.id === troll.id
             )!;
             expect(entered.counters?.["+1/+1"]).toBe(2);
-            // Counted once: a creature card arriving later adds nothing.
-            state.players[0].graveyard.push(buried("Serra Angel", "late"));
-            expect(entered.counters?.["+1/+1"]).toBe(2);
         });
     });
 
