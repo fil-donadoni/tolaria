@@ -36,23 +36,46 @@ export const COVERAGE_ROWS: readonly {
     { id: "untested", label: "Playable, not tried with the Bot yet" },
 ];
 
-/** Why the Bot did not use a card (`BotReachCause`), in plain words. */
-const CAUSE_LABEL: Readonly<Record<string, string>> = {
-    "never-chosen": "The Bot can play it and never chooses to",
-    "no-legal-move": "The Bot cannot find the move that plays it",
-    "unanswerable-input": "The Bot plays it and cannot finish the choice",
-    "position-unmodelled": "The test could not set up a position for it",
-    "no-progress": "The test ran out of steps before it resolved",
-    "harness-error": "The test itself failed on it",
+/** Why the Bot did not use a card (`BotReachCause`), in plain words: `tab`
+ *  names the reason's tab, `label` says it in full above the list. */
+const CAUSE_TEXT: Readonly<Record<string, { tab: string; label: string }>> = {
+    "never-chosen": {
+        tab: "Never chosen",
+        label: "The Bot can play it and never chooses to",
+    },
+    "no-legal-move": {
+        tab: "No move found",
+        label: "The Bot cannot find the move that plays it",
+    },
+    "unanswerable-input": {
+        tab: "Choice not finished",
+        label: "The Bot plays it and cannot finish the choice",
+    },
+    "position-unmodelled": {
+        tab: "No test position",
+        label: "The test could not set up a position for it",
+    },
+    "no-progress": {
+        tab: "Out of steps",
+        label: "The test ran out of steps before it resolved",
+    },
+    "harness-error": {
+        tab: "Test failed",
+        label: "The test itself failed on it",
+    },
 };
 
 export interface BotGapGroup {
     readonly cause: string;
+    readonly tab: string;
     readonly label: string;
+    /** The cause's cards whose name holds the search; may be empty. */
     readonly cards: readonly CorpusBotGap[];
 }
 
-/** The rows whose name holds `search`, one group per cause, largest first. */
+/** One group per cause in `rows`, largest first. The search narrows each
+ *  group's cards, never the groups or their order: they are the tabs, which
+ *  must not move while the admin types. */
 export function groupBotGaps(
     rows: readonly CorpusBotGap[],
     search: string
@@ -60,16 +83,16 @@ export function groupBotGaps(
     const needle = search.trim().toLowerCase();
     const byCause = new Map<string, CorpusBotGap[]>();
     for (const row of rows) {
-        if (!row.name.toLowerCase().includes(needle)) continue;
         const cards = byCause.get(row.cause) ?? [];
         cards.push(row);
         byCause.set(row.cause, cards);
     }
     return [...byCause.entries()]
+        .sort(([, a], [, b]) => b.length - a.length)
         .map(([cause, cards]) => ({
             cause,
-            label: CAUSE_LABEL[cause] ?? cause,
-            cards,
-        }))
-        .sort((a, b) => b.cards.length - a.cards.length);
+            tab: CAUSE_TEXT[cause]?.tab ?? cause,
+            label: CAUSE_TEXT[cause]?.label ?? cause,
+            cards: cards.filter((c) => c.name.toLowerCase().includes(needle)),
+        }));
 }
