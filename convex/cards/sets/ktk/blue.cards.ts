@@ -67,7 +67,6 @@ export const stubbornDenial = defineCard(() => ({
 // Disdainful Stroke — {1}{U} Instant. "Counter target spell with mana value 4
 // or greater." (CR 701.6a counter, CR 115.1 spell target.) The Spell Snare
 // shape (ecl/blue.cards.ts) with an inclusive lower bound — `mvFilter.min`.
-// hand-tail: Counter target spell with mana value 4 or greater. (#14338)
 export const disdainfulStroke = defineCard(() => ({
     id: "180425c9-1898-48d4-9932-ddfb1a28e6b0",
     name: "Disdainful Stroke",
