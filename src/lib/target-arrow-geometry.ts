@@ -214,15 +214,21 @@ export function buildTargetArrows(
         const row = stackRowSource(item, anchors);
         const itemSource = resolveArrowSource(item, anchors);
         const sourcePermanentId = sourcePermanentOf(item);
+        // Several slots naming one object share both endpoints: one arrow,
+        // else duplicate React keys orphan a node (issue #15263).
+        const seen = new Set<string>();
         for (const target of item.targets) {
             const source = target.type === "graveyard-card" ? row : itemSource;
             if (!source) continue;
             const to = resolveTarget(target, anchors);
             if (!to) continue;
+            const key = `${item.id}->${target.type}:${target.id}:${
+                target.playerId ?? ""
+            }`;
+            if (seen.has(key)) continue;
+            seen.add(key);
             arrows.push({
-                key: `${item.id}->${target.type}:${target.id}:${
-                    target.playerId ?? ""
-                }`,
+                key,
                 kind: "target",
                 fromId: source.id,
                 toId: targetNodeId(target),

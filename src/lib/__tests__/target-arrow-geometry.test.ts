@@ -56,6 +56,23 @@ describe("buildTargetArrows — endpoint mapping", () => {
         expect(arrows[0].key).toBe("s1->permanent:perm-a:");
     });
 
+    it("draws one arrow with a unique key when two slots name the same target (issue #15263)", () => {
+        const stack = [
+            stackItem("s1", [
+                { type: "permanent", id: "perm-a" },
+                { type: "permanent", id: "perm-a" },
+                { type: "permanent", id: "perm-b" },
+            ]),
+        ];
+        const map = anchors({
+            stack: { s1: { x: 1, y: 1 } },
+            permanent: { "perm-a": { x: 4, y: 3 }, "perm-b": { x: 6, y: 5 } },
+        });
+        const keys = buildTargetArrows(stack, map).map((a) => a.key);
+        expect(keys).toHaveLength(2);
+        expect(new Set(keys).size).toBe(2);
+    });
+
     it("maps player, spell, and graveyard-card targets to the right buckets", () => {
         const stack = [
             stackItem("s1", [
