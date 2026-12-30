@@ -72,6 +72,7 @@ import {
     type CastProvenanceTest,
     type CastRecord,
 } from "./castProvenance";
+import type { CompiledCdaTerm } from "./compiledStatics";
 import { liveStaticEffectsOf } from "./liveStatics";
 import type {
     CardDefinition,
@@ -134,7 +135,13 @@ export type EntersWithCount =
           readonly spellsCastThisTurn: {
               readonly types?: readonly CardType[];
           };
-      };
+      }
+    // CR 614.1c + CR 614.12 — "for each creature card in your graveyard",
+    // "for each other Elf you control": the static counted set a
+    // characteristic-defining size reads (`CompiledCdaTerm`), counted ONCE as
+    // the permanent enters, on the board as it is before the permanent is on
+    // it (`EntersWithCastValues.countOnEntry`).
+    | { readonly countedSet: CompiledCdaTerm };
 
 /** Cast-time values the count vocabulary may read off the entering object.
  *
@@ -209,6 +216,10 @@ export interface EntersWithCastValues {
     /** CR 109.5 — the player the permanent enters under, filled by the same
      *  one applier as `spellsCastThisTurn`. */
     controllerId?: string;
+    /** CR 614.12 — a `countedSet` term counted on the board as the permanent
+     *  enters. A board read, filled by the same one applier as
+     *  `spellsCastThisTurn`; absent reads 0 (a fixture with no board). */
+    countOnEntry?: (term: CompiledCdaTerm) => number;
 }
 
 /** CR 601.2i (issue #9434) — how many spells the entering permanent's
@@ -309,65 +320,71 @@ export function resolveEntersWithCounters(
                   : entry.count === "additionalCostMv"
                     ? Math.max(0, cast.additionalCostMv ?? 0)
                     : typeof entry.count === "object" &&
-                        "cardsExiledWithIt" in entry.count
-                      ? countCardsExiledWithIt(
-                            cast.cardsExiledWithIt,
-                            entry.count.cardsExiledWithIt.types
+                        "countedSet" in entry.count
+                      ? Math.max(
+                            0,
+                            cast.countOnEntry?.(entry.count.countedSet) ?? 0
                         )
                       : typeof entry.count === "object" &&
-                          "spellsCastThisTurn" in entry.count
-                        ? countSpellsCastThisTurn(
-                              cast.spellsCastThisTurn,
-                              entry.count.spellsCastThisTurn.types
+                          "cardsExiledWithIt" in entry.count
+                        ? countCardsExiledWithIt(
+                              cast.cardsExiledWithIt,
+                              entry.count.cardsExiledWithIt.types
                           )
                         : typeof entry.count === "object" &&
-                            "ifOpponentLostLifeThisTurn" in entry.count
-                          ? // CR 614.1c + CR 119.3 — the count only when an
-                            // opponent has lost life this turn.
-                            cast.opponentLostLifeThisTurn === true
-                              ? entry.count.ifOpponentLostLifeThisTurn
-                              : 0
+                            "spellsCastThisTurn" in entry.count
+                          ? countSpellsCastThisTurn(
+                                cast.spellsCastThisTurn,
+                                entry.count.spellsCastThisTurn.types
+                            )
                           : typeof entry.count === "object" &&
-                              "ifImpended" in entry.count
-                            ? // CR 702.176a — the impending count, only when that
-                              // cost was paid for the entering object.
-                              cast.impended === true
-                                ? entry.count.ifImpended
+                              "ifOpponentLostLifeThisTurn" in entry.count
+                            ? // CR 614.1c + CR 119.3 — the count only when an
+                              // opponent has lost life this turn.
+                              cast.opponentLostLifeThisTurn === true
+                                ? entry.count.ifOpponentLostLifeThisTurn
                                 : 0
                             : typeof entry.count === "object" &&
-                                "ifCast" in entry.count
-                              ? // CR 400.7d — the printed count, only when
-                                // the cast answers the question.
-                                castProvenanceHolds(
-                                    entry.count.ifCast,
-                                    cast.cast,
-                                    cast.controllerId ?? ""
-                                )
-                                  ? entry.count.count
+                                "ifImpended" in entry.count
+                              ? // CR 702.176a — the impending count, only when that
+                                // cost was paid for the entering object.
+                                cast.impended === true
+                                  ? entry.count.ifImpended
                                   : 0
-                              : typeof entry.count === "object"
-                                ? // CR 702.33f — "if this creature was kicked with its
-                                  // {1}{U} kicker": how many times THAT kicker was paid,
-                                  // read by id. An unknown id reads 0 (fail-closed, the
-                                  // `kickerPaidCount` rule in `gre/kicker.ts`, not
-                                  // imported here to keep this module frontend-light).
-                                  Math.max(
-                                      0,
-                                      cast.kickerPayments?.[
-                                          entry.count.additionalCostPaid
-                                      ] ?? 0
+                              : typeof entry.count === "object" &&
+                                  "ifCast" in entry.count
+                                ? // CR 400.7d — the printed count, only when
+                                  // the cast answers the question.
+                                  castProvenanceHolds(
+                                      entry.count.ifCast,
+                                      cast.cast,
+                                      cast.controllerId ?? ""
                                   )
-                                : // CR 702.44a — Sunburst: "it enters with a charge counter
-                                  // on it for each color of mana spent to cast it" (a +1/+1
-                                  // counter instead if the object is entering as a creature,
-                                  // ignoring type-changing effects — which is why the counter
-                                  // TYPE is declared per card and this vocabulary word only
-                                  // supplies the COUNT). CR 702.44b restricts it to a
-                                  // resolving spell, which is exactly the one entry site that
-                                  // can pass a non-empty `manaSpentToCast`.
-                                  entry.count === "sunburst"
-                                  ? distinctColorsSpent(cast.manaSpentToCast)
-                                  : entry.count;
+                                    ? entry.count.count
+                                    : 0
+                                : typeof entry.count === "object"
+                                  ? // CR 702.33f — "if this creature was kicked with its
+                                    // {1}{U} kicker": how many times THAT kicker was paid,
+                                    // read by id. An unknown id reads 0 (fail-closed, the
+                                    // `kickerPaidCount` rule in `gre/kicker.ts`, not
+                                    // imported here to keep this module frontend-light).
+                                    Math.max(
+                                        0,
+                                        cast.kickerPayments?.[
+                                            entry.count.additionalCostPaid
+                                        ] ?? 0
+                                    )
+                                  : // CR 702.44a — Sunburst: "it enters with a charge counter
+                                    // on it for each color of mana spent to cast it" (a +1/+1
+                                    // counter instead if the object is entering as a creature,
+                                    // ignoring type-changing effects — which is why the counter
+                                    // TYPE is declared per card and this vocabulary word only
+                                    // supplies the COUNT). CR 702.44b restricts it to a
+                                    // resolving spell, which is exactly the one entry site that
+                                    // can pass a non-empty `manaSpentToCast`.
+                                    entry.count === "sunburst"
+                                    ? distinctColorsSpent(cast.manaSpentToCast)
+                                    : entry.count;
         if (n <= 0) continue;
         delta[entry.type] = (delta[entry.type] ?? 0) + n;
     }

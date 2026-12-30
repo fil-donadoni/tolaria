@@ -482,10 +482,21 @@ export type CompiledPtBuffCount =
     | {
           readonly kind: "controller-graveyard-cards";
           readonly types?: readonly CardType[];
+          readonly subtypes?: readonly string[];
           readonly per?: number;
       }
     | CompiledControlledPermanentsCount
-    | CompiledControllerSpeedCount;
+    | CompiledControllerSpeedCount
+    /** Every other set a characteristic-defining size counts: the one static
+     *  counted set, read live in either position. */
+    | Exclude<
+          CompiledCdaTerm,
+          {
+              readonly kind:
+                  | "controller-graveyard-cards"
+                  | "controlled-permanents";
+          }
+      >;
 
 /** The continuous static effects the compiler can emit (CR 611). Closed.
  *
@@ -1443,7 +1454,45 @@ function ptBuffCount(
                 countControllerGraveyardCards(count, source, state) /
                     (count.per ?? 1)
             );
+        default:
+            return countCdaTerm(count, source, state, ctx);
     }
+}
+
+/**
+ * CR 614.12 — one static count term as a permanent ENTERING sees it: the
+ * replacement that sizes its entry counters is applied before it enters, so
+ * the board is read without it, and a card coming from a graveyard is still
+ * in that graveyard (the permanent counts itself when it matches). `entering`
+ * is already the object it will be on the battlefield, `controllerId` the
+ * player it enters under (CR 109.5); `enteringTogether` names the other
+ * members of the same event the caller has already put there.
+ */
+export function countTermAsEntering(
+    term: CompiledCdaTerm,
+    entering: PermanentView,
+    state: StaticEffectStateView,
+    ctx: StaticEffectContext,
+    opts: {
+        readonly fromGraveyardOf?: string;
+        readonly enteringTogether?: ReadonlySet<string>;
+    }
+): number {
+    const ahead = (id: string): boolean =>
+        id === entering.id || opts.enteringTogether?.has(id) === true;
+    const before: StaticEffectStateView = {
+        ...state,
+        players: state.players.map((p) => ({
+            ...p,
+            battlefield: p.battlefield.filter((c) => !ahead(c.id)),
+            graveyard:
+                p.id === opts.fromGraveyardOf &&
+                !p.graveyard.some((c) => c.id === entering.id)
+                    ? [...p.graveyard, entering]
+                    : p.graveyard,
+        })),
+    };
+    return countCdaTerm(term, entering, before, ctx);
 }
 
 /** A compiled `pt-buff`'s amount: its literal pair, or that pair per count. */

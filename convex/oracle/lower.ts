@@ -37,7 +37,10 @@ import type {
     ChapterAbilityDefinition,
 } from "../cards/types";
 import { printedSelfName, SELF_MARKER } from "./normalize";
-import type { CompiledStaticEffect } from "../cards/compiledStatics";
+import type {
+    CompiledCdaTerm,
+    CompiledStaticEffect,
+} from "../cards/compiledStatics";
 import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
 import type {
     CompiledControlsCondition,
@@ -224,7 +227,8 @@ interface Accumulator {
             | "additionalCostMv"
             | { additionalCostPaid: string }
             | { ifOpponentLostLifeThisTurn: number }
-            | { ifCast: CastProvenanceTest; count: number };
+            | { ifCast: CastProvenanceTest; count: number }
+            | { countedSet: CompiledCdaTerm };
     }[];
     /** CR 702.33e — how each kicker-counted entry rider reads the tally, and
      *  (CR 702.33f) which one kicker a "with its {A} kicker" rider names. */

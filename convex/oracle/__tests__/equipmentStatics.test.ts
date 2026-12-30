@@ -325,10 +325,6 @@ describe("Equipment — refused neighbours", () => {
             "Equipped creature gets +1/+1 and is every creature type.",
         ],
         [
-            "a counted P/T (Pennon Blade)",
-            "Equipped creature gets +1/+1 for each creature you control.",
-        ],
-        [
             "an untap restriction (T-45 Power Armor)",
             "Equipped creature gets +3/+3 and doesn't untap during its controller's untap step.",
         ],
