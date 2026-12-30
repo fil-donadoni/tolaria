@@ -159,6 +159,7 @@ import {
     searchFindDestination,
 } from "./searchDestination";
 import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
+import { pileOrders, rankPile } from "./libraryPile";
 import { findPermanent } from "../lookup";
 import { findTriggeredAbility } from "../copy";
 import { offeredModeLists } from "../modeSelection";
@@ -189,6 +190,12 @@ export type ChoiceCandidateGenerator = (
     state: GameState,
     choice: PendingChoice
 ) => Omit<ChoiceCandidate, "prior">[];
+
+/** Branches a pile that becomes the whole library opens (`libraryPile.ts`):
+ *  the best-ranked pile and its nearest variants. Each opens one more branch
+ *  per depth of its winning card, so a wide set spends the budget between
+ *  piles that differ in a card the win does not need. */
+const PILE_CANDIDATES = 2;
 
 /** Maximum branches a choice node opens. Bounded opening replaces progressive
  *  widening (PRD #1423): with a self-pruning generator the realistic candidate
@@ -1195,6 +1202,8 @@ const outsideGamePickCandidates: ChoiceCandidateGenerator = (state, choice) => {
  *  strict gain ({@link failToFindIsDominated}, issue #6761). A fixed-count
  *  choice (`count: 1`) has no legal empty answer and gets none. */
 const searchLibraryCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    const pile = libraryPileCandidates(state, choice);
+    if (pile !== null) return pile;
     const searcherId = choice.playerId;
     const { zoneOwner, pool, destination, ranked } = rankSearchPool(
         state,
@@ -1307,6 +1316,74 @@ const searchLibraryCandidates: ChoiceCandidateGenerator = (state, choice) => {
     }
     return out;
 };
+
+/** Whether `choice` picks or orders the chooser's own remade library
+ *  (`PendingChoice.remadeLibrarySize`). */
+function remakesOwnLibrary(choice: PendingChoice): boolean {
+    return (
+        choice.remadeLibrarySize !== undefined &&
+        (choice.zoneOwnerId ?? choice.playerId) === choice.playerId
+    );
+}
+
+/** The library half of a pile that becomes the whole library
+ *  (`libraryPile.ts`), or `null` when the choice is no such pick or no pile can
+ *  win: the ordinary worth ranking then stands, and the search is left to find
+ *  the spell not worth casting.
+ *
+ *  The pile spans the library AND the graveyard, but only the library half is
+ *  submitted here; the balance is `pileGraveyardCandidates`'s, which ranks the
+ *  same way. Every candidate holds the winning card and differs in the ONE card
+ *  promoted beside it, best rank first. */
+function libraryPileCandidates(
+    state: GameState,
+    choice: PendingChoice
+): Omit<ChoiceCandidate, "prior">[] | null {
+    if (!remakesOwnLibrary(choice)) return null;
+    const { zoneOwner, ranked: byWorth } = rankSearchPool(state, choice);
+    // The graveyard first: of two copies of the winning card, the one the
+    // second pick will rank first is the one this pick must leave to it.
+    const pool = zoneOwner.graveyard.concat(byWorth.map((r) => r.card));
+    const ranked = rankPile(state, choice.playerId, pool);
+    if (ranked === null) return null;
+    const size = Math.min(choice.remadeLibrarySize ?? 0, ranked.length);
+    const inLibrary = new Set(byWorth.map((r) => r.card.id));
+    const min = getPendingChoiceMin(choice.count);
+    const max = getPendingChoiceMax(choice.count);
+    const wins = ranked.filter((p) => p.isWin);
+    const others = ranked.filter((p) => !p.isWin);
+    const out: Omit<ChoiceCandidate, "prior">[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < others.length; i++) {
+        if (out.length >= PILE_CANDIDATES) break;
+        // Only a library card can be promoted: the graveyard pick knows the
+        // rank, never which card this pick put ahead of it.
+        if (i > 0 && !inLibrary.has(others[i].card.id)) continue;
+        const kept = wins
+            .concat(
+                [others[i]],
+                others.filter((p) => p !== others[i])
+            )
+            .slice(0, size)
+            .map((p) => p.card)
+            .filter((card) => inLibrary.has(card.id));
+        if (kept.length < min || kept.length > max) continue;
+        const key = `search-library:${stableSetIdentity(kept)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+            key,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: choice.stackItemId,
+                step: choice.step,
+                choiceId: choice.choiceId,
+                cardInstanceIds: kept.map((c) => c.id),
+            },
+        });
+    }
+    return out.length > 0 ? out : null;
+}
 
 /** The eligible pool of a live `search-library` choice, ranked by worth at the
  *  find's destination — the one ranking the candidate set and the dominance
@@ -3815,11 +3892,97 @@ const choosePermanentsCandidates: ChoiceCandidateGenerator = (
  *  greedy value-max default in `brain.ts` (ADR 0018). */
 function graveyardExileIsSearchable(choice: PendingChoice): boolean {
     return (
-        (choice.asEntersKind === "exileFromGraveyard" ||
+        (remakesOwnLibrary(choice) ||
+            choice.asEntersKind === "exileFromGraveyard" ||
             choice.asEntersKind === "copy") &&
         getPendingChoiceMax(choice.count) > 0
     );
 }
+
+/** The graveyard half of a pile that becomes the whole library: the ONE
+ *  answer that completes what `libraryPileCandidates` left to it, its cards
+ *  ranked the same way: the winning card if the graveyard has one, else the
+ *  draws that reach the one the library half kept. Ranked so whether or not
+ *  the win can be seen from here: a library half that found no winning pile
+ *  leaves nothing at stake in which cards fill it. */
+function pileGraveyardCandidates(
+    state: GameState,
+    choice: PendingChoice
+): Omit<ChoiceCandidate, "prior">[] {
+    const pool = eligibleZonePickCards(state, choice)
+        .map((card) => ({
+            card,
+            identity: stableCardIdentity(card),
+            worth: prospectiveCardWorth(state, card),
+        }))
+        .sort(
+            (a, b) =>
+                b.worth - a.worth ||
+                (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0)
+        )
+        .map((entry) => entry.card);
+    const ranked = (rankPile(state, choice.playerId, pool, true) ?? []).map(
+        (p) => p.card
+    );
+    const picked = ranked.slice(0, getPendingChoiceMax(choice.count));
+    if (picked.length < getPendingChoiceMin(choice.count)) return [];
+    return [
+        {
+            key: `choose-graveyard-card:${stableSetIdentity(picked)}`,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: choice.stackItemId,
+                step: choice.step,
+                choiceId: choice.choiceId,
+                cardInstanceIds: picked.map((c) => c.id),
+            },
+        },
+    ];
+}
+
+/** Whether a `reorder-library` is an in-tree node: only the ordering of a
+ *  library the chooser has just remade. Any other permutation of a looked-at
+ *  top keeps its one forced answer (`forcedChoiceAnswer`, best card first). */
+function reorderLibraryIsSearchable(choice: PendingChoice): boolean {
+    return choice.kind === "reorder-library" && remakesOwnLibrary(choice);
+}
+
+/** `reorder-library` over a remade library (CR 401.4): the winning card at each
+ *  depth under the draws that reach it (`pileOrders`). With no winning card the
+ *  order is the ordinary best-first one. */
+const remadeLibraryOrderCandidates: ChoiceCandidateGenerator = (
+    state,
+    choice
+) => {
+    if (!reorderLibraryIsSearchable(choice)) return [];
+    const bestFirst = reorderBestFirst(state, choice);
+    const library = getPlayer(state, choice.playerId).library;
+    const pile = bestFirst.flatMap(
+        (id) => library.find((c) => c.id === id) ?? []
+    );
+    // A library that does not show every card to order (a state rebuilt without
+    // the chooser's view of them) has no legal answer to offer.
+    if (pile.length < bestFirst.length) return [];
+    const orders = pileOrders(state, choice.playerId, pile) ?? [pile];
+    const out: Omit<ChoiceCandidate, "prior">[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < orders.length; i++) {
+        const key = `reorder-library:${orders[i].map(stableCardIdentity).join(" > ")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+            key,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: choice.stackItemId,
+                step: choice.step,
+                choiceId: choice.choiceId,
+                cardInstanceIds: orders[i].map((c) => c.id),
+            },
+        });
+    }
+    return out;
+};
 
 /** `choose-graveyard-card` as-enters (CR 614.12a / 607.2b) — "As this enters,
  *  exile any number of <filter> cards from your graveyard".
@@ -3838,6 +4001,8 @@ function graveyardExileIsSearchable(choice: PendingChoice): boolean {
  *  the prompt carries, narrowed to the chooser's graveyard. */
 const graveyardExileCandidates: ChoiceCandidateGenerator = (state, choice) => {
     if (!graveyardExileIsSearchable(choice)) return [];
+    if (remakesOwnLibrary(choice))
+        return pileGraveyardCandidates(state, choice);
     const pool = eligibleZonePickCards(state, choice)
         .map((card) => ({
             card,
@@ -4204,6 +4369,8 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     "choose-permanents": choosePermanentsCandidates,
     // CR 614.12a — the as-enters graveyard exile; see `graveyardExileCandidates`.
     "choose-graveyard-card": graveyardExileCandidates,
+    // CR 401.4 — see `remadeLibraryOrderCandidates`.
+    "reorder-library": remadeLibraryOrderCandidates,
     // CR 404.3 (issue #9555) — the arrangement of a graveyard batch, a node
     // only under a graveyard-position reader (`graveyardOrderIsSearchable`).
     "graveyard-order": graveyardOrderCandidates,
@@ -4260,6 +4427,7 @@ const CHOICE_GENERATOR_APPLIES: Partial<
     // own `brain.ts` policy; see `choosePermanentsIsSearchable`.
     "choose-permanents": choosePermanentsIsSearchable,
     "choose-graveyard-card": graveyardExileIsSearchable,
+    "reorder-library": reorderLibraryIsSearchable,
     "name-card": nameCardIsSearchable,
     // Issue #9555 — reads the BOARD (is a graveyard-position reader out?), so
     // it is the one gate that needs the state beside the choice.

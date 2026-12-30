@@ -263,7 +263,10 @@ root's clock, never from where a rollout happens to start, and the tree stops
 descending there too, so every candidate is scored at the same game-clock
 point. A payoff that only shows up beyond the horizon is invisible to the
 search — one of the named causes of a [beyond-budget](#beyond-budget)
-position.
+position. One payoff is read past it: with fewer cards in its library than the
+decking horizon and a card of its own that wins off a small library (Thassa's
+Oracle), the Bot's next turn is played out on a copy, and only a win it reaches
+replaces the score at the boundary (ADR 0015, Amendment II, `horizonLeaf`).
 
 <a id="leaf"></a>**Leaf** — the position at the end of an iteration, where the
 rollout stopped. It is scored by the [evaluation](#evaluation); that score,
@@ -399,7 +402,13 @@ are the candidates), or chosen as an as-enters name LOCK enters
 (`nameLockScopeOf`, issue #10225 — Pithing Needle, Meddling Mage: one branch,
 the name whose denial hurts the opponent most, `rankNameLockName`, the ranking
 the live default reads too); every other name window keeps its one forced
-answer or stops.
+answer or stops. A search whose picks become the chooser's WHOLE library
+(`remadeLibrarySize`, issue #14452 — Doomsday) is answered pile by pile, never
+card by card: when a card of the pool, the hand or the battlefield wins off a
+small library, every candidate pile holds it with the draws the board can pay
+for, and the order of the result is a node too, the winning card at each depth
+(`libraryPile.ts`). Any other reordering of a library's top keeps its one
+answer, best card first.
 
 ## Scoring a position
 
