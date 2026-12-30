@@ -120151,6 +120151,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spellstutter Sprite",
+        "scryfallId": "4e5ba4a9-a282-4d4b-b25a-179e05e458f4",
+        "oracleId": "32e60fb4-e841-4f82-9c83-5e63766e8e6f",
+        "firstSet": "lrw",
+        "firstPrintId": "4e5ba4a9-a282-4d4b-b25a-179e05e458f4",
+        "firstPrintSet": "lrw",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spellweaver Duo",
         "scryfallId": "87ba22f6-5299-46c3-bd01-9140634e60ea",
         "oracleId": "1fd4204f-f627-4919-9d48-79b172f4560e",
