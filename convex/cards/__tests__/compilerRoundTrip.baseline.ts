@@ -411,7 +411,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Homarid Warrior",
     "Honden of Seeing Winds",
     "Honorable Scout",
-    "Howl from Beyond",
     "Howling Mine",
     "Hunding Gjornersen",
     "Hunting Kavu",

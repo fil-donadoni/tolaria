@@ -13099,6 +13099,27 @@ function readWhereXPump(
 }
 
 /**
+ * CR 107.3a — "<subject> gets -X/-X <duration>" with no tail defining X: the X
+ * is the one the source announced (Sickening Shoal), read as a pump whose steps
+ * are the printed signs and whose amount is that X. `null` when the span is no
+ * such pump; a tail ("where X is …", "for each …") is the readers' above.
+ */
+function readAnnouncedXPump(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    if (WHERE_X_IS.test(span) || equalToAsX(span) !== null) return null;
+    const m = span.match(PUMP_BY_X);
+    if (m === null) return null;
+    const toughness = m[3] === "X" ? "1" : "0";
+    const pump = effectSentence(`${m[1]}1${m[2]}${toughness}${m[4]}`, ctx);
+    if (!pump.ok) return null;
+    if (pump.value.kind !== "pump" || pump.value.perX !== undefined)
+        return null;
+    return ok({ ...pump.value, perX: { kind: "x" as const } });
+}
+
+/**
  * The amount a multiplied sentence's "for each …" names (CR 608.2h): the two
  * tallies that are a player's number rather than a set of objects, then the
  * counted set.
@@ -13191,7 +13212,9 @@ function effectSentence(
     ctx: unknown
 ): RuleResult<EffectSentenceIR> {
     const counted =
-        readForEachSentence(span, ctx) ?? readDefinedXSentence(span, ctx);
+        readForEachSentence(span, ctx) ??
+        readDefinedXSentence(span, ctx) ??
+        readAnnouncedXPump(span, ctx);
     if (counted === null) return verbSentence(span, ctx);
     if (counted.ok) return counted;
     const verb = verbSentence(span, ctx);

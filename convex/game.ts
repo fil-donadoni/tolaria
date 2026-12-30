@@ -6125,7 +6125,9 @@ export function finalizeTargetSelection(
             castSource,
             flashbackHandCostLeg(state, cardInHand, castZone),
             chosenX
-        )
+        ),
+        // CR 107.3a — the announced X a hand leg names (the Shoal cycle).
+        chosenX
     );
     // CR 702.34a / 702.138a escape / 118.8 — the graveyard cast's own "exile N cards"
     // additional cost: Flash of Insight's `flashbackExileFromGraveyard`, the
@@ -7055,7 +7057,9 @@ export const announceCast = mutation({
                 state,
                 args.playerId,
                 chosenAltCost,
-                args.cardInstanceId
+                args.cardInstanceId,
+                // CR 107.3a — a hand leg naming X is paid at the announced X.
+                args.chosenX
             )
         ) {
             throw new Error("Can't pay the alternative cost");
@@ -8242,7 +8246,8 @@ export const announceCast = mutation({
                     castSource,
                     flashbackHandCostLeg(state, cardInHand, castFromZone),
                     chosenX
-                )
+                ),
+                chosenX
             );
             const altPayLife =
                 (chosenAltCost.life ?? 0) +

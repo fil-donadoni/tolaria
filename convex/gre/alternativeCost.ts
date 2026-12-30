@@ -469,6 +469,83 @@ export function definitionMatchesFilter(
     return true;
 }
 
+/** Whether a hand-leg filter's mana value is the spell's announced X
+ *  (`manaValueEquals: { X: true }`, the Shoal cycle's "a black card with mana
+ *  value X"). */
+function readsAnnouncedX(filter: EffectCardFilter): boolean {
+    const mv = filter.manaValueEquals;
+    return typeof mv === "object" && "X" in mv && mv.X === true;
+}
+
+/** Whether `legs`' hand leg reads the spell's announced X (CR 107.3a). */
+export function handLegReadsAnnouncedX(legs: CostLegs): boolean {
+    return (legs.hand?.requirements ?? []).some((r) =>
+        readsAnnouncedX(r.filter)
+    );
+}
+
+/** CR 107.3a — "any X in [a spell's] alternative cost … equals the announced
+ *  value": the hand leg with each `manaValueEquals: { X: true }` replaced by
+ *  `chosenX`, so every matcher downstream compares a number. With no X
+ *  announced yet (an affordability gate asking "could this be paid at all"),
+ *  the field is dropped: any card the rest of the filter admits fixes an X
+ *  equal to its own mana value. `legs` itself when nothing reads X. */
+export function withAnnouncedX<T extends CostLegs>(
+    legs: T,
+    chosenX: number | undefined
+): T {
+    if (!legs.hand || !handLegReadsAnnouncedX(legs)) return legs;
+    return {
+        ...legs,
+        hand: {
+            ...legs.hand,
+            requirements: legs.hand.requirements.map((r) => {
+                if (!readsAnnouncedX(r.filter)) return r;
+                const { manaValueEquals: _x, ...rest } = r.filter;
+                return {
+                    ...r,
+                    filter:
+                        chosenX === undefined
+                            ? rest
+                            : { ...rest, manaValueEquals: chosenX },
+                };
+            }),
+        },
+    };
+}
+
+/** The X values a caster can announce for a cast paying `legs`, when its
+ *  hand leg reads the announced X: each distinct mana value among the hand
+ *  cards the rest of the filter admits (CR 107.3a / 202.3e — a card in hand
+ *  prices its own {X} as 0), ascending. `undefined` when no leg reads X. */
+export function announceableXForHandLeg(
+    player: PlayerState,
+    legs: CostLegs,
+    castInstanceId: string
+): number[] | undefined {
+    if (!handLegReadsAnnouncedX(legs)) return undefined;
+    const values = new Set<number>();
+    const open = withAnnouncedX(legs, undefined);
+    const requirements = open.hand?.requirements ?? [];
+    for (let i = 0; i < requirements.length; i++) {
+        const cards = matchingHandCardsForAltCost(
+            player,
+            requirements[i].filter,
+            castInstanceId
+        );
+        for (let j = 0; j < cards.length; j++) {
+            const def = definitionOfHandCard(cards[j]);
+            if (def) values.add(printedManaValue(def));
+        }
+    }
+    const payable: number[] = [];
+    values.forEach((x) => {
+        if (canPayHandCost(player, withAnnouncedX(legs, x), castInstanceId))
+            payable.push(x);
+    });
+    return payable.sort((a, b) => a - b);
+}
+
 /** The caster's hand cards matching an alt-cost hand requirement, excluding the
  *  cast card itself (it is on the stack, not in hand — CR 118.9) and any
  *  already-reserved card. */
@@ -621,7 +698,10 @@ export function canPayAlternativeCost(
     state: GameState,
     playerId: string,
     altCost: AlternativeCost,
-    castInstanceId?: string
+    castInstanceId?: string,
+    /** The X announced for the cast, read by a hand leg naming it (CR
+     *  107.3a); absent, any X the hand can meet will do. */
+    chosenX?: number
 ): boolean {
     if (!alternativeCostConditionMet(state, playerId, altCost.condition)) {
         return false;
@@ -677,7 +757,11 @@ export function canPayAlternativeCost(
     }
     if (
         altCost.hand &&
-        !canPayHandCost(player, altCost, castInstanceId ?? "")
+        !canPayHandCost(
+            player,
+            withAnnouncedX(altCost, chosenX),
+            castInstanceId ?? ""
+        )
     ) {
         return false;
     }
