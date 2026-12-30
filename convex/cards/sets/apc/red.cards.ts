@@ -204,8 +204,6 @@ export const wildResearch = defineCard(() => ({
 // creature took the damage and before SBAs remove it (CR 704.3), so a lethal
 // hit still finds it on the battlefield; a target illegal at resolution
 // fizzles the whole spell (CR 608.2b), rider clauses included.
-//
-// hand-tail: {self} deals X damage to target creature. If this spell was kicked with its {2}{R} kicker, it deals X damage to that creature's controller. If this spell was kicked with its {3}{U} kicker, you draw X cards. (#4500)
 export const illuminate = defineCard(() => ({
     id: "ceef2761-7301-42de-8f54-49b8cd1e457b", // APC 63
     rarity: "uncommon",

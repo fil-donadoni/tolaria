@@ -152,6 +152,57 @@ describe("you draw N cards — goldens (CR 121.1)", () => {
     });
 });
 
+describe("you draw N cards — inside a granted ability (CR 121.1)", () => {
+    // Quicksilver Dagger's hand-written twin is a closure, so the gold harness
+    // cannot compare it (`data/gold-incomparable.json`): this golden proves
+    // the compiled definition instead.
+    it("you draw a card — Quicksilver Dagger", () => {
+        const granted =
+            "{T}: This creature deals 1 damage to target player or planeswalker. You draw a card.";
+        const oracleText = `Enchant creature\nEnchanted creature has "${granted}"`;
+        const card = oracleCard({
+            oracleId: "5c77bf76-bb0f-4e44-babe-0e7b7b555e1f",
+            name: "Quicksilver Dagger",
+            manaCost: "{1}{U}{R}",
+            typeLine: "Enchantment — Aura",
+            oracleText,
+        });
+        expect(sortKeys(definitionOf(card))).toEqual(
+            sortKeys({
+                name: "Quicksilver Dagger",
+                types: ["Enchantment"],
+                subtypes: ["Aura"],
+                manaCost: { X: 1, U: 1, R: 1 },
+                oracleText,
+                targetRequirement: { type: "Creature", count: 1 },
+                compiledStaticEffects: [
+                    {
+                        kind: "activated-grant",
+                        appliesTo: "host",
+                        abilityId: "quicksilver-dagger-granted",
+                    },
+                ],
+                grantTemplates: [
+                    {
+                        id: "quicksilver-dagger-granted",
+                        oracleText: granted,
+                        cost: { tap: true },
+                        useStack: true,
+                        targetRequirement: {
+                            type: ["player", "Planeswalker"],
+                            count: 1,
+                        },
+                        effects: [
+                            { op: "dealDamage", amount: 1, to: { target: 0 } },
+                            { op: "draw", player: "controller", count: 1 },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+});
+
 describe("you draw N cards — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
         // The count and the noun disagree.
