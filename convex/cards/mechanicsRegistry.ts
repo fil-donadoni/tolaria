@@ -3392,7 +3392,7 @@ const CHARACTERISTIC_EFFECTS: MechanicRow[] = [
         cr: "613.1e",
         status: "implemented",
         binding:
-            'StaticEffect kind "color-set" with `affectsEveryZone: true` (cards/types.ts StaticColorSet) + gre/layers2to5.ts (reachesOffBattlefield, syncHiddenZoneColors) + compiled descriptor `color-set` `everyZone` (cards/compiledStatics.ts)',
+            'StaticEffect kind "color-set" with `affectsEveryZone: true` (cards/types.ts StaticColorSet) + gre/layers2to5.ts (reachesOffBattlefield, syncHiddenZoneColors) + compiled descriptor `color-set` with `appliesTo: "every-object"` (cards/compiledStatics.ts)',
         note: "Mycosynth Lattice (issue #14430): \"All cards that aren't on the battlefield, spells, and permanents are colorless.\" The replacing sibling of every-zone-color-grant: the same CR 109.2a/109.2b target-side lift, but the colours are SET (CR 105.3; `colors: []` is colorless, CR 105.2c). Ordered against every-zone grants by timestamp (CR 613.7) in the hidden-zone sync and in the stack walk alike, so a later Painter's Servant paints on top and an earlier one is replaced.",
     },
     {

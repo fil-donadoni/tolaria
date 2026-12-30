@@ -1228,7 +1228,10 @@ function syncHiddenZoneColors(
     const syncZone = (zone: CardInstanceState[]): void => {
         for (let i = 0; i < zone.length; i++) {
             const card = zone[i];
-            // A set the instance's own colour ledger produced is not ours.
+            // A set the instance's own colour ledger produced is not ours to
+            // clear. (The ledger is dropped on departure, so a hidden card
+            // does not carry one in practice; an every-zone set written over
+            // one is not restored.)
             const ownSet =
                 card.colorSet?.sourceId === COLOR_OVERRIDE_SOURCE_ID
                     ? card.colorSet
