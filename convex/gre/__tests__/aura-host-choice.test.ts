@@ -68,6 +68,14 @@ const testEnchantPlayerAuraDef: CardDefinition = {
     targetRequirement: { type: "player", count: 1 },
 };
 registerTokenDefinition(testEnchantPlayerAuraDef);
+const TEST_ENCHANT_OPPONENT_AURA_ID = "test-only-enchant-opponent-aura";
+registerTokenDefinition({
+    ...testEnchantPlayerAuraDef,
+    id: TEST_ENCHANT_OPPONENT_AURA_ID,
+    name: "Test Enchant-Opponent Aura",
+    oracleText: "Enchant opponent",
+    targetRequirement: { type: "player", count: 1, controller: "opponent" },
+});
 
 /** Board where `p1` has the named Aura in graveyard plus `creatures` creature
  *  instances on the battlefield (and an optional non-creature). Returns the
@@ -626,5 +634,59 @@ describe("enchant-player Aura hosts (CR 303.4, issue #1119)", () => {
         expect(attached).toBeDefined();
         expect(attached!.attachedTo).toBe("p2");
         expect(checkAuraAttachmentSBA(state)).toBe(false);
+    });
+});
+
+// CR 702.5d — "Enchant opponent": a player host must also be an opponent of
+// the Aura's controller, and on a non-cast entry that is the player it enters
+// under, not whoever controlled the card before.
+describe("enchant-opponent Aura hosts (CR 702.5d)", () => {
+    it("reanimated under p1 from p2's graveyard: only p2 is a legal host", () => {
+        const aura = makeInstance(TEST_ENCHANT_OPPONENT_AURA_ID, {
+            id: "aura-1",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "graveyard",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", { graveyard: [aura] }),
+            ],
+        });
+        putReanimatedSetOnBattlefield(state, [
+            { card: aura, controllerId: "p1" },
+        ]);
+        const offered = state.pendingChoices?.[0]?.candidatePlayerIds;
+        const attached = state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === "aura-1")?.attachedTo;
+        // Either auto-attached to the one legal host, or offered it alone.
+        expect(offered ?? [attached]).toEqual(["p2"]);
+    });
+
+    it("the CR 704.5m sweep keeps it on an opponent and bins it on its controller", () => {
+        const onOpponent = makeInstance(TEST_ENCHANT_OPPONENT_AURA_ID, {
+            id: "aura-opp",
+            controllerId: "p1",
+            ownerId: "p1",
+            attachedTo: "p2",
+        });
+        const onSelf = makeInstance(TEST_ENCHANT_OPPONENT_AURA_ID, {
+            id: "aura-self",
+            controllerId: "p1",
+            ownerId: "p1",
+            attachedTo: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [onOpponent, onSelf] }),
+                makePlayer("p2"),
+            ],
+        });
+        checkAuraAttachmentSBA(state);
+        expect(state.players[0].battlefield.map((c) => c.id)).toEqual([
+            "aura-opp",
+        ]);
     });
 });
