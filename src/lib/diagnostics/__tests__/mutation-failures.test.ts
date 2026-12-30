@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ConvexReactClient } from "convex/react";
+import { makeFunctionReference } from "convex/server";
+import { ConvexError } from "convex/values";
+import {
+    MAX_REPORTS_PER_MUTATION,
+    reportMutationFailures,
+    type MutationFailureSink,
+} from "../mutation-failures";
+
+const LEAVE = makeFunctionReference<"mutation">(
+    "limitedEvents:leaveLimitedEvent"
+);
+const TAP = makeFunctionReference<"mutation">("game:autoTapForPayment");
+
+/** What a production deployment sends for a timeout, a crash, or a plain
+ *  `Error` alike. */
+const serverError = (name = "limitedEvents:leaveLimitedEvent") =>
+    new Error(
+        `[CONVEX M(${name})] [Request ID: d4d70746a6ed153a] Server Error`
+    );
+
+function setup(outcome: () => Promise<unknown>) {
+    const sent = vi.fn(outcome);
+    const client = { mutation: sent } as unknown as ConvexReactClient;
+    const sink = vi.fn<MutationFailureSink>();
+    reportMutationFailures(client, sink);
+    return { client, sent, sink };
+}
+
+describe("reportMutationFailures (issue #15346)", () => {
+    it("reports a server failure its caller caught, by name and request id", async () => {
+        const error = serverError();
+        const { client, sink } = setup(() => Promise.reject(error));
+        await expect(
+            client.mutation(LEAVE, { eventId: "secret-event" })
+        ).rejects.toBe(error);
+        expect(sink.mock.calls).toEqual([
+            [
+                error,
+                {
+                    mutation: "limitedEvents:leaveLimitedEvent",
+                    requestId: "d4d70746a6ed153a",
+                },
+            ],
+        ]);
+        expect(JSON.stringify(sink.mock.calls)).not.toContain("secret-event");
+    });
+
+    it.each([
+        ["text", new ConvexError("This event has already started.")],
+        ["an object", new ConvexError({ code: "RATE_LIMITED", retryAt: 1 })],
+    ])(
+        "a ConvexError carrying %s is a refusal, not a failure",
+        async (_, e) => {
+            const { client, sink } = setup(() => Promise.reject(e));
+            await expect(client.mutation(LEAVE, {})).rejects.toBe(e);
+            expect(sink).not.toHaveBeenCalled();
+        }
+    );
+
+    it("a refusal readable on a dev deployment is not reported", async () => {
+        const e = new Error(
+            "[CONVEX M(game:x)] [Request ID: 1] Server Error\nUncaught Error: Not your priority"
+        );
+        const { client, sink } = setup(() => Promise.reject(e));
+        await expect(client.mutation(TAP, {})).rejects.toBe(e);
+        expect(sink).not.toHaveBeenCalled();
+    });
+
+    it("a mutation that succeeds passes through with its arguments", async () => {
+        const { client, sent, sink } = setup(() => Promise.resolve("done"));
+        const args = { gameId: "g" };
+        await expect(client.mutation(TAP, args)).resolves.toBe("done");
+        expect(sent).toHaveBeenCalledWith(TAP, args);
+        expect(sink).not.toHaveBeenCalled();
+    });
+
+    it("stops at the cap for one mutation and still reports another", async () => {
+        const { client, sink } = setup(() => Promise.reject(serverError()));
+        for (let i = 0; i < MAX_REPORTS_PER_MUTATION + 4; i++) {
+            await client.mutation(LEAVE, {}).catch(() => {});
+        }
+        expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION);
+        await client.mutation(TAP, {}).catch(() => {});
+        expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION + 1);
+    });
+
+    it("a sink that throws costs the caller nothing", async () => {
+        const error = serverError();
+        const { client, sink } = setup(() => Promise.reject(error));
+        sink.mockImplementation(() => {
+            throw new Error("monitoring is down");
+        });
+        await expect(client.mutation(LEAVE, {})).rejects.toBe(error);
+        expect(sink).toHaveBeenCalledTimes(1);
+    });
+});

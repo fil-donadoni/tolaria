@@ -9,6 +9,7 @@ import { router } from "./router";
 import * as Sentry from "@sentry/react";
 import { installConsoleRing } from "~/lib/diagnostics/console-ring";
 import { installNetworkRing } from "~/lib/diagnostics/network-ring";
+import { reportMutationFailures } from "~/lib/diagnostics/mutation-failures";
 import { sampleStorageFacts } from "~/lib/diagnostics/environment";
 import {
     sendableTransaction,
@@ -65,6 +66,9 @@ Sentry.init({
 });
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
+// The pages catch a failed mutation to show it, so the SDK never sees it as an
+// uncaught error (issue #15346).
+reportMutationFailures(convex);
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
