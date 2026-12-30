@@ -224,11 +224,11 @@ describe("the neighbours this rule refuses (fail-closed, ADR 0105 § 2)", () => 
                 instant(
                     "Narrowed Counter",
                     "{2}{U}",
-                    "Counter target spell you don't control."
+                    "Counter target spell you control."
                 )
             )
         ).toBe(
-            "effect clause > target filter > object descriptor: spell you don't control"
+            "effect clause > target filter > object descriptor: spell you control"
         );
     });
 });

@@ -113,9 +113,8 @@ describe("modal triggered ability — refusals", () => {
         refused("When this creature enters, choose one —\n• Draw two cards.");
     });
 
-    it("a head whose trigger factory takes no modes is not read", () => {
-        refused(`At the beginning of your upkeep, choose one —${MODES}`);
-        refused(`When this creature dies, choose one —${MODES}`);
+    it("a head whose ability is never announced is not read (CR 603.3c)", () => {
+        refused(`When you control no Islands, choose one —${MODES}`);
     });
 
     it("the same mode printed twice is refused", () => {
