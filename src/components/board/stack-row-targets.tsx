@@ -66,9 +66,9 @@ export default function StackRowTargets({
                 Targets · {lines.length}
             </span>
             {open &&
-                lines.map((line) => (
+                lines.map((line, i) => (
                     <span
-                        key={`${line.target.type}:${line.target.id}`}
+                        key={`${i}:${line.target.type}:${line.target.id}`}
                         data-stack-target-line
                         className="flex items-center gap-2"
                     >
