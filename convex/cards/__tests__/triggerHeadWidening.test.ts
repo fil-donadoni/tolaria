@@ -1447,6 +1447,10 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
             { head: { kind: "state" }, modes: [MODE] },
         ],
         [
+            "modes on a power-reached head, a state trigger (CR 603.3c)",
+            { head: { kind: "power-reached", atLeast: 4 }, modes: [MODE] },
+        ],
+        [
             "modes on a mana ability's head (CR 605.4a)",
             {
                 head: { kind: "tapped-for-mana", scope: "self" },

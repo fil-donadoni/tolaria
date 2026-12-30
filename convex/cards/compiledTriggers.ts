@@ -1659,12 +1659,13 @@ export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
 
 /** CR 603.3c — the heads whose ability can skip the announcement sweep that
  *  asks for a mode: a tapped-for-mana trigger that could add mana is a mana
- *  ability, which never goes on the stack (CR 605.4a), and a state trigger is
- *  pushed with no announcement at all (`applyStateTriggers`). A mode list
- *  behind them could go unchosen, so it is refused. */
+ *  ability, which never goes on the stack (CR 605.4a), and a state trigger
+ *  (`state`, and `power-reached`, which `stateTrigger` builds) is pushed with
+ *  no announcement at all (`applyStateTriggers`). A mode list behind them
+ *  could go unchosen, so it is refused. */
 const UNANNOUNCED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
->(["tapped-for-mana", "state"]);
+>(["tapped-for-mana", "state", "power-reached"]);
 
 /** CR 700.2b — whether a modal triggered ability may stand behind `kind`: the
  *  one authority the expansion's check and the compiler's modal gate share. */
@@ -2678,7 +2679,11 @@ function withAnnouncedModes(
         modeSelection: undefined,
         effects: script,
     });
-    if (built.effects !== script || built.resolve !== undefined)
+    if (
+        built.effects !== script ||
+        built.resolve !== undefined ||
+        built.resolveSteps !== undefined
+    )
         throw new Error(
             `compiled trigger ${descriptor.id}: the ${kind} factory wraps its script, so a mode list has nowhere to ride (CR 700.2b)`
         );
