@@ -531,7 +531,7 @@ function pronounIsSource(site: SiteOptions): boolean {
 }
 
 /**
- * CR 603.6c — the subject is the trigger's OWN card ("it", "this creature")
+ * CR 400.7 — the subject is the trigger's OWN card ("it", "this creature")
  * and the head put that card into a graveyard (from the library, from the
  * battlefield or from anywhere): a card in a graveyard, `$source`, which the
  * `moveZone` target shape re-finds there by id. Read by every body that
@@ -11673,7 +11673,7 @@ function lowerMoveFrame(
         return unlowerable(
             `"${frame.phrase}" gives an entry counter to an object no target announced`
         );
-    // CR 701.24a + CR 603.6c — "shuffle it into its owner's library": the
+    // CR 701.24a + CR 400.7 — "shuffle it into its owner's library": the
     // trigger's own card leaves the graveyard the head put it in for its
     // owner's library, which is then shuffled. The owner is read off the
     // moved card (CR 108.3 — a stolen permanent's owner is not the
@@ -16009,7 +16009,7 @@ function lowerMoveZone(
             )
         );
     }
-    // CR 603.6c + CR 110.2a — "put it onto the battlefield" behind a head
+    // CR 400.7 + CR 110.2a — "put it onto the battlefield" behind a head
     // that put the SOURCE into a graveyard: the card enters from the zone the
     // head put it in, under the control of the player the effect tells to
     // put it there (the ability's controller), or of its owner when the line

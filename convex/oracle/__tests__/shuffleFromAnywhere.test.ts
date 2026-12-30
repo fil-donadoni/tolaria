@@ -193,7 +193,7 @@ describe("shuffle from anywhere — refusals (fail-closed neighbours)", () => {
         expect(outcome.state).toBe("ready");
     });
 
-    it("reads the CR 603 trigger (Worldspine Wurm) as a trigger, never the replacement", () => {
+    it("reads the from-anywhere trigger (Worldspine Wurm, CR 603.6c) as a trigger, never the replacement", () => {
         const outcome = compileCard(
             oracleCard({
                 name: "Test Card",

@@ -32388,7 +32388,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.24a + CR 603.6c — "its owner shuffles it into their library"
+    // CR 701.24a + CR 400.7 — "its owner shuffles it into their library"
     // behind the source's own trip to a graveyard: the card moves from that
     // graveyard by id (`moveZone` on `$source`, bound) and its owner, read
     // off the bound card, shuffles. The canned smoke scenario models neither

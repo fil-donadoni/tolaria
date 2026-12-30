@@ -1,4 +1,4 @@
-// A graveyard trigger moves its OWN card (CR 603.6c): "When this card is put
+// A graveyard trigger moves its OWN card (CR 400.7): "When this card is put
 // into your graveyard from your library, you may exile it", "… you may put
 // it onto the battlefield", "When this artifact is put into a graveyard from
 // the battlefield, its owner shuffles it into their library".
@@ -46,7 +46,7 @@ function ready(card: Parameters<typeof compileCard>[0]) {
 }
 
 describe("golden — the trigger's own card leaves its graveyard", () => {
-    it("Creeping Chill: library head, optional exile, the drain gated on it (CR 603.6c)", () => {
+    it("Creeping Chill: library head, optional exile, the drain gated on it (CR 400.7)", () => {
         const definition = ready(
             oracleCard({
                 oracleId: "dc0d4e58-db39-4a05-b27c-452180c86d47",
