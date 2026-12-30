@@ -831,10 +831,15 @@ function lowerLine(
                     return '"Until end of turn, whenever …" on a permanent: only a spell\'s resolution creates the delayed trigger (CR 603.7a)';
             }
             const grants = quotedGrants(card, acc);
+            const printedSource = readTypeLine(card.typeLine);
             const lowered = lowerTriggeredAbility({
                 id,
                 oracleText: parsed.line,
                 cardName: card.name,
+                ...(printedSource.ok &&
+                !printedSource.parsed.subtypes.includes("Aura")
+                    ? { sourceNotAura: true as const }
+                    : {}),
                 castX: hasVariableX(card.manaCost),
                 head: ir.head,
                 ...(ir.condition !== undefined
