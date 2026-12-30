@@ -8,6 +8,8 @@ import {
     pushSpell,
 } from "../../../__tests__/setup.helper";
 import { resolveTopOfStack } from "../../../../gre/state";
+import { validateAttackerEligibility } from "../../../../gre/combat";
+import { advancePhase } from "../../../../gre/phases";
 import { collectTriggers } from "../../../../gre/triggers";
 import { checkAuraAttachmentSBA } from "../../../../gre/sba";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
@@ -21,6 +23,7 @@ const overencumbered = factory();
 // A new hand-written card is absent from the clean-tree registry.
 preloadDefinitions([overencumbered]);
 const ornithopter = getDefinition("1ba61ccd-4429-4f7c-b9f3-30867878d88e");
+const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function battlefieldAura(state: GameState) {
     return state.players
@@ -67,6 +70,21 @@ function enchanting(p2Artifacts: number, p2Pool = 0) {
         ],
     });
     return state;
+}
+
+/** The tax declined on p2's turn, with a creature p2 could attack with. */
+function declined() {
+    const state = enchanting(2);
+    const bear = makeInstance(grizzlyBears.id, {
+        id: "bear",
+        controllerId: "p2",
+        ownerId: "p2",
+    });
+    state.players[1].battlefield.push(bear);
+    combatBegins(state, "p2");
+    resolveTopOfStack(state);
+    applyMayPaySubmit(state, { playerId: "p2", accept: false });
+    return { state, bear };
 }
 
 // Overencumbered — {1}{W} Aura. "Enchant opponent" (CR 702.5d), an ETB that
@@ -126,15 +144,24 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         expect(head.cost).toEqual({ mana: { generic: 2 } });
     });
 
-    it("declined, creatures can't attack", () => {
-        const state = enchanting(2);
-        combatBegins(state, "p2");
-        resolveTopOfStack(state);
-        applyMayPaySubmit(state, { playerId: "p2", accept: false });
-        expect(state.cantAttackThisTurn).toBe(true);
-        expect(projectPublicState(state, 1, "p1").cantAttackThisTurn).toBe(
+    it("declined, creatures can't attack this combat", () => {
+        const { state, bear } = declined();
+        expect(validateAttackerEligibility(bear, [], state)).toEqual({
+            eligible: false,
+            reason: "Creatures can't attack this combat",
+        });
+        expect(projectPublicState(state, 1, "p1").cantAttackThisCombat).toBe(
             true
         );
+    });
+
+    it("declined, creatures may attack in a later combat this turn (CR 511.3, CR 500.8)", () => {
+        const { state, bear } = declined();
+        state.phase = "END_OF_COMBAT";
+        advancePhase(state);
+        expect(validateAttackerEligibility(bear, [], state)).toEqual({
+            eligible: true,
+        });
     });
 
     it("paid, creatures may attack and the tally was spent", () => {
@@ -142,7 +169,7 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         combatBegins(state, "p2");
         resolveTopOfStack(state);
         applyMayPaySubmit(state, { playerId: "p2", accept: true });
-        expect(state.cantAttackThisTurn).toBeUndefined();
+        expect(state.cantAttackThisCombat).toBeUndefined();
         expect(state.players[1].manaPool.C).toBe(1);
     });
 
@@ -152,6 +179,6 @@ describe("Overencumbered (CR 702.5d enchant opponent; enchanted-player combat ta
         resolveTopOfStack(state);
         expect(state.pendingChoices![0].cost).toEqual({ mana: {} });
         applyMayPaySubmit(state, { playerId: "p2", accept: true });
-        expect(state.cantAttackThisTurn).toBeUndefined();
+        expect(state.cantAttackThisCombat).toBeUndefined();
     });
 });

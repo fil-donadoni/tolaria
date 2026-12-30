@@ -616,7 +616,10 @@ export default function Board({
                     controlChangedThisTurn: state.controlChangedThisTurn,
                     playerProtectionFromEverything:
                         state.playerProtectionFromEverything,
-                    cantAttackThisTurn: state.cantAttackThisTurn,
+                    // CR 508.1c — the UI gates attacks the same way under
+                    // either scope; the combat one lifts at end of combat.
+                    cantAttackThisTurn:
+                        state.cantAttackThisTurn || state.cantAttackThisCombat,
                     allCreaturesCantBlockThisTurn:
                         state.allCreaturesCantBlockThisTurn,
                     gameOver,

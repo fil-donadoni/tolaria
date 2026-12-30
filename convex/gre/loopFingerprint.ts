@@ -345,6 +345,7 @@ export const GAME_STATE_SHAPE_RULES: {
     manaProductionColorThisTurn: HASH,
     allCreaturesMustAttack: HASH,
     cantAttackThisTurn: HASH,
+    cantAttackThisCombat: HASH,
     allCreaturesCantBlockThisTurn: HASH,
     abilityResolutionCounts: {
         kind: "new-object-entries",

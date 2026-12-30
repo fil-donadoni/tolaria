@@ -458,11 +458,13 @@ export const SCENARIO_CARD_COMBAT_FLAGS = [
     "mustBlockAllThisTurn",
 ] as const satisfies readonly (keyof CardInstanceState)[];
 
-/** The game's combat rules that are a bare marker: "creatures can't attack" /
- *  "can't block this turn" (CR 508.1c / 509.1b / 611.2c), and the two ways an
+/** The game's combat rules that are a bare marker: "creatures can't attack"
+ *  this turn or this combat / "can't block this turn" (CR 508.1c / 509.1b /
+ *  611.2c), and the two ways an
  *  effect replaces who declares this combat's blocks (CR 509.1). */
 export const SCENARIO_COMBAT_FLAGS = [
     "cantAttackThisTurn",
+    "cantAttackThisCombat",
     "allCreaturesCantBlockThisTurn",
     "blocksPredeterminedThisCombat",
     "blocksDeclaredByAttacker",
@@ -531,6 +533,7 @@ export type ScenarioCardCombatRules = Omit<
  */
 export const scenarioCombatRulesValidator = v.object({
     cantAttackThisTurn: v.optional(v.literal(true)),
+    cantAttackThisCombat: v.optional(v.literal(true)),
     allCreaturesCantBlockThisTurn: v.optional(v.literal(true)),
     blocksPredeterminedThisCombat: v.optional(v.literal(true)),
     blocksDeclaredByAttacker: v.optional(v.literal(true)),

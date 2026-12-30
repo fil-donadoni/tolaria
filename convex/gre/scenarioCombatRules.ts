@@ -15,7 +15,8 @@
 //
 // On the game, `spec.combatRules`:
 //  - CR 508.1d — `allCreaturesMustAttack`;
-//  - CR 508.1c / 611.2c — `cantAttackThisTurn`, `playerAttackRequirements`;
+//  - CR 508.1c / 611.2c — `cantAttackThisTurn`, `cantAttackThisCombat`,
+//    `playerAttackRequirements`;
 //  - CR 509.1b / 611.2c — `allCreaturesCantBlockThisTurn`,
 //    `combatBlockRestrictions`;
 //  - CR 509.1 — `blocksPredeterminedThisCombat`, `blocksDeclaredByAttacker`.
