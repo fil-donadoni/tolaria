@@ -82,16 +82,23 @@ describe("interchangeable sources make one plan (issue #15345)", () => {
         expect(ids(plan)).toEqual(["m1", "m2", "m3", "p1", "p2"]);
     });
 
+    /** Likes one plan only: two Plains, `p5` one of them. Among five alike it
+     *  does not exist, since two taps are always `p1` and `p2`. */
+    const wantsP5 = (plan: AutoTapPlan) => {
+        const plains = ids(plan).filter((id) => id.startsWith("p"));
+        return plains.length === 2 && plains.includes("p5") ? 10 : 0;
+    };
+    const WITH_P5 = ["m1", "m2", "m3", "p1", "p5"];
+
+    it("offers no plan that differs only in which twin it taps", () => {
+        expect(ids(smart(basicsBoard(), wantsP5))).not.toContain("p5");
+    });
+
     it("keeps apart a land that differs in anything but its arrival", () => {
         const state = basicsBoard();
         const marked = state.players[0].battlefield.find((c) => c.id === "p5")!;
         marked.counters = { charge: 1 };
-        // The scorer likes the marked land untapped least: only a solver that
-        // offers it as its own choice can tap it.
-        const plan = smart(state, (p) =>
-            p.some((step) => step.cardId === "p5") ? 10 : 0
-        );
-        expect(ids(plan)).toContain("p5");
+        expect(ids(smart(state, wantsP5))).toEqual(WITH_P5);
     });
 
     it("keeps apart a land another permanent is attached to", () => {
@@ -102,10 +109,7 @@ describe("interchangeable sources make one plan (issue #15345)", () => {
             controllerId: "p2",
         });
         state.players[1].battlefield.push(aura);
-        const plan = smart(state, (p) =>
-            p.some((step) => step.cardId === "p5") ? 10 : 0
-        );
-        expect(ids(plan)).toContain("p5");
+        expect(ids(smart(state, wantsP5))).toEqual(WITH_P5);
     });
 });
 
