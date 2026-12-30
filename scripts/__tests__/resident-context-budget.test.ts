@@ -91,7 +91,7 @@ const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     "gre-test": 2_717,
     grill: 4_282,
     "rules-check": 4_261,
-    "new-card": 20_936, // +131 B: the grammar-vs-Hand-Tail routing rule (issue #14056); +6 B: the Lowering step (ADR 0189, issue #12485)
+    "new-card": 21_042, // +106 B: the bot:reach:hand line in the index step (issue #15240); +131 B: the grammar-vs-Hand-Tail routing rule (issue #14056); +6 B: the Lowering step (ADR 0189, issue #12485)
     "new-op": 15_069, // +17 B: the Lowering step (ADR 0189, issue #12485)
     "create-ticket": 14_161, // +100 B: the owner-asked `**Convex I/O:**` brief paragraph (ADR 0188)
     "new-set": 33_488, // +353 B: the grammar-vs-Hand-Tail routing rule and the one-active-Target steps (issue #14056)
