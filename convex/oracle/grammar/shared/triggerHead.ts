@@ -58,6 +58,7 @@ import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 import { matchDealtDamageHead, type DamageKindIR } from "./dealtDamageHead";
+import { matchCardDrawnHead } from "./drawnHead";
 import { matchCardMilledHead } from "./milledHead";
 import {
     matchTappedForManaHead,
@@ -264,17 +265,16 @@ export type TriggerHeadIR =
      */
     | { readonly kind: "library-searched"; readonly scope: "opponents" }
     /**
-     * CR 121.1 + CR 504.1 — "whenever an opponent draws a card except the
-     * first one they draw in each of their draw steps": an opponent's draw,
-     * the draw step's turn-based draw excepted. The plain draw head ("whenever
-     * an opponent draws a card") is not read here (issue #8494).
-     * CR 603.2 + CR 121.2 — "whenever an opponent draws their second card
-     * each turn": the draw's ordinal is part of the trigger event, so only the
-     * drawing player's Nth draw this turn fires it (issue #12792).
+     * CR 121.1 — "whenever [you / an opponent / a player] draws a card":
+     * one firing per card drawn (`drawnHead.ts`). CR 504.1 — "… except the
+     * first one they draw in each of their draw steps": the draw step's
+     * turn-based draw excepted. CR 603.2 + CR 121.2 — "… draws their second
+     * card each turn": the draw's ordinal is part of the trigger event, so
+     * only the drawing player's Nth draw this turn fires it.
      */
     | {
           readonly kind: "card-drawn";
-          readonly scope: "opponents";
+          readonly scope: "you" | "opponents" | "any";
           readonly exceptTurnBasedDraw?: true;
           readonly nthDrawThisTurn?: number;
       }
@@ -1378,12 +1378,6 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever an opponent draws a card except the first one they draw in each of their draw steps",
         { kind: "card-drawn", scope: "opponents", exceptTurnBasedDraw: true },
     ],
-    // CR 603.2 + CR 121.2 — the drawing player's own tally of draws this turn
-    // ("their second card each turn" = the draw whose prior count is 1).
-    [
-        "whenever an opponent draws their second card each turn",
-        { kind: "card-drawn", scope: "opponents", nthDrawThisTurn: 2 },
-    ],
     // CR 702.174c — a gift-paid instant or sorcery of yours, or a gift
     // trigger of a permanent you control, resolving.
     ["whenever you give a gift", { kind: "gift-given", scope: "you" }],
@@ -2314,6 +2308,10 @@ function readHead(span: string): TriggerHeadIR | null {
     // and the card type are read, not enumerated.
     const milled = matchCardMilledHead(span);
     if (milled !== null) return milled;
+    // CR 121.1 — "whenever <a player> draws a card", or their Nth card
+    // this turn: the drawer and the ordinal are read, not enumerated.
+    const drawn = matchCardDrawnHead(span);
+    if (drawn !== null) return drawn;
     // CR 120.3 — "<recipient> is dealt [combat | noncombat] damage".
     const dealt = matchDealtDamageHead(span);
     if (dealt !== null) return dealt;

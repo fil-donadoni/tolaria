@@ -1523,8 +1523,8 @@ export interface TriggerDescriptor {
      * zone, and is ALSO the `self-in-graveyard` condition, which CR 603.4
      * checks again as the ability resolves. Only the
      * heads whose factory takes a zone (`zonedHead`): phase, non-self
-     * `entered`, `card-milled`, non-self `spell-cast` and
-     * `attacks-unblocked` (a graveyard only for the last three), and
+     * `entered`, `card-milled`, `card-drawn`, non-self `spell-cast` and
+     * `attacks-unblocked` (a graveyard only for the last four), and
      * `counter-removed`; any other head refuses it rather than drop it.
      */
     readonly zone?: "graveyard" | "exile";
@@ -2289,6 +2289,17 @@ function spellCastZone(
     if (head.scope === "self" || descriptor.zone !== "graveyard")
         throw new Error(
             `trigger ${descriptor.id}: a spell-cast head functions from a graveyard only, and never in its self form`
+        );
+    return descriptor.zone;
+}
+
+/** CR 113.6m — the zone a `card-drawn` head functions from ("when you draw
+ *  your third card in a turn, return this card from your graveyard"): a
+ *  graveyard only, the card already there as the card is drawn. */
+function drawnZone(descriptor: TriggerDescriptor): "graveyard" {
+    if (descriptor.zone !== "graveyard")
+        throw new Error(
+            `trigger ${descriptor.id}: a card-drawn head functions from a graveyard, never from ${descriptor.zone}`
         );
     return descriptor.zone;
 }
@@ -3278,8 +3289,8 @@ function resolveTriggerHead(
                 ? ability
                 : { ...ability, zone: spellCastZone(descriptor, head) };
         }
-        case "card-drawn":
-            return drawTrigger({
+        case "card-drawn": {
+            const ability = drawTrigger({
                 ...common,
                 scope: head.scope,
                 ...(head.exceptTurnBasedDraw === true
@@ -3290,6 +3301,10 @@ function resolveTriggerHead(
                     (gating as { condition?: DrawCondition }).condition
                 ),
             });
+            return descriptor.zone === undefined
+                ? ability
+                : { ...ability, zone: drawnZone(descriptor) };
+        }
         case "card-discarded":
             return discardTrigger({
                 ...common,
@@ -3550,6 +3565,7 @@ function zonedHead(kind: TriggerHead["kind"]): boolean {
         kind === "phase" ||
         kind === "entered" ||
         kind === "card-milled" ||
+        kind === "card-drawn" ||
         kind === "spell-cast" ||
         kind === "attacks" ||
         kind === "attacks-unblocked" ||

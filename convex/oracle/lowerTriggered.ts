@@ -204,6 +204,14 @@ function sourceExempt(head: {
         : {};
 }
 
+/** CR 109.5 + CR 102.2 — the drawer a draw head names, as the engine's
+ *  `DrawTriggerScope` (relative to the ability's controller). */
+const DRAW_SCOPES = {
+    you: "your",
+    opponents: "opponents",
+    any: "each",
+} as const;
+
 /** Head IR → the engine-side head descriptor. */
 function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
@@ -350,7 +358,7 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
         case "card-drawn":
             return {
                 kind: "card-drawn",
-                scope: head.scope,
+                scope: DRAW_SCOPES[head.scope],
                 ...(head.exceptTurnBasedDraw === true
                     ? { exceptTurnBasedDraw: true as const }
                     : {}),
@@ -816,6 +824,13 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
     // searcher, who is "that player" of the body.
     const searcher =
         head.kind === "library-searched" ? { ref: "$event.playerId" } : null;
+    // CR 121.1 — "whenever an opponent / a player draws a card" names the
+    // drawer, who is "that player" of the body (`CARD_DRAWN.playerId`);
+    // behind "you" the drawer is the controller.
+    const drawer =
+        head.kind === "card-drawn" && head.scope !== "you"
+            ? { ref: "$event.playerId" }
+            : null;
     // CR 702.33d — "whenever a player / an opponent kicks a spell" names the
     // kicker, who is "that player" of the body; behind "you" the kicker is the
     // controller. `SPELL_KICKED.casterId` is the kicker (`$event.casterId`).
@@ -894,6 +909,7 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
             : {}),
         ...(caster !== null ? { player: caster } : {}),
         ...(searcher !== null ? { player: searcher } : {}),
+        ...(drawer !== null ? { player: drawer } : {}),
         ...(kicker !== null ? { player: kicker } : {}),
         // CR 603.2 + CR 608.2h — the spell a cast head fired on, for a stack
         // verb ("counter it"); `$event.spell` is the censused stack-object ref.
@@ -1496,6 +1512,10 @@ export function lowerTriggeredAbility(input: {
     readonly oracleText: string;
     /** CR 201.5 — the card's printed name, for the prompts a body emits. */
     readonly cardName: string;
+    /** CR 303.4f — the printed source is no Aura, so returning it to the
+     *  battlefield owes no host. Absent where the source is unknown (a
+     *  granted ability) or is an Aura. */
+    readonly sourceNotAura?: true;
     readonly head: TriggerHeadIR;
     readonly condition?: TriggerConditionIR;
     /** CR 603.2 — "This ability triggers only twice each turn." */
@@ -1564,8 +1584,21 @@ export function lowerTriggeredAbility(input: {
         (input.head.kind === "attacks" &&
             input.head.scope === "yours" &&
             input.head.oneOrMore === true) ||
-        untilEndOfTurnHead;
-    if (input.effects.some(returnsSelfToBattlefieldUnattached))
+        untilEndOfTurnHead ||
+        // CR 121.1 + CR 113.6m — "when you draw your third card in a turn,
+        // return this card from your graveyard": the graveyard scan watches
+        // every draw, so the card must already be there as the card is drawn.
+        input.head.kind === "card-drawn";
+    // CR 303.4f — an Aura put onto the battlefield by an effect naming no host
+    // has its controller choose one as it enters, a choice this lowering does
+    // not raise. A non-Aura source needs none; only the draw head has a
+    // fixture for it on this slot.
+    const hostlessReturn =
+        input.sourceNotAura === true && input.head.kind === "card-drawn";
+    if (
+        !hostlessReturn &&
+        input.effects.some(returnsSelfToBattlefieldUnattached)
+    )
         return {
             ok: false,
             reason: 'a triggered "return this card from your graveyard to the battlefield" names no host for an Aura (CR 303.4f) and has no fixture on this slot',
@@ -1573,7 +1606,7 @@ export function lowerTriggeredAbility(input: {
     if (fromGraveyard && !graveyardCapableHead)
         return {
             ok: false,
-            reason: 'a graveyard-zone ability needs an "at the beginning of", another-permanent "enters" or "you attack with one or more" head (CR 113.6m)',
+            reason: 'a graveyard-zone ability needs an "at the beginning of", another-permanent "enters", "you attack with one or more" or draw head (CR 113.6m)',
         };
     // CR 603.4 — the cycled factory takes no intervening-if, so a condition
     // behind this head would be dropped silently: refuse it instead.

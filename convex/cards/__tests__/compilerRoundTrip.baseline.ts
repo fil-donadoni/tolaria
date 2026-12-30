@@ -703,7 +703,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Shapeshifter",
     "Shelkin Brownie",
     "Shelldock Isle",
-    "Sheoldred, the Apocalypse",
     "Shield of the Ages",
     "Shyft",
     "Sibilant Spirit",
