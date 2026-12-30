@@ -11684,7 +11684,7 @@ function lowerMoveFrame(
             !namesOwnCardInGraveyard(object.subject, site)
         )
             return unlowerable(
-                `"${frame.phrase}" shuffles an object no head put into a graveyard`
+                `"${frame.phrase}": only the trigger's own card, put into a graveyard by its head, is shuffled by this frame`
             );
         const bind = walk.nextBind("shuffled");
         return lowered([
