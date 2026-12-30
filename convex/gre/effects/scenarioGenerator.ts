@@ -10958,7 +10958,11 @@ function sweepFilterSpecs(
     // outside; only a creature has a power to bound.
     const hasPowerBound =
         f.powerAtLeast !== undefined || f.powerAtMost !== undefined;
-    if (hasPowerBound && !types.includes("Creature")) return null;
+    if (
+        hasPowerBound &&
+        (types.length === 0 || !types.every((t) => t === "Creature"))
+    )
+        return null;
     const memberPower = f.powerAtLeast ?? f.powerAtMost;
     const subtypes = asList<string>(f.subtype as string | string[] | undefined);
     const noTypes = asList<SweepCardType>(f.excludeType);
