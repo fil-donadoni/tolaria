@@ -1,19 +1,22 @@
 import { FORMAT_LABELS, toFormatId } from "@convex/formatAdmission";
-import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/ui/empty-state";
+import { TabsContent } from "@/components/ui/tabs";
 import type { BotGapGroup } from "~/lib/corpusCoverage";
 
+/** One reason's tab panel. The height is fixed and the list scrolls inside it,
+ *  so neither a long list nor a tab switch moves the page. `flex-none` because
+ *  the panel's own `flex-1` would size it to its content instead. */
 export default function CorpusBotGapGroup({ group }: { group: BotGapGroup }) {
     return (
-        <section
+        <TabsContent
+            value={group.cause}
             data-bot-gap-cause={group.cause}
-            className="flex flex-col gap-3"
+            className="flex h-[60vh] flex-none flex-col gap-3 overflow-y-auto pr-1"
         >
-            <div className="flex items-center justify-between gap-3">
-                <h3 className="type-panel-title text-parchment">
-                    {group.label}
-                </h3>
-                <Badge variant="count">{group.cards.length}</Badge>
-            </div>
+            <p className="type-secondary text-text-muted">{group.label}</p>
+            {group.cards.length === 0 && (
+                <EmptyState message="No card matches." />
+            )}
             <ul className="flex flex-col gap-3">
                 {group.cards.map((card) => (
                     <li key={card.oracleId}>
@@ -31,6 +34,6 @@ export default function CorpusBotGapGroup({ group }: { group: BotGapGroup }) {
                     </li>
                 ))}
             </ul>
-        </section>
+        </TabsContent>
     );
 }
