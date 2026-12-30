@@ -489,6 +489,7 @@ export {
     getPlayer,
 };
 import { revertBestow } from "./bestow";
+import { countTermAsEntering } from "../cards/compiledStatics";
 import { clearCardFieldsAt } from "./state/cardFieldLifecycle";
 import { collectLingeringSnapshots } from "./lingeringStatics";
 import { orderTopAnswerIsPublic } from "./libraryKnownRuns";
@@ -4810,6 +4811,10 @@ export function applyEntersWithCounters(
         /** CR 614.12 — the ids entering in the same event, already pushed onto
          *  the battlefield by the caller: their effects do not apply yet. */
         enteringTogether?: ReadonlySet<string>;
+        /** CR 614.12 — the permanent was put onto the battlefield from its
+         *  owner's graveyard: as the entry replacement is applied it is still
+         *  there, so a count of that graveyard includes it. */
+        fromGraveyard?: boolean;
     }
 ): Record<string, number> {
     let delta = resolveEntersWithCounters(def, {
@@ -4828,6 +4833,25 @@ export function applyEntersWithCounters(
             opponentLostLifeThisTurn(state, card),
         // CR 109.5 — "if YOU cast it".
         controllerId: card.controllerId,
+        // CR 614.12 — a counted set, read off the board as it is before the
+        // permanent enters: the same one applier, so every site counts alike.
+        countOnEntry: (term) =>
+            state === undefined
+                ? 0
+                : countTermAsEntering(
+                      term,
+                      card as never,
+                      state as never,
+                      STATIC_EFFECT_CTX,
+                      {
+                          ...(opts?.fromGraveyard === true
+                              ? { fromGraveyardOf: card.ownerId }
+                              : {}),
+                          ...(opts?.enteringTogether !== undefined
+                              ? { enteringTogether: opts.enteringTogether }
+                              : {}),
+                      }
+                  ),
     });
     // CR 614.1c — an accepted "you may have this enter with N counters" answer
     // (`mayEnterWithCounters`) adds to whatever the definition declares, and
@@ -14215,7 +14239,10 @@ function stageReanimatedOnBattlefield(
         putDef ?? undefined,
         { manaSpentToCast: {} },
         state,
-        { enteringTogether: entryOpts?.enteringTogether }
+        {
+            enteringTogether: entryOpts?.enteringTogether,
+            fromGraveyard: entryOpts?.enteredFromGraveyard === true,
+        }
     );
     // CR 122.6 (issue #3814) — the putting effect's own counters. They come
     // from the effect, not from an ability of the entering permanent, so the

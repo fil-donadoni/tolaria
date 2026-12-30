@@ -32,7 +32,7 @@
 import { isSelfPhrase } from "./cost";
 import { signedModifier } from "./effectClause";
 import { isOwnName } from "./ownName";
-import { numberOfSetRule } from "./quantity";
+import { countedSetRule, numberOfSetRule, type CountedSetIR } from "./quantity";
 import {
     descriptorRule,
     staticFilterFromDescriptor,
@@ -243,8 +243,16 @@ function graveyardCardKind(
     readonly types?: readonly CardType[];
     readonly subtypes?: readonly string[];
 }> {
-    const { types, subtypes, subtypeUnion, card, plural, ...rest } = descriptor;
-    if (card !== true || plural !== true || Object.keys(rest).length > 0)
+    // The number the wrapper printed was checked by the set reader.
+    const {
+        types,
+        subtypes,
+        subtypeUnion,
+        card,
+        plural: _,
+        ...rest
+    } = descriptor;
+    if (card !== true || Object.keys(rest).length > 0)
         return fail(`"${term}" is not a kind of card a count names`, term);
     // CR 205.3 — two subtypes that no printed "and" joins are one card's both.
     if ((subtypes?.length ?? 0) > 1 && subtypeUnion !== true)
@@ -275,10 +283,33 @@ function readCdaTerm(term: string, ctx: unknown): RuleResult<CompiledCdaTerm> {
                       ? ("controller" as const)
                       : ("opponents" as const),
         });
+    return readStaticSet(term, numberOfSetRule, ctx);
+}
+
+/**
+ * CR 613.4c / 614.12 — "for each <set>" as a count the engine evaluates: the
+ * same static counted set as a characteristic-defining size's "the number of
+ * <sets>", printed singular. One reader for every position that reads a set
+ * live (a P/T bonus) or once (the counters a permanent enters with).
+ */
+export function readForEachTerm(
+    span: string,
+    ctx: unknown
+): RuleResult<CompiledCdaTerm> {
+    return readStaticSet(span, countedSetRule, ctx);
+}
+
+/** The shared counted set (`quantity.ts`) read through `reader`, kept to the
+ *  sets a static count can say. */
+function readStaticSet(
+    term: string,
+    reader: Rule<CountedSetIR>,
+    ctx: unknown
+): RuleResult<CompiledCdaTerm> {
     // CR 404.1 — "your opponents' graveyards" is the same phrase over fewer
     // graveyards: the shared reader reads the cards, this one the owners.
     const opponents = term.endsWith(OPPONENTS_GRAVEYARDS);
-    const set = numberOfSetRule.run(
+    const set = reader.run(
         opponents
             ? term.slice(0, -OPPONENTS_GRAVEYARDS.length) + ALL_GRAVEYARDS
             : term,

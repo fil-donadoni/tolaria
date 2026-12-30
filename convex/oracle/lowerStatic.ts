@@ -65,6 +65,7 @@ import {
     CONDITION_FILTER_FIELDS,
     MATERIALISED_FILTER_FIELDS,
     STATIC_FILTER_FIELDS,
+    type CompiledCdaTerm,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -221,7 +222,8 @@ export interface LoweredStatic {
             | number
             | "X"
             | { ifOpponentLostLifeThisTurn: number }
-            | { ifCast: CastProvenanceTest; count: number };
+            | { ifCast: CastProvenanceTest; count: number }
+            | { countedSet: CompiledCdaTerm };
     };
     /** CR 614.12a / 205.3m — "As this enters, choose a creature type". */
     readonly asEntersCreatureType?: true;
@@ -532,6 +534,21 @@ export function lowerStaticClause(
                 },
             };
         }
+        case "self-pt-buff-counted":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "pt-buff",
+                            appliesTo: "self",
+                            power: clause.power,
+                            toughness: clause.toughness,
+                            count: clause.count,
+                        },
+                    ],
+                },
+            };
         case "self-pt-buff-per-graveyard-card":
             return {
                 ok: true,
@@ -2498,6 +2515,10 @@ function lowerHostClause(
                     ...scope,
                     power: effect.power,
                     toughness: effect.toughness,
+                    // CR 613.4c — "for each <set>", re-read at every stat read.
+                    ...(effect.count !== undefined
+                        ? { count: effect.count }
+                        : {}),
                 });
                 break;
             case "keyword-grant":

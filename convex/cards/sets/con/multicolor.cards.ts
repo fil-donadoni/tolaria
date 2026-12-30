@@ -13,7 +13,6 @@ import { defineCard } from "../../types";
 // 2/2 base; CR 602.1 activated ability with a Forest-or-Plains sacrifice cost,
 // `sacrificeFilter.subtypes`; CR 701.23 search with `min: 0` = "fail to find"
 // legal, CR 701.24 shuffle.)
-// hand-tail: This creature gets +N/+N for each land card in your graveyard (#7238)
 export const knightOfTheReliquary = defineCard(() => ({
     id: "ad8b8518-c09e-4cb7-95b2-08e4e370d89c",
     name: "Knight of the Reliquary",
