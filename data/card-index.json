@@ -7262,6 +7262,16 @@
         "source": "compiled"
     },
     {
+        "name": "Atsushi, the Blazing Sky",
+        "scryfallId": "73b64c17-8a52-4d9d-a28b-7e0e945be059",
+        "oracleId": "535f405d-94df-4f45-aedc-b331103720b7",
+        "firstSet": "neo",
+        "firstPrintId": "73b64c17-8a52-4d9d-a28b-7e0e945be059",
+        "firstPrintSet": "neo",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Attended Knight",
         "scryfallId": "c0f5cb3f-c27d-4b35-930f-00d806393796",
         "oracleId": "b3eb8f65-5eba-42a9-a1b4-4f37b14d03d9",
@@ -10895,6 +10905,16 @@
         "firstPrintId": "27855a38-a682-4f97-ad22-ac625e86faec",
         "firstPrintSet": "khm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Bejeweled Warg",
+        "scryfallId": "e95eba5c-e0d6-46b4-a0be-8e373b2185ea",
+        "oracleId": "051ff7e0-dd00-4467-8796-a5d1c21934ed",
+        "firstSet": "hob",
+        "firstPrintId": "e95eba5c-e0d6-46b4-a0be-8e373b2185ea",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -25448,6 +25468,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cosmogrand Zenith",
+        "scryfallId": "b3c1e5e3-4e6b-456a-958c-7a75c38f8183",
+        "oracleId": "e2cd65f6-7cbc-497c-bdc9-698ff17da31e",
+        "firstSet": "eoe",
+        "firstPrintId": "b3c1e5e3-4e6b-456a-958c-7a75c38f8183",
+        "firstPrintSet": "eoe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Cost of Brilliance",
         "scryfallId": "3a46816b-9f75-4c72-9ec6-cded6a4a0d01",
         "oracleId": "b45afde2-eaaf-4174-8082-d344efa54c44",
@@ -35246,6 +35276,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dreamshackle Geist",
+        "scryfallId": "1b81d90b-708a-48c9-a478-e3b0a3d7e982",
+        "oracleId": "aa40d270-63d7-4022-ade9-67c1ab65ef70",
+        "firstSet": "vow",
+        "firstPrintId": "1b81d90b-708a-48c9-a478-e3b0a3d7e982",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dreamstone Hedron",
         "scryfallId": "79090d66-19ab-456e-96c0-023c84f4e521",
         "oracleId": "0e2575be-c596-4c8c-bf07-7941ca065721",
@@ -37790,6 +37830,16 @@
         "firstSet": "ice",
         "firstPrintId": "210f6fab-62f0-42ab-bd01-00d647bd25e7",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Elder Gargaroth",
+        "scryfallId": "d51269cf-a333-4a64-94cd-245798d840d2",
+        "oracleId": "397b9dcf-690a-4a58-8637-bb9baab7cc2f",
+        "firstSet": "m21",
+        "firstPrintId": "d51269cf-a333-4a64-94cd-245798d840d2",
+        "firstPrintSet": "m21",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Elder Land Wurm",
@@ -41150,6 +41200,16 @@
         "source": "compiled"
     },
     {
+        "name": "Etherwrought Page",
+        "scryfallId": "568785f1-47c7-4011-926f-44693f7e0233",
+        "oracleId": "f1c87913-9374-41d7-ae70-444d427290b4",
+        "firstSet": "arb",
+        "firstPrintId": "568785f1-47c7-4011-926f-44693f7e0233",
+        "firstPrintSet": "arb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ettercap // Web Shot",
         "scryfallId": "8f5228dc-ec9d-456f-a89c-1bc592a1bbab",
         "oracleId": "e0b5b3af-af89-4b91-8b55-947ec095d6f2",
@@ -44195,6 +44255,16 @@
         "firstPrintId": "17fab75f-7ff9-4c50-a6f7-03a85cd275bf",
         "firstPrintSet": "trk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ferocification",
+        "scryfallId": "78db4260-6fc8-4500-afd7-2c845ac0d53b",
+        "oracleId": "814e06c0-9b61-4a64-8c67-73a8eb00a768",
+        "firstSet": "otj",
+        "firstPrintId": "78db4260-6fc8-4500-afd7-2c845ac0d53b",
+        "firstPrintSet": "otj",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -55688,6 +55758,16 @@
         "source": "compiled"
     },
     {
+        "name": "Graviton, Fundamental Force",
+        "scryfallId": "127cfe92-0433-46b7-a2b4-c0d858ce8c6c",
+        "oracleId": "eab391d2-ccdd-401c-8f10-69aac4619213",
+        "firstSet": "msc",
+        "firstPrintId": "127cfe92-0433-46b7-a2b4-c0d858ce8c6c",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gravity Negator",
         "scryfallId": "85f9b63e-6ecc-4d85-9724-87b8176ae6a6",
         "oracleId": "18dcf3db-d6c6-4780-a931-546e71a3ae3f",
@@ -62426,6 +62506,16 @@
         "firstPrintSet": "cmr"
     },
     {
+        "name": "Hullbreaker Horror",
+        "scryfallId": "4b546bcf-2e86-42af-bf32-81c7fd36ef8c",
+        "oracleId": "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15",
+        "firstSet": "vow",
+        "firstPrintId": "4b546bcf-2e86-42af-bf32-81c7fd36ef8c",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hullcarver",
         "scryfallId": "817b5b18-beb5-48c8-aa45-0515ff9ca5da",
         "oracleId": "931c2153-e5e5-4642-bff0-f9dadcc24c9a",
@@ -68140,6 +68230,16 @@
         "source": "compiled"
     },
     {
+        "name": "Junji, the Midnight Sky",
+        "scryfallId": "9033cf27-d9e6-49b8-8ee1-c1f38c9680b9",
+        "oracleId": "78a48f4e-ba4c-4d8d-938a-9ddb342a885b",
+        "firstSet": "neo",
+        "firstPrintId": "9033cf27-d9e6-49b8-8ee1-c1f38c9680b9",
+        "firstPrintSet": "neo",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Junk Diver",
         "scryfallId": "c4f5a9d8-80b9-4765-adb2-10d53baaacb0",
         "oracleId": "08c595da-9305-42a9-b72f-5ccc546edc01",
@@ -71827,6 +71927,16 @@
         "firstPrintId": "594cb7dc-ea88-4909-ab40-1d40fecc9817",
         "firstPrintSet": "m20",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Kykar, Zephyr Awakener",
+        "scryfallId": "6c980998-7124-4ec6-a0b6-e8d9a2364925",
+        "oracleId": "0156c94b-e64c-49de-a46c-a203c5e05e98",
+        "firstSet": "fdn",
+        "firstPrintId": "6c980998-7124-4ec6-a0b6-e8d9a2364925",
+        "firstPrintSet": "fdn",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -83109,6 +83219,16 @@
         "firstPrintSet": "tla"
     },
     {
+        "name": "Momo, Playful Pet",
+        "scryfallId": "9350bf4a-fa12-4867-b31f-1f1394d99571",
+        "oracleId": "85ee8ab6-8db5-45d7-85ae-64838771146a",
+        "firstSet": "tla",
+        "firstPrintId": "9350bf4a-fa12-4867-b31f-1f1394d99571",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Momo, Rambunctious Rascal",
         "scryfallId": "6eebedac-4b53-4b4f-a96b-a5a804b90a83",
         "oracleId": "8854222e-590f-4fc0-b5d7-bf3d986b8507",
@@ -89312,6 +89432,16 @@
         "firstPrintId": "02d68a38-2e0b-401b-b67d-a55e2af5b18d",
         "firstPrintSet": "lci",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Oltec Matterweaver",
+        "scryfallId": "f4f2a818-9fd1-41db-967e-7d2c9b4e4c2f",
+        "oracleId": "3cb91696-242f-4e91-806b-61b1bb45a20c",
+        "firstSet": "big",
+        "firstPrintId": "f4f2a818-9fd1-41db-967e-7d2c9b4e4c2f",
+        "firstPrintSet": "big",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -108889,6 +109019,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sawblade Slinger",
+        "scryfallId": "225773f9-1843-4ee0-8564-8e4a5dfef775",
+        "oracleId": "df7397b6-9a37-4012-8677-ae8e3b7c4bc3",
+        "firstSet": "vow",
+        "firstPrintId": "225773f9-1843-4ee0-8564-8e4a5dfef775",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sawtooth Loon",
         "scryfallId": "31b0a87f-e946-4ef1-b30d-fe32c19a0f52",
         "oracleId": "b917e472-2550-4381-b756-45487c2c187a",
@@ -113029,6 +113169,16 @@
         "source": "compiled"
     },
     {
+        "name": "Shambling Ghast",
+        "scryfallId": "d96198a7-dd19-4940-bf8f-23135011fc84",
+        "oracleId": "e5e6229a-3422-4afd-9a87-86daa2d31d3a",
+        "firstSet": "afr",
+        "firstPrintId": "d96198a7-dd19-4940-bf8f-23135011fc84",
+        "firstPrintSet": "afr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Shambling Ghoul",
         "scryfallId": "fd8061d2-84ce-4e4a-9911-ffc9833749da",
         "oracleId": "2acc1657-d716-41d7-aedf-9b080a58ec83",
@@ -115502,6 +115652,16 @@
         "firstPrintId": "da253fa8-d6ab-4f02-b3ac-d2b6ad48ded8",
         "firstPrintSet": "s99",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Silverback Elder",
+        "scryfallId": "b987664f-0b74-4c0a-b306-14767a55559a",
+        "oracleId": "b1a0ae56-77aa-43ad-9aa8-dc1ab779e9d9",
+        "firstSet": "dmu",
+        "firstPrintId": "b987664f-0b74-4c0a-b306-14767a55559a",
+        "firstPrintSet": "dmu",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -132680,6 +132840,16 @@
         "firstPrintId": "77134e93-4c03-476b-ab60-d8fb48f7a74f",
         "firstPrintSet": "msc",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "The Wiley Speedster",
+        "scryfallId": "7ba815c0-a1c7-42c2-b1f8-a999f68704c5",
+        "oracleId": "1a0ff3b5-cd25-4803-a7ee-614348b4e0aa",
+        "firstSet": "unk",
+        "firstPrintId": "7ba815c0-a1c7-42c2-b1f8-a999f68704c5",
+        "firstPrintSet": "unk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

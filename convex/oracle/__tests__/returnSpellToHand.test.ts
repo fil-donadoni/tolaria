@@ -3,8 +3,8 @@
 //  1. GOLDEN forms — real corpus cards compiled whole produce `moveSpellFromStack`
 //     over the announced spell slot (the `moveZone` Verb Frame), destination hand (never `counter`: CR 701.6a
 //     cancels a spell, a bounce does not).
-//  2. REFUSALS — neighbours this rule must NOT read: a restricted spell, a
-//     spell-or-permanent union, a spell sent to a library.
+//  2. REFUSALS — neighbours this rule must NOT read: a spell-or-permanent
+//     union, a spell sent to a library or to the caster's hand, a sweep.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -47,11 +47,31 @@ describe("return target spell to its owner's hand (CR 400.7)", () => {
         );
     });
 
+    it("reads a spell you don't control as an opponent's spell (CR 112.2, CR 102.2)", () => {
+        const outcome = compileCard(
+            instant(
+                "Probe",
+                "{U}",
+                "Return target spell you don't control to its owner's hand."
+            )
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.targetRequirement).toEqual({
+            type: "spell",
+            count: 1,
+            controller: "opponent",
+        });
+        expect(outcome.definition.effects).toEqual([
+            {
+                op: "moveSpellFromStack",
+                target: { target: 0 },
+                destination: "hand",
+            },
+        ]);
+    });
+
     it.each([
-        [
-            "a spell you don't control",
-            "Return target spell you don't control to its owner's hand.",
-        ],
         [
             "a spell-or-creature union",
             "Return target spell or creature to its owner's hand.",

@@ -561,7 +561,8 @@ export default function PendingChoicePrompt({
                                         Decline
                                     </Button>
                                 </div>
-                            ) : choice.kind === "trigger-mode" && max > 1 ? (
+                            ) : choice.kind === "trigger-mode" &&
+                              (max > 1 || min === 0) ? (
                                 <TriggerModeMultiPick
                                     key={choice.choiceId}
                                     choice={choice}

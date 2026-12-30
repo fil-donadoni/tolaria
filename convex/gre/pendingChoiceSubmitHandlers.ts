@@ -621,7 +621,10 @@ export function submitTriggerMode(
     const ids = validateOfferedModes(head, args.cardInstanceIds);
     const stackItem = choiceStackItem(state, head.stackItemId);
     if (!stackItem) throw new Error("Stack item not found");
-    stampAnnouncedModes(stackItem, ids);
+    // CR 700.2b — "If no mode is chosen, the ability is removed from the
+    // stack" (an "up to one" announcement that chose none).
+    if (ids.length === 0) state.stack.splice(state.stack.indexOf(stackItem), 1);
+    else stampAnnouncedModes(stackItem, ids);
     dequeueHead(state, queue);
     if (queue.length > 0) {
         // Another choice is still queued (a second controller's own
