@@ -29205,6 +29205,7 @@
         {"id":"603.2","line":"// CR 701.23a / 603.2 (issue #788) — a `search-library` choice commits","sites":1,"status":"baseline"},
         {"id":"700.2a","line":"// CR 700.2a / 107.3a via CR 602.2b — mode first, then X: both are","sites":1,"status":"confirmed","ruleHash":"049e3399de407809"},
         {"id":"117.3a","line":"// 2 damage to you unless you pay {B}{B}.\" (CR 603.6a upkeep trigger + CR 117.3a","sites":1,"status":"baseline"},
+        {"id":"118.3","line":"* cards. If you do, draw three cards\" (CR 118.3: a cost is payable only with","sites":1,"status":"confirmed","ruleHash":"61d0cf80a98d7f13"},
         {"id":"117","line":"it(\"cast/activation payment in progress maps to priority (CR 117)\", () => {","sites":1,"status":"baseline"},
         {"id":"602.5","line":"// `activations` (CR 602.5, per ability) because the engine keeps the two","sites":1,"status":"confirmed","ruleHash":"e5faf05d78d071fd"},
         {"id":"103.6a","line":"* CR 103.6a — \"If a card allows a player to begin the game with that card on","sites":1,"status":"confirmed","ruleHash":"b2bddfea6138edb9"},

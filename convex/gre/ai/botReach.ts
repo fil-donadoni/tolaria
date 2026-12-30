@@ -111,6 +111,7 @@ import { countedReturnPose } from "./botReachCountedReturn";
 import { countedAmountPose } from "./botReachCountedAmount";
 import { graveyardReturnPose } from "./botReachGraveyardReturn";
 import { mayPayGraveyardPose } from "./botReachMayPayGraveyard";
+import { mayPayHandCount } from "./botReachMayPayHand";
 import { sacOutletPose } from "./botReachSacOutlet";
 import { graveyardPlayPose } from "./botReachGraveyardPlay";
 import { blinkPose } from "./botReachBlink";
@@ -1396,8 +1397,10 @@ export function botReachSpec(
         // A real filler in hand did: holding a second copy of the card, the
         // search's interchangeable-copy collapse (issue #3593) could pick the
         // filler as the representative and the card read as never chosen.
+        // A may-pay hand leg spends cards held beside the card, once the card
+        // has left the hand: the hand holds enough to pay it.
         hiddenHand: {
-            me: 1,
+            me: Math.max(1, mayPayHandCount(def)),
             ...(opponentDiscards(def) ? { opp: TARGET_HAND } : {}),
         },
         activePlayer: window === OPPONENT_END_STEP_WINDOW ? "opp" : "me",
