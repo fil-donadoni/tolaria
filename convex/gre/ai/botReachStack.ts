@@ -164,9 +164,10 @@ function spellFits(name: string, req: TargetRequirement): boolean {
     );
 }
 
-/** A board-read upper bound ("X or less, where X is the number of Faeries you
- *  control") is unknown until the target is chosen, but a tally is never below
- *  0: the spell posed under it is one of mana value 0. Every other bound is
+/** A bound read off the source or the board when the target is chosen
+ *  (counters on the source, life gained this turn, "the number of Faeries you
+ *  control") is unknown here, but a tally is never below 0: under such an
+ *  upper bound the spell posed is one of mana value 0. Every other bound is
  *  read as it stands. */
 function posedMvFilter(
     filter: TargetRequirement["mvFilter"]

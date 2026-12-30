@@ -2922,7 +2922,8 @@ export function realizeManaAbilityTapBonus(state: GameState): void {
  *     source permanent — Ward, `rules.ts`). Re-deriving it from static card
  *     data at resolution would fizzle a Ward trigger whenever its source
  *     permanent left the battlefield, which CR 702.21a does not do. Abilities
- *     therefore keep the zone-existence-only behaviour.
+ *     therefore keep the zone-existence-only behaviour, save the mana-value
+ *     bounds read off the board again (`abilitySpellTargetKeepsLiveBound`).
  *
  *  Anything this can't confidently resolve a requirement for falls back to
  *  the pre-existing zone-existence answer (fail-OPEN by design: this gate
