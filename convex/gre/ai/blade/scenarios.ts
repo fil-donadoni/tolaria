@@ -154,6 +154,75 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10514: the enumerator priced the tap plan without targets and then dropped every target that did not earn the reduction, even when no matching spell was on the stack and the plan already paid the full cost, so Mystical Dispute was never offered against a non-blue spell (`bot:reach` read it `frozen`, `no-legal-move`). `targetConditionalCostPricings` prices each answer to the condition separately.",
     },
     {
+        // CR 601.2c — "Exile any number of target spells": the open-ended
+        // spell group is announced with the spell on the stack.
+        label: "Open-ended spell group: exiles the creature spell on the stack with Mindbreak Trap",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                { name: "Island", owner: "opp", zone: "battlefield" },
+                { name: "Island", owner: "opp", zone: "battlefield" },
+                { name: "Island", owner: "opp", zone: "battlefield" },
+                { name: "Island", owner: "opp", zone: "battlefield" },
+                { name: "Mindbreak Trap", owner: "opp", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            turn: 6,
+            priority: "opp",
+            passCount: 1,
+            landsPlayed: { me: 1 },
+            libraryCount: 20,
+            // The opponent tapped out for Craw Wurm and passed: the bot
+            // holds priority over it.
+            stack: [{ kind: "spell", name: "Craw Wurm", controller: "me" }],
+        },
+        bot: "opp",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Mindbreak Trap" }],
+        },
+        note: 'Issue #14431: the enumerator read an open-ended count at its minimum, so "any number of target spells" was only ever announced with zero targets, which dominance pruned as a no-op (`bot:reach` read it `ignored`, `never-chosen`, the card move `pruned`). An open-ended spell group is enumerated at every size up to the spells on the stack.',
+    },
+    {
         // CR 601.2f — "costs {3} less to cast if it targets a tapped creature":
         // two Plains pay Seized from Slumber only for the creature that earns
         // the reduction. The opponent's Craw Wurm attacked last turn and stays

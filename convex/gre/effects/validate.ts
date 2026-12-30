@@ -4682,7 +4682,7 @@ function isForEachSelector(value: unknown): boolean {
             if (typeof s.includeSource !== "boolean") return false;
             if (s.zone !== "graveyard") return false;
         }
-        return !("zone" in s) || s.zone === "graveyard";
+        return !("zone" in s) || s.zone === "graveyard" || s.zone === "stack";
     }
     // CR 607.2a — the optional `filter` narrows the pile ("each creature
     // card exiled with this artifact"), read on the exiled cards.
@@ -8317,9 +8317,11 @@ const OP_SCHEMAS: OpSchemaTable = {
     // `counter`'s graveyard default there is no zone a non-counter move
     // silently belongs in, so an omitted destination is a rejection, not a
     // default.
+    // CR 601.2c — or the `$each` spell snapshot of an open-ended announced
+    // set (`forEach { set: "targets", zone: "stack" }`).
     moveSpellFromStack: {
         required: {
-            target: isTargetRef,
+            target: (v: unknown) => isTargetRef(v) || isRefValue(v),
             destination: isSpellStackDestination,
         },
     },
@@ -9157,6 +9159,9 @@ interface RefUse {
      *  off a spell on the stack as well as off a permanent, so the position
      *  also takes a `stack-object` `$event` field. */
     stackObjectPosition?: true;
+    /** CR 112.1 — set on the refs under `moveSpellFromStack.target`, the one
+     *  position that reads a stack sweep's `$each` (a `spell` binding). */
+    spellPosition?: true;
 }
 
 /** Walks an Op's parameters collecting every `{ ref }` use, tagged by
@@ -9644,7 +9649,12 @@ type BindingKind =
      *  target, which may be a PLAYER (CR 115.4). It reads wherever the
      *  `{ target: n }` slot it stands for reads — every snapshot position,
      *  and a bare player position, where a permanent member skips the Op. */
-    | "target";
+    | "target"
+    /** A stack-narrowed targets-set `forEach` `$each` (`zone: "stack"`): the
+     *  snapshot of one announced SPELL. Read only by a stack verb's object
+     *  position (`spellPosition`); every battlefield position rejects it, as a
+     *  `{ target: n }` spell slot would resolve to nothing there. */
+    | "spell";
 
 /** Whether `family` holds a bindSnapshot capture — a snapshot, or a
  *  targets-set `$each` (whose member is snapshotted the same way). */
@@ -9968,6 +9978,7 @@ function forEachMemberKind(
 ): BindingKind {
     if (select?.set === "players") return "player";
     if (select?.set === "targets" && select.zone === undefined) return "target";
+    if (select?.set === "targets" && select.zone === "stack") return "spell";
     return "snapshot";
 }
 
@@ -10125,6 +10136,15 @@ function checkRefUse(
             errors.push(
                 `${at}: ref "${use.ref}" references undefined binding "${use.ref}" — no earlier Op binds it (bare object refs are the forEach "$each" of a permanents set)`
             );
+            return;
+        }
+        // CR 112.1 — a spell sweep's member is read by a stack verb alone,
+        // and a stack verb reads nothing else as a bare ref.
+        if (use.spellPosition === true || family === "spell") {
+            if (use.spellPosition !== true || family !== "spell")
+                errors.push(
+                    `${at}: ref "${use.ref}" names a ${family} binding — a spell on the stack (a forEach { set: "targets", zone: "stack" } "$each") is read by a stack verb's target alone`
+                );
             return;
         }
         if (!holdsSnapshot(family)) {
@@ -10852,6 +10872,17 @@ function checkOpListRefs(
             // zone change put into a graveyard (`$event.card`); tag the object
             // refs collected there so `checkEventRef` admits that family HERE
             // and nowhere else.
+            // CR 112.1 — `moveSpellFromStack.target` reads a stack sweep's
+            // `$each`; tag it so only that family is admitted there.
+            if (entry.op === "moveSpellFromStack" && k === "target") {
+                const from = uses.length;
+                collectRefUses(v, k, uses);
+                for (let i = from; i < uses.length; i++) {
+                    if (uses[i]!.kind === "object")
+                        uses[i] = { ...uses[i]!, spellPosition: true };
+                }
+                continue;
+            }
             if (entry.op === "moveZone" && k === "target") {
                 const from = uses.length;
                 collectRefUses(v, k, uses);

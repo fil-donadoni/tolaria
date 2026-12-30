@@ -31,6 +31,9 @@ export interface GoldenFixture {
     readonly expected: CompiledDefinition;
 }
 
+const MINDBREAK_TRAP_TEXT =
+    "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost.\nExile any number of target spells.";
+
 const STARFALL_INVOCATION_TEXT =
     "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nDestroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control.";
 
@@ -32330,6 +32333,54 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             ]),
                         },
                     ],
+                },
+            ],
+        },
+    },
+    // CR 701.13a + CR 601.2c — "Exile any number of target spells.": the
+    // open-ended spell group is iterated by `forEach { set: "targets", zone:
+    // "stack" }` and each member leaves the stack through
+    // `moveSpellFromStack` on `$each`; the canned smoke scenario models
+    // neither. The per-card proof is `exileAnnouncedSpells.test.ts`.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "48712d36-5c13-4ded-87a4-68106da4a5cd",
+            name: "Mindbreak Trap",
+            manaCost: "{2}{U}{U}",
+            typeLine: "Instant — Trap",
+            oracleText: MINDBREAK_TRAP_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Mindbreak Trap",
+            types: ["Instant"],
+            subtypes: ["Trap"],
+            manaCost: { X: 2, U: 2 },
+            oracleText: MINDBREAK_TRAP_TEXT,
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "targets", zone: "stack" },
+                    effects: [
+                        {
+                            op: "moveSpellFromStack",
+                            target: { ref: "$each" },
+                            destination: "exile",
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "spell", count: { min: 0 } },
+            alternativeCosts: [
+                {
+                    id: "pay-0",
+                    description: "Pay {0}",
+                    mana: {},
+                    condition: {
+                        kind: "opponent-cast-spells-this-turn",
+                        min: 3,
+                    },
                 },
             ],
         },

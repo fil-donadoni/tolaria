@@ -80629,6 +80629,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mindbreak Trap",
+        "scryfallId": "4f51140b-6254-431a-8810-94307bfdfbbe",
+        "oracleId": "48712d36-5c13-4ded-87a4-68106da4a5cd",
+        "firstSet": "zen",
+        "firstPrintId": "4f51140b-6254-431a-8810-94307bfdfbbe",
+        "firstPrintSet": "zen",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Mindculling",
         "scryfallId": "6faf4372-6fb5-48aa-9b94-b0e77c867116",
         "oracleId": "955a7f4d-7100-4d8b-818c-be8651d0ebe6",
