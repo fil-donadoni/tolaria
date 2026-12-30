@@ -2004,7 +2004,9 @@ export const VERB_FRAMES: readonly {
     {
         name: "moveZone",
         // CR 701.24a — the shuffle spellings of a move into the owner's
-        // library open it too; "shuffle and put …" stays the `shuffle` frame's.
+        // library open it too; "shuffle and put …" stays the `shuffle` frame's
+        // and "Shuffle {self} into …" the resolving spell's own sentence
+        // (CR 608.2n, `shuffle-self-into-library`).
         opens: /^(?:(?:put|exile|return) |shuffle (?!and put |\{self\} ).+ into its owner's library$|its owner shuffles .+ into their library$)/i,
     },
     {
@@ -2471,11 +2473,9 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
 ]);
 
 /** CR 701.24a — the two spellings of shuffling one object into its owner's
- *  library: the imperative, and the owner as the acting player. "Shuffle
- *  {self} into its owner's library" is the resolving spell's own sentence
- *  (CR 608.2n, `shuffle-self-into-library`), so the marker opens no member. */
+ *  library: the imperative, and the owner as the acting player. */
 const SHUFFLE_INTO_OWNERS_LIBRARY =
-    /^(?:shuffle (?!\{self\} )(.+) into its owner's library|its owner shuffles (.+) into their library)$/;
+    /^(?:shuffle (.+) into its owner's library|its owner shuffles (.+) into their library)$/;
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
 /** CR 400.3 — a card goes to its owner's graveyard, whose player "that player"
