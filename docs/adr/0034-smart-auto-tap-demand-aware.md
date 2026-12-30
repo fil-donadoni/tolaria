@@ -122,6 +122,15 @@ so the cap counts distinct plans (at most C(n, k) land sets). Scoring has its ow
 bound, `AUTO_TAP_SCORED_PLAN_CAP` (64): past it, the plans leading on the
 scorer-free terms are the ones scored. The ranking order is unchanged.
 
+**Amendment (issue #15345).** Ordinary late boards still passed the 1 s limit,
+for three reasons. (1) A Demand was tested by searching for its _minimal_
+payment, once per plan: it is now only asked whether it can be paid
+(`canCoverCost`). (2) Identical lands made one plan per choice of WHICH to tap:
+interchangeable sources (`AutoTapSource.twinKey`) now make one plan, tapping the
+lowest cardIds, the set the tertiary rule picked anyway. (3) The scoring bound
+was per ranking, and the Treasure, combat-body and untap-price stages each run
+their own: it is now one budget per payment. The ranking order is unchanged.
+
 ### Amendment (issue #10465): the permanent being cast
 
 A third Demand source: the mana-costed activated abilities the **permanent being

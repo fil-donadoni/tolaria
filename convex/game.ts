@@ -9771,8 +9771,9 @@ export const tapForActivationPayment = mutation({
 /**
  * Static Evaluation of the position a candidate auto-tap `plan` leaves behind,
  * from the paying player's perspective (issue #794, PRD #472 / ADR 0034). Pure
- * and synchronous: clones the paying player's view, applies the plan (marks the
- * tapped sources tapped, sets the leftover floating mana), and returns the
+ * and synchronous: reads a view of `state` in which only the tapped sources and
+ * the paying player's pool are new objects (`evaluate` never writes, so the
+ * rest is shared, not cloned), and returns the
  * Brain's STATIC `evaluateAutoTapPosition` — NO ISMCTS search on this
  * authoritative payment path. Higher = a better resulting position (more
  * valuable dual-purpose / color-flexible sources left untapped). Feeds
@@ -9787,23 +9788,33 @@ export function scoreAutoTapPlanPosition(
     sources: AutoTapSource[],
     plan: AutoTapPlan
 ): number {
-    const sim = structuredClone(state) as GameState;
-    const simPlayer = sim.players.find((p) => p.id === playerId);
-    if (!simPlayer) return evaluateAutoTapPosition(sim, playerId);
     const tapped = new Set(plan.map((s) => s.cardId));
-    for (const perm of simPlayer.battlefield) {
-        if (tapped.has(perm.id)) perm.isTapped = true;
-    }
     // Floating mana still in the pool after the taps pay the cost (CR 601.2g) —
     // an over-producing tap (a dual spent for the "wrong" half) leaves usable
     // mana, which the `mana` term then values.
-    simPlayer.manaPool = floatingAfterPlan(
+    const manaPool = floatingAfterPlan(
         pool,
         cost,
         substitutions,
         sources,
         plan
-    );
+    ) as PlayerState["manaPool"];
+    const sim: GameState = {
+        ...state,
+        players: state.players.map((p) =>
+            p.id === playerId
+                ? {
+                      ...p,
+                      manaPool,
+                      battlefield: p.battlefield.map((perm) =>
+                          tapped.has(perm.id)
+                              ? { ...perm, isTapped: true }
+                              : perm
+                      ),
+                  }
+                : p
+        ),
+    };
     return evaluateAutoTapPosition(sim, playerId);
 }
 
