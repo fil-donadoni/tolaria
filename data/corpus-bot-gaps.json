@@ -284,7 +284,6 @@
     {"oracleId":"446a9d7e-9c1a-4e83-8342-2ed5acae2eed","name":"Tome Scour","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"a6395447-677d-4c39-8eda-2d57e527c94e","name":"Torrential Gearhulk","source":"grammar","cause":"position-unmodelled","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"aff2baa7-e129-4579-9022-59d8fbee4d63","name":"Touch of the Horned God","source":"grammar","cause":"position-unmodelled","formats":[]},
-    {"oracleId":"dbe792f9-22be-4972-b418-99a6190c4421","name":"Transmute Artifact","source":"hand-written","cause":"never-chosen","formats":["legacy","vintage"]},
     {"oracleId":"56828166-eaa3-4711-91b6-401a3e3b733f","name":"Turn to Dust","source":"grammar","cause":"position-unmodelled","formats":["modern","legacy","vintage"]},
     {"oracleId":"ae0a1d9c-19cb-42ee-97c3-464e38e84615","name":"Twilight's Call","source":"hand-written","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
     {"oracleId":"ef295a34-0325-49dd-87a6-546dde395082","name":"Typhoon","source":"hand-written","cause":"never-chosen","formats":["legacy","vintage"]},

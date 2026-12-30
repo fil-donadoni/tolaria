@@ -4,8 +4,8 @@
         "cards": 35423,
         "grammar": 13424,
         "handWritten": 1794,
-        "botGap": 315,
-        "untested": 5
+        "botGap": 314,
+        "untested": 6
     },
     "formats": [
         {
@@ -45,16 +45,16 @@
             "cards": 32605,
             "grammar": 13326,
             "handWritten": 1794,
-            "botGap": 312,
-            "untested": 5
+            "botGap": 311,
+            "untested": 6
         },
         {
             "format": "vintage",
             "cards": 32605,
             "grammar": 13326,
             "handWritten": 1794,
-            "botGap": 312,
-            "untested": 5
+            "botGap": 311,
+            "untested": 6
         }
     ]
 }
