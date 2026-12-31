@@ -1128,28 +1128,10 @@ export const smolderingTar = defineCard(() => ({
 // "damage equal to its power" reads them as `{ sacrificed: { read: "power" } }`
 // (CR 608.2h), so a pumped Shade deals its pumped power.
 //
-// Still deferred: Cauldron Dance (#1418), whose engine blocker turned out to
-// be already closed — plain card work now; and Void (#1421 + #2150), which
-// needs two capabilities that do not exist yet.
+// Still deferred: Void (#1421 + #2150), which needs two capabilities that do
+// not exist yet. Cauldron Dance has no hand-written definition: the Oracle
+// compiler emits it `ready`.
 // ─────────────────────────────────────────────────────────────────────────
-
-// Cauldron Dance — {4}{B}{R} Instant. "Cast this spell only during combat.
-// Return target creature card from your graveyard to the battlefield. That
-// creature gains haste. Return it to your hand at the beginning of the next
-// end step. You may put a creature card from your hand onto the
-// battlefield. That creature gains haste. Its controller sacrifices it at
-// the beginning of the next end step." tracked-by: #1418 — NOT an engine gap
-// any more, just unwritten. The original note claimed the choice-driven
-// `moveZone(cards, from: "hand", to: "battlefield")` shape had no `bind`, so
-// the just-entered permanent could not be captured for its haste grant +
-// delayed sacrifice. #1151 added exactly that (`gre/effects/validate.ts`
-// gates `bind` on `to: "battlefield"` only — `from` is unconstrained), and
-// **Surprise Deployment** (`pls/white.cards.ts`) ships the identical hand-side
-// clause line for line: `choice(kind: "choose-hand-card", bind)` →
-// `moveZone(cards, from: "hand", to: "battlefield", bind)` →
-// `delayedTrigger(capture)`. Sneak Attack (`usg/red.cards.ts`) is the same shape
-// with the sacrifice flavour of the delayed trigger. The graveyard half was
-// always free (Spinal Embrace, this file). Assembly, not design.
 
 // Pyre Zombie — {1}{B}{R} Creature — Zombie, 2/1 (INV 261). Both halves are
 // Effect Scripts (ADR 0045) over already-exercised Ops.

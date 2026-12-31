@@ -191,7 +191,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Carnage Interpreter",
     "Cathedral of Serra",
     "Caverns of Despair",
-    "Celestial Sword",
     "Channel",
     "Chaos Lord",
     "Chaos Moon",
