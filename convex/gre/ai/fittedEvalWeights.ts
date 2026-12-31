@@ -44,7 +44,7 @@ export const FITTED_EVAL_WEIGHTS = Object.freeze({
         recursion: 136.416753,
         tokens: 0.833843,
         pump: 9.033876,
-        protection: 60.101393,
+        protection: 60.101392,
         recurrence: 8.062596,
     }),
 });
