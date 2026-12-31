@@ -1021,7 +1021,7 @@ and inside the worker (`transferSize` 0 = served from the HTTP cache):
   route's; the worker chunk carries no engine (a build of its own again); no
   chunk it can evaluate (static or through `import()`) preloads through
   `document`. The
-  `brain.worker-` budget row now measures the shell (2 KB ceiling).
+  `brain.worker-` budget row now measures the shell (2 KB ceiling; 2.3 KB since issue #15438).
 
 ### Consequences
 
