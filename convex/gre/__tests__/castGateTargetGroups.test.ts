@@ -124,6 +124,46 @@ describe("cast gate reads every announced group (CR 601.2c)", () => {
         });
     });
 
+    it("multi-choice modal: castable only when enough modes have legal targets (CR 700.2a)", () => {
+        const modes: CardDefinition["modes"] = [
+            {
+                id: "walker",
+                label: "Walker",
+                oracleText: "x",
+                targetRequirement: { type: "Planeswalker", count: 1 },
+                effects: [],
+            },
+            {
+                id: "creature",
+                label: "Creature",
+                oracleText: "y",
+                targetRequirement: { type: "Creature", count: 1 },
+                effects: [],
+            },
+        ];
+        const oneOrBoth: CardDefinition = {
+            ...base,
+            id: "cast-gate-test:one-or-both",
+            name: "Gate One Or Both",
+            modes,
+            modeSelection: { min: 1, max: 2 },
+        };
+        const chooseTwo: CardDefinition = {
+            ...base,
+            id: "cast-gate-test:choose-two",
+            name: "Gate Choose Two",
+            modes,
+            modeSelection: { min: 2, max: 2 },
+        };
+        withTemporaryDefinition(oneOrBoth, () => {
+            expect(castable(oneOrBoth, 0)).toBe(false);
+            expect(castable(oneOrBoth, 1)).toBe(true);
+        });
+        withTemporaryDefinition(chooseTwo, () => {
+            expect(castable(chooseTwo, 0)).toBe(false);
+        });
+    });
+
     it("a kicker-gated group stays out of an unkicked cast (CR 702.33g)", () => {
         const def: CardDefinition = {
             ...base,

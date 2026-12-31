@@ -1597,6 +1597,74 @@ function graveyardCardPose(req: TargetRequirement): TargetPose {
     };
 }
 
+/** The requirement a single-target spell states on a card of a SUBTYPE in a
+ *  graveyard ("return target Villain card from your graveyard", "target Zombie
+ *  creature card"), if it is one. */
+function graveyardSubtypeRequirement(
+    req: CardDefinition["targetRequirement"]
+): TargetRequirement | null {
+    if (!req || Array.isArray(req) || req.zone !== "graveyard") return null;
+    return asList(req.subtypeFilter).length > 0 ? req : null;
+}
+
+const graveyardSubtypeCache = new Map<string, string | null>();
+
+/** The catalogue card a subtype graveyard requirement is posed with: one of a
+ *  type the requirement names ("card" names every type) carrying one of its
+ *  subtypes — a plain body first ({@link plainRank}), then by name, because
+ *  the registry's load order must not move a verdict. `null` when the
+ *  catalogue holds none. */
+function graveyardSubtypeCardFor(req: TargetRequirement): string | null {
+    const types: readonly string[] = asList(req.type);
+    const subtypes: readonly string[] = asList(req.subtypeFilter);
+    const key = JSON.stringify([types, subtypes]);
+    const cached = graveyardSubtypeCache.get(key);
+    if (cached !== undefined) return cached;
+    let found: { def: CardDefinition; rank: number } | null = null;
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
+    for (const def of registeredDefinitions()) {
+        if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
+        if (tryGetCardByName(def.name)?.id !== def.id) continue;
+        if (
+            !types.includes("card") &&
+            !def.types.some((t) => types.includes(t))
+        )
+            continue;
+        if (!subtypes.some((s) => (def.subtypes ?? []).includes(s))) continue;
+        const rank = plainRank(def) ?? 2;
+        if (
+            found === null ||
+            rank < found.rank ||
+            (rank === found.rank && def.name < found.def.name)
+        )
+            found = { def, rank };
+    }
+    const name = found?.def.name ?? null;
+    graveyardSubtypeCache.set(key, name);
+    return name;
+}
+
+/** The card a subtype recursion spell is cast at. The position's graveyards
+ *  hold only the base creature, whose subtype the requirement rarely names, so
+ *  the engine refuses a HUMAN the cast too — no mode or spell with a legal
+ *  target (CR 700.2a). The card sits in the graveyard of the side the
+ *  requirement names, as {@link graveyardCardPose} places it. */
+function graveyardSubtypePose(req: TargetRequirement): TargetPose {
+    const name = graveyardSubtypeCardFor(req);
+    if (name === null) return NO_POSE;
+    return {
+        cards: [
+            {
+                name,
+                owner: req.controller === "opponent" ? "opp" : "me",
+                zone: "graveyard",
+            },
+        ],
+        omitToughnessBoost: false,
+        position: {},
+    };
+}
+
 /** The pose for ONE target requirement — the spell's own, or a mode's; `slot`
  *  is the announced target it fills, whose sign picks the side. */
 function requirementPose(
@@ -1607,6 +1675,9 @@ function requirementPose(
 ): TargetPose {
     const landReq = landRequirement(target);
     if (landReq) return landPose(def, landReq, modeId);
+    // A subtype narrows past the type's stand-in card: it is read first.
+    const subtypeReq = graveyardSubtypeRequirement(target);
+    if (subtypeReq) return graveyardSubtypePose(subtypeReq);
     const graveyardReq = graveyardCardRequirement(target);
     if (graveyardReq) return graveyardCardPose(graveyardReq);
     const req = creatureRequirement(target);

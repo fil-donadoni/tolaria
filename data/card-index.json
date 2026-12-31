@@ -30554,6 +30554,16 @@
         "source": "compiled"
     },
     {
+        "name": "Decoy Ploy",
+        "scryfallId": "d8719b74-48ef-4f68-b59a-949edd644ddc",
+        "oracleId": "035cddbc-39c9-42af-9e26-c88419b43b49",
+        "firstSet": "msh",
+        "firstPrintId": "d8719b74-48ef-4f68-b59a-949edd644ddc",
+        "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Decree of Justice",
         "scryfallId": "5e8a7e5c-f252-4de8-94d7-e7327210bf26",
         "oracleId": "67a98359-6f02-4556-ad47-c01b643686d6",
