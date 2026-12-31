@@ -405,7 +405,8 @@ describe("Attach this Equipment — golden fixtures (CR 701.3a, CR 301.5)", () =
 });
 
 // CR 201.5a — inside the quote the card's own name is the Equipment, not the
-// creature the ability is granted to: no reading names the right object.
+// creature the ability is granted to; no granted-ability cost or effect names
+// that source, so the line is refused rather than read as the creature.
 describe("Equipped creature has a quoted ability — refused neighbours", () => {
     it("refuses a granted ability naming the Equipment (Leonin Bola)", () => {
         const outcome = compileCard(

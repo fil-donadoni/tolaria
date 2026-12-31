@@ -5471,8 +5471,9 @@ const EQUIPPED_QUOTED_GRANT =
  * card must be an Equipment (CR 301.5): CR 301.5f lets any permanent say
  * "equipped creature", but no golden pins a non-Equipment printing it, so the
  * sentence there is refused, not read. The P/T clause may count a set ("for
- * each artifact you control", `readCountedPump`). Every tail beyond the P/T
- * clause and one keyword list — a quoted ability, "loses", "is every creature
+ * each artifact you control", `readCountedPump`). The P/T clause may also be
+ * followed by ONE quoted ability ("… and has \"{T}: …\""), or the quoted
+ * ability may stand alone. Every other tail — "loses", "is every creature
  * type", "can't block" — fails the frame whole.
  */
 const equippedHostRule: Rule<StaticClauseIR> = rule(

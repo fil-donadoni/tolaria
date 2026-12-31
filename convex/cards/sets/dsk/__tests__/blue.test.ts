@@ -323,19 +323,25 @@ describe("Unable to Scream — the host can't be turned face up (CR 101.2)", () 
         return { state, angel: state.players[0]!.battlefield[0]! };
     }
 
+    /** The controller's wire flag for the face-down Angel. */
+    function wireFlag(state: GameState): boolean | undefined {
+        const projected = projectPublicState(state, 1, "p1");
+        const slim = projected.players[0]!.battlefield.find(
+            (c) => c.id === "angel"
+        ) as { canTurnFaceUp?: boolean } | undefined;
+        return slim?.canTurnFaceUp;
+    }
+
     it("offers the morph special action without the Aura (control)", () => {
         const { state, angel } = morphBoard(false);
         expect(canTurnFaceUp(state, state.players[0]!, angel)).toBe(true);
+        expect(wireFlag(state)).toBe(true);
     });
 
     it("refuses the morph special action, on the wire as well", () => {
         const { state, angel } = morphBoard(true);
         expect(canTurnFaceUp(state, state.players[0]!, angel)).toBe(false);
-        const projected = projectPublicState(state, 1, "p1");
-        const slim = projected.players[0]!.battlefield.find(
-            (c) => c.id === "angel"
-        ) as { canTurnFaceUp?: boolean } | undefined;
-        expect(slim?.canTurnFaceUp).not.toBe(true);
+        expect(wireFlag(state)).not.toBe(true);
     });
 
     it("leaves the host face down when an effect would turn it up", () => {
