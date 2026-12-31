@@ -229,6 +229,11 @@ import {
 } from "./loseAllAbilitiesFrame";
 import { readSetBasePTFrame, SETS_BASE_PT } from "./setBasePTFrame";
 import {
+    GAINS_QUOTED_ABILITY,
+    readGrantQuotedAbilityFrame,
+} from "./grantQuotedAbilityFrame";
+import type { QuotedAbilityIR } from "./staticClause";
+import {
     abilityControlsRule,
     controlsRule,
     isCounterKind,
@@ -1487,6 +1492,26 @@ export type FrameIR =
           readonly addedSubtype?: string;
       }
     | {
+          /**
+           * CR 113.1a + CR 613.1f + CR 611.2a — "<target creature> gains
+           * "<ability>" until end of turn", with the colour (layer 5), the
+           * pump (layer 7c) and the keywords (layer 6) the same sentence
+           * gives for the same duration, in the order it prints them.
+           */
+          readonly frame: "grantQuotedAbility";
+          readonly subject: SubjectIR;
+          readonly color?: Color;
+          readonly pump?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
+          readonly grants?: readonly KeywordIR[];
+          readonly quoted: {
+              readonly text: string;
+              readonly ability: QuotedAbilityIR;
+          };
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -2262,6 +2287,7 @@ export const VERB_FRAMES: readonly {
     { name: "becomeCardType", opens: BECOMES_CARD_TYPE },
     { name: "loseAllAbilities", opens: LOSES_ALL_ABILITIES },
     { name: "setBasePT", opens: SETS_BASE_PT },
+    { name: "grantQuotedAbility", opens: GAINS_QUOTED_ABILITY },
     {
         name: "gainControlOfSpell",
         opens: /^gain control of target (?:noncreature )?spell$/i,
@@ -5258,6 +5284,10 @@ function readMember(
         const read = readSetBasePTFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("grantQuotedAbility", member)) {
+        const read = readGrantQuotedAbilityFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("becomeCardType", lower)) {
         const read = readBecomeCardTypeFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
@@ -5385,6 +5415,8 @@ function splitMembers(body: string): string[] {
     // duration's own.
     if (frameOf(body) === "loseAllAbilities") return [body];
     if (frameOf(body) === "setBasePT") return [body];
+    // CR 113.1a — and the quoted ability's own commas join nothing either.
+    if (frameOf(body) === "grantQuotedAbility") return [body];
     // CR 701.23a — the three-zone search reads its own "and exile them"
     // (the zone list's commas and "and" join nothing either).
     if (frameOf(body) === "searchZonesForName") return [body];

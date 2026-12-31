@@ -248,6 +248,9 @@ interface Accumulator {
     /** CR 608.2c — every spell-text sentence read so far, in printed order;
      *  `spellEffects` is always this list lowered as one body. */
     spellSentences?: EffectSentenceIR[];
+    /** CR 113.1a — the template ids the spell body's quoted grants put on
+     *  the card, taken back before the body is lowered again. */
+    spellGrantIds?: string[];
     spellTargetRequirement?: TargetRequirement;
     /** CR 115.3 — the spell's SECOND and later target groups ("… Another
      *  target creature gets -2/-2"), chosen after the primary one. */
@@ -655,7 +658,8 @@ function quotedGrants(
     acc: Accumulator
 ): {
     readonly grantQuotedAbility: NonNullable<SiteOptions["grantQuotedAbility"]>;
-    readonly commit: () => void;
+    /** Puts the held templates on the card; returns their ids. */
+    readonly commit: () => string[];
 } {
     const activated: ActivatedAbility[] = [];
     const triggered: TriggerDescriptor[] = [];
@@ -681,8 +685,22 @@ function quotedGrants(
         commit: () => {
             acc.grantTemplates.push(...activated);
             acc.triggeredGrantTemplates.push(...triggered);
+            return [...activated, ...triggered].map((a) => a.id);
         },
     };
+}
+
+/** CR 113.1a — takes the spell body's granted templates off the card, and
+ *  their ids out of the minted set, before the body is lowered again. */
+function retractSpellGrants(acc: Accumulator): void {
+    const ids = new Set(acc.spellGrantIds ?? []);
+    if (ids.size === 0) return;
+    acc.grantTemplates = acc.grantTemplates.filter((a) => !ids.has(a.id));
+    acc.triggeredGrantTemplates = acc.triggeredGrantTemplates.filter(
+        (a) => !ids.has(a.id)
+    );
+    for (const id of ids) acc.mintedIds.delete(id);
+    acc.spellGrantIds = undefined;
 }
 
 function lowerLine(
@@ -1251,7 +1269,13 @@ function lowerLine(
                 return "a card declares spell text twice (CR 113.3a)";
             censusGrantedKeywords(ir.effects, acc);
             const sentences = [...(acc.spellSentences ?? []), ...ir.effects];
+            // CR 113.1a — the whole body is lowered again, so the templates
+            // its earlier lines granted are taken back first and minted anew
+            // under the same ids.
+            retractSpellGrants(acc);
+            const grants = quotedGrants(card, acc);
             const body = lowerSpellBody(sentences, {
+                grantQuotedAbility: grants.grantQuotedAbility,
                 // CR 107.3 — a spell announces X for the `{X}` pip in its own
                 // printed mana cost, and only then. Judged HERE because it is
                 // a fact about the cost rather than about the sentence
@@ -1273,6 +1297,7 @@ function lowerLine(
                     : {}),
             });
             if (!body.ok) return body.reason;
+            acc.spellGrantIds = grants.commit();
             acc.spellSentences = sentences;
             acc.spellEffects = body.value.effects;
             if (body.value.targetRequirement !== undefined)
