@@ -740,7 +740,7 @@ export function withGraveyardSource(ctx: GroundingContext): GroundingContext {
 
 /** Which player an Aura's player-ref `{ ref: "$host" }` ("enchanted player")
  *  names, read off its enchant restriction (CR 303.4): an "Enchant opponent"
- *  Aura's is an opponent of its controller (CR 702.5d); an "Enchant player"
+ *  Aura's is an opponent of its controller (CR 702.5a); an "Enchant player"
  *  Aura's is the player its caster announces, the same open slot an
  *  announced player target is. */
 export type HostPlayer = "opponent" | "announced";
