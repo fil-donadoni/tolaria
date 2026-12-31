@@ -738,6 +738,41 @@ export function withGraveyardSource(ctx: GroundingContext): GroundingContext {
     return { ...ctx, isSourceBattlefieldRef: () => false };
 }
 
+/** Which player an Aura's player-ref `{ ref: "$host" }` ("enchanted player")
+ *  names, read off its enchant restriction (CR 303.4): an "Enchant opponent"
+ *  Aura's is an opponent of its controller (CR 702.5d); an "Enchant player"
+ *  Aura's is the player its caster announces, the same open slot an
+ *  announced player target is. */
+export type HostPlayer = "opponent" | "announced";
+
+/** True for the `{ ref: "$host" }` player ref — the player the source Aura
+ *  is attached to. */
+function isHostPlayerRef(ref: EffectPlayerRef): boolean {
+    return typeof ref === "object" && "ref" in ref && ref.ref === "$host";
+}
+
+/** Derives a ctx whose `isSelf` reads a player-ref `$host` as `host` says:
+ *  never the valuing player for an "Enchant opponent" Aura, the valuer's
+ *  natural assumption for an announced slot otherwise. Every other ref keeps
+ *  `ctx`'s reading, which answers an opaque `ref` as the valuing player. */
+export function withHostPlayer(
+    ctx: GroundingContext,
+    host: HostPlayer
+): GroundingContext {
+    return {
+        mode: ctx.mode,
+        value: ctx.value,
+        signedValue: ctx.signedValue,
+        isSelf: (ref, cfAssumption) =>
+            isHostPlayerRef(ref)
+                ? host === "announced" && cfAssumption === "self"
+                : ctx.isSelf(ref, cfAssumption),
+        forEachCount: ctx.forEachCount,
+        isSourceBattlefieldRef: ctx.isSourceBattlefieldRef,
+        latent: ctx.latent,
+    };
+}
+
 /** Derives a ctx that reads `lens` for its latent pricing — how a caller that
  *  HAS a board (the `evaluate` hand term, via `cardValue`) attaches it to an
  *  otherwise context-free valuation (issue #3398). */

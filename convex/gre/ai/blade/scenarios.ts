@@ -41971,4 +41971,35 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #14452. Next turn's draw is the top card: Ancestral Recall there draws the next three, so Thassa's Oracle must be one of them (CR 401.4, the player's order). On top itself the Oracle finds four cards left against a devotion of two; at the bottom the Recall misses it. Proof of failure: dropping `remadeLibrarySize` from the ordering choice leaves the window no search node and the runner refuses the entry.",
     },
+    {
+        label: "Enchant opponent: casts the attack tax whose ETB gives the enchanted opponent its tokens",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an Aura that enchants an opponent and hands that player tokens as it enters",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Overencumbered", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Forest", owner: "opp", zone: "battlefield", count: 2 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 30,
+            life: { me: 9, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Overencumbered" }] },
+        note: "Issue #15386. Eight power of ground attackers face 9 life, and the opponent's two lands cannot pay {1} for each of the three artifact tokens the Aura gives them, so the Aura stops every attack it taxes. The ETB names its token controller as the enchanted player (`$host`); the valuation read that ref as the caster, priced the three tokens as the Bot's own and held the card. Proof of failure: reading a player-ref `$host` as the caster again (`withHostPlayer`) turns it red.",
+    },
 ];

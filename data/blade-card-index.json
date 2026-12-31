@@ -1337,6 +1337,13 @@
             "needsSetup": true
         }
     ],
+    "Overencumbered": [
+        {
+            "label": "Enchant opponent: casts the attack tax whose ETB gives the enchanted opponent its tokens",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Past in Flames": [
         {
             "label": "flashback grant: Past in Flames replays a graveyard of burn for lethal",
