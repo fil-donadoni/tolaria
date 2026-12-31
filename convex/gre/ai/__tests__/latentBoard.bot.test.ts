@@ -20,11 +20,11 @@ import {
 } from "../../../cards/__tests__/setup.helper";
 import { evaluateBreakdown, permanentRealisedValue } from "../../evaluate";
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../evalWeights";
+import { representativeVictimLoss } from "../representativeVictim";
 import {
     openEndedSlotRequirement,
-    representativeVictimLoss,
     targetSlotRequirements,
-} from "../latentBoard";
+} from "../targetSlots";
 import { stoneRain } from "../../../cards/sets/lea/red.cards";
 import {
     armageddon,

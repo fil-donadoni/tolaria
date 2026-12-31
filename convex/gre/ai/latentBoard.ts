@@ -51,6 +51,10 @@ import {
     type PermanentFilter,
 } from "../../cards/filters";
 import { representativeVictimLoss } from "./representativeVictim";
+import {
+    openEndedSlotRequirement,
+    targetSlotRequirements,
+} from "./targetSlots";
 import { currentLoyalty } from "../loyalty";
 import { effectivePermanentView } from "../permanentView";
 import {
@@ -131,90 +135,6 @@ export type SweepZoneChange = {
 export type AggregateLoss = (
     changes: ReadonlyMap<string, SweepZoneChange>
 ) => number;
-
-/** How many flat slots a requirement group fills, when the DEFINITION states
- *  a ceiling. A fixed `count: N` fills N; the object form's numeric `max` is
- *  an authored ceiling too (Force of Vigor's `{ min: 0, max: 2 }`), and every
- *  one of those slots belongs to THIS requirement. `undefined` for a genuinely
- *  open-ended count — `"X"` in either position, or a `{ min }` with no `max`
- *  — which is resolved against `chosenX` at announcement (CR 601.2c,
- *  `resolveTargetRequirementCount`) and has no ceiling a pre-announcement
- *  valuation can read.
- *
- *  Emitting ONE slot for a bounded range was the phantom-victim bug the
- *  issue-#3398 review caught: Force of Vigor's script names `{ target: 0 }`
- *  AND `{ target: 1 }`, slot 1 fell off the end of the list, and the lens
- *  answered "unknown" — which the valuer reads as one full representative
- *  victim. The card then priced at 160 in hand against a board holding
- *  nothing it could legally destroy, with the `base + MV` floor lifted
- *  underneath it because slot 0 HAD answered. */
-function authoredSlotCount(req: TargetRequirement): number | undefined {
-    if (typeof req.count === "number") return Math.max(1, req.count);
-    if (req.count === "X") return undefined;
-    const max = req.count.max;
-    return typeof max === "number" ? Math.max(1, max) : undefined;
-}
-
-/** The FLAT target-slot list an Effect Script's `{ target: n }` indexes into:
- *  `targetRequirement` first (repeated for each slot its count authorises),
- *  then each `additionalTargetRequirements` group in array order — the same
- *  order `announceCast` concatenates the picks in (CR 601.2c), and the same
- *  order `moves.ts`' `groupsFor` enumerates them. An open-ended group
- *  contributes ONE slot here and absorbs every higher index through
- *  {@link openEndedSlotRequirement}. A card with no requirement yields an
- *  empty list. */
-export function targetSlotRequirements(
-    def: Pick<
-        CardDefinition,
-        "targetRequirement" | "additionalTargetRequirements"
-    >
-): TargetRequirement[] {
-    const slots: TargetRequirement[] = [];
-    const reqList = targetRequirementGroups(def);
-    for (let j = 0; j < reqList.length; j++) {
-        const req = reqList[j];
-        for (let i = 0; i < (authoredSlotCount(req) ?? 1); i++) slots.push(req);
-    }
-    return slots;
-}
-
-/** The requirement a slot index PAST {@link targetSlotRequirements}' list
- *  belongs to: the last OPEN-ENDED group, since only such a group can produce
- *  more slots than the definition authorises. `undefined` when every group is
- *  bounded — a script naming a slot beyond that list names a requirement the
- *  card does not declare, and the lens must answer "unknown" (keep the
- *  representative victim) rather than invent one. */
-export function openEndedSlotRequirement(
-    def: Pick<
-        CardDefinition,
-        "targetRequirement" | "additionalTargetRequirements"
-    >
-): TargetRequirement | undefined {
-    let openEnded: TargetRequirement | undefined;
-    const reqList = targetRequirementGroups(def);
-    for (let i = 0; i < reqList.length; i++) {
-        const req = reqList[i];
-        if (authoredSlotCount(req) === undefined) openEnded = req;
-    }
-    return openEnded;
-}
-
-/** The card's target-requirement GROUPS in flat-slot order (CR 601.2c). */
-function targetRequirementGroups(
-    def: Pick<
-        CardDefinition,
-        "targetRequirement" | "additionalTargetRequirements"
-    >
-): TargetRequirement[] {
-    const groups: TargetRequirement[] = [];
-    if (def.targetRequirement) groups.push(def.targetRequirement);
-    const extraList = def.additionalTargetRequirements ?? [];
-    for (let i = 0; i < extraList.length; i++) {
-        const extra = extraList[i];
-        groups.push(extra);
-    }
-    return groups;
-}
 
 /** What a lens needs to answer "what is the best legal victim worth HERE". */
 export interface LatentBoardInputs {
