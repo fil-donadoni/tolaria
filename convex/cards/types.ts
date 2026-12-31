@@ -12586,8 +12586,8 @@ export interface CostReductionMeasure {
  *  never counts).
  *
  *  `"cards-discarded-this-turn"` counts the cards that player discarded this
- *  turn (`PlayerState.cardsDiscardedThisTurn`, CR 701.9a). A cycled card was
- *  discarded to pay the cost (CR 702.29a), so Hollow One's "for each card
+ *  turn (`PlayerState.cardsDiscardedThisTurn`, CR 701.9a).
+ *  Cycling's cost is a discard (CR 702.29a), so Hollow One's "for each card
  *  you've cycled or discarded this turn" is this one count.
  *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
