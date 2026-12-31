@@ -3190,6 +3190,16 @@
         "source": "compiled"
     },
     {
+        "name": "Alter Reality",
+        "scryfallId": "64cd68be-6e6a-4577-8465-a892463b6d6c",
+        "oracleId": "054c00b4-c940-455a-ad88-b8aa35931ecf",
+        "firstSet": "tor",
+        "firstPrintId": "64cd68be-6e6a-4577-8465-a892463b6d6c",
+        "firstPrintSet": "tor",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Aluren",
         "scryfallId": "268403bc-733d-446e-a7c1-abc957c42bc2",
         "oracleId": "44e02e70-07ab-4795-8037-55185bd11d54",
@@ -27370,6 +27380,15 @@
         "firstPrintSet": "eld",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Crystal Spray",
+        "scryfallId": "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
+        "oracleId": "fe371e3a-976f-41d8-ad58-4b3b61415d71",
+        "firstSet": "inv",
+        "firstPrintId": "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
+        "firstPrintSet": "inv",
+        "rarity": "rare"
     },
     {
         "name": "Crystal Vein",
@@ -52781,6 +52800,16 @@
         "firstPrintId": "e19723ad-7bd2-49ee-a57a-ece99018f4e8",
         "firstPrintSet": "grn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Glamerdye",
+        "scryfallId": "829a0a1c-761f-4a7f-b59a-c889d995f446",
+        "oracleId": "570a5e60-ed0f-4c14-8cc3-af819648030b",
+        "firstSet": "eve",
+        "firstPrintId": "829a0a1c-761f-4a7f-b59a-c889d995f446",
+        "firstPrintSet": "eve",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -81878,6 +81907,16 @@
         "firstPrintId": "7536292c-da25-41c8-ba28-1e35758a7f3d",
         "firstPrintSet": "chk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Mind Bend",
+        "scryfallId": "952eb6ae-a530-4f4f-92f0-a6602beaa7b2",
+        "oracleId": "d8377869-f8f7-4b4b-93ad-3ad3c4826b1a",
+        "firstSet": "mir",
+        "firstPrintId": "952eb6ae-a530-4f4f-92f0-a6602beaa7b2",
+        "firstPrintSet": "mir",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -138140,6 +138179,16 @@
         "firstPrintId": "a27aee6d-1fc3-4307-bb16-b964d723fe2f",
         "firstPrintSet": "msh",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Trait Doctoring",
+        "scryfallId": "e21a7981-5940-4b75-907f-7600a742f946",
+        "oracleId": "3b5b926b-ee8f-4c7a-8737-1de7d18ca60d",
+        "firstSet": "dgm",
+        "firstPrintId": "e21a7981-5940-4b75-907f-7600a742f946",
+        "firstPrintSet": "dgm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
