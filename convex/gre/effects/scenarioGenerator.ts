@@ -12082,9 +12082,9 @@ function seedRevealLibraries(
 
 /** Puts a sweep's cards on the boards under construction. An untap starts them
  *  tapped, so it has an outcome to observe; a tap toggle starts every other
- *  card of each role tapped, so both of its branches have one. `plans` and `seeded` are the
- *  script's sweeps and the ones already seeded, so a return finds the reveal
- *  it returns. */
+ *  card of each role tapped, so both of its branches have one. `plans` and
+ *  `seeded` are the script's sweeps and the ones already seeded, so a return
+ *  finds the reveal it returns. */
 function seedSweep(
     plan: SweepPlan,
     index: number,
