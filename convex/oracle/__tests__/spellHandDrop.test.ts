@@ -7,7 +7,7 @@
 //  2. REFUSALS — the marker licenses this one sentence form only: another
 //     "You may" sentence at the spell site stays the inner rule's to refuse,
 //     and the drop does not carry the card past a follow-up the grammar
-//     cannot read (Cauldron Dance's "Its controller sacrifices it …").
+//     cannot read ("Its controller exiles it …", no fixture).
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -70,8 +70,8 @@ describe("spell hand drop — refused neighbours (fail-closed)", () => {
     it.each([
         ["another optional sentence", "You may draw a card."],
         [
-            "Cauldron Dance's unread follow-up",
-            "You may put a creature card from your hand onto the battlefield. That creature gains haste. Its controller sacrifices it at the beginning of the next end step.",
+            "an unread delayed follow-up",
+            "You may put a creature card from your hand onto the battlefield. That creature gains haste. Its controller exiles it at the beginning of the next end step.",
         ],
     ])("%s is not read", (_label, oracleText) => {
         expect(compileCard(instant("Probe", "{4}{R}", oracleText)).state).toBe(

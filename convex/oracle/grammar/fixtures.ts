@@ -63,6 +63,8 @@ const GORYOS_VENGEANCE_TEXT =
 
 const GREASEFANG_TEXT =
     "At the beginning of combat on your turn, return target Vehicle card from your graveyard to the battlefield. It gains haste. Return it to its owner's hand at the beginning of your next end step.";
+const CAULDRON_DANCE_TEXT =
+    "Cast this spell only during combat.\nReturn target creature card from your graveyard to the battlefield. That creature gains haste. Return it to your hand at the beginning of the next end step.\nYou may put a creature card from your hand onto the battlefield. That creature gains haste. Its controller sacrifices it at the beginning of the next end step.";
 const THROUGH_THE_BREACH_TEXT =
     "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
@@ -121,6 +123,98 @@ const MOON_CIRCUIT_HACKER_TEXT =
 
 const PRIZED_AMALGAM_TEXT =
     "Whenever a creature enters, if it entered from your graveyard or you cast it from your graveyard, return this card from your graveyard to the battlefield tapped at the beginning of the next end step.";
+
+// CR 603.7a + CR 400.3 + CR 701.21a — Cauldron Dance: "Return it to your
+// hand …" after the targeted return (a card goes to its owner's hand),
+// and "Its controller sacrifices it …" after the 0..1 hand drop, whose
+// move binds the creature the delayed sacrifice captures. Exhibits the
+// captured-ref sacrifice of a choice binding the canned smoke scenario
+// cannot stage.
+const CAULDRON_DANCE_FIXTURE: GoldenFixture = {
+    rule: "effect clause",
+    card: {
+        oracleId: "e9784eb4-96f2-409e-a7b5-eb6478644943",
+        name: "Cauldron Dance",
+        manaCost: "{4}{B}{R}",
+        typeLine: "Instant",
+        oracleText: CAULDRON_DANCE_TEXT,
+        layout: "normal",
+    },
+    expected: {
+        name: "Cauldron Dance",
+        types: ["Instant"],
+        manaCost: { X: 4, B: 1, R: 1 },
+        oracleText: CAULDRON_DANCE_TEXT,
+        effects: [
+            {
+                op: "moveZone",
+                target: { target: 0 },
+                to: "battlefield",
+                bind: "$that1",
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$that1" },
+                ability: "haste",
+            },
+            {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText:
+                    "Return it to your hand at the beginning of the next end step.",
+                capture: { $c: { ref: "$that1" } },
+                effects: [
+                    { op: "moveZone", target: { ref: "$c" }, to: "hand" },
+                ],
+            },
+            {
+                op: "choice",
+                kind: "choose-hand-card",
+                player: "controller",
+                zone: "hand",
+                filter: { type: "Creature" },
+                count: { min: 0, max: 1 },
+                prompt: "You may put a creature card from your hand onto the battlefield.",
+                bind: "$picked",
+            },
+            {
+                op: "moveZone",
+                cards: { ref: "$picked" },
+                player: "controller",
+                from: "hand",
+                to: "battlefield",
+                bind: "$that2",
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$that2" },
+                ability: "haste",
+            },
+            {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText:
+                    "Its controller sacrifices it at the beginning of the next end step.",
+                capture: { $captured: { ref: "$that2" } },
+                effects: [{ op: "sacrifice", target: { ref: "$captured" } }],
+            },
+        ],
+        targetRequirement: {
+            type: "Creature",
+            count: 1,
+            zone: "graveyard",
+            controller: "you",
+        },
+        castPhaseRestriction: [
+            "BEGINNING_OF_COMBAT",
+            "DECLARE_ATTACKERS",
+            "DECLARE_BLOCKERS",
+            "FIRST_STRIKE_DAMAGE",
+            "COMBAT_DAMAGE",
+            "END_OF_COMBAT",
+        ],
+    },
+};
 
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
@@ -18123,6 +18217,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    CAULDRON_DANCE_FIXTURE,
     // CR 400.7j + CR 611.2a + CR 603.7a — "return target Vehicle card from your
     // graveyard to the battlefield. It gains haste. Return it to its owner's
     // hand at the beginning of your next end step." (issue #11596): the printed

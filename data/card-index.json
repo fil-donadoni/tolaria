@@ -19958,6 +19958,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cauldron Dance",
+        "scryfallId": "8dadcae0-f2b2-487c-bb93-0a2c073044c0",
+        "oracleId": "e9784eb4-96f2-409e-a7b5-eb6478644943",
+        "firstSet": "inv",
+        "firstPrintId": "8dadcae0-f2b2-487c-bb93-0a2c073044c0",
+        "firstPrintSet": "inv",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Cauldron Familiar",
         "scryfallId": "9a539a23-8383-4525-82dd-acfe1d219fe9",
         "oracleId": "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
