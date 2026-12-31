@@ -102,6 +102,7 @@ const TURN_LEDGERS: ScenarioSpec = {
             lifeLostThisTurn: 3,
             leftGraveyardThisTurn: 1,
             cardsPutIntoGraveyardThisTurn: 3,
+            cardsDiscardedThisTurn: 2,
             sacrificedThisTurn: [{ types: ["Artifact"], subtypes: ["Food"] }],
             enteredUnderControlThisTurn: [
                 { types: ["Creature"], subtypes: ["Bird"], count: 2 },

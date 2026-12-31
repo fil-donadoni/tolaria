@@ -2537,6 +2537,14 @@ export type PlayerState = {
      *  `opponent-cards-put-into-graveyard-this-turn` alternative-cost
      *  condition, as a lower bound. */
     cardsPutIntoGraveyardThisTurn?: number;
+    /** Count of cards THIS player discarded during the current turn (CR
+     *  701.9a). Cycling's cost is a discard (CR 702.29a), so "cycled or
+     *  discarded" is this one count, each card once. A discard a replacement
+     *  routed elsewhere still counts: the card was discarded (CR 614.1a).
+     *  Written at the discard event's one emitter, `emitCardDiscarded`; reset
+     *  at the start of each turn (`advanceTurn`). Read by the
+     *  `cards-discarded-this-turn` cost-reduction census. */
+    cardsDiscardedThisTurn?: number;
     /** Count of NONTOKEN creatures put into THIS player's graveyard from the
      *  battlefield this turn (CR 700.4 — "dies"; a token is not a card
      *  and CR 111.7 has it cease to exist in the graveyard, so it is not
