@@ -337,7 +337,8 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
                 // tell colourless from unknown: a colour filter fails CLOSED.
                 if (
                     args.filter.colors !== undefined ||
-                    args.filter.excludeColors !== undefined
+                    args.filter.excludeColors !== undefined ||
+                    args.filter.colorCountAtLeast !== undefined
                 ) {
                     if (event.colors === undefined) return false;
                     subject.colors = event.colors;
