@@ -17,6 +17,7 @@ import {
     tryGetDefinition,
 } from "../cards";
 import { withdrawFullText } from "./fullText";
+import { isGuardedAgainst } from "./permanentGuard";
 import { rebuildCopiableValuesAndReplayOverlays } from "./identitySwap";
 import type { CardInstanceState, GameState } from "./state/declarations";
 import type { LayerStateView } from "./layers";
@@ -272,6 +273,9 @@ export function turnFaceUpOnBattlefield(
     card: CardInstanceState
 ): void {
     if (!card.faceDown) return;
+    // CR 101.2 — a permanent that "can't be turned face up" stays face down
+    // whatever directs the turn-up, and nothing is revealed or triggered.
+    if (isGuardedAgainst(state, card, "cantBeTurnedFaceUp")) return;
     if (revealsInsteadOfTurningUp(card)) {
         revealFaceDownPermanent(state, card);
         return;
