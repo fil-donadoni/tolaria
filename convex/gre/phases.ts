@@ -4388,6 +4388,8 @@ function advanceTurn(state: GameState): void {
         p.leftGraveyardThisTurn = undefined;
         // Its arrival twin: "put into their graveyard this turn".
         p.cardsPutIntoGraveyardThisTurn = undefined;
+        // CR 701.9a — "you've discarded this turn" looks back one turn.
+        p.cardsDiscardedThisTurn = undefined;
     }
     // Issue #7209 — "put there this turn" is a look-back within one turn, so
     // its per-card stamp ends at the same boundary.

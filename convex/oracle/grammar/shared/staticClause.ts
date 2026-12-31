@@ -897,6 +897,14 @@ export type StaticClauseIR =
           /** CR 716.2a — "and/or have an Adventure". */
           readonly orHasAdventure?: true;
       }
+    /** CR 601.2f — "This spell costs {N} less to cast for each <thing>
+     *  this turn", counted over one of the caster's per-turn tallies. Lowered
+     *  to a `selfCostReduction` on that tally's census. */
+    | {
+          readonly kind: "turn-tally-self-cost-reduction";
+          readonly generic: number;
+          readonly countMode: TurnTallyCensus;
+      }
     /** CR 601.2f — "This spell costs {X} less to cast, where X is the
      *  greatest | total power | toughness | mana value among | of <permanents>
      *  you control." Lowered to a `selfCostReduction` whose permanent count
@@ -2640,6 +2648,46 @@ const OWNED_CARD_CENSUSES: ReadonlyMap<
         { cardTypes: ["Creature"], zones: ["exile", "graveyard"] },
     ],
 ]);
+
+/** The per-turn tallies a self cost reduction counts over. */
+type TurnTallyCensus = "cards-discarded-this-turn";
+
+/** "for each <phrase> this turn" → the tally it counts. A cycled card was
+ *  discarded to pay its cost (CR 702.29a), so "cycled or discarded" is the
+ *  one discard tally (CR 701.9a). */
+const TURN_TALLY_CENSUSES: ReadonlyMap<string, TurnTallyCensus> = new Map([
+    ["card you've cycled or discarded", "cards-discarded-this-turn"],
+]);
+
+const TURN_TALLY_SELF_COST_REDUCTION =
+    /^This spell costs \{(\d+)\} less to cast for each (.+) this turn$/;
+
+/**
+ * CR 601.2f — the spell's own reduction, {N} generic per unit of one of its
+ * caster's per-turn tallies ("for each card you've cycled or discarded this
+ * turn"). Each tally is one printed phrase; a turn history with no tally
+ * ("card you've drawn", "creature that died") stays refused under its own
+ * key, as does a coloured amount.
+ */
+export const turnTallySelfCostReductionRule: Rule<StaticClauseIR> = rule(
+    "turn tally self cost reduction",
+    (span): RuleResult<StaticClauseIR> => {
+        const match = span.match(TURN_TALLY_SELF_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "This spell costs {N} less to cast for each … this turn"',
+                span
+            );
+        const countMode = TURN_TALLY_CENSUSES.get(match[2]!);
+        if (countMode === undefined)
+            return fail(`"${match[2]}" is not a per-turn tally`, match[2]!);
+        return ok({
+            kind: "turn-tally-self-cost-reduction" as const,
+            generic: Number(match[1]),
+            countMode,
+        });
+    }
+);
 
 /**
  * CR 601.2f — the spell's own reduction by the greatest or total power,
@@ -6945,6 +6993,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         targetsSelfCostReductionRule,
         nthSpellCostReductionRule,
         ownedCardsSelfCostReductionRule,
+        turnTallySelfCostReductionRule,
         aggregateSelfCostReductionRule,
         optionalCostReductionRule,
         flashSurchargeRule,

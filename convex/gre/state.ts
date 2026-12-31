@@ -11665,6 +11665,12 @@ export function emitCardDiscarded(
     cardId?: string,
     cause?: DiscardCause
 ): void {
+    // CR 701.9a / 702.29a — the one discard event is the one count: a cycled
+    // card is a discarded card, counted once.
+    const discarder = state.players.find((p) => p.id === playerId);
+    if (discarder)
+        discarder.cardsDiscardedThisTurn =
+            (discarder.cardsDiscardedThisTurn ?? 0) + 1;
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {
@@ -30926,6 +30932,10 @@ function censusOf(
             return countOwnedCards(reduction, player);
         case "differently-named-lands":
             return countDifferentlyNamedLands(state, player.id);
+        case "cards-discarded-this-turn":
+            // CR 701.9a / 702.29a — "card you've cycled or discarded this
+            // turn": the announcer's own discard tally.
+            return player.cardsDiscardedThisTurn ?? 0;
         case "opponent-lands-could-produce": {
             // CR 106.7 — the TYPES of mana a land could produce, {C}
             // included, read on the live board. Lands are matched by

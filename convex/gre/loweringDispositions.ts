@@ -568,6 +568,7 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     keywordsUntilEndOfTurn: LOWERED,
     leftGraveyardThisTurn: LOWERED,
     cardsPutIntoGraveyardThisTurn: LOWERED,
+    cardsDiscardedThisTurn: LOWERED,
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
     creaturesDiedUnderControlThisTurn: LOWERED,
     creaturesExiledUnderControlThisTurn: LOWERED,

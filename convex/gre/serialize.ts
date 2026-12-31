@@ -813,6 +813,7 @@ type CompactPlayer = {
     drawnThisTurn?: string[];
     leftGraveyardThisTurn?: number;
     cardsPutIntoGraveyardThisTurn?: number;
+    cardsDiscardedThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
     creaturesExiledUnderControlThisTurn?: number;
@@ -936,6 +937,10 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.cardsPutIntoGraveyardThisTurn) {
         out.cardsPutIntoGraveyardThisTurn =
             player.cardsPutIntoGraveyardThisTurn;
+    }
+    // CR 601.2f — a cost reduction reads it for the rest of the turn.
+    if (player.cardsDiscardedThisTurn) {
+        out.cardsDiscardedThisTurn = player.cardsDiscardedThisTurn;
     }
     // CR 700.4 — a mid-turn save/load must not zero a count a later "for each"
     // reads.
@@ -1109,6 +1114,9 @@ function expandPlayer(
     if (player.cardsPutIntoGraveyardThisTurn !== undefined) {
         result.cardsPutIntoGraveyardThisTurn =
             player.cardsPutIntoGraveyardThisTurn;
+    }
+    if (player.cardsDiscardedThisTurn !== undefined) {
+        result.cardsDiscardedThisTurn = player.cardsDiscardedThisTurn;
     }
     if (player.nontokenCreaturesToGraveyardThisTurn !== undefined) {
         result.nontokenCreaturesToGraveyardThisTurn =
