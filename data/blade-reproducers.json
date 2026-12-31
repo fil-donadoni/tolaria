@@ -4956,6 +4956,7 @@
             "opp": 18
         }
     },
+    "combat reserve: attacks with Lightning Bolt up against the revealed Giant Growth, the second Hill Giant waits": null,
     "combo: Splinter Twin goes on Deceiver Exarch, not on the bigger flyer": {
         "landCount": 0,
         "libraryCount": 0,
@@ -7954,6 +7955,78 @@
             "blockers": [],
             "blockersConfirmed": true
         }
+    },
+    "discard before combat: Duress looks at the hand before Juzám Djinn attacks into open mana": {
+        "landCount": 0,
+        "libraryCount": 22,
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 7,
+        "life": {
+            "me": 11,
+            "opp": 13
+        },
+        "landsPlayed": {
+            "me": 1
+        },
+        "cards": [
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": true
+            },
+            {
+                "name": "Juzám Djinn",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": false
+            },
+            {
+                "name": "Duress",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Scathe Zombies",
+                "owner": "me",
+                "zone": "graveyard"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Trained Armodon",
+                "owner": "opp",
+                "zone": "battlefield",
+                "summoningSick": false
+            },
+            {
+                "name": "Giant Growth",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Rampant Growth",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "hand"
+            }
+        ]
     },
     "discard order: Duress before the lethal Sorin's Vengeance, into two untapped Islands": {
         "landCount": 0,
@@ -19351,6 +19424,70 @@
     "known top: draws the Bolt that wins now": null,
     "known top: plays the blocker when the known card is uncastable": null,
     "known trick: blocks when every opposing land is tapped and Giant Growth cannot be cast": null,
+    "land before combat: plays the Forest that makes Giant Growth castable in this attack": {
+        "landCount": 0,
+        "libraryCount": 22,
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 6,
+        "life": {
+            "me": 15,
+            "opp": 12
+        },
+        "cards": [
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": false
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Giant Growth",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Goblin Piker",
+                "owner": "me",
+                "zone": "graveyard"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 3,
+                "tapped": true
+            },
+            {
+                "name": "Trained Armodon",
+                "owner": "opp",
+                "zone": "battlefield",
+                "summoningSick": false
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "hand"
+            }
+        ]
+    },
     "land destruction: adds the attacker when the opponent's known hand needs only one land": null,
     "land destruction: casts Break the Ice on the opponent's snow land (issue #10607 pair, anchor)": {
         "cards": [

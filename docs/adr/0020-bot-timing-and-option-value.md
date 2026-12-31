@@ -156,3 +156,33 @@ each must add.
 - **Do nothing — let higher search budgets resolve it.** The traces are at
   90–290 iterations; more iterations sharpen the noisy tie-break (case 1) but do
   not fix a blind leaf (case 3) or a false eval incentive (case 2). Rejected.
+
+## Amendment (2026-12-31, issue #13714): before or after combat
+
+The owner's rule, for the `must` entries, for the positions the Bot is taught
+and for any later change to its timing:
+
+> If you want to attack this turn, before combat cast only what improves the
+> attack or helps you decide whether and how to attack. Cast the rest after.
+
+**Why the rest waits**, from the strongest reason to the weakest:
+
+1. The mana pays for a trick or an answer you hold.
+2. Open mana alone: the opponent must fear a trick when they block.
+3. Hidden information: they block without seeing the new card, and you choose
+   what to cast knowing how the combat went.
+
+**What goes first:** what improves the attack (haste, a pump, a blocker removed
+or tapped); what informs it (a discard spell, a draw, a spell that finds out
+whether the opponent has a counterspell); mana that would be lost at the end of
+the phase; and usually the land, whose mana widens what you can cast in combat.
+Keep the land only when you have plenty and it is worth more as a hidden card.
+
+**With no attack to make**, the two main phases are equal.
+
+**What it means for a position.** Reason 1 makes a `must`. Reasons 2 and 3 alone
+cost little: of four readers, all attacked first and three still called casting
+first defensible, so such a position is not an entry (ADR 0070). It is still
+the better play: a taught position that marks "cast now" as the only right move
+there contradicts this rule. With no attack to make, a position that accepts one
+main phase and refuses the other is wrong.

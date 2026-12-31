@@ -568,6 +568,11 @@
     ],
     "Duress": [
         {
+            "label": "discard before combat: Duress looks at the hand before Juzám Djinn attacks into open mana",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
             "label": "discard order: Duress before the lethal Sorin's Vengeance, into two untapped Islands",
             "tier": "must",
             "needsSetup": false
@@ -777,6 +782,11 @@
         },
         {
             "label": "free mana: plays the only land rather than feeding it to Mox Diamond",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
+            "label": "land before combat: plays the Forest that makes Giant Growth castable in this attack",
             "tier": "must",
             "needsSetup": false
         },
