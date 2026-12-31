@@ -1675,6 +1675,7 @@ export const seraph = defineCard(() => ({
                             from: "graveyard",
                             to: "battlefield",
                             controller: "controller",
+                            bind: "$returned",
                         },
                         // CR 603.7a — the returned card is linked to this
                         // creature: sacrificed the next time its controller
@@ -1686,7 +1687,7 @@ export const seraph = defineCard(() => ({
                             oracleText:
                                 "Sacrifice the creature when you lose control of this creature.",
                             watch: { ref: "$self" },
-                            capture: { $returned: { ref: "$dead" } },
+                            capture: { $returned: { ref: "$returned" } },
                             effects: [
                                 {
                                     op: "sacrifice",

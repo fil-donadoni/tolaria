@@ -2978,8 +2978,15 @@ const choiceOp: Valuer<"choice"> = () => {
 // the body; passing nothing at all would drop the attribution for a body that
 // captures the picks ref under a new name. The body's OWN `choice` Ops
 // accumulate on top, as at any other level.
+//
+// A `control-lost` watch ("Sacrifice it when you lose control of this
+// creature", CR 603.7a) fires only on a steal or the source leaving — an event
+// no static reading can foresee — so its body is not charged to the return it
+// is linked to.
 const delayedTrigger: Valuer<"delayedTrigger"> = (op, ctx, scope) =>
-    restoresWatchedObject(op) || blinksWatchedAttacker(op)
+    op.timing === "control-lost" ||
+    restoresWatchedObject(op) ||
+    blinksWatchedAttacker(op)
         ? ZERO_OP_VALUE
         : valueEffectScript(
               op.effects,
