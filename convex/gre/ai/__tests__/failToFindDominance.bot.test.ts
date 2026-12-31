@@ -448,6 +448,7 @@ describe("a find compared by mana value, with the difference payable (CR 701.23b
         );
         expect(keys(state, choice)).not.toContain(NONE);
     });
+
     it("keeps a graveyard move on a branch that is no payment of the searcher's", () => {
         const { state, choice } = openSearchChoice(
             registerManaValueCompare("test-14453-not-a-payment", {
