@@ -23,6 +23,8 @@
 //   - indestructible   → state.ts::destroyWithReplacements
 //   - controlCantChange→ state.ts::applyControlChange
 //   - survivesZeroLoyalty → sba.ts::checkZeroLoyaltySBA (CR 704.5i)
+//   - cantBeTurnedFaceUp → morph.ts::canTurnFaceUp,
+//                          faceDown.ts::turnFaceUpOnBattlefield (CR 101.2)
 //
 // `player-guard` (`StaticPlayerGuard`, `playerHasShroud` below) is the
 // PLAYER-scoped sibling (CR 702.18 shroud applied to a player, CR 115.4):
@@ -192,6 +194,7 @@ type GuardClause = keyof Pick<
     | "indestructible"
     | "controlCantChange"
     | "survivesZeroLoyalty"
+    | "cantBeTurnedFaceUp"
 >;
 
 /** True if any active `permanent-guard` static effect on the battlefield bars

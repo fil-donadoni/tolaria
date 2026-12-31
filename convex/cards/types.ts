@@ -12940,6 +12940,12 @@ export interface StaticPermanentGuard {
      *  the graveyard (destroy, sacrifice, the CR 704.5j legend rule) is
      *  untouched. */
     survivesZeroLoyalty?: boolean;
+    /** CR 101.2 — the guarded face-down permanent "can't be turned face up":
+     *  neither the special action (CR 702.37e / 701.40b / 701.58b) nor an
+     *  effect or replacement turns it up. Gated in `morph.ts::canTurnFaceUp`
+     *  and `faceDown.ts::turnFaceUpOnBattlefield`, where the permanent asked
+     *  about is face down by construction. */
+    cantBeTurnedFaceUp?: boolean;
 }
 
 /** An action a `player-guard`'s `opponentsCantCause` clause can bar an

@@ -404,6 +404,21 @@ describe("Attach this Equipment — golden fixtures (CR 701.3a, CR 301.5)", () =
     });
 });
 
+// CR 113.1a — inside the quote the card's own name is the Equipment, not the
+// creature the ability is granted to: no reading names the right object.
+describe("Equipped creature has a quoted ability — refused neighbours", () => {
+    it("refuses a granted ability naming the Equipment (Leonin Bola)", () => {
+        const outcome = compileCard(
+            equipment(
+                "Leonin Bola",
+                "{1}",
+                `Equipped creature has "{T}, Unattach Leonin Bola: Tap target creature."\n${EQUIP_1_REMINDER}`
+            )
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+});
+
 describe("Equipment — refused neighbours", () => {
     const BOOTS = equipment(
         "Boots of Speed",

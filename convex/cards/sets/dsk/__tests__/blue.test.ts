@@ -25,7 +25,16 @@ import {
 } from "../../../../gre/state";
 import type { DamageDealtEvent, PermanentView } from "../../../types";
 import type { GameState } from "../../../../gre/state";
-import { getDefinition } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
+import { unableToScream as unableToScreamCard } from "../blue.cards";
+import type { CardInstanceState } from "../../../../gre/state";
+import { canTurnFaceUp } from "../../../../gre/morph";
+import {
+    turnFaceDown,
+    turnFaceUpOnBattlefield,
+} from "../../../../gre/faceDown";
+import { NO_BOARD_LAYER_VIEW } from "../../../../gre/layers";
+import { projectPublicState } from "../../../../gameProjections";
 
 const enduringCuriosity = getDefinition("8616629e-08f9-41ad-bfec-f86c8096f1cb");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
@@ -262,5 +271,77 @@ describe("Floodpits Drowner — shuffle itself and a stunned creature away", () 
         expect(p1!.library).toEqual([]);
         expect(p2!.library.map((c) => c.card.id)).toEqual([grizzlyBears.id]);
         expect(p2!.library[0]!.libraryPositionKnownTo).toBeUndefined();
+    });
+});
+
+// Unable to Scream — "As long as enchanted creature is face down, it can't be
+// turned face up." CR 101.2: the "can't" beats the morph special action
+// (CR 702.37e) and any effect or replacement that would turn it up, so the
+// check sits on the two battlefield turn-up seams, not on the Bot's move list.
+describe("Unable to Scream — the host can't be turned face up (CR 101.2)", () => {
+    preloadDefinitions([unableToScreamCard()]);
+    const unableToScream = getDefinition(
+        "7c59e0cd-10a8-4a32-9c0a-a2c6ef1ed9a6"
+    );
+    const exaltedAngel = getDefinition("c2213eac-cea4-4dfd-90c4-c1f466967e2e");
+    const plains = getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+
+    /** p1 controls a face-down Exalted Angel (morph {2}{W}{W}) and four
+     *  Plains; `enchanted` puts Unable to Scream on the Angel. */
+    function morphBoard(enchanted: boolean): {
+        state: GameState;
+        angel: CardInstanceState;
+    } {
+        const angel = makeInstance(exaltedAngel.id, {
+            id: "angel",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "battlefield",
+        });
+        turnFaceDown(NO_BOARD_LAYER_VIEW, angel, "morph");
+        const lands = Array.from({ length: 4 }, (_, i) =>
+            makeInstance(plains.id, {
+                id: `plains${i}`,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "battlefield",
+            })
+        );
+        const aura = makeInstance(unableToScream.id, {
+            id: "scream",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "battlefield",
+            attachedTo: "angel",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [angel, ...lands] }),
+                makePlayer("p2", { battlefield: enchanted ? [aura] : [] }),
+            ],
+        });
+        return { state, angel: state.players[0]!.battlefield[0]! };
+    }
+
+    it("offers the morph special action without the Aura (control)", () => {
+        const { state, angel } = morphBoard(false);
+        expect(canTurnFaceUp(state, state.players[0]!, angel)).toBe(true);
+    });
+
+    it("refuses the morph special action, on the wire as well", () => {
+        const { state, angel } = morphBoard(true);
+        expect(canTurnFaceUp(state, state.players[0]!, angel)).toBe(false);
+        const projected = projectPublicState(state, 1, "p1");
+        const slim = projected.players[0]!.battlefield.find(
+            (c) => c.id === "angel"
+        ) as { canTurnFaceUp?: boolean } | undefined;
+        expect(slim?.canTurnFaceUp).not.toBe(true);
+    });
+
+    it("leaves the host face down when an effect would turn it up", () => {
+        const { state, angel } = morphBoard(true);
+        turnFaceUpOnBattlefield(state, angel);
+        expect(angel.faceDown).toBe(true);
+        expect(state.pendingEvents ?? []).toEqual([]);
     });
 });

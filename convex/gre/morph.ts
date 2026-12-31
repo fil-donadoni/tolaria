@@ -54,6 +54,7 @@ import type { CardInstanceState, GameState, PlayerState } from "./state";
 import type { AutoTapPlan } from "./autoTap";
 import { specialActionPaymentPlan } from "./specialActionPayment";
 import { manaValue } from "./constants";
+import { isGuardedAgainst } from "./permanentGuard";
 
 /** The `AlternativeCost.id` of the CR 702.37a face-down cast. Stable across
  *  every morph card (the cost is the rule's, not the card's), so the client's
@@ -255,6 +256,8 @@ export function canTurnFaceUp(
     ) {
         return false;
     }
+    // CR 101.2 — "it can't be turned face up" beats the special action.
+    if (isGuardedAgainst(state, card, "cantBeTurnedFaceUp")) return false;
     return turnFaceUpPayment(state, player, card) !== null;
 }
 
