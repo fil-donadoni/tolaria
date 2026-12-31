@@ -8,11 +8,14 @@ import {
 } from "~/lib/corpusCoverage";
 import CoverageProgress from "./coverage-progress";
 
-/** The whole corpus: the headline, its bar, and where the cards stand. */
+/** The whole corpus: the headline and its bar; with `breakdown`, where the
+ *  cards stand. */
 export default function CoverageTotalPanel({
     counts,
+    breakdown,
 }: {
     counts: CoverageCounts;
+    breakdown: boolean;
 }) {
     return (
         <Panel>
@@ -26,24 +29,26 @@ export default function CoverageTotalPanel({
                         {completePercent(counts)}
                     </p>
                     <p className="type-body text-text-muted">
-                        {formatCount(completeCount(counts))} of{" "}
-                        {formatCount(counts.cards)} cards complete
+                        {formatCount(completeCount(counts))}/
+                        {formatCount(counts.cards)} cards
                     </p>
                 </div>
                 <CoverageProgress name="All cards" counts={counts} />
-                <ul className="flex flex-col gap-2 type-body">
-                    {COVERAGE_ROWS.map(({ id, label }) => (
-                        <li
-                            key={id}
-                            className="flex items-baseline justify-between gap-4"
-                        >
-                            <span className="text-text">{label}</span>
-                            <span className="text-text-muted tabular-nums">
-                                {formatCount(counts[id])}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                {breakdown && (
+                    <ul className="flex flex-col gap-2 type-body">
+                        {COVERAGE_ROWS.map(({ id, label }) => (
+                            <li
+                                key={id}
+                                className="flex items-baseline justify-between gap-4"
+                            >
+                                <span className="text-text">{label}</span>
+                                <span className="text-text-muted tabular-nums">
+                                    {formatCount(counts[id])}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </PanelBody>
         </Panel>
     );
