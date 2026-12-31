@@ -6,15 +6,15 @@
 // (`isProtectedFrom`) so no consult site can honour a family the others drop:
 //
 //   1. COLOUR / colourless (CR 702.16a) — "protection from red", plus the
-//      colourless variant "protection from colorless" (issue #684/#928 —
-//      Giver of Runes; CR 105.2c: a source with no colours at all is
+//      colourless variant "protection from colorless"
+//      (Giver of Runes, CR 105.2c: a source with no colours at all is
 //      colourless). Read through CR 612.6 colour-word text changes (Sleight of
 //      Mind).
 //   2. PLAYER (CR 702.16k) — "protection from each of your opponents" (issue
 //      #1748 — Figure of Fable), whose quality is resolved live against the
 //      protected permanent's OWN controller, so a control-change effect moves
 //      the protection with the permanent.
-//   3. CHARACTERISTIC (CR 702.16a, issue #1120) — a NON-COLOUR quality naming
+//   3. CHARACTERISTIC (CR 702.16a) — a NON-COLOUR quality naming
 //      card types and/or supertypes: "protection from legendary creatures"
 //      (Tsabo Tavoc), "protection from artifacts", "protection from
 //      instants". CR 702.16a: "If the quality is a card type, subtype, or
@@ -25,7 +25,7 @@
 //      own live characteristics wherever it currently is (battlefield
 //      permanent, spell on the stack, card in a graveyard), which is exactly
 //      what `ProtectionSourceView` carries.
-//   4. SPELL-RESTRICTED ANY-COLOUR (CR 702.16a, issue #2296) — "protection
+//   4. SPELL-RESTRICTED ANY-COLOUR (CR 702.16a) — "protection
 //      from spells that are one or more colors". The ONLY family whose quality
 //      is a CONJUNCTION of two independent dimensions: the source must BE a
 //      spell (CR 112.1 — a card or copy on the stack; CR 113.3 — an activated
@@ -37,7 +37,7 @@
 //      a REQUIRED boolean rather than an optional one: no consult site may
 //      "forget" to say, and no default may answer for it.
 //
-//   5. EVERYTHING (CR 702.16j, issue #2386) — "protection from everything",
+//   5. EVERYTHING (CR 702.16j) — "protection from everything",
 //      the permanent-scoped variant (Hexdrinker's LEVEL 8+ band). The only
 //      family that reads NO field of the source at all: protection from each
 //      object regardless of its characteristic values, with no controller
@@ -64,7 +64,7 @@
 // hexproof "shipped but dead" shape, issues #957/#958).
 //
 // A creature-SUBTYPE quality ("protection from Kavu", "protection from
-// Goblins" — CR 702.16a, issue #2765, Shoreline Raider) is a leg of the
+// Goblins" — CR 702.16a, Shoreline Raider) is a leg of the
 // CHARACTERISTIC family. It fails closed by CONSTRUCTION against a closed
 // vocabulary: the CR 205.3m creature-type table the Oracle grammar already
 // vendors (`CREATURE_SUBTYPES`, re-derived from the vendored CR by
@@ -74,7 +74,7 @@
 // quality that matches nothing. The next subtype-protection card copies this.
 //
 // Consult sites — every DEBT clause of CR 702.16, server and client. The
-// trailing column is the CR 112.1 `isSpell` each site states (issue #2296);
+// trailing column is the CR 112.1 `isSpell` each site states;
 // EVERY site reaches the predicate, including the ones that can only ever
 // answer "no" (a spell never blocks, so 702.16f is vacuous for the
 // spell-restricted family — but the path runs and returns false rather than
