@@ -817,6 +817,13 @@
             "needsSetup": false
         }
     ],
+    "Hunted Lammasu": [
+        {
+            "label": "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Hurloon Minotaur": [
         {
             "label": "free attack: swings everything into an empty board",
@@ -2047,6 +2054,18 @@
     "Toxic Deluge": [
         {
             "label": "life X: Toxic Deluge pays exactly what the sweep needs",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Transmute Artifact": [
+        {
+            "label": "sacrifice-and-search: casts Transmute Artifact and pays the difference for a dearer artifact",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
+            "label": "sacrifice-and-search: casts Transmute Artifact to swap an artifact for a better one of the same cost",
             "tier": "must",
             "needsSetup": false
         }
