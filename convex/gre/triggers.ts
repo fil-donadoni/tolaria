@@ -590,18 +590,6 @@ function collectZoneTriggers(
     }
 }
 
-/** Scans all battlefield permanents for triggered abilities matching `events`.
- *  Returns new StackItems in the order they should be placed on the stack.
- *
- *  CR 603.10: a triggered ability fires based on whether the source had the
- *  ability when the trigger condition arose, even if the source has since
- *  left the battlefield (e.g. Fungusaur taking lethal damage — its
- *  "is dealt damage" trigger should still go on the stack). To honor that,
- *  we also scan creatures that died in this same trigger batch (their ids
- *  are carried in CREATURE_DIED events) by looking them up in the relevant
- *  player's graveyard. The trigger lands on the stack and resolves with
- *  last-known information; effect primitives that target a non-battlefield
- *  permanent simply no-op. */
 /** CR 603.7a / 603.7b — the `control-lost` pass of `collectTriggers`: each
  *  watch fires on the first event of the batch in which its controller stops
  *  controlling the watched permanent (a control change away from them, or a
@@ -646,6 +634,18 @@ function fireControlLostWatches(
     return remaining.length > 0 ? remaining : undefined;
 }
 
+/** Scans all battlefield permanents for triggered abilities matching `events`.
+ *  Returns new StackItems in the order they should be placed on the stack.
+ *
+ *  CR 603.10: a triggered ability fires based on whether the source had the
+ *  ability when the trigger condition arose, even if the source has since
+ *  left the battlefield (e.g. Fungusaur taking lethal damage — its
+ *  "is dealt damage" trigger should still go on the stack). To honor that,
+ *  we also scan creatures that died in this same trigger batch (their ids
+ *  are carried in CREATURE_DIED events) by looking them up in the relevant
+ *  player's graveyard. The trigger lands on the stack and resolves with
+ *  last-known information; effect primitives that target a non-battlefield
+ *  permanent simply no-op. */
 export function collectTriggers(
     state: GameState,
     rawEvents: GameEvent[]
