@@ -4167,6 +4167,11 @@ function casterDecidesOrder(
 
 const setColor: Valuer<"setColor"> = () => ZERO_OP_VALUE;
 
+// A text change (CR 612.1, layer 3) is the colour change's sibling: it only
+// re-aims ANOTHER effect's words (protection, a landwalk, a colour-matters
+// filter), so it carries no material worth of its own.
+const addTextChange: Valuer<"addTextChange"> = () => ZERO_OP_VALUE;
+
 const setSubtype: Valuer<"setSubtype"> = () => ZERO_OP_VALUE;
 
 // A card-type SET (CR 205.1a layer 4) carries no material worth on its own —
@@ -4467,6 +4472,7 @@ export const OP_VALUERS: {
     lookHand,
     scryReorder,
     setColor,
+    addTextChange,
     setSubtype,
     setCardTypes,
     addCardType,
@@ -5118,6 +5124,12 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // (protection, a colour-matters filter), and the sign belongs to that
     // effect, not to the recolouring.
     setColor: "neutral",
+    // CR 612.1 layer 3 — a text change re-aims the words of the target's own
+    // abilities, and the same Op both arms (your protection now reads the
+    // opponent's colour) and disarms (their Circle of Protection now names a
+    // colour nobody plays): the direction is the chooser's word pick at
+    // resolution, which no per-slot sign can see.
+    addTextChange: "neutral",
     // CR 613.1d/613.1g layers 4 and 7b — animating a land arms it to attack
     // (a gift) and simultaneously exposes it to creature removal and summoning
     // sickness (an attack). Both are shipped, live plays.

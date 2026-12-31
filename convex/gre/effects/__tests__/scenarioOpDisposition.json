@@ -3,6 +3,10 @@
         "code": "op-own-tests",
         "reason": "Op \"addCardType\" adds a card type to a permanent (CR 205.1b) — covered by the Op's own interpreter + wire-format tests"
     },
+    "addTextChange": {
+        "code": "op-own-tests",
+        "reason": "Op \"addTextChange\" changes words in an object's text (CR 612.1) — the canned filler has none, so it is covered by the Op's own interpreter + wire-format tests"
+    },
     "addMana": "runs",
     "addManaOfProducedType": "runs",
     "addPlayerCounter": "runs",

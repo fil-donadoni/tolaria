@@ -4267,6 +4267,13 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         note: 'Sets a target\'s color(s), replacing all other color derivation (layer 5, CR 613.1e, issue #1083). A thin declarative skin over the SpellContext primitive `setColorOverride`, one execution path (ADR 0045). `target` is an announced slot (a permanent or a spell — "target spell or permanent becomes the color of your choice", Blind Seer), the resolving source (`$source` — a self-color-change activated ability, Rainbow Crow / Tidal Visionary / Metathran Transport), or a forEach `$each` (Sway of Illusion\'s "any number of target creatures", paired with the new `forEach { set: "targets" }` selector below). `duration` (issue #1065) is meaningful for a permanent target only — an "until end of turn" reversion; omitted is indefinite (Dream Coat / Shyft-style, ignored for a spell target). A "choose one of five colors, then set it" modal effect composes with the pre-existing `optionChoice` Op (one mode per color, each a single-Op `setColor` body) — no new choice-kind construct needed (ADR 0045 "generalize, don\'t add"). Was `EFFECT_OP_BACKLOG`\'s `setColor` reservation (CR 613.1e, ~7 blocked closures) — promoted here.',
     },
     {
+        op: "addTextChange",
+        status: "implemented",
+        cr: "612.1 / 613.1c",
+        binding: "SpellContext.addTextChange",
+        note: 'A one-shot TEXT-CHANGING effect (CR 612.1, layer 3 per CR 613.1c, issue #2763): "change the text of target spell or permanent by replacing all instances of one color word with another[ or one basic land type with another][ until end of turn]" (Sleight of Mind, Magical Hack, Crystal Spray, Mind Bend; Balduvian Shaman\'s activated ability). A thin declarative skin over `SpellContext.addTextChange`, one execution path (ADR 0045), writing one row of the target\'s `textChangeHolds` ledger. The Op owns BOTH picks, made by the resolving controller: the REPLACED word is one the target\'s text actually uses as a word of a family named in `kinds` (`"color-word"`, `"land-type"`; CR 612.2 — read through `getColorWordsPresent` / `getLandTypesPresent`), a lone candidate taken without a prompt and none skipping the Op; then the REPLACEMENT is another word of that same family. `target` is an announced slot (a permanent or a spell), `$source` or a forEach `$each`. `duration` ends the change at a phase boundary (the phase-boundary purge drops the ledger row); OMITTED = INDEFINITE (CR 611.2a), mirroring `setColor`\'s split. SCOPE: colour words and basic land types — a creature-type change (Artificial Evolution) is a different word family this Op does not read.',
+    },
+    {
         op: "setSubtype",
         status: "implemented",
         cr: "305.7",

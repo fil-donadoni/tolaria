@@ -742,7 +742,13 @@ function finishEffectsFor(
             id: `ce-text-${instance.id}-${hold.seq}`,
             layer: 3,
             timestamp: hold.seq,
-            expiry: { kind: "indefinite", controllerId: instance.controllerId },
+            expiry: hold.duration
+                ? {
+                      kind: "duration",
+                      duration: hold.duration,
+                      controllerId: instance.controllerId,
+                  }
+                : { kind: "indefinite", controllerId: instance.controllerId },
             affected: { kind: "instances", instanceIds: [instance.id] },
             payload: { kind: "text-change", change: hold.change },
             characteristicDefining: false,
