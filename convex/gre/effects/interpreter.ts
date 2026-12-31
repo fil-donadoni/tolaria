@@ -10240,10 +10240,6 @@ export const OP_EXECUTORS: {
                     : undefined;
             // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!watched) return;
-            // CR 603.7a — control can only be lost of a permanent: a source
-            // already off the battlefield is never watched.
-            if (op.timing === "control-lost" && watched.type !== "permanent")
-                return;
             watchInstanceId = watched.id;
         }
         ctx.scheduleDelayedTrigger(
