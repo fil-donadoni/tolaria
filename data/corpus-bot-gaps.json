@@ -24,6 +24,7 @@
     {"oracleId":"d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c","name":"Boromir, Warden of the Tower","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
     {"oracleId":"a3f10772-d055-419d-a535-4f094eaf437c","name":"Borrowing 100,000 Arrows","source":"grammar","cause":"never-chosen","formats":["legacy","vintage"]},
     {"oracleId":"49d189dd-9ce7-434f-931b-7110cd5255e7","name":"Brave the Wilds","source":"grammar","cause":"never-chosen","formats":["standard","pioneer","modern","legacy","vintage"]},
+    {"oracleId":"f455b731-6ff9-4acb-9447-f524faa49b27","name":"Breaking Wave","source":"hand-written","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
     {"oracleId":"08e90e85-4103-4acb-a8a7-e1329b460aa7","name":"Brightstone Ritual","source":"grammar","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
     {"oracleId":"a80c13db-949d-4784-8177-04aaa22b96b0","name":"Burden of Greed","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
     {"oracleId":"8203c621-a1a0-4865-8c9a-0d4064c86107","name":"Buried Alive","source":"grammar","cause":"never-chosen","formats":["modern","premodern","legacy","vintage"]},
