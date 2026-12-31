@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "..";
+import { buildBladeState, runBladeScenario } from "..";
 import { buildPositionFromSpec } from "../build";
 import { matchesMove, seatPlayerId } from "../matcher";
 import { choiceCandidates } from "../../choiceCandidates";
@@ -23,15 +23,17 @@ import { getPlayer } from "../../../state";
 import { PAY_X_LIFE_ENUMERATION_CAP } from "../../../additionalCost";
 import type { BladeScenario } from "../types";
 import { soleMoveBoard } from "../../__tests__/soleMoveBoards.helper";
+import { positionNamed } from "./mechanismBoards.helper";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`No blade entry "${label}"`);
     return found;
 }
 
 const DELUGE = "life X: Toxic Deluge pays exactly what the sweep needs";
-const DELUGE_AT_2 = "life X: Toxic Deluge never pays to lethal";
+const DELUGE_AT_2 =
+    "life X: passes when the Toxic Deluge that sweeps would cost its last life";
 const STRIP_PICK =
     "strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions";
 

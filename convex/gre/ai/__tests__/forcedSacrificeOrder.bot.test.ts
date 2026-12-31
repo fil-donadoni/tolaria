@@ -15,8 +15,8 @@ import type { CardInstanceState, GameState } from "../../state";
 import { battlefieldPermanentWorth } from "../candidateValue";
 import { choiceCandidates } from "../choiceCandidates";
 import { buildBladeState, buildPositionFromSpec } from "../blade/build";
-import { findBladeScenario } from "../blade/registry";
 import { candidateBoard } from "./candidateBoards.helper";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const LETHAL =
     "annihilator: sacrifices the mana rocks and keeps its untapped blockers";
@@ -77,7 +77,7 @@ describe("battlefield sacrifice worth (CR 603.6a, CR 701.21a)", () => {
 });
 
 function sacrificeState(label: string): GameState {
-    if (label === LETHAL) return buildBladeState(findBladeScenario(label)!);
+    if (label === LETHAL) return buildBladeState(positionNamed(label));
     const { spec, setup } = candidateBoard(label);
     return buildPositionFromSpec(spec, setup, label);
 }

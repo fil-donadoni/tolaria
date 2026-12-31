@@ -14,7 +14,6 @@ import { enumerateMoves, onlyPassIsLegal } from "../moves";
 import type { Move } from "../moves";
 import { applyMoveInSearch } from "../search";
 import { buildPositionFromSpec } from "../ai/blade/build";
-import { findBladeScenario } from "../ai/blade/registry";
 import {
     bladeScenarioAtSeed,
     bladeScenarioSeeds,
@@ -23,6 +22,7 @@ import {
 import type { BladeScenario } from "../ai/blade/types";
 import { soleMoveBoard } from "../ai/__tests__/soleMoveBoards.helper";
 import type { GameState } from "../state";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const SPENDER_LABEL =
     "doomed mana float: City of Traitors taps in response to its own sacrifice to fund a three-drop (#8355)";
@@ -30,7 +30,7 @@ const NO_SPENDER_LABEL =
     "doomed mana float: City of Traitors with no spender lets the sacrifice resolve (#8355)";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`missing blade entry: ${label}`);
     return found;
 }

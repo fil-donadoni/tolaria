@@ -28,7 +28,7 @@ import { enumerateMoves } from "../moves";
 import type { Move } from "../moves";
 import type { GameState } from "../state";
 import { buildBladeState } from "../ai/blade/build";
-import { findBladeScenario } from "../ai/blade/registry";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const RESPONSE_UNRELATED =
     "graveyard exile: holds the rider activation through an unrelated spell";
@@ -42,7 +42,7 @@ const END_OPPONENT_REACH =
     "graveyard exile: exiles the opponent's flashback card over its own instant";
 
 function position(label: string): { state: GameState; bot: string } {
-    const scenario = findBladeScenario(label);
+    const scenario = positionNamed(label);
     if (!scenario) throw new Error(`no blade entry "${label}"`);
     const state = buildBladeState(scenario);
     return { state, bot: state.players[1].id };

@@ -15,9 +15,10 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
 import { expandDefinition } from "../../../cards/registry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
-import { findBladeScenario, runBladeScenario } from "../blade";
+import { runBladeScenario } from "../blade";
 import { botReachSpec } from "../botReach";
 import { dslRealizedAbilityScriptValue } from "../cardScriptValue";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 describe("the Bot reads the expanded ability's Trigger Head (ADR 0182)", () => {
     // CR 603.6a — Desolation Angel's own enters trigger hosts its land sweep.
@@ -54,7 +55,7 @@ describe("the Bot reads the expanded ability's Trigger Head (ADR 0182)", () => {
     // CR 603.6a + CR 603.3d — a hand-written card's own enters trigger, read
     // from its Trigger Descriptor, decides whether the bot casts it.
     it("casts Eternal Witness postcombat with a card in its graveyard to return", () => {
-        const entry = findBladeScenario(
+        const entry = positionNamed(
             "Eternal Witness's own enters trigger: casts it postcombat with a card to return"
         );
         if (!entry) throw new Error("No Eternal Witness blade entry");

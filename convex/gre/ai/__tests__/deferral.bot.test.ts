@@ -28,7 +28,6 @@ import {
 } from "../deferral";
 import { waitsUnchanged } from "../../search";
 import { timingPairClassifier } from "../verdicts/evalPairs";
-import { findBladeScenario } from "../blade/registry";
 import { runBladeScenario } from "../blade/runner";
 import type { Move } from "../../moves";
 import type { CardInstanceState, GameState } from "../../state";
@@ -38,6 +37,7 @@ import {
     makeState,
     pushSpell,
 } from "../../../cards/__tests__/setup.helper";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const IMPULSE = getCardByName("Impulse").id;
 const BEARS = getCardByName("Grizzly Bears").id;
@@ -653,7 +653,7 @@ describe("the root rule holds through an inert opposing stack (CR 117.3b)", () =
         "keep mana open: holds Tamiyo's Safekeeping through the opponent's surveil trigger",
         "keep mana open: holds Impulse through the opponent's surveil trigger",
     ])("%s", (label) => {
-        const entry = findBladeScenario(label);
+        const entry = positionNamed(label);
         expect(entry, label).toBeDefined();
         const result = runBladeScenario({ ...entry!, seeds: [0xb1ade] });
         expect(result.ok, result.failureMessage).toBe(true);

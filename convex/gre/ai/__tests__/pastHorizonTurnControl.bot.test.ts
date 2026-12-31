@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
 import type { EffectOp } from "../../../cards/types";
-import { buildBladeState, findBladeScenario } from "../blade";
+import { buildBladeState } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { runBladeScenario } from "../blade/runner";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
@@ -24,12 +24,13 @@ import {
 } from "../../search";
 import type { GameState } from "../../state";
 import { scriptControlsNextTurn } from "../turnControlScript";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const KEEPS =
     "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take";
 
 function keepState(): GameState {
-    const entry = findBladeScenario(KEEPS);
+    const entry = positionNamed(KEEPS);
     if (!entry) throw new Error(`No blade entry "${KEEPS}"`);
     return buildBladeState(entry);
 }
@@ -121,7 +122,7 @@ describe("the Turn Control whose turn lies past the horizon", () => {
     });
 
     it("leaves the keep twin decided by the mean reward on the seed that activated", () => {
-        const entry = findBladeScenario(KEEPS);
+        const entry = positionNamed(KEEPS);
         if (!entry) throw new Error(`No blade entry "${KEEPS}"`);
         // Seed 5 of the robustness audit's wide list activated on
         // `material-tiebreak` before issue #11368.

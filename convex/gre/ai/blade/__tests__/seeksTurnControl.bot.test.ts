@@ -6,12 +6,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-    bladeScenarioAtSeed,
-    bladeScenarioSeeds,
-    findBladeScenario,
-    runBladeScenario,
-} from "..";
+import { bladeScenarioAtSeed, bladeScenarioSeeds, runBladeScenario } from "..";
+import { positionNamed } from "./mechanismBoards.helper";
 
 const TAKES =
     "turn control: takes the opponent's next turn with Mindslaver at its own end step";
@@ -19,7 +15,7 @@ const KEEPS =
     "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take";
 
 function entry(label: string) {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`No blade entry "${label}"`);
     return found;
 }

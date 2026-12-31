@@ -6,7 +6,7 @@
 // blade positions through the production enumerator.
 import { describe, expect, it } from "vitest";
 import type { Move } from "../../moves";
-import { buildBladeState, findBladeScenario } from "../blade";
+import { buildBladeState } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { moveKey } from "../../search";
 import {
@@ -15,9 +15,10 @@ import {
 } from "../verdicts/evalPairs";
 import { buildVerdictState, candidateMoves } from "../verdicts/position";
 import type { Verdict } from "../verdicts/types";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 function position(label: string) {
-    const entry = findBladeScenario(label);
+    const entry = positionNamed(label);
     expect(entry, label).toBeDefined();
     const state = buildBladeState(entry!);
     const bot = seatPlayerId(state, "me");
@@ -53,7 +54,7 @@ describe("opposing-response pairs (CR 117.3c, CR 117.3d)", () => {
     });
 
     it("two actions under the same answer stay in the fit: which to cast is a question of WHAT", () => {
-        const entry = findBladeScenario(
+        const entry = positionNamed(
             "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact"
         );
         expect(entry).toBeDefined();
@@ -98,7 +99,7 @@ describe("opposing-response pairs (CR 117.3c, CR 117.3d)", () => {
 
 describe("evalPairsOf routes a hold against an opposing response out of the fit", () => {
     it("files the hold under timing, never pairs", () => {
-        const entry = findBladeScenario(
+        const entry = positionNamed(
             "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact"
         );
         expect(entry).toBeDefined();

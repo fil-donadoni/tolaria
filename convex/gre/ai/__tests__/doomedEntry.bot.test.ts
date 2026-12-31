@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { DelayedTriggerTiming, EffectOp } from "../../../cards/types";
 import { getCardByName } from "../../../cards";
-import { buildBladeState, findBladeScenario } from "../blade";
+import { buildBladeState } from "../blade";
 import { buildPositionFromSpec } from "../blade/build";
 import { seatPlayerId } from "../blade/matcher";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
@@ -28,13 +28,14 @@ import {
     fightsBeforeDeparture,
     scheduledEndStepDeparture,
 } from "../doomedEntry";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const HOLDS = "cheat into play: holds Sneak Attack after combat";
 const ACTIVATES =
     "cheat into play: activates Sneak Attack at the beginning of combat";
 
 function stateOf(label: string, opposingCreature = false): GameState {
-    const entry = findBladeScenario(label);
+    const entry = positionNamed(label);
     if (!entry) throw new Error(`No blade entry "${label}"`);
     if (!opposingCreature) return buildBladeState(entry);
     return buildBladeState({
@@ -280,7 +281,7 @@ describe("the move that makes a doomed entry", () => {
     );
 
     it("reads a spell's script too", () => {
-        const entry = findBladeScenario(HOLDS)!;
+        const entry = positionNamed(HOLDS);
         const state = buildBladeState({
             ...entry,
             spec: {

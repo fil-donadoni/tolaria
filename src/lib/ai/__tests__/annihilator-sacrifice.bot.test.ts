@@ -22,7 +22,6 @@ import { describe, expect, it } from "vitest";
 import { getCardByName, tryGetDefinition } from "@convex/cards";
 import { candidateBoard } from "@convex/gre/ai/__tests__/candidateBoards.helper";
 import { buildPositionFromSpec } from "@convex/gre/ai/blade/build";
-import { findBladeScenario } from "@convex/gre/ai/blade/registry";
 import {
     withTemporaryDefinition,
     withTemporaryDefinitionAsync,
@@ -40,6 +39,7 @@ import { projectPublicState } from "@convex/gameProjections";
 import { chooseOwedChoiceAction } from "../brain";
 import { buildBotView, botActionToMove } from "../bot-view";
 import { executeMove, type MoveMutations } from "../executor";
+import { positionNamed } from "@convex/gre/ai/blade/__tests__/mechanismBoards.helper";
 
 const HUMAN = "u1-p1";
 const BOT = "u1-p2";
@@ -230,13 +230,15 @@ describe("bot answers Annihilator N's forced sacrifice (CR 702.86a, issue #2295)
 // Issue #8382 — the worst-first fallback reads the SAME sacrifice rank as the
 // search's answer set, so it keeps the same two orders on both positions.
 describe("the fallback keeps the forced-sacrifice orders (CR 701.21a, issue #8382)", () => {
-    for (const label of [
-        "annihilator: sacrifices the mana rocks and keeps its untapped blockers",
-        "annihilator pair: rocks before creatures, basics before the dual, no lethal",
+    for (const { spec, setup, label } of [
+        positionNamed(
+            "annihilator: sacrifices the mana rocks and keeps its untapped blockers"
+        ),
+        candidateBoard(
+            "annihilator pair: rocks before creatures, basics before the dual, no lethal"
+        ),
     ]) {
         it(label, () => {
-            const { spec, setup } =
-                findBladeScenario(label) ?? candidateBoard(label);
             const state = buildPositionFromSpec(spec, setup, label);
             const botId = state.players[0].id;
             const view = buildBotView(

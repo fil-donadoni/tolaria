@@ -8,14 +8,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { findBladeScenario, runBladeScenario } from "..";
+import { runBladeScenario } from "..";
+import { positionNamed } from "./mechanismBoards.helper";
 
 const LABEL =
     "lethal reach: the full report board blocks every attacker into an on-board Pyrite Spellbomb";
 
 describe("blocks out of on-board activated burn reach (issue #10422)", () => {
     it("declares Pyromancer, Ivora and the Giant, Hullbreacher blocked, on every seed", () => {
-        const entry = findBladeScenario(LABEL);
+        const entry = positionNamed(LABEL);
         if (!entry) throw new Error(`No blade entry "${LABEL}"`);
         const result = runBladeScenario(entry);
         expect(result.failureMessage).toBe("");

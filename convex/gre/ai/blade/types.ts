@@ -506,6 +506,14 @@ export type BladeScenario = {
     /** Stable, unique, human-readable id. Shows up in the vitest test name and
      *  in `knownFailures.ts`, so make it say what the position is about. */
     label: string;
+    /** The one-sentence lesson the position tests (issue #13714): what a
+     *  strong player would say after the game. Two entries with the same moral
+     *  are one test too many, unless they are the two halves of a pair. */
+    moral?: string;
+    /** A position whose answer is plain to any player: a floor, not a measure
+     *  of judgement. It must stay green like every other entry, and a report
+     *  that counts how well the Bot plays counts it apart (issue #13714). */
+    obvious?: true;
     /** The board, in the exact `ScenarioSpec` vocabulary the Debug panel and
      *  `buildStateFromScenario` already speak (issue #1424). */
     spec: ScenarioSpec;

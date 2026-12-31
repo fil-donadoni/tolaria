@@ -8,13 +8,13 @@
 import { describe, expect, it } from "vitest";
 import { buildBladeState } from "../ai/blade/build";
 import { seatPlayerId } from "../ai/blade/matcher";
-import { BLADE_SCENARIOS } from "../ai/blade/scenarios";
 import type { BladeScenario } from "../ai/blade/types";
 import { candidateFeatures } from "../ai/verdicts/evalPairs";
 import type { FeatureVector } from "../ai/verdicts/features";
 import { describeMove } from "../describeMove";
 import { enumerateMoves } from "../moves";
 import type { GameState } from "../state";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const COMBAT_HALF = "combat reserve pair: casts the creature after combat";
 const LAND_HALF =
@@ -79,10 +79,7 @@ function bladePosition(at: string | BladeScenario): {
     state: GameState;
     bot: string;
 } {
-    const scenario =
-        typeof at === "string"
-            ? BLADE_SCENARIOS.find((s) => s.label === at)
-            : at;
+    const scenario = typeof at === "string" ? positionNamed(at) : at;
     if (!scenario) throw new Error(`blade entry missing: ${String(at)}`);
     const state = buildBladeState(scenario);
     return { state, bot: seatPlayerId(state, scenario.bot) };

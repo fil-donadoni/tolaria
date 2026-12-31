@@ -8,11 +8,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, runBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
 import { tryGetDefinition } from "../../../cards";
 import type { GameState, PendingChoice } from "../../state";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const RESPONSE =
     "Oracle combo: responds to the Thassa's Oracle trigger with Demonic Consultation";
@@ -20,7 +21,7 @@ const NAME_WINDOW =
     "Oracle combo: Demonic Consultation names a card its library does not hold";
 
 function nameWindow(): { state: GameState; head: PendingChoice } {
-    const entry = findBladeScenario(NAME_WINDOW);
+    const entry = positionNamed(NAME_WINDOW);
     if (!entry) throw new Error(`No blade entry "${NAME_WINDOW}"`);
     const state = buildBladeState(entry);
     const head = state.pendingChoices?.[0];
@@ -62,14 +63,14 @@ describe("library-sought name window (CR 201.4, issue #8709)", () => {
     });
 
     it("the search answers the name window with a name that empties the library", () => {
-        const entry = findBladeScenario(NAME_WINDOW);
+        const entry = positionNamed(NAME_WINDOW);
         if (!entry) throw new Error(`No blade entry "${NAME_WINDOW}"`);
         const result = runBladeScenario(entry);
         expect(result.failureMessage).toBe("");
     });
 
     it("responds to the trigger because it sees the win, not on a tie-break", () => {
-        const entry = findBladeScenario(RESPONSE);
+        const entry = positionNamed(RESPONSE);
         if (!entry) throw new Error(`No blade entry "${RESPONSE}"`);
         const result = runBladeScenario(entry);
         expect(result.failureMessage).toBe("");

@@ -16,7 +16,6 @@
 // about half the margin; before, the prior was what turned it from losing
 // on every seed into the pick.
 import { afterEach, describe, expect, it } from "vitest";
-import { BLADE_SCENARIOS } from "../blade/scenarios";
 import { buildBladeState } from "../blade/build";
 import { seatPlayerId } from "../blade/matcher";
 import {
@@ -29,6 +28,7 @@ import {
 } from "../../search";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { LADDER_VARIANTS, setSearchVariant } from "../searchVariant";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 /** An opened edge keyed `key`, with `visits` visits and mean reward `reward`.
  *  Only the statistics the prior reads are real. */
@@ -192,7 +192,7 @@ const TWIN =
 const SEED = 1;
 
 function twinRoot(): { chosen: string; byLabel: Map<string, CandidateTrace> } {
-    const scenario = BLADE_SCENARIOS.find((s) => s.label === TWIN);
+    const scenario = positionNamed(TWIN);
     if (!scenario) throw new Error(`registry lost the entry: ${TWIN}`);
     const state = buildBladeState(scenario);
     const bot = seatPlayerId(state, scenario.bot);

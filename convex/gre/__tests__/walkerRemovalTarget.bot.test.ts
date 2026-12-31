@@ -12,8 +12,8 @@
 
 import { describe, expect, it } from "vitest";
 import { runBladeScenario } from "../ai/blade/runner";
-import { BLADE_SCENARIOS } from "../ai/blade/scenarios";
 import type { BladeScenario } from "../ai/blade/types";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const LOADED_WALKER =
     "walker removal: tucks the loaded planeswalker, not the 1/1 token";
@@ -21,7 +21,7 @@ const THREATENING_TOKEN =
     "walker removal: tucks the threatening token over an idle permanent";
 
 function entry(label: string): BladeScenario {
-    const found = BLADE_SCENARIOS.find((s) => s.label === label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`no blade entry "${label}"`);
     return found;
 }

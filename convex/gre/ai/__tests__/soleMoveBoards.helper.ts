@@ -870,6 +870,57 @@ export const SOLE_MOVE_BOARDS: BoardGroup<SoleMoveBoard>[] = [
             },
         ],
     },
+    {
+        mechanism:
+            "a mana ability is offered on its own only when the mana has a use",
+        boards: [
+            {
+                label: "fast mana: keeps Lion's Eye Diamond with a full hand of live cards",
+                reason: "cracking the Diamond discards every card its mana could cast",
+                bot: "me",
+                spec: {
+                    phase: "PRECOMBAT_MAIN",
+                    turn: 5,
+                    landCount: 0,
+                    libraryCount: 20,
+                    cards: [
+                        {
+                            name: "Lion's Eye Diamond",
+                            owner: "me",
+                            zone: "battlefield",
+                        },
+                        {
+                            name: "Plains",
+                            owner: "me",
+                            zone: "battlefield",
+                            count: 2,
+                        },
+                        {
+                            name: "Grizzly Bears",
+                            owner: "me",
+                            zone: "hand",
+                        },
+                        {
+                            name: "Hill Giant",
+                            owner: "me",
+                            zone: "hand",
+                        },
+                        {
+                            name: "Serra Angel",
+                            owner: "me",
+                            zone: "hand",
+                        },
+                        {
+                            name: "Shivan Dragon",
+                            owner: "me",
+                            zone: "hand",
+                        },
+                    ],
+                },
+                sole: { kind: "pass" },
+            },
+        ],
+    },
 ];
 
 /** The board of `label` in `groups`; throws on an unknown one. */

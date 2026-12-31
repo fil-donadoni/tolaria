@@ -5,9 +5,9 @@
 // A BLIND Eval Pair (`verdicts/report.ts`) is two candidate moves whose
 // settled boards give the same fitted basis, the same evaluation terms and
 // the same policy value: no weight vector of any kind can order them. Each
-// position below is a `must` Test Position of the blade registry that yields
-// such a pair today. The pair is rebuilt through the production path — the
-// registry's verdict, `evalPairsOf`, the real classifier — and the generated
+// position below yields such a pair today (a `must` entry or a mechanism
+// board). The pair is rebuilt through the production path — the registry's
+// lowering, `evalPairsOf`, the real classifier — and the generated
 // vector is read off the SAME settled probe board `candidateFeatures` reads
 // (`candidateGeneratedVector`).
 //
@@ -19,6 +19,7 @@
 // and the test demands that at least three are blind when it runs.
 
 import { describe, expect, it } from "vitest";
+import { positionNamed } from "../../blade/__tests__/mechanismBoards.helper";
 import { seatPlayerId } from "../../blade/matcher";
 import {
     evalPairsOf,
@@ -91,7 +92,9 @@ function generatedDifference(verdict: Verdict, pair: EvalPair): string[] {
 
 describe("generated vector — separates boards that share an Eval Pair feature vector (issue #10853)", () => {
     const byId = new Map(
-        verdictsFromRegistry().verdicts.map((verdict) => [verdict.id, verdict])
+        verdictsFromRegistry(
+            POSITIONS.map(({ label }) => positionNamed(label))
+        ).verdicts.map((verdict) => [verdict.id, verdict])
     );
 
     it("at least three blind pairs get different generated vectors, through the real candidate-feature path", () => {

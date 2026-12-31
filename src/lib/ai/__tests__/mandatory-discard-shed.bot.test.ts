@@ -12,13 +12,13 @@ import { describe, expect, it } from "vitest";
 import { tryGetDefinition } from "@convex/cards";
 import { buildBladeState } from "@convex/gre/ai/blade/build";
 import { seatPlayerId } from "@convex/gre/ai/blade/matcher";
-import { findBladeScenario } from "@convex/gre/ai/blade/registry";
 import { runBladeScenario } from "@convex/gre/ai/blade/runner";
 import { forcedChoiceAnswer } from "@convex/gre/ai/choiceCandidates";
 import { projectPublicState } from "@convex/gameProjections";
 import type { GameState } from "@convex/gre/state";
 import { chooseResolution } from "../brain";
 import { buildBotView } from "../bot-view";
+import { positionNamed } from "@convex/gre/ai/blade/__tests__/mechanismBoards.helper";
 
 function handNames(state: GameState, ids: readonly string[]): string[] {
     const hand = state.players.flatMap((p) => p.hand);
@@ -54,7 +54,7 @@ const CASES: { label: string; sheds: string }[] = [
 describe("mandatory own-hand discard: the client sheds what the search sheds (CR 701.9b, issue #9957)", () => {
     for (const { label, sheds } of CASES) {
         it(label, () => {
-            const scenario = findBladeScenario(label);
+            const scenario = positionNamed(label);
             expect(scenario).toBeDefined();
             const state = buildBladeState(scenario!);
             const bot = seatPlayerId(state, "me");
@@ -81,7 +81,7 @@ describe("mandatory own-hand discard: the client sheds what the search sheds (CR
         // (`forcedSeatAnswer`, `runner.ts`), rather than throwing
         // `BladeDeciderError`.
         it(`${label} — the blade runner pins it`, () => {
-            const result = runBladeScenario(findBladeScenario(label)!);
+            const result = runBladeScenario(positionNamed(label));
             expect(result.failureMessage).toBe("");
             expect(result.ok).toBe(true);
         });

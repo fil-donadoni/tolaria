@@ -15,7 +15,6 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { buildBladeState } from "../ai/blade/build";
-import { findBladeScenario } from "../ai/blade/registry";
 import { cloneGameState } from "../clone";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { evaluateBreakdown, materialMargin } from "../evaluate";
@@ -23,6 +22,7 @@ import { enumerateMoves, type Move } from "../moves";
 import { applyMoveInSearch, settleStackForBreakdown } from "../search";
 import type { CardInstanceState, GameState } from "../state";
 import type { Phase } from "../types";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const RETURNER = getCardByName("Squee, Goblin Nabob").id;
 const VANILLA = getCardByName("Grizzly Bears").id;
@@ -99,7 +99,7 @@ describe("an upkeep self-return to hand is a held card (CR 503.1a / 603.2b)", ()
 
 describe("a multi-card discard cost gives up the returning card (CR 701.9a)", () => {
     it("the resolved margin ranks a returner + land above two lands", () => {
-        const scenario = findBladeScenario(ENTRY);
+        const scenario = positionNamed(ENTRY);
         if (!scenario) throw new Error(`missing blade entry: ${ENTRY}`);
         const state = buildBladeState(scenario);
         const me = state.players[0];

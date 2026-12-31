@@ -2,7 +2,6 @@
 // same pairs a cold build does. Through the REAL builder, enumerator and probe
 // on a registry position, like `verdicts.bot.test.ts`.
 import { describe, expect, it } from "vitest";
-import { BLADE_SCENARIOS } from "../blade/registry";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import {
     buildVerdictState,
@@ -12,12 +11,13 @@ import {
     withWeight,
     type Verdict,
 } from "../verdicts";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const STONE_RAIN_LABEL =
     "board-aware removal: casts Stone Rain on a land when there is nothing better to do";
 
 function stoneRainVerdict(): Verdict {
-    const scenario = BLADE_SCENARIOS.find((s) => s.label === STONE_RAIN_LABEL);
+    const scenario = positionNamed(STONE_RAIN_LABEL);
     expect(
         scenario,
         `registry entry "${STONE_RAIN_LABEL}" is gone`

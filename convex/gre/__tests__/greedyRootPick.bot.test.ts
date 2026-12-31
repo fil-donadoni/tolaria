@@ -17,12 +17,9 @@ import {
     summarizeRootDecisions,
     type RootDecisionRecord,
 } from "../ai/decisionTelemetry";
-import {
-    buildBladeState,
-    findBladeScenario,
-    runBladeScenario,
-} from "../ai/blade";
+import { buildBladeState, runBladeScenario } from "../ai/blade";
 import { seatPlayerId } from "../ai/blade/matcher";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 // A registry entry the greedy leg and the search decide DIFFERENTLY (the
 // greedy pick passes, the search casts — `docs/research/greedy-vs-search.md`),
@@ -32,7 +29,7 @@ const SEARCH_ONLY =
 const RICH = "overloads Damn to wrath three creatures instead of killing one";
 
 function scenarioNamed(label: string) {
-    const scenario = findBladeScenario(label);
+    const scenario = positionNamed(label);
     if (!scenario) throw new Error(`no blade entry labelled "${label}"`);
     return scenario;
 }

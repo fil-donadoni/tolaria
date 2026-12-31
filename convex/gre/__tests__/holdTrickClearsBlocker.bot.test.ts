@@ -7,15 +7,15 @@
 // later window is not the same act: the root rule must not defer it. With no
 // creature able to attack, the same sweep keeps its later window.
 import { describe, expect, it } from "vitest";
-import { findBladeScenario } from "../ai/blade/registry";
 import { runBladeScenario } from "../ai/blade/runner";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const CLEARS =
     "sweep: Engineered Explosives clears three blockers before the Craw Wurm attacks";
 const WAITS = "sweep: Engineered Explosives waits when no attacker is ready";
 
 function run(label: string) {
-    const scenario = findBladeScenario(label);
+    const scenario = positionNamed(label);
     if (!scenario) throw new Error(`missing blade entry: ${label}`);
     return runBladeScenario(scenario);
 }

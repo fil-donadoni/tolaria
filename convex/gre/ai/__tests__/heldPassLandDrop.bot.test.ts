@@ -24,13 +24,13 @@ import {
     bladeDeckKnowledge,
     bladeScenarioSeeds,
     buildBladeState,
-    findBladeScenario,
     seatPlayerId,
 } from "../blade";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const LABEL =
     "turn-1 land drop: plays a land when the held free instant is the search's pick";
-const scenario = findBladeScenario(LABEL);
+const scenario = positionNamed(LABEL);
 
 describe("a held action never costs the land drop (CR 305.1, issue #12452)", () => {
     it("the blade entry exists", () => {

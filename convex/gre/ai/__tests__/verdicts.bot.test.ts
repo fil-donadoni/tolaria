@@ -25,6 +25,7 @@ import {
     type Verdict,
     testPositionKeysOf,
 } from "../verdicts";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const PASS_KEY = JSON.stringify({ kind: "pass" });
 
@@ -54,7 +55,7 @@ function unclassified(verdict: Verdict): Verdict {
 }
 
 function stoneRainVerdict(): Verdict {
-    const scenario = BLADE_SCENARIOS.find((s) => s.label === STONE_RAIN_LABEL);
+    const scenario = positionNamed(STONE_RAIN_LABEL);
     expect(
         scenario,
         `registry entry "${STONE_RAIN_LABEL}" is gone`

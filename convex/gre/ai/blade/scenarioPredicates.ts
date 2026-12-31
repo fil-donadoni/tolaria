@@ -770,3 +770,84 @@ export function namesOneOf(
         names.includes(move.cardName)
     );
 }
+
+/** How a cast or an activation must be announced for `announces` to accept it.
+ *  A `moves` matcher reads the card, one target and X; each field here is what
+ *  that matcher cannot say. An omitted field is not compared. */
+export type Announcement = {
+    kind: "cast-spell" | "activate-ability";
+    card: string;
+    /** Every target, in announced order (CR 601.2c): `me`, `opp` or a card
+     *  name. Two equal names are two different objects. */
+    targets?: readonly string[];
+    /** Paid: the kicker-style cost whose id starts with this. `null`: no such
+     *  cost is paid at all. */
+    kicker?: string | null;
+    /** `null`: the printed mana cost, no alternative one (CR 118.9). */
+    alternativeCost?: null;
+    /** Every chosen mode instance, in any order. */
+    modes?: readonly string[];
+};
+
+/** Issue #13714 — the one announcement that is right: the same card with
+ *  another payment, mode or order of targets is another play. */
+export function announces(
+    want: Announcement,
+    describe: string
+): BladeScenario["expect"] {
+    return {
+        predicate: (move, state) => {
+            if (!matchesMove(state, move, { kind: want.kind, card: want.card }))
+                return false;
+            if (
+                move?.kind !== "cast-spell" &&
+                move?.kind !== "activate-ability"
+            )
+                return false;
+            if (want.targets) {
+                const ids = move.targets.map((t) => t.id);
+                if (ids.length !== want.targets.length) return false;
+                if (new Set(ids).size !== ids.length) return false;
+                const named = want.targets.every((name, i) =>
+                    name === "me" || name === "opp"
+                        ? ids[i] === seatPlayerId(state, name)
+                        : instanceIdsForName(state, name).has(ids[i])
+                );
+                if (!named) return false;
+            }
+            if (want.modes) {
+                const chosen = (move.chosenModeIds ?? []).slice().sort();
+                if (chosen.join("|") !== want.modes.slice().sort().join("|"))
+                    return false;
+            }
+            const cast = move.kind === "cast-spell" ? move : null;
+            if (
+                want.alternativeCost === null &&
+                cast?.alternativeCostId !== undefined
+            )
+                return false;
+            if (want.kicker === undefined) return true;
+            const paid = Object.entries(cast?.kickerPayments ?? {}).filter(
+                ([, times]) => times > 0
+            );
+            return want.kicker === null
+                ? paid.length === 0
+                : paid.some(([id]) => id.startsWith(want.kicker!));
+        },
+        describe,
+    };
+}
+
+/** Issue #13714 — a mid-resolution choice answered with EXACTLY these cards.
+ *  A `moves` matcher's `cards` also accepts a larger set. */
+export function choosesExactly(
+    cards: readonly string[]
+): BladeScenario["expect"] {
+    const want = cards.slice().sort().join("|");
+    return {
+        predicate: (move, state) =>
+            move?.kind === "resolution-choice" &&
+            submittedNames(move, state).sort().join("|") === want,
+        describe: `chooses exactly [${cards.join(", ")}]`,
+    };
+}

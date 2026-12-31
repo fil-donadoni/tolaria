@@ -11,7 +11,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
 import {
     calibratedProposalOfAnswer,
@@ -50,6 +49,7 @@ import type {
     PlaybookGame,
     PlaybookSource,
 } from "../types";
+import { positionNamed } from "../../blade/__tests__/mechanismBoards.helper";
 
 const FIXTURE_PATH = fileURLToPath(
     new URL("../playbook-contract.jsonl", import.meta.url)
@@ -89,7 +89,7 @@ function entryOfLabel(
         variant?: string;
     } = {}
 ): PlaybookEntry {
-    const scenario = BLADE_SCENARIOS.find((s) => s.label === label);
+    const scenario = positionNamed(label);
     if (!scenario) throw new Error(`no blade entry "${label}"`);
     const lowered = verdictFromScenario(scenario);
     if (!("verdict" in lowered))
