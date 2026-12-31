@@ -31,7 +31,7 @@
 //   SHIPPED by #2765: Shoreline Raider — the CR 702.16a SUBTYPE protection
 //   quality (not CR 702.16k, a player quality that already shipped).
 //
-//   SHIPPED by issue #3714: Breaking Wave — its tapped/untapped split reads
+//   SHIPPED: Breaking Wave — its tapped/untapped split reads
 //   `EffectCardFilter.tapped`; see its active `CardDefinition` below.
 //
 //   OWNED BY A CAPABILITY ISSUE:
