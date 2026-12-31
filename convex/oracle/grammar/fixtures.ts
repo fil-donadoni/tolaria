@@ -32716,4 +32716,63 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 113.1a + CR 613.1f — "Until end of turn, target creature gains
+    // "<activated ability>"": the grant lands on the target's granted
+    // abilities, which the canned smoke scenario does not read back.
+    {
+        rule: "grantQuotedAbility",
+        card: {
+            oracleId: "2707f9f4-2b80-47ac-af0a-99fc53af94bf",
+            name: "Retraction Helix",
+            manaCost: "{U}",
+            typeLine: "Instant",
+            oracleText:
+                'Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner\'s hand."',
+            layout: "normal",
+        },
+        expected: {
+            name: "Retraction Helix",
+            types: ["Instant"],
+            manaCost: { U: 1 },
+            oracleText:
+                'Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner\'s hand."',
+            grantTemplates: [
+                {
+                    id: "retraction-helix-grant",
+                    oracleText:
+                        "{T}: Return target nonland permanent to its owner's hand.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "hand",
+                        },
+                    ],
+                    targetRequirement: {
+                        type: [
+                            "Artifact",
+                            "Battle",
+                            "Creature",
+                            "Enchantment",
+                            "Land",
+                            "Planeswalker",
+                        ],
+                        count: 1,
+                        excludeTypes: ["Land"],
+                    },
+                },
+            ],
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    grantedActivatedId: "retraction-helix-grant",
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
 ]);

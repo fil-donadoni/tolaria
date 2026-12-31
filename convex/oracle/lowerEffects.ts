@@ -10977,6 +10977,12 @@ function lowerFrameChain(
                 ops.push(...read.value);
                 break;
             }
+            case "grantQuotedAbility": {
+                const read = lowerGrantQuotedAbility(frame, walk.targets, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             case "becomeCardType": {
                 const read = lowerBecomeCardType(frame, site);
                 if (!read.ok) return read;
@@ -12994,6 +13000,69 @@ function lowerSetBasePT(
         site
     );
     return targets.ok ? lowered(targets.value.flatMap(set)) : targets;
+}
+
+/**
+ * CR 113.1a + CR 613.1f — the Ops of a `grantQuotedAbility` frame, each lasting
+ * until end of turn, in the order the sentence prints them: the colour, the
+ * pump, the keywords, then the quoted ability, whose template the site
+ * registers on the card (`grantAbility` reads it off the resolving source).
+ */
+function lowerGrantQuotedAbility(
+    frame: Extract<FrameIR, { frame: "grantQuotedAbility" }>,
+    slots: SentenceWalk["targets"],
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (site.grantQuotedAbility === undefined)
+        return unlowerable(
+            "a quoted ability granted where no card template can carry it"
+        );
+    const template = site.grantQuotedAbility(frame.quoted);
+    if (!template.ok) return template;
+    const duration: DurationSpec = { phase: "end-of-turn" };
+    const { color, pump, grants = [] } = frame;
+    const grant = (target: EffectObjectSelector): EffectOp[] => [
+        ...(color !== undefined
+            ? [
+                  {
+                      op: "setColor" as const,
+                      target,
+                      colors: [color],
+                      duration,
+                  },
+              ]
+            : []),
+        ...(pump !== undefined
+            ? [{ op: "pump" as const, target, ...pump, duration }]
+            : []),
+        ...grants.map(({ ability }) => ({
+            op: "grantAbility" as const,
+            target,
+            ability,
+            duration,
+        })),
+        template.value.kind === "activated"
+            ? {
+                  op: "grantAbility" as const,
+                  target,
+                  grantedActivatedId: template.value.id,
+                  duration,
+              }
+            : {
+                  op: "grantAbility" as const,
+                  target,
+                  grantedTriggeredId: template.value.id,
+                  duration,
+              },
+    ];
+    const targets = selectorsFor(
+        frame.subject,
+        slots,
+        false,
+        "battlefield",
+        site
+    );
+    return targets.ok ? lowered(targets.value.flatMap(grant)) : targets;
 }
 
 /**

@@ -1159,6 +1159,19 @@ export type HostEffectIR =
       }
     /** CR 613.1f layer 6. */
     | { readonly kind: "keyword-grant"; readonly keyword: KeywordIR }
+    /**
+     * CR 702.16i — "protection from each color among permanents you control":
+     * one protection from each colour, each granted only while the source's
+     * controller controls a permanent of that colour (CR 611.3a — re-read at
+     * every moment, so the set follows the board).
+     */
+    | {
+          readonly kind: "controlled-color-protection";
+          readonly grants: readonly {
+              readonly keyword: KeywordIR;
+              readonly condition: StaticConditionIR;
+          }[];
+      }
     /** CR 613.1f layer 6 — an ability-removing effect: "… and loses flying". */
     | { readonly kind: "keyword-remove"; readonly keyword: KeywordIR }
     /** CR 113.1a / 613.1f — an ability granted in quotation marks. */
@@ -5399,6 +5412,11 @@ function readHostPredicate(
             },
         ]);
     }
+    if (span === HAS_CONTROLLED_COLOR_PROTECTION) {
+        const read = readControlledColorProtection(ctx);
+        if (!read.ok) return read;
+        return ok([read.value]);
+    }
     if (span.startsWith("has ")) {
         const keywords = readGrantedKeywords(span.slice("has ".length));
         if (!keywords.ok) return keywords;
@@ -5410,6 +5428,41 @@ function readHostPredicate(
         );
     }
     return fail(`"${span}" is not an effect this frame reads on a host`, span);
+}
+
+/** CR 702.16i — the "each colour" protection, by its one printed spelling. */
+const HAS_CONTROLLED_COLOR_PROTECTION =
+    "has protection from each color among permanents you control";
+
+/**
+ * CR 702.16i — "protection from each color among permanents you control" is
+ * "protection from white", "protection from blue", … for each colour in the
+ * set, as separate abilities. Each is read with the condition that puts its
+ * colour in the set, spelled as the "as long as" reader reads it, so the gate
+ * is the one "As long as you control a red permanent, …" already compiles to.
+ */
+function readControlledColorProtection(
+    ctx: ParseContext
+): RuleResult<Extract<HostEffectIR, { kind: "controlled-color-protection" }>> {
+    const protection = keywordVocabulary().get("protection");
+    if (protection === undefined)
+        return fail("protection is not in the registry", PROTECTION_FROM);
+    const grants: {
+        readonly keyword: KeywordIR;
+        readonly condition: StaticConditionIR;
+    }[] = [];
+    for (const colour of COLOUR_WORDS) {
+        const condition = readStaticCondition(
+            `you control a ${colour} permanent`,
+            ctx
+        );
+        if (!condition.ok) return condition;
+        grants.push({
+            keyword: { ...protection, ability: `${PROTECTION_FROM}${colour}` },
+            condition: condition.value,
+        });
+    }
+    return ok({ kind: "controlled-color-protection" as const, grants });
 }
 
 /**
@@ -5475,8 +5528,9 @@ const enchantedHostRule: Rule<StaticClauseIR> = rule(
             keepsThisAura &&
             !effects.some(
                 (e) =>
-                    e.kind === "keyword-grant" &&
-                    e.keyword.ability.startsWith(PROTECTION_FROM)
+                    (e.kind === "keyword-grant" &&
+                        e.keyword.ability.startsWith(PROTECTION_FROM)) ||
+                    e.kind === "controlled-color-protection"
             )
         )
             return fail(
