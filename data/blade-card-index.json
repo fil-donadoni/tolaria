@@ -2727,7 +2727,7 @@
             "needsSetup": true
         },
         {
-            "label": "discriminating pair: attacks with a counter-bodied Walking Ballista into an empty board",
+            "label": "counter body: attacks with a counter-bodied Walking Ballista into an empty board",
             "tier": "must",
             "needsSetup": false
         }

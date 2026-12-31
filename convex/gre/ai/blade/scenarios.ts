@@ -1077,7 +1077,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // position punishes the tap, so declining the attack throws away two
         // damage. The vanilla twin of this position (Hill Giant / Grizzly
         // Bears) attacked on every seed; the Ballista did not.
-        label: "discriminating pair: attacks with a counter-bodied Walking Ballista into an empty board",
+        label: "counter body: attacks with a counter-bodied Walking Ballista into an empty board",
         moral: "Attack when the opponent has no creatures, even if they have many cards in hand: holding still does not protect you from removal, and if the creature can fire off its counters in response you risk little.",
         obvious: true,
         classification: { kind: "absolute" },
@@ -3707,7 +3707,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "activate-ability", card: "Zuran Orb" }],
         },
-        note: "Half 1 of the discriminating pair (positive control) — its partner in the declared Minimal Pair. The 5/3 token IS simulated (CR 603.10 PERMANENT_LEFT → trigger); the pair still asks the only question #2686 wanted asked — does the bot convert a land when Titania pays it off, and refuse when she is not there. Re-pointed by issue #2939: the original PRECOMBAT_MAIN window was seed noise (10/12) at the timing ceiling #2687 tracks, and #2939 resolves that ceiling AGAINST the original window (the land keeps tapping for mana until it is given up, so the bot now deterministically holds in its own main phase — the sibling `activation timing: holds a sacrifice engine through its own main phase` asserts exactly that). Moved to the window where the conversion is right, it is deterministic on all 3 original seeds at the original 400-iteration budget. The term-bearing half is still the partner; this one rides the token, not `manaDevWeight`.",
+        note: "The positive control of the declared Minimal Pair. The 5/3 token IS simulated (CR 603.10 PERMANENT_LEFT → trigger); the pair still asks the only question #2686 wanted asked — does the bot convert a land when Titania pays it off, and refuse when she is not there. Re-pointed by issue #2939: the original PRECOMBAT_MAIN window was seed noise (10/12) at the timing ceiling #2687 tracks, and #2939 resolves that ceiling AGAINST the original window (the land keeps tapping for mana until it is given up, so the bot now deterministically holds in its own main phase — the sibling `activation timing: holds a sacrifice engine through its own main phase` (a mechanism board) asserts exactly that). Moved to the window where the conversion is right, it is deterministic on all 3 original seeds at the original 400-iteration budget. The term-bearing half is still the partner; this one rides the token, not `manaDevWeight`.",
     },
     {
         // DISCRIMINATING PAIR, HALF 2 of 2 (issue #2686).
@@ -9724,7 +9724,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // an opponent controls) with a lone 1/1 against a 4/4: the fight
         // deals 1 damage to the 4/4 and 4 to the 1/1, so it costs the Bot its
         // creature AND its artifact and kills nothing. Passing is right.
-        label: "discriminating pair: does NOT activate Triangle of War with a 1/1 against a 4/4",
+        label: "fight: does NOT activate Triangle of War with a 1/1 against a 4/4",
         moral: "Don't make a small creature fight one it can't kill: you lose the creature and the card that creates the fight, while by holding the card you can use it with a big enough creature.",
         obvious: true,
         classification: { kind: "absolute" },
@@ -11733,7 +11733,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 move.abilityId === "liliana-veil-plus1",
             describe: "the +1 loyalty activation",
         },
-        note: "Issue #8480 — the same +1 with the cost gone: the Bot has nothing to discard and the opponent has three spells. Twin: `discard: Liliana of the Veil holds her +1 when it only costs her own card`.",
+        note: "Issue #8480 — the same +1 with the cost gone: the Bot has nothing to discard and the opponent has three spells. Twin: `discard: Liliana of the Veil holds her +1 when it only costs her own card` (a mechanism board).",
     },
     {
         label: "loyalty: Wrenn and Six returns the Strip Mine",
@@ -12781,7 +12781,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9116. The opponent holds a flashback card it can cast with its Island, so exiling it removes the opponent's Graveyard Reach — a payoff — while exiling the bot's own instant pays nothing: aiming the exile at its own instant is wrong whatever else is on the board (`absolute`). Twin of `graveyard exile: never exiles its own instant at the opponent's end step` (the same board without the flashback card). Not discriminating (Think Twice on 5/5 seeds before and after): the guard that the payment-only refusal reads payoff per target.",
+        note: "Issue #9116. The opponent holds a flashback card it can cast with its Island, so exiling it removes the opponent's Graveyard Reach — a payoff — while exiling the bot's own instant pays nothing: aiming the exile at its own instant is wrong whatever else is on the board (`absolute`). Twin of `graveyard exile: never exiles its own instant at the opponent's end step` (a mechanism board) (the same board without the flashback card). Not discriminating (Think Twice on 5/5 seeds before and after): the guard that the payment-only refusal reads payoff per target.",
     },
     {
         // CR 601.2c / CR 608.2g (issue #9148) — the free cast's TARGET pick,
@@ -13141,7 +13141,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9541, CR 724.1 / 724.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Chainer's Edicts against an even board: controlled, each Edict makes the opponent sacrifice one of its own Angels. Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair — see the twin's note). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows, not a hand re-sampled from the list. Issue #11485: the opponent's removal is SORCERY-speed. The board held two Swords to Plowshares, instants the opponent fired at the Bot's Angels in response to the activation, before control began, which left the controlled turn a one-turn delay of one Angel (≈ 90 margin against the ≈ 211 of Mindslaver kept) and the entry a near-tie on the wide seeds. A sorcery waits for the controlled turn: ROBUST on `mean-reward`, 20/20 wide seeds at ½×, 1× and 2×.",
+        note: "Issue #9541, CR 724.1 / 724.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Chainer's Edicts against an even board: controlled, each Edict makes the opponent sacrifice one of its own Angels. Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take` (a mechanism board), empties it (conditional debt, not a Minimal Pair). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows, not a hand re-sampled from the list. Issue #11485: the opponent's removal is SORCERY-speed. The board held two Swords to Plowshares, instants the opponent fired at the Bot's Angels in response to the activation, before control began, which left the controlled turn a one-turn delay of one Angel (≈ 90 margin against the ≈ 211 of Mindslaver kept) and the entry a near-tie on the wide seeds. A sorcery waits for the controlled turn: ROBUST on `mean-reward`, 20/20 wide seeds at ½×, 1× and 2×.",
     },
     // Issue #9555 — the self-mill × graveyard-position reader class (CR 404.3):
     // a reveal that puts the whole library into the graveyard is a line only
@@ -13151,7 +13151,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // puts the payoff on top in one world in five; the arrangement is what
     // makes the activation worth taking on every seed.
     {
-        label: "discriminating pair: does NOT reveal its whole library with no graveyard-top reader",
+        label: "self-mill: does NOT reveal its whole library with no graveyard-top reader",
         moral: "With your deck almost empty, don't mill yourself for a land you don't need: without cards that use the graveyard, every card lost is just one less turn of life.",
         classification: { kind: "absolute" },
         spec: {
@@ -13182,7 +13182,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             mustNot: [{ kind: "activate-ability", card: "Hermit Druid" }],
         },
-        note: "Issue #9555, CR 404.3. A library of five nonbasic cards and no basic land: the reveal puts all five into the graveyard and the Bot is one draw from losing (CR 704.5b). Nothing on the board reads the graveyard's top, so the activation is self-harm whatever the arrangement. Conditional on the reader: the other half, `discriminating pair: reveals its whole library and reads the payoff off the graveyard's top`, adds Volrath's Shapeshifter and the same activation becomes a lethal 12/12 trample.",
+        note: "Issue #9555, CR 404.3. A library of five nonbasic cards and no basic land: the reveal puts all five into the graveyard and the Bot is one draw from losing (CR 704.5b). Nothing on the board reads the graveyard's top, so the activation is self-harm whatever the arrangement. With Volrath's Shapeshifter reading the graveyard's top, the same activation would be a lethal 12/12 trample.",
     },
     // Domain Zoo, the modern metagame's level-2 rows
     // (`docs/agents/modern-metagame-bot-level-2.md`, issue #8452).

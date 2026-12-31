@@ -106,16 +106,29 @@ const tierScenarios = bladeScenariosForTier("must").filter(
     (s) => MUST_SIDES === null || MUST_SIDES.get(s.label) === MUST_SIDE
 );
 
+// Optional SEED leg (issue #13714):
+//   BLADE_SEEDS=101,102,103,104,105 bun run test:blade
+// runs every entry on these seeds in place of its own: how many verdicts move
+// by chance alone, the noise a comparison between two arms is read against.
+const SEEDS = process.env.BLADE_SEEDS?.split(",").map(Number);
+if (SEEDS?.some((n) => !Number.isInteger(n))) {
+    throw new Error(
+        `BLADE_SEEDS must be integers separated by commas (got "${process.env.BLADE_SEEDS}").`
+    );
+}
+
 const VARIANT_SUFFIX =
     (VARIANT ? ` [variant: ${VARIANT.name}]` : "") +
     (PLAYBOOK ? ` [${PLAYBOOK_LINE}]` : "") +
+    (SEEDS ? ` [seeds ${SEEDS.join(",")}]` : "") +
     (MUST_SIDE
         ? ` [must ${MUST_SIDE === "held-out" ? "held-out fifth" : "store side"}: ${tierScenarios.length} entries]`
         : "");
 
-/** A run under a variant or a Playbook: the known-failures list claims what
- *  the production search does, so it is not held to its rows here. */
-const EXPERIMENT = Boolean(VARIANT || PLAYBOOK);
+/** A run under a variant, a Playbook or other seeds: the known-failures list
+ *  claims what the production search does on an entry's own seeds, so it is
+ *  not held to its rows here. */
+const EXPERIMENT = Boolean(VARIANT || PLAYBOOK || SEEDS);
 
 /**
  * vitest's "no timeout" (issue #6567): a blade verdict depends on `iterations`
@@ -279,7 +292,7 @@ export function registerBladeShard(shard: number): void {
         for (const scenario of scenarios) {
             it(scenario.label, NO_WALL_CLOCK_CEILING, () => {
                 const result = runBladeScenario(
-                    scenario,
+                    SEEDS ? { ...scenario, seeds: SEEDS } : scenario,
                     VARIANT,
                     "search",
                     PLAYBOOK

@@ -6413,6 +6413,29 @@
         "landCount": 0,
         "libraryCount": 0
     },
+    "counter body: attacks with a counter-bodied Walking Ballista into an empty board": {
+        "cards": [
+            {
+                "name": "Walking Ballista",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": false,
+                "counters": {
+                    "+1/+1": 2
+                }
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "hand",
+                "count": 5
+            }
+        ],
+        "phase": "DECLARE_ATTACKERS",
+        "turn": 5,
+        "landCount": 4,
+        "libraryCount": 20
+    },
     "counter placement: puts the doubled counters on the unblocked attacker for lethal": null,
     "counter placement: puts the single counter on the blocked attacker when it is not lethal": null,
     "counter-ability ETB (tap and stun): flashes the creature in to answer the Drowner's trigger": null,
@@ -8287,29 +8310,6 @@
     "discard pump: Psychic Frog discards the spare land to win its blocked combat": null,
     "discard with a sacrifice cost: Tendrils of Despair eats the pacified Hill Giant and both last cards, where Duress takes one": null,
     "discriminating pair: activates Zuran Orb when Titania pays the land off (issue #2686)": null,
-    "discriminating pair: attacks with a counter-bodied Walking Ballista into an empty board": {
-        "cards": [
-            {
-                "name": "Walking Ballista",
-                "owner": "me",
-                "zone": "battlefield",
-                "summoningSick": false,
-                "counters": {
-                    "+1/+1": 2
-                }
-            },
-            {
-                "name": "Forest",
-                "owner": "opp",
-                "zone": "hand",
-                "count": 5
-            }
-        ],
-        "phase": "DECLARE_ATTACKERS",
-        "turn": 5,
-        "landCount": 4,
-        "libraryCount": 20
-    },
     "discriminating pair: casts Phyrexian Dreadnought WITH an out (Stifle)": {
         "cards": [
             {
