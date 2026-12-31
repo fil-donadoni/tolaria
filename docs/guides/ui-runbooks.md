@@ -474,8 +474,10 @@ empty; `pick-cast-cost` promises the plate `visible`, not `reachable`.
 Card coverage (issue #15240): one navigation, no click sequence. A
 general-user route: the header's `Coverage` link, or `Me` → `Card coverage` on
 a portrait phone. It shows the share of the Card Corpus that is complete
-(playable, and the Bot was seen using it), in total and per Format. An admin
-also gets the list of playable cards the Bot does not use, one tab per reason,
+(playable, and the Bot was seen using it), in total and per Format: a
+percentage and "X/Y cards", nothing else. An admin also sees how the
+counts break down (from the card's text, by hand, playable but not complete)
+and the list of playable cards the Bot does not use, one tab per reason,
 scrolling inside a fixed height, served by `corpusCoverage.listBotGaps`.
 
 The numbers are `data/corpus-coverage.json`, written by `catalogue:pack` and
