@@ -11,6 +11,7 @@
 // Worker only. There is no in-thread calibration: on the main thread it would
 // time the UI's thread, not the Brain's, and cost a frame doing it.
 
+import { reportFromWorker } from "~/lib/diagnostics/worker-errors";
 import {
     runCalibration,
     type CalibrationReading,
@@ -64,8 +65,9 @@ export function handleCalibration(
     let reading: CalibrationReading | null = null;
     try {
         reading = validReading(run());
-    } catch {
+    } catch (cause: unknown) {
         // No reading.
+        reportFromWorker(cause, "brain-calibration");
     }
     return { kind: "calibration", id: request.id, reading };
 }

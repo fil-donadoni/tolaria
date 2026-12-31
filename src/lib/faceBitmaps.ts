@@ -37,6 +37,10 @@
 // network failure, a worker that died or never answered within the timeout:
 // the entry resolves `null` and the caller renders the responsive srcset
 // exactly as before. Nothing here can leave a slot blank.
+import {
+    receiveWorkerError,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 import type {
     FaceResampleReply,
     FaceResampleRequest,
@@ -157,12 +161,24 @@ function getMember(spawn: () => ResampleWorker): PoolMember {
     if (pool.length < faceResamplePoolSize()) {
         const member: PoolMember = { worker: spawn(), inflight: new Map() };
         member.worker.onmessage = (e) => {
+            if (receiveWorkerError(e.data)) return;
             const resolve = member.inflight.get(e.data.id);
             if (!resolve) return;
             member.inflight.delete(e.data.id);
             resolve(e.data.blob);
         };
-        member.worker.onerror = () => dropMember(member);
+        member.worker.onerror = (e) => {
+            const event = e as Partial<ErrorEvent> | undefined;
+            // Handled here: not raised a second time on the page.
+            event?.preventDefault?.();
+            reportHandledError(
+                new Error(
+                    `Face Worker failed: ${event?.message || "script failed to load"}`
+                ),
+                "face-worker"
+            );
+            dropMember(member);
+        };
         pool.push(member);
         return member;
     }
@@ -181,13 +197,19 @@ export async function resampleFace(
     let member: PoolMember;
     try {
         member = getMember(spawn);
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "face-worker");
         return null;
     }
     const id = nextId++;
     const blob = await new Promise<Blob | null>((resolve) => {
         const timer = setTimeout(() => {
-            if (member.inflight.delete(id)) resolve(null);
+            if (!member.inflight.delete(id)) return;
+            reportHandledError(
+                new Error("Face resample timed out"),
+                "face-timeout"
+            );
+            resolve(null);
         }, FACE_RESAMPLE_TIMEOUT_MS);
         member.inflight.set(id, (b) => {
             clearTimeout(timer);
@@ -195,7 +217,8 @@ export async function resampleFace(
         });
         try {
             member.worker.postMessage({ id, artUrl, w, h });
-        } catch {
+        } catch (cause: unknown) {
+            reportHandledError(cause, "face-post");
             clearTimeout(timer);
             member.inflight.delete(id);
             resolve(null);
@@ -204,7 +227,8 @@ export async function resampleFace(
     if (!blob) return null;
     try {
         return URL.createObjectURL(blob);
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "face-object-url");
         return null;
     }
 }

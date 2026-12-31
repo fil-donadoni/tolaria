@@ -92,6 +92,7 @@
 // hook exposes `thinking` so the board can show a "thinking" indicator that
 // clears the moment the bot acts.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import { useResilientQuery } from "~/hooks/useResilientQuery";
@@ -950,6 +951,7 @@ export function useVsAiDriver(
             try {
                 return step();
             } catch (error) {
+                reportHandledError(error, `bot-driver-${entry}`);
                 const state = botStateRef.current;
                 try {
                     recordAiDecision({
@@ -1119,7 +1121,8 @@ export function useVsAiDriver(
             let diagnostics: unknown;
             try {
                 diagnostics = collectStallDiagnostics();
-            } catch {
+            } catch (cause: unknown) {
+                reportHandledError(cause, "stall-diagnostics");
                 // A lost diagnostic, never a lost hand-off.
             }
             let pending: Promise<{ advanced: boolean }>;

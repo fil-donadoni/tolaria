@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useMemo, useState } from "react";
 import { foldAccents } from "@convex/cards/textNormalize";
 import { getAllCardNames } from "@convex/cards/catalogue";
@@ -229,6 +230,7 @@ export function useFullCatalogue(enabled = true): FullCatalogueResult {
                 if (!cancelled) setCatalogue(rows);
             })
             .catch((err: unknown) => {
+                reportHandledError(err, "full-catalogue");
                 if (!cancelled) {
                     const message =
                         err instanceof Error ? err.message : String(err);

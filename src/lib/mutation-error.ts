@@ -1,3 +1,5 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
+
 /** A Convex mutation error split for display: a short `title` for the toast
  *  headline and the full `detail` envelope for the copy-to-clipboard action. */
 export type MutationError = { title: string; detail: string };
@@ -40,7 +42,11 @@ function infrastructureMessage(message: string): string | undefined {
 
 /** Title for a message: friendly text for an infrastructure failure (raw text
  *  goes to the console), else the unwrapped inner message. */
-function displayTitle(message: string): string {
+function displayTitle(error: unknown): string {
+    // A failed Convex call is reported already, and one error is sent once:
+    // this is for the failure of anything else a caller does beside it.
+    reportHandledError(error, "shown-to-player");
+    const message = error instanceof Error ? error.message : String(error);
     const friendly = infrastructureMessage(message);
     if (friendly === undefined) return shortTitle(message);
     console.error("[mutation-error]", message);
@@ -64,7 +70,7 @@ export function extractMutationErrorMessage(error: unknown): string {
     const data = convexErrorData(error);
     if (data) return shortTitle(data);
     if (!(error instanceof Error)) return "Something went wrong";
-    return displayTitle(error.message);
+    return displayTitle(error);
 }
 
 /** Splits a Convex mutation error into a short toast `title` and the full
@@ -72,5 +78,5 @@ export function extractMutationErrorMessage(error: unknown): string {
 export function extractMutationError(error: unknown): MutationError {
     const detail = error instanceof Error ? error.message : String(error);
     const data = convexErrorData(error);
-    return { title: data ? shortTitle(data) : displayTitle(detail), detail };
+    return { title: data ? shortTitle(data) : displayTitle(error), detail };
 }

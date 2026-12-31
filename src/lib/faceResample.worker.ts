@@ -9,6 +9,12 @@
 // fails for any reason replies `{ id, blob: null }` — the client falls back to
 // the srcset path and nothing is left pending.
 import { boxDownscale, coverWindow } from "./boxDownscale";
+import {
+    reportFromWorker,
+    reportWorkerRejections,
+} from "./diagnostics/worker-errors";
+
+reportWorkerRejections();
 
 export interface FaceResampleRequest {
     id: number;
@@ -28,7 +34,7 @@ async function resample(req: FaceResampleRequest): Promise<Blob | null> {
             mode: "cors",
             credentials: "omit",
         });
-        if (!res.ok) return null;
+        if (!res.ok) throw new Error(`Art fetch failed: ${res.status}`);
         const decoded = await createImageBitmap(await res.blob());
         try {
             const nw = decoded.width;
@@ -57,7 +63,8 @@ async function resample(req: FaceResampleRequest): Promise<Blob | null> {
         } finally {
             decoded.close();
         }
-    } catch {
+    } catch (cause: unknown) {
+        reportFromWorker(cause, "face-resample");
         return null;
     }
 }

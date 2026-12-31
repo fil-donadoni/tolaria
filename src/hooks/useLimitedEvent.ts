@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useState } from "react";
 import {
     useMutation,
@@ -139,7 +140,10 @@ export function useMyCurrentLimitedEventsForChrome(
     useEffect(() => {
         if (failure !== null) {
             console.warn(`Current Limited events unavailable: ${failure}`);
+            reportHandledError(result, "current-limited-events");
         }
+        // `result` is a new error at every render: the message is what changed.
+        // oxlint-disable-next-line react/exhaustive-deps
     }, [failure]);
     return result instanceof Error ? [] : result;
 }

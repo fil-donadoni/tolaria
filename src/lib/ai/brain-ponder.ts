@@ -24,6 +24,7 @@
 // The clock and the deferral are injected, so a test runs slices of a fixed
 // number of iterations and steps the event loop by hand — never wall-clock.
 
+import { reportFromWorker } from "~/lib/diagnostics/worker-errors";
 import type { TreeKeeper } from "./brain-request";
 import {
     startPonder,
@@ -143,7 +144,8 @@ export function createPonderer(options: PondererOptions): Ponderer {
                     return;
                 }
             }
-        } catch {
+        } catch (cause: unknown) {
+            reportFromWorker(cause, "brain-ponder");
             stop("error");
             return;
         }
@@ -156,7 +158,8 @@ export function createPonderer(options: PondererOptions): Ponderer {
             let session: PonderSession | null;
             try {
                 session = begin(message, options.keeper);
-            } catch {
+            } catch (cause: unknown) {
+                reportFromWorker(cause, "brain-ponder");
                 options.onStop?.("error");
                 return;
             }

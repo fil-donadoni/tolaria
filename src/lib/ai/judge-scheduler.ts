@@ -1,3 +1,5 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
+
 // The in-play Verdict judge's queue (issue #10242): work that must never slow
 // the Bot runs here, one job at a time, only while the Bot's Brain is idle.
 //
@@ -102,6 +104,7 @@ export function openJudgeScheduler(
                 await next.job(idle);
             } catch (cause: unknown) {
                 console.warn("verdict judge: in-play job failed", cause);
+                reportHandledError(cause, "judge-job");
             } finally {
                 running = false;
                 pump();

@@ -6,7 +6,11 @@
 // `data` survives. Legality rejections a player can trip by mis-timing a click
 // — a double swipe-to-cast on mobile — throw `ConvexError` for exactly that
 // reason, so the extractor must read `data` first.
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+    enableHandledErrorReports,
+    wasReported,
+} from "~/lib/diagnostics/handled-errors";
 import { ConvexError } from "convex/values";
 import {
     extractMutationError,
@@ -114,5 +118,19 @@ describe("infrastructure failures", () => {
             extractMutationError(new ConvexError("Server Error in rules text"))
                 .title
         ).toBe("Server Error in rules text");
+    });
+});
+
+describe("an error shown to the player is reported (issue #15354)", () => {
+    afterEach(() => enableHandledErrorReports(false));
+
+    it("one that is no Convex call's is sent; a refusal is the client's to send", () => {
+        enableHandledErrorReports();
+        const local = new TypeError("x is undefined");
+        expect(extractMutationErrorMessage(local)).toBe("x is undefined");
+        expect(wasReported(local)).toBe(true);
+        const refusal = new ConvexError("Not your card");
+        expect(extractMutationError(refusal).title).toBe("Not your card");
+        expect(wasReported(refusal)).toBe(false);
     });
 });

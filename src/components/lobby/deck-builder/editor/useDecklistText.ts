@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useDeferredValue, useMemo, useState } from "react";
 import { foldCardName } from "@convex/cards/textNormalize";
 import { closestNames } from "~/lib/cardNameMatch";
@@ -60,7 +61,8 @@ export function useDecklistText(editor: DeckEditor) {
                 try {
                     const earliest = await fetchEarliest(fresh, allowedSets);
                     list = parseDecklist(text, format, resolveName, earliest);
-                } catch {
+                } catch (cause: unknown) {
+                    reportHandledError(cause, "decklist-printings");
                     setPrintingsFailed(true);
                     return false;
                 } finally {

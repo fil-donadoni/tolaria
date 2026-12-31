@@ -4,14 +4,19 @@
 // `Sentry.init` captures UNCAUGHT errors, and the call sites of `useMutation`
 // catch theirs to show the player a message: a mutation that timed out in
 // production was known to that player and to nobody else. Every one of those
-// call sites goes through `client.mutation` (and `client.action`), so the report
-// is made there, once, and the caller still receives the same rejection. A
+// call sites goes through `client.mutation` (or `client.action`, or, for a
+// one-shot read, `client.query`), so the report is made there, once, and the caller still receives the same rejection. A
 // caller that drops it still raises `unhandledrejection`: the report marks the
 // error, and `sendableErrorEvent` drops the SDK's second event for it.
 //
 // A REFUSAL (a `ConvexError`, the app's own "no") and a FAILURE (a timeout, a
 // crash, a lost connection) are told apart by the `kind` tag and the
 // fingerprint, and never share a Sentry issue. Nothing caps the count.
+//
+// A SUBSCRIBED query does not pass there: its error is thrown into the render
+// and captured from the route's boundary, as a new object at every render. Its
+// event is named and stripped in `sendableErrorEvent`, and one Convex request id
+// is sent once.
 //
 // WHAT LEAVES THE DEVICE: the function's name, the Convex request id (the key to
 // the failure's line in the Convex log) and the error, whose message in
@@ -37,7 +42,7 @@ export type MutationFailure = {
     /** The Convex function's name. */
     mutation: string;
     kind: ConvexFailureKind;
-    via: "mutation" | "action";
+    via: "query" | "mutation" | "action";
     requestId?: string;
 };
 
@@ -50,15 +55,45 @@ export type MutationFailureSink = (
 
 export const sentryMutationFailureSink: MutationFailureSink = (
     error,
-    { mutation, kind, via, requestId }
+    failure
 ) => {
-    Sentry.captureException(error, {
+    Sentry.captureException(error, failureContext(failure));
+};
+
+function failureContext({ mutation, kind, via, requestId }: MutationFailure) {
+    return {
         // The message carries a request id, so by default no two would group.
         fingerprint: [FEATURE, kind, mutation],
         tags: { feature: FEATURE, kind, via, mutation },
         extra: { requestId: requestId ?? null },
-    });
-};
+    };
+}
+
+const sentQueryFailures = new Set<string>();
+
+/** False for a request id already sent. A failure without one is always new. */
+function firstSight(requestId: string | undefined): boolean {
+    if (requestId === undefined) return true;
+    if (sentQueryFailures.has(requestId)) return false;
+    sentQueryFailures.add(requestId);
+    return true;
+}
+
+/** The subscribed query an event is about, read off the envelope Convex puts on
+ *  its error (`[CONVEX Q(game:x)] …`), with what the event must say of it. */
+function failedQueryOf(hint: { originalException?: unknown } | undefined) {
+    const error = hint?.originalException;
+    if (!(error instanceof Error)) return null;
+    const mutation = error.message.match(/^\[CONVEX Q\(([^)]+)\)\]/)?.[1];
+    if (mutation === undefined) return null;
+    const requestId = requestIdOf(error);
+    const failure = {
+        mutation,
+        kind: failureKindOf(error),
+        via: "query",
+    } as const;
+    return { requestId, context: failureContext({ ...failure, requestId }) };
+}
 
 /** An event the SDK built from a Convex failure loses the page's address and the
  *  session's breadcrumbs; the SDK's second capture of an error this app already
@@ -75,8 +110,10 @@ export function sendableErrorEvent<
     if (feature === undefined && wasReported(hint?.originalException)) {
         return null;
     }
-    if (feature !== FEATURE) return event;
-    const sendable = { ...event };
+    const query = feature === FEATURE ? null : failedQueryOf(hint);
+    if (query && !firstSight(query.requestId)) return null;
+    if (feature !== FEATURE && !query) return event;
+    const sendable = query ? { ...event, ...query.context } : { ...event };
     delete sendable.request;
     delete sendable.breadcrumbs;
     return sendable;
@@ -94,13 +131,13 @@ export function failureKindOf(error: unknown): ConvexFailureKind {
         : "failure";
 }
 
-/** Report every mutation and action of `client` that failed or was refused.
- *  Installed once, at start-up, before anything else wraps the client. */
+/** Report every one-shot query, mutation and action of `client` that failed or
+ *  was refused. Installed once, at start-up, before anything else wraps the client. */
 export function reportMutationFailures(
     client: ConvexReactClient,
     sink: MutationFailureSink = sentryMutationFailureSink
 ): void {
-    const wrap = (via: "mutation" | "action"): void => {
+    const wrap = (via: MutationFailure["via"]): void => {
         const original = client[via].bind(client) as (
             ...params: unknown[]
         ) => Promise<unknown>;
@@ -129,6 +166,7 @@ export function reportMutationFailures(
                 throw error;
             })) as unknown;
     };
+    wrap("query");
     wrap("mutation");
     wrap("action");
 }

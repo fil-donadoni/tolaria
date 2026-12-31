@@ -114,7 +114,10 @@ export {
     BRAIN_CONSULT_TIMEOUT_MS,
     BRAIN_CONSULT_TRANSPORT_MARGIN_MS,
 } from "./consult-timeout";
-import { reportHandledError } from "~/lib/diagnostics/handled-errors";
+import {
+    receiveWorkerError,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 
 /** How many CONSECUTIVE Worker failures give up on the Worker and hand the rest
  *  of the game to the in-thread fallback (issue #3040).
@@ -300,6 +303,7 @@ function createBrainChannel(): BrainChannel {
                 BrainResponse | BrainCalibration | BrainPlaybookQuestionReply
             >
         ) => {
+            if (receiveWorkerError(e.data)) return;
             // A reply — even one carrying a search `error` — proves the script
             // loaded and this Worker answers, so the failure count starts over.
             failures = 0;
@@ -330,6 +334,9 @@ function createBrainChannel(): BrainChannel {
             // handle that is installed" ordinary rather than exotic. Without this
             // the late event would null the installed handle, terminate the LIVE Worker,
             // spend a failure and record a breadcrumb for a Worker nobody is using.
+            // Handled here: left alone, the browser raises a Worker's throw on
+            // the page too, and it would be reported twice.
+            e.preventDefault?.();
             if (worker !== spawned) return;
             handleWorkerFailure(e);
         };
@@ -442,7 +449,8 @@ function createBrainChannel(): BrainChannel {
                         ...message,
                     };
                     w.postMessage(request);
-                } catch {
+                } catch (cause: unknown) {
+                    reportHandledError(cause, "brain-post");
                     if (questions.delete(id)) resolve(null);
                 }
             });
@@ -575,6 +583,10 @@ function createBrainChannel(): BrainChannel {
             const timer = setTimeout(
                 () => {
                     if (!pending.delete(id)) return;
+                    reportHandledError(
+                        new Error("Brain consult timed out"),
+                        "brain-timeout"
+                    );
                     resolve({
                         move: null,
                         trace: null,
@@ -635,7 +647,8 @@ function createBrainChannel(): BrainChannel {
             try {
                 const request: BrainCalibrate = { kind: "calibrate", id };
                 w.postMessage(request);
-            } catch {
+            } catch (cause: unknown) {
+                reportHandledError(cause, "brain-post");
                 if (calibrations.delete(id)) {
                     clearTimeout(timer);
                     resolve(null);
@@ -673,7 +686,8 @@ function createBrainChannel(): BrainChannel {
         try {
             w.postMessage(message);
             return true;
-        } catch {
+        } catch (cause: unknown) {
+            reportHandledError(cause, "brain-post");
             return false;
         }
     }

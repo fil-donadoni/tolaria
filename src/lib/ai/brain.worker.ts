@@ -50,6 +50,10 @@
 
 /// <reference lib="webworker" />
 import { handleBrainRequest } from "./brain-request";
+import {
+    reportFromWorker,
+    reportWorkerRejections,
+} from "../diagnostics/worker-errors";
 import { ABSENT_PLAYBOOK } from "@convex/gre/ai/playbook/consult";
 import { setSearchVariant } from "@convex/gre/ai/searchVariant";
 import { PLAYBOOK_TRIAL } from "./playbook-trial";
@@ -82,6 +86,8 @@ import {
 import "../catalogueArtifact";
 
 export type { BrainRequest, BrainResponse } from "./brain-request";
+
+reportWorkerRejections();
 
 // Issue #14996 — a local trial of the Playbook, development builds only.
 if (PLAYBOOK_TRIAL) {
@@ -181,8 +187,10 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
         // (the loader memoises it). A failure here is the request's to
         // report, when one needs the shard.
         installShards(hintedShardKeys(message.entries, hints)).catch(
-            (cause: unknown) =>
-                console.warn("[AI] manifest prime failed", toBrainError(cause))
+            (cause: unknown) => {
+                console.warn("[AI] manifest prime failed", toBrainError(cause));
+                reportFromWorker(cause, "brain-prime");
+            }
         );
         return;
     }
@@ -205,8 +213,10 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
                 () => {
                     if (epoch === messageEpoch) ponderer.start(message);
                 },
-                (cause: unknown) =>
-                    console.warn("[AI] ponder skipped", toBrainError(cause))
+                (cause: unknown) => {
+                    console.warn("[AI] ponder skipped", toBrainError(cause));
+                    reportFromWorker(cause, "brain-ponder-residency");
+                }
             );
         return;
     }
@@ -217,9 +227,10 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
         // no reading; the page's own timeout settles it.
         chain = chain
             .then(() => post(handleCalibration(message)))
-            .catch((cause: unknown) =>
-                console.warn("[AI] calibration failed", toBrainError(cause))
-            );
+            .catch((cause: unknown) => {
+                console.warn("[AI] calibration failed", toBrainError(cause));
+                reportFromWorker(cause, "brain-calibration");
+            });
         return;
     }
     if (isBrainPlaybookQuestion(message)) {
@@ -239,12 +250,13 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
                         question: null,
                     })
             )
-            .catch((cause: unknown) =>
+            .catch((cause: unknown) => {
                 console.warn(
                     "[AI] playbook question failed",
                     toBrainError(cause)
-                )
-            );
+                );
+                reportFromWorker(cause, "playbook-question");
+            });
         return;
     }
     const request = message;

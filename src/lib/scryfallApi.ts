@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { toDashedUuid } from "./scryfallId";
 
@@ -104,6 +105,7 @@ export function useScryfallEditions(cardName: string | null): {
                 setLoading(false);
             })
             .catch((err: unknown) => {
+                reportHandledError(err, "scryfall-editions");
                 const msg = err instanceof Error ? err.message : String(err);
                 setError(msg);
                 setLoading(false);
@@ -192,6 +194,7 @@ export function useScryfallTextSearch(
                             err.name === "AbortError"
                         )
                             return;
+                        reportHandledError(err, "scryfall-text-search");
                         const msg =
                             err instanceof Error ? err.message : String(err);
                         if (!controller.signal.aborted) {

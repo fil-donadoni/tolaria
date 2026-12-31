@@ -26,7 +26,10 @@ import type {
 } from "./brain-request";
 import type { BrainPrime } from "./brain-residency";
 import brainWorkerUrl from "virtual:brain-worker-url";
-import { reportHandledError } from "~/lib/diagnostics/handled-errors";
+import {
+    receiveWorkerError,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 
 /** One position to judge. */
 export type JudgeConsult = {
@@ -178,14 +181,18 @@ export function openJudgeBrain(size: number): JudgeBrain {
         const slot: Slot = { worker, running: null };
         slots.push(slot);
         worker.onmessage = (e: MessageEvent<BrainResponse>) => {
+            if (receiveWorkerError(e.data)) return;
             failures = 0;
             if (slot.running?.id !== e.data.id) return;
             settleRunning(slot, answerOf(e.data));
             pump();
         };
-        worker.onerror = (e: ErrorEvent) =>
+        worker.onerror = (e: ErrorEvent) => {
+            // Handled here: not raised a second time on the page.
+            e.preventDefault?.();
             // A script that never loaded fires an event with no message.
             fail(slot, e.message || "script failed to load");
+        };
         if (primed.size > 0) postPrime(worker, [...primed.values()]);
         return slot;
     }
@@ -201,6 +208,10 @@ export function openJudgeBrain(size: number): JudgeBrain {
             }
             // The search cannot be cancelled: its Worker goes with it, so the
             // next consult never queues behind it.
+            reportHandledError(
+                new Error("Judge search timed out"),
+                "judge-timeout"
+            );
             retire(slot);
             settleRunning(slot, { move: null, outcome: "timeout" });
             pump();

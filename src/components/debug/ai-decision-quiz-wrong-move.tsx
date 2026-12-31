@@ -16,6 +16,7 @@
 // pair's two claims are credited to whoever made each (user story 12). A half
 // that fails after its anchor stored does not re-store the anchor on retry.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -139,6 +140,7 @@ export default function AiDecisionQuizWrongMove({
             await work();
             onDone();
         } catch (cause: unknown) {
+            reportHandledError(cause, "verdict-quiz-submit");
             setError(
                 cause instanceof Error
                     ? cause.message
@@ -170,6 +172,7 @@ export default function AiDecisionQuizWrongMove({
                 position
             );
         } catch (cause: unknown) {
+            reportHandledError(cause, "verdict-quiz-half");
             // A chunk that failed to load: the judge reads why, and can still
             // defer.
             check = {
