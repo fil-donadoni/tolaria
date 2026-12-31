@@ -2518,12 +2518,11 @@ const THEIR_OWNERS_HAND = "their owner's hand";
 const EACH_SWEEP = /^each /;
 const ITS_OWNERS_HAND = "its owner's hand";
 /**
- * CR 400.3 — the singular-owner spelling of a sweep bounce: "Return all
- * artifacts target player owns to their hand" (Hurkyl's Recall). The
- * announced player is the sweep's whole scope, so the zone is "their hand";
- * the sweep is scoped by the announced player's battlefield (the selector has
- * no owner axis), the same reading the hand-written card carries
- * (tracked-by: #7630).
+ * CR 400.3 + CR 108.3 — the singular-owner spelling of a sweep bounce:
+ * "Return all artifacts target player owns to their hand" (Hurkyl's Recall).
+ * The announced player is the sweep's whole scope, so the zone is "their
+ * hand"; the selector's `owner` axis reads that player's cards on every
+ * battlefield.
  */
 const TARGET_PLAYER_OWNS = / target player owns$/;
 const THEIR_HAND = "their hand";
@@ -2795,7 +2794,7 @@ function readMoveObject(
             subject: {
                 kind: "mass",
                 ...mass.value,
-                ...(owned ? { targetPlayerControls: true as const } : {}),
+                ...(owned ? { targetPlayerOwns: true as const } : {}),
             } as SubjectIR,
         });
     }

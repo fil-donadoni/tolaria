@@ -4652,7 +4652,7 @@ function isVoteCandidates(value: unknown): boolean {
 
 /** The `forEach` construct's set selector (ADR 0045) — `{ set:
  *  "players" }`, `{ set: "permanents", zone: "battlefield", controller?,
- *  filter?, excludeSource?, excludeTargets?, damagedBySourceThisGame? }`
+ *  owner?, filter?, excludeSource?, excludeTargets?, damagedBySourceThisGame? }`
  *  (`excludeSource` — issue #1957 — drops the resolving ability/spell's own
  *  source from the frozen member set; `excludeTargets` — issue #8187 — drops
  *  its announced targets; `damagedBySourceThisGame` keeps only what that source
@@ -4731,6 +4731,7 @@ function isForEachSelector(value: unknown): boolean {
         "set",
         "zone",
         "controller",
+        "owner",
         "filter",
         "excludeSource",
         "excludeTargets",
@@ -4740,6 +4741,8 @@ function isForEachSelector(value: unknown): boolean {
     // CR 110.1 — permanents only exist on the battlefield.
     if (s.zone !== "battlefield") return false;
     if ("controller" in s && !isPlayerRef(s.controller)) return false;
+    // CR 108.3 — the owner scope reads the same player refs.
+    if ("owner" in s && !isPlayerRef(s.owner)) return false;
     // issue #1957 — reflexive self-exclude (Waterspout Elemental).
     if ("excludeSource" in s && typeof s.excludeSource !== "boolean") {
         return false;
@@ -10927,13 +10930,14 @@ function checkOpListRefs(
         if (entry.op === "if") {
             collectPredicateRefUses(entry.predicate, uses);
         }
-        // forEach selector refs (issue #807): its `controller` player ref is
-        // resolved in the OUTER scope — `$each` is not visible in the selector.
+        // forEach selector refs (issue #807): its `controller` / `owner`
+        // player refs are resolved in the OUTER scope — `$each` is not visible in the selector.
         if (entry.op === "forEach") {
             const select = entry.select;
             if (select && typeof select === "object") {
                 const s = select as Record<string, unknown>;
                 collectRefUses(s.controller, "controller", uses);
+                collectRefUses(s.owner, "owner", uses);
                 // `times` (issue #1368): the count is read ONCE, at construct
                 // entry, in the OUTER scope — a numeric binding made before
                 // the forEach (`counters`' `bindCount`).

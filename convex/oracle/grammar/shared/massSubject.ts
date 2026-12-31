@@ -97,6 +97,13 @@ export interface MassSubjectIR {
      */
     readonly targetPlayerControls?: true;
     /**
+     * CR 115.1 + CR 108.3 — "artifacts TARGET PLAYER OWNS": the same slot
+     * allocation as {@link targetPlayerControls}, written as the selector's
+     * `owner` instead, so a permanent the player owns on another player's
+     * battlefield is swept too.
+     */
+    readonly targetPlayerOwns?: true;
+    /**
      * CR 115.1 + CR 109.5 — "creatures TARGET OPPONENT controls": the same
      * allocation as {@link targetPlayerControls}, narrowed to an opponent.
      */

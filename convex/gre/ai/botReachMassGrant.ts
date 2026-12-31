@@ -38,6 +38,7 @@ import type {
 } from "../../debugScenarioSpec";
 import { parseProtectionFromColor } from "../protection";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
+import { sweepScope } from "./sweepScope";
 
 /** The opponent's flier in the reach pose: a plain 2/2 with flying. */
 const ATTACKING_FLIER = "Wind Drake";
@@ -121,8 +122,8 @@ function massGrantsIn(
         if (
             op.op !== "forEach" ||
             select?.set !== "permanents" ||
-            (select.controller !== undefined &&
-                select.controller !== "controller")
+            (sweepScope(select) !== undefined &&
+                sweepScope(select) !== "controller")
         )
             continue;
         const ability = grantedKeyword(op.effects);

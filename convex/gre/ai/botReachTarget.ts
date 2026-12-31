@@ -50,6 +50,7 @@ import { manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
 import { etbAbilities } from "./botReachTriggers";
+import { sweepScope } from "./sweepScope";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 
 /** The plain creature every generated position seeds (both sides), and the
@@ -1046,15 +1047,15 @@ function tapSweeps(def: CardDefinition): TapSweep[] {
         if (
             record.op === "forEach" &&
             select?.set === "permanents" &&
-            (select.controller === undefined ||
-                select.controller === "opponent") &&
+            (sweepScope(select) === undefined ||
+                sweepScope(select) === "opponent") &&
             tapsEach(record.effects)
         ) {
             const filter = pumpFilter(select.filter);
             if (filter !== null)
                 found.push({
                     filter,
-                    reachesHolder: select.controller === undefined,
+                    reachesHolder: sweepScope(select) === undefined,
                 });
         }
         Object.values(record).forEach(visit);
