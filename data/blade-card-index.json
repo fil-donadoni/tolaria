@@ -1094,13 +1094,6 @@
             "needsSetup": true
         }
     ],
-    "Inkwell Leviathan": [
-        {
-            "label": "merged entry head: keeps Sun Titan to Mind Rot, discarding an off-colour Inkwell Leviathan",
-            "tier": "must",
-            "needsSetup": true
-        }
-    ],
     "Iron-Shield Elf": [
         {
             "label": "activation: discards Grizzly Bears to save Iron-Shield Elf from Lightning Bolt",

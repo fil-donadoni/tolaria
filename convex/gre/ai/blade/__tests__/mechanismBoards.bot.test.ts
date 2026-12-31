@@ -21,6 +21,7 @@ describe("mechanism boards", () => {
         "proliferate: the bot gives the opponent their tenth poison counter",
         "source shield: never aims Falling Timber at its own creature",
         "sacrificed-snapshot ceiling: Eldritch Evolution sacrifices the 2-drop, not the 0-drop",
+        "merged entry head: keeps Sun Titan to Mind Rot, discarding an off-colour Inkwell Leviathan",
     ])("%s", (label) => {
         const result = runBladeScenario(positionNamed(label));
         expect(result.failureMessage).toBe("");
