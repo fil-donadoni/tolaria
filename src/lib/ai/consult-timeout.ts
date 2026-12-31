@@ -56,3 +56,7 @@ export const BRAIN_CONSULT_TIMEOUT_MS =
     LONGEST_SEARCH_TIME_MS +
     BRAIN_CONSULT_OVERRUN_MARGIN_MS +
     BRAIN_CONSULT_TRANSPORT_MARGIN_MS;
+
+/** A timer that fires this far past its delay did not time a search: the tab
+ *  was suspended, and its Workers with it. */
+export const SUSPENDED_FACTOR = 1.5;

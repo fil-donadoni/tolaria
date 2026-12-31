@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -34,6 +35,7 @@ export default function CardProfilesExportButton({
             const { fileName, text } = await exportLayer(layer, scope);
             downloadTextFile(fileName, text);
         } catch (cause) {
+            reportHandledError(cause, "card-profiles-export");
             setError(cause instanceof Error ? cause.message : String(cause));
         } finally {
             setPending(false);

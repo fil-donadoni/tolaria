@@ -18,6 +18,7 @@
 // NEVER THROWS, NEVER WAITS PAST THE DEADLINE: every failure is a reply that
 // says why, and the Bot plays as today.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import type { SearchBudget } from "@convex/gre";
 import type { PlaybookRequest } from "@convex/gre/ai/playbook/contract";
 import type { PlaybookQuestionAsked } from "@convex/gre/ai/playbook/question";
@@ -76,7 +77,8 @@ export async function askPlaybook(
         let asking: PlaybookQuestionAsked | null;
         try {
             asking = await question();
-        } catch {
+        } catch (cause: unknown) {
+            reportHandledError(cause, "playbook-question");
             return null;
         }
         if (!asking) return null;

@@ -13,7 +13,10 @@ import {
     reportMutationFailures,
     sendableErrorEvent,
 } from "~/lib/diagnostics/mutation-failures";
-import { enableHandledErrorReports } from "~/lib/diagnostics/handled-errors";
+import {
+    enableHandledErrorReports,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 import { sampleStorageFacts } from "~/lib/diagnostics/environment";
 import {
     sendableTransaction,
@@ -91,6 +94,7 @@ if ("serviceWorker" in navigator) {
             .then(() => sampleStorageFacts())
             .catch((err) => {
                 console.warn("[sw-cards] registration failed", err);
+                reportHandledError(err, "service-worker");
             });
     });
 }
@@ -99,9 +103,14 @@ createRoot(document.getElementById("root")!, {
     // An error a boundary catches (the router has one per route, so a failed
     // query lands here): React reports it to this callback, never to the SDK.
     // A warning, so the console ring still shows it and Sentry sees it once.
-    onCaughtError: Sentry.reactErrorHandler((error) =>
-        console.warn("[react] a boundary caught", error)
-    ),
+    // Production only, like every report: elsewhere React's own log stays.
+    ...(import.meta.env.PROD
+        ? {
+              onCaughtError: Sentry.reactErrorHandler((error) =>
+                  console.warn("[react] a boundary caught", error)
+              ),
+          }
+        : {}),
 }).render(
     <StrictMode>
         <ConvexAuthProvider client={convex}>

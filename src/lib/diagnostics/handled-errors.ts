@@ -14,6 +14,7 @@
 // production build, so a dev server never spends the event quota.
 
 import * as Sentry from "@sentry/react";
+import { WORKER_ERROR, type WorkerErrorReport } from "./worker-errors";
 
 export const HANDLED_ERROR_FEATURE = "handled-error";
 
@@ -61,4 +62,14 @@ export function reportHandledError(cause: unknown, source: string): void {
     } catch {
         // Monitoring never costs the caller anything.
     }
+}
+
+/** Whether `message` was an error a Worker handled, now reported. The page asks
+ *  before it reads a Worker's message as an answer. */
+export function receiveWorkerError(message: unknown): boolean {
+    const { kind, cause, source } = (message ??
+        {}) as Partial<WorkerErrorReport>;
+    if (kind !== WORKER_ERROR) return false;
+    reportHandledError(cause, String(source));
+    return true;
 }

@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useMemo, useState } from "react";
 import { getAllCardNames } from "@convex/cards/catalogue";
 import { getAllTokenKeys } from "@convex/cards/tokenCatalogue";
@@ -50,6 +51,7 @@ export default function DebugCardNameField({
                 // Suggestions stay empty; the typed key is still submitted
                 // and validated server-side.
                 console.warn("token catalogue not loaded", cause);
+                reportHandledError(cause, "token-catalogue");
             }
         );
         return () => {

@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useState } from "react";
 import { getAllSetCodes } from "@convex/cards/catalogue";
 import { setName } from "@convex/cards/setMeta";
@@ -54,7 +55,8 @@ export function useScryfallSetNames(enabled: boolean): SetNames {
             (n) => {
                 if (live) setNames(n);
             },
-            () => {
+            (cause: unknown) => {
+                reportHandledError(cause, "scryfall-sets");
                 // Offline or rate-limited: keep the catalogue floor, retry
                 // on the next open.
                 pending = null;

@@ -361,7 +361,8 @@ async function hydrate(c: GameCapture): Promise<void> {
     let base: CaptureState;
     try {
         base = restoredState(c, rows) ?? freshState();
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "human-decision-restore");
         base = freshState();
     }
     Object.assign(c, base);

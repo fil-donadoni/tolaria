@@ -18,6 +18,7 @@
 // each mutation bumps the state seq and re-fires the reactive effect, so a
 // half-built announcement must not let a second decision interleave).
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PublicGameState } from "@convex/gameProjections";
 import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
@@ -252,7 +253,8 @@ async function realiseMulligan(
         const view = buildBotView(ctx.botState, ctx.botId);
         chosen =
             mulliganPlaybookAction(view, reply, playbook.weight) ?? present;
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "mulligan-playbook");
         chosen = present;
     }
     const move =
