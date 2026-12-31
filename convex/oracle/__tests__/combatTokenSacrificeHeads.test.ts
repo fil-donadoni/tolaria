@@ -468,11 +468,8 @@ describe("combat / token / sacrifice trigger heads — refused neighbours", () =
         "Whenever a creature you control deals combat damage to a player or planeswalker, draw a card.",
         // "That many" names no amount behind a batch of entering tokens.
         "Whenever one or more tokens you control enter, put that many +1/+1 counters on this creature.",
-        // A sacrificed permanent the row does not name.
-        "Whenever you sacrifice another permanent, draw a card.",
-        // A cast narrowing the mana-value row does not spell.
-        "Whenever you cast a noncreature spell with mana value 4 or greater, draw a card.",
-        "Whenever an opponent casts a creature spell with mana value 4 or greater, draw a card.",
+        // The sacrificed subject and the cast head's mana-value bound are
+        // read by the shared readers now (castClassSacrificeHeads.test.ts).
     ])("%s", (text) => {
         expect(refused(text)).toBe(true);
     });

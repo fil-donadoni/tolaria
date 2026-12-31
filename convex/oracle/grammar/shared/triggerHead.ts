@@ -53,9 +53,15 @@ import {
     subGrammar,
 } from "../../rule";
 import { isSelfPhrase } from "./cost";
+import { readCastSpellFilter } from "./spellClass";
 import { CREATURE_SUBTYPES, singularOfPermanentSubtype } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
-import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
+import {
+    readTriggerSubject,
+    type SubjectCardType,
+    type SubjectFilterIR,
+    type SubjectScope,
+} from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
 import { matchDealtDamageHead, type DamageKindIR } from "./dealtDamageHead";
 import { matchCardDrawnHead } from "./drawnHead";
@@ -250,8 +256,13 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "sacrificed";
-          readonly scope: "yours";
+          /** CR 109.2 — "another": any permanent of yours but the source. */
+          readonly scope: "yours" | "another-yours";
           readonly permanentType?: "Land" | "Artifact";
+          /** CR 701.21a — the sacrificed permanent narrowed by the shared
+           *  trigger subject: its type line and token status, as the
+           *  departure event snapshots them (CR 603.10a). */
+          readonly filter?: SacrificedFilterIR;
           /** CR 205.3g — "a Food" / "one or more Foods". */
           readonly subtype?: string;
           /** CR 111.1 — "a token": the sacrificed permanent was a token. */
@@ -2188,6 +2199,88 @@ function matchSubtypeHead(span: string): TriggerHeadIR | null {
     return null;
 }
 
+/**
+ * CR 603.2 + CR 109.2b — "when[ever] <caster> casts a <class> spell [with mana
+ * value N or greater|less]": the caster read as the exact rows read it, the
+ * spell by the shared spell-class reader (`readCastSpellFilter`), so every
+ * type, subtype and colour word the class grammar knows narrows the SAME
+ * `spell-cast` head the exact rows build. Tried after those rows, so a phrase
+ * they spell keeps the descriptor it always compiled to.
+ */
+const CAST_CLASS_HEAD =
+    /^(when|whenever) (you cast|an opponent casts|a player casts) (?:a|an) (.+)$/i;
+
+const CAST_CLASS_SCOPES: ReadonlyMap<string, "you" | "opponent" | "any"> =
+    new Map([
+        ["you cast", "you"],
+        ["an opponent casts", "opponent"],
+        ["a player casts", "any"],
+    ]);
+
+function matchSpellClassCastHead(span: string): TriggerHeadIR | null {
+    const m = CAST_CLASS_HEAD.exec(span);
+    if (m === null) return null;
+    const scope = CAST_CLASS_SCOPES.get(m[2]!.toLowerCase());
+    if (scope === undefined) return null;
+    const filter = readCastSpellFilter(m[3]!);
+    return filter.ok
+        ? { kind: "spell-cast", scope, filter: filter.value }
+        : null;
+}
+
+/** The subject narrowings a sacrifice head carries: what `PERMANENT_LEFT`
+ *  snapshots of the sacrificed permanent (CR 603.10a). */
+export interface SacrificedFilterIR {
+    readonly types?: readonly SubjectCardType[];
+    readonly subtypes?: readonly string[];
+    readonly isToken?: boolean;
+}
+
+const SACRIFICED_FIELDS: ReadonlySet<string> = new Set([
+    "types",
+    "subtypes",
+    "isToken",
+]);
+
+/**
+ * CR 701.21a + CR 109.2 — "whenever you sacrifice <subject>": the object of
+ * the verb read by the shared trigger subject (`readTriggerSubject`), so
+ * "another Eldrazi", "a nontoken creature" or "another permanent" narrow the
+ * one sacrifice head. Only a permanent its controller controls can be
+ * sacrificed, so a controller word ("an opponent controls") names nothing and
+ * is refused; "another" excludes the source. A narrowing the departure event
+ * does not snapshot (colour, power, a keyword) is refused, never dropped.
+ * Tried after the exact rows, which keep their descriptors.
+ */
+const YOU_SACRIFICE_SUBJECT = /^whenever you sacrifice ((?:a|an|another) .+)$/i;
+
+function matchSacrificeSubjectHead(span: string): TriggerHeadIR | null {
+    const m = YOU_SACRIFICE_SUBJECT.exec(span);
+    if (m === null) return null;
+    const subject = readTriggerSubject(m[1]!);
+    if (subject === null) return null;
+    const scope =
+        subject.scope === "any"
+            ? "yours"
+            : subject.scope === "any-other"
+              ? "another-yours"
+              : null;
+    if (scope === null) return null;
+    if (!Object.keys(subject.filter).every((k) => SACRIFICED_FIELDS.has(k)))
+        return null;
+    const { types, subtypes, isToken } = subject.filter;
+    const filter: SacrificedFilterIR = {
+        ...(types !== undefined ? { types } : {}),
+        ...(subtypes !== undefined ? { subtypes } : {}),
+        ...(isToken !== undefined ? { isToken } : {}),
+    };
+    return {
+        kind: "sacrificed",
+        scope,
+        ...(Object.keys(filter).length > 0 ? { filter } : {}),
+    };
+}
+
 /** The zones a cast head's "from <zone>" names (CR 601.2a). */
 type CastFromZoneWord = "exile" | "hand";
 
@@ -2345,6 +2438,12 @@ function readHead(span: string): TriggerHeadIR | null {
                 manaValueAtLeast: Number(castFloor[1]),
             },
         };
+    // CR 603.2 + 109.2b — a cast head narrowed by the spell's class.
+    const castClass = matchSpellClassCastHead(span);
+    if (castClass !== null) return castClass;
+    // CR 701.21a — a sacrifice head narrowed by the shared subject.
+    const sacrificed = matchSacrificeSubjectHead(span);
+    if (sacrificed !== null) return sacrificed;
     // CR 603.2 — a cast head narrowed by whose turn it is.
     const turnWindow = matchCastTurnWindowHead(span);
     if (turnWindow !== null) return turnWindow;

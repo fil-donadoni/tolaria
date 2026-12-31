@@ -171,13 +171,8 @@ describe("spell-cast colour heads — goldens (issue #4135)", () => {
 
 describe("spell-cast colour heads — refusals stay fail-closed (issue #4135)", () => {
     const REFUSED_HEADS: readonly [string, string][] = [
-        // A filter the table does not spell (colorless is the ABSENCE of
-        // colour, CR 105.2c). "Multicolored" is read since issue #2604, by the
-        // `colorCountAtLeast` rows (`hexproofFromKeyword.test.ts`).
-        [
-            "Thought Harvester",
-            "Whenever you cast a colorless spell, you gain 1 life.",
-        ],
+        // "Colorless" (CR 105.2c) is read by the shared spell-class reader
+        // now (castClassSacrificeHeads.test.ts).
         // A rider after the noun changes the event the ability watches. "From
         // your hand" is read since issue #12741 (`castFromZoneHead.test.ts`);
         // "from your graveyard" names no owner the cast's zone records. "During

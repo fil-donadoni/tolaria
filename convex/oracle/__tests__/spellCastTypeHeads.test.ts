@@ -179,15 +179,13 @@ describe("spell-cast type heads — goldens (issue #4543)", () => {
 
 describe("spell-cast type heads — refusals stay fail-closed (issue #4543)", () => {
     const REFUSED = [
-        // A type the table does not spell.
-        "Whenever you cast an artifact spell, you gain 1 life.",
         // A rider after the noun changes the event.
         "Whenever you cast a creature spell with flying, you gain 1 life.",
         // A colour list in another shape.
         "Whenever you cast a spell that's white or blue, you gain 1 life.",
         "Whenever an opponent casts a spell that's white, blue, black, or red, you gain 1 life.",
-        // "when" is spelled only for the rows the corpus prints.
-        "When you cast a white spell, you gain 1 life.",
+        // "when" is spelled only for the rows the corpus prints; a narrowed
+        // class takes either opener (castClassSacrificeHeads.test.ts).
         "When an opponent casts a spell, you gain 1 life.",
     ];
 

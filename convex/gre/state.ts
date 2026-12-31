@@ -6518,6 +6518,17 @@ export function emitPermanentEntered(
             // off the battlefield instance, which the entry funnel has already
             // tapped (entersTapped / replacement) before this emit.
             ...(entered?.isTapped === true ? { enteredTapped: true } : {}),
+            // CR 105.2 — its colours as it entered, by the engine's one colour
+            // authority over the same instance (the layer-5 fields the entry
+            // left on it, as every colour filter reads them); an empty list is
+            // colourless (CR 105.2c).
+            ...(entered !== undefined
+                ? {
+                      colors: getEffectiveColors(
+                          entered as unknown as PermanentView
+                      ),
+                  }
+                : {}),
         },
     ];
     // CR 701.3a — a permanent that enters already attached (an Aura spell

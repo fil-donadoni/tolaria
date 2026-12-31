@@ -130,7 +130,7 @@ describe("Warp [cost] — goldens (CR 702.185a)", () => {
         });
     });
 
-    it("Pinnacle Emissary: a guild-hybrid warp cost is read, leaving only its trigger's gap", () => {
+    it("Pinnacle Emissary: a guild-hybrid warp cost is read, and the card compiles whole", () => {
         const read = keywordLineSlot.run("Warp {U/R}", parseContext());
         expect(read.ok).toBe(true);
         if (read.ok)
@@ -151,9 +151,7 @@ describe("Warp [cost] — goldens (CR 702.185a)", () => {
                 toughness: "3",
             })
         );
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state === "unparsed")
-            expect(outcome.gaps.map((g) => g.fragment)).toEqual([trigger]);
+        expect(outcome.state).toBe("ready");
     });
 });
 

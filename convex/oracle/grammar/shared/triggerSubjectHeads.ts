@@ -242,8 +242,9 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     SubjectVerb
 >([
     // CR 603.6a — the entering permanent, by its type line, token status
-    // (CR 111.1), power (CR 208.1), mana value (CR 202.3) and keywords
-    // (CR 702.1d), as `emitPermanentEntered` snapshots them.
+    // (CR 111.1), colours (CR 105.2), power (CR 208.1), mana value
+    // (CR 202.3) and keywords (CR 702.1d), as `emitPermanentEntered`
+    // snapshots them.
     [
         "enters",
         {
@@ -251,6 +252,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "types",
                 "subtypes",
                 "isToken",
+                "colors",
+                "excludeColors",
                 "powerAtLeast",
                 "powerAtMost",
                 "manaValueAtLeast",

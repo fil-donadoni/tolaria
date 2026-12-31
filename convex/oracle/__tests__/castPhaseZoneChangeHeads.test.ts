@@ -352,8 +352,6 @@ describe("cast / phase / zone-change trigger heads — heads behind a compiling 
 
 describe("cast / phase / zone-change trigger heads — refused neighbours", () => {
     it.each([
-        // A caster the noncreature row does not spell.
-        "Whenever an opponent casts a noncreature spell, draw a card.",
         // A cast-zone narrowing the self row does not read.
         "When you cast this spell from your graveyard, draw a card.",
         // The second main phase of a player the row does not name.
@@ -362,9 +360,8 @@ describe("cast / phase / zone-change trigger heads — refused neighbours", () =
         "When this artifact enters or dies, draw a card.",
         // The plural verb is the NAME's; "this artifact enter" is no head.
         "When this artifact enter, draw a card.",
-        // A sacrificed permanent the row does not name.
-        "Whenever you sacrifice another permanent, draw a card.",
-        "Whenever you sacrifice a creature, draw a card.",
+        // The caster and sacrifice narrowings are read by the shared
+        // readers now (castClassSacrificeHeads.test.ts).
     ])("%s", (text) => {
         expect(refused(text)).toBe(true);
     });
