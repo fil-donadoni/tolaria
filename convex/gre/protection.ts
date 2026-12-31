@@ -250,17 +250,14 @@ const COLOR_COUNT_QUALITIES: readonly ColorCountQuality[] = [
     "multicolored",
 ];
 
-/** CR 105.1 — the five colours; anything else on a colour list (a stray
- *  colourless marker) is not a colour and never counts. */
-const FIVE_COLORS: readonly Color[] = ["W", "U", "B", "R", "G"];
-
 /** CR 105.2a/b — does a colour set of this source satisfy the count? */
 function matchesColorCount(
     count: ColorCountQuality,
     colors: readonly Color[]
 ): boolean {
-    const n = FIVE_COLORS.filter((c) => colors.includes(c)).length;
-    return count === "monocolored" ? n === 1 : n >= 2;
+    // `colors` is the live colour set, empty when colourless (CR 105.2c) —
+    // the same reading the colourless quality makes.
+    return count === "monocolored" ? colors.length === 1 : colors.length >= 2;
 }
 
 /** Everything about a SOURCE that a CR 702.16 quality can be keyed on. Every
