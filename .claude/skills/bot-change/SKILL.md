@@ -149,8 +149,7 @@ with it disabled:
 BLADE_VARIANT=no-rule:<mechanism> bun run test:blade
 ```
 
-Measure (b) waits for the reviewed `must` set (issue #13714): retire no rule
-before it. Both, never one. And the rule's blade entries **stay** when the rule goes: they
+Both; (b) waits for issue #13714. Its blade entries **stay**: they
 are positions a human said the bot must play correctly, and what removes the
 rule must keep answering them.
 
@@ -233,9 +232,8 @@ No pre-PR lane gate (ADR 0136 §1). In order:
   beside a neighbour file (`isolate: false`).
 - Before the PR, green: the bot tests the diff reaches (Bot globs:
   `bunx vitest run --project bot-node --project bot-dom`; `batch:gate --plan`
-  lists the gate's). **Not `bun run test:blade`, for now** (owner, 2026-12-31;
-  `CLAUDE.md` § Development cycle, step 6): your own new entry runs alone,
-  `bunx vitest run --config vitest.blade.config.ts -t "<label>"`.
+  lists the gate's). **No `bun run test:blade` for now**: your entry alone,
+  `bunx vitest run --config vitest.blade.config.ts -t <label>`.
 - **A blade `moves` entry or a weight change runs `bun run bot:refit`
   locally** (issue #6690); `--check` names laggards. The PR never carries
   its output: base-owned (ADR 0157 Amendment II).
