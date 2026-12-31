@@ -448,7 +448,7 @@ function bestModeCombinationOpValue(
     for (let i = 0; i < modes.length; i++) {
         const mode = modes[i];
         const script = effectiveScript(mode);
-        // CR 700.2d — a mode announces its own targets.
+        // CR 700.2c — a mode announces its own targets.
         if (script)
             valueById.set(
                 mode.id,

@@ -144,7 +144,7 @@ describe("a player slot confined to opponents reads as the opponent (CR 601.2c)"
         ).toBeLessThan(0);
     });
 
-    it("a mode reads the requirement it declares (CR 700.2d)", () => {
+    it("a mode reads the requirement it declares (CR 700.2c)", () => {
         const mode = (id: string, targetRequirement: TargetRequirement) => ({
             id,
             label: id,
