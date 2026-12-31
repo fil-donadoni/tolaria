@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { isCompiledIndexInstalled } from "@convex/cards/catalogue";
 import { installCompiledIndex } from "~/lib/catalogue/compiled-shards";
 import { subscribeResidency } from "~/lib/catalogue/residency";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** What a NAME-LIST surface reads: whether every compiled card's name is
  *  known in this graph, and why it is not if its load failed. */
@@ -39,6 +40,7 @@ export function useCompiledIndex(enabled = true): CompiledIndexResidence {
         installCompiledIndex().catch((cause: unknown) => {
             // Loud: an empty list with no reason is a prompt nobody can answer.
             console.error("compiled index: load failed", cause);
+            reportHandledError(cause, "compiled-index");
             if (!cancelled)
                 setError(
                     cause instanceof Error ? cause : new Error(String(cause))

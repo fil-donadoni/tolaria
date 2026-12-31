@@ -28,7 +28,8 @@ type BugReportConsentProps = {
  *    two-player game includes what the opponent is holding — information the
  *    reporter does not hold themselves;
  * 3. Sentry, a third-party monitoring service, receives console output,
- *    uncaught errors, actions the server failed to carry out, page-load and
+ *    uncaught errors, errors the app handled itself, actions the server
+ *    failed or refused to carry out, page-load and
  *    navigation timings and the timings of the Bot's searches CONTINUOUSLY,
  *    report or no report. Disclosing that is not
  *    the same as consenting to it, and declining below does not stop it —
@@ -69,14 +70,16 @@ export default function BugReportConsent({
                 </li>
                 <li>
                     Separately from this report, Tolaria sends console output,
-                    uncaught errors, the name and request number of any action
-                    the server failed to carry out, page-load timings (with the
-                    page&rsquo;s address, the addresses of what it loaded, your
-                    browser&rsquo;s identification, language and time zone) and
-                    the timings of the Bot&rsquo;s searches to Sentry, a
-                    third-party monitoring service, on every session. That
-                    happens whether or not you file a report, and declining
-                    below does not stop it.
+                    uncaught errors, errors the app handled itself (a failed
+                    screen, the Bot&rsquo;s background workers, a failed load),
+                    the name and request number of any action the server failed
+                    or refused to carry out (never what you sent it), page-load
+                    timings (with the page&rsquo;s address, the addresses of
+                    what it loaded, your browser&rsquo;s identification,
+                    language and time zone) and the timings of the Bot&rsquo;s
+                    searches to Sentry, a third-party monitoring service, on
+                    every session. That happens whether or not you file a
+                    report, and declining below does not stop it.
                 </li>
             </ul>
             <details className="text-xs text-text-muted">

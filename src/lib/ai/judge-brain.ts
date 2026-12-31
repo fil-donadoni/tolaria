@@ -26,6 +26,7 @@ import type {
 } from "./brain-request";
 import type { BrainPrime } from "./brain-residency";
 import brainWorkerUrl from "virtual:brain-worker-url";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** One position to judge. */
 export type JudgeConsult = {
@@ -155,6 +156,10 @@ export function openJudgeBrain(size: number): JudgeBrain {
         if (!slots.includes(slot)) return;
         failures += 1;
         console.warn("verdict judge: Worker failed", reason);
+        reportHandledError(
+            new Error(`Judge Worker failed: ${reason}`),
+            "judge-worker"
+        );
         retire(slot);
         settleRunning(slot, { move: null, outcome: "worker-error" });
         pump();
@@ -167,6 +172,7 @@ export function openJudgeBrain(size: number): JudgeBrain {
         } catch (cause: unknown) {
             failures += 1;
             console.warn("verdict judge: Worker not constructed", cause);
+            reportHandledError(cause, "judge-worker-construct");
             return null;
         }
         const slot: Slot = { worker, running: null };
@@ -224,6 +230,7 @@ export function openJudgeBrain(size: number): JudgeBrain {
         } catch (cause: unknown) {
             // The position cannot be cloned: this decision's loss alone.
             console.warn("verdict judge: position not posted", cause);
+            reportHandledError(cause, "judge-post");
             settleRunning(slot, { move: null, outcome: "search-error" });
         }
     }
@@ -281,7 +288,15 @@ const CLOSED: JudgeAnswer = Object.freeze({
 });
 
 function answerOf(response: BrainResponse): JudgeAnswer {
-    if (response.error) return { move: null, outcome: "search-error" };
+    if (response.error) {
+        reportHandledError(
+            Object.assign(new Error(response.error.message), {
+                name: response.error.name,
+            }),
+            "judge-search"
+        );
+        return { move: null, outcome: "search-error" };
+    }
     return {
         move: response.move,
         outcome: response.move ? "move" : "no-move",

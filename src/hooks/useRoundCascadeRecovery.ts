@@ -5,6 +5,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { areRoundsRunning } from "@convex/limited/eventStatus";
 import { isRoundComplete } from "@convex/limited/rounds";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** Client-side RECOVERY for an event whose latest round is fully decided but
  *  which never advanced — the counterpart to `limitedEvents.nudgeEventRounds`.
@@ -69,6 +70,7 @@ export function useRoundCascadeRecovery({
         // component test threw a TypeError straight out of this effect).
         void Promise.resolve(nudge({ eventId })).catch((err) => {
             console.error("nudgeEventRounds failed", err);
+            reportHandledError(err, "round-cascade-nudge");
         });
     }, [stuck, key, eventId, nudge]);
 }

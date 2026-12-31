@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
+import { wasReported } from "../handled-errors";
 import {
-    MAX_REPORTS_PER_MUTATION,
+    failureKindOf,
     reportMutationFailures,
     sendableErrorEvent,
     type MutationFailureSink,
@@ -30,7 +31,10 @@ const refusal = (data: string | { code: string; retryAt: number }) =>
 
 function setup(outcome: () => Promise<unknown>) {
     const sent = vi.fn(outcome);
-    const client = { mutation: sent } as unknown as ConvexReactClient;
+    const client = {
+        mutation: sent,
+        action: vi.fn(),
+    } as unknown as ConvexReactClient;
     const sink = vi.fn<MutationFailureSink>();
     reportMutationFailures(client, sink);
     return { client, sent, sink };
@@ -48,6 +52,8 @@ describe("reportMutationFailures (issue #15346)", () => {
                 error,
                 {
                     mutation: "limitedEvents:leaveLimitedEvent",
+                    kind: "failure",
+                    via: "mutation",
                     requestId: "d4d70746a6ed153a",
                 },
             ],
@@ -58,22 +64,31 @@ describe("reportMutationFailures (issue #15346)", () => {
     it.each([
         ["text", refusal("This event has already started.")],
         ["an object", refusal({ code: "RATE_LIMITED", retryAt: 1 })],
-    ])(
-        "a ConvexError carrying %s is a refusal, not a failure",
-        async (_, e) => {
-            const { client, sink } = setup(() => Promise.reject(e));
-            await expect(client.mutation(LEAVE, {})).rejects.toBe(e);
-            expect(sink).not.toHaveBeenCalled();
-        }
-    );
-
-    it("a refusal readable on a dev deployment is not reported", async () => {
-        const e = new Error(
-            "[CONVEX M(game:x)] [Request ID: 1] Server Error\nUncaught Error: Not your priority"
-        );
+    ])("a ConvexError carrying %s is reported as a refusal", async (_, e) => {
         const { client, sink } = setup(() => Promise.reject(e));
-        await expect(client.mutation(TAP, {})).rejects.toBe(e);
-        expect(sink).not.toHaveBeenCalled();
+        await expect(client.mutation(LEAVE, {})).rejects.toBe(e);
+        expect(sink).toHaveBeenCalledTimes(1);
+        expect(sink.mock.calls[0]![1]).toMatchObject({ kind: "refusal" });
+        expect(failureKindOf(e)).toBe("refusal");
+    });
+
+    it("a failed action is reported too, and the caller keeps the rejection", async () => {
+        const error = serverError("ai:run");
+        const sent = vi.fn(() => Promise.reject(error));
+        const client = {
+            mutation: vi.fn(),
+            action: sent,
+        } as unknown as ConvexReactClient;
+        const sink = vi.fn<MutationFailureSink>();
+        reportMutationFailures(client, sink);
+        await expect(
+            client.action(makeFunctionReference<"action">("ai:run"), {})
+        ).rejects.toBe(error);
+        expect(sink.mock.calls[0]![1]).toMatchObject({
+            mutation: "ai:run",
+            kind: "failure",
+            via: "action",
+        });
     });
 
     it("a mutation that succeeds passes through with its arguments", async () => {
@@ -84,38 +99,28 @@ describe("reportMutationFailures (issue #15346)", () => {
         expect(sink).not.toHaveBeenCalled();
     });
 
-    it("stops at the cap for one mutation and still reports another", async () => {
+    it("no cap drops an error", async () => {
         const { client, sink } = setup(() => Promise.reject(serverError()));
-        for (let i = 0; i < MAX_REPORTS_PER_MUTATION + 4; i++) {
+        for (let i = 0; i < 12; i++) {
             await client.mutation(LEAVE, {}).catch(() => {});
         }
-        expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION);
-        await client.mutation(TAP, {}).catch(() => {});
-        expect(sink).toHaveBeenCalledTimes(MAX_REPORTS_PER_MUTATION + 1);
+        expect(sink).toHaveBeenCalledTimes(12);
     });
 
-    it.each([
-        ["a refusal", () => refusal("Already started.")],
-        ["a server failure past the cap", () => serverError()],
-    ])("%s nobody handles is still an unhandled rejection", async (_, make) => {
-        const { client } = setup(() => Promise.reject(make()));
-        for (let i = 0; i < MAX_REPORTS_PER_MUTATION; i++) {
-            await client.mutation(LEAVE, {}).catch(() => {});
-        }
-        const heard = vi.fn();
-        const others = process.listeners("unhandledRejection");
-        process.removeAllListeners("unhandledRejection");
-        process.on("unhandledRejection", heard);
-        try {
-            void client.mutation(LEAVE, {});
-            await new Promise((resolve) => setTimeout(resolve, 10));
-        } finally {
-            process.removeListener("unhandledRejection", heard);
-            for (const other of others) {
-                process.on("unhandledRejection", other);
-            }
-        }
-        expect(heard).toHaveBeenCalledTimes(1);
+    it("the SDK's second capture of a reported error is dropped", async () => {
+        const error = serverError();
+        const { client } = setup(() => Promise.reject(error));
+        await client.mutation(LEAVE, {}).catch(() => {});
+        expect(wasReported(error)).toBe(true);
+        expect(sendableErrorEvent({}, { originalException: error })).toBeNull();
+        const own = { tags: { feature: "mutation-failure" } };
+        expect(sendableErrorEvent(own, { originalException: error })).toEqual(
+            own
+        );
+        const other = {};
+        expect(
+            sendableErrorEvent(other, { originalException: new Error("x") })
+        ).toBe(other);
     });
 
     it("the event leaves without the page's address and the breadcrumbs", () => {
