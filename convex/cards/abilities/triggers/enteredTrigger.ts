@@ -329,17 +329,20 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
                     // ("when this land enters untapped"), snapshotted by
                     // `emitPermanentEntered`; absent = entered untapped.
                     isTapped: event.enteredTapped === true,
-                    // CR 105.2 — the colours it entered with.
-                    colors: event.colors,
                 };
+                // CR 105.2 — the colours it entered with, read only when the
+                // filter asks about colour (an eager read is seen by the
+                // migration corpus as a dependency of every enters closure).
                 // CR 105.2c — an event without the colour snapshot cannot
                 // tell colourless from unknown: a colour filter fails CLOSED.
                 if (
-                    event.colors === undefined &&
-                    (args.filter.colors !== undefined ||
-                        args.filter.excludeColors !== undefined)
-                )
-                    return false;
+                    args.filter.colors !== undefined ||
+                    args.filter.excludeColors !== undefined ||
+                    args.filter.colorCountAtLeast !== undefined
+                ) {
+                    if (event.colors === undefined) return false;
+                    subject.colors = event.colors;
+                }
                 if (
                     !matchesPermanentFilter(subject, args.filter, {
                         selfInstanceId: self.id,
