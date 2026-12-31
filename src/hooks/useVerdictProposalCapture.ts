@@ -33,6 +33,7 @@
 // already over offers the stored list — or builds it from the stored
 // decisions and answers — without depending on the tab never reloading.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -341,9 +342,10 @@ async function buildProposalsAtGameEnd(
     if (verdictFunnelEnabled()) {
         void import("~/lib/ai/verdict-funnel")
             .then((m) => m.reportVerdictFunnel(gameId, decisions))
-            .catch((cause: unknown) =>
-                console.warn("[verdict-funnel] chunk failed to load", cause)
-            );
+            .catch((cause: unknown) => {
+                console.warn("[verdict-funnel] chunk failed to load", cause);
+                reportHandledError(cause, "verdict-funnel-chunk");
+            });
     }
     // The answers found during play, read back after a reload.
     await session.ready;

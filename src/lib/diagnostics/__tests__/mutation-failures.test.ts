@@ -32,6 +32,7 @@ const refusal = (data: string | { code: string; retryAt: number }) =>
 function setup(outcome: () => Promise<unknown>) {
     const sent = vi.fn(outcome);
     const client = {
+        query: vi.fn(),
         mutation: sent,
         action: vi.fn(),
     } as unknown as ConvexReactClient;
@@ -76,6 +77,7 @@ describe("reportMutationFailures (issue #15346)", () => {
         const error = serverError("ai:run");
         const sent = vi.fn(() => Promise.reject(error));
         const client = {
+            query: vi.fn(),
             mutation: vi.fn(),
             action: sent,
         } as unknown as ConvexReactClient;
@@ -142,5 +144,65 @@ describe("reportMutationFailures (issue #15346)", () => {
         });
         await expect(client.mutation(LEAVE, {})).rejects.toBe(error);
         expect(sink).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed one-shot query is reported too", async () => {
+        const error = serverError("game:getShortcutOffer");
+        const client = {
+            query: vi.fn(() => Promise.reject(error)),
+            mutation: vi.fn(),
+            action: vi.fn(),
+        } as unknown as ConvexReactClient;
+        const sink = vi.fn<MutationFailureSink>();
+        reportMutationFailures(client, sink);
+        const read = makeFunctionReference<"query">("game:getShortcutOffer");
+        await expect(client.query(read, {})).rejects.toBe(error);
+        expect(sink.mock.calls[0]![1]).toMatchObject({ via: "query" });
+    });
+
+    it("a query failure thrown at once is reported, and still thrown", () => {
+        const error = serverError("game:x");
+        const client = {
+            query: vi.fn(() => {
+                throw error;
+            }),
+            mutation: vi.fn(),
+            action: vi.fn(),
+        } as unknown as ConvexReactClient;
+        const sink = vi.fn<MutationFailureSink>();
+        reportMutationFailures(client, sink);
+        const read = makeFunctionReference<"query">("game:x");
+        expect(() => client.query(read, {})).toThrow(error);
+        expect(sink).toHaveBeenCalledTimes(1);
+    });
+
+    it("a subscribed query's failure is named, stripped and sent once", () => {
+        const failure = (id: string) =>
+            new Error(
+                `[CONVEX Q(limitedEvents:getLimitedEvent)] [Request ID: ${id}] Server Error`
+            );
+        const event: Parameters<typeof sendableErrorEvent>[0] = {
+            request: { url: "https://www.tolaria.io/limited/secret-event" },
+            breadcrumbs: [{ message: "secret card" }],
+        };
+        const send = (error: Error) =>
+            sendableErrorEvent(event, { originalException: error });
+        expect(send(failure("q1"))).toEqual({
+            fingerprint: [
+                "mutation-failure",
+                "failure",
+                "limitedEvents:getLimitedEvent",
+            ],
+            tags: {
+                feature: "mutation-failure",
+                kind: "failure",
+                via: "query",
+                mutation: "limitedEvents:getLimitedEvent",
+            },
+            extra: { requestId: "q1" },
+        });
+        // The next render throws a new object for the same failure.
+        expect(send(failure("q1"))).toBeNull();
+        expect(send(failure("q2"))).not.toBeNull();
     });
 });

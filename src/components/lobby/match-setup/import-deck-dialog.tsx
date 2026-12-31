@@ -7,6 +7,7 @@
 // The parser reads the card catalogue, and the Setup flow is a light surface
 // that renders without it (issue #5584): the dialog loads both when it opens
 // (`loadStrictImport`) and keeps Import disabled until they are resident.
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import { FORMAT_LABELS, type FormatId } from "@convex/formats";
@@ -82,6 +83,7 @@ export default function ImportDeckDialog({
                 setLoadError(null);
             },
             (err: unknown) => {
+                reportHandledError(err, "deck-import-parser");
                 if (!cancelled)
                     setLoadError(
                         err instanceof Error ? err.message : String(err)

@@ -15,6 +15,7 @@
 // to until `chooseFirstPlayer` builds the Game (issue #4907); and navigating
 // before the spec lands would show one frame of the dealt opening hand before
 // the scenario replaced it.
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -188,6 +189,7 @@ export function useScenarioTestGame(): ScenarioTestGame {
             });
             void navigate({ to: "/game" });
         } catch (e) {
+            reportHandledError(e, "scenario-game");
             setError(
                 e instanceof Error ? e.message : "Failed to start the game."
             );

@@ -25,6 +25,7 @@
 //     stays parked (a genuinely broken query must not spin), and the caller
 //     renders its own surface. This hook never throws.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "convex/react";
 import type { OptionalRestArgsOrSkip, RequestForQueries } from "convex/react";
@@ -151,6 +152,9 @@ export function useResilientQuery<Query extends FunctionReference<"query">>(
 
     useEffect(() => {
         if (!failure) return;
+        // A value here, never a throw: no boundary sees it. A failure the
+        // retries ride out is one too (issue #15354).
+        reportHandledError(failure, "resilient-query");
         const held =
             lastGood.current?.key === argsKey
                 ? lastGood.current.value

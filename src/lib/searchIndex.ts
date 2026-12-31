@@ -18,6 +18,7 @@
 // WHY A FETCH. Vite emits the file as an asset whose name carries its content
 // hash, so the browser caches it as immutable, and only a surface that
 // searches ever downloads it — a game never does.
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useState } from "react";
 import searchIndexUrl from "../../data/catalogue/search-index.json?url";
 import {
@@ -80,6 +81,7 @@ export function useSearchIndex(): SearchIndexResult {
                 if (!cancelled) setRows(loaded);
             },
             (cause: unknown) => {
+                reportHandledError(cause, "search-index");
                 if (cancelled) return;
                 const message =
                     cause instanceof Error ? cause.message : String(cause);

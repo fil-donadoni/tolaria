@@ -15,6 +15,7 @@
 // Nothing here blocks a click or reaches the server beyond that one read; a
 // failure of any kind is a lost ponder, never a lost move.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect } from "react";
 import { useConvex } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -56,8 +57,9 @@ export function useBrainPonder(
                     const steps = await peekConsultPath(gameId, seq);
                     if (!steps || pageHidden()) return;
                     ponderBrain(state, gameId, steps, mobile);
-                } catch {
+                } catch (cause: unknown) {
                     // A lost ponder, never a lost move.
+                    reportHandledError(cause, "brain-ponder");
                 }
             })();
         });

@@ -1,4 +1,5 @@
 // surface-form: dialog
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useMemo, useState } from "react";
 import { useAction, useConvex, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -158,6 +159,7 @@ export default function BugReportDialog({
             });
             setIssueUrl(result.issueUrl);
         } catch (err) {
+            reportHandledError(err, "bug-report-submit");
             setError(describeSubmitError(err));
         } finally {
             setSubmitting(false);

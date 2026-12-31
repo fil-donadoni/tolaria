@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useCallback, useEffect, useState } from "react";
 import {
     fetchRulings,
@@ -35,9 +36,10 @@ export default function useCardRulings(
             .then((rulings) =>
                 setResult({ key, state: { status: "loaded", rulings } })
             )
-            .catch(() => {
-                if (!controller.signal.aborted)
-                    setResult({ key, state: { status: "error" } });
+            .catch((cause: unknown) => {
+                if (controller.signal.aborted) return;
+                reportHandledError(cause, "scryfall-rulings");
+                setResult({ key, state: { status: "error" } });
             });
         return () => controller.abort();
     }, [active, printId, key]);

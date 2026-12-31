@@ -14,6 +14,7 @@
 // with no purchase, an unknown card name). A tester reads a sentence; a thrown
 // error would be a blank panel.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { describeMove } from "@convex/gre/describeMove";
 import { seatPlayerId } from "@convex/gre/ai/blade/matcher";
 import { buildRightHalf } from "@convex/gre/ai/verdicts/pairTrace";
@@ -89,6 +90,7 @@ export function checkRightHalf(
         }
         return { ok: true, candidates, rightIndex };
     } catch (cause) {
+        reportHandledError(cause, "verdict-quiz-half");
         return {
             ok: false,
             reason: "build-threw",

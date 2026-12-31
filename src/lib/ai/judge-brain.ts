@@ -25,8 +25,12 @@ import type {
     BrainResponse,
 } from "./brain-request";
 import type { BrainPrime } from "./brain-residency";
+import { SUSPENDED_FACTOR } from "./consult-timeout";
 import brainWorkerUrl from "virtual:brain-worker-url";
-import { reportHandledError } from "~/lib/diagnostics/handled-errors";
+import {
+    receiveWorkerError,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 
 /** One position to judge. */
 export type JudgeConsult = {
@@ -86,10 +90,6 @@ export const JUDGE_MS_PER_ITERATION_CEILING = 2_000;
 export function judgeConsultTimeoutMs(iterations: number): number {
     return iterations * JUDGE_MS_PER_ITERATION_CEILING;
 }
-
-/** A timer that fires this far past its delay did not time a search: the tab
- *  was suspended, and its Workers with it. */
-const SUSPENDED_FACTOR = 1.5;
 
 /** Consecutive Worker failures after which no more are spawned. One retry: a
  *  script that cannot load fails the same way every time. */
@@ -178,14 +178,18 @@ export function openJudgeBrain(size: number): JudgeBrain {
         const slot: Slot = { worker, running: null };
         slots.push(slot);
         worker.onmessage = (e: MessageEvent<BrainResponse>) => {
+            if (receiveWorkerError(e.data)) return;
             failures = 0;
             if (slot.running?.id !== e.data.id) return;
             settleRunning(slot, answerOf(e.data));
             pump();
         };
-        worker.onerror = (e: ErrorEvent) =>
+        worker.onerror = (e: ErrorEvent) => {
+            // Handled here: not raised a second time on the page.
+            e.preventDefault?.();
             // A script that never loaded fires an event with no message.
             fail(slot, e.message || "script failed to load");
+        };
         if (primed.size > 0) postPrime(worker, [...primed.values()]);
         return slot;
     }
@@ -201,6 +205,10 @@ export function openJudgeBrain(size: number): JudgeBrain {
             }
             // The search cannot be cancelled: its Worker goes with it, so the
             // next consult never queues behind it.
+            reportHandledError(
+                new Error("Judge search timed out"),
+                "judge-timeout"
+            );
             retire(slot);
             settleRunning(slot, { move: null, outcome: "timeout" });
             pump();
@@ -289,12 +297,14 @@ const CLOSED: JudgeAnswer = Object.freeze({
 
 function answerOf(response: BrainResponse): JudgeAnswer {
     if (response.error) {
-        reportHandledError(
-            Object.assign(new Error(response.error.message), {
-                name: response.error.name,
-            }),
-            "judge-search"
-        );
+        if (!response.error.reported) {
+            reportHandledError(
+                Object.assign(new Error(response.error.message), {
+                    name: response.error.name,
+                }),
+                "judge-search"
+            );
+        }
         return { move: null, outcome: "search-error" };
     }
     return {

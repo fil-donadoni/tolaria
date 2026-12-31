@@ -13,6 +13,7 @@
 // measurer copies the lines of the games they played into
 // `bun run verdicts:funnel`, which prints the report's tables.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import {
     funnelOfDecision,
     tallyFunnel,
@@ -55,7 +56,8 @@ export async function measureVerdictFunnel(
         }
         try {
             counted.push(funnelOfDecision(position, source.botId, humanMove));
-        } catch {
+        } catch (cause: unknown) {
+            reportHandledError(cause, "verdict-funnel-probe");
             unprobed++;
         }
         await yieldToLoop();
@@ -75,5 +77,6 @@ export async function reportVerdictFunnel(
         print(`${VERDICT_FUNNEL_LINE} ${JSON.stringify(funnel)}`);
     } catch (cause: unknown) {
         console.warn(`${VERDICT_FUNNEL_LINE} measurement failed`, cause);
+        reportHandledError(cause, "verdict-funnel");
     }
 }

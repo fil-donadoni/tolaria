@@ -264,7 +264,12 @@ describe("the Brain's Worker shell", () => {
                     id: 5,
                     move: null,
                     trace: null,
-                    error: { name: "Error", message: "HTTP 503" },
+                    // Sent to the page as a report of its own (issue #15354).
+                    error: {
+                        name: "Error",
+                        message: "HTTP 503",
+                        reported: true,
+                    },
                 },
             ]);
 

@@ -17,6 +17,7 @@
 // puts it in its own chunk, fetched the first time a tester actually judges
 // something rather than on every board load.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -195,6 +196,7 @@ export default function AiDecisionVerdictQuiz({
             });
             finish();
         } catch (cause: unknown) {
+            reportHandledError(cause, "verdict-quiz-submit");
             setError(
                 cause instanceof Error
                     ? cause.message
