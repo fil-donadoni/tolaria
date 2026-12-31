@@ -4126,6 +4126,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "leaves-battlefield": true,
     dies: true,
     "leaves-battlefield-indefinite": true,
+    "control-lost": true,
     "this-turn-creature-blocks": true,
     "becomes-blocked-by": true,
     "this-turn-creature-deals-combat-damage-to-player": true,
