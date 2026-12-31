@@ -10410,7 +10410,10 @@ type SweepOutcome =
     | { readonly kind: "reanimate"; readonly tapped: boolean }
     /** CR 701.3a — each member ends attached to the seeded `$event` subject
      *  creature (`EVENT_SUBJECT_PERMANENT_ID`, `planEventSubjectAttach`). */
-    | { readonly kind: "attachToEventSubject" };
+    | { readonly kind: "attachToEventSubject" }
+    /** CR 701.26a / CR 701.26b — each member's tapped status flips: a tapped
+     *  one untaps, an untapped one taps (`tapToggleBody`). */
+    | { readonly kind: "toggleTap" };
 
 /** The characteristics of one seeded card; `sweepCardId` hydrates a definition
  *  from them, the only place a filter clause can read them back from. */
@@ -10691,6 +10694,8 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 holdsOnlyKeys(body, ["target", "action"])
                 ? { kind: body.action === "tap" ? "tap" : "untap" }
                 : null;
+        case "if":
+            return tapToggleBody(body) ? { kind: "toggleTap" } : null;
         case "moveZone":
             return "target" in body &&
                 isEachRef(body.target) &&
@@ -10885,6 +10890,34 @@ function compoundPartSurface(part: SweepOutcome | null): string | null {
     }
 }
 
+/** CR 701.26a / CR 701.26b — "untap all tapped creatures and tap all untapped
+ *  ones": an `if` on the member's own status, `objectMatchesFilter: $each` with
+ *  a lone `tapped` clause, whose `then` and `else` are each one `tapUntap` of
+ *  `$each`, the `then` one undoing the status the predicate names. Each
+ *  member reads only its own status, which no sibling's change moves. */
+function tapToggleBody(body: Extract<EffectOp, { op: "if" }>): boolean {
+    const p = body.predicate;
+    if (!("objectMatchesFilter" in p) || !isEachRef(p.objectMatchesFilter))
+        return false;
+    if (!holdsOnlyKeys(p, ["objectMatchesFilter", "filter"])) return false;
+    const filter = (p as { filter: EffectCardFilter }).filter;
+    if (typeof filter.tapped !== "boolean" || Object.keys(filter).length !== 1)
+        return false;
+    const lone = (ops: readonly EffectOp[] | undefined) =>
+        ops?.length === 1 &&
+        ops[0]!.op === "tapUntap" &&
+        isEachRef(ops[0]!.target) &&
+        holdsOnlyKeys(ops[0]!, ["target", "action"])
+            ? ops[0]!.action
+            : null;
+    const then = lone(body.then);
+    const otherwise = lone(body.else);
+    return (
+        then === (filter.tapped ? "untap" : "tap") &&
+        otherwise === (filter.tapped ? "tap" : "untap")
+    );
+}
+
 /** CR 613.1f / 613.4c — a body of several Ops the sweep reads together, in any
  *  order, each on `$each` and each read off its own surface
  *  (`compoundPartSurface`). Any other list is null: its Ops may undo or move
@@ -10911,6 +10944,7 @@ const IN_PLACE_OUTCOMES: ReadonlySet<SweepOutcome["kind"]> = new Set([
     "pump",
     "restrict",
     "tap",
+    "toggleTap",
     "untap",
 ]);
 
@@ -12047,7 +12081,8 @@ function seedRevealLibraries(
 }
 
 /** Puts a sweep's cards on the boards under construction. An untap starts them
- *  tapped, so it has an outcome to observe. `plans` and `seeded` are the
+ *  tapped, so it has an outcome to observe; a tap toggle starts every other
+ *  card of each role tapped, so both of its branches have one. `plans` and `seeded` are the
  *  script's sweeps and the ones already seeded, so a return finds the reveal
  *  it returns. */
 function seedSweep(
@@ -12071,6 +12106,9 @@ function seedSweep(
     };
     plan.seats.forEach((seat, i) => {
         const id = `gen-sweep-${index}-${seat.role}-${seat.owner}-${i}`;
+        // A tap toggle alternates within each role, so the members (and the
+        // bystanders) hold both statuses.
+        const alternateTapped = ids[seat.role].length % 2 === 0;
         ids[seat.role].push(id);
         if (seat.announced === true)
             boards.targets.push(
@@ -12092,7 +12130,9 @@ function seedSweep(
                 controllerId: seat.owner,
                 ownerId: seat.owner,
                 zone: inGraveyard ? "graveyard" : "battlefield",
-                isTapped: plan.outcome.kind === "untap",
+                isTapped:
+                    plan.outcome.kind === "untap" ||
+                    (plan.outcome.kind === "toggleTap" && alternateTapped),
                 ...(seat.spec.enteredThisTurn === true
                     ? { enteredOnTurn: SWEEP_SCENARIO_TURN }
                     : {}),
@@ -12209,6 +12249,12 @@ function sweepCheckFor(
             return (post, hit) =>
                 (sweepPermanent(post, id)?.isTapped === true) ===
                 (hit ? tappedIfHit : !tappedIfHit);
+        }
+        case "toggleTap": {
+            const seededTapped = sweepPermanent(pre, id)?.isTapped === true;
+            return (post, hit) =>
+                (sweepPermanent(post, id)?.isTapped === true) ===
+                (hit ? !seededTapped : seededTapped);
         }
         case "pump": {
             const seeded = sweepPermanent(pre, id);
