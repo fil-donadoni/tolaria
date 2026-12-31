@@ -2313,6 +2313,13 @@ export type EffectSentenceIR =
            * trigger's shown text keeps the printed words.
            */
           readonly printed?: "that creature" | "that token";
+          /**
+           * CR 701.21a — printed "Its controller sacrifices it": the object's
+           * controller as the trigger resolves sacrifices it. The referent is
+           * the same anaphora, or the ONE announced target an earlier
+           * sentence read (CR 608.2h).
+           */
+          readonly subject?: "its controller";
       }
     | {
           /**
@@ -2336,6 +2343,12 @@ export type EffectSentenceIR =
            * words still name one object where "it" names two.
            */
           readonly printedThatCard?: true;
+          /**
+           * CR 400.3 — printed "your hand", not "its owner's hand": a card
+           * goes to its owner's hand whatever the sentence names, so the move
+           * is the same; the trigger's shown text keeps the printed words.
+           */
+          readonly printedYourHand?: true;
           readonly destination: "hand" | "battlefield";
           /** CR 122.6 — the counter kind the returned card enters with. */
           readonly entryCounter?: string;
@@ -9266,10 +9279,11 @@ const DELAYED_DRAW_NEXT_UPKEEP =
 /**
  * CR 603.7a — "Return it to its owner's hand at the beginning of the next end
  * step" / "… cleanup step" and "Return that card to the battlefield under its
- * owner's control at the beginning of the next end step".
+ * owner's control at the beginning of the next end step". CR 400.3 — "Return
+ * it to your hand …" (Cauldron Dance) names the same hand.
  */
 const DELAYED_RETURN =
-    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with an? .+? counter on it)? at the beginning of the next (end) step)$/;
+    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:(its owner(?:'|’)s|your) hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with an? .+? counter on it)? at the beginning of the next (end) step)$/;
 /**
  * CR 400.7 + CR 608.2h — the flicker, whole: "Exile <target>, then return it /
  * that card to the battlefield under its owner's control".
@@ -9279,11 +9293,12 @@ const EXILE_THEN_RETURN =
 /**
  * CR 603.7a — "Exile it at the beginning of the next end step" / "Sacrifice it
  * …" / "Sacrifice that creature …" (Through the Breach) / "Exile that token …"
- * (Stormsplitter). "Exile that creature …" and "Sacrifice that token …" have
- * no fixture and stay refused.
+ * (Stormsplitter) / "Its controller sacrifices it …" (Cauldron Dance,
+ * Celestial Sword). "Exile that creature …", "Sacrifice that token …" and
+ * "Its controller exiles it …" have no fixture and stay refused.
  */
 const DELAYED_REMOVAL_NEXT_END_STEP =
-    /^(Exile it|Sacrifice it|Sacrifice (that creature)|Exile (that token)) at the beginning of the next end step$/;
+    /^(Exile it|Sacrifice it|Sacrifice (that creature)|Exile (that token)|(Its controller) sacrifices it) at the beginning of the next end step$/;
 /** CR 201.4a — "Choose a card name" and its two printed restrictions. */
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
@@ -13304,6 +13319,9 @@ function verbSentence(
                 : delayedRemoval[3] !== undefined
                   ? { printed: "that token" as const }
                   : {}),
+            ...(delayedRemoval[4] !== undefined
+                ? { subject: "its controller" as const }
+                : {}),
         } satisfies EffectSentenceIR);
     }
 
@@ -13311,18 +13329,31 @@ function verbSentence(
     // Before every verb branch for the same reason as the removal above.
     const delayedReturn = span.match(DELAYED_RETURN);
     if (delayedReturn !== null) {
-        const toHand = delayedReturn[3] !== undefined;
-        if (delayedReturn[2] !== undefined && delayedReturn[3] !== "end")
+        const toHand = delayedReturn[4] !== undefined;
+        if (delayedReturn[3] !== undefined && delayedReturn[4] !== "end")
             return fail('"your next" is read on the end step only', span);
+        // CR 400.3 — "your hand" is read on the one form a fixture prints:
+        // "Return it to your hand at the beginning of the next end step".
+        const yourHand = delayedReturn[2] === "your";
+        if (
+            yourHand &&
+            (delayedReturn[1] !== "it" ||
+                delayedReturn[3] !== undefined ||
+                delayedReturn[4] !== "end")
+        )
+            return fail(
+                '"your hand" is read as "Return it to your hand at the beginning of the next end step" only',
+                span
+            );
         // CR 122.6 — the counter the returned card enters with, one kind of
         // the shared entry-counter rider's closed set.
         const rider =
-            delayedReturn[4] === undefined
+            delayedReturn[5] === undefined
                 ? undefined
-                : splitEntryCounter(delayedReturn[4]);
+                : splitEntryCounter(delayedReturn[5]);
         if (rider === null)
             return fail(
-                `"${delayedReturn[4]}" is not an entry counter this grammar reads`,
+                `"${delayedReturn[5]}" is not an entry counter this grammar reads`,
                 span
             );
         return ok({
@@ -13333,11 +13364,12 @@ function verbSentence(
             ...(delayedReturn[1] === "that card"
                 ? { printedThatCard: true as const }
                 : {}),
+            ...(yourHand ? { printedYourHand: true as const } : {}),
             destination: toHand ? ("hand" as const) : ("battlefield" as const),
             ...(rider !== undefined ? { entryCounter: rider.counter } : {}),
-            ...(delayedReturn[2] !== undefined ? { yours: true as const } : {}),
+            ...(delayedReturn[3] !== undefined ? { yours: true as const } : {}),
             timing:
-                (delayedReturn[3] ?? delayedReturn[5]) === "cleanup"
+                (delayedReturn[4] ?? delayedReturn[6]) === "cleanup"
                     ? ("next-cleanup-step" as const)
                     : ("next-end-step" as const),
         } satisfies EffectSentenceIR);

@@ -4238,7 +4238,9 @@ function soleMovedCreature(walk: SentenceWalk): SentenceWalk["introduced"] {
 
 /**
  * CR 608.2c — the ungated move that put the script's ONE announced card onto
- * the battlefield, of any card type (`creature` says whether it is one).
+ * the battlefield, of any card type (`creature` says whether it is one). An
+ * object a LATER sentence put there untargeted (`introduced` after that one
+ * slot, Cauldron Dance's hand drop) is the nearer antecedent: no move then.
  */
 function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
     const actedOn = walk.actedOn;
@@ -4248,7 +4250,8 @@ function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
         actedOn.op.to !== "battlefield" ||
         actedOn.requirement.count !== 1 ||
         walk.targets.requirements().length !== 1 ||
-        walk.gatedRemoval
+        walk.gatedRemoval ||
+        (walk.introduced !== null && walk.introduced.slots >= 1)
     )
         return null;
     return {
@@ -7437,6 +7440,36 @@ function lowerSentenceBody(
             // slot still points at the card that left, so the move is given
             // the `bind` naming the permanent it became.
             const introduced = walk.introduced ?? soleMovedCreature(walk);
+            // CR 701.21a — "Its controller sacrifices it": whoever controls
+            // the object as the trigger resolves sacrifices it, so "it" may
+            // also be the ONE announced target an earlier sentence read
+            // (Celestial Sword), captured as announced.
+            if (introduced === null && sentence.subject === "its controller") {
+                const announced = slots.requirements();
+                if (
+                    announced.length !== 1 ||
+                    (announced[0]!.count ?? 1) !== 1 ||
+                    walk.actedOn !== null ||
+                    walk.gatedRemoval ||
+                    walk.handledAnother ||
+                    headNamesAnObject(site)
+                )
+                    return unlowerable(
+                        '"it" names no single object announced before it (CR 608.2h)'
+                    );
+                return lowered([
+                    {
+                        op: "delayedTrigger",
+                        timing: "next-end-step",
+                        oracleText:
+                            "Its controller sacrifices it at the beginning of the next end step.",
+                        capture: { $captured: { target: 0 } },
+                        effects: [
+                            { op: "sacrifice", target: { ref: "$captured" } },
+                        ],
+                    },
+                ]);
+            }
             if (introduced === null)
                 return unlowerable(
                     '"it" names no object an earlier sentence put onto the battlefield (CR 608.2h)'
@@ -7467,11 +7500,15 @@ function lowerSentenceBody(
             introduced.op.bind = bind;
             const verb = sentence.verb === "exile" ? "Exile" : "Sacrifice";
             const referent = sentence.printed ?? "it";
+            const shown =
+                sentence.subject === "its controller"
+                    ? "Its controller sacrifices it"
+                    : `${verb} ${referent}`;
             return lowered([
                 {
                     op: "delayedTrigger",
                     timing: "next-end-step",
-                    oracleText: `${verb} ${referent} at the beginning of the next end step.`,
+                    oracleText: `${shown} at the beginning of the next end step.`,
                     capture: { $captured: { ref: bind } },
                     effects: [
                         { op: sentence.verb, target: { ref: "$captured" } },
@@ -7507,11 +7544,16 @@ function lowerSentenceBody(
                     introducedByEarlier.op.bind ?? walk.nextBind("that");
                 introducedByEarlier.op.bind = bind;
                 const when = sentence.yours === true ? "your" : "the";
+                // CR 400.3 — "your hand" is the owner's hand the move reaches.
+                const hand =
+                    sentence.printedYourHand === true
+                        ? "your hand"
+                        : "its owner's hand";
                 return lowered([
                     {
                         op: "delayedTrigger",
                         timing: sentence.timing,
-                        oracleText: `Return it to its owner's hand at the beginning of ${when} next end step.`,
+                        oracleText: `Return it to ${hand} at the beginning of ${when} next end step.`,
                         capture: { $c: { ref: bind } },
                         effects: [
                             {
@@ -7526,6 +7568,10 @@ function lowerSentenceBody(
             if (sentence.yours === true)
                 return unlowerable(
                     '"your next end step" is read after a returned card only'
+                );
+            if (sentence.printedYourHand === true)
+                return unlowerable(
+                    '"your hand" is read after a card an earlier sentence put onto the battlefield only (CR 400.3)'
                 );
             // CR 603.7a — the delayed trigger is created now; its body moves
             // the one object the sentence names, carried across by `capture`
