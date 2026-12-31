@@ -392,6 +392,7 @@ export function searchCastManaSpent(
  *  event (`SpellCastEvent.manaSpentToCastByColor`): what the plan's taps made
  *  plus the floating units it drew, each under its own colour. MUST be called
  *  BEFORE `applyTapPlanInSearch`, as {@link searchCastManaSpent}.
+ *  Coarse as that one is: a multi-mana source's surplus counts as spent.
  *
  *  `undefined` when no permanent on the battlefield asks: resolving every
  *  tap's yield on every simulated cast is a cost only that question earns. */

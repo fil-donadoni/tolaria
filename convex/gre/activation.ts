@@ -1937,8 +1937,8 @@ interface CastManaPayment {
      *  event (`SpellCastEvent.manaSpentToCastByColor`). Taken for EVERY cast:
      *  the permanent that asks about it is not the card being cast. */
     manaSpentByColor: Record<string, number>;
-    /** The same record, for the stack item. Present only when the card declares `noteManaSpent` (and the cost had a
-     *  mana part at all) — the per-colour delta over the payment. */
+    /** The same record, for the stack item. Present only when the card
+     *  declares `noteManaSpent` (and the cost had a mana part at all). */
     notedManaSpent?: Record<string, number>;
 }
 
