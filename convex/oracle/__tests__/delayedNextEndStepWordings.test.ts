@@ -148,11 +148,24 @@ describe("delayed next-end-step wordings — refused neighbours (fail-closed)", 
         ).toBe("unparsed");
     });
 
+    // Each first sentence compiles alone ("Tap two target creatures." and
+    // the two pumps are `ready`): only the delayed sentence's lowering
+    // refuses the card.
+    it('"Its controller sacrifices it" behind one announcement of two targets names no one object', () => {
+        expect(
+            compileCard(
+                instant(
+                    "Tap two target creatures. Its controller sacrifices it at the beginning of the next end step."
+                )
+            ).state
+        ).toBe("unparsed");
+    });
+
     it('"Its controller sacrifices it" behind two announced targets names no one object', () => {
         expect(
             compileCard(
                 instant(
-                    "Two target creatures each get +3/+3 until end of turn. Its controller sacrifices it at the beginning of the next end step."
+                    "Target creature gets +2/+2 until end of turn. Target creature gets -2/-2 until end of turn. Its controller sacrifices it at the beginning of the next end step."
                 )
             ).state
         ).toBe("unparsed");
