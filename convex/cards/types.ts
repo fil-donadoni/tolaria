@@ -10081,6 +10081,19 @@ export type DelayedTriggerTiming =
      *  every zone change off the battlefield, including a
      *  `graveyardDestinationFor` graveyard → exile redirect), exactly once. */
     | "leaves-battlefield-indefinite"
+    /** CR 603.7a / 603.7b — "Sacrifice it when you lose control of this
+     *  creature" (Krovikan Vampire, Seraph). An INSTANCE-scoped (`watch`
+     *  required), indefinite, single-shot watch: it fires the next time the
+     *  delayed trigger's CONTROLLER stops controlling the watched permanent —
+     *  a `PERMANENT_CONTROL_CHANGED` away from them, or a `PERMANENT_LEFT` while
+     *  they control it (leaving the battlefield ends control). A change of
+     *  control while someone else holds the permanent is not a loss for this
+     *  controller, so the watch keeps waiting: a later regain-then-lose fires
+     *  it. The permanent leaving under another controller ends the watch
+     *  unfired (CR 400.7 — its return is a new object). No "this turn" bound,
+     *  so it is excluded from the CLEANUP purge (`gre/phases.ts`). Rejects
+     *  `targetPlayer`. */
+    | "control-lost"
     /** CR 603.7d / 603.10 (issue #884) — a REPEATING, this-turn-bounded,
      *  combat-event watch: "Whenever a creature blocks this turn, …" (Battle
      *  Cry). Unlike every other timing (single-shot: fires once, then the
@@ -14286,7 +14299,8 @@ export type GameEventType =
     | "FORAGED"
     | "CRIME_COMMITTED"
     | "PERMANENT_ATTACHED"
-    | "RING_TEMPTED";
+    | "RING_TEMPTED"
+    | "PERMANENT_CONTROL_CHANGED";
 
 /** Damage event emitted whenever a source inflicts damage on a target
  *  (CR 120.3). Used by "whenever ~ deals damage" triggers. The
@@ -15877,6 +15891,21 @@ export interface RingTemptedEvent {
     ringBearerId?: string;
 }
 
+/** CR 613.1b — a permanent's controller changed (layer 2): emitted once each
+ *  time `syncLayers2to5` actually moves it between battlefields
+ *  (`setControlRelocation`, `gre/state.ts`), whatever ended or began the
+ *  effect. Read by the `control-lost` delayed-trigger watch ("when you lose
+ *  control of this creature"). */
+export interface PermanentControlChangedEvent {
+    type: "PERMANENT_CONTROL_CHANGED";
+    /** The permanent whose controller changed. */
+    instanceId: string;
+    /** Its controller before the change. */
+    previousControllerId: string;
+    /** Its controller after the change. */
+    controllerId: string;
+}
+
 /** CR 701.3a — an Aura, Equipment, or Fortification became attached to an
  *  object or player: an attach on the battlefield to a DIFFERENT host (Equip,
  *  Reconfigure, an attach effect — CR 701.3c) or an entry already attached
@@ -15947,7 +15976,8 @@ export type GameEvent =
     | ForagedEvent
     | CrimeCommittedEvent
     | PermanentAttachedEvent
-    | RingTemptedEvent;
+    | RingTemptedEvent
+    | PermanentControlChangedEvent;
 
 /** Read-only window over the live `GameState` exposed to `matches()` for
  *  state triggers (CR 603.8). Kept narrow on purpose so card definitions can

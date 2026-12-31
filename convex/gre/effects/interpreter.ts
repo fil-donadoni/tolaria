@@ -10177,7 +10177,11 @@ export const OP_EXECUTORS: {
                 // supposed to `bind`, and didn't (Shallow Grave: `moveZone`
                 // found no creature in the graveyard, so `$revived` was
                 // never bound; issue #2490). Flag it — see the guard below.
-                unresolvedScalarCapture = true;
+                // Exempt: a capture the body reads ONLY as a nested delayed
+                // trigger's `watch` — its absence cancels that watch alone
+                // (CR 603.7a), never the body's other effects.
+                if (!readOnlyAsNestedWatch(op.effects, name))
+                    unresolvedScalarCapture = true;
             }
         }
         // CR 603.7a / 608.2b — a delayed triggered ability whose only reason
@@ -10223,6 +10227,7 @@ export const OP_EXECUTORS: {
         if (
             op.timing === "leaves-battlefield" ||
             op.timing === "leaves-battlefield-indefinite" ||
+            op.timing === "control-lost" ||
             op.timing === "dies" ||
             op.timing === "attacks-unblocked" ||
             op.timing === "becomes-blocked-by" ||
@@ -10235,6 +10240,10 @@ export const OP_EXECUTORS: {
                     : undefined;
             // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!watched) return;
+            // CR 603.7a — control can only be lost of a permanent: a source
+            // already off the battlefield is never watched.
+            if (op.timing === "control-lost" && watched.type !== "permanent")
+                return;
             watchInstanceId = watched.id;
         }
         ctx.scheduleDelayedTrigger(
@@ -11806,6 +11815,44 @@ export function runModeInstanceScripts(
             return;
     }
     ctx.clearScriptCheckpoint();
+}
+
+/** True when every use of binding `name` in a delayed-trigger body is the
+ *  `watch` of a nested `delayedTrigger` ("Sacrifice it when you lose control
+ *  of this creature": the watched source is the link, nothing else reads it).
+ *  A missing referent then only means that watch is never created (CR 603.7a
+ *  — "the delayed ability never triggers"), so the outer trigger still is. */
+function readOnlyAsNestedWatch(
+    effects: readonly EffectOp[],
+    name: string
+): boolean {
+    let watches = 0;
+    let uses = 0;
+    const walk = (node: unknown, isWatch: boolean): void => {
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i++) walk(node[i], false);
+            return;
+        }
+        if (typeof node !== "object" || node === null) {
+            if (node === name || String(node).startsWith(name + ".")) {
+                uses++;
+                if (isWatch) watches++;
+            }
+            return;
+        }
+        const fields = Object.entries(node);
+        for (let i = 0; i < fields.length; i++) {
+            const [k, v] = fields[i];
+            if (k === "watch" && typeof v === "object" && v !== null) {
+                walk((v as { ref?: unknown }).ref, true);
+                if (Object.keys(v).length > 1) uses++;
+                continue;
+            }
+            walk(v, false);
+        }
+    };
+    walk(effects, false);
+    return uses > 0 && uses === watches;
 }
 
 /** Seeds the implicit `$source` / `$host` snapshot bindings on a FRESH entry

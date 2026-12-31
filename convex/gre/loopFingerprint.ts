@@ -138,6 +138,7 @@ const DELAYED_TIMING_IS_STEP: Record<DelayedTriggerTiming, boolean> = {
     "leaves-battlefield": false,
     dies: false,
     "leaves-battlefield-indefinite": false,
+    "control-lost": false,
     "this-turn-creature-blocks": false,
     "becomes-blocked-by": false,
     "this-turn-creature-deals-combat-damage-to-player": false,
