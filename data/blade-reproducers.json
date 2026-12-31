@@ -30003,6 +30003,73 @@
     "regeneration shield: Nightscape Familiar regenerates against lethal burn": null,
     "regeneration shield: regenerates against a destroy spell on the stack": null,
     "regeneration shield: sacrifices Welding Jar to save Juggernaut from Shatter": null,
+    "remade library: casts Chainer's Edict first when half the life is lethal on the swing back": {
+        "cards": [
+            {
+                "name": "Doomsday",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Chainer's Edict",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Underground Sea",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2
+            },
+            {
+                "name": "Underground Sea",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": true
+            },
+            {
+                "name": "Thassa's Oracle",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ancestral Recall",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Ponder",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Preordain",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Dark Ritual",
+                "owner": "me",
+                "zone": "library"
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 30,
+        "life": {
+            "me": 10,
+            "opp": 20
+        }
+    },
     "remade library: casts Doomsday when the pile wins next turn": {
         "cards": [
             {

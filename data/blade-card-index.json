@@ -279,6 +279,11 @@
             "label": "opponent's choice: casts Chainer's Edict at the opponent's only creature",
             "tier": "must",
             "needsSetup": false
+        },
+        {
+            "label": "remade library: casts Chainer's Edict first when half the life is lethal on the swing back",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Chandra, Torch of Defiance": [

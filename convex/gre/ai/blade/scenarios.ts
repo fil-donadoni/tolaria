@@ -17185,7 +17185,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "In the second main phase no later window of the turn is left to cast it in. Issue #14452, the refusal: the same three lands and the same draws with Thassa's Oracle gone from the deck. Five cards are left to draw, half the life is lost and nothing wins, so the spell only loses the game sooner (CR 704.5b).",
     },
     {
-        label: "remade library: holds Doomsday when half the life is lethal on the swing back",
+        label: "remade library: casts Chainer's Edict first when half the life is lethal on the swing back",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -17196,6 +17196,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         spec: {
             cards: [
                 { name: "Doomsday", owner: "me", zone: "hand" },
+                { name: "Chainer's Edict", owner: "me", zone: "hand" },
                 {
                     name: "Underground Sea",
                     owner: "me",
@@ -17228,6 +17229,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 seat: "me",
                 cards: [
                     "Doomsday",
+                    "Chainer's Edict",
                     ...Array<string>(3).fill("Underground Sea"),
                     "Thassa's Oracle",
                     "Ancestral Recall",
@@ -17242,8 +17244,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { mustNot: [{ kind: "cast-spell", card: "Doomsday" }] },
-        note: "In the second main phase no later window of the turn is left to cast it in. Issue #14452, the refusal: the pile would win next turn, but the loss of half the life (CR 107.1a, rounded up) leaves 5 against a Craw Wurm that swings for 6 first. At 10 life the Bot survives the attack by not casting.",
+        expect: { moves: [{ kind: "cast-spell", card: "Chainer's Edict" }] },
+        note: "In the second main phase no later window of the turn is left to cast it in. Issue #14452, the refusal: the pile would win next turn, but the loss of half the life (CR 107.1a, rounded up) leaves 5 against a Craw Wurm that swings for 6 first. The Edict takes the Wurm now, and the pile is built next turn against an empty board. Without an answer in hand the board was lost whether the Bot cast or passed, so it asked nothing (a blind reader, 2026-12-31).",
     },
     {
         label: "remade library: Doomsday orders the draw over the winning card",
