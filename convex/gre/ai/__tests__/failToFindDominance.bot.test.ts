@@ -284,13 +284,15 @@ describe("choicePicksOnlyMoved", () => {
 /** A may-search whose find is compared by mana value with 1: a cheaper or
  *  equal find goes onto the battlefield (plus `cheapArmExtra`), a dearer one
  *  asks the searcher's `mayPay` for the difference and goes to `unpaidTo` if
- *  declined. `dearerDirect` replaces that payment with a direct move. */
+ *  declined. `dearerDirect` replaces that payment with a direct move;
+ *  `dearerOnFindBinding` with a branch on the find's own binding. */
 function registerManaValueCompare(
     id: string,
     opts: {
         cheapArmExtra?: CardDefinition["effects"];
         unpaidTo?: "graveyard" | "exile";
         dearerDirect?: "graveyard";
+        dearerOnFindBinding?: boolean;
     } = {}
 ): string {
     const manaValue = {
@@ -331,25 +333,37 @@ function registerManaValueCompare(
                 then: [toZone("battlefield"), ...(opts.cheapArmExtra ?? [])],
                 else: opts.dearerDirect
                     ? [toZone(opts.dearerDirect)]
-                    : [
-                          {
-                              op: "mayPay",
-                              player: "controller",
-                              cost: {
-                                  genericEqualTo: {
-                                      difference: { from: manaValue, minus: 1 },
-                                  },
-                              },
-                              prompt: "Pay the difference?",
-                              bind: "$paid",
-                          },
-                          {
-                              op: "if",
-                              predicate: { binding: "$paid" },
-                              then: [toZone("battlefield")],
-                              else: [toZone(opts.unpaidTo ?? "graveyard")],
-                          },
-                      ],
+                    : opts.dearerOnFindBinding
+                      ? [
+                            {
+                                op: "if",
+                                predicate: { binding: "$picked" },
+                                then: [toZone("battlefield")],
+                                else: [toZone("graveyard")],
+                            },
+                        ]
+                      : [
+                            {
+                                op: "mayPay",
+                                player: "controller",
+                                cost: {
+                                    genericEqualTo: {
+                                        difference: {
+                                            from: manaValue,
+                                            minus: 1,
+                                        },
+                                    },
+                                },
+                                prompt: "Pay the difference?",
+                                bind: "$paid",
+                            },
+                            {
+                                op: "if",
+                                predicate: { binding: "$paid" },
+                                then: [toZone("battlefield")],
+                                else: [toZone(opts.unpaidTo ?? "graveyard")],
+                            },
+                        ],
             },
             { op: "libraryLook", action: "shuffle", player: "controller" },
         ],
@@ -433,5 +447,16 @@ describe("a find compared by mana value, with the difference payable (CR 701.23b
             "battlefield"
         );
         expect(keys(state, choice)).not.toContain(NONE);
+    });
+    it("keeps a graveyard move on a branch that is no payment of the searcher's", () => {
+        const { state, choice } = openSearchChoice(
+            registerManaValueCompare("test-14453-not-a-payment", {
+                dearerOnFindBinding: true,
+            }),
+            Array.from({ length: ROOMY }, () => juggernaut().id)
+        );
+        expect(choicePicksOnlyMoved(state, choice)).toBe(true);
+        expect(choiceFindDestinationWhenPaid(state, choice)).toBeUndefined();
+        expect(keys(state, choice)).toContain(NONE);
     });
 });
