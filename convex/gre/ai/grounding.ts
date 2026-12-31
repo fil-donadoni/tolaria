@@ -759,18 +759,11 @@ export function withHostPlayer(
     ctx: GroundingContext,
     host: HostPlayer
 ): GroundingContext {
-    return {
-        mode: ctx.mode,
-        value: ctx.value,
-        signedValue: ctx.signedValue,
-        isSelf: (ref, cfAssumption) =>
-            isHostPlayerRef(ref)
-                ? host === "announced" && cfAssumption === "self"
-                : ctx.isSelf(ref, cfAssumption),
-        forEachCount: ctx.forEachCount,
-        isSourceBattlefieldRef: ctx.isSourceBattlefieldRef,
-        latent: ctx.latent,
-    };
+    return withIsSelf(ctx, (ref, cfAssumption) =>
+        isHostPlayerRef(ref)
+            ? host === "announced" && cfAssumption === "self"
+            : ctx.isSelf(ref, cfAssumption)
+    );
 }
 
 /** Derives a ctx that reads `lens` for its latent pricing — how a caller that
@@ -792,5 +785,22 @@ export function withLatentLens(
         forEachCount: ctx.forEachCount,
         isSourceBattlefieldRef: ctx.isSourceBattlefieldRef,
         latent: lens,
+    };
+}
+
+/** Derives a ctx that answers `isSelf` through `isSelf`. Every member named,
+ *  as in {@link withLatentLens}. */
+export function withIsSelf(
+    ctx: GroundingContext,
+    isSelf: GroundingContext["isSelf"]
+): GroundingContext {
+    return {
+        mode: ctx.mode,
+        value: ctx.value,
+        signedValue: ctx.signedValue,
+        isSelf,
+        forEachCount: ctx.forEachCount,
+        isSourceBattlefieldRef: ctx.isSourceBattlefieldRef,
+        latent: ctx.latent,
     };
 }

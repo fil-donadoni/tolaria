@@ -49,6 +49,7 @@ import type {
     SweepOutcome,
 } from "./grounding";
 import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
+import { withOwnAnnouncement } from "./targetSlots";
 import { namedSweepOf, namedSweepsOf, readAsSweep } from "./namedSweep";
 import {
     blinkReturnedBindings,
@@ -2581,7 +2582,9 @@ const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
  *  The `controllerOf` shape names the controller of the object the script
  *  acts on — read, like every removal's victim, as the opponent's when nothing
  *  is chosen yet; an announced player slot keeps the caster's own assumption
- *  ("target player creates", most often the caster). */
+ *  ("target player creates", most often the caster) unless its requirement
+ *  confines it to opponents, which the grounding answers
+ *  (`withAnnouncedOpponents`). */
 function recipientSign(ref: EffectPlayerRef, ctx: GroundingContext): 1 | -1 {
     const assumption =
         typeof ref === "object" && "controllerOf" in ref ? "opponent" : "self";
@@ -2980,7 +2983,10 @@ const delayedTrigger: Valuer<"delayedTrigger"> = (op, ctx, scope) =>
         ? ZERO_OP_VALUE
         : valueEffectScript(
               op.effects,
-              withCapturedSourceAliases(ctx, op.capture),
+              withCapturedSourceAliases(
+                  withOwnAnnouncement(ctx, op),
+                  op.capture
+              ),
               withCapturedScopeAliases(scope, op.capture)
           );
 
@@ -3078,7 +3084,7 @@ function blinksWatchedAttacker(
 const reflexiveTrigger: Valuer<"reflexiveTrigger"> = (op, ctx, scope) =>
     valueEffectScript(
         op.effects,
-        withCapturedSourceAliases(ctx, op.capture),
+        withCapturedSourceAliases(withOwnAnnouncement(ctx, op), op.capture),
         withCapturedScopeAliases(scope, op.capture)
     );
 

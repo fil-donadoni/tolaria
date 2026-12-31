@@ -277,12 +277,6 @@ export function latentValue(chars: {
      *  holding the card ties casting it where it cannot attack, and the search
      *  cast it there on most seeds at the Bot-play sweep's budget. */
     endStepAttackValue?: number;
-    /** True when the creature's ETB Ability priced a sacrifice of its
-     *  controller's own permanents off the board it enters
-     *  (`LatentLens.enteredSacrificeUnits`): the creature's worth in hand is
-     *  then floored at zero — a card whose cast costs more than it brings can
-     *  stay in hand, so holding it is never a loss. */
-    etbSacrificeMeasured?: boolean;
     /** Issue #9592 — the option a NON-CREATURE permanent's self-consuming
      *  ability gives it (`dslSelfConsumingOption`): read by the non-creature
      *  branch only, through `withSelfConsumingOption`. */
@@ -349,7 +343,11 @@ export function latentValue(chars: {
         const worth =
             body +
             Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE);
-        return chars.etbSacrificeMeasured === true ? Math.max(0, worth) : worth;
+        // A creature whose cast costs more than it brings can stay in hand, so
+        // holding it is never a loss. Read below nothing, getting rid of it
+        // looked like profit: the Bot cast a body whose drawback lost it the
+        // game (issue #15344).
+        return Math.max(0, worth);
     }
     // A non-creature: an explicit `aiValue` override wins outright (issue
     // #1512 — PRD #1423's order applied to this branch too, matching the
@@ -622,16 +620,11 @@ function withHeldPredicates(
 
 function withEnteredSacrifice(
     ctx: GroundingContext,
-    entered: NonNullable<LatentLens["enteredSacrificeUnits"]>,
-    onRead: () => void
+    entered: NonNullable<LatentLens["enteredSacrificeUnits"]>
 ): GroundingContext {
     const lens = contextFreeLatentLens(ctx.latent.weights);
     lens.predicateHolds = ctx.latent.predicateHolds;
-    lens.enteredSacrificeUnits = (filter, count) => {
-        const units = entered(filter, count);
-        if (units !== undefined) onRead();
-        return units;
-    };
+    lens.enteredSacrificeUnits = entered;
     return withLatentLens(ctx, lens);
 }
 
@@ -673,7 +666,6 @@ export function dslLatentPieces(
     etbSelfSacrificeWeight?: number;
     endStepSelfSacrificeWeight?: number;
     endStepAttackValue?: number;
-    etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
     manaSourceShape?: ManaSourceShape;
@@ -693,17 +685,12 @@ export function dslLatentPieces(
         board?.predicateHolds
     );
     const isCreatureCard = def.types.includes("Creature");
-    let etbSacrificeMeasured = false;
     const dslAbilityValue = dslAbilityScriptValue(
         def,
         board && selfSacrificeWeight > 0 && isCreatureCard
             ? withLatentLens(abilityCtx, board)
             : board?.enteredSacrificeUnits && isCreatureCard
-              ? withEnteredSacrifice(
-                    abilityCtx,
-                    board.enteredSacrificeUnits,
-                    () => (etbSacrificeMeasured = true)
-                )
+              ? withEnteredSacrifice(abilityCtx, board.enteredSacrificeUnits)
               : abilityCtx
     );
     // Only a value the lens actually ANSWERED counts as measured — a
@@ -751,7 +738,6 @@ export function dslLatentPieces(
         etbSelfSacrificeWeight: selfSacrificeWeight,
         endStepSelfSacrificeWeight: endStepSelfSacrificeWeight(def, route),
         endStepAttackValue: endStepAttackValue(def, latent, route),
-        etbSacrificeMeasured,
         dslStandingAbilityValue,
         dslSpellValueMeasured,
         dslStandingAbilityMeasured: engine?.measured() === true,
@@ -859,7 +845,6 @@ export function dslLatentPiecesById(
     etbSelfSacrificeWeight?: number;
     endStepSelfSacrificeWeight?: number;
     endStepAttackValue?: number;
-    etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
     manaSourceShape?: ManaSourceShape;

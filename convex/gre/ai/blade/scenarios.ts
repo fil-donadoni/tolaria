@@ -42063,4 +42063,87 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Overencumbered" }] },
         note: "Issue #15386. Eight power of ground attackers face 9 life, and the opponent's two lands cannot pay {1} for each of the three artifact tokens the Aura gives them, so the Aura stops every attack it taxes. The ETB names its token controller as the enchanted player (`$host`); the valuation read that ref as the caster, priced the three tokens as the Bot's own and held the card. Proof of failure: reading a player-ref `$host` as the caster again (`withHostPlayer`) turns it red.",
     },
+    // Issue #15344 — an enters trigger that hands creature tokens to "target
+    // opponent" is a price the caster pays, not a gain: a discriminating pair
+    // on one shape, a body worth its price and one whose price is the game.
+    {
+        // CR 111.2 — the opponent creates the 4/4 and controls it: a 5/5
+        // flier for it is a good trade on a board where nothing blocks a flier.
+        label: "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "what the opponent's tokens are worth beside the body",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Hunted Lammasu", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 4 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Hunted Lammasu" }] },
+        note: "Issue #15344. The Horror read as the caster's own token, so the card was worth more in hand than cast and the Bot held it. Proof of failure: dropping the requirement from the grounding (`withAnnouncedOpponents`) turns it red.",
+    },
+    {
+        // CR 111.2 — five 1/1 attackers next turn against one blocker: four
+        // damage at four life. The 4/6 cannot win first.
+        label: "tokens for the opponent: holds Hunted Phantasm at four life",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "what the opponent's tokens are worth beside the body",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Hunted Phantasm", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Mountain",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 4, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Hunted Phantasm" }],
+        },
+        note: "Issue #15344. The other half of the pair: pricing the tokens as the opponent's must not become a reason to cast the card just to be rid of it. Proof of failure: dropping the zero floor on a creature's hand worth (`latentValue`) turns it red.",
+    },
 ];
