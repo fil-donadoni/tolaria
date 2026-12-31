@@ -170,6 +170,7 @@ import { recordsManaSpentToCast } from "../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
+    searchCastManaSpentByColor,
     searchRestrictedXManaOwedStamp,
 } from "./searchTapPlan";
 import { applyStandaloneManaInSearch } from "./ai/decisionCostMana";
@@ -1713,6 +1714,11 @@ export function commitCastInSearch(
                       : undefined
               )
             : undefined;
+    const manaSpentByColor = searchCastManaSpentByColor(
+        state,
+        playerId,
+        move.tapPlan
+    );
     const restrictedXManaOwedStamp = preCastSpell
         ? searchRestrictedXManaOwedStamp(
               state,
@@ -2113,7 +2119,7 @@ export function commitCastInSearch(
     // (issue #1343) and the lifetime `spellsCastThisGame` (issue #790) count in
     // the search at all, and what puts a keyword-synthesized or self-scoped
     // cast trigger on the stack ABOVE the spell (`collectCastTriggers`).
-    emitSpellCastEvent(state, stackItem);
+    emitSpellCastEvent(state, stackItem, undefined, manaSpentByColor);
     // CR 603.3 — flush the battlefield-watching cast triggers the event just
     // queued before the caller moves on: a drain can reach two consecutive
     // passes and start resolving the very spell whose trigger has not been

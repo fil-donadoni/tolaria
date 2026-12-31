@@ -273,7 +273,7 @@ describe("SPELL_COPIED — must-NOT rows: casting is not copying (CR 601.2i)", (
             join(process.cwd(), "convex/gre/ai/dominance.ts"),
             "utf8"
         );
-        expect(source).toContain("emitSpellCastEvent(probe, stackItem)");
+        expect(source).toContain("emitSpellCastEvent(probe, stackItem,");
         expect(source).not.toContain("SPELL_COPIED");
         expect(source).not.toContain("cloneSpellOntoStack");
     });
