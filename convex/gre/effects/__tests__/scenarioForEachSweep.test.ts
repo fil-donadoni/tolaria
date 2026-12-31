@@ -1407,9 +1407,12 @@ describe("a tap toggle flips each member from its own status (CR 701.26a, CR 701
         expect(failures(plan)).not.toEqual([]);
     });
 
-    it("a branch that repeats the status the predicate names is not a toggle", () => {
+    it.each([
+        ["`then` repeats the status the predicate names", TAP, TAP],
+        ["`else` repeats the status the predicate excludes", UNTAP, UNTAP],
+    ])("a body whose %s is not a toggle", (_label, then, otherwise) => {
         const plan = planSmokeTest([
-            sweep(toggle(true, TAP, UNTAP), { type: "Creature" }),
+            sweep(toggle(true, then, otherwise), { type: "Creature" }),
         ]);
         expect(plan.kind).toBe("skip");
     });
