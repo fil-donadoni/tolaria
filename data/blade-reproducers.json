@@ -8038,6 +8038,105 @@
         "landCount": 2,
         "libraryCount": 20
     },
+    "sacrifice-and-search: casts Transmute Artifact and pays the difference for a dearer artifact": {
+        "cards": [
+            {
+                "name": "Transmute Artifact",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Ornithopter",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "me",
+                "zone": "library"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 3,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
+    },
+    "sacrifice-and-search: casts Transmute Artifact to swap an artifact for a better one of the same cost": {
+        "cards": [
+            {
+                "name": "Transmute Artifact",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Jade Monolith",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "me",
+                "zone": "library"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 3,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
+    },
     "saddles its Mount rather than attack with the saddlers when the drain outweighs their damage": {
         "cards": [
             {
@@ -9343,6 +9442,50 @@
                 "controller": "opp"
             }
         ]
+    },
+    "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4": {
+        "cards": [
+            {
+                "name": "Hunted Lammasu",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 6,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
     },
     "training: swings both for the lethal only the counter provides": {
         "cards": [
