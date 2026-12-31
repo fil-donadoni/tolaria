@@ -12390,6 +12390,13 @@
             {
                 "name": "Mountain",
                 "owner": "me",
+                "zone": "battlefield",
+                "tapped": true,
+                "count": 3
+            },
+            {
+                "name": "Island",
+                "owner": "me",
                 "zone": "battlefield"
             },
             {
@@ -30041,7 +30048,7 @@
                 "zone": "library"
             }
         ],
-        "phase": "PRECOMBAT_MAIN",
+        "phase": "POSTCOMBAT_MAIN",
         "turn": 5,
         "landsPlayed": {
             "me": 1
