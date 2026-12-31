@@ -875,6 +875,7 @@ export const scenarioCardOverlaysValidator = v.object({
                 kind: v.union(v.literal("land-type"), v.literal("color-word")),
                 from: v.string(),
                 to: v.string(),
+                duration: v.optional(scenarioContinuousEffectDurationValidator),
             })
         )
     ),
@@ -4453,7 +4454,7 @@ export type ScenarioCardOverlays = {
     damageLockThisTurn?: true;
     supertypeChanges?: ScenarioSupertypeChange[];
     typeLineSets?: CardType[][];
-    textChanges?: TextChange[];
+    textChanges?: ScenarioTextChange[];
     colorSets?: ScenarioColorSet[];
     subtypeSets?: ScenarioSubtypeSet[];
     control?: ScenarioControlLedger;
@@ -4520,6 +4521,12 @@ export type ScenarioEnchantRestriction = {
 
 /** Issue #12830 — one row of the CR 105.3 / 613.1e colour ledger, without its
  *  timestamp. `duration` absent = indefinite (CR 611.2a). */
+/** CR 612.1 — one text change, without its timestamp: timed when it carries a
+ *  `duration` ("until end of turn"), indefinite otherwise (CR 611.2a). */
+export type ScenarioTextChange = TextChange & {
+    duration?: ScenarioContinuousEffectDuration;
+};
+
 export type ScenarioColorSet = {
     colors: Color[];
     duration?: ScenarioContinuousEffectDuration;
@@ -7200,8 +7207,9 @@ function normalizeTypeLineSet(raw: unknown): CardType[] | undefined {
         : undefined;
 }
 
-/** CR 612.2 — one text change: a land word or a colour word. */
-function normalizeTextChange(raw: unknown): TextChange | undefined {
+/** CR 612.2 — one text change: a land word or a colour word, with the
+ *  boundary it ends at when timed (CR 611.2a). */
+function normalizeTextChange(raw: unknown): ScenarioTextChange | undefined {
     if (!isRecord(raw)) return undefined;
     const from = pickString(raw.from);
     const to = pickString(raw.to);
@@ -7212,7 +7220,13 @@ function normalizeTextChange(raw: unknown): TextChange | undefined {
     ) {
         return undefined;
     }
-    return { kind: raw.kind, from, to };
+    const out: ScenarioTextChange = { kind: raw.kind, from, to };
+    if (raw.duration !== undefined) {
+        const duration = normalizeContinuousEffectDuration(raw.duration);
+        if (!duration) return undefined;
+        out.duration = duration;
+    }
+    return out;
 }
 
 /** CR 608.2h — one stored captured row, dropped WHOLE when its name or any

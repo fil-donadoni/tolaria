@@ -1106,8 +1106,15 @@ export type CardInstanceState = {
      *  `textChanges` is the derived output the read-time transform consumes;
      *  this is what the derivation reads. Each row carries the CR 613.7 stamp
      *  minted when the spell resolved, so CR 612.6's timestamp order survives a
-     *  re-derivation that no longer has array order to rely on. */
-    textChangeHolds?: { change: TextChange; seq: number }[];
+     *  re-derivation that no longer has array order to rely on. A row with a
+     *  `duration` ("until end of turn", Crystal Spray) is spliced out by the
+     *  phase-boundary purge; without one it lasts until the object leaves
+     *  (CR 611.2a, CR 400.7). */
+    textChangeHolds?: {
+        change: TextChange;
+        seq: number;
+        duration?: Duration;
+    }[];
     /** CR 205.1a layer 4 (PRD #2064 S4, issue #2084) — the LEDGER of one-shot
      *  card-type SETs (`SpellContext.setCardTypes`, the DSK "Enduring" cycle's
      *  entry type line). `grantedTypes` / `suppressedTypes` are the derived

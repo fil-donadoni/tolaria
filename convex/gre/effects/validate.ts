@@ -1022,6 +1022,9 @@ const DEVOTION_COLORS = new Set(["W", "U", "B", "R", "G"]);
  *  actions a graveyard play permission grant licenses. */
 const GRAVEYARD_PLAY_ACTIONS = new Set(["play-land", "cast"]);
 
+/** The word families a text change replaces (CR 612.2, `TextChange.kind`). */
+const TEXT_CHANGE_KINDS = new Set<string>(["color-word", "land-type"]);
+
 function isStringArray(value: unknown, allowed?: Set<string>): boolean {
     return (
         Array.isArray(value) &&
@@ -7107,6 +7110,19 @@ const OP_SCHEMAS: OpSchemaTable = {
         required: {
             target: isObjectSelector,
             colors: (v) => isStringArray(v, TOKEN_COLORS),
+        },
+        optional: { duration: isDurationSpec },
+    },
+    // CR 612.1 / 613.1c layer 3 (issue #2763) — a one-shot text change.
+    // `target` is an object selector; `kinds` names the word families the
+    // replaced word may come from (non-empty, no repeats); `duration` is
+    // optional — omitted lasts indefinitely (CR 611.2a).
+    addTextChange: {
+        required: {
+            target: isObjectSelector,
+            kinds: (v) =>
+                isNonEmptyStringArray(v, TEXT_CHANGE_KINDS) &&
+                new Set(v as string[]).size === (v as string[]).length,
         },
         optional: { duration: isDurationSpec },
     },

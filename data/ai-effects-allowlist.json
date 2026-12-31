@@ -381,13 +381,6 @@
     },
     {
         "class": "ability",
-        "cardId": "74859723-8ddf-4ee6-a0a7-87192c84e8ad",
-        "name": "Balduvian Shaman",
-        "abilityId": "balduvian-shaman-grant",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "fe65a045-dacb-4392-bcb6-843394ef98c9",
         "name": "Barbarian Guides",
         "abilityId": "barbarian-guides-snow-landwalk",
