@@ -152,7 +152,13 @@ const BUDGETS: Budget[] = [
     // The ceiling guards the shell growing back into a bundle: a separate
     // worker build is hundreds of KB, and reds this row and the violation
     // check at once.
-    { prefix: BRAIN_WORKER_CHUNK_PREFIX, gzipBudgetBytes: 2_000 },
+    //
+    // #15438: RE-ANCHORED to 2,300 B (from 2,000 B; measured 2,037 B). The
+    // shell now reports a Worker's errors and unhandled rejections to Sentry
+    // (`reportFromWorker`, `reportWorkerRejections`, issue #15354): 37 B gzip
+    // of wiring, no bundle. A separate worker build is hundreds of KB and
+    // still reds this row and the violation check by orders of magnitude.
+    { prefix: BRAIN_WORKER_CHUNK_PREFIX, gzipBudgetBytes: 2_300 },
 ];
 
 /** The chunks a budget row measures: every file carrying the prefix for a
