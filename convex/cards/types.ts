@@ -27133,6 +27133,12 @@ export interface CardDefinition {
     /** CR 612.6 — "as long as <condition>, this permanent has the full text of
      *  <object>": a conditional layer-3 static. See {@link FullTextEffect}. */
     fullText?: FullTextEffect;
+    /** CR 404.2 — this card's text reads graveyard POSITION (the top or
+     *  bottom card, the cards above it) in a way its structured fields do not
+     *  show: a `canActivate` closure. Declares it an order reader for the
+     *  CR 404.3 prompt gate (`graveyardOrderReadsOf`, `cards/graveyardOrder.ts`);
+     *  a read the fields already carry needs no declaration. */
+    readsGraveyardOrder?: true;
     /** CR 103.6 — an action this card lets its owner take with it from their
      *  opening hand, once the mulligan process is complete and before the
      *  first turn begins. See {@link OpeningHandAction}. */
