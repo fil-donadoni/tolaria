@@ -12585,6 +12585,11 @@ export interface CostReductionMeasure {
  *  Warp Speed: three Forests are one name, a face-down land has no name and
  *  never counts).
  *
+ *  `"cards-discarded-this-turn"` counts the cards that player discarded this
+ *  turn (`PlayerState.cardsDiscardedThisTurn`, CR 701.9a).
+ *  Cycling's cost is a discard (CR 702.29a), so Hollow One's "for each card
+ *  you've cycled or discarded this turn" is this one count.
+ *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
  *  of `cardTypes`, plus those `orHasAdventure` adds (CR 404.1 — a graveyard holds only its owner's cards):
  *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
@@ -12625,7 +12630,8 @@ export interface CensusDrivenCostReduction {
         | "graveyard-card-types"
         | "speed"
         | "owned-cards"
-        | "differently-named-lands";
+        | "differently-named-lands"
+        | "cards-discarded-this-turn";
     /** `"opponent-lands-could-produce"` only: the mana type (CR 106.7, {C}
      *  included) a land must be able to produce to count. Defaults to `"C"`. */
     producible?: Color;

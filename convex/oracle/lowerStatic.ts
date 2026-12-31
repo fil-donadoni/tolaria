@@ -1750,6 +1750,18 @@ export function lowerStaticClause(
                     },
                 },
             };
+        case "turn-tally-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: {
+                            perCount: { X: clause.generic },
+                            countMode: clause.countMode,
+                        },
+                    },
+                },
+            };
         case "aggregate-self-cost-reduction":
             return {
                 ok: true,

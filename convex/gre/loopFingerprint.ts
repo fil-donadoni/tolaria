@@ -417,6 +417,12 @@ export const PLAYER_SHAPE_RULES: {
         kind: "exclude",
         why: "per-turn arrival tally: monotone within the turn, read only as a lower bound (the `opponent-cards-put-into-graveyard-this-turn` alternative-cost condition)",
     },
+    // Grows with every lap that discards, and only ever lowers a cost: a
+    // cheaper spell never ends a loop.
+    cardsDiscardedThisTurn: {
+        kind: "exclude",
+        why: "per-turn discard tally: monotone within the turn, read only as a cost reduction (the `cards-discarded-this-turn` census)",
+    },
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,
     creaturesExiledUnderControlThisTurn: HASH,
