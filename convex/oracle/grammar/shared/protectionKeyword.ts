@@ -4,16 +4,17 @@
  * Protection is a PARAMETERISED keyword: the registry names "Protection", the
  * printed line carries the quality. The engine's single authority on which
  * qualities it can honour is `parseProtectionQuality` (`gre/protection.ts`):
- * colours and colourless, card types and supertypes, "each of your opponents",
- * "everything", "spells that are one or more colors". This rule reads a quality
+ * colours and colourless, card types, supertypes and creature subtypes,
+ * "multicolored" and "monocolored", "each of your opponents", "everything",
+ * "spells that are one or more colors". This rule reads a quality
  * ONLY if that parser can name it, and emits the engine's own
  * `staticAbilities[]` string ("protection from green"), so the grammar and the
  * engine cannot disagree about what a quality is — a new family added to the
  * parser is accepted here with no edit.
  *
- * Fail-closed: a quality the parser returns `null` for (a creature subtype
- * such as "Goblins", "multicolored", "non-Spirit creatures", a counter
- * clause, …) is REFUSED, never compiled to a protection that would ship inert.
+ * Fail-closed: a quality the parser returns `null` for ("non-Spirit
+ * creatures", a counter clause, …) is REFUSED, never compiled to a
+ * protection that would ship inert.
  *
  * CR 702.16g — "protection from [quality A] and from [quality B]" is
  * shorthand for two separate protection abilities, so it lowers to two

@@ -40022,6 +40022,16 @@
         "firstPrintSet": "dsk"
     },
     {
+        "name": "Enemy of the Guildpact",
+        "scryfallId": "3dcc7d53-2510-4322-969c-1e138287562c",
+        "oracleId": "e5cf7b75-b59b-4cac-bfd2-13e452457d74",
+        "firstSet": "dis",
+        "firstPrintId": "3dcc7d53-2510-4322-969c-1e138287562c",
+        "firstPrintSet": "dis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Energizer",
         "scryfallId": "914f204c-7f3d-41f2-a771-0b6227d539eb",
         "oracleId": "708b0321-7de9-4ffd-9d7a-9f4813dd542e",
@@ -57781,6 +57791,16 @@
         "firstPrintId": "72638ac5-84fd-4688-9b81-0eea3c05e53e",
         "firstPrintSet": "kld",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Guardian of the Guildpact",
+        "scryfallId": "c8dd004b-01e4-4fe1-a164-9f2ea8d7d88e",
+        "oracleId": "20822aa7-5f84-442d-add3-b56167e6eb38",
+        "firstSet": "dis",
+        "firstPrintId": "c8dd004b-01e4-4fe1-a164-9f2ea8d7d88e",
+        "firstPrintSet": "dis",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -120421,6 +120441,16 @@
         "source": "compiled"
     },
     {
+        "name": "Soldier of the Pantheon",
+        "scryfallId": "5cfc0f46-4df4-4ae3-bfe6-391916eb590f",
+        "oracleId": "a97f3131-586b-440f-a646-50d65e12e13f",
+        "firstSet": "ths",
+        "firstPrintId": "5cfc0f46-4df4-4ae3-bfe6-391916eb590f",
+        "firstPrintSet": "ths",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Soldier On",
         "scryfallId": "9692fd8c-9eb0-459b-bd65-cd1018927d14",
         "oracleId": "f522e161-f249-4add-8326-b6ab0de8ba57",
@@ -126226,6 +126256,16 @@
         "firstPrintId": "f7b11cec-de85-4289-a7b4-e8bfdf655130",
         "firstPrintSet": "plc",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Stonecoil Serpent",
+        "scryfallId": "b34bf7fd-9fe3-43e2-8cfe-7ce7cff08afe",
+        "oracleId": "78124cd1-2658-43f3-a339-0755d84154d2",
+        "firstSet": "eld",
+        "firstPrintId": "b34bf7fd-9fe3-43e2-8cfe-7ce7cff08afe",
+        "firstPrintSet": "eld",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
