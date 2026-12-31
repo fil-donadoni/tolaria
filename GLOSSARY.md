@@ -70,6 +70,10 @@ _Avoid_: Board, field, play area
 A **Player**'s discard pile. Public information, ordered.
 _Avoid_: Discard pile
 
+**Order Reader**:
+A card whose text depends on where a card sits in a **Graveyard**: the top or bottom card, the top N matching cards, the cards above it. Counting, targeting or choosing graveyard cards (threshold, delirium, flashback, delve) is not reading the order. A **Player** who owns none in the game and controls none is not asked to arrange cards put into their **Graveyard** together; the batch takes a seeded random order.
+_Avoid_: Graveyard-matters card (too wide)
+
 **Exile**:
 A zone for cards removed from the game. Public information.
 _Avoid_: Removed from game (old terminology)

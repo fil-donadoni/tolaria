@@ -777,7 +777,7 @@ describe("Millstone ({2},{T}: target player mills two, CR 701.17a)", () => {
         ]);
         // Top two (c1, c2) milled; c3 remains on top.
         expect(state.players[1].library.map((c) => c.id)).toEqual(["c3"]);
-        expect(state.players[1].graveyard.map((c) => c.id)).toEqual([
+        expect(state.players[1].graveyard.map((c) => c.id).sort()).toEqual([
             "c1",
             "c2",
         ]);

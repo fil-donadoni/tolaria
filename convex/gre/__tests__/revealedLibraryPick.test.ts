@@ -158,7 +158,10 @@ describe("Intuition — the pick is the OPPONENT's, over the CASTER's library (C
         // The two unpicked cards. (The spell itself is on the stack in this
         // harness, not in the graveyard — `pushSpell` never put it in a zone.)
         expect(
-            p1.graveyard.map((c) => c.id).filter((id) => id.startsWith("lib"))
+            p1.graveyard
+                .map((c) => c.id)
+                .filter((id) => id.startsWith("lib"))
+                .sort()
         ).toEqual(["lib1", "lib5"]);
         expect(p1.library.map((c) => c.id).sort()).toEqual([
             "lib0",

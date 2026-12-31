@@ -496,7 +496,7 @@ describe("Palantír of Orthanc — the opponent's choice and its punisher (CR 60
         // Two influence counters → mill 2: The One Ring (MV 4) + a Lightning
         // Bolt (MV 1) = 5 life, in ONE loss (CR 119.3), and paid by the player
         // who declined — not by the Palantír's controller.
-        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+        expect(state.players[0].graveyard.map((c) => c.id).sort()).toEqual([
             "lib-0",
             "lib-1",
         ]);

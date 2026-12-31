@@ -119,6 +119,8 @@ export const ashenGhoul = defineCard(() => ({
     power: 3,
     toughness: 1,
     staticAbilities: ["haste"],
+    // The "creature cards above this card" read hides in `canActivate`.
+    readsGraveyardOrder: true,
     activatedAbilities: [
         {
             id: "ashen-ghoul-reanimate",

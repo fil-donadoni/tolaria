@@ -312,7 +312,7 @@ describe("Grist, the Hunger Tide — +1 repeat loop (CR 701.17 mill)", () => {
         activate(state, state.players[0].battlefield[0], PLUS1);
 
         expect(insectTokens(state)).toHaveLength(2);
-        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+        expect(state.players[0].graveyard.map((c) => c.id).sort()).toEqual([
             "lib0",
             "lib1",
         ]);
@@ -330,7 +330,7 @@ describe("Grist, the Hunger Tide — +1 repeat loop (CR 701.17 mill)", () => {
 
         expect(insectTokens(state)).toHaveLength(3);
         expect(state.players[0].library).toHaveLength(0);
-        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+        expect(state.players[0].graveyard.map((c) => c.id).sort()).toEqual([
             "lib0",
             "lib1",
             "lib2",
