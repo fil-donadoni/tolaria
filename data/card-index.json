@@ -98437,6 +98437,14 @@
         "source": "compiled"
     },
     {
+        "name": "Pure Reflection",
+        "scryfallId": "bbff85a6-a51b-424e-a86b-da52c9b3a9da",
+        "oracleId": "fee53820-a17c-4f34-9971-581bf8e12fd6",
+        "firstSet": "inv",
+        "firstPrintId": "bbff85a6-a51b-424e-a86b-da52c9b3a9da",
+        "firstPrintSet": "inv"
+    },
+    {
         "name": "Purelace",
         "scryfallId": "2facf462-55cd-4da4-997f-2cf4add75628",
         "oracleId": "3773001a-8868-49ec-a406-298cf72359c2",
