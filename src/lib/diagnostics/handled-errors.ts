@@ -48,6 +48,8 @@ function asError(cause: unknown): Error {
  *  error name. Never throws: monitoring must not cost its caller anything. */
 export function reportHandledError(cause: unknown, source: string): void {
     if (!enabled) return;
+    // Already sent (a Convex failure the client wrapper reported): once is all.
+    if (wasReported(cause)) return;
     try {
         const error = asError(cause);
         markReported(error);

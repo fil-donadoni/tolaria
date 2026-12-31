@@ -33,6 +33,15 @@ describe("reportHandledError (issue #15354)", () => {
         expect(wasReported(error)).toBe(true);
     });
 
+    it("sends an error already reported only once", () => {
+        const spy = vi.mocked(Sentry.captureException);
+        enableHandledErrorReports();
+        const error = new Error("boom");
+        reportHandledError(error, "a");
+        reportHandledError(error, "b");
+        expect(spy).toHaveBeenCalledTimes(1);
+    });
+
     it("turns a thrown string into an Error", () => {
         const spy = vi.mocked(Sentry.captureException).mockReturnValue("id");
         enableHandledErrorReports();
