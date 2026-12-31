@@ -2,35 +2,35 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13649,
-        "handWritten": 1793,
+        "grammar": 13661,
+        "handWritten": 1792,
         "botGap": 319,
-        "untested": 8
+        "untested": 10
     },
     "formats": [
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2433,
+            "grammar": 2435,
             "handWritten": 237,
             "botGap": 31,
-            "untested": 1
+            "untested": 2
         },
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 6905,
+            "grammar": 6910,
             "handWritten": 388,
             "botGap": 106,
-            "untested": 3
+            "untested": 4
         },
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10438,
-            "handWritten": 746,
+            "grammar": 10447,
+            "handWritten": 745,
             "botGap": 197,
-            "untested": 5
+            "untested": 7
         },
         {
             "format": "premodern",
@@ -43,18 +43,18 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13550,
-            "handWritten": 1793,
+            "grammar": 13562,
+            "handWritten": 1792,
             "botGap": 316,
-            "untested": 8
+            "untested": 10
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13550,
-            "handWritten": 1793,
+            "grammar": 13562,
+            "handWritten": 1792,
             "botGap": 316,
-            "untested": 8
+            "untested": 10
         }
     ]
 }
