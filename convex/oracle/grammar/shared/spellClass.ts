@@ -7,7 +7,8 @@
 
 import { fail, ok, type RuleResult } from "../../rule";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
-import type { CardType } from "../../../cards/types";
+import type { SpellFilter } from "../../../cards/filters";
+import type { CardType, Color } from "../../../cards/types";
 import { ENCHANTMENT_SUBTYPES, SPELL_SUBTYPES } from "./subtypes";
 import { descriptorRule, type DescriptorIR } from "./targetFilter";
 
@@ -209,4 +210,185 @@ export function bareCardType(value: DescriptorIR): CardType | undefined {
         if (!["types", "card", "plural"].includes(field)) return undefined;
     }
     return value.types?.length === 1 ? value.types[0] : undefined;
+}
+
+/** CR 105.1 — the five colours, the set "colorless" has none of. */
+const FIVE_COLORS: readonly Color[] = ["W", "U", "B", "R", "G"];
+
+/**
+ * CR 105.2b + CR 105.2c — the colour ADJECTIVES that name no one of the five
+ * colours: "colorless" is none of them (`excludeColors` over all five, a
+ * colourless spell having no colour to exclude) and "multicolored" is two or
+ * more (a count bound, never an any-of over the five). Shared by every reader
+ * that narrows a single object by colour — the cast head's spell class here
+ * and the trigger subject's permanent (`triggerSubject.ts`) — so "colorless"
+ * means one thing wherever a head prints it.
+ */
+export function readColourAdjective(
+    word: string
+): { excludeColors: Color[] } | { colorCountAtLeast: number } | null {
+    if (word === "colorless") return { excludeColors: [...FIVE_COLORS] };
+    if (word === "multicolored") return { colorCountAtLeast: 2 };
+    return null;
+}
+
+/** CR 202.3e — "with mana value N or greater|less", last in the class. */
+const CAST_MANA_VALUE_BOUND = / with mana value (\d+) or (greater|less)$/;
+
+/**
+ * CR 109.2b + CR 603.2 — the spell a cast trigger head names, "<class> spell
+ * [with mana value N or greater|less]", read into the `SpellFilter` the cast
+ * event is matched against. The class is the descriptor's
+ * ({@link readSpellClasses}), projected through the cast head's own field
+ * whitelist: one card type (CR 205.2a) or its negative ("noncreature"), one
+ * subtype (CR 205.3), colour words or their negative (CR 105.2), "colorless"
+ * / "multicolored" ({@link readColourAdjective}). Two classes joined by "or"
+ * ("Spirit or Arcane", "artifact or creature") are either: one list where
+ * both name the same field, else `any` over the two (CR 603.2 — the event
+ * matches if the spell is one of them). Every other word — "historic",
+ * "legendary", "kicked", a supertype, a second "or" — refuses the head, so a
+ * narrowing nobody reads is never dropped (ADR 0105 § 2).
+ */
+export function readCastSpellFilter(phrase: string): RuleResult<SpellFilter> {
+    let rest = phrase;
+    let bound: SpellFilter = {};
+    const mv = CAST_MANA_VALUE_BOUND.exec(rest);
+    if (mv !== null) {
+        rest = rest.slice(0, mv.index);
+        const n = Number(mv[1]);
+        bound =
+            mv[2] === "greater"
+                ? { manaValueAtLeast: n }
+                : { manaValueAtMost: n };
+    }
+    if (rest === "spell") return finishCastFilter({}, bound, phrase);
+    if (!rest.endsWith(" spell"))
+        return fail(`"${phrase}" does not name a spell`, phrase);
+    rest = rest.slice(0, -" spell".length);
+
+    const firstSpace = rest.indexOf(" ");
+    const leading = readColourAdjective(
+        firstSpace === -1 ? rest : rest.slice(0, firstSpace)
+    );
+    if (leading !== null) {
+        if (firstSpace === -1) return finishCastFilter(leading, bound, phrase);
+        rest = rest.slice(firstSpace + 1);
+    }
+    const halves = rest.split(" or ");
+    if (halves.length > 2)
+        return fail('three classes joined by "or" are not read', phrase);
+    const filters: SpellFilter[] = [];
+    for (const half of halves) {
+        const one = castClassFilter(half, phrase);
+        if (!one.ok) return one;
+        filters.push(one.value);
+    }
+    // A noun after the last class ("Beast or Bird creature spell", "red
+    // instant or sorcery spell") narrows BOTH classes, but the halves are read
+    // apart, so it would land on one of them only: an "or" half narrowing on
+    // two fields is refused.
+    if (filters.length === 2 && filters.some((f) => Object.keys(f).length > 1))
+        return fail('a shared noun behind an "or" is not distributed', phrase);
+    const union = filters.length === 1 ? filters[0]! : orOfTwo(filters);
+    if (
+        leading !== null &&
+        (union.colors !== undefined ||
+            union.excludeColors !== undefined ||
+            union.any !== undefined)
+    )
+        return fail("a colour adjective beside a second colour", phrase);
+    return finishCastFilter({ ...(leading ?? {}), ...union }, bound, phrase);
+}
+
+/** The filter with its mana-value bound, or a refusal when nothing narrows. */
+function finishCastFilter(
+    filter: SpellFilter,
+    bound: SpellFilter,
+    phrase: string
+): RuleResult<SpellFilter> {
+    const whole = { ...filter, ...bound };
+    return Object.keys(whole).length === 0
+        ? fail("a bare spell is the unnarrowed cast head's", phrase)
+        : ok(whole);
+}
+
+/** The fields a cast head's class may set (`matchesSpellFilter`). */
+const CAST_CLASS_FIELDS = new Set([
+    "types",
+    "subtypes",
+    "colors",
+    "excludeTypes",
+    "excludeColors",
+    "multicolored",
+    "card",
+    "plural",
+]);
+
+/** One class word (no "or") as a spell filter. */
+function castClassFilter(
+    words: string,
+    phrase: string
+): RuleResult<SpellFilter> {
+    const classes = readSpellClasses(`${words} spells`);
+    if (!classes.ok) return classes;
+    if (classes.value.length !== 1)
+        return fail(`"${words}" is not one class of spells`, phrase);
+    const value = classes.value[0]!;
+    for (const [field, present] of Object.entries(value))
+        if (present !== undefined && !CAST_CLASS_FIELDS.has(field))
+            return fail(
+                `"${field}" is not expressible on a cast head (CR 603.2)`,
+                phrase
+            );
+    // `matchesSpellFilter` reads each list as any-of, so two types stacked on
+    // one noun ("artifact creature spell") are an intersection it cannot say.
+    if ((value.types?.length ?? 0) > 1 || (value.subtypes?.length ?? 0) > 1)
+        return fail("stacked spell types are an intersection", phrase);
+    // CR 716.3a — an Adventure is cast with only its alternative
+    // characteristics; nothing pins that the cast event carries them, so the
+    // word is refused.
+    if (value.subtypes?.includes("Adventure") === true)
+        return fail(
+            "an Adventure spell's characteristics are not read",
+            phrase
+        );
+    const filter: SpellFilter = {
+        ...(value.types !== undefined ? { types: [...value.types] } : {}),
+        ...(value.excludeTypes !== undefined
+            ? { excludeTypes: [...value.excludeTypes] }
+            : {}),
+        ...(value.subtypes !== undefined
+            ? { subtypes: [...value.subtypes] }
+            : {}),
+        ...(value.colors !== undefined ? { colors: [...value.colors] } : {}),
+        ...(value.excludeColors !== undefined
+            ? { excludeColors: [...value.excludeColors] }
+            : {}),
+        ...(value.multicolored === true ? { colorCountAtLeast: 2 } : {}),
+    };
+    return Object.keys(filter).length === 0
+        ? fail(`"${words}" narrows nothing`, phrase)
+        : ok(filter);
+}
+
+/** CR 603.2 — two classes, either: one any-of list when both set the same
+ *  single list field, else `any` over the pair. */
+function orOfTwo(filters: readonly SpellFilter[]): SpellFilter {
+    const [a, b] = filters as [SpellFilter, SpellFilter];
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    const field = keysA[0] as "types" | "subtypes" | "colors" | undefined;
+    if (
+        keysA.length === 1 &&
+        keysB.length === 1 &&
+        field === keysB[0] &&
+        (field === "types" || field === "subtypes" || field === "colors")
+    )
+        return {
+            [field]: [
+                ...(a[field] as readonly string[]),
+                ...(b[field] as readonly string[]),
+            ],
+        } as SpellFilter;
+    return { any: [a, b] };
 }
