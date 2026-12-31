@@ -34,8 +34,8 @@
 //   SHIPPED: Breaking Wave — its tapped/untapped split reads
 //   `EffectCardFilter.tapped`; see its active `CardDefinition` below.
 //
-//   OWNED BY A CAPABILITY ISSUE:
-//     Crystal Spray      -> #2763  one-shot text-changing Op (CR 612)
+//   SHIPPED: Crystal Spray — the `addTextChange` Op (CR 612.1); see its
+//   active `CardDefinition` below.
 //
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
 //     Essence Leak, Mana Maze, Psychic Battle, Temporal Distortion
@@ -760,16 +760,29 @@ export const breakingWave = defineCard(() => ({
 
 // Crystal Spray — "Change the text of target spell or permanent by replacing
 // all instances of one color word with another or one basic land type with
-// another until end of turn. Draw a card." No Op or sanctioned protocol wraps
-// a one-shot text-changing effect (CR 613.1c) on an arbitrary target.
-// tracked-by: #2763
-// export const crystalSpray: CardDefinition = {
-//     id: "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
-//     name: "Crystal Spray",
-//     rarity: "rare",
-//     manaCost: { X: 2, U: 1 },
-//     types: ["Instant"],
-// };
+// another until end of turn. Draw a card." (CR 612.1 text-changing effect,
+// layer 3 per CR 613.1c; CR 611.2a duration.) The `addTextChange` Op over both
+// word families: the caster picks a word the target's text uses, then its
+// replacement of the same family; the change ends at cleanup.
+export const crystalSpray = defineCard(() => ({
+    id: "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
+    name: "Crystal Spray",
+    rarity: "rare",
+    oracleText:
+        "Change the text of target spell or permanent by replacing all instances of one color word with another or one basic land type with another until end of turn.\nDraw a card.",
+    manaCost: { X: 2, U: 1 },
+    types: ["Instant"],
+    targetRequirement: { type: "spell-or-permanent", count: 1 },
+    effects: [
+        {
+            op: "addTextChange",
+            target: { target: 0 },
+            kinds: ["color-word", "land-type"],
+            duration: { phase: "end-of-turn" },
+        },
+        { op: "draw", player: "controller", count: 1 },
+    ],
+}));
 
 // Distorting Wake — {X}{U}{U}{U} Sorcery. "Return X target nonland
 // permanents to their owners' hands." (CR 601.2c variable-target-count

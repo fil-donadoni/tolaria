@@ -6,7 +6,6 @@
 import type {
     ActivatedAbilityContext,
     CardDefinition,
-    Color,
     DelayedTriggerDef,
     PermanentView,
     SpellContext,
@@ -21,17 +20,6 @@ import {
 import { untapRestriction } from "../../abilities/static/untapRestriction";
 import { colorSetChoiceModes } from "../../abilities/chooseColor";
 import { countSnowLands } from "../../snowReads";
-
-// Color-word options for Balduvian Shaman's text change (CR 612 — the five
-// color words). The chosen value is the lowercase color word `addTextChange`
-// expects (matching Sleight of Mind's `COLOR_WORD_LIST`).
-const COLOR_WORD_OPTIONS: { id: string; label: string; color: Color }[] = [
-    { id: "white", label: "White", color: "W" },
-    { id: "blue", label: "Blue", color: "U" },
-    { id: "black", label: "Black", color: "B" },
-    { id: "red", label: "Red", color: "R" },
-    { id: "green", label: "Green", color: "G" },
-];
 
 // "Draw a card at the beginning of the next turn's upkeep" cantrip rider
 // (CR 502.2 / 603.7d) — the signature kicker on ~22 Ice Age commons. The
@@ -145,15 +133,13 @@ export const balduvianConjurer = defineCard(() => ({
 }));
 // Balduvian Shaman — {T}: target a white enchantment you control without
 // cumulative upkeep, (a) replace one color word in its text with another
-// (CR 612 / 613 layer-3 text change — Sleight of Mind's primitive), and (b)
-// grant it "Cumulative upkeep {1}" PERMANENTLY (CR 702.24, CR 113.1 / 611.2c —
-// ADR 0042). The grant rides the enchantment indefinitely (independent of the
-// Shaman) via `grantTriggeredAbilityPermanent`, reading the template its
-// `cumulativeUpkeepGrants` entry builds; age counters accrue on the enchantment, paid by
-// its controller. The "to" color word is picked by the activator at resolution
-// (`requestOptionChoice`); the "from" word is the first present color word that
-// differs (matching Sleight of Mind's auto-pick). `useStack: true` — it goes on
-// the stack and can be responded to.
+// (CR 612.1 / 613.1c layer-3 text change — the `addTextChange` Op, the activator
+// picking the word replaced and its replacement at resolution), and (b) grant
+// it "Cumulative upkeep {1}" PERMANENTLY (CR 702.24, CR 611.2c — ADR 0042):
+// `grantAbility` with no `duration`, reading the template its
+// `cumulativeUpkeepGrants` entry builds; age counters accrue on the
+// enchantment, paid by its controller. `useStack: true` — it goes on the stack
+// and can be responded to.
 const BALDUVIAN_SHAMAN_ID = "74859723-8ddf-4ee6-a0a7-87192c84e8ad";
 export const balduvianShaman = defineCard(() => ({
     id: BALDUVIAN_SHAMAN_ID,
@@ -184,50 +170,22 @@ export const balduvianShaman = defineCard(() => ({
                 // (issue #2108).
                 excludeAbility: "cumulative-upkeep",
             },
-            // NOT DSL-migratable (ADR 0045). CORRECTED 2026-08-25 (#1841
-            // audit): this comment used to name TWO blockers; only one is
-            // real.
-            // (a) STILL BLOCKED — CR 612 color-word text substitution: no
-            // `addTextChange` Op exists (only layer-5 `setColor`, a direct
-            // override, not a text-string replacement).
-            // (b) NOT A BLOCKER — the claim was "no Op wraps
-            // `grantTriggeredAbilityPermanent` (only the temporary
-            // `grantAbility` Op, duration-scoped)". `duration` on the
-            // `grantAbility` Op is OPTIONAL and an omitted one means
-            // INDEFINITE (CR 611.2a, issue #1746); all three legs mirror that
-            // split, so `grantTriggeredAbilityPermanent` IS reachable.
-            // Blocked on: the text-change Op alone.
-            // tracked-by: #2763
-            resolve: (ctx: SpellContext) => {
-                const target = ctx.targets[0];
-                if (!target || target.type !== "permanent") return;
-                // CR 612 — replace one color word with the chosen one.
-                const present = ctx.getColorWordsPresent(target);
-                if (present.length > 0) {
-                    const to = ctx.requestOptionChoice({
-                        playerId: ctx.controller,
-                        choiceId: "balduvian-shaman-color-word",
-                        options: COLOR_WORD_OPTIONS,
-                        prompt: "Replace a color word with:",
-                    });
-                    if (to === undefined) return; // suspended for the choice
-                    const from = present.find((w) => w !== to) ?? present[0];
-                    if (from) {
-                        ctx.addTextChange(target, {
-                            kind: "color-word",
-                            from,
-                            to,
-                        });
-                    }
-                }
-                // CR 113.1 / 702.24 — the enchantment gains "Cumulative upkeep
-                // {1}" permanently (independent of the Shaman).
-                ctx.grantTriggeredAbilityPermanent(
-                    target,
-                    BALDUVIAN_SHAMAN_ID,
-                    "balduvian-shaman-granted-cu"
-                );
-            },
+            effects: [
+                // CR 612.1 — replace one colour word the enchantment's text
+                // uses with another (no word, no prompt).
+                {
+                    op: "addTextChange",
+                    target: { target: 0 },
+                    kinds: ["color-word"],
+                },
+                // CR 611.2c / 702.24 — the enchantment gains "Cumulative
+                // upkeep {1}" indefinitely, independent of the Shaman.
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    grantedTriggeredId: "balduvian-shaman-granted-cu",
+                },
+            ],
         },
     ],
     cumulativeUpkeepGrants: [

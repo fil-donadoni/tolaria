@@ -1120,6 +1120,20 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 612.1 + CR 613.1c (issue #2763) — "Change the text of <object>
+           * by replacing all instances of one color word with another[ or one
+           * basic land type with another][ <duration>]": a text-changing
+           * effect on ONE object. `kinds` are the word families the line
+           * names, in printed order; no printed duration lasts until the end
+           * of the game (CR 611.2a).
+           */
+          readonly frame: "changeText";
+          readonly subject: SubjectIR;
+          readonly kinds: readonly ("color-word" | "land-type")[];
+          readonly duration?: DurationIR;
+      }
+    | {
+          /**
            * CR 701.27a — "Transform <this permanent>": the permanent the
            * ability is printed on turns over to its other face. Self only —
            * a transform aimed at another object ("transform it", "transform
@@ -2133,6 +2147,10 @@ export const VERB_FRAMES: readonly {
     { name: "unlockHalf", opens: /^unlock a locked door of \S/i },
     { name: "lockOrUnlockHalf", opens: /^lock or unlock a door of \S/i },
     { name: "earthbend", opens: /^earthbend \S/i },
+    {
+        name: "changeText",
+        opens: /^change the text of .+? by replacing all instances of /i,
+    },
     // Listed BEFORE `addSubtype`, whose opener also matches the timeless
     // "becomes an artifact in addition to its other types" (`frameOf` takes
     // the first opener that matches).
@@ -3952,6 +3970,51 @@ function readAddCardTypeFrame(
     };
 }
 
+/** CR 612.1 — "change the text of <object> by replacing all instances of
+ *  <families>[ <duration>]" (issue #2763). Each family is spelled exactly. */
+const CHANGE_TEXT =
+    /^change the text of (.+?) by replacing all instances of (one color word with another|one basic land type with another|one color word with another or one basic land type with another)(?: (until .+))?$/i;
+
+/**
+ * CR 612.1 + CR 611.2a (issue #2763) — the `changeText` frame: ONE object (an
+ * announced target, the source, an anaphor) and the word families the line
+ * names. A family it does not spell (creature types, Artificial Evolution) is
+ * no match, so the line stays refused.
+ */
+function readChangeTextFrame(
+    lower: string,
+    ctx: unknown
+):
+    | Extract<FrameIR, { frame: "changeText" }>
+    | { readonly refused: string; readonly failure?: RuleResult<never> } {
+    const match = lower.match(CHANGE_TEXT);
+    if (match === null)
+        return {
+            refused: `"${lower}" — only colour words and basic land types are replaced`,
+        };
+    const [, named, families, until] = match;
+    const subject =
+        named === "it"
+            ? ok({ kind: "that-creature" } as SubjectIR)
+            : subjectRule.run(named!, ctx);
+    if (!subject.ok) return { refused: subject.reason, failure: subject };
+    if (subject.value.kind === "mass")
+        return { refused: `"${named}" — a group's text change is not read` };
+    const kinds: ("color-word" | "land-type")[] = [];
+    if (families!.includes("color word")) kinds.push("color-word");
+    if (families!.includes("basic land type")) kinds.push("land-type");
+    if (until === undefined)
+        return { frame: "changeText", subject: subject.value, kinds };
+    const duration = durationRule.run(until, ctx);
+    if (!duration.ok) return { refused: duration.reason, failure: duration };
+    return {
+        frame: "changeText",
+        subject: subject.value,
+        kinds,
+        duration: duration.value,
+    };
+}
+
 /** CR 611.2b + CR 122.1 — the basic land type a land has besides its own while a
  *  counter stays on it, said of the land the sentence before it targeted. */
 const LAND_TYPE_WHILE_COUNTER =
@@ -4839,6 +4902,10 @@ function readMember(
                 refused: `"${member}" — only the card itself becomes prepared`,
             };
         return { frames: [{ frame: "becomePrepared" }], referent };
+    }
+    if (opensFrame("changeText", lower)) {
+        const read = readChangeTextFrame(lower, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
     }
     if (opensFrame("addCardType", lower)) {
         const read = readAddCardTypeFrame(lower, ctx);
