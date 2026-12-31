@@ -28,10 +28,9 @@ type BugReportConsentProps = {
  *    two-player game includes what the opponent is holding — information the
  *    reporter does not hold themselves;
  * 3. Sentry, a third-party monitoring service, receives console output,
- *    uncaught errors, actions the server failed to carry out (issue #15346),
- *    page-load/navigation timings (issue #10214) and the
- *    timings of the Bot's searches
- *    CONTINUOUSLY, report or no report. Disclosing that is not
+ *    uncaught errors, actions the server failed to carry out, page-load and
+ *    navigation timings and the timings of the Bot's searches CONTINUOUSLY,
+ *    report or no report. Disclosing that is not
  *    the same as consenting to it, and declining below does not stop it —
  *    saying otherwise would be the lie this gate exists to remove.
  *
