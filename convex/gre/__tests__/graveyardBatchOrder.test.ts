@@ -475,6 +475,23 @@ describe("CR 404.3 — no prompt for an owner with no order reader (CR 404.2)", 
         expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
     });
 
+    it("a reader the owner owns under a copy of a non-reader counts", () => {
+        const state = deathsState();
+        const copy = giveReader(state, "p1", "battlefield", BEARS);
+        copy.copiedFrom = NETHER_SHADOW;
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it("a reader the owner owns face down counts", () => {
+        const state = deathsState();
+        const hidden = giveReader(state, "p1", "exile", BEARS);
+        hidden.faceDown = true;
+        hidden.faceDownOf = NETHER_SHADOW;
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
     it.each([
         "Thought Shucker",
         "Dragon's Rage Channeler",
