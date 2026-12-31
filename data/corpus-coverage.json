@@ -2,16 +2,16 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13673,
-        "handWritten": 1792,
-        "botGap": 313,
-        "untested": 10
+        "grammar": 13676,
+        "handWritten": 1791,
+        "botGap": 311,
+        "untested": 11
     },
     "formats": [
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2435,
+            "grammar": 2436,
             "handWritten": 237,
             "botGap": 31,
             "untested": 2
@@ -19,7 +19,7 @@
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 6915,
+            "grammar": 6916,
             "handWritten": 388,
             "botGap": 104,
             "untested": 4
@@ -27,34 +27,34 @@
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10458,
-            "handWritten": 745,
-            "botGap": 192,
-            "untested": 7
+            "grammar": 10460,
+            "handWritten": 744,
+            "botGap": 191,
+            "untested": 8
         },
         {
             "format": "premodern",
             "cards": 5408,
             "grammar": 2546,
-            "handWritten": 963,
+            "handWritten": 962,
             "botGap": 79,
-            "untested": 1
+            "untested": 2
         },
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13574,
-            "handWritten": 1792,
-            "botGap": 310,
-            "untested": 10
+            "grammar": 13577,
+            "handWritten": 1791,
+            "botGap": 308,
+            "untested": 11
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13574,
-            "handWritten": 1792,
-            "botGap": 310,
-            "untested": 10
+            "grammar": 13577,
+            "handWritten": 1791,
+            "botGap": 308,
+            "untested": 11
         }
     ]
 }
