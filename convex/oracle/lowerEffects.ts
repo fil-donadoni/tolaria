@@ -1787,6 +1787,7 @@ export function destroysEveryLand(effects: readonly EffectOp[]): boolean {
         const filter = select.filter;
         if (
             select.controller !== undefined ||
+            select.owner !== undefined ||
             select.excludeSource === true ||
             select.excludeTargets === true ||
             filter === undefined ||

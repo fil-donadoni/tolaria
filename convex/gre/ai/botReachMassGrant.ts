@@ -119,13 +119,9 @@ function massGrantsIn(
             continue;
         }
         const select = op.select as EffectForEachSelector | undefined;
-        if (
-            op.op !== "forEach" ||
-            select?.set !== "permanents" ||
-            (sweepScope(select) !== undefined &&
-                sweepScope(select) !== "controller")
-        )
-            continue;
+        if (op.op !== "forEach" || select?.set !== "permanents") continue;
+        const scope = sweepScope(select);
+        if (scope !== undefined && scope !== "controller") continue;
         const ability = grantedKeyword(op.effects);
         if (ability === null) continue;
         found.push({ ability, filter: sweepPermanentFilter(select.filter) });
