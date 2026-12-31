@@ -5496,7 +5496,11 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
         // reader the characteristic sentence uses (`readPredicateGrant`).
         const quoted = match[1]!.match(EQUIPPED_QUOTED_GRANT);
         if (quoted !== null) {
-            const grant = readPredicateGrant(quoted[3]!, "Creature", ctx);
+            const grant = readPredicateGrant(
+                quoted[3]!,
+                "Creature",
+                ctx as ParseContext
+            );
             if (!grant.ok) return grant;
             return ok({
                 kind: "equipped-host" as const,
