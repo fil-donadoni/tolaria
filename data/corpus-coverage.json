@@ -5,7 +5,7 @@
         "grammar": 13676,
         "handWritten": 1789,
         "botGap": 311,
-        "untested": 13
+        "untested": 14
     },
     "formats": [
         {
@@ -38,7 +38,7 @@
             "grammar": 2546,
             "handWritten": 960,
             "botGap": 79,
-            "untested": 4
+            "untested": 5
         },
         {
             "format": "legacy",
@@ -46,7 +46,7 @@
             "grammar": 13577,
             "handWritten": 1789,
             "botGap": 308,
-            "untested": 13
+            "untested": 14
         },
         {
             "format": "vintage",
@@ -54,7 +54,7 @@
             "grammar": 13577,
             "handWritten": 1789,
             "botGap": 308,
-            "untested": 13
+            "untested": 14
         }
     ]
 }
