@@ -61728,6 +61728,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hollow One",
+        "scryfallId": "43fe9c6d-4fa2-4f9a-9025-1bf12fe7ed9f",
+        "oracleId": "b9e4d34a-ba91-4ad6-b886-daeeda6c9498",
+        "firstSet": "hou",
+        "firstPrintId": "43fe9c6d-4fa2-4f9a-9025-1bf12fe7ed9f",
+        "firstPrintSet": "hou",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hollow Scavenger // Bakery Raid",
         "scryfallId": "0ad345b6-7077-4dd2-b515-c774a3185fe4",
         "oracleId": "4fad3816-41af-4fa4-85b4-ba37614ec848",
