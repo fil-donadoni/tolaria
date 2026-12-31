@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProtectionQuality } from "../../gre/protection";
 import { compileCard } from "../compile";
+import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
 
 function creature(name: string, manaCost: string, oracleText: string) {
@@ -81,27 +82,37 @@ describe("Protection line — golden fixtures (CR 702.16a)", () => {
     });
 
     it("Stonecoil Serpent compiles whole (CR 105.2b, CR 122.6)", () => {
+        const oracleText =
+            "Reach, trample, protection from multicolored\nThis creature enters with X +1/+1 counters on it.";
         const outcome = compileCard(
             oracleCard({
                 name: "Stonecoil Serpent",
                 manaCost: "{X}",
                 typeLine: "Artifact Creature — Snake",
-                oracleText:
-                    "Reach, trample, protection from multicolored\nThis creature enters with X +1/+1 counters on it.",
+                oracleText,
                 power: "0",
                 toughness: "0",
             })
         );
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state === "unparsed") return;
-        expect(outcome.definition.staticAbilities).toEqual([
-            "reach",
-            "trample",
-            "protection from multicolored",
-        ]);
-        expect(outcome.definition.entersWith).toEqual({
-            counters: [{ type: "+1/+1", count: "X" }],
-        });
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Stonecoil Serpent",
+                types: ["Artifact", "Creature"],
+                subtypes: ["Snake"],
+                manaCost: { X: "X" },
+                power: 0,
+                toughness: 0,
+                oracleText,
+                staticAbilities: [
+                    "reach",
+                    "trample",
+                    "protection from multicolored",
+                ],
+                entersWith: { counters: [{ type: "+1/+1", count: "X" }] },
+            })
+        );
     });
 });
 
