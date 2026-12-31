@@ -3,7 +3,7 @@
 //  1. GOLDEN — a real Oracle line compiled whole produces exactly the
 //     engine's own `staticAbilities[]` strings, one per quality family the
 //     engine parser names (colour, artifacts, everything, two-quality
-//     shorthand, comma list, keyword run).
+//     shorthand, comma list, keyword run, colour count).
 //  2. AGREEMENT — every accepted quality is one `parseProtectionQuality`
 //     names; the grammar has no vocabulary of its own.
 //  3. REFUSALS — qualities the engine cannot name stay `unparsed`.
@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProtectionQuality } from "../../gre/protection";
 import { compileCard } from "../compile";
+import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
 
 function creature(name: string, manaCost: string, oracleText: string) {
@@ -64,8 +65,54 @@ describe("Protection line — golden fixtures (CR 702.16a)", () => {
                 "protection from zombies",
             ],
         ],
+        // Guardian of the Guildpact — a colour count (CR 105.2a)
+        ["Protection from monocolored", ["protection from monocolored"]],
+        // Stonecoil Serpent — a colour count in a keyword run (CR 105.2b)
+        [
+            "Reach, trample, protection from multicolored",
+            ["reach", "trample", "protection from multicolored"],
+        ],
+        // CR 702.16g — a colour count beside a colour
+        [
+            "Protection from multicolored and from black",
+            ["protection from multicolored", "protection from black"],
+        ],
     ])("%s", (line, expected) => {
         expect(staticAbilitiesOf(line)).toEqual(expected);
+    });
+
+    it("Stonecoil Serpent compiles whole (CR 105.2b, CR 122.6)", () => {
+        const oracleText =
+            "Reach, trample, protection from multicolored\nThis creature enters with X +1/+1 counters on it.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Stonecoil Serpent",
+                manaCost: "{X}",
+                typeLine: "Artifact Creature — Snake",
+                oracleText,
+                power: "0",
+                toughness: "0",
+            })
+        );
+        expect(outcome.state).not.toBe("unparsed");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Stonecoil Serpent",
+                types: ["Artifact", "Creature"],
+                subtypes: ["Snake"],
+                manaCost: { X: "X" },
+                power: 0,
+                toughness: 0,
+                oracleText,
+                staticAbilities: [
+                    "reach",
+                    "trample",
+                    "protection from multicolored",
+                ],
+                entersWith: { counters: [{ type: "+1/+1", count: "X" }] },
+            })
+        );
     });
 });
 
@@ -82,7 +129,7 @@ describe("Protection line — agrees with the engine parser", () => {
 describe("Protection line — refusals (fail-closed)", () => {
     it.each([
         "Protection from Gobblins", // not a CR 205.3m creature type
-        "Protection from monocolored",
+        "Protection from multicolour", // not the CR 105.2b word
         "Protection from non-Spirit creatures",
         "Protection from Vampires, from Werewolves, and from Zombyes",
         "Protection from",
