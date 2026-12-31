@@ -227,6 +227,7 @@
     {"oracleId":"6798163a-864f-4844-96b1-77585a7e7ab4","name":"Roil Eruption","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"f3baef8c-f8d7-4cb2-b5cc-b889a991e4e8","name":"Rooftop Assassin","source":"grammar","cause":"position-unmodelled","formats":["standard","pioneer","modern","legacy","vintage"]},
     {"oracleId":"5e2bf834-7f92-4da5-beac-0dad817dc233","name":"Rough // Tumble","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
+    {"oracleId":"91d69d6a-3832-4d20-a02b-1e83c08ac723","name":"Run Wild","source":"grammar","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
     {"oracleId":"0e26b429-0469-474a-818a-2d4696c38a05","name":"Samwise the Stouthearted","source":"hand-written","cause":"position-unmodelled","formats":["modern","legacy","vintage"]},
     {"oracleId":"7bb41690-f8ec-462a-ba29-be453eb86fca","name":"Sandstorm","source":"hand-written","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
     {"oracleId":"c235015e-a7a9-4f8d-bf4a-cf68b3847f83","name":"Scapeshift","source":"hand-written","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
