@@ -21,6 +21,7 @@ const CARD_A = "6f1c8cb0-38eb-408b-94e8-16db83999b3b";
 const CARD_B = "55fe6449-1f23-43dc-adee-d144cd505b5c";
 const BEARS = getCardByName("Grizzly Bears").id;
 const WURM = getCardByName("Craw Wurm").id;
+const NETHER_SHADOW = getCardByName("Nether Shadow").id;
 
 function mkTrigger(id: string, cardId: string, abilityId: string): StackItem {
     return {
@@ -49,8 +50,18 @@ function triggerState(autoOrderSeatIds?: string[]): GameState {
     return state;
 }
 
+/** p1 discards two cards at once, holding an order reader (CR 404.2) in
+ *  exile so the arrangement is theirs to make. */
 function discardTwo(state: GameState): void {
     const p1 = getPlayer(state, "p1");
+    p1.exile.push(
+        makeInstance(NETHER_SHADOW, {
+            id: "reader",
+            ownerId: "p1",
+            controllerId: "p1",
+            zone: "exile",
+        })
+    );
     p1.hand = [
         makeInstance(BEARS, {
             id: "d1",

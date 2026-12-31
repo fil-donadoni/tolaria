@@ -34,6 +34,31 @@ const WURM = getCardByName("Craw Wurm").id;
 const BOLT = getCardByName("Lightning Bolt").id;
 const LIONS = getCardByName("Savannah Lions").id;
 const WRATH = getCardByName("Wrath of God").id;
+const NETHER_SHADOW = getCardByName("Nether Shadow").id;
+
+type ReaderZone = "library" | "hand" | "graveyard" | "exile" | "battlefield";
+
+/** Puts an order reader (CR 404.2 — "creature cards above it") owned by
+ *  `ownerId` into `zone`: the owner is then asked to arrange (CR 404.3). */
+function giveReader(
+    state: GameState,
+    ownerId: string,
+    zone: ReaderZone = "exile",
+    cardId: string = NETHER_SHADOW,
+    controllerId: string = ownerId
+): CardInstanceState {
+    const reader = makeInstance(cardId, {
+        id: `reader-${ownerId}-${zone}`,
+        ownerId,
+        controllerId,
+        zone,
+    });
+    const holder = zone === "battlefield" ? controllerId : ownerId;
+    const pile = getPlayer(state, holder)[zone];
+    if (zone === "library" || zone === "graveyard") pile.unshift(reader);
+    else pile.push(reader);
+    return reader;
+}
 
 function gy(state: GameState, playerId: string): string[] {
     return getPlayer(state, playerId).graveyard.map((c) => c.id);
@@ -42,9 +67,11 @@ function gy(state: GameState, playerId: string): string[] {
 /** Hermit Druid on p1's battlefield, `library` top-first, a {G} floating. */
 function druidState(
     library: CardInstanceState[],
-    graveyard: CardInstanceState[] = []
+    graveyard: CardInstanceState[] = [],
+    withReader = true
 ): { state: GameState; druid: CardInstanceState } {
     const state = makeState();
+    if (withReader) giveReader(state, "p1");
     const p1 = getPlayer(state, "p1");
     const druid = makeInstance(HERMIT_DRUID, {
         id: "druid",
@@ -223,6 +250,7 @@ describe("CR 404.3 — simultaneous deaths", () => {
     it("one SBA pass: two lethal-damaged creatures of one owner prompt that owner", () => {
         const state = makeState();
         const p1 = getPlayer(state, "p1");
+        giveReader(state, "p1");
         p1.battlefield.push(
             creature(BEARS, "bears", "p1"),
             creature(LIONS, "lions", "p1")
@@ -250,6 +278,8 @@ describe("CR 404.3 — simultaneous deaths", () => {
             creature(WURM, "b-wurm", "p2"),
             creature(BEARS, "b-bears", "p2")
         );
+        giveReader(state, "p1");
+        giveReader(state, "p2");
         pushSpell(state, WRATH, "p2");
         resolveTopOfStack(state);
         checkStateBasedActions(state);
@@ -316,5 +346,198 @@ describe("CR 404.3 — no prompt when it cannot matter", () => {
         const first = run();
         expect([...first].sort()).toEqual(["h1", "h2", "h3", "h4"]);
         expect(run()).toEqual(first);
+    });
+});
+
+describe("CR 404.3 — no prompt for an owner with no order reader (CR 404.2)", () => {
+    function creature(cardId: string, id: string, ownerId: string) {
+        return makeInstance(cardId, {
+            id,
+            ownerId,
+            controllerId: ownerId,
+            zone: "battlefield",
+        });
+    }
+
+    /** Two lethal-damaged creatures of p1's die in one SBA pass. */
+    function deathsState(seed = 3): GameState {
+        const state = makeState({ rngSeed: seed, rngCounter: 0 });
+        const p1 = getPlayer(state, "p1");
+        p1.battlefield.push(
+            creature(BEARS, "bears", "p1"),
+            creature(LIONS, "lions", "p1"),
+            creature(WURM, "wurm", "p1")
+        );
+        p1.battlefield.forEach((c) => (c.damageMarked = 9));
+        return state;
+    }
+
+    it("a Hermit Druid batch: no prompt, the order is the game's seeded PRNG's", () => {
+        const run = (): { pile: string[]; counter: number } => {
+            const { state } = druidState(
+                [
+                    lib(BEARS, "bears"),
+                    lib(BOLT, "bolt"),
+                    lib(WURM, "wurm"),
+                    lib(LIONS, "lions"),
+                    lib(FOREST, "forest"),
+                ],
+                [],
+                false
+            );
+            state.rngSeed = 5;
+            state.rngCounter = 0;
+            activateDruidAndResolve(state);
+            expect(state.pendingChoices).toBeUndefined();
+            expect(state.pendingGraveyardArrangements).toBeUndefined();
+            return { pile: gy(state, "p1"), counter: state.rngCounter };
+        };
+        const first = run();
+        expect(first.counter).toBeGreaterThan(0);
+        expect([...first.pile].sort()).toEqual([
+            "bears",
+            "bolt",
+            "lions",
+            "wurm",
+        ]);
+        expect(run()).toEqual(first);
+    });
+
+    it("simultaneous deaths: no prompt, the PRNG decides", () => {
+        const state = deathsState();
+        checkStateBasedActions(state);
+        expect(state.pendingChoices).toBeUndefined();
+        expect(state.rngCounter).toBeGreaterThan(0);
+        expect([...gy(state, "p1")].sort()).toEqual(["bears", "lions", "wurm"]);
+    });
+
+    it("a two-card discard: no prompt, the PRNG decides", () => {
+        const state = makeState({ rngSeed: 2, rngCounter: 0 });
+        const p1 = getPlayer(state, "p1");
+        p1.hand = [
+            makeInstance(BEARS, { id: "h1", ownerId: "p1", zone: "hand" }),
+            makeInstance(BOLT, { id: "h2", ownerId: "p1", zone: "hand" }),
+        ];
+        withGraveyardArrivalBatch(state, () => {
+            for (const card of p1.hand.splice(0)) {
+                card.zone = "graveyard";
+                p1.graveyard.push(card);
+            }
+        });
+        checkStateBasedActions(state);
+        expect(state.pendingChoices).toBeUndefined();
+        expect(state.rngCounter).toBeGreaterThan(0);
+        expect([...gy(state, "p1")].sort()).toEqual(["h1", "h2"]);
+    });
+
+    it.each<ReaderZone>([
+        "library",
+        "hand",
+        "graveyard",
+        "exile",
+        "battlefield",
+    ])("an order reader the owner owns in the %s raises the prompt", (zone) => {
+        const state = deathsState();
+        giveReader(state, "p1", zone);
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("graveyard-order");
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it("an order reader on the stack raises the prompt", () => {
+        const state = deathsState();
+        pushSpell(state, getCardByName("Shallow Grave").id, "p1");
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("graveyard-order");
+    });
+
+    it("an order reader only in the opponent's deck raises no prompt", () => {
+        const state = deathsState();
+        giveReader(state, "p2", "library");
+        giveReader(state, "p2", "battlefield");
+        checkStateBasedActions(state);
+        expect(state.pendingChoices).toBeUndefined();
+    });
+
+    it("a reader the owner controls but does not own counts", () => {
+        const state = deathsState();
+        giveReader(state, "p2", "battlefield", NETHER_SHADOW, "p1");
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it("a reader the owner controls as a copy counts", () => {
+        const state = deathsState();
+        const copy = giveReader(state, "p1", "battlefield", BEARS);
+        copy.copiedFrom = BEARS;
+        copy.card = { ...copy.card, id: SHAPESHIFTER } as typeof copy.card;
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it("a reader the owner owns under a copy of a non-reader counts", () => {
+        const state = deathsState();
+        const copy = giveReader(state, "p1", "battlefield", BEARS);
+        copy.copiedFrom = NETHER_SHADOW;
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it("a reader the owner owns face down counts", () => {
+        const state = deathsState();
+        const hidden = giveReader(state, "p1", "exile", BEARS);
+        hidden.faceDown = true;
+        hidden.faceDownOf = NETHER_SHADOW;
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+    });
+
+    it.each([
+        "Thought Shucker",
+        "Dragon's Rage Channeler",
+        "Firebolt",
+        "Murktide Regent",
+    ])(
+        "%s (threshold, delirium, flashback, delve) alone raises no prompt",
+        (name) => {
+            const state = deathsState();
+            giveReader(state, "p1", "hand", getCardByName(name).id);
+            checkStateBasedActions(state);
+            expect(state.pendingChoices).toBeUndefined();
+        }
+    );
+
+    it("one event over both graveyards judges each owner apart", () => {
+        const state = makeState({
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            rngSeed: 4,
+            rngCounter: 0,
+        });
+        getPlayer(state, "p1").battlefield.push(
+            creature(BEARS, "a-bears", "p1"),
+            creature(LIONS, "a-lions", "p1")
+        );
+        getPlayer(state, "p2").battlefield.push(
+            creature(WURM, "b-wurm", "p2"),
+            creature(BEARS, "b-bears", "p2")
+        );
+        giveReader(state, "p2", "library");
+        pushSpell(state, WRATH, "p1");
+        resolveTopOfStack(state);
+        checkStateBasedActions(state);
+        expect(state.rngCounter).toBeGreaterThan(0);
+        expect(state.pendingChoices).toHaveLength(1);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p2");
+        expect(state.pendingGraveyardArrangements).toHaveLength(1);
+    });
+
+    it("the auto-order preference keeps the arrival order, unshuffled", () => {
+        const state = deathsState();
+        state.autoOrderSeatIds = ["p1"];
+        checkStateBasedActions(state);
+        expect(state.pendingChoices).toBeUndefined();
+        expect(state.rngCounter).toBe(0);
+        expect(gy(state, "p1")).toEqual(["bears", "lions", "wurm"]);
     });
 });
