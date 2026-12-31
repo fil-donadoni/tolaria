@@ -14,13 +14,14 @@ import {
     type PrintRow,
     type PrintRowIndex,
 } from "./cards/printRows";
-import { withDefinitionId } from "./cards/catalogue";
+import { isResidentCatalogueId, withDefinitionId } from "./cards/catalogue";
 import { tryGetDefinition } from "./cards/registry";
 
 /** True when `id` is a Card Definition's own id — no `cardPrints` row exists
- *  for it, so the loader skips it. */
+ *  for it, so the loader skips it. The Definition Index answers for a
+ *  catalogue card; only another id (a derived face, a token) is resolved. */
 function isDefinitionId(id: string): boolean {
-    return tryGetDefinition(id)?.id === id;
+    return isResidentCatalogueId(id) || tryGetDefinition(id)?.id === id;
 }
 
 /** Rows for every distinct non-definition id in `ids`, by point read. An id
