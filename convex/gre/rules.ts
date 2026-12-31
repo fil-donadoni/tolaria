@@ -182,6 +182,7 @@ import {
 } from "./payWith";
 import { spellHasAssist } from "./assist";
 import {
+    announceableModeCombinations,
     announcedModeFields,
     choosableModeLists,
     modeInstanceTargetGroups,
@@ -2988,6 +2989,63 @@ export function mvFilterUsesX(req: TargetRequirement): boolean {
     return !!f && (f.min === "X" || f.max === "X" || f.equals === "X");
 }
 
+/** CR 700.2a — a multi-choice mode list ("choose one or both", "choose two")
+ *  is castable when some mode list the announcement accepts holds only modes
+ *  with legal targets: a mode that would be illegal can't be chosen. The list
+ *  is the move enumerator's own ({@link announceableModeCombinations}, the
+ *  announcement's validator), so the gate and the cast agree. A list that may
+ *  announce no mode is always castable. The gate stays open where the mode
+ *  legality reads an announcement it does not model here: a kicker (its paid
+ *  legs can change the bounds and the groups, CR 702.33) or an X-dependent
+ *  requirement (CR 107.3). */
+function multiModeAnnounceable(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    def: CardDefinition,
+    modes: NonNullable<CardDefinition["modes"]>
+): boolean {
+    const groups = modes.flatMap((m) =>
+        (m.targetRequirement ? [m.targetRequirement] : []).concat(
+            m.additionalTargetRequirements ?? []
+        )
+    );
+    if (
+        (def.kickers ?? []).length > 0 ||
+        def.kickedTargetRequirement ||
+        groups.some((g) => mvFilterUsesX(g) || g.announcedOnlyIfKicked)
+    )
+        return true;
+    const facts = announcementModeFacts(state, player, {
+        def,
+        kickerPayments: undefined,
+    });
+    if (modeSelectionBounds(def.modeSelection, facts).min === 0) return true;
+    const source = targetingSourceFromCard(card, true);
+    const legal = new Map<string, boolean>();
+    const isModeLegal = (modeId: string): boolean => {
+        let known = legal.get(modeId);
+        if (known === undefined) {
+            known = modeHasLegalTargets(
+                state,
+                modes.find((m) => m.id === modeId)!,
+                source,
+                player.id,
+                undefined
+            );
+            legal.set(modeId, known);
+        }
+        return known;
+    };
+    return announceableModeCombinations({
+        modes,
+        selection: def.modeSelection,
+        facts,
+        isModeLegal,
+        ownerName: def.name,
+    }).some((ids) => ids.every(isModeLegal));
+}
+
 function hasEnoughLegalTargets(
     state: GameState,
     player: PlayerState,
@@ -2997,14 +3055,12 @@ function hasEnoughLegalTargets(
     if (!cardId) return true;
     const def = tryGetDefinition(cardId);
     if (!def) return true;
-    // CR 700.2d (ADR 0094) — a multi-instance mode list ("choose two") builds
-    // its groups per instance with no card-level fallback; that announcement is
-    // not modelled here, so the gate stays open for it.
     const modes =
         def.modes && def.modes.length > 0 && !declaresAsEntersMode(def)
             ? def.modes
             : undefined;
-    if (modes && def.modeSelection) return true;
+    if (modes && def.modeSelection)
+        return multiModeAnnounceable(state, player, card, def, modes);
     // CR 601.2c — the groups the announcement would open, per variant. A
     // single-choice modal spell announces ONE mode (CR 700.2a), so it is
     // castable when any mode's list can be filled; the mode's own primary
