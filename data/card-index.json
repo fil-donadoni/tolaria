@@ -16282,6 +16282,14 @@
         "source": "compiled"
     },
     {
+        "name": "Breaking Wave",
+        "scryfallId": "1b39cd77-97aa-4099-8405-366f82079758",
+        "oracleId": "f455b731-6ff9-4acb-9447-f524faa49b27",
+        "firstSet": "inv",
+        "firstPrintId": "1b39cd77-97aa-4099-8405-366f82079758",
+        "firstPrintSet": "inv"
+    },
+    {
         "name": "Breakneck Berserker",
         "scryfallId": "d6eb23c9-6061-4ad1-a8f3-2c791c49f352",
         "oracleId": "9f18a580-1c30-4f97-be06-098a763dfda8",
