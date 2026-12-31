@@ -4,7 +4,7 @@
         "cards": 35423,
         "grammar": 13677,
         "handWritten": 1787,
-        "botGap": 315,
+        "botGap": 316,
         "untested": 17
     },
     "formats": [
@@ -37,7 +37,7 @@
             "cards": 5408,
             "grammar": 2547,
             "handWritten": 958,
-            "botGap": 81,
+            "botGap": 82,
             "untested": 8
         },
         {
@@ -45,7 +45,7 @@
             "cards": 32605,
             "grammar": 13578,
             "handWritten": 1787,
-            "botGap": 312,
+            "botGap": 313,
             "untested": 17
         },
         {
@@ -53,7 +53,7 @@
             "cards": 32605,
             "grammar": 13578,
             "handWritten": 1787,
-            "botGap": 312,
+            "botGap": 313,
             "untested": 17
         }
     ]

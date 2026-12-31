@@ -32,6 +32,7 @@
     {"oracleId":"91e33674-b13a-41de-8998-4b57016ae42f","name":"Burst of Speed","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
     {"oracleId":"9cf44db4-627a-4197-9588-6da72e41f03d","name":"Camouflage","source":"hand-written","cause":"position-unmodelled","formats":["legacy","vintage"]},
     {"oracleId":"41011f09-ad8a-4eea-aa52-d20a219bc94c","name":"Captivating Gyre","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
+    {"oracleId":"e9784eb4-96f2-409e-a7b5-eb6478644943","name":"Cauldron Dance","source":"grammar","cause":"position-unmodelled","formats":["premodern","legacy","vintage"]},
     {"oracleId":"686b44ec-3446-4e1f-a15f-9d8557db6d70","name":"Center Soul","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"d1b1be96-b2aa-4386-97d2-eb0a8cc47210","name":"Channel the Suns","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
     {"oracleId":"a98ea782-1c49-4207-a130-41329087fdf6","name":"Channeler Initiate","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
