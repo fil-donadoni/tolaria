@@ -1933,7 +1933,11 @@ interface CastManaPayment {
      *  on. A record, not a boolean: the riders are independent and a single
      *  payment can fire both. */
     riders: SpellManaRiders;
-    /** Present only when the card declares `noteManaSpent` (and the cost had a
+    /** CR 601.2h — the per-colour delta over the payment, for the SPELL_CAST
+     *  event (`SpellCastEvent.manaSpentToCastByColor`). Taken for EVERY cast:
+     *  the permanent that asks about it is not the card being cast. */
+    manaSpentByColor: Record<string, number>;
+    /** The same record, for the stack item. Present only when the card declares `noteManaSpent` (and the cost had a
      *  mana part at all) — the per-colour delta over the payment. */
     notedManaSpent?: Record<string, number>;
 }
@@ -1969,7 +1973,7 @@ export function payCastManaCost(
     chosenX?: number
 ): CastManaPayment {
     if (Object.keys(manaCost).length === 0) {
-        return { riders: { ...NO_SPELL_MANA_RIDERS } };
+        return { riders: { ...NO_SPELL_MANA_RIDERS }, manaSpentByColor: {} };
     }
     // CR 609.4b / 118.14 (issue #2890) — a one-shot "for one spell this turn,
     // you may spend mana as though it were mana of any type/color" grant (North
@@ -1987,12 +1991,8 @@ export function payCastManaCost(
         chosenX
     );
     // CR 106.4 / 202.3 / 702.44b — snapshot the pool before payment so the
-    // per-colour delta (`manaSpentDelta`, CR 106.10) becomes `notedManaSpent`
-    // on the stack item. Only for cards that asked for it: the snapshot is a
-    // pool copy per cast otherwise.
-    const poolBeforePayment = recordsManaSpentToCast(cardDef)
-        ? floatingManaByColor(player)
-        : undefined;
+    // per-colour delta (`manaSpentDelta`) can be read.
+    const poolBeforePayment = floatingManaByColor(player);
     const riders = payManaCostForSpell(
         player,
         manaCost,
@@ -2003,15 +2003,16 @@ export function payCastManaCost(
         cardDef?.supertypes ?? [],
         cardDef ? spellRestrictionSubject(cardDef) : undefined
     );
+    const manaSpentByColor = manaSpentDelta(
+        poolBeforePayment,
+        floatingManaByColor(player)
+    );
     return {
         riders,
-        ...(poolBeforePayment
-            ? {
-                  notedManaSpent: manaSpentDelta(
-                      poolBeforePayment,
-                      floatingManaByColor(player)
-                  ),
-              }
+        manaSpentByColor,
+        // Persisted on the stack item only for a card that reads it back.
+        ...(recordsManaSpentToCast(cardDef)
+            ? { notedManaSpent: { ...manaSpentByColor } }
             : {}),
     };
 }

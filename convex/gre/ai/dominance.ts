@@ -188,6 +188,7 @@ import { recordsManaSpentToCast } from "../../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
+    searchCastManaSpentByColor,
     searchRestrictedXManaOwedStamp,
     searchTapSacrificingAbility,
     type SearchTapPlanEntry,
@@ -1517,6 +1518,11 @@ export function applyProbeCast(
                       : undefined
               )
             : undefined;
+    const manaSpentByColor = searchCastManaSpentByColor(
+        probe,
+        pid,
+        move.tapPlan
+    );
     const restrictedXManaOwedStamp = searchRestrictedXManaOwedStamp(
         probe,
         pid,
@@ -1568,7 +1574,7 @@ export function applyProbeCast(
     // census closes all of them at once and keeps a new mode from reopening it.
     applyCastModeCharacteristics(probe, stackItem, move.alternativeCostId);
     probe.stack.push(stackItem);
-    emitSpellCastEvent(probe, stackItem);
+    emitSpellCastEvent(probe, stackItem, undefined, manaSpentByColor);
     processPendingActionTriggers(probe);
     checkStateBasedActions(probe);
     return true;

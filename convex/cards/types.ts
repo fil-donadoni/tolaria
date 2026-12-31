@@ -14780,6 +14780,13 @@ export interface SpellCastEvent {
      *  tap plan is a coarse mana model — and an absent count fails such a
      *  condition closed rather than reading as zero. */
     manaSpentToCast?: number;
+    /** CR 105.1 / 601.2h — the same payment by the colour of the mana spent,
+     *  colourless under `C`: the colour each unit HAD, whatever pip it paid
+     *  (CR 609.4b). `{}` when no mana was spent. Read by "if no colored mana was
+     *  spent to cast it". The Bot's search casts carry it when a permanent asks
+     *  (`searchCastManaSpentByColor`). ABSENT where the emitter cannot say, and
+     *  an absent record fails such a condition closed. */
+    manaSpentToCastByColor?: Readonly<Record<string, number>>;
     /** CR 202.3e — the cast spell's mana value as it sits on the stack: its mana
      *  cost with each `{X}` valued at the announced X (`stackManaValue`,
      *  `gre/constants.ts`). Read by a cast trigger's "with mana value equal to …"

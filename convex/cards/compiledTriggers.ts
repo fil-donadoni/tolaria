@@ -87,6 +87,7 @@ import {
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import type { CastFromZone } from "../gre/state/declarations";
+import { COLORED_MANA_COLORS } from "../gre/manaColors";
 import { hasMaxSpeed } from "../gre/speed";
 import { manaAddedByAbilityThisTurn } from "../gre/manaAddedByAbility";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
@@ -691,8 +692,13 @@ export type TriggerCondition =
      * the SPELL_CAST event (`manaSpentToCast`), which fixes it as the spell is
      * cast, so the resolution re-check reads the same answer. An event that
      * does not carry the count fails closed.
+     *
+     * `colored` — "if no colored mana was spent to cast it" (CR 105.1): mana of
+     * any of the five colours shuts it, colourless mana does not. Read off the
+     * event's per-colour record (`manaSpentToCastByColor`), under the same
+     * contract.
      */
-    | { readonly kind: "no-mana-spent-to-cast" }
+    | { readonly kind: "no-mana-spent-to-cast"; readonly colored?: true }
     /**
      * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it wasn't
      * cast", "if you didn't cast it from your hand": the question
@@ -1947,8 +1953,15 @@ function conditionHolds(
             graveyardKindCount(state, abilityControllerOf(self), condition) >=
             condition.atLeast
         );
-    if (condition.kind === "no-mana-spent-to-cast")
-        return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
+    if (condition.kind === "no-mana-spent-to-cast") {
+        if (event?.type !== "SPELL_CAST") return false;
+        if (condition.colored !== true) return event.manaSpentToCast === 0;
+        const spent = event.manaSpentToCastByColor;
+        return (
+            spent !== undefined &&
+            COLORED_MANA_COLORS.every((color) => (spent[color] ?? 0) === 0)
+        );
+    }
     if (condition.kind === "spells-cast-this-turn") {
         const caster = state.players.find(
             (p) => p.id === abilityControllerOf(self)

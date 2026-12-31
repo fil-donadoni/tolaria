@@ -18,6 +18,8 @@ import type {
     CardDefinition,
     ManaCost,
 } from "../cards/types";
+import { tryGetDefinition } from "../cards";
+import type { TriggerCondition } from "../cards/compiledTriggers";
 import type { CardInstanceState, GameState } from "./state";
 import {
     applyCostModifiers,
@@ -384,6 +386,56 @@ export function searchCastManaSpent(
         }
     }
     return spent;
+}
+
+/** CR 601.2h — the per-colour record a SEARCH cast puts on its SPELL_CAST
+ *  event (`SpellCastEvent.manaSpentToCastByColor`): what the plan's taps made
+ *  plus the floating units it drew, each under its own colour. MUST be called
+ *  BEFORE `applyTapPlanInSearch`, as {@link searchCastManaSpent}.
+ *
+ *  `undefined` when no permanent on the battlefield asks: resolving every
+ *  tap's yield on every simulated cast is a cost only that question earns. */
+export function searchCastManaSpentByColor(
+    state: GameState,
+    playerId: string,
+    tapPlan: SearchTapPlan
+): Record<string, number> | undefined {
+    if (!battlefieldAsksColoredManaSpent(state)) return undefined;
+    const spent = searchCastManaSpent(state, playerId, tapPlan);
+    const poolDraw = tapPlan.poolDraw ?? [];
+    for (let i = 0; i < poolDraw.length; i++) {
+        const { color } = poolDraw[i];
+        spent[color] = (spent[color] ?? 0) + 1;
+    }
+    return spent;
+}
+
+/** Whether any permanent's own trigger is gated on the coloured mana spent to
+ *  cast a spell. Reads the condition the expander kept as data. */
+function battlefieldAsksColoredManaSpent(state: GameState): boolean {
+    for (let i = 0; i < state.players.length; i++) {
+        const battlefield = state.players[i].battlefield;
+        for (let j = 0; j < battlefield.length; j++) {
+            const cardId = (battlefield[j].card as { id?: string }).id;
+            const triggers = cardId
+                ? tryGetDefinition(cardId)?.triggeredAbilities
+                : undefined;
+            if (triggers?.some((t) => asksColoredManaSpent(t.headCondition)))
+                return true;
+        }
+    }
+    return false;
+}
+
+function asksColoredManaSpent(
+    condition: TriggerCondition | undefined
+): boolean {
+    if (condition === undefined) return false;
+    if (condition.kind === "all-of" || condition.kind === "any-of")
+        return condition.conditions.some(asksColoredManaSpent);
+    return (
+        condition.kind === "no-mana-spent-to-cast" && condition.colored === true
+    );
 }
 
 /** Pay one mana ability's own mana leg out of the scratch pool

@@ -11039,7 +11039,10 @@ export function emitSpellCastEvent(
     /** CR 601.2h — the mana the cast paid, from the Cast Commit that paid it
      *  (`SpellCastEvent.manaSpentToCast`); omitted by an emitter that cannot
      *  say. */
-    manaSpentToCast?: number
+    manaSpentToCast?: number,
+    /** CR 601.2h — the same payment by colour
+     *  (`SpellCastEvent.manaSpentToCastByColor`). */
+    manaSpentToCastByColor?: Readonly<Record<string, number>>
 ): void {
     const cardId = (item.card as { id?: string }).id;
     if (!cardId) return;
@@ -11152,6 +11155,9 @@ export function emitSpellCastEvent(
         casterSpellTypeCountsThisTurn,
         casterPriorSpellsThisTurn,
         ...(manaSpentToCast !== undefined ? { manaSpentToCast } : {}),
+        ...(manaSpentToCastByColor !== undefined
+            ? { manaSpentToCastByColor }
+            : {}),
         // CR 202.3e — the spell's mana value on the stack, X included.
         ...(def
             ? { spellManaValue: stackManaValue(def.manaCost, item.chosenX) }
