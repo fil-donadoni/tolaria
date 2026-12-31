@@ -42,8 +42,10 @@ import {
 import {
     contextFreeGrounding,
     withGraveyardSource,
+    withHostPlayer,
     withLatentLens,
     type GroundingContext,
+    type HostPlayer,
     type LatentLens,
     type StepGate,
 } from "./grounding";
@@ -674,9 +676,30 @@ function optionalToController(ability: ActivatedAbility): boolean {
  *  other event. The latent reader sums the two at different discounts. */
 type AbilitySelection = "realized" | "etb" | "standing";
 
+/** CR 303.4 / 702.5d — the player an Aura enchanting a player names as its
+ *  `$host` ({@link HostPlayer}), read off the enchant restriction its
+ *  `targetRequirement` declares; `undefined` for every other card, whose
+ *  `$host` is a permanent. */
+function hostPlayerOf(def: CardDefinition): HostPlayer | undefined {
+    const req = def.targetRequirement;
+    if (!req || !(def.subtypes ?? []).includes("Aura")) return undefined;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    if (!types.includes("player")) return undefined;
+    return req.controller === "opponent" ? "opponent" : "announced";
+}
+
+/** `ctx` with `def`'s player-ref `$host` read as {@link hostPlayerOf} says. */
+function hostGrounding(
+    def: CardDefinition,
+    ctx: GroundingContext
+): GroundingContext {
+    const host = hostPlayerOf(def);
+    return host === undefined ? ctx : withHostPlayer(ctx, host);
+}
+
 function abilityScriptOpValue(
     def: ExpandedCardDefinition,
-    ctx: GroundingContext,
+    givenCtx: GroundingContext,
     self: PermanentView | undefined,
     selection: AbilitySelection,
     /** Issue #5164 — the board a standing each-step ENGINE is read against
@@ -684,6 +707,7 @@ function abilityScriptOpValue(
      *  other ability keeps `ctx`. */
     engineLens?: LatentLens
 ): OpValue | undefined {
+    const ctx = hostGrounding(def, givenCtx);
     let acc: OpValue | undefined;
     const abilities: {
         effects?: EffectOp[];
@@ -1082,7 +1106,7 @@ export function dslEtbAbilityInFlightValue(
     );
     if (ability === undefined || !firesOnOwnEntryAtAll(ability)) return 0;
     const script = effectiveScript(ability);
-    const etbCtx = etbGrounding(ctx, ability);
+    const etbCtx = etbGrounding(hostGrounding(def, ctx), ability);
     const raw = script
         ? valueEffectScript(script, etbCtx)
         : bestModeCombinationOpValue(ability.modes, undefined, etbCtx);
