@@ -4961,6 +4961,11 @@ const DELAYED_TIMINGS = new Set([
     // and still fires on a later turn (earthbend N's return clause). Requires
     // `watch`; rejects `targetPlayer`, exactly like its this-turn twin.
     "leaves-battlefield-indefinite",
+    // "When you lose control of this creature" (CR 603.7a / 603.7b) — fires
+    // when the trigger's controller stops controlling the watched permanent
+    // (a control change away, or its departure while theirs); indefinite,
+    // single-shot. Requires `watch`; rejects `targetPlayer`.
+    "control-lost",
     // Repeating combat-event watch (CR 603.7d / 603.10, issue #884) — fires
     // once per BLOCKERS_CONFIRMED event for the rest of the turn (Battle
     // Cry). Rejects both `targetPlayer` and `watch` (checked below), like the
@@ -8703,6 +8708,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             const instanceScoped =
                 entry.timing === "leaves-battlefield" ||
                 entry.timing === "leaves-battlefield-indefinite" ||
+                entry.timing === "control-lost" ||
                 entry.timing === "dies" ||
                 entry.timing === "attacks-unblocked" ||
                 entry.timing === "becomes-blocked-by" ||
@@ -8716,7 +8722,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if (!instanceScoped && "watch" in entry) {
                 errors.push(
-                    `field "watch" is only valid with the instance-scoped timings "leaves-battlefield" / "leaves-battlefield-indefinite" / "dies" / "attacks-unblocked" / "becomes-blocked-by" / "this-turn-watched-creature-deals-combat-damage" / "this-turn-watched-creature-attacks-monarch"`
+                    `field "watch" is only valid with the instance-scoped timings "leaves-battlefield" / "leaves-battlefield-indefinite" / "control-lost" / "dies" / "attacks-unblocked" / "becomes-blocked-by" / "this-turn-watched-creature-deals-combat-damage" / "this-turn-watched-creature-attacks-monarch"`
                 );
             }
             // CR 509.3d (issue #3809) — the blocker condition only has a
@@ -11852,7 +11858,10 @@ function validateOpSchema(
     // you attack this turn, create … Sacrifice them at the beginning of the
     // next end step" (Dalkovan Encampment). So may a dies watch's body (CR
     // 603.7a + CR 700.4): "When it dies this turn, return that card … at the
-    // beginning of the next end step". Every other body stays one level.
+    // beginning of the next end step". So may an end-step body that returns a
+    // card and links it to its source: "put that card onto the battlefield …
+    // Sacrifice it when you lose control of this creature" (CR 603.7a).
+    // Every other body stays one level.
     if (entry.op === "delayedTrigger" && inDelayed === true) {
         errors.push(
             `${at}: delayedTrigger must not nest inside a delayedTrigger body — one scheduling level per script (ADR 0048)`
@@ -12012,7 +12021,8 @@ function validateOpSchema(
             inDelayed === false &&
             (entry.timing === "this-turn-you-attack" ||
                 entry.timing === "this-turn-whenever" ||
-                entry.timing === "dies")
+                entry.timing === "dies" ||
+                entry.timing === "next-end-step")
                 ? "may-schedule-one"
                 : true;
         entry.effects.forEach((op, j) => {
