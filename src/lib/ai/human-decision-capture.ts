@@ -59,6 +59,7 @@ import {
     readProposalStore,
     writeProposalStore,
 } from "./verdict-proposal-persistence";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** One human decision: what the seat saw, and what it submitted on it. */
 export type CapturedDecision = {
@@ -471,6 +472,7 @@ function announceClosed(
         } catch (cause: unknown) {
             // A listener never costs the capture its decision.
             console.error("human decision capture: listener failed", cause);
+            reportHandledError(cause, "human-decision-listener");
         }
     }
 }
