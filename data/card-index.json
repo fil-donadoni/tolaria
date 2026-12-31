@@ -18606,6 +18606,16 @@
         "source": "compiled"
     },
     {
+        "name": "Candlestick",
+        "scryfallId": "5aeae6fb-3834-4891-924e-3d1fb3e19e09",
+        "oracleId": "2f7b46c1-3d82-4fd9-9882-589315cab47b",
+        "firstSet": "mkm",
+        "firstPrintId": "5aeae6fb-3834-4891-924e-3d1fb3e19e09",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Candy Grapple",
         "scryfallId": "190d97bc-dbef-496d-9bd1-b785bdf8a964",
         "oracleId": "9588a7fd-bbe5-4a81-9a7e-d8e8f6c0537d",
@@ -32509,6 +32519,16 @@
         "firstPrintId": "317a8ed5-1ec2-4a5d-a606-8c6ba781c8a3",
         "firstPrintSet": "mh2",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Diamond Pick-Axe",
+        "scryfallId": "4ae30fa7-3d1d-417f-80d7-a668236cb2c1",
+        "oracleId": "542e7d60-3fc8-46e2-8786-f7c8b3d4c979",
+        "firstSet": "lci",
+        "firstPrintId": "4ae30fa7-3d1d-417f-80d7-a668236cb2c1",
+        "firstPrintSet": "lci",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -59782,6 +59802,16 @@
         "source": "compiled"
     },
     {
+        "name": "Healer's Headdress",
+        "scryfallId": "9565f076-54a6-43d6-bcf0-dcb932f6c116",
+        "oracleId": "bf689834-dcb7-4370-a986-bf542f88aba5",
+        "firstSet": "5dn",
+        "firstPrintId": "9565f076-54a6-43d6-bcf0-dcb932f6c116",
+        "firstPrintSet": "5dn",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Healing Hands",
         "scryfallId": "9a26559c-0ac5-42a7-b6ac-b39938c31026",
         "oracleId": "3cc48835-3ac0-4774-b380-f9b21d2dc974",
@@ -63916,6 +63946,16 @@
         "source": "compiled"
     },
     {
+        "name": "Iconic Shield",
+        "scryfallId": "e35881d3-bf69-4e69-8e6b-3d7daf40822b",
+        "oracleId": "1c4fdd52-dc99-4942-bdaa-93f74dd4ebdc",
+        "firstSet": "msc",
+        "firstPrintId": "e35881d3-bf69-4e69-8e6b-3d7daf40822b",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Icy Manipulator",
         "scryfallId": "29dc1596-a2e7-4d60-9f99-89babaef8a06",
         "oracleId": "3608f1f7-8dc5-4dd1-ae91-c830e1de9529",
@@ -65430,6 +65470,16 @@
         "firstSet": "ice",
         "firstPrintId": "f9a42152-32c0-47ff-aaac-8deaf01873ca",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Infinity Formula",
+        "scryfallId": "18286716-cdd6-4035-af0d-8e0a8dde68f7",
+        "oracleId": "83669321-46cd-4805-b4ce-441c5db0f338",
+        "firstSet": "msc",
+        "firstPrintId": "18286716-cdd6-4035-af0d-8e0a8dde68f7",
+        "firstPrintSet": "msc",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Infirmary Healer // Stream of Life",
@@ -78697,6 +78747,16 @@
         "source": "compiled"
     },
     {
+        "name": "Manriki-Gusari",
+        "scryfallId": "9bc6542b-7672-4ea1-816c-33bc0c300f3c",
+        "oracleId": "cc2eb3e4-084c-471b-9fe0-72aa9ff2019a",
+        "firstSet": "sok",
+        "firstPrintId": "9bc6542b-7672-4ea1-816c-33bc0c300f3c",
+        "firstPrintSet": "sok",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Manta Riders",
         "scryfallId": "cdff306c-1c7e-49ae-b10f-99e1927bbef1",
         "oracleId": "d04f1f62-5363-4bf2-bef2-fb3387fc5f48",
@@ -84668,6 +84728,16 @@
         "firstPrintId": "131a96b4-393d-4e8e-9b6a-f15f3804febb",
         "firstPrintSet": "bng",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mortarpod",
+        "scryfallId": "fbd23da5-421f-41d0-bb60-59560da7dece",
+        "oracleId": "77248a76-373c-48fc-939f-aa378ab57f7c",
+        "firstSet": "mbs",
+        "firstPrintId": "fbd23da5-421f-41d0-bb60-59560da7dece",
+        "firstPrintSet": "mbs",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -111199,6 +111269,16 @@
         "source": "compiled"
     },
     {
+        "name": "Screaming Shield",
+        "scryfallId": "ebb42a80-0442-4850-b0e7-41182d5633ff",
+        "oracleId": "9c0aba12-4460-4150-b74f-93f5f8006cf5",
+        "firstSet": "rna",
+        "firstPrintId": "ebb42a80-0442-4850-b0e7-41182d5633ff",
+        "firstPrintSet": "rna",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Screams of the Damned",
         "scryfallId": "66cc53cf-13eb-4028-944d-a670ad30dbca",
         "oracleId": "831bb507-aaf0-4e6a-98d9-f010f96aff96",
@@ -117194,6 +117274,16 @@
         "firstPrintId": "0000cd57-91fe-411f-b798-646e965eec37",
         "firstPrintSet": "xln",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Siren Song Lyre",
+        "scryfallId": "cfeca720-3163-4391-b90d-5f7aa5f5987b",
+        "oracleId": "400da7e6-43f8-4539-8959-ec60a3cc431b",
+        "firstSet": "bng",
+        "firstPrintId": "cfeca720-3163-4391-b90d-5f7aa5f5987b",
+        "firstPrintSet": "bng",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -140459,6 +140549,14 @@
         "firstPrintSet": "bok"
     },
     {
+        "name": "Unable to Scream",
+        "scryfallId": "7c59e0cd-10a8-4a32-9c0a-a2c6ef1ed9a6",
+        "oracleId": "3d240726-5214-4493-8537-29bf65db1e4b",
+        "firstSet": "dsk",
+        "firstPrintId": "7c59e0cd-10a8-4a32-9c0a-a2c6ef1ed9a6",
+        "firstPrintSet": "dsk"
+    },
+    {
         "name": "Unauthorized Exit",
         "scryfallId": "8a458474-d721-46d7-b487-6a47dc063cfd",
         "oracleId": "3d145811-adb2-46a4-b173-bf8152e5de48",
@@ -145069,6 +145167,16 @@
         "firstPrintSet": "mrd"
     },
     {
+        "name": "Viridian Longbow",
+        "scryfallId": "be892d73-d1f4-4c36-b674-01ae21ff1484",
+        "oracleId": "8b9119b0-9948-497f-aa92-2879d07bed1c",
+        "firstSet": "mrd",
+        "firstPrintId": "be892d73-d1f4-4c36-b674-01ae21ff1484",
+        "firstPrintSet": "mrd",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Viridian Lorebearers",
         "scryfallId": "85673b93-39b7-44e1-b27d-b716bde42f0b",
         "oracleId": "080c0557-59ee-4c46-afd9-5baabf0dc3d3",
@@ -146233,6 +146341,16 @@
         "firstSet": "dom",
         "firstPrintId": "28564ac6-8b9b-4b99-9630-8fb3158d354c",
         "firstPrintSet": "dom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Voltaic Whip",
+        "scryfallId": "ebf68e1c-64d5-413b-84d8-8e0337108dcf",
+        "oracleId": "c077f939-73a9-455f-8de5-385162121b94",
+        "firstSet": "msc",
+        "firstPrintId": "ebf68e1c-64d5-413b-84d8-8e0337108dcf",
+        "firstPrintSet": "msc",
         "rarity": "common",
         "source": "compiled"
     },
@@ -151228,6 +151346,16 @@
         "firstPrintId": "0d021207-76be-4bc9-bb71-df991a04d8d8",
         "firstPrintSet": "vow",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Witches' Eye",
+        "scryfallId": "6d989daa-78eb-4120-81b5-7866a7b04590",
+        "oracleId": "c8d479b8-b96c-4382-97d3-68d85cf371ba",
+        "firstSet": "ths",
+        "firstPrintId": "6d989daa-78eb-4120-81b5-7866a7b04590",
+        "firstPrintSet": "ths",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

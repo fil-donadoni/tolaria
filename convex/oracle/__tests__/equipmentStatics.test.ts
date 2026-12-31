@@ -250,8 +250,8 @@ describe("Equipped creature has a quoted ability — golden fixtures (CR 113.1a)
         });
     });
 
-    // The granted trigger belongs to the creature: its controller controls
-    // it and "this creature" is the creature (CR 113.1a).
+    // The granted trigger is the creature's own ability once granted
+    // (CR 113.1a): "this creature" is the creature, not the Equipment.
     it("a P/T clause and a quoted triggered ability: Infinity Formula", () => {
         const text = `Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."\n${EQUIP_1_REMINDER}`;
         expectDefinition(equipment("Infinity Formula", "{2}{W}", text), {
@@ -404,7 +404,7 @@ describe("Attach this Equipment — golden fixtures (CR 701.3a, CR 301.5)", () =
     });
 });
 
-// CR 113.1a — inside the quote the card's own name is the Equipment, not the
+// CR 201.5a — inside the quote the card's own name is the Equipment, not the
 // creature the ability is granted to: no reading names the right object.
 describe("Equipped creature has a quoted ability — refused neighbours", () => {
     it("refuses a granted ability naming the Equipment (Leonin Bola)", () => {
