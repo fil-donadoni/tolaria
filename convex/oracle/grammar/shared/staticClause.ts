@@ -5459,6 +5459,8 @@ const youControlHostRule: Rule<StaticClauseIR> = pattern(
 // ── Frame: the equipped creature (CR 301.5a) ──────────────────────────────
 
 const EQUIPPED_SUBJECT = /^Equipped creature (.+)$/;
+const EQUIPPED_QUOTED_GRANT =
+    /^(?:gets ([+-]\d+)\/([+-]\d+) and )?has ("[^"]+")$/;
 
 /**
  * "Equipped creature gets +N/+N[ and has <keyword list>]" and "Equipped
@@ -5488,6 +5490,29 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
         if (loses !== undefined) {
             if (!loses.ok) return loses;
             return ok({ kind: "equipped-host" as const, effects: loses.value });
+        }
+        // CR 113.1a — "[gets +N/+N and ]has \"<ability>\"": the quoted
+        // ability is read on the creature that gains it, by the shared
+        // reader the characteristic sentence uses (`readPredicateGrant`).
+        const quoted = match[1]!.match(EQUIPPED_QUOTED_GRANT);
+        if (quoted !== null) {
+            const grant = readPredicateGrant(quoted[3]!, "Creature", ctx);
+            if (!grant.ok) return grant;
+            return ok({
+                kind: "equipped-host" as const,
+                effects: [
+                    ...(quoted[1] !== undefined
+                        ? [
+                              {
+                                  kind: "pt-buff" as const,
+                                  power: signedModifier(quoted[1]),
+                                  toughness: signedModifier(quoted[2]!),
+                              },
+                          ]
+                        : []),
+                    ...grant.value,
+                ],
+            });
         }
         // CR 509.1b — "gets +N/+N and can't be blocked": the P/T clause and
         // the evasion no creature satisfies, the `unblockable` keyword the

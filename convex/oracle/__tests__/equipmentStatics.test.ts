@@ -181,6 +181,108 @@ describe("Equipped creature — golden fixtures (CR 301.5a)", () => {
     });
 });
 
+// CR 113.1a — "has \"<ability>\"": a quoted ability granted to the equipped
+// creature, read by the shared quoted-ability reader the Aura host and the
+// characteristic sentence also route through.
+describe("Equipped creature has a quoted ability — golden fixtures (CR 113.1a)", () => {
+    it("a quoted activated ability alone: Viridian Longbow", () => {
+        const text =
+            'Equipped creature has "{T}: This creature deals 1 damage to any target."\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)';
+        expectDefinition(equipment("Viridian Longbow", "{1}", text), {
+            ...EQUIPMENT_SHELL,
+            name: "Viridian Longbow",
+            manaCost: { X: 1 },
+            oracleText: text,
+            activatedAbilities: [equip("viridian-longbow", 3, "Equip {3}")],
+            compiledStaticEffects: [
+                {
+                    kind: "activated-grant",
+                    appliesTo: "host",
+                    abilityId: "viridian-longbow-granted",
+                },
+            ],
+            grantTemplates: [
+                {
+                    id: "viridian-longbow-granted",
+                    oracleText:
+                        "{T}: This creature deals 1 damage to any target.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        { op: "dealDamage", amount: 1, to: { target: 0 } },
+                    ],
+                    targetRequirement: { type: "any", count: 1 },
+                },
+            ],
+        });
+    });
+
+    it("a P/T clause and a quoted activated ability: Manriki-Gusari", () => {
+        const text = `Equipped creature gets +1/+2 and has "{T}: Destroy target Equipment."\n${EQUIP_1_REMINDER}`;
+        expectDefinition(equipment("Manriki-Gusari", "{2}", text), {
+            ...EQUIPMENT_SHELL,
+            name: "Manriki-Gusari",
+            manaCost: { X: 2 },
+            oracleText: text,
+            activatedAbilities: [equip("manriki-gusari", 1, "Equip {1}")],
+            compiledStaticEffects: [
+                { kind: "pt-buff", appliesTo: "host", power: 1, toughness: 2 },
+                {
+                    kind: "activated-grant",
+                    appliesTo: "host",
+                    abilityId: "manriki-gusari-granted",
+                },
+            ],
+            grantTemplates: [
+                {
+                    id: "manriki-gusari-granted",
+                    oracleText: "{T}: Destroy target Equipment.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [{ op: "destroy", target: { target: 0 } }],
+                    targetRequirement: {
+                        type: "Artifact",
+                        count: 1,
+                        subtypeFilter: ["Equipment"],
+                    },
+                },
+            ],
+        });
+    });
+
+    // The granted trigger belongs to the creature: its controller controls
+    // it and "this creature" is the creature (CR 113.1a).
+    it("a P/T clause and a quoted triggered ability: Infinity Formula", () => {
+        const text = `Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."\n${EQUIP_1_REMINDER}`;
+        expectDefinition(equipment("Infinity Formula", "{2}{W}", text), {
+            ...EQUIPMENT_SHELL,
+            name: "Infinity Formula",
+            manaCost: { X: 2, W: 1 },
+            oracleText: text,
+            activatedAbilities: [equip("infinity-formula", 1, "Equip {1}")],
+            compiledStaticEffects: [
+                { kind: "pt-buff", appliesTo: "host", power: 1, toughness: 2 },
+                {
+                    kind: "triggered-grant",
+                    appliesTo: "host",
+                    abilityId: "infinity-formula-granted",
+                },
+            ],
+            triggerGrantDescriptors: [
+                {
+                    id: "infinity-formula-granted",
+                    oracleText:
+                        "Whenever this creature attacks, you gain 2 life.",
+                    head: { kind: "attacks" },
+                    effects: [
+                        { op: "gainLife", amount: 2, player: "controller" },
+                    ],
+                },
+            ],
+        });
+    });
+});
+
 // CR 613.4c + CR 613.1f — "gets +N/+N and loses <keyword>": a layer-7c buff
 // and a layer-6 ability-removing effect on the one equipped creature, the
 // same `keyword-remove` static the hand-written Earthbind declares.
