@@ -35,8 +35,19 @@ function botCreaturesDie(): GameState {
                 damageMarked: 10,
             })
     );
+    // An order reader (CR 404.2) the Bot owns, in exile: the arrangement is
+    // then the Bot's to make rather than a seeded random order.
+    const reader = makeInstance(getCardByName("Nether Shadow").id, {
+        id: "reader",
+        controllerId: BOT,
+        ownerId: BOT,
+        zone: "exile",
+    });
     const state = makeState({
-        players: [makePlayer("p1"), makePlayer(BOT, { battlefield: dying })],
+        players: [
+            makePlayer("p1"),
+            makePlayer(BOT, { battlefield: dying, exile: [reader] }),
+        ],
         activePlayerId: BOT,
         priorityPlayerId: BOT,
     });

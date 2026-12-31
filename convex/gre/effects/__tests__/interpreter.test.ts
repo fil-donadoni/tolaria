@@ -22470,10 +22470,11 @@ describe("Effect Script Op: mill repeatWhile sharedColor (CR 701.17, issue #7204
         ]);
         resolveOnP2(id, state);
         // Pass 1 green+green repeats; pass 2 black+white-blue shares nothing.
-        expect(state.players[1].graveyard.map((c) => c.id)).toEqual([
+        // (No order reader: the batch's order is a seeded random one.)
+        expect(state.players[1].graveyard.map((c) => c.id).sort()).toEqual([
+            "b1",
             "g1",
             "g2",
-            "b1",
             "wu1",
         ]);
         expect(state.players[1].library.map((c) => c.id)).toEqual(["g3", "g4"]);
