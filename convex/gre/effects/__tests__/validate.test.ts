@@ -4067,7 +4067,7 @@ describe("validateEffectScript — delayedTrigger Op (CR 603.7, ADR 0048)", () =
                 effects: [
                     {
                         op: "delayedTrigger",
-                        timing: "next-end-step",
+                        timing: "next-upkeep",
                         oracleText: "x",
                         effects: [
                             {

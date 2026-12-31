@@ -154,6 +154,17 @@ setControlRelocation((state, card, previousControllerId, nextControllerId) => {
     const idx = from.battlefield.findIndex((c) => c.id === card.id);
     if (idx !== -1) from.battlefield.splice(idx, 1);
     getPlayer(state, nextControllerId).battlefield.push(card);
+    // CR 603.7a — "when you lose control of this creature" watches read the
+    // change as an event (`control-lost`, `gre/triggers.ts`).
+    state.pendingEvents = [
+        ...(state.pendingEvents ?? []),
+        {
+            type: "PERMANENT_CONTROL_CHANGED",
+            instanceId: card.id,
+            previousControllerId,
+            controllerId: nextControllerId,
+        },
+    ];
     // CR 702.131b — continuous Ascend check: the new controller's permanent
     // count just rose (and the check is not an SBA — `gre/cityBlessing.ts`).
     checkStaticDesignationGrants(state);

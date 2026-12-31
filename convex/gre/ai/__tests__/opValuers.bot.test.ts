@@ -859,6 +859,34 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
             ).toBeGreaterThan(0);
         });
 
+        // CR 603.7a — "Sacrifice it when you lose control of this creature":
+        // the watch fires only on a steal or the source leaving, an event no
+        // static reading can foresee, so the linked sacrifice is not charged
+        // to the return it rides on. The same sacrifice at a phase boundary is
+        // certain and keeps its cost.
+        it("prices a control-lost watch at nothing", () => {
+            const sacrificeOnLoss = (
+                timing: "control-lost" | "next-end-step"
+            ): EffectOp =>
+                ({
+                    op: "delayedTrigger",
+                    timing,
+                    oracleText:
+                        "Sacrifice it when you lose control of this creature.",
+                    ...(timing === "control-lost"
+                        ? { watch: { ref: "$self" } }
+                        : {}),
+                    capture: { $returned: { ref: "$returned" } },
+                    effects: [
+                        { op: "sacrifice", target: { ref: "$returned" } },
+                    ],
+                }) as EffectOp;
+            expect(valueOp(sacrificeOnLoss("control-lost"), cf).points).toBe(0);
+            expect(
+                valueOp(sacrificeOnLoss("next-end-step"), cf).points
+            ).not.toBe(0);
+        });
+
         // The coarse-catch-all failure mode this fix must NOT reproduce: a
         // ref that is NOT the ability's own source (here, a `choice`-bound
         // picks ref) stays priced as the ordinary bounce/regrowth benefit.

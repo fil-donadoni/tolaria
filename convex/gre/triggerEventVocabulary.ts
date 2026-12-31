@@ -473,6 +473,12 @@ export const EVENT_FIELD_KINDS: {
         playerId: "player",
         ringBearerId: "object",
     },
+    // CR 613.1b — a permanent changed controllers; who held it before and after.
+    PERMANENT_CONTROL_CHANGED: {
+        instanceId: "object",
+        previousControllerId: "player",
+        controllerId: "player",
+    },
 };
 
 /** What the lowering needs from its caller to name the ids in an event: the
