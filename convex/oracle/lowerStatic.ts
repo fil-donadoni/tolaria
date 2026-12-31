@@ -2541,6 +2541,21 @@ function lowerHostClause(
                     keyword: effect.keyword.ability,
                 });
                 break;
+            // CR 702.16i — one protection per colour, each behind the
+            // condition that puts its colour in the set (CR 611.3a).
+            case "controlled-color-protection":
+                for (const grant of effect.grants) {
+                    const gate = lowerStaticCondition(grant.condition);
+                    if (!gate.ok) return gate;
+                    keywords.push(grant.keyword);
+                    effects.push({
+                        kind: "keyword-grant",
+                        ...scope,
+                        keyword: grant.keyword.ability,
+                        condition: gate.condition,
+                    });
+                }
+                break;
             case "activated-grant": {
                 const id = nextId("granted");
                 quotedAbilities.push({

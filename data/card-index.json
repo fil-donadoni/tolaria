@@ -9168,6 +9168,16 @@
         "source": "compiled"
     },
     {
+        "name": "Banishing Knack",
+        "scryfallId": "371a769a-ddae-47f6-b2c2-957de5c18417",
+        "oracleId": "6f23621e-eceb-402e-a8d3-8e2b734762b3",
+        "firstSet": "eve",
+        "firstPrintId": "371a769a-ddae-47f6-b2c2-957de5c18417",
+        "firstPrintSet": "eve",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Banishing Light",
         "scryfallId": "fbaa4800-30cc-4a80-a6cc-9a24ada9eb40",
         "oracleId": "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
@@ -31169,6 +31179,16 @@
         "source": "compiled"
     },
     {
+        "name": "Defiling Tears",
+        "scryfallId": "db7cba29-9472-4874-bd54-37edf70645b2",
+        "oracleId": "0decd8ea-a3d6-436b-81e9-bdd836537a1c",
+        "firstSet": "inv",
+        "firstPrintId": "db7cba29-9472-4874-bd54-37edf70645b2",
+        "firstPrintSet": "inv",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Deflecting Palm",
         "scryfallId": "32374918-1bcb-4516-96af-f27da752517e",
         "oracleId": "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be",
@@ -34746,6 +34766,16 @@
         "firstPrintId": "7674ab4d-9bc0-45c3-88e1-3fd2c947cfaa",
         "firstPrintSet": "scg",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Dragon-Cursed Halls",
+        "scryfallId": "506b9df7-8236-4c6e-aebc-6b7e6fcd7e88",
+        "oracleId": "5be7a4d5-33b7-464b-8851-d4ad35302e62",
+        "firstSet": "hoc",
+        "firstPrintId": "506b9df7-8236-4c6e-aebc-6b7e6fcd7e88",
+        "firstPrintSet": "hoc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -60792,6 +60822,16 @@
         "firstPrintId": "9cf4fd75-34b1-4afa-b8cd-777dfc9e6376",
         "firstPrintSet": "tsp",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Herd Heirloom",
+        "scryfallId": "a88c7713-b3a9-4685-b1d3-623d35b62365",
+        "oracleId": "78b6dd40-c182-4037-a4d3-9fd012b2c584",
+        "firstSet": "tdm",
+        "firstPrintId": "a88c7713-b3a9-4685-b1d3-623d35b62365",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -95966,6 +96006,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pledge of Loyalty",
+        "scryfallId": "d6f98c26-5b30-400c-8af1-8c6c43065f63",
+        "oracleId": "e88b3066-eb10-4ade-8207-af4de40facec",
+        "firstSet": "inv",
+        "firstPrintId": "d6f98c26-5b30-400c-8af1-8c6c43065f63",
+        "firstPrintSet": "inv",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Pledge of Unity",
         "scryfallId": "ca9b3518-7fcd-49e2-a4c4-e5daa8be6c21",
         "oracleId": "ad501bcb-b838-4716-9759-98c484772285",
@@ -104298,6 +104348,16 @@
         "source": "compiled"
     },
     {
+        "name": "Retraction Helix",
+        "scryfallId": "4fe8c0b9-fdf4-4fc0-aa7c-774546cdd792",
+        "oracleId": "2707f9f4-2b80-47ac-af0a-99fc53af94bf",
+        "firstSet": "bng",
+        "firstPrintId": "4fe8c0b9-fdf4-4fc0-aa7c-774546cdd792",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Retreat to Coralhelm",
         "scryfallId": "68684c8e-dc19-4a56-b511-4e21140b137f",
         "oracleId": "c450f6b7-bb2a-4b8c-aec7-d27555137b63",
@@ -107517,6 +107577,16 @@
         "firstPrintId": "642f8fdd-6c58-49a3-904c-27f717cae980",
         "firstPrintSet": "dft",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Run Wild",
+        "scryfallId": "939a7354-162c-489d-955d-4df17b930e1c",
+        "oracleId": "91d69d6a-3832-4d20-a02b-1e83c08ac723",
+        "firstSet": "ons",
+        "firstPrintId": "939a7354-162c-489d-955d-4df17b930e1c",
+        "firstPrintSet": "ons",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -144097,6 +144167,16 @@
         "firstPrintId": "c59109a0-fdab-49cb-bbf6-d405de4d1645",
         "firstPrintSet": "gtc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Verdant Rebirth",
+        "scryfallId": "993f4343-8f0a-4c50-b6fd-49f1f11d96f0",
+        "oracleId": "c35540ad-9ab1-4be9-b97d-603813394a26",
+        "firstSet": "xln",
+        "firstPrintId": "993f4343-8f0a-4c50-b6fd-49f1f11d96f0",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
